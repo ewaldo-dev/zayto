@@ -15,7 +15,8 @@ interface StudyTableCardProps {
   variant?: "card" | "flat";
 }
 
-const DATA_ROW_PREFIX_RE = /^(?:ev\.|mv\.|sg\.|pl\.|m\.|vr\.|f\.|[123]\.(?:\s*(?:m\.|vr\.|f\.|ev\.|mv\.))?)$/i;
+const DATA_ROW_PREFIX_RE =
+  /^(?:ev\.|mv\.|sg\.|pl\.|m\.|vr\.|f\.|[123]\.(?:\s*(?:m\.|vr\.|f\.|ev\.|mv\.))?)$/i;
 
 function isLikelyHeaderRow(row: StudyTableCell[], totalRows: number): boolean {
   if (totalRows <= 1) return false;
@@ -80,7 +81,9 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
 
   const colWidths = useMemo(() => {
     if (!isWideMatrix) return [];
-    return Array.from({ length: maxCols }, (_, colIdx) => estimateColumnWidth(nonEmptyRows, colIdx));
+    return Array.from({ length: maxCols }, (_, colIdx) =>
+      estimateColumnWidth(nonEmptyRows, colIdx)
+    );
   }, [isWideMatrix, maxCols, nonEmptyRows]);
 
   if (nonEmptyRows.length === 0) return null;
@@ -217,10 +220,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
               return (
                 <View
                   key={cellKey}
-                  style={[
-                    styles.compactCell,
-                    pureSerto && styles.compactCellRight,
-                  ]}
+                  style={[styles.compactCell, pureSerto && styles.compactCellRight]}
                 >
                   {renderCellContent(cell, isHeaderRow, cellKey)}
                 </View>

@@ -79,10 +79,10 @@ export function isTrackableExerciseRow(row: ExerciseRowItem): boolean {
   const hasPrompt = row.cells.some((c) => c.trim().length > 0);
   const hasAnswer = Boolean(
     row.questionNl ||
-      row.answerNl ||
-      row.answerLat ||
-      row.answerSerto ||
-      (row.answerFields && row.answerFields.length > 0)
+    row.answerNl ||
+    row.answerLat ||
+    row.answerSerto ||
+    (row.answerFields && row.answerFields.length > 0)
   );
   return hasPrompt || hasAnswer;
 }
@@ -175,7 +175,8 @@ export function buildExerciseTabs(
     const meta = TAB_META[key];
     const remaining = Math.max(0, totalCount - understoodCount);
     const secPerItem = key === "B" ? 35 : 40;
-    const estimatedMinutes = remaining === 0 ? 0 : Math.max(1, Math.round((remaining * secPerItem) / 60));
+    const estimatedMinutes =
+      remaining === 0 ? 0 : Math.max(1, Math.round((remaining * secPerItem) / 60));
 
     tabs.push({
       key,

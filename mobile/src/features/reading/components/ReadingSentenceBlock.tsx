@@ -36,8 +36,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
   onPressGlossaryWord,
 }) => {
   const theme = useSuryoyeTheme();
-  const showSerto =
-    (scriptMode === "both" || scriptMode === "serto") && Boolean(sentence.serto);
+  const showSerto = (scriptMode === "both" || scriptMode === "serto") && Boolean(sentence.serto);
   const showLatin =
     (scriptMode === "both" ||
       scriptMode === "latin" ||
@@ -63,9 +62,10 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
         <Text style={[styles.paraSerto, { color: theme.textPrimary }]}>
           {hasSertoTokens
             ? sentence.sertoTokens.map((tok, tIdx) => {
-                const display = tIdx === 0 || tIdx === sentence.sertoTokens.length - 1
-                  ? padSertoText(tok.text)
-                  : tok.text;
+                const display =
+                  tIdx === 0 || tIdx === sentence.sertoTokens.length - 1
+                    ? padSertoText(tok.text)
+                    : tok.text;
                 if (tok.footnoteNum === null) {
                   return <React.Fragment key={tIdx}>{display}</React.Fragment>;
                 }
@@ -182,10 +182,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
 
       {hasSentenceNl && isNlRevealed && (
         <View
-          style={[
-            styles.nlBox,
-            { backgroundColor: theme.surface, borderLeftColor: theme.primary },
-          ]}
+          style={[styles.nlBox, { backgroundColor: theme.surface, borderLeftColor: theme.primary }]}
         >
           <Text style={[styles.paraNl, { color: theme.textSecondary }]}>{sentence.nl}</Text>
         </View>

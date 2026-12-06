@@ -163,7 +163,9 @@ def test_surcofo_wrapper_paragraphs_build_ordered_sub_sections_and_normalize_ger
     assert len(subs) == 2
     assert subs[0]["title"] == "1) Persoonlijk voornaamwoord"
     assert subs[0]["source_ref"] == "G.3b"
-    assert subs[1]["title"] == "3) Bezittelijk voornaamwoord met achtervoegsel (G.5a): algemene reeks"
+    assert (
+        subs[1]["title"] == "3) Bezittelijk voornaamwoord met achtervoegsel (G.5a): algemene reeks"
+    )
     assert subs[1]["items"][0] == {"kind": "paragraph", "text": "Voorbeeldzin bij deze reeks:"}
     assert subs[1]["items"][1]["kind"] == "table"
 

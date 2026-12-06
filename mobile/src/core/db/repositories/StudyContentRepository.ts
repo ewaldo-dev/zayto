@@ -246,7 +246,9 @@ export class StudyContentRepository extends BaseRepository {
     const parsed = safeJsonParse<Partial<ReadingPreferences>>(row.value, {});
     return {
       scriptMode:
-        parsed.scriptMode === "serto" || parsed.scriptMode === "latin" || parsed.scriptMode === "both"
+        parsed.scriptMode === "serto" ||
+        parsed.scriptMode === "latin" ||
+        parsed.scriptMode === "both"
           ? parsed.scriptMode
           : defaults.scriptMode,
       viewMode:

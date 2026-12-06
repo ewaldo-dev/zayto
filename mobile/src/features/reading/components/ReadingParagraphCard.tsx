@@ -89,12 +89,7 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = ({
               ) : (
                 <Play size={12} color={theme.primary} />
               )}
-              <Text
-                style={[
-                  styles.paraChipText,
-                  { color: isPlaying ? "#FFFFFF" : theme.primary },
-                ]}
-              >
+              <Text style={[styles.paraChipText, { color: isPlaying ? "#FFFFFF" : theme.primary }]}>
                 {isPlaying ? "Stop" : "Luister"}
               </Text>
             </Pressable>

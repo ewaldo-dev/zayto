@@ -32,14 +32,14 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
   const progressPct = total > 0 ? ((currentIndex + 1) / total) * 100 : 100;
 
   return (
-    <View style={[styles.wrap, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+    <View
+      style={[styles.wrap, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+    >
       <View style={styles.progressHeader}>
         <Text style={[styles.counterText, { color: theme.textSecondary }]}>
           Deel {currentIndex + 1} van {total}
         </Text>
-        <Text style={[styles.pctText, { color: theme.textMuted }]}>
-          {Math.round(progressPct)}%
-        </Text>
+        <Text style={[styles.pctText, { color: theme.textMuted }]}>{Math.round(progressPct)}%</Text>
       </View>
 
       <View style={[styles.track, { backgroundColor: theme.surface }]}>

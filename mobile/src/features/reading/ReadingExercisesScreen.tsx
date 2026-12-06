@@ -12,10 +12,7 @@ import {
 } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import {
-  ExerciseDisplayMode,
-  ExerciseSummaryHeader,
-} from "./components/ExerciseSummaryHeader";
+import { ExerciseDisplayMode, ExerciseSummaryHeader } from "./components/ExerciseSummaryHeader";
 import { ExerciseFocusView } from "./components/ExerciseFocusView";
 import { ExerciseStorySheet } from "./components/ExerciseStorySheet";
 import { GrammarTermSheet } from "./components/GrammarTermSheet";
@@ -119,9 +116,7 @@ export default function ReadingExercisesScreen() {
     if (!resumeTarget || !story) return;
     setFilterMode("all");
     setActiveTab(resumeTarget.tabKey);
-    const tabItems = flattenTrackableItems(story).filter(
-      (it) => it.tabKey === resumeTarget.tabKey
-    );
+    const tabItems = flattenTrackableItems(story).filter((it) => it.tabKey === resumeTarget.tabKey);
     const targetIdx = tabItems.findIndex((it) => it.qKey === resumeTarget.qKey);
     setFocusIndex(targetIdx >= 0 ? targetIdx : 0);
     setDisplayMode("focus");
@@ -213,9 +208,7 @@ export default function ReadingExercisesScreen() {
           showNl={showAllNl}
           onToggleShowNl={() => setShowAllNl((prev) => !prev)}
           displayMode={displayMode}
-          onToggleDisplayMode={() =>
-            setDisplayMode((prev) => (prev === "list" ? "focus" : "list"))
-          }
+          onToggleDisplayMode={() => setDisplayMode((prev) => (prev === "list" ? "focus" : "list"))}
           canResume={Boolean(resumeTarget)}
           onResume={handleResume}
         />
@@ -312,10 +305,7 @@ export default function ReadingExercisesScreen() {
         onClose={() => setStorySheetOpen(false)}
       />
 
-      <GrammarTermSheet
-        termKey={activeGrammarTerm}
-        onClose={() => setActiveGrammarTerm(null)}
-      />
+      <GrammarTermSheet termKey={activeGrammarTerm} onClose={() => setActiveGrammarTerm(null)} />
     </SafeAreaView>
   );
 }

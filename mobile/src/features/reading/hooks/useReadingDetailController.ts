@@ -63,9 +63,7 @@ export function useReadingDetailController(
 
   const audioParaIndices = useMemo(
     () =>
-      alignedParagraphs
-        .filter((entry) => Boolean(entry.para.audioUrl))
-        .map((entry) => entry.pIdx),
+      alignedParagraphs.filter((entry) => Boolean(entry.para.audioUrl)).map((entry) => entry.pIdx),
     [alignedParagraphs]
   );
 

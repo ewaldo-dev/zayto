@@ -71,7 +71,8 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
   const filteredReadings = useMemo(() => {
     if (!normalizedQuery) return readings;
     return readings.filter((story) => {
-      const hay = `${story.titleNl} ${story.titleSuraytLat} ${story.titleSuraytSerto}`.toLowerCase();
+      const hay =
+        `${story.titleNl} ${story.titleSuraytLat} ${story.titleSuraytSerto}`.toLowerCase();
       return hay.includes(normalizedQuery);
     });
   }, [readings, normalizedQuery]);
@@ -115,7 +116,9 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
             onChangeText={setSearchQuery}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
-            placeholder={mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."}
+            placeholder={
+              mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
+            }
             placeholderTextColor={theme.textMuted}
             style={[styles.searchInput, { color: theme.textPrimary }]}
             returnKeyType="search"

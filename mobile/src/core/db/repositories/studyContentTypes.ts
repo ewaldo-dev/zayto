@@ -16,8 +16,7 @@ export interface StudyTableCell {
 }
 
 export type GrammarBlockItem =
-  | { kind: "paragraph"; text: string }
-  | { kind: "table"; rows: StudyTableCell[][] };
+  { kind: "paragraph"; text: string } | { kind: "table"; rows: StudyTableCell[][] };
 
 export interface GrammarSubSection {
   id: string;
@@ -88,11 +87,7 @@ export interface ReadingGlossaryItem {
 }
 
 export type ExerciseKind =
-  | "open_question"
-  | "sentence_transform"
-  | "grammar_rows"
-  | "text_rewrite"
-  | "fill_in_blank";
+  "open_question" | "sentence_transform" | "grammar_rows" | "text_rewrite" | "fill_in_blank";
 
 export interface ExerciseAnswerField {
   labelNl: string;

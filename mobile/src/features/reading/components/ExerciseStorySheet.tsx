@@ -2,10 +2,7 @@ import React from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, X } from "lucide-react-native";
-import type {
-  ReadingParagraphItem,
-  ReadingScriptMode,
-} from "../../../core/db/repositories";
+import type { ReadingParagraphItem, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
@@ -40,11 +37,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
 
   // Show highlighted paragraph first when specified, followed by full story order
   const orderedIndices = paragraphs.map((_, idx) => idx);
-  if (
-    highlightedIndex !== null &&
-    highlightedIndex >= 0 &&
-    highlightedIndex < paragraphs.length
-  ) {
+  if (highlightedIndex !== null && highlightedIndex >= 0 && highlightedIndex < paragraphs.length) {
     orderedIndices.splice(orderedIndices.indexOf(highlightedIndex), 1);
     orderedIndices.unshift(highlightedIndex);
   }
@@ -105,9 +98,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
                     </Text>
                   )}
                   {showLatin && Boolean(para.latin) && (
-                    <Text style={[styles.paraLat, { color: theme.textPrimary }]}>
-                      {para.latin}
-                    </Text>
+                    <Text style={[styles.paraLat, { color: theme.textPrimary }]}>{para.latin}</Text>
                   )}
                   {Boolean(para.nl) && (
                     <Text style={[styles.paraNl, { color: theme.textSecondary }]}>{para.nl}</Text>

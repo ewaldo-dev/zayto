@@ -678,9 +678,7 @@ EXERCISE_SECTION_HEADER_RE = re.compile(r"^([A-C])\.\s+(.+)$")
 FOOTNOTE_MARKER_RE = re.compile(r"\[\[fn:(\d+)\]\]")
 
 
-def _extract_latin_with_footnotes(
-    td: Any, normalizer: SuraytUnicodeNormalizer
-) -> tuple[str, str]:
+def _extract_latin_with_footnotes(td: Any, normalizer: SuraytUnicodeNormalizer) -> tuple[str, str]:
     """
     Extracts Latin text from a Qëryono table cell while converting <sup>N</sup>
     tags into explicit [[fn:N]] markers so footnote numbers are never glued
@@ -760,7 +758,11 @@ def _is_author_row(lat: str, serto: str, preceded_by_blank: bool) -> bool:
     words = lat.split()
     if preceded_by_blank and len(words) <= 6 and not re.search(r"[.!?:]$", lat):
         return True
-    if len(words) in (2, 3) and not re.search(r"[.!?:,;\"“”]", lat) and all(w[0].isupper() for w in words if w):
+    if (
+        len(words) in (2, 3)
+        and not re.search(r"[.!?:,;\"“”]", lat)
+        and all(w[0].isupper() for w in words if w)
+    ):
         return True
     return False
 
@@ -827,9 +829,7 @@ def extract_exercise_page(
                 continue
 
             if layout == "table":
-                cleaned_cells = [
-                    "" if PLACEHOLDER_CELL_RE.match(t) else t for t in raw_texts
-                ]
+                cleaned_cells = ["" if PLACEHOLDER_CELL_RE.match(t) else t for t in raw_texts]
                 if any(cleaned_cells) or audios:
                     items.append({"cells": cleaned_cells, "audio_candidates": audios})
             else:

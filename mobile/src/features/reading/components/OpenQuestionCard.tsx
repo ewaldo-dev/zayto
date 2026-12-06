@@ -82,13 +82,9 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
         style={styles.bodyPressable}
       >
         <View style={styles.bodyMain}>
-          {showLatin && (
-            <Text style={[styles.qLatin, { color: theme.textPrimary }]}>{latin}</Text>
-          )}
+          {showLatin && <Text style={[styles.qLatin, { color: theme.textPrimary }]}>{latin}</Text>}
           {showSerto && (
-            <Text style={[styles.qSerto, { color: theme.textPrimary }]}>
-              {padSertoText(serto)}
-            </Text>
+            <Text style={[styles.qSerto, { color: theme.textPrimary }]}>{padSertoText(serto)}</Text>
           )}
           {Boolean(row.questionNl) && nlVisible && (
             <Text style={[styles.qNl, { color: theme.textSecondary }]}>{row.questionNl}</Text>
@@ -106,13 +102,16 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
       </Pressable>
 
       {row.subPrompts && row.subPrompts.length > 0 && (
-        <View style={[styles.subPromptList, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View
+          style={[
+            styles.subPromptList,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
           {row.subPrompts.map((sp, idx) => (
             <View key={`${qKey}_sp_${idx}`} style={styles.subPromptRow}>
               {(scriptMode === "both" || scriptMode === "latin") && Boolean(sp.latin) && (
-                <Text style={[styles.subPromptLat, { color: theme.textPrimary }]}>
-                  {sp.latin}
-                </Text>
+                <Text style={[styles.subPromptLat, { color: theme.textPrimary }]}>{sp.latin}</Text>
               )}
               {(scriptMode === "both" || scriptMode === "serto") && Boolean(sp.serto) && (
                 <Text style={[styles.subPromptSerto, { color: theme.textPrimary }]}>
@@ -131,10 +130,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
               Haptics.selectionAsync();
               setRevealNl((prev) => !prev);
             }}
-            style={[
-              styles.chip,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
+            style={[styles.chip, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
             <Languages size={12} color={theme.textSecondary} />
             <Text style={[styles.chipText, { color: theme.textSecondary }]}>
@@ -149,10 +145,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
               Haptics.selectionAsync();
               onOpenStoryParagraph(row.hintParagraphIndex as number);
             }}
-            style={[
-              styles.chip,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
+            style={[styles.chip, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
             <BookOpen size={12} color={theme.primary} />
             <Text style={[styles.chipText, { color: theme.primary }]}>
@@ -177,10 +170,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
           >
             <Info size={12} color={revealBg ? theme.primary : theme.textSecondary} />
             <Text
-              style={[
-                styles.chipText,
-                { color: revealBg ? theme.primary : theme.textSecondary },
-              ]}
+              style={[styles.chipText, { color: revealBg ? theme.primary : theme.textSecondary }]}
             >
               Achtergrond
             </Text>
@@ -235,10 +225,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
 
       {revealAnswer && Boolean(row.answerNl) && (
         <View
-          style={[
-            styles.answerBox,
-            { backgroundColor: theme.oliveSoft, borderColor: theme.olive },
-          ]}
+          style={[styles.answerBox, { backgroundColor: theme.oliveSoft, borderColor: theme.olive }]}
         >
           <Text style={[styles.boxLabel, { color: theme.olive }]}>Modelantwoord</Text>
           <Text style={[styles.boxText, { color: theme.textPrimary }]}>{row.answerNl}</Text>
@@ -281,10 +268,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
               },
             ]}
           >
-            <RotateCcw
-              size={14}
-              color={status === "practice" ? theme.primary : theme.textMuted}
-            />
+            <RotateCcw size={14} color={status === "practice" ? theme.primary : theme.textMuted} />
             <Text
               style={[
                 styles.evalText,

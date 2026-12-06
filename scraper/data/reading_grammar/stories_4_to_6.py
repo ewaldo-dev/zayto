@@ -23,12 +23,54 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "De mannelijke uitgang '-o' verandert naar '-to' (vrouwelijk) en '-e' (meervoud).",
         },
         "items": [
-            {"prompt_lat": "mšamho", "prompt_serto": "ܡܫܰܡܗܐ", "answer_fields": [{"label_nl": "Vrouwelijk", "latin": "mšamëhto", "serto": "ܡܫܰܡܷܗܬܐ"}, {"label_nl": "Meervoud", "latin": "mšamhe", "serto": "ܡܫܰܡܗܶܐ"}]},
-            {"prompt_lat": "zoyudo", "prompt_serto": "ܙܳܝܘܕܐ", "answer_fields": [{"label_nl": "Vrouwelijk", "latin": "zoyudto", "serto": "ܙܳܝܘܕܬܐ"}, {"label_nl": "Meervoud", "latin": "zoyude", "serto": "ܙܳܝܘܕܶܐ"}]},
-            {"prompt_lat": "basimo", "prompt_serto": "ܒܰܣܝܡܐ", "answer_fields": [{"label_nl": "Vrouwelijk", "latin": "basëmto", "serto": "ܒܰܣܷܡܬܐ"}, {"label_nl": "Meervoud", "latin": "basime", "serto": "ܒܰܣܝܡܶܐ"}]},
-            {"prompt_lat": "komo", "prompt_serto": "ܟܳܡܐ", "answer_fields": [{"label_nl": "Vrouwelijk", "latin": "kamto", "serto": "ܟܰܡܬܐ"}, {"label_nl": "Meervoud", "latin": "kome", "serto": "ܟܳܡܶܐ"}]},
-            {"prompt_lat": "ṭawwo", "prompt_serto": "ܛܰܘܘܐ", "answer_fields": [{"label_nl": "Vrouwelijk", "latin": "ṭawto", "serto": "ܛܰܘܬܐ"}, {"label_nl": "Meervoud", "latin": "ṭawwe", "serto": "ܛܰܘܘܶܐ"}]},
-            {"prompt_lat": "catiqo", "prompt_serto": "ܥܰܬܝܩܐ", "answer_fields": [{"label_nl": "Vrouwelijk", "latin": "catëqto", "serto": "ܥܰܬܷܩܬܐ"}, {"label_nl": "Meervoud", "latin": "catiqe", "serto": "ܥܰܬܝܩܶܐ"}]},
+            {
+                "prompt_lat": "mšamho",
+                "prompt_serto": "ܡܫܰܡܗܐ",
+                "answer_fields": [
+                    {"label_nl": "Vrouwelijk", "latin": "mšamëhto", "serto": "ܡܫܰܡܷܗܬܐ"},
+                    {"label_nl": "Meervoud", "latin": "mšamhe", "serto": "ܡܫܰܡܗܶܐ"},
+                ],
+            },
+            {
+                "prompt_lat": "zoyudo",
+                "prompt_serto": "ܙܳܝܘܕܐ",
+                "answer_fields": [
+                    {"label_nl": "Vrouwelijk", "latin": "zoyudto", "serto": "ܙܳܝܘܕܬܐ"},
+                    {"label_nl": "Meervoud", "latin": "zoyude", "serto": "ܙܳܝܘܕܶܐ"},
+                ],
+            },
+            {
+                "prompt_lat": "basimo",
+                "prompt_serto": "ܒܰܣܝܡܐ",
+                "answer_fields": [
+                    {"label_nl": "Vrouwelijk", "latin": "basëmto", "serto": "ܒܰܣܷܡܬܐ"},
+                    {"label_nl": "Meervoud", "latin": "basime", "serto": "ܒܰܣܝܡܶܐ"},
+                ],
+            },
+            {
+                "prompt_lat": "komo",
+                "prompt_serto": "ܟܳܡܐ",
+                "answer_fields": [
+                    {"label_nl": "Vrouwelijk", "latin": "kamto", "serto": "ܟܰܡܬܐ"},
+                    {"label_nl": "Meervoud", "latin": "kome", "serto": "ܟܳܡܶܐ"},
+                ],
+            },
+            {
+                "prompt_lat": "ṭawwo",
+                "prompt_serto": "ܛܰܘܘܐ",
+                "answer_fields": [
+                    {"label_nl": "Vrouwelijk", "latin": "ṭawto", "serto": "ܛܰܘܬܐ"},
+                    {"label_nl": "Meervoud", "latin": "ṭawwe", "serto": "ܛܰܘܘܶܐ"},
+                ],
+            },
+            {
+                "prompt_lat": "catiqo",
+                "prompt_serto": "ܥܰܬܝܩܐ",
+                "answer_fields": [
+                    {"label_nl": "Vrouwelijk", "latin": "catëqto", "serto": "ܥܰܬܷܩܬܐ"},
+                    {"label_nl": "Meervoud", "latin": "catiqe", "serto": "ܥܰܬܝܩܶܐ"},
+                ],
+            },
         ],
     },
     "ex_3_4_2_03": {
@@ -46,14 +88,70 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "Verwijder voor- en achtervoegsels ('m-', '-wayna') om de drie wortelmedeklinkers te vinden; het voorvoegsel 'm-' met 'a' wijst op stam II (Pa'el).",
         },
         "items": [
-            {"prompt_lat": "pëčqiwaynanne", "prompt_serto": "ܦܷ݁ܫ̰ܩܝܘܰܝܢܰܢܢܶܗ", "answer_fields": [{"label_nl": "Wortel", "latin": "pčq", "serto": "ܦ݁ܫ̰ܩ"}, {"label_nl": "Stamvorm", "latin": "I", "serto": "I"}]},
-            {"prompt_lat": "misëmwa", "prompt_serto": "ܡܝܣܷܡܘܰܐ", "answer_fields": [{"label_nl": "Wortel", "latin": "sym", "serto": "ܣܝܡ"}, {"label_nl": "Stamvorm", "latin": "I passief (Im)", "serto": "I ܚܳܫܘܫܳܝܐ"}]},
-            {"prompt_lat": "molaffallan", "prompt_serto": "ܡܳܠܰܦܦܰܠܠܰܢ", "answer_fields": [{"label_nl": "Wortel", "latin": "ylp", "serto": "ܝܠܦ"}, {"label_nl": "Stamvorm", "latin": "III", "serto": "III"}]},
-            {"prompt_lat": "cuṣriwaynanne", "prompt_serto": "ܥܘܨܪܝܘܰܝܢܰܢܢܶܗ", "answer_fields": [{"label_nl": "Wortel", "latin": "cṣr", "serto": "ܥܨܪ"}, {"label_nl": "Stamvorm", "latin": "I", "serto": "I"}]},
-            {"prompt_lat": "malimiwayna", "prompt_serto": "ܡܰܠܝܡܝܘܰܝܢܰܐ", "answer_fields": [{"label_nl": "Wortel", "latin": "lym", "serto": "ܠܝܡ"}, {"label_nl": "Stamvorm", "latin": "III", "serto": "III"}]},
-            {"prompt_lat": "makiwiwayna", "prompt_serto": "ܡܰܟܝܘܝܘܰܝܢܰܐ", "answer_fields": [{"label_nl": "Wortel", "latin": "kyw", "serto": "ܟܝܘ"}, {"label_nl": "Stamvorm", "latin": "III", "serto": "III"}]},
-            {"prompt_lat": "maḥtiwayna", "prompt_serto": "ܡܰܚܬܝܘܰܝܢܰܐ", "answer_fields": [{"label_nl": "Wortel", "latin": "nḥt", "serto": "ܢܚܬ"}, {"label_nl": "Stamvorm", "latin": "III", "serto": "III"}]},
-            {"prompt_lat": "ṭoriwaynanne", "prompt_serto": "ܛܳܪܝܘܰܝܢܰܢܢܶܗ", "answer_fields": [{"label_nl": "Wortel", "latin": "ṭry", "serto": "ܛܪܝ"}, {"label_nl": "Stamvorm", "latin": "I", "serto": "I"}]},
+            {
+                "prompt_lat": "pëčqiwaynanne",
+                "prompt_serto": "ܦܷ݁ܫ̰ܩܝܘܰܝܢܰܢܢܶܗ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "pčq", "serto": "ܦ݁ܫ̰ܩ"},
+                    {"label_nl": "Stamvorm", "latin": "I", "serto": "I"},
+                ],
+            },
+            {
+                "prompt_lat": "misëmwa",
+                "prompt_serto": "ܡܝܣܷܡܘܰܐ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "sym", "serto": "ܣܝܡ"},
+                    {"label_nl": "Stamvorm", "latin": "I passief (Im)", "serto": "I ܚܳܫܘܫܳܝܐ"},
+                ],
+            },
+            {
+                "prompt_lat": "molaffallan",
+                "prompt_serto": "ܡܳܠܰܦܦܰܠܠܰܢ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "ylp", "serto": "ܝܠܦ"},
+                    {"label_nl": "Stamvorm", "latin": "III", "serto": "III"},
+                ],
+            },
+            {
+                "prompt_lat": "cuṣriwaynanne",
+                "prompt_serto": "ܥܘܨܪܝܘܰܝܢܰܢܢܶܗ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "cṣr", "serto": "ܥܨܪ"},
+                    {"label_nl": "Stamvorm", "latin": "I", "serto": "I"},
+                ],
+            },
+            {
+                "prompt_lat": "malimiwayna",
+                "prompt_serto": "ܡܰܠܝܡܝܘܰܝܢܰܐ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "lym", "serto": "ܠܝܡ"},
+                    {"label_nl": "Stamvorm", "latin": "III", "serto": "III"},
+                ],
+            },
+            {
+                "prompt_lat": "makiwiwayna",
+                "prompt_serto": "ܡܰܟܝܘܝܘܰܝܢܰܐ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "kyw", "serto": "ܟܝܘ"},
+                    {"label_nl": "Stamvorm", "latin": "III", "serto": "III"},
+                ],
+            },
+            {
+                "prompt_lat": "maḥtiwayna",
+                "prompt_serto": "ܡܰܚܬܝܘܰܝܢܰܐ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "nḥt", "serto": "ܢܚܬ"},
+                    {"label_nl": "Stamvorm", "latin": "III", "serto": "III"},
+                ],
+            },
+            {
+                "prompt_lat": "ṭoriwaynanne",
+                "prompt_serto": "ܛܳܪܝܘܰܝܢܰܢܢܶܗ",
+                "answer_fields": [
+                    {"label_nl": "Wortel", "latin": "ṭry", "serto": "ܛܪܝ"},
+                    {"label_nl": "Stamvorm", "latin": "I", "serto": "I"},
+                ],
+            },
         ],
     },
     "ex_3_4_2_04": {
@@ -65,12 +163,26 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             {
                 "prompt_lat": "a) yolaf, yëlfo (leren)",
                 "prompt_serto": "ܐ: ܝܳܠܰܦ، ܝܷܠܦܐ",
-                "answer_fields": [{"label_nl": "Voorbeeldzin", "latin": "U nacimo koyolaf lišono Surayt.", "serto": "ܐܘ ܢܰܥܝܡܐ ܟܳܝܳܠܰܦ ܠܝܫܳܢܐ ܣܘܪܰܝܬ.", "note_nl": "De jongen leert Surayt."}],
+                "answer_fields": [
+                    {
+                        "label_nl": "Voorbeeldzin",
+                        "latin": "U nacimo koyolaf lišono Surayt.",
+                        "serto": "ܐܘ ܢܰܥܝܡܐ ܟܳܝܳܠܰܦ ܠܝܫܳܢܐ ܣܘܪܰܝܬ.",
+                        "note_nl": "De jongen leert Surayt.",
+                    }
+                ],
             },
             {
                 "prompt_lat": "b) molaf, mëlfo (onderwijzen)",
                 "prompt_serto": "ܒ: ܡܳܠܰܦ، ܡܷܠܦܐ",
-                "answer_fields": [{"label_nl": "Voorbeeldzin", "latin": "U malfono komolaf lay yolufe.", "serto": "ܐܘ ܡܰܠܦܳܢܐ ܟܳܡܳܠܰܦ ܠܰܝ ܝܳܠܘܦܶܐ.", "note_nl": "De leraar onderwijst de leerlingen."}],
+                "answer_fields": [
+                    {
+                        "label_nl": "Voorbeeldzin",
+                        "latin": "U malfono komolaf lay yolufe.",
+                        "serto": "ܐܘ ܡܰܠܦܳܢܐ ܟܳܡܳܠܰܦ ܠܰܝ ܝܳܠܘܦܶܐ.",
+                        "note_nl": "De leraar onderwijst de leerlingen.",
+                    }
+                ],
             },
         ],
     },
@@ -87,12 +199,78 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "Stam I-werkwoorden vormen hun verbaal naamwoord volgens het patroon C1C2oC3o (zoals syomo, het maken).",
         },
         "items": [
-            {"prompt_lat": "košotele", "prompt_serto": "ܟܳܫܳܬܶܠܶܗ", "answer_fields": [{"label_nl": "Stam + naamwoord", "latin": "šty I: štoyo", "serto": "ܫܬܝ I: ܫܬܳܝܐ", "note_nl": "het drinken"}]},
-            {"prompt_lat": "qorafwa", "prompt_serto": "ܩܳܪܰܦܘܰܐ", "answer_fields": [{"label_nl": "Stam + naamwoord", "latin": "qrp I: qrofo", "serto": "ܩܪܦ I: ܩܪܳܦܐ", "note_nl": "het afschuimen / scheppen"}]},
-            {"prompt_lat": "mṣafewa", "prompt_serto": "ܡܨܰܦܶܘܰܐ", "answer_fields": [{"label_nl": "Stam + naamwoord", "latin": "ṣpy II: mṣafyo / ṣfoyo", "serto": "ܨܦܝ II: ܡܨܰܦܝܐ", "note_nl": "het filteren / zuiveren"}]},
-            {"prompt_lat": "mnaqiwayna", "prompt_serto": "ܡܢܰܩܝܘܰܝܢܰܐ", "answer_fields": [{"label_nl": "Stam + naamwoord", "latin": "nqy II: mnaqyo / nqoyo", "serto": "ܢܩܝ II: ܡܢܰܩܝܐ", "note_nl": "het schoonmaken / uitzoeken"}]},
-            {"prompt_lat": "komaltmina", "prompt_serto": "ܟܳܡܰܠܬܡܝܢܰܐ", "answer_fields": [{"label_nl": "Stam + naamwoord", "latin": "lym IIIp: maltmo", "serto": "ܠܝܡ IIIp: ܡܰܠܬܡܐ", "note_nl": "het verzamelen"}]},
-            {"prompt_lat": "komabërmo", "prompt_serto": "ܟܳܡܰܒܷܪܡܐ", "answer_fields": [{"label_nl": "Stam + naamwoord", "latin": "brm III: mabarmo", "serto": "ܒܪܡ III: ܡܰܒܰܪܡܐ", "note_nl": "het omdraaien / laten veranderen"}]},
+            {
+                "prompt_lat": "košotele",
+                "prompt_serto": "ܟܳܫܳܬܶܠܶܗ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Stam + naamwoord",
+                        "latin": "šty I: štoyo",
+                        "serto": "ܫܬܝ I: ܫܬܳܝܐ",
+                        "note_nl": "het drinken",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "qorafwa",
+                "prompt_serto": "ܩܳܪܰܦܘܰܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Stam + naamwoord",
+                        "latin": "qrp I: qrofo",
+                        "serto": "ܩܪܦ I: ܩܪܳܦܐ",
+                        "note_nl": "het afschuimen / scheppen",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "mṣafewa",
+                "prompt_serto": "ܡܨܰܦܶܘܰܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Stam + naamwoord",
+                        "latin": "ṣpy II: mṣafyo / ṣfoyo",
+                        "serto": "ܨܦܝ II: ܡܨܰܦܝܐ",
+                        "note_nl": "het filteren / zuiveren",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "mnaqiwayna",
+                "prompt_serto": "ܡܢܰܩܝܘܰܝܢܰܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Stam + naamwoord",
+                        "latin": "nqy II: mnaqyo / nqoyo",
+                        "serto": "ܢܩܝ II: ܡܢܰܩܝܐ",
+                        "note_nl": "het schoonmaken / uitzoeken",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "komaltmina",
+                "prompt_serto": "ܟܳܡܰܠܬܡܝܢܰܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Stam + naamwoord",
+                        "latin": "lym IIIp: maltmo",
+                        "serto": "ܠܝܡ IIIp: ܡܰܠܬܡܐ",
+                        "note_nl": "het verzamelen",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "komabërmo",
+                "prompt_serto": "ܟܳܡܰܒܷܪܡܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Stam + naamwoord",
+                        "latin": "brm III: mabarmo",
+                        "serto": "ܒܪܡ III: ܡܰܒܰܪܡܐ",
+                        "note_nl": "het omdraaien / laten veranderen",
+                    }
+                ],
+            },
         ],
     },
     "ex_3_4_2_06": {
@@ -113,7 +291,6 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             },
         ],
     },
-
     # =========================================================================
     # read_05 (3.5): Weefgetouw en sociale media
     # =========================================================================
@@ -129,9 +306,21 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "answer_fields": [
                 {"label_nl": "Wortel (šëršo)", "latin": "ḥwy", "serto": "ܚܘܝ"},
                 {"label_nl": "Stamvorm (kaylo)", "latin": "III", "serto": "III"},
-                {"label_nl": "Tijd (zabno)", "latin": "zabno d ucdo (tegenwoordige tijd)", "serto": "ܙܰܒܢܐ ܕܐܘܥܕܐ"},
-                {"label_nl": "Persoon (farṣufo)", "latin": "hiye (3e pers. m. ev.)", "serto": "ܗܝـܝܶܐ"},
-                {"label_nl": "Met suffix (cam)", "latin": "objectssuffix -le (hem)", "serto": "ܢܰܩܝܦܐ ܚܳܫܘܫܳܝܐ -ܠܶܗ"},
+                {
+                    "label_nl": "Tijd (zabno)",
+                    "latin": "zabno d ucdo (tegenwoordige tijd)",
+                    "serto": "ܙܰܒܢܐ ܕܐܘܥܕܐ",
+                },
+                {
+                    "label_nl": "Persoon (farṣufo)",
+                    "latin": "hiye (3e pers. m. ev.)",
+                    "serto": "ܗܝـܝܶܐ",
+                },
+                {
+                    "label_nl": "Met suffix (cam)",
+                    "latin": "objectssuffix -le (hem)",
+                    "serto": "ܢܰܩܝܦܐ ܚܳܫܘܫܳܝܐ -ܠܶܗ",
+                },
             ],
             "explanation_nl": "Ontleed het werkwoord stap voor stap: vind eerst de 3 wortelmedeklinkers, daarna stam, tijd en persoonsuitgang.",
         },
@@ -143,8 +332,16 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
                 "answer_fields": [
                     {"label_nl": "Wortel", "latin": "yḏc", "serto": "ܝܕ݂ܥ"},
                     {"label_nl": "Stamvorm", "latin": "I", "serto": "I"},
-                    {"label_nl": "Tijd", "latin": "zabno d šafëcwa (verleden tijd met -wa)", "serto": "ܙܰܒܢܐ ܕܫܰܦܷܥܘܰܐ"},
-                    {"label_nl": "Persoon", "latin": "aḥna (1e pers. mv.) + ontkenning lo-", "serto": "ܐܰܚܢܰܐ"},
+                    {
+                        "label_nl": "Tijd",
+                        "latin": "zabno d šafëcwa (verleden tijd met -wa)",
+                        "serto": "ܙܰܒܢܐ ܕܫܰܦܷܥܘܰܐ",
+                    },
+                    {
+                        "label_nl": "Persoon",
+                        "latin": "aḥna (1e pers. mv.) + ontkenning lo-",
+                        "serto": "ܐܰܚܢܰܐ",
+                    },
                     {"label_nl": "Suffix", "latin": "-ne (hen, 3e pers. mv.)", "serto": "-ܢܶܗ"},
                 ],
             },
@@ -155,8 +352,16 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
                 "answer_fields": [
                     {"label_nl": "Wortel", "latin": "ʾmr", "serto": "ܐܡܪ"},
                     {"label_nl": "Stamvorm", "latin": "I passief (Im)", "serto": "I ܚܳܫܘܫܳܝܐ"},
-                    {"label_nl": "Tijd", "latin": "zabno d ucdo (tegenwoordige tijd)", "serto": "ܙܰܒܢܐ ܕܐܘܥܕܐ"},
-                    {"label_nl": "Persoon", "latin": "3e pers. m. ev. (onpersoonlijk)", "serto": "ܦܰܪܨܘܦܐ ܬܠܝܬ݂ܳܝܐ"},
+                    {
+                        "label_nl": "Tijd",
+                        "latin": "zabno d ucdo (tegenwoordige tijd)",
+                        "serto": "ܙܰܒܢܐ ܕܐܘܥܕܐ",
+                    },
+                    {
+                        "label_nl": "Persoon",
+                        "latin": "3e pers. m. ev. (onpersoonlijk)",
+                        "serto": "ܦܰܪܨܘܦܐ ܬܠܝܬ݂ܳܝܐ",
+                    },
                     {"label_nl": "Suffix", "latin": "-le / -re (tegen hen)", "serto": "-ܪܶܗ"},
                 ],
             },
@@ -167,7 +372,11 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
                 "answer_fields": [
                     {"label_nl": "Wortel", "latin": "yhb", "serto": "ܝܗܒ"},
                     {"label_nl": "Stamvorm", "latin": "I", "serto": "I"},
-                    {"label_nl": "Tijd", "latin": "zabno d šafëc (verleden tijd)", "serto": "ܙܰܒܢܐ ܕܫܰܦܷܥ"},
+                    {
+                        "label_nl": "Tijd",
+                        "latin": "zabno d šafëc (verleden tijd)",
+                        "serto": "ܙܰܒܢܐ ܕܫܰܦܷܥ",
+                    },
                     {"label_nl": "Persoon", "latin": "hiye (3e pers. m. ev.)", "serto": "ܗܝـܝܶܐ"},
                     {"label_nl": "Suffix", "latin": "-lan (aan ons, 1e pers. mv.)", "serto": "-ܠܰܢ"},
                 ],
@@ -187,11 +396,66 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "Koppel elk woord aan zijn directe tegenhanger uit het verhaal.",
         },
         "items": [
-            {"prompt_lat": "rabo (groot)", "prompt_serto": "ܪܰܒܐ", "answer_fields": [{"label_nl": "Tegengestelde", "latin": "zcuro", "serto": "ܙܥܘܪܐ", "note_nl": "klein"}]},
-            {"prompt_lat": "msimone (positief)", "prompt_serto": "ܡܣܝܡܳܢܶܐ", "answer_fields": [{"label_nl": "Tegengestelde", "latin": "mrimone", "serto": "ܡܪܝܡܳܢܶܐ", "note_nl": "negatief"}]},
-            {"prompt_lat": "ḥarbe (slecht)", "prompt_serto": "ܚܰܪܒܶܐ", "answer_fields": [{"label_nl": "Tegengestelde", "latin": "ṭawwe", "serto": "ܛܰܘܘܶܐ", "note_nl": "goed"}]},
-            {"prompt_lat": "duglo (leugen)", "prompt_serto": "ܕܘܓܠܐ", "answer_fields": [{"label_nl": "Tegengestelde", "latin": "šrolo", "serto": "ܫܪܳܠܐ", "note_nl": "waarheid"}]},
-            {"prompt_lat": "triṣo (juist)", "prompt_serto": "ܬܪܝܨܐ", "answer_fields": [{"label_nl": "Tegengestelde", "latin": "fawdo", "serto": "ܦܰܘܕܐ", "note_nl": "fout"}]},
+            {
+                "prompt_lat": "rabo (groot)",
+                "prompt_serto": "ܪܰܒܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Tegengestelde",
+                        "latin": "zcuro",
+                        "serto": "ܙܥܘܪܐ",
+                        "note_nl": "klein",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "msimone (positief)",
+                "prompt_serto": "ܡܣܝܡܳܢܶܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Tegengestelde",
+                        "latin": "mrimone",
+                        "serto": "ܡܪܝܡܳܢܶܐ",
+                        "note_nl": "negatief",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "ḥarbe (slecht)",
+                "prompt_serto": "ܚܰܪܒܶܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Tegengestelde",
+                        "latin": "ṭawwe",
+                        "serto": "ܛܰܘܘܶܐ",
+                        "note_nl": "goed",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "duglo (leugen)",
+                "prompt_serto": "ܕܘܓܠܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Tegengestelde",
+                        "latin": "šrolo",
+                        "serto": "ܫܪܳܠܐ",
+                        "note_nl": "waarheid",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "triṣo (juist)",
+                "prompt_serto": "ܬܪܝܨܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Tegengestelde",
+                        "latin": "fawdo",
+                        "serto": "ܦܰܘܕܐ",
+                        "note_nl": "fout",
+                    }
+                ],
+            },
         ],
     },
     "ex_3_5_2_07": {
@@ -207,9 +471,42 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "Gebruik beide verwante woorden in een korte situatie in de verleden tijd met '-wa'.",
         },
         "items": [
-            {"prompt_lat": "cojaz / macjaz", "prompt_serto": "ܥܳܔܰܙ / ܡܰܥܔܰܙ", "question_nl": "zich ergeren / irriteren", "answer_fields": [{"label_nl": "Voorbeeldzin", "latin": "U abro cojazwa mi qale w lo macjazwa l aḥunone.", "serto": "ܐܘ ܐܰܒܪܐ ܥܳܔܰܙܘܰܐ ܡܝ ܩܰܠܶܐ ܘܠܐ ܡܰܥܔܰܙܘܰܐ ܠܐܰܚܘܢܳܢܶܐ."}]},
-            {"prompt_lat": "ḥawro / ḥwarṯo", "prompt_serto": "ܚܰܘܪܐ / ܚܘܰܪܬ݂ܐ", "question_nl": "vriend / vriendin", "answer_fields": [{"label_nl": "Voorbeeldzin", "latin": "U ḥawro w i ḥwarṯo komaḥkënwa cam ḥḏoḏe bu nawlo.", "serto": "ܐܘ ܚܰܘܪܐ ܘܐܝ ܚܘܰܪܬ݂ܐ ܟܳܡܰܚܟܷܢܘܰܐ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ ܒܘ ܢܰܘܠܐ."}]},
-            {"prompt_lat": "qale / ṣucre", "prompt_serto": "ܩܰܠܶܐ / ܨܘܥܪܶܐ", "question_nl": "ruzie / beledigingen", "answer_fields": [{"label_nl": "Voorbeeldzin", "latin": "Bu nawlo hawiwa qale w ṣucre bayn an noše.", "serto": "ܒܘ ܢܰܘܠܐ ܗܰܘܝܘܰܐ ܩܰܠܶܐ ܘܨܘܥܪܶܐ ܒܰܝܢ ܐܰܢ ܢܳܫܶܐ."}]},
+            {
+                "prompt_lat": "cojaz / macjaz",
+                "prompt_serto": "ܥܳܔܰܙ / ܡܰܥܔܰܙ",
+                "question_nl": "zich ergeren / irriteren",
+                "answer_fields": [
+                    {
+                        "label_nl": "Voorbeeldzin",
+                        "latin": "U abro cojazwa mi qale w lo macjazwa l aḥunone.",
+                        "serto": "ܐܘ ܐܰܒܪܐ ܥܳܔܰܙܘܰܐ ܡܝ ܩܰܠܶܐ ܘܠܐ ܡܰܥܔܰܙܘܰܐ ܠܐܰܚܘܢܳܢܶܐ.",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "ḥawro / ḥwarṯo",
+                "prompt_serto": "ܚܰܘܪܐ / ܚܘܰܪܬ݂ܐ",
+                "question_nl": "vriend / vriendin",
+                "answer_fields": [
+                    {
+                        "label_nl": "Voorbeeldzin",
+                        "latin": "U ḥawro w i ḥwarṯo komaḥkënwa cam ḥḏoḏe bu nawlo.",
+                        "serto": "ܐܘ ܚܰܘܪܐ ܘܐܝ ܚܘܰܪܬ݂ܐ ܟܳܡܰܚܟܷܢܘܰܐ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ ܒܘ ܢܰܘܠܐ.",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "qale / ṣucre",
+                "prompt_serto": "ܩܰܠܶܐ / ܨܘܥܪܶܐ",
+                "question_nl": "ruzie / beledigingen",
+                "answer_fields": [
+                    {
+                        "label_nl": "Voorbeeldzin",
+                        "latin": "Bu nawlo hawiwa qale w ṣucre bayn an noše.",
+                        "serto": "ܒܘ ܢܰܘܠܐ ܗܰܘܝܘܰܐ ܩܰܠܶܐ ܘܨܘܥܪܶܐ ܒܰܝܢ ܐܰܢ ܢܳܫܶܐ.",
+                    }
+                ],
+            },
         ],
     },
     "ex_3_5_2_08": {
@@ -225,14 +522,63 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "Plaats 'lo' voor het werkwoord (of trek het samen, zoals 'lo hawën' -> 'lawën', 'kiban' -> 'layban', 'layt' -> 'kit').",
         },
         "items": [
-            {"prompt_lat": "b) Cal u darbo du nawlo kiban moṭina lë ḥḏoḏe.", "prompt_serto": "ܒ: ܥܰܠ ܐܘ ܕܰܪܒܐ ܕܘ ܢܰܘܠܐ ܟܝܒܰܢ ܡܳܛܝܢܰܐ ܠܷܚܕ݂ܳܕ݂ܶܐ.", "answer_fields": [{"label_nl": "Ontkennend", "latin": "Cal u darbo du nawlo layban moṭina lë ḥḏoḏe.", "serto": "ܥܰܠ ܐܘ ܕܰܪܒܐ ܕܘ ܢܰܘܠܐ ܠܰܝܒܰܢ ܡܳܛܝܢܰܐ ܠܷܚܕ݂ܳܕ݂ܶܐ."}]},
-            {"prompt_lat": "c) Bu täläfon këppe ḥozën kul ṭebo d koṯe bu nawlo.", "prompt_serto": "ܓ: ܒܘ ܬܱܠܱܦܳܢ ܟܷܦ݁ܦ݁ܶܗ ܚܳܙܷܢ ܟܘܠ ܛܶܒܐ ܕܟܳܐܬ݂ܶܐ ܒܘ ܢܰܘܠܐ.", "answer_fields": [{"label_nl": "Ontkennend", "latin": "Bu täläfon laybe ḥozën kul ṭebo d koṯe bu nawlo.", "serto": "ܒܘ ܬܱܠܱܦܳܢ ܠܰܝܒܶܗ ܚܳܙܷܢ ܟܘܠ ܛܶܒܐ ܕܟܳܐܬ݂ܶܐ ܒܘ ܢܰܘܠܐ."}]},
-            {"prompt_lat": "d) An noše kocayši raḥuqe me ḥḏoḏe w disa këtte asiruṯo cam ḥḏoḏe.", "prompt_serto": "ܕ: ܐܰܢ ܢܳܫܶܐ ܟܳܥܰܝܫܝ ܪܰܚܘܩܶܐ ܡܶܐ ܚܕ݂ܳܕ݂ܶܐ ܘܕܝܣܰܐ ܟܷܬܬܶܗ ܐܰܣܝܪܘܬ݂ܐ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ.", "answer_fields": [{"label_nl": "Ontkennend", "latin": "An noše lo kocayši raḥuqe me ḥḏoḏe w laytte asiruṯo cam ḥḏoḏe.", "serto": "ܐܰܢ ܢܳܫܶܐ ܠܐ ܟܳܥܰܝܫܝ ܪܰܚܘܩܶܐ ܡܶܐ ܚܕ݂ܳܕ݂ܶܐ ܘܠܰܝܬܬܶܗ ܐܰܣܝܪܘܬ݂ܐ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ."}]},
-            {"prompt_lat": "e) Tḥumo lu yulfono bu nawlo layt.", "prompt_serto": "ܗ: ܬܚܘܡܐ ܠܘ ܝܘܠܦܳܢܐ ܒܘ ܢܰܘܠܐ ܠܰܝܬ.", "answer_fields": [{"label_nl": "Bevestigend", "latin": "Tḥumo lu yulfono bu nawlo kit.", "serto": "ܬܚܘܡܐ ܠܘ ܝܘܠܦܳܢܐ ܒܘ ܢܰܘܠܐ ܟܝܬ."}]},
-            {"prompt_lat": "f) Aṭ ṭebe d komëfrosi bu nawlo kul naqla triṣe ne.", "prompt_serto": "ܘ: ܐܰܛ ܛܶܒܶܐ ܕܟܳܡܷܦܪܳܣܝ ܒܘ ܢܰܘܠܐ ܟܘܠ ܢܰܩܠܰܐ ܬܪܝܨܶܐ ܢܶܐ.", "answer_fields": [{"label_nl": "Ontkennend", "latin": "Aṭ ṭebe d komëfrosi bu nawlo lo kul naqla triṣe ne (latne triṣe).", "serto": "ܐܰܛ ܛܶܒܶܐ ܕܟܳܡܷܦܪܳܣܝ ܒܘ ܢܰܘܠܐ ܠܰܬܢܶܐ ܬܪܝܨܶܐ."}]},
+            {
+                "prompt_lat": "b) Cal u darbo du nawlo kiban moṭina lë ḥḏoḏe.",
+                "prompt_serto": "ܒ: ܥܰܠ ܐܘ ܕܰܪܒܐ ܕܘ ܢܰܘܠܐ ܟܝܒܰܢ ܡܳܛܝܢܰܐ ܠܷܚܕ݂ܳܕ݂ܶܐ.",
+                "answer_fields": [
+                    {
+                        "label_nl": "Ontkennend",
+                        "latin": "Cal u darbo du nawlo layban moṭina lë ḥḏoḏe.",
+                        "serto": "ܥܰܠ ܐܘ ܕܰܪܒܐ ܕܘ ܢܰܘܠܐ ܠܰܝܒܰܢ ܡܳܛܝܢܰܐ ܠܷܚܕ݂ܳܕ݂ܶܐ.",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "c) Bu täläfon këppe ḥozën kul ṭebo d koṯe bu nawlo.",
+                "prompt_serto": "ܓ: ܒܘ ܬܱܠܱܦܳܢ ܟܷܦ݁ܦ݁ܶܗ ܚܳܙܷܢ ܟܘܠ ܛܶܒܐ ܕܟܳܐܬ݂ܶܐ ܒܘ ܢܰܘܠܐ.",
+                "answer_fields": [
+                    {
+                        "label_nl": "Ontkennend",
+                        "latin": "Bu täläfon laybe ḥozën kul ṭebo d koṯe bu nawlo.",
+                        "serto": "ܒܘ ܬܱܠܱܦܳܢ ܠܰܝܒܶܗ ܚܳܙܷܢ ܟܘܠ ܛܶܒܐ ܕܟܳܐܬ݂ܶܐ ܒܘ ܢܰܘܠܐ.",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "d) An noše kocayši raḥuqe me ḥḏoḏe w disa këtte asiruṯo cam ḥḏoḏe.",
+                "prompt_serto": "ܕ: ܐܰܢ ܢܳܫܶܐ ܟܳܥܰܝܫܝ ܪܰܚܘܩܶܐ ܡܶܐ ܚܕ݂ܳܕ݂ܶܐ ܘܕܝܣܰܐ ܟܷܬܬܶܗ ܐܰܣܝܪܘܬ݂ܐ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ.",
+                "answer_fields": [
+                    {
+                        "label_nl": "Ontkennend",
+                        "latin": "An noše lo kocayši raḥuqe me ḥḏoḏe w laytte asiruṯo cam ḥḏoḏe.",
+                        "serto": "ܐܰܢ ܢܳܫܶܐ ܠܐ ܟܳܥܰܝܫܝ ܪܰܚܘܩܶܐ ܡܶܐ ܚܕ݂ܳܕ݂ܶܐ ܘܠܰܝܬܬܶܗ ܐܰܣܝܪܘܬ݂ܐ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ.",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "e) Tḥumo lu yulfono bu nawlo layt.",
+                "prompt_serto": "ܗ: ܬܚܘܡܐ ܠܘ ܝܘܠܦܳܢܐ ܒܘ ܢܰܘܠܐ ܠܰܝܬ.",
+                "answer_fields": [
+                    {
+                        "label_nl": "Bevestigend",
+                        "latin": "Tḥumo lu yulfono bu nawlo kit.",
+                        "serto": "ܬܚܘܡܐ ܠܘ ܝܘܠܦܳܢܐ ܒܘ ܢܰܘܠܐ ܟܝܬ.",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "f) Aṭ ṭebe d komëfrosi bu nawlo kul naqla triṣe ne.",
+                "prompt_serto": "ܘ: ܐܰܛ ܛܶܒܶܐ ܕܟܳܡܷܦܪܳܣܝ ܒܘ ܢܰܘܠܐ ܟܘܠ ܢܰܩܠܰܐ ܬܪܝܨܶܐ ܢܶܐ.",
+                "answer_fields": [
+                    {
+                        "label_nl": "Ontkennend",
+                        "latin": "Aṭ ṭebe d komëfrosi bu nawlo lo kul naqla triṣe ne (latne triṣe).",
+                        "serto": "ܐܰܛ ܛܶܒܶܐ ܕܟܳܡܷܦܪܳܣܝ ܒܘ ܢܰܘܠܐ ܠܰܬܢܶܐ ܬܪܝܨܶܐ.",
+                    }
+                ],
+            },
         ],
     },
-
     # =========================================================================
     # read_06 (3.6): Terugkeer uit Amerika na de Sayfo
     # =========================================================================
@@ -242,11 +588,57 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
         "instruction_nl": "1. Zet deze zinnen om naar de verleden tijd (zabno d šafëc):",
         "grammar_terms": ["zabno_d_safec"],
         "items": [
-            {"prompt_lat": "a) koṯe noše l harke w këzzën kofayti l Amerika", "prompt_serto": "ܐ: ܟܳܐܬ݂ܶܐ ܢܳܫܶܐ ܠܗܰܪܟܶܐ ܘܟܷܐܙܙܷܢ ܟܳܦܰܝܬܝ ܠܐܰܡܶܪܝܟܰܐ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "aṯi noše l harke w azzën fayiti l Amerika", "serto": "ܐܰܬ݂ܝ ܢܳܫܶܐ ܠܗܰܪܟܶܐ ܘܐܰܙܙܷܢ ܦܰܝـܝܬܝ ܠܐܰܡܶܪܝܟܰܐ"}]},
-            {"prompt_lat": "b) aḥna ste qay lo këzzano", "prompt_serto": "ܒ: ܐܰܚܢܰܐ ܣܬܶܐ ܩܰܝ ܠܐ ܟܷܐܙܙܰܢܐ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "aḥna ste qay lo azzan", "serto": "ܐܰܚܢܰܐ ܣܬܶܐ ܩܰܝ ܠܐ ܐܰܙܙܰܢ"}]},
-            {"prompt_lat": "c) gëd cawdina šato", "prompt_serto": "ܓ: ܓܷܕ ܥܰܘܕܝܢܰܐ ܫܰܬܐ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "cawidan šato", "serto": "ܥܰܘܝܕܰܢ ܫܰܬܐ"}]},
-            {"prompt_lat": "d) gëd quṭli aḥna ste", "prompt_serto": "ܕ: ܓܷܕ ܩܘܛܠܝ ܐܰܚܢܰܐ ܣܬܶܐ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "qṭille aḥna ste", "serto": "ܩܛܝܠܠܶܗ ܐܰܚܢܰܐ ܣܬܶܐ"}]},
-            {"prompt_lat": "e) I kaččëke lo komarfinala, hani kmo ëšne kosayminala b more", "prompt_serto": "ܗ: ܐܝ ܟܰܫ̰ܫ̰ܷܟܶܐ ܠܐ ܟܳܡܰܪܦܝܢܰܠܰܗ، ܗܰܢܝ ܟܡܳܐ ܐܷܫܢܶܐ ܟܳܣܰܝܡܝܢܰܠܰܗ ܒܡܳܪܶܐ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "I kaččëke lo marfalan, hani kmo ëšne sëmlanla b more", "serto": "ܐܝ ܟܰܫ̰ܫ̰ܷܟܶܐ ܠܐ ܡܰܪܦܰܠܰܢ، ܗܰܢܝ ܟܡܳܐ ܐܷܫܢܶܐ ܣܷܡܠܰܢܠܰܗ ܒܡܳܪܶܐ"}]},
+            {
+                "prompt_lat": "a) koṯe noše l harke w këzzën kofayti l Amerika",
+                "prompt_serto": "ܐ: ܟܳܐܬ݂ܶܐ ܢܳܫܶܐ ܠܗܰܪܟܶܐ ܘܟܷܐܙܙܷܢ ܟܳܦܰܝܬܝ ܠܐܰܡܶܪܝܟܰܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "aṯi noše l harke w azzën fayiti l Amerika",
+                        "serto": "ܐܰܬ݂ܝ ܢܳܫܶܐ ܠܗܰܪܟܶܐ ܘܐܰܙܙܷܢ ܦܰܝـܝܬܝ ܠܐܰܡܶܪܝܟܰܐ",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "b) aḥna ste qay lo këzzano",
+                "prompt_serto": "ܒ: ܐܰܚܢܰܐ ܣܬܶܐ ܩܰܝ ܠܐ ܟܷܐܙܙܰܢܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "aḥna ste qay lo azzan",
+                        "serto": "ܐܰܚܢܰܐ ܣܬܶܐ ܩܰܝ ܠܐ ܐܰܙܙܰܢ",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "c) gëd cawdina šato",
+                "prompt_serto": "ܓ: ܓܷܕ ܥܰܘܕܝܢܰܐ ܫܰܬܐ",
+                "answer_fields": [
+                    {"label_nl": "Verleden tijd", "latin": "cawidan šato", "serto": "ܥܰܘܝܕܰܢ ܫܰܬܐ"}
+                ],
+            },
+            {
+                "prompt_lat": "d) gëd quṭli aḥna ste",
+                "prompt_serto": "ܕ: ܓܷܕ ܩܘܛܠܝ ܐܰܚܢܰܐ ܣܬܶܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "qṭille aḥna ste",
+                        "serto": "ܩܛܝܠܠܶܗ ܐܰܚܢܰܐ ܣܬܶܐ",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "e) I kaččëke lo komarfinala, hani kmo ëšne kosayminala b more",
+                "prompt_serto": "ܗ: ܐܝ ܟܰܫ̰ܫ̰ܷܟܶܐ ܠܐ ܟܳܡܰܪܦܝܢܰܠܰܗ، ܗܰܢܝ ܟܡܳܐ ܐܷܫܢܶܐ ܟܳܣܰܝܡܝܢܰܠܰܗ ܒܡܳܪܶܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "I kaččëke lo marfalan, hani kmo ëšne sëmlanla b more",
+                        "serto": "ܐܝ ܟܰܫ̰ܫ̰ܷܟܶܐ ܠܐ ܡܰܪܦܰܠܰܢ، ܗܰܢܝ ܟܡܳܐ ܐܷܫܢܶܐ ܣܷܡܠܰܢܠܰܗ ܒܡܳܪܶܐ",
+                    }
+                ],
+            },
         ],
     },
     "ex_3_6_2_03": {
@@ -275,11 +667,66 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "Het aangehechte suffix '-ayḏan' kan worden losgekoppeld naar de zelfstandige bezitsvorm 'diḏan'.",
         },
         "items": [
-            {"prompt_lat": "i kaččëkayḏe", "prompt_serto": "ܐܝ ܟܰܫ̰ܫ̰ܷܟܰܝܕ݂ܶܗ", "answer_fields": [{"label_nl": "Losse bezitsvorm", "latin": "i kaččëke diḏe", "serto": "ܐܝ ܟܰܫ̰ܫ̰ܷܟܶܐ ܕܝܕ݂ܶܗ", "note_nl": "zijn meisje / dochter"}]},
-            {"prompt_lat": "an nošayḏi", "prompt_serto": "ܐܰܢ ܢܳܫܰܝܕ݂ܝ", "answer_fields": [{"label_nl": "Losse bezitsvorm", "latin": "an noše diḏi", "serto": "ܐܰܢ ܢܳܫܶܐ ܕܝܕ݂ܝ", "note_nl": "mijn familieleden / mensen"}]},
-            {"prompt_lat": "aḥ ḥawronayḏe", "prompt_serto": "ܐܰܚ ܚܰܘܪܳܢܰܝܕ݂ܶܗ", "answer_fields": [{"label_nl": "Losse bezitsvorm", "latin": "aḥ ḥawrone diḏe", "serto": "ܐܰܚ ܚܰܘܪܳܢܶܐ ܕܝܕ݂ܶܗ", "note_nl": "zijn vrienden"}]},
-            {"prompt_lat": "ac caylayḏan", "prompt_serto": "ܐܰܥ ܥܰܝܠܰܝܕ݂ܰܢ", "answer_fields": [{"label_nl": "Losse bezitsvorm", "latin": "ac cayla diḏan", "serto": "ܐܰܥ ܥܰܝܠܰܐ ܕܝܕ݂ܰܢ", "note_nl": "ons gezin"}]},
-            {"prompt_lat": "i aṯtayḏux", "prompt_serto": "ܐܝ ܐܰܬ݂ܬܰܝܕ݂ܘܟ݂", "answer_fields": [{"label_nl": "Losse bezitsvorm", "latin": "i aṯto diḏux", "serto": "ܐܝ ܐܰܬ݂ܬܐ ܕܝܕ݂ܘܟ݂", "note_nl": "jouw vrouw"}]},
+            {
+                "prompt_lat": "i kaččëkayḏe",
+                "prompt_serto": "ܐܝ ܟܰܫ̰ܫ̰ܷܟܰܝܕ݂ܶܗ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Losse bezitsvorm",
+                        "latin": "i kaččëke diḏe",
+                        "serto": "ܐܝ ܟܰܫ̰ܫ̰ܷܟܶܐ ܕܝܕ݂ܶܗ",
+                        "note_nl": "zijn meisje / dochter",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "an nošayḏi",
+                "prompt_serto": "ܐܰܢ ܢܳܫܰܝܕ݂ܝ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Losse bezitsvorm",
+                        "latin": "an noše diḏi",
+                        "serto": "ܐܰܢ ܢܳܫܶܐ ܕܝܕ݂ܝ",
+                        "note_nl": "mijn familieleden / mensen",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "aḥ ḥawronayḏe",
+                "prompt_serto": "ܐܰܚ ܚܰܘܪܳܢܰܝܕ݂ܶܗ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Losse bezitsvorm",
+                        "latin": "aḥ ḥawrone diḏe",
+                        "serto": "ܐܰܚ ܚܰܘܪܳܢܶܐ ܕܝܕ݂ܶܗ",
+                        "note_nl": "zijn vrienden",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "ac caylayḏan",
+                "prompt_serto": "ܐܰܥ ܥܰܝܠܰܝܕ݂ܰܢ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Losse bezitsvorm",
+                        "latin": "ac cayla diḏan",
+                        "serto": "ܐܰܥ ܥܰܝܠܰܐ ܕܝܕ݂ܰܢ",
+                        "note_nl": "ons gezin",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "i aṯtayḏux",
+                "prompt_serto": "ܐܝ ܐܰܬ݂ܬܰܝܕ݂ܘܟ݂",
+                "answer_fields": [
+                    {
+                        "label_nl": "Losse bezitsvorm",
+                        "latin": "i aṯto diḏux",
+                        "serto": "ܐܝ ܐܰܬ݂ܬܐ ܕܝܕ݂ܘܟ݂",
+                        "note_nl": "jouw vrouw",
+                    }
+                ],
+            },
         ],
     },
     "ex_3_6_2_05": {
@@ -295,11 +742,66 @@ GRAMMAR_SPECS_4_TO_6: dict[str, dict[str, Any]] = {
             "explanation_nl": "Het toekomende-tijdspartikel 'gëd' valt weg en het werkwoord krijgt de voltooide verleden-tijdsvorm met L-suffix.",
         },
         "items": [
-            {"prompt_lat": "b) gëd mqafina", "prompt_serto": "ܒ: ܓܷܕ ܡܩܰܦܝܢܰܐ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "mqafelan", "serto": "ܡܩܰܦܶܠܰܢ", "note_nl": "wij verzamelden"}]},
-            {"prompt_lat": "c) gëd mëblinale", "prompt_serto": "ܓ: ܓܷܕ ܡܷܒܠܝܢܰܠܶܗ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "mubëllanle", "serto": "ܡܘܒܷܠܠܰܢܠܶܗ", "note_nl": "wij brachten hem"}]},
-            {"prompt_lat": "d) gëd obalxu", "prompt_serto": "ܕ: ܓܷܕ ܐܳܒܰܠܟ݂ܘ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "hulelxu", "serto": "ܗܘܠܶܠܟ݂ܘ", "note_nl": "hij gaf jullie"}]},
-            {"prompt_lat": "e) gëd ṭorinanne", "prompt_serto": "ܗ: ܓܷܕ ܛܳܪܝܢܰܢܢܶܗ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "ṭrelanne", "serto": "ܛܪܶܠܰܢܢܶܗ", "note_nl": "wij lieten hen achter"}]},
-            {"prompt_lat": "f) gëd mcaynilan", "prompt_serto": "ܘ: ܓܷܕ ܡܥܰܝܢܝܠܰܢ", "answer_fields": [{"label_nl": "Verleden tijd", "latin": "mcayanne lan", "serto": "ܡܥܰܝܰܢܢܶܗ ܠܰܢ", "note_nl": "zij hielpen ons"}]},
+            {
+                "prompt_lat": "b) gëd mqafina",
+                "prompt_serto": "ܒ: ܓܷܕ ܡܩܰܦܝܢܰܐ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "mqafelan",
+                        "serto": "ܡܩܰܦܶܠܰܢ",
+                        "note_nl": "wij verzamelden",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "c) gëd mëblinale",
+                "prompt_serto": "ܓ: ܓܷܕ ܡܷܒܠܝܢܰܠܶܗ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "mubëllanle",
+                        "serto": "ܡܘܒܷܠܠܰܢܠܶܗ",
+                        "note_nl": "wij brachten hem",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "d) gëd obalxu",
+                "prompt_serto": "ܕ: ܓܷܕ ܐܳܒܰܠܟ݂ܘ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "hulelxu",
+                        "serto": "ܗܘܠܶܠܟ݂ܘ",
+                        "note_nl": "hij gaf jullie",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "e) gëd ṭorinanne",
+                "prompt_serto": "ܗ: ܓܷܕ ܛܳܪܝܢܰܢܢܶܗ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "ṭrelanne",
+                        "serto": "ܛܪܶܠܰܢܢܶܗ",
+                        "note_nl": "wij lieten hen achter",
+                    }
+                ],
+            },
+            {
+                "prompt_lat": "f) gëd mcaynilan",
+                "prompt_serto": "ܘ: ܓܷܕ ܡܥܰܝܢܝܠܰܢ",
+                "answer_fields": [
+                    {
+                        "label_nl": "Verleden tijd",
+                        "latin": "mcayanne lan",
+                        "serto": "ܡܥܰܝܰܢܢܶܗ ܠܰܢ",
+                        "note_nl": "zij hielpen ons",
+                    }
+                ],
+            },
         ],
     },
     "ex_3_6_2_06": {

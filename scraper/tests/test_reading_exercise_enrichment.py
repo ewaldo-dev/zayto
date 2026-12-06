@@ -48,9 +48,7 @@ def test_all_ten_stories_have_zero_legacy_tables_and_zero_dead_items() -> None:
                 if item.get("is_example"):
                     continue
                 has_answer = bool(
-                    item.get("answer_nl")
-                    or item.get("answer_lat")
-                    or item.get("answer_fields")
+                    item.get("answer_nl") or item.get("answer_lat") or item.get("answer_fields")
                 )
                 assert has_answer, f"{ex['id']}[{idx}] has no answer key"
 

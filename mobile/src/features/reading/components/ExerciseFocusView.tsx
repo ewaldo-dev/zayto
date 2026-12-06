@@ -10,10 +10,7 @@ import {
   RotateCcw,
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import type {
-  ExerciseQuestionStatus,
-  ReadingScriptMode,
-} from "../../../core/db/repositories";
+import type { ExerciseQuestionStatus, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
@@ -134,9 +131,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             </Text>
           )}
           {showAllNl && Boolean(row.questionNl) && (
-            <Text style={[styles.promptNl, { color: theme.textSecondary }]}>
-              {row.questionNl}
-            </Text>
+            <Text style={[styles.promptNl, { color: theme.textSecondary }]}>{row.questionNl}</Text>
           )}
         </View>
 
@@ -170,10 +165,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
               Haptics.selectionAsync();
               onOpenStoryParagraph(row.hintParagraphIndex as number);
             }}
-            style={[
-              styles.hintBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
+            style={[styles.hintBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
             <BookOpen size={13} color={theme.primary} />
             <Text style={[styles.hintBtnText, { color: theme.primary }]}>
@@ -216,9 +208,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             {(!row.answerFields || row.answerFields.length === 0) &&
               showLatin &&
               Boolean(row.answerLat) && (
-                <Text style={[styles.fieldLat, { color: theme.textPrimary }]}>
-                  {row.answerLat}
-                </Text>
+                <Text style={[styles.fieldLat, { color: theme.textPrimary }]}>{row.answerLat}</Text>
               )}
             {(!row.answerFields || row.answerFields.length === 0) &&
               showSerto &&
@@ -262,12 +252,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         ) : (
           <Eye size={15} color="#FFFFFF" />
         )}
-        <Text
-          style={[
-            styles.revealBtnText,
-            { color: revealed ? theme.textPrimary : "#FFFFFF" },
-          ]}
-        >
+        <Text style={[styles.revealBtnText, { color: revealed ? theme.textPrimary : "#FFFFFF" }]}>
           {revealed ? "Verberg antwoord" : "Toon antwoord"}
         </Text>
       </Pressable>

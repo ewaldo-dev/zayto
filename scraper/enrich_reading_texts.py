@@ -72,7 +72,7 @@ MANUAL_NL_SENTENCE_OVERRIDES: dict[tuple[str, int], list[str]] = {
         "Wanneer het middaguur aanbreekt, komen alle helpers naar het huis van degene voor wie gewerkt wordt om daar te lunchen.",
         "Daarna gaan zij weer naar de berg, de wijngaard of het veld.",
         "Tot in de namiddag gaan zij door met het werk.",
-        'De helpers van de paluta nemen in hun rugzakken ook ḥälile, bastiq en zoete worsten van druivensiroop mee naar de berg, samen met plat brood uit de steenoven en rozijnen.',
+        "De helpers van de paluta nemen in hun rugzakken ook ḥälile, bastiq en zoete worsten van druivensiroop mee naar de berg, samen met plat brood uit de steenoven en rozijnen.",
     ],
 }
 
@@ -276,10 +276,7 @@ def _auto_find_hint_paragraph(
     if not paragraphs:
         return None
     # Prefer Syriac word tokens (stripped of diacritics) of length >= 3
-    serto_tokens = [
-        strip_syriac_diacritics(t)
-        for t in SYRIAC_WORD_RE.findall(prompt_serto or "")
-    ]
+    serto_tokens = [strip_syriac_diacritics(t) for t in SYRIAC_WORD_RE.findall(prompt_serto or "")]
     serto_tokens = [t for t in serto_tokens if len(t) >= 3]
     for p_idx, para in enumerate(paragraphs):
         para_unvoc = strip_syriac_diacritics(para.get("serto", ""))
@@ -288,8 +285,7 @@ def _auto_find_hint_paragraph(
                 return p_idx
 
     lat_tokens = [
-        w.lower()
-        for w in re.findall(r"[A-Za-zÀ-žḤṢṬḎṮĠŠČḥṣṭḏṯġščëË]{4,}", prompt_lat or "")
+        w.lower() for w in re.findall(r"[A-Za-zÀ-žḤṢṬḎṮĠŠČḥṣṭḏṯġščëË]{4,}", prompt_lat or "")
     ]
     for p_idx, para in enumerate(paragraphs):
         para_lat = (para.get("latin", "") or "").lower()
@@ -490,7 +486,9 @@ def enrich_reading_record(story: dict[str, Any]) -> tuple[dict[str, Any], dict[s
     return out, stats
 
 
-def run_enrichment(seed_path: Path, db_path: Path, new_content_version: str = "11") -> dict[str, int]:
+def run_enrichment(
+    seed_path: Path, db_path: Path, new_content_version: str = "11"
+) -> dict[str, int]:
     """Apply reading_texts enrichments to both surayt_seed.json and surayt.db."""
     totals = {
         "stories": 0,

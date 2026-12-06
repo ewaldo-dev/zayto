@@ -56,7 +56,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
 
   const exampleRow = exercise.items.find((it) => it.isExample) ?? null;
-  const visibleRows: Array<{ row: ExerciseRowItem; rIdx: number }> = [];
+  const visibleRows: { row: ExerciseRowItem; rIdx: number }[] = [];
   exercise.items.forEach((row, rIdx) => {
     if (!isTrackableExerciseRow(row)) return;
     const qKey = `${exercise.id}_${rIdx}`;
@@ -192,10 +192,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
 
       {exampleRow && (
         <View
-          style={[
-            styles.exampleBox,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
+          style={[styles.exampleBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           <View style={styles.exampleBadgeRow}>
             <Sparkles size={12} color={theme.primary} />

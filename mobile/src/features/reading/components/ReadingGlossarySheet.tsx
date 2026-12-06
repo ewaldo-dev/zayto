@@ -16,10 +16,7 @@ import type { ReadingGlossaryItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import {
-  findOfflineAudioForGlossary,
-  type OfflineWordAudioMatch,
-} from "../model/readingTextModel";
+import { findOfflineAudioForGlossary, type OfflineWordAudioMatch } from "../model/readingTextModel";
 
 interface ReadingGlossarySheetProps {
   visible: boolean;
@@ -73,9 +70,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
 
   if (!visible) return null;
 
-  const selectedAudio = selectedItem
-    ? findOfflineAudioForGlossary(selectedItem, audioIndex)
-    : null;
+  const selectedAudio = selectedItem ? findOfflineAudioForGlossary(selectedItem, audioIndex) : null;
 
   const renderGlossaryRow = ({ item }: { item: ReadingGlossaryItem }) => {
     const matchAudio = findOfflineAudioForGlossary(item, audioIndex);

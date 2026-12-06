@@ -144,8 +144,14 @@ export function alignParagraphSentences(
       const sertoMarked = sertoParts[idx] ?? "";
       const { tokens, footnoteNums } = parseLatinFootnoteTokens(latMarked, glossaryByNum);
       const { tokens: sertoTokens } = parseSertoFootnoteTokens(sertoMarked, glossaryByNum);
-      const cleanLat = latMarked.replace(STRAY_FOOTNOTE_RE, "").replace(/\s{2,}/g, " ").trim();
-      const cleanSerto = sertoMarked.replace(STRAY_FOOTNOTE_RE, "").replace(/\s{2,}/g, " ").trim();
+      const cleanLat = latMarked
+        .replace(STRAY_FOOTNOTE_RE, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      const cleanSerto = sertoMarked
+        .replace(STRAY_FOOTNOTE_RE, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
       return {
         serto: cleanSerto,
         sertoMarked,

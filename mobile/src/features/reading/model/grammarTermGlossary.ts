@@ -19,7 +19,8 @@ const GRAMMAR_TERM_GLOSSARY: Record<string, GrammarTermDefinition> = {
     labelNl: "Wortel",
     explanationNl:
       "De drie (soms vier) basismedeklinkers waaruit verwante werkwoorden en naamwoorden in het Surayt worden gevormd.",
-    exampleNl: "Uit de wortel k-ṯ-w ontstaan kokoṯaw (hij schrijft), kṯowo (boek) en kaṯowo (schrijver).",
+    exampleNl:
+      "Uit de wortel k-ṯ-w ontstaan kokoṯaw (hij schrijft), kṯowo (boek) en kaṯowo (schrijver).",
   },
   kaylo: {
     key: "kaylo",
@@ -80,8 +81,7 @@ const GRAMMAR_TERM_GLOSSARY: Record<string, GrammarTermDefinition> = {
     suraytLat: "gawronoyo",
     suraytSerto: "ܓܰܘܪܳܢܳܝܐ",
     labelNl: "Mannelijk",
-    explanationNl:
-      "De mannelijke vorm van een naamwoord, bijvoeglijk naamwoord of werkwoord.",
+    explanationNl: "De mannelijke vorm van een naamwoord, bijvoeglijk naamwoord of werkwoord.",
     exampleNl: "u rucyo (de herder), yatiwo (zittend, m.).",
   },
   attonoyo: {
@@ -117,7 +117,8 @@ const GRAMMAR_TERM_GLOSSARY: Record<string, GrammarTermDefinition> = {
     suraytSerto: "ܕܰܠܩܘܒܠܳܝܐ",
     labelNl: "Tegengestelde",
     explanationNl: "Een woord of zin met precies de omgekeerde betekenis (antoniem).",
-    exampleNl: "komo (zwart) tegenover ḥeworo (wit); kibe (hij kan) tegenover laybe (hij kan niet).",
+    exampleNl:
+      "komo (zwart) tegenover ḥeworo (wit); kibe (hij kan) tegenover laybe (hij kan niet).",
   },
   dumyoyo: {
     key: "dumyoyo",
@@ -134,7 +135,8 @@ const GRAMMAR_TERM_GLOSSARY: Record<string, GrammarTermDefinition> = {
     labelNl: "Verbaal naamwoord",
     explanationNl:
       "Een zelfstandig naamwoord dat rechtstreeks van een werkwoord is afgeleid en de handeling zelf benoemt.",
-    exampleNl: "Van kosoyam (maken) komt syomo (het maken); van košote (drinken) komt štoyo (het drinken).",
+    exampleNl:
+      "Van kosoyam (maken) komt syomo (het maken); van košote (drinken) komt štoyo (het drinken).",
   },
   fuqdono: {
     key: "fuqdono",
