@@ -197,3 +197,74 @@ def test_qeryono_strips_syriac_ordinal_skips_banner_and_sets_dutch_title() -> No
     # Header banner tables must not be duplicated into paragraphs
     assert len(record["paragraphs"]) == 2
     assert record["paragraphs"][0]["latin"].startswith("Këtwa")
+
+
+def test_qeryono_extracts_fusoqe_footnotes_author_and_clean_exercises() -> None:
+    normalizer = SuraytUnicodeNormalizer()
+    text_html = """
+    <main>
+      <table class="no_header_row">
+        <tr>
+          <td>Bë ḥḏo qriṯo cayšiwa<sup>1</sup> hul tmoni<sup>2</sup>.</td>
+          <td>ܒܷܚܕ݂ܐ ܩܪܝܬ݂ܐ ܥܰܝܫܝܘܰܐ ܗܘܠ ܬܡܳܢܝ.</td>
+        </tr>
+        <tr><td></td><td></td></tr>
+        <tr>
+          <td>Hanna Altunkaynak</td>
+          <td>ܚܰܢܢܰܐ ܕܒܶܐ ܐܰܣܡܰܪ</td>
+        </tr>
+      </table>
+    </main>
+    """
+    commentary_html = """
+    <main>
+      <table class="header_table h3"><tr><td>Fušoqe</td></tr></table>
+      <table class="no_header_row">
+        <tr><td>1</td><td>cayšiwa</td><td>ܥܰܝܫܝܘܰܐ</td><td>woonde, leefde</td></tr>
+        <tr><td>2</td><td>tmoni</td><td>ܬܡܳܢܝ</td><td>tachtig</td></tr>
+      </table>
+    </main>
+    """
+    exercise_html = """
+    <main>
+      <table><tr><td>Werkopdrachten en Oefeningen</td></tr></table>
+      <table class="header_table h3 two_columns">
+        <tr><td>A. Šwole cal u qëryono</td><td>ܐ. ܫܘܳܠܶܐ</td></tr>
+      </table>
+      <table class="no_header_row two_columns">
+        <tr><td>1. Mën yo i woliṯo?</td><td>ܐ. ܡܷܢ ܝܐ ܐܝ ܘܳܠܝܬ݂ܐ؟</td></tr>
+        <tr><td>-</td><td>-</td></tr>
+      </table>
+      <table class="header_table h3 two_columns">
+        <tr><td>B. Šwole gramaṭiqoye</td><td>ܒ. ܫܘܳܠܶܐ</td></tr>
+      </table>
+      <table class="four_columns">
+        <tr><td>Ev.</td><td>Mv.</td><td>Serto ev.</td><td>Serto mv.</td></tr>
+        <tr><td>qriṯo</td><td>qëryawoṯe</td><td>ܩܪܝܬ݂ܐ</td><td>ܩܷܪܝܰܘܳܬ݂ܶܐ</td></tr>
+      </table>
+    </main>
+    """
+    record = extract_reading_text(
+        text_html=text_html,
+        commentary_html=commentary_html,
+        exercise_html=exercise_html,
+        order_index=2,
+        source_section="3.2",
+        raw_title="3.2 I ḥarayto di duglo ܒ ܐܝ ܚܰܪܰܝܬܐ ܕܝ ܕܘܓܠܐ",
+        normalizer=normalizer,
+    )
+
+    assert len(record["paragraphs"]) == 1
+    assert "1" not in record["paragraphs"][0]["latin"]
+    assert "cayšiwa[[fn:1]]" in record["paragraphs"][0]["latin_marked"]
+    assert record["author_lat"] == "Hanna Altunkaynak"
+    assert record["author_serto"] != ""
+    assert len(record["glossary"]) == 2
+    assert record["glossary"][0]["translation_nl"] == "woonde, leefde"
+    assert len(record["exercises"]) == 2
+    assert record["exercises"][0]["section_title_nl"] == "Begripsvragen over het verhaal"
+    assert record["exercises"][0]["layout"] == "questions"
+    assert len(record["exercises"][0]["items"]) == 1
+    assert not record["exercises"][0]["items"][0]["cells"][1].startswith("ܐ.")
+    assert record["exercises"][1]["section_title_nl"] == "Grammaticavragen"
+    assert record["exercises"][1]["layout"] == "table"

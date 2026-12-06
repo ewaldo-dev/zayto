@@ -665,27 +665,180 @@ def extract_culture_or_special_page(
     }
 
 
+QERYONO_EXERCISE_SECTION_NL_MAP: dict[str, str] = {
+    "A": "Begripsvragen over het verhaal",
+    "B": "Grammaticavragen",
+    "C": "Algemene vragen",
+}
+
+PLACEHOLDER_CELL_RE = re.compile(r"^[\-\u2013\u2014_\.\s]+$")
+LEADING_LATIN_ITEM_NUM_RE = re.compile(r"^(\d+)\.\s*")
+LEADING_SYRIAC_ITEM_NUM_RE = re.compile(r"^[\u0710-\u072F]{1,2}\.\s*")
+EXERCISE_SECTION_HEADER_RE = re.compile(r"^([A-C])\.\s+(.+)$")
+FOOTNOTE_MARKER_RE = re.compile(r"\[\[fn:(\d+)\]\]")
+
+
+def _extract_latin_with_footnotes(
+    td: Any, normalizer: SuraytUnicodeNormalizer
+) -> tuple[str, str]:
+    """
+    Extracts Latin text from a Qëryono table cell while converting <sup>N</sup>
+    tags into explicit [[fn:N]] markers so footnote numbers are never glued
+    onto words in plain text.
+    """
+    from copy import copy
+
+    clone = copy(td)
+    # Work on a fresh BeautifulSoup subtree so we never mutate the caller DOM
+    from bs4 import BeautifulSoup
+
+    frag = BeautifulSoup(str(clone), "lxml")
+    for sup in frag.find_all("sup"):
+        num_txt = sup.get_text(strip=True)
+        if num_txt.isdigit():
+            sup.replace_with(f"[[fn:{int(num_txt)}]]")
+        else:
+            sup.decompose()
+
+    raw_marked = extract_clean_inline_text(frag)
+    # Collapse any stray space introduced before [[fn:N]]
+    raw_marked = re.sub(r"\s+\[\[fn:(\d+)\]\]", r"[[fn:\1]]", raw_marked)
+    norm_marked = normalizer.normalize_latin(raw_marked) if raw_marked else ""
+    norm_clean = re.sub(r"\s{2,}", " ", FOOTNOTE_MARKER_RE.sub("", norm_marked)).strip()
+    # Fix space before punctuation after stripping markers
+    norm_clean = re.sub(r"\s+([.,;:?!\u201d])", r"\1", norm_clean)
+    return norm_clean, norm_marked
+
+
+def _extract_fusoqe_glossary(
+    commentary_html: str | None, normalizer: SuraytUnicodeNormalizer
+) -> tuple[str, list[dict[str, Any]]]:
+    """Extracts prose commentary plus structured 4-column Fušoqe glossary entries."""
+    if not commentary_html:
+        return "", []
+    c_paras, c_tables = _extract_tables_and_paras(commentary_html)
+    commentary_nl = "\n\n".join(c_paras)
+
+    glossary: list[dict[str, Any]] = []
+    seen_nums: set[int] = set()
+    for tbl in c_tables:
+        for row in tbl:
+            cells = [c["text"].strip() for c in row if c["text"].strip()]
+            if len(cells) < 3 or not cells[0].isdigit():
+                continue
+            num = int(cells[0])
+            if num in seen_nums:
+                continue
+            seen_nums.add(num)
+            if len(cells) >= 4:
+                lat_raw, serto_raw, nl_raw = cells[1], cells[2], cells[3]
+            else:
+                # 3-column fallback: [num, surayt, nl]
+                if SYRIAC_CHAR_RE.search(cells[1]):
+                    lat_raw, serto_raw, nl_raw = "", cells[1], cells[2]
+                else:
+                    lat_raw, serto_raw, nl_raw = cells[1], "", cells[2]
+            glossary.append(
+                {
+                    "num": num,
+                    "surayt_lat": normalizer.normalize_latin(lat_raw) if lat_raw else "",
+                    "surayt_serto": normalizer.normalize_serto(serto_raw)[0] if serto_raw else "",
+                    "translation_nl": nl_raw,
+                }
+            )
+
+    glossary.sort(key=lambda item: item["num"])
+    return commentary_nl, glossary
+
+
+def _is_author_row(lat: str, serto: str, preceded_by_blank: bool) -> bool:
+    """Detects trailing author colophon rows in Part 3 Qëryono tables."""
+    if not lat and not serto:
+        return False
+    if "[[fn:" in lat:
+        return False
+    words = lat.split()
+    if preceded_by_blank and len(words) <= 6 and not re.search(r"[.!?:]$", lat):
+        return True
+    if len(words) in (2, 3) and not re.search(r"[.!?:,;\"“”]", lat) and all(w[0].isupper() for w in words if w):
+        return True
+    return False
+
+
 def extract_exercise_page(
     html: str,
     source_section: str,
     lesson_id: str | None,
 ) -> list[dict[str, Any]]:
-    """Extracts Oefeningen I / II tables and audio prompts."""
-    _, tables = _extract_tables_and_paras(html)
+    """Extracts Oefeningen I / II and Part 3 Qëryono exercise sections and tables."""
+    main = strip_navigation_and_get_main(html)
     exercises: list[dict[str, Any]] = []
     ex_idx = 0
     current_instruction = ""
+    current_section_key = ""
+    current_section_title_nl = ""
 
-    for tbl in tables:
-        if len(tbl) == 1 and len(tbl[0]) == 1 and not tbl[0][0]["audios"]:
-            current_instruction = tbl[0][0]["text"]
+    for tbl_el in main.find_all("table"):
+        if tbl_el.find("table") is not None:
             continue
+        classes = set(tbl_el.get("class") or [])
+        tbl = _extract_leaf_table_grid(tbl_el)
+        if not tbl:
+            continue
+
+        # Single-cell banner or instruction header
+        if len(tbl) == 1 and len(tbl[0]) == 1 and not tbl[0][0]["audios"]:
+            banner_txt = tbl[0][0]["text"].strip()
+            if banner_txt.lower() in ("werkopdrachten en oefeningen", "oefeningen"):
+                continue
+            current_instruction = banner_txt
+            continue
+
+        # 2-column Qëryono section header table (e.g. A. Šwole cal u qëryono)
+        if len(tbl) == 1 and ("header_table" in classes or "h3" in classes):
+            first_text = next((c["text"].strip() for c in tbl[0] if c["text"].strip()), "")
+            sec_match = EXERCISE_SECTION_HEADER_RE.match(first_text)
+            if sec_match:
+                current_section_key = sec_match.group(1)
+                current_section_title_nl = QERYONO_EXERCISE_SECTION_NL_MAP.get(
+                    current_section_key, first_text
+                )
+                current_instruction = current_section_title_nl
+                continue
+
+        max_cols = max(len(row) for row in tbl)
+        is_matrix_table = (
+            max_cols >= 3
+            or "four_columns" in classes
+            or "six_columns" in classes
+            or "three_columns" in classes
+        )
+        layout = "table" if is_matrix_table else "questions"
+
         items: list[dict[str, Any]] = []
         for row in tbl:
-            texts = [c["text"] for c in row if c["text"]]
+            raw_texts = [c["text"].strip() for c in row]
+            non_empty = [t for t in raw_texts if t]
             audios = [a for c in row for a in c["audios"]]
-            if texts or audios:
-                items.append({"cells": texts, "audio_candidates": audios})
+            # Skip placeholder rows like ['-', '-']
+            if non_empty and not audios and all(PLACEHOLDER_CELL_RE.match(t) for t in non_empty):
+                continue
+            if not non_empty and not audios:
+                continue
+
+            if layout == "table":
+                cleaned_cells = [
+                    "" if PLACEHOLDER_CELL_RE.match(t) else t for t in raw_texts
+                ]
+                if any(cleaned_cells) or audios:
+                    items.append({"cells": cleaned_cells, "audio_candidates": audios})
+            else:
+                # Deduplicate dual numbering (e.g. '1. ...' + 'ܐ. ...')
+                cleaned_cells = list(non_empty)
+                if len(cleaned_cells) >= 2 and LEADING_LATIN_ITEM_NUM_RE.match(cleaned_cells[0]):
+                    cleaned_cells[1] = LEADING_SYRIAC_ITEM_NUM_RE.sub("", cleaned_cells[1]).strip()
+                items.append({"cells": cleaned_cells, "audio_candidates": audios})
+
         if items:
             ex_idx += 1
             exercises.append(
@@ -695,6 +848,9 @@ def extract_exercise_page(
                     "source_section": source_section,
                     "exercise_number": ex_idx,
                     "instruction_nl": current_instruction or f"Oefening {ex_idx}",
+                    "section_key": current_section_key,
+                    "section_title_nl": current_section_title_nl,
+                    "layout": layout,
                     "items": items,
                 }
             )
@@ -711,7 +867,7 @@ def extract_reading_text(
     raw_title: str,
     normalizer: SuraytUnicodeNormalizer,
 ) -> dict[str, Any]:
-    """Extracts a Part 3 Qëryono reading text with commentary and exercises."""
+    """Extracts a Part 3 Qëryono reading text with Fušoqe glossary, author, and exercises."""
     # Split Serto title portion from Latin title portion first so banner tables can be filtered
     serto_match = re.search(r"([\u0700-\u074F].*)$", raw_title)
     raw_serto_title = serto_match.group(1).strip() if serto_match else ""
@@ -725,6 +881,8 @@ def extract_reading_text(
 
     main = strip_navigation_and_get_main(text_html)
     paragraphs: list[dict[str, Any]] = []
+    author_lat = ""
+    author_serto = ""
 
     for tbl in main.find_all("table"):
         if tbl.find("table") is not None:
@@ -732,36 +890,67 @@ def extract_reading_text(
         classes = set(tbl.get("class") or [])
         if "header_table" in classes or "three_columns" in classes:
             continue
-        rows = _extract_leaf_table_grid(tbl)
-        for row in rows:
-            serto_cells = [c for c in row if SYRIAC_CHAR_RE.search(c["text"])]
-            non_serto = [c for c in row if not SYRIAC_CHAR_RE.search(c["text"]) and c["text"]]
-            audios = [a for c in row for a in c["audios"]]
-            if serto_cells or non_serto:
-                serto_raw = serto_cells[-1]["text"] if serto_cells else ""
-                lat_raw = non_serto[0]["text"] if non_serto else ""
-                nl_raw = non_serto[1]["text"] if len(non_serto) > 1 else ""
+        direct_trs = [tr for tr in tbl.find_all("tr") if tr.find_parent("table") == tbl]
+        preceded_by_blank = False
+        extracted_rows: list[tuple[dict[str, Any], bool]] = []
+
+        for tr in direct_trs:
+            tds = tr.find_all(["th", "td"], recursive=False)
+            if not tds:
+                continue
+            cell_texts = [extract_clean_inline_text(td) for td in tds]
+            if not any(cell_texts):
+                preceded_by_blank = True
+                continue
+
+            serto_tds = [td for td, txt in zip(tds, cell_texts) if SYRIAC_CHAR_RE.search(txt)]
+            non_serto_tds = [
+                td for td, txt in zip(tds, cell_texts) if not SYRIAC_CHAR_RE.search(txt) and txt
+            ]
+            audios = [a for td in tds for a in extract_audio_urls(td)]
+
+            if serto_tds or non_serto_tds:
+                serto_raw = extract_clean_inline_text(serto_tds[-1]) if serto_tds else ""
+                if non_serto_tds:
+                    lat_clean, lat_marked = _extract_latin_with_footnotes(
+                        non_serto_tds[0], normalizer
+                    )
+                else:
+                    lat_clean, lat_marked = "", ""
+                nl_raw = (
+                    extract_clean_inline_text(non_serto_tds[1]) if len(non_serto_tds) > 1 else ""
+                )
                 # Skip stray 1-row banner duplicating the story title
                 if (
-                    len(rows) == 1
+                    len(direct_trs) == 1
                     and norm_title_lat
-                    and normalizer.normalize_latin(lat_raw).lower() == norm_title_lat.lower()
+                    and lat_clean.lower() == norm_title_lat.lower()
                 ):
+                    preceded_by_blank = False
                     continue
-                paragraphs.append(
-                    {
-                        "serto": normalizer.normalize_serto(serto_raw)[0] if serto_raw else "",
-                        "latin": normalizer.normalize_latin(lat_raw) if lat_raw else "",
-                        "nl": nl_raw,
-                        "audio_candidates": audios,
-                        "audio_url": audios[0] if audios else None,
-                    }
-                )
 
-    commentary_nl = ""
-    if commentary_html:
-        c_paras, _ = _extract_tables_and_paras(commentary_html)
-        commentary_nl = "\n\n".join(c_paras)
+                row_obj = {
+                    "serto": normalizer.normalize_serto(serto_raw)[0] if serto_raw else "",
+                    "latin": lat_clean,
+                    "latin_marked": lat_marked,
+                    "nl": nl_raw,
+                    "audio_candidates": audios,
+                    "audio_url": audios[0] if audios else None,
+                }
+                extracted_rows.append((row_obj, preceded_by_blank))
+                preceded_by_blank = False
+
+        if extracted_rows:
+            last_row, was_after_blank = extracted_rows[-1]
+            if len(extracted_rows) > 1 and _is_author_row(
+                last_row["latin"], last_row["serto"], was_after_blank
+            ):
+                author_lat = last_row["latin"]
+                author_serto = last_row["serto"]
+                extracted_rows = extracted_rows[:-1]
+            paragraphs.extend(r for r, _ in extracted_rows)
+
+    commentary_nl, glossary = _extract_fusoqe_glossary(commentary_html, normalizer)
 
     exercises = (
         extract_exercise_page(exercise_html, f"{source_section}.2", None) if exercise_html else []
@@ -774,7 +963,10 @@ def extract_reading_text(
         "title_surayt_lat": norm_title_lat,
         "title_surayt_serto": title_serto,
         "title_nl": title_nl,
+        "author_lat": author_lat,
+        "author_serto": author_serto,
         "paragraphs": paragraphs,
         "commentary_nl": commentary_nl,
+        "glossary": glossary,
         "exercises": exercises,
     }

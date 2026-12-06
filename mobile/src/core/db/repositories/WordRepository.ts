@@ -308,4 +308,12 @@ export class WordRepository extends BaseRepository {
       .limit(limit)
       .all();
   }
+
+  getWordsWithAudio(): WordRow[] {
+    return this.db
+      .select()
+      .from(words)
+      .where(sql`length(trim(coalesce(${words.audioUrl}, ''))) > 0`)
+      .all();
+  }
 }

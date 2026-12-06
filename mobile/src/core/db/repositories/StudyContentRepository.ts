@@ -76,10 +76,18 @@ export interface CultureNoteItem {
 export interface ReadingParagraphItem {
   serto: string;
   latin: string;
+  latinMarked: string;
   nl: string;
   audioUrl: string | null;
   audioAltUrl: string | null;
   audioVerified: boolean;
+}
+
+export interface ReadingGlossaryItem {
+  num: number;
+  suraytLat: string;
+  suraytSerto: string;
+  translationNl: string;
 }
 
 export interface ExerciseRowItem {
@@ -93,6 +101,9 @@ export interface LessonExerciseItem {
   sourceSection: string;
   exerciseNumber: number;
   instructionNl: string;
+  sectionKey?: string;
+  sectionTitleNl?: string;
+  layout?: "questions" | "table";
   items: ExerciseRowItem[];
 }
 
@@ -103,8 +114,11 @@ export interface ReadingTextItem {
   titleSuraytLat: string;
   titleSuraytSerto: string;
   titleNl: string;
+  authorLat: string;
+  authorSerto: string;
   paragraphs: ReadingParagraphItem[];
   commentaryNl: string;
+  glossary: ReadingGlossaryItem[];
   exercises: LessonExerciseItem[];
 }
 
@@ -266,14 +280,32 @@ function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
   const paragraphs: ReadingParagraphItem[] = Array.isArray(rawParagraphs)
     ? rawParagraphs
         .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
-        .map((p) => ({
-          serto: String(p.serto ?? ""),
-          latin: String(p.latin ?? ""),
-          nl: String(p.nl ?? ""),
-          audioUrl: typeof p.audio_url === "string" ? p.audio_url : null,
-          audioAltUrl: typeof p.audio_alt_url === "string" ? p.audio_alt_url : null,
-          audioVerified: Boolean(p.audio_verified),
+        .map((p) => {
+          const latin = String(p.latin ?? "");
+          return {
+            serto: String(p.serto ?? ""),
+            latin,
+            latinMarked: String(p.latin_marked ?? p.latinMarked ?? latin),
+            nl: String(p.nl ?? ""),
+            audioUrl: typeof p.audio_url === "string" ? p.audio_url : null,
+            audioAltUrl: typeof p.audio_alt_url === "string" ? p.audio_alt_url : null,
+            audioVerified: Boolean(p.audio_verified),
+          };
+        })
+    : [];
+
+  const rawGlossary = safeJsonParse<unknown[]>(row.glossaryJson ?? "[]", []);
+  const glossary: ReadingGlossaryItem[] = Array.isArray(rawGlossary)
+    ? rawGlossary
+        .filter((g): g is Record<string, unknown> => Boolean(g && typeof g === "object"))
+        .map((g) => ({
+          num: Number(g.num ?? 0),
+          suraytLat: String(g.surayt_lat ?? g.suraytLat ?? ""),
+          suraytSerto: String(g.surayt_serto ?? g.suraytSerto ?? ""),
+          translationNl: String(g.translation_nl ?? g.translationNl ?? ""),
         }))
+        .filter((g) => Number.isFinite(g.num) && g.num > 0)
+        .sort((a, b) => a.num - b.num)
     : [];
 
   const rawExercises = safeJsonParse<unknown[]>(row.exercisesJson, []);
@@ -286,6 +318,9 @@ function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
           sourceSection: String(ex.source_section ?? row.sourceSection),
           exerciseNumber: Number(ex.exercise_number ?? idx + 1),
           instructionNl: String(ex.instruction_nl ?? `Oefening ${idx + 1}`),
+          sectionKey: typeof ex.section_key === "string" ? ex.section_key : undefined,
+          sectionTitleNl: typeof ex.section_title_nl === "string" ? ex.section_title_nl : undefined,
+          layout: ex.layout === "table" ? "table" : "questions",
           items: normalizeExerciseItems(ex.items),
         }))
     : [];
@@ -297,8 +332,11 @@ function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
     titleSuraytLat: row.titleSuraytLat,
     titleSuraytSerto: row.titleSuraytSerto,
     titleNl: row.titleNl,
+    authorLat: row.authorLat ?? "",
+    authorSerto: row.authorSerto ?? "",
     paragraphs,
     commentaryNl: row.commentaryNl,
+    glossary,
     exercises,
   };
 }

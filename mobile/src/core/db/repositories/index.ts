@@ -23,6 +23,7 @@ export {
   GrammarSectionItem,
   CultureNoteItem,
   ReadingParagraphItem,
+  ReadingGlossaryItem,
   ExerciseRowItem,
   LessonExerciseItem,
   ReadingTextItem,

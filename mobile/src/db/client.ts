@@ -167,8 +167,11 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
       title_surayt_lat TEXT NOT NULL,
       title_surayt_serto TEXT NOT NULL DEFAULT '',
       title_nl TEXT NOT NULL,
+      author_lat TEXT NOT NULL DEFAULT '',
+      author_serto TEXT NOT NULL DEFAULT '',
       paragraphs_json TEXT NOT NULL DEFAULT '[]',
       commentary_nl TEXT NOT NULL DEFAULT '',
+      glossary_json TEXT NOT NULL DEFAULT '[]',
       exercises_json TEXT NOT NULL DEFAULT '[]'
     );
     CREATE TABLE IF NOT EXISTS lesson_exercises (
@@ -201,6 +204,9 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     "ALTER TABLE sentences ADD COLUMN audio_verified INTEGER NOT NULL DEFAULT 0;",
     "ALTER TABLE alphabet_letters ADD COLUMN audio_kind TEXT NOT NULL DEFAULT 'letter_name';",
     "ALTER TABLE alphabet_letters ADD COLUMN audio_example_label TEXT NOT NULL DEFAULT '';",
+    "ALTER TABLE reading_texts ADD COLUMN author_lat TEXT NOT NULL DEFAULT '';",
+    "ALTER TABLE reading_texts ADD COLUMN author_serto TEXT NOT NULL DEFAULT '';",
+    "ALTER TABLE reading_texts ADD COLUMN glossary_json TEXT NOT NULL DEFAULT '[]';",
   ];
   for (const ddl of additiveColumns) {
     try {
@@ -532,16 +538,19 @@ async function syncBundledContentIfNeeded(): Promise<void> {
 
         for (const rt of seedReadingTexts) {
           db.runSync(
-            `INSERT INTO reading_texts (id, order_index, source_section, title_surayt_lat, title_surayt_serto, title_nl, paragraphs_json, commentary_nl, exercises_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO reading_texts (id, order_index, source_section, title_surayt_lat, title_surayt_serto, title_nl, author_lat, author_serto, paragraphs_json, commentary_nl, glossary_json, exercises_json)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                order_index = excluded.order_index,
                source_section = excluded.source_section,
                title_surayt_lat = excluded.title_surayt_lat,
                title_surayt_serto = excluded.title_surayt_serto,
                title_nl = excluded.title_nl,
+               author_lat = excluded.author_lat,
+               author_serto = excluded.author_serto,
                paragraphs_json = excluded.paragraphs_json,
                commentary_nl = excluded.commentary_nl,
+               glossary_json = excluded.glossary_json,
                exercises_json = excluded.exercises_json`,
             [
               rt.id,
@@ -550,8 +559,11 @@ async function syncBundledContentIfNeeded(): Promise<void> {
               rt.title_surayt_lat,
               rt.title_surayt_serto,
               rt.title_nl,
+              rt.author_lat ?? "",
+              rt.author_serto ?? "",
               rt.paragraphs_json,
               rt.commentary_nl,
+              rt.glossary_json ?? "[]",
               rt.exercises_json,
             ]
           );

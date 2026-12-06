@@ -1,9 +1,13 @@
-import React, { useCallback, useMemo, useRef } from "react";
-import { FlatList, Platform, StyleSheet, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { BookOpen, BookText, Search } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { SURAYT_FONTS } from "../../theme/typography";
+import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
 import { AlphabetModeBar } from "./components/AlphabetModeBar";
 import { AlphabetPickerModal } from "./components/AlphabetPickerModal";
@@ -20,18 +24,30 @@ import { WordDetailModal } from "./components/WordDetailModal";
 import { type DictionaryListItem, isAlphabeticalSortMode } from "./dictionaryModel";
 import { useDictionaryController } from "./useDictionaryController";
 
+type NaslagSection = "words" | "readings" | "surcofo";
+
 const keyExtractor = (item: DictionaryListItem): string => item.key;
 
 /**
- * High-performance offline Surayt-Dutch reference screen (Naslag) powered by
- * precomputed display entries, a flattened FlatList with sticky headers,
- * and non-blocking sort/filter transitions.
+ * Unified offline Surayt-Dutch Reference (Naslag) hub with in-place switching
+ * between Woordenboek, Verhalen (Qëryono), and Grammatica (Surcofo).
  */
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const { section } = useLocalSearchParams<{ section?: string }>();
   const flatListRef = useRef<FlatList<DictionaryListItem>>(null);
   const ctrl = useDictionaryController(flatListRef);
+
+  const [activeSection, setActiveSection] = useState<NaslagSection>(() =>
+    section === "readings" || section === "surcofo" ? section : "words"
+  );
+
+  useEffect(() => {
+    if (section === "readings" || section === "surcofo" || section === "words") {
+      setActiveSection(section);
+    }
+  }, [section]);
 
   const handleNavigate = useCallback(
     (path: string) => {
@@ -99,69 +115,122 @@ export default function DictionaryScreen() {
     ctrl.visualSortMode !== "curriculum" || ctrl.effectiveFilter === "learned";
   const listRenderKey = ctrl.isSearching ? "search" : ctrl.sortMode;
 
+  const sectionTabs: { key: NaslagSection; label: string; icon: "words" | "readings" | "surcofo" }[] = [
+    { key: "words", label: "Woordenboek", icon: "words" },
+    { key: "readings", label: "Verhalen", icon: "readings" },
+    { key: "surcofo", label: "Grammatica", icon: "surcofo" },
+  ];
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <DictionaryHeader
-        query={ctrl.query}
-        visibleCount={ctrl.filteredEntries.length}
-        learnedCount={ctrl.counts.learned}
-        activeFilter={ctrl.effectiveFilter}
-        hasActiveOptions={hasActiveOptions}
-        recentSearches={ctrl.recentSearches}
-        onChangeQuery={ctrl.handleChangeQuery}
-        onSubmitSearch={ctrl.recordRecentSearch}
-        onSelectSuggestion={ctrl.handleSelectSuggestion}
-        onOpenOptions={() => ctrl.setOptionsVisible(true)}
-        onClearLearnedFilter={() => ctrl.handleChangeFilter("all")}
-      />
-
-      {isAlphabeticalSortMode(ctrl.visualSortMode) && !ctrl.isSearching && (
-        <AlphabetModeBar
-          activeSortMode={ctrl.visualSortMode}
-          activeLetter={ctrl.effectiveActiveLetter}
-          showPickerButton={showAlphaRail}
-          onSelectSortMode={ctrl.handleChangeSortMode}
-          onOpenPicker={handleOpenAlphabetPicker}
-        />
-      )}
-
-      <View style={styles.listWrap}>
-        <Animated.View style={[styles.listAnimatedWrap, ctrl.listAnimatedStyle]}>
-          <FlatList
-            key={listRenderKey}
-            ref={flatListRef}
-            data={ctrl.flatResult.items}
-            keyExtractor={keyExtractor}
-            renderItem={renderItem}
-            getItemLayout={ctrl.getItemLayout}
-            stickyHeaderIndices={ctrl.flatResult.stickyHeaderIndices}
-            onViewableItemsChanged={ctrl.handleViewableItemsChanged.current}
-            viewabilityConfig={ctrl.viewabilityConfigRef.current}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            showsVerticalScrollIndicator={false}
-            initialNumToRender={8}
-            maxToRenderPerBatch={8}
-            windowSize={5}
-            updateCellsBatchingPeriod={25}
-            removeClippedSubviews={Platform.OS === "android" && !ctrl.isAlphaMode}
-            contentContainerStyle={[
-              styles.listContent,
-              showAlphaRail && styles.listContentWithRail,
-            ]}
-            onScrollToIndexFailed={ctrl.handleScrollToIndexFailed}
-            ListEmptyComponent={emptyComponent}
-          />
-        </Animated.View>
-
-        {showAlphaRail && (
-          <AlphabetIndexRail
-            items={ctrl.alphabetIndex}
-            activeLetter={ctrl.effectiveActiveLetter}
-            onSelectEntry={ctrl.handleJumpToEntry}
-          />
-        )}
+      <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
+        <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
+        <View style={[styles.segmentTrack, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          {sectionTabs.map((tab) => {
+            const active = activeSection === tab.key;
+            const iconColor = active ? "#FFFFFF" : theme.textSecondary;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setActiveSection(tab.key);
+                }}
+                style={[
+                  styles.segmentBtn,
+                  active && { backgroundColor: theme.primary },
+                ]}
+              >
+                {tab.icon === "words" ? (
+                  <Search size={13} color={iconColor} />
+                ) : tab.icon === "readings" ? (
+                  <BookOpen size={13} color={iconColor} />
+                ) : (
+                  <BookText size={13} color={iconColor} />
+                )}
+                <Text
+                  style={[
+                    styles.segmentLabel,
+                    { color: active ? "#FFFFFF" : theme.textSecondary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
+
+      {activeSection !== "words" ? (
+        <ReferenceLibraryPane mode={activeSection} />
+      ) : (
+        <>
+          <DictionaryHeader
+            query={ctrl.query}
+            visibleCount={ctrl.filteredEntries.length}
+            learnedCount={ctrl.counts.learned}
+            activeFilter={ctrl.effectiveFilter}
+            hasActiveOptions={hasActiveOptions}
+            recentSearches={ctrl.recentSearches}
+            hideTitle
+            onChangeQuery={ctrl.handleChangeQuery}
+            onSubmitSearch={ctrl.recordRecentSearch}
+            onSelectSuggestion={ctrl.handleSelectSuggestion}
+            onOpenOptions={() => ctrl.setOptionsVisible(true)}
+            onClearLearnedFilter={() => ctrl.handleChangeFilter("all")}
+          />
+
+          {isAlphabeticalSortMode(ctrl.visualSortMode) && !ctrl.isSearching && (
+            <AlphabetModeBar
+              activeSortMode={ctrl.visualSortMode}
+              activeLetter={ctrl.effectiveActiveLetter}
+              showPickerButton={showAlphaRail}
+              onSelectSortMode={ctrl.handleChangeSortMode}
+              onOpenPicker={handleOpenAlphabetPicker}
+            />
+          )}
+
+          <View style={styles.listWrap}>
+            <Animated.View style={[styles.listAnimatedWrap, ctrl.listAnimatedStyle]}>
+              <FlatList
+                key={listRenderKey}
+                ref={flatListRef}
+                data={ctrl.flatResult.items}
+                keyExtractor={keyExtractor}
+                renderItem={renderItem}
+                getItemLayout={ctrl.getItemLayout}
+                stickyHeaderIndices={ctrl.flatResult.stickyHeaderIndices}
+                onViewableItemsChanged={ctrl.handleViewableItemsChanged.current}
+                viewabilityConfig={ctrl.viewabilityConfigRef.current}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+                initialNumToRender={8}
+                maxToRenderPerBatch={8}
+                windowSize={5}
+                updateCellsBatchingPeriod={25}
+                removeClippedSubviews={Platform.OS === "android" && !ctrl.isAlphaMode}
+                contentContainerStyle={[
+                  styles.listContent,
+                  showAlphaRail && styles.listContentWithRail,
+                ]}
+                onScrollToIndexFailed={ctrl.handleScrollToIndexFailed}
+                ListEmptyComponent={emptyComponent}
+              />
+            </Animated.View>
+
+            {showAlphaRail && (
+              <AlphabetIndexRail
+                items={ctrl.alphabetIndex}
+                activeLetter={ctrl.effectiveActiveLetter}
+                onSelectEntry={ctrl.handleJumpToEntry}
+              />
+            )}
+          </View>
+        </>
+      )}
 
       <DictionaryOptionsSheet
         visible={ctrl.optionsVisible}
@@ -209,6 +278,39 @@ export default function DictionaryScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
+  naslagBar: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 10,
+    gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  naslagTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 22,
+    letterSpacing: -0.3,
+  },
+  segmentTrack: {
+    flexDirection: "row",
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 3,
+    gap: 4,
+  },
+  segmentBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    borderRadius: 9,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+  },
+  segmentLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
   listWrap: { flex: 1, position: "relative" },
   listAnimatedWrap: { flex: 1 },
   listContent: {

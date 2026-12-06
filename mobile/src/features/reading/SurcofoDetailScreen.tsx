@@ -6,9 +6,10 @@ import { ArrowLeft, ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-n
 import * as Haptics from "expo-haptics";
 import { GrammarSectionItem, studyContentRepository } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { StudyTableCard } from "../study-notes/components/StudyTableCard";
+import { cleanSurcofoHeading, getSurcofoQuickSummary } from "./model/surcofoDisplayModel";
 
 interface AbbreviationEntry {
   code: string;
@@ -98,6 +99,10 @@ export default function SurcofoDetailScreen() {
         ];
 
   const activeAbbrEntry = GRAMMAR_ABBREVIATIONS.find((a) => a.code === selectedAbbr) ?? null;
+  const quickSummary = getSurcofoQuickSummary(section.sourceSection);
+  const subSourceRefs = subSections
+    .map((sub) => sub.sourceRef)
+    .filter((ref): ref is string => Boolean(ref));
 
   const handleJumpTo = (subId: string) => {
     Haptics.selectionAsync();
@@ -150,7 +155,7 @@ export default function SurcofoDetailScreen() {
                     ]}
                     numberOfLines={1}
                   >
-                    {sub.title || `Onderdeel ${idx + 1}`}
+                    {cleanSurcofoHeading(sub.title) || `Onderdeel ${idx + 1}`}
                   </Text>
                 </Pressable>
               );
@@ -167,6 +172,31 @@ export default function SurcofoDetailScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {quickSummary && (
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <Text style={[styles.summaryKicker, { color: theme.primary }]}>IN HET KORT</Text>
+            <Text style={[styles.summaryText, { color: theme.textPrimary }]}>
+              {quickSummary.summaryNl}
+            </Text>
+            <View style={[styles.exampleBox, { backgroundColor: theme.surface }]}>
+              <Text style={[styles.exampleSerto, { color: theme.textPrimary }]}>
+                {padSertoText(quickSummary.exampleSerto)}
+              </Text>
+              <Text style={[styles.exampleLat, { color: theme.primary }]}>
+                {quickSummary.exampleLat}
+              </Text>
+              <Text style={[styles.exampleNl, { color: theme.textSecondary }]}>
+                {quickSummary.exampleNl}
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* Interactive legend for common linguistic abbreviations */}
         <View
           style={[
@@ -225,14 +255,11 @@ export default function SurcofoDetailScreen() {
             }}
             style={styles.subSectionBlock}
           >
-            {Boolean(sub.title) && (
+            {Boolean(cleanSurcofoHeading(sub.title)) && (
               <View style={styles.subHeaderRow}>
-                <Text style={[styles.subTitle, { color: theme.textPrimary }]}>{sub.title}</Text>
-                {Boolean(sub.sourceRef) && (
-                  <Text style={[styles.sourceRefText, { color: theme.textMuted }]}>
-                    Bron: {sub.sourceRef}
-                  </Text>
-                )}
+                <Text style={[styles.subTitle, { color: theme.textPrimary }]}>
+                  {cleanSurcofoHeading(sub.title)}
+                </Text>
               </View>
             )}
 
@@ -259,7 +286,8 @@ export default function SurcofoDetailScreen() {
         ))}
 
         <Text style={[styles.footnote, { color: theme.textMuted }]}>
-          Bronverwijzing: Surayt naslagwerk ({section.sourceSection})
+          Bronverwijzing: Surayt naslagwerk ({section.sourceSection}
+          {subSourceRefs.length > 0 ? `, ${subSourceRefs.join(", ")}` : ""})
         </Text>
 
         {(prevSection || nextSection) && (
@@ -367,6 +395,44 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     gap: 18,
+  },
+  summaryCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    gap: 8,
+  },
+  summaryKicker: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10,
+    letterSpacing: 0.9,
+  },
+  summaryText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  exampleBox: {
+    borderRadius: 10,
+    padding: 10,
+    gap: 2,
+  },
+  exampleSerto: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 20,
+    lineHeight: 32,
+    paddingHorizontal: 4,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+    textAlign: "right",
+  },
+  exampleLat: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+  },
+  exampleNl: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
   },
   legendBox: {
     borderRadius: 12,

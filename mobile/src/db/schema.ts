@@ -182,8 +182,11 @@ export const readingTexts = sqliteTable("reading_texts", {
   titleSuraytLat: text("title_surayt_lat").notNull(),
   titleSuraytSerto: text("title_surayt_serto").notNull().default(""),
   titleNl: text("title_nl").notNull(),
+  authorLat: text("author_lat").notNull().default(""),
+  authorSerto: text("author_serto").notNull().default(""),
   paragraphsJson: text("paragraphs_json").notNull().default("[]"),
   commentaryNl: text("commentary_nl").notNull().default(""),
+  glossaryJson: text("glossary_json").notNull().default("[]"),
   exercisesJson: text("exercises_json").notNull().default("[]"),
 });
 
