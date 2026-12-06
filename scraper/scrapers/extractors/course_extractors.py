@@ -86,6 +86,16 @@ def _extract_leaf_table_grid(tbl: Any) -> list[list[dict[str, Any]]]:
     # Maps (row_idx, col_idx) -> placeholder cell reserved by an earlier rowspan/colspan
     occupied: dict[tuple[int, int], dict[str, Any]] = {}
 
+    def _fill_occupied(
+        row_idx: int,
+        row_cells: list[dict[str, Any]],
+        col_idx: int,
+    ) -> int:
+        while (row_idx, col_idx) in occupied:
+            row_cells.append(occupied.pop((row_idx, col_idx)))
+            col_idx += 1
+        return col_idx
+
     for row_idx, tr in enumerate(direct_trs):
         raw_cells = tr.find_all(["th", "td"], recursive=False)
         if not raw_cells:
@@ -94,14 +104,8 @@ def _extract_leaf_table_grid(tbl: Any) -> list[list[dict[str, Any]]]:
         row_cells: list[dict[str, Any]] = []
         col_idx = 0
 
-        def _fill_occupied() -> None:
-            nonlocal col_idx
-            while (row_idx, col_idx) in occupied:
-                row_cells.append(occupied.pop((row_idx, col_idx)))
-                col_idx += 1
-
         for td in raw_cells:
-            _fill_occupied()
+            col_idx = _fill_occupied(row_idx, row_cells, col_idx)
             colspan = _safe_span(td.get("colspan"))
             rowspan = _safe_span(td.get("rowspan"))
             cell_obj: dict[str, Any] = {
@@ -124,7 +128,7 @@ def _extract_leaf_table_grid(tbl: Any) -> list[list[dict[str, Any]]]:
 
             col_idx += 1
 
-        _fill_occupied()
+        col_idx = _fill_occupied(row_idx, row_cells, col_idx)
         if any(c["text"] or c["audios"] or c["imgs"] for c in row_cells):
             grid.append(row_cells)
 
@@ -903,9 +907,13 @@ def extract_reading_text(
                 preceded_by_blank = True
                 continue
 
-            serto_tds = [td for td, txt in zip(tds, cell_texts) if SYRIAC_CHAR_RE.search(txt)]
+            serto_tds = [
+                td for td, txt in zip(tds, cell_texts, strict=True) if SYRIAC_CHAR_RE.search(txt)
+            ]
             non_serto_tds = [
-                td for td, txt in zip(tds, cell_texts) if not SYRIAC_CHAR_RE.search(txt) and txt
+                td
+                for td, txt in zip(tds, cell_texts, strict=True)
+                if not SYRIAC_CHAR_RE.search(txt) and txt
             ]
             audios = [a for td in tds for a in extract_audio_urls(td)]
 

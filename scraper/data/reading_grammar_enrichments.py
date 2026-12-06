@@ -13,6 +13,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from data.reading_grammar.stories_1_to_3 import GRAMMAR_SPECS_1_TO_3
+from data.reading_grammar.stories_4_to_6 import GRAMMAR_SPECS_4_TO_6
+from data.reading_grammar.stories_7_to_8 import GRAMMAR_SPECS_7_TO_8
+from data.reading_grammar.stories_9_to_10 import GRAMMAR_SPECS_9_TO_10
+
 # Background notes attached to specific (exercise_id, row_index) open questions
 # where the original workbook asked learners to search the internet.
 BACKGROUND_NOTES: dict[tuple[str, int], str] = {
@@ -44,11 +49,6 @@ BACKGROUND_NOTES: dict[tuple[str, int], str] = {
 #       prompt_lat, prompt_serto, question_nl (optional),
 #       answer_nl (optional), answer_lat (optional), answer_serto (optional),
 #       answer_fields (optional list of {label_nl, latin, serto, note_nl})
-
-from data.reading_grammar.stories_1_to_3 import GRAMMAR_SPECS_1_TO_3
-from data.reading_grammar.stories_4_to_6 import GRAMMAR_SPECS_4_TO_6
-from data.reading_grammar.stories_7_to_8 import GRAMMAR_SPECS_7_TO_8
-from data.reading_grammar.stories_9_to_10 import GRAMMAR_SPECS_9_TO_10
 
 
 def _merge_grammar_shards(*shards: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:

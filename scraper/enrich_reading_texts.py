@@ -218,7 +218,7 @@ def align_serto_footnotes(
         out_sents: list[str] = []
         total_fn = 0
         matched_fn = 0
-        for l_seg, s_seg in zip(lat_sents, serto_sents):
+        for l_seg, s_seg in zip(lat_sents, serto_sents, strict=True):
             nums = [int(n) for n in FOOTNOTE_RE.findall(l_seg)]
             total_fn += len(nums)
             marked_s, m_cnt = mark_serto_segment(s_seg, nums, glossary_by_num)
