@@ -11,6 +11,9 @@
 | ADR-007 | Defense-in-Depth Proctoring with 350ms Split-Screen Grace Window & Effort-Gated Retry | Accepted |
 | ADR-008 | Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing instead of ASR/ML | Accepted |
 | ADR-009 | Unified Part 1 (Het Schrift · Pre-A1) Progression & 80% Placement Gate | Accepted |
+| ADR-010 | Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath | Accepted |
+| ADR-011 | Android-Only Automated Device Verification | Accepted |
+| ADR-012 | Cohesive Module Philosophy, File Size Tiers & Naming Conventions | Accepted |
 
 ---
 
@@ -89,3 +92,10 @@
 - **Context:** The local macOS VM + Xcode iOS Simulator + SSH/Metro tunnel setup for automated iOS device verification proved too slow and fragile to maintain compared to testing directly on a physical iPhone.
 - **Decision:** Removed `mobile/scripts/verify/ios-driver.mjs`, `verify:ios`, and the macOS/LAN Metro plumbing from `verify-devices.mjs` and `metro-manager.mjs`. The automated `verify:devices` / `verify:android` harness now targets Android emulators only; iOS layouts are verified manually on a physical iPhone.
 - **Consequences:** Simpler, faster local verification without VM/SSH/firewall maintenance, while preserving all EAS iOS build/release configuration and `Platform.OS === "ios"` runtime code.
+
+---
+
+## ADR-012: Cohesive Module Philosophy, File Size Tiers & Naming Conventions
+- **Context:** While [AGENTS.md](../AGENTS.md) enforced a `< 1,000 LOC` CI ceiling in `check-architecture.mjs`, several screens, components, and scraper modules grew to 600-900+ LOC (`stats.tsx`, `DashboardHeroCard.tsx`, `ScriptLessonScreen.tsx`, `db_builder.py`) and feature sub-files used inconsistent `hooks/` vs `engine/` vs `model/` placement. Both 800+ LOC monoliths and over-fragmented < 40 LOC micro-files degrade AI agent and human maintainability.
+- **Decision:** Standardize on cohesive medium-sized modules (150-400 LOC sweet spot, 400 LOC split trigger, 500 LOC review ceiling, `< 1,000 LOC` hard CI cap, `< 50 LOC` for non-layout routes, `< 600 LOC` for Python logic modules), 100-character line width (Prettier `printWidth: 100` and Ruff `line-length = 100`), pure data exemption when separated from UI/control flow, explicit role-based file naming (`*Screen`, `*Card/*Modal/*Sheet`, `use*Controller`, `*Model`, `*Repository`, `snake_case.py`), and zero barrel re-exports in `features/`. Keep `check-architecture.mjs` at `MAX_LINES = 1000` until existing outliers are refactored incrementally.
+- **Consequences:** Predictable file discovery for AI agents and contributors, cleaner diffs, and uniform formatting across mobile and scraper codebases without breaking CI on legacy files.

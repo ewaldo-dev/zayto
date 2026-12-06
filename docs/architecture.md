@@ -110,3 +110,29 @@ classDiagram
 - **Single Source of Truth (`SQLite` -> `Zustand`):** `useAppStore` (`mobile/src/store/useAppStore.ts`) holds only transient UI state (`pendingLevelUp`, `showLevelUpModal`) and hydrated stats (`totalXp`, `todayXp`, `currentStreak`, `longestStreak`) synchronized from `daily_activity` via `syncUserStatsFromDb()` on launch and foreground transitions.
 - **Audio (`mobile/src/engine/audio.ts`):** `SuraytAudioService` wraps `expo-audio`, caching remote MP3 files locally in `Paths.cache` on native and supporting `0.75x` slow playback for learning steps (disabled in exams).
 - **Cross-Platform Keyboard Lift (`mobile/src/hooks/useKeyboardHeight.ts`):** Uses `keyboardWillShow` (iOS) and `keyboardDidShow` (Android) with Reanimated `SharedValue` `paddingBottom` instead of Android `KeyboardAvoidingView`, ensuring the primary **Controleer** button remains directly above the keyboard on Android 15+ edge-to-edge screens.
+
+## Module Sizing, Naming & Decomposition Philosophy
+
+Zayto targets **cohesive medium-sized modules (150-400 LOC)** rather than 800+ LOC monoliths or fragmented < 40 LOC single-use files. Pure TypeScript models and datasets stay separated from React/JSX rendering, and feature folders avoid `index.ts` barrel re-exports so imports remain explicit and grep-friendly.
+
+```mermaid
+flowchart LR
+    Route["src/app/<route>.tsx (< 50 LOC)"] --> Screen["features/<kebab-case>/<Domain>Screen.tsx (150-350 LOC)"]
+    Screen --> Hook["hooks/use<Domain>Controller.ts (100-350 LOC)"]
+    Screen --> SubUI["components/<Role>.tsx (*Card, *Modal, *Sheet)"]
+    Hook --> Model["model/<domain>Model.ts (Pure TS, no JSX)"]
+    Hook --> Repo["core/db/repositories/<Entity>Repository.ts"]
+    Model --> Data["Static Data / Presets (Isolated from UI)"]
+```
+
+| Layer / Role | Naming Pattern | Target LOC | Boundary Rule |
+|---|---|---|---|
+| Expo Router routes (`src/app/`) | `kebab-case.tsx`, `[param].tsx` | `< 50` (`_layout.tsx` `< 150`) | Thin wrapper only; delegate to `features/` |
+| Screens & UI (`features/`) | `<Domain>Screen.tsx`, `*Card/Modal/Sheet.tsx` | `150-350` (split `> 400`, cap `< 1,000`) | StyleSheet + layout; move orchestration out |
+| Controller & behavioral hooks | `use<Domain>Controller.ts` | `100-350` (split `> 400`) | Place in `hooks/`, never inside `engine/` |
+| Pure models & domain engines | `<domain>Model.ts`, `<domain>Engine.ts` | `100-350` (split `> 400`) | Zero React/JSX imports; unit-tested directly |
+| Repositories & OOP classes | `<Entity>Repository.ts`, `Base*.ts` | `100-350` (split `> 400`) | Extract `*Mappers.ts` and `*Types.ts` when growing |
+| Pure static datasets | `*Curriculum.ts`, `scraper/data/*.py` | Split by unit/range | Exempt from 400 LOC cap if free of UI/control flow |
+| Python pipeline (`scraper/`) | `snake_case.py` | `150-400` (`< 600` logic cap) | Prefix domain (`dom_helpers.py`, no `helpers.py`) |
+
+All TypeScript/JS and Python modules share a **100-character line width** (`printWidth: 100` in Prettier, `line-length = 100` in Ruff).

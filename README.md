@@ -46,6 +46,9 @@ zayto/
 cd mobile
 npm install
 npm start            # Start Expo Metro bundler
+npm run check:arch   # Verify AGENTS.md architecture invariants
+npm run lint         # ESLint check
+npm run format:check # Prettier 100-char line width & formatting check
 npm run typecheck    # TypeScript check (tsc --noEmit)
 npm test             # Run all Jest unit & repository integration tests
 npm run test:unit    # Run unit tests only
@@ -71,13 +74,13 @@ python processors/db_builder.py --version 3
 
 All deep technical specifications, Mermaid diagrams, and Architecture Decision Records live in `docs/`:
 
-- [Architecture](docs/architecture.md) — Layered feature architecture, Drizzle ORM OOP repositories, and `BaseQuizSession` hierarchy.
-- [Database & Pipeline](docs/database-and-pipeline.md) — 10-table SQLite ER diagram, non-destructive `content_version` UPSERT sync, and scraper/audio QA pipeline.
-- [Serto Typography & Linguistics](docs/serto-typography-and-linguistics.md) — Western Syriac Unicode normalization, Android Skia overhang prevention, 2-3 letter tile chunking, and phonetic typing evaluation.
-- [Exams & Anti-Cheat](docs/exams-and-anticheat.md) — Chapter/Phase exams, Conjunctive Scoring, Defense-in-Depth proctoring state machine, Effort-Gated Retry, and SRS mastery gates.
-- [DevOps & Releases](docs/devops-and-releases.md) — Branch protection ruleset, CI/CD GitHub Actions workflows, offline Android APK/AAB signing, and optional EAS Free iOS releases.
-- [Architecture Decision Records](docs/decisions.md) — Concise ADRs (ADR-001 to ADR-008) documenting key technical decisions and trade-offs.
-- [Contributing Guide](CONTRIBUTING.md) & [Agent Rules](AGENTS.md) — Developer workflow, coding standards, Serto invariants, and mandatory verification gates.
+- [Architecture](docs/architecture.md): Layered feature architecture, Drizzle ORM OOP repositories, `BaseQuizSession` hierarchy, and module sizing/naming conventions.
+- [Database & Pipeline](docs/database-and-pipeline.md): 10-table SQLite ER diagram, non-destructive `content_version` UPSERT sync, and scraper/audio QA pipeline.
+- [Serto Typography & Linguistics](docs/serto-typography-and-linguistics.md): Western Syriac Unicode normalization, Android Skia overhang prevention, 2-3 letter tile chunking, and phonetic typing evaluation.
+- [Exams & Anti-Cheat](docs/exams-and-anticheat.md): Chapter/Phase exams, Conjunctive Scoring, Defense-in-Depth proctoring state machine, Effort-Gated Retry, and SRS mastery gates.
+- [DevOps & Releases](docs/devops-and-releases.md): Branch protection ruleset, CI/CD GitHub Actions workflows, offline Android APK/AAB signing, and optional EAS Free iOS releases.
+- [Architecture Decision Records](docs/decisions.md): Concise ADRs (ADR-001 to ADR-012) documenting key technical decisions and trade-offs.
+- [Contributing Guide](CONTRIBUTING.md) & [Agent Rules](AGENTS.md): Developer workflow, coding standards, naming/sizing tiers, Serto invariants, and mandatory verification gates.
 
 ## Attribution
 
