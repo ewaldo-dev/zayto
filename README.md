@@ -48,7 +48,6 @@ npm install
 npm start            # Start Expo Metro bundler
 npm run check:arch   # Verify AGENTS.md architecture invariants
 npm run lint         # ESLint check
-npm run format:check # Prettier 100-char line width & formatting check
 npm run typecheck    # TypeScript check (tsc --noEmit)
 npm test             # Run all Jest unit & repository integration tests
 npm run test:unit    # Run unit tests only

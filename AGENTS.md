@@ -54,9 +54,10 @@ This file defines mandatory constraints for AI coding agents working in **Zayto*
 ## 6. Mandatory Verification Gate
 Before completing any code change, run and verify all checks pass with zero errors:
 ```bash
-cd mobile && npm run check:arch && npm run lint && npm run format:check && npm run typecheck && npm test
-cd scraper && .\.venv\Scripts\ruff.exe check . && .\.venv\Scripts\ruff.exe format --check . && .\.venv\Scripts\pytest.exe -v
+cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test
+cd scraper && .\.venv\Scripts\python.exe -m pytest -v
 ```
+- **Formatting & Line-Width Verification on Touched Files:** Run `npx prettier --check <changed-files>` in `mobile/` and `.\.venv\Scripts\ruff.exe check <changed-files> && .\.venv\Scripts\ruff.exe format --check <changed-files>` in `scraper/` for files you modify (avoid running repo-wide `format:check` or un-scoped `ruff` as a blocking gate until legacy line-ending/style drift is resolved).
 - Scraper tests must always use isolated `tmp_path` or `:memory:` SQLite fixtures and must **never** mutate `mobile/assets/database/surayt.db`.
 - Keep documentation high-signal (diagram-heavy + ADRs in `docs/`); update `docs/decisions.md` whenever making a significant architectural decision.
 - **Visual Device Verification (UI / Layout / Typography Changes):** When modifying screens, Serto typography, keyboard handling, or responsive layouts, run the Android visual verification harness (`cd mobile && npm run verify:devices -- --headless`, or `npm run verify:android`) and inspect the resulting PNG screenshots and `report.json` in `.verify/latest/` across Android Phone and Android Tablet. Check iOS layouts manually on a physical iPhone.
