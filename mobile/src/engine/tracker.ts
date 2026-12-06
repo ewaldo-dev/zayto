@@ -5,7 +5,7 @@ import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
 
-export function getTodayIsoDate(): string {
+function getTodayIsoDate(): string {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -89,7 +89,7 @@ export function syncUserStatsFromDb(): SyncedUserStats {
 /**
  * Returns all unique skill pillars on which this item has been answered correctly at least once.
  */
-export function getPassedPillarsForItem(itemId: string): SkillPillar[] {
+function getPassedPillarsForItem(itemId: string): SkillPillar[] {
   const db = getDb();
   const rows = db
     .select({ skillPillar: srsReviewLogs.skillPillar })

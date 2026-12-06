@@ -1,6 +1,7 @@
 import type { ReadingTextItem } from "../src/core/db/repositories";
 import {
   buildExerciseTabs,
+  computeNextFocusIndex,
   computeOverallProgress,
   extractRowScripts,
   findResumeTarget,
@@ -174,5 +175,14 @@ describe("readingExerciseModel", () => {
 
     const term = getGrammarTermDefinition("serso");
     expect(term?.labelNl).toBe("Wortel");
+  });
+
+  test("computeNextFocusIndex avoids skipping shifted items under practice filter", () => {
+    expect(computeNextFocusIndex(0, 3, "all")).toBe(1);
+    expect(computeNextFocusIndex(2, 3, "all")).toBe(2);
+    expect(computeNextFocusIndex(0, 3, "practice")).toBe(0);
+    expect(computeNextFocusIndex(1, 3, "practice")).toBe(1);
+    expect(computeNextFocusIndex(2, 3, "practice")).toBe(1);
+    expect(computeNextFocusIndex(0, 1, "practice")).toBe(0);
   });
 });

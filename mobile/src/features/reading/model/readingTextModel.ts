@@ -176,7 +176,7 @@ export function alignParagraphSentences(
   ];
 }
 
-export function normalizeSuraytLookupKey(raw: string): string {
+function normalizeSuraytLookupKey(raw: string): string {
   return raw
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

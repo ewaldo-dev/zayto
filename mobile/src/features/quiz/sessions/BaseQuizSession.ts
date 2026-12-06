@@ -33,7 +33,7 @@ export abstract class BaseQuizSession<TStep = LessonStep> {
   }
 }
 
-export function buildQuizOnlySteps(
+function buildQuizOnlySteps(
   targetWords: WordRow[],
   distractorPool: WordRow[]
 ): LessonStep[] {

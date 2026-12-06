@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -40,6 +40,13 @@ export default function SurcofoDetailScreen() {
   const sectionOffsets = useRef<Record<string, number>>({});
   const [activeSubId, setActiveSubId] = useState<string | null>(null);
   const [selectedAbbr, setSelectedAbbr] = useState<string | null>(null);
+
+  useEffect(() => {
+    sectionOffsets.current = {};
+    setActiveSubId(null);
+    setSelectedAbbr(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [id]);
 
   const allSections = useMemo<GrammarSectionItem[]>(
     () => studyContentRepository.getSurcofoSections(),

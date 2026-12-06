@@ -11,7 +11,7 @@ export interface GrammarTermDefinition {
   exampleNl: string;
 }
 
-export const GRAMMAR_TERM_GLOSSARY: Record<string, GrammarTermDefinition> = {
+const GRAMMAR_TERM_GLOSSARY: Record<string, GrammarTermDefinition> = {
   serso: {
     key: "serso",
     suraytLat: "šëršo",

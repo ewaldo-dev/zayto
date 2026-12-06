@@ -64,7 +64,7 @@ const TAB_META: Record<
   },
 };
 
-export function normalizeTabKey(rawKey?: string): ExerciseSectionTabKey {
+function normalizeTabKey(rawKey?: string): ExerciseSectionTabKey {
   if (rawKey === "B") return "B";
   if (rawKey === "C") return "C";
   return "A";
@@ -234,4 +234,22 @@ export function hasVisibleRowsUnderFilter(
     (row, rIdx) =>
       isTrackableExerciseRow(row) && progressMap[`${exercise.id}_${rIdx}`] === "practice"
   );
+}
+
+/**
+ * Computes the next active index in Focus Mode after updating an item's status.
+ * Under the "practice" filter, toggling or marking an item "understood" removes it
+ * from the visible list, so the index stays in place (clamped) rather than skipping
+ * the item that shifted down.
+ */
+export function computeNextFocusIndex(
+  currentIndex: number,
+  totalItems: number,
+  filterMode: ExerciseFilterMode
+): number {
+  if (totalItems <= 1) return 0;
+  if (filterMode === "practice") {
+    return Math.min(currentIndex, totalItems - 2);
+  }
+  return Math.min(currentIndex + 1, totalItems - 1);
 }

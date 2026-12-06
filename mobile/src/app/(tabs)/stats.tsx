@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -8,15 +8,12 @@ import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import {
-  getScriptMasteryBreakdown,
-  getStruggleWords,
-  getVocabularyBreakdown,
-  getYearlyActivityHeatmap,
+  analyticsRepository,
   HeatmapDayCell,
   ScriptMasteryBreakdown,
   StruggleWordItem,
   VocabularyBreakdown,
-} from "../../db/queries/analytics";
+} from "../../core/db/repositories";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 import { ScriptMasteryCard } from "../../features/stats/components/ScriptMasteryCard";
 import { StruggleWordsCard } from "../../features/stats/components/StruggleWordsCard";
@@ -39,9 +36,11 @@ export default function ProgressScreen() {
   const totalXp = useAppStore((s) => s.totalXp);
 
   const [weekCells, setWeekCells] = useState<HeatmapDayCell[]>([]);
-  const [breakdown, setBreakdown] = useState<VocabularyBreakdown>(() => getVocabularyBreakdown());
+  const [breakdown, setBreakdown] = useState<VocabularyBreakdown>(() =>
+    analyticsRepository.getVocabularyBreakdown()
+  );
   const [scriptMastery, setScriptMastery] = useState<ScriptMasteryBreakdown>(() =>
-    getScriptMasteryBreakdown()
+    analyticsRepository.getScriptMasteryBreakdown()
   );
   const [struggleWords, setStruggleWords] = useState<StruggleWordItem[]>([]);
 
@@ -50,10 +49,10 @@ export default function ProgressScreen() {
       try {
         syncUserStatsFromDb();
       } catch {}
-      setWeekCells(getYearlyActivityHeatmap(7));
-      setBreakdown(getVocabularyBreakdown());
-      setScriptMastery(getScriptMasteryBreakdown());
-      setStruggleWords(getStruggleWords(5));
+      setWeekCells(analyticsRepository.getYearlyActivityHeatmap(7));
+      setBreakdown(analyticsRepository.getVocabularyBreakdown());
+      setScriptMastery(analyticsRepository.getScriptMasteryBreakdown());
+      setStruggleWords(analyticsRepository.getStruggleWords(5));
     }, [])
   );
 

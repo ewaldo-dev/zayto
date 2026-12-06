@@ -1,4 +1,11 @@
-import React, { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -150,6 +157,14 @@ export default function ReadingDetailScreen() {
     [story, alignedParagraphs]
   );
 
+  const playbackAdvanceRef = useRef<{
+    play: (pIdx: number, rateOverride?: 0.75 | 1.0) => void;
+    rate: 0.75 | 1.0;
+  }>({
+    play: () => {},
+    rate: playbackRate,
+  });
+
   const playParagraphAudio = useCallback(
     (pIdx: number, rateOverride?: 0.75 | 1.0) => {
       if (!story) return;
@@ -185,7 +200,7 @@ export default function ReadingDetailScreen() {
         entry.para.audioAltUrl,
         () => {
           if (nextAudioIdx !== null) {
-            playParagraphAudio(nextAudioIdx, rate);
+            playbackAdvanceRef.current.play(nextAudioIdx, playbackAdvanceRef.current.rate);
           }
         }
       );
@@ -202,6 +217,13 @@ export default function ReadingDetailScreen() {
       audioParaIndices,
     ]
   );
+
+  useEffect(() => {
+    playbackAdvanceRef.current = {
+      play: playParagraphAudio,
+      rate: playbackRate,
+    };
+  }, [playParagraphAudio, playbackRate]);
 
   const handleToggleSpeed = () => {
     const nextRate: 0.75 | 1.0 = playbackRate === 1.0 ? 0.75 : 1.0;

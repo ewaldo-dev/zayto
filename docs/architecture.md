@@ -71,7 +71,7 @@ classDiagram
     BaseRepository <|-- AnalyticsRepository
 ```
 
-`mobile/src/db/queries/*.ts` acts as a thin backwards-compatible facade delegating directly to the repository singletons exported by `src/core/db/repositories/index.ts`.
+All application queries go directly through the repository singletons exported by `mobile/src/core/db/repositories/index.ts`.
 
 ## OOP Quiz Session Hierarchy
 

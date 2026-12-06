@@ -237,6 +237,7 @@ export default function ReadingExercisesScreen() {
             activeIndex={focusIndex}
             onChangeIndex={setFocusIndex}
             progressMap={progressMap}
+            filterMode={filterMode}
             scriptMode={scriptMode}
             showAllNl={showAllNl}
             onSetStatus={handleSetStatus}

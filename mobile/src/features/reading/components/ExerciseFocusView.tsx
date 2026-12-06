@@ -17,7 +17,9 @@ import type {
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
+  computeNextFocusIndex,
   extractRowScripts,
+  type ExerciseFilterMode,
   type TrackableExerciseItem,
 } from "../model/readingExerciseModel";
 
@@ -26,6 +28,7 @@ interface ExerciseFocusViewProps {
   activeIndex: number;
   onChangeIndex: (nextIndex: number) => void;
   progressMap: Record<string, ExerciseQuestionStatus>;
+  filterMode: ExerciseFilterMode;
   scriptMode: ReadingScriptMode;
   showAllNl: boolean;
   onSetStatus: (qKey: string, nextStatus: ExerciseQuestionStatus) => void;
@@ -42,6 +45,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
   activeIndex,
   onChangeIndex,
   progressMap,
+  filterMode,
   scriptMode,
   showAllNl,
   onSetStatus,
@@ -81,8 +85,9 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
 
   const handleMarkAndAdvance = (nextStatus: ExerciseQuestionStatus) => {
     onSetStatus(qKey, nextStatus);
-    if (safeIdx < items.length - 1) {
-      onChangeIndex(safeIdx + 1);
+    const nextIdx = computeNextFocusIndex(safeIdx, items.length, filterMode);
+    if (nextIdx !== safeIdx) {
+      onChangeIndex(nextIdx);
     }
   };
 
@@ -135,6 +140,30 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
           )}
         </View>
 
+        {row.subPrompts && row.subPrompts.length > 0 && (
+          <View
+            style={[
+              styles.subPromptList,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            {row.subPrompts.map((sp, idx) => (
+              <View key={`${qKey}_sp_${idx}`} style={styles.subPromptRow}>
+                {showLatin && Boolean(sp.latin) && (
+                  <Text style={[styles.subPromptLat, { color: theme.textPrimary }]}>
+                    {sp.latin}
+                  </Text>
+                )}
+                {showSerto && Boolean(sp.serto) && (
+                  <Text style={[styles.subPromptSerto, { color: theme.textPrimary }]}>
+                    {padSertoText(sp.serto)}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
+
         {hasHint && (
           <Pressable
             onPress={() => {
@@ -184,8 +213,32 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
                   )}
                 </View>
               ))}
+            {(!row.answerFields || row.answerFields.length === 0) &&
+              showLatin &&
+              Boolean(row.answerLat) && (
+                <Text style={[styles.fieldLat, { color: theme.textPrimary }]}>
+                  {row.answerLat}
+                </Text>
+              )}
+            {(!row.answerFields || row.answerFields.length === 0) &&
+              showSerto &&
+              Boolean(row.answerSerto) && (
+                <Text style={[styles.fieldSerto, { color: theme.textPrimary }]}>
+                  {padSertoText(row.answerSerto!)}
+                </Text>
+              )}
             {Boolean(row.answerNl) && (
               <Text style={[styles.answerText, { color: theme.textPrimary }]}>{row.answerNl}</Text>
+            )}
+            {Boolean(row.backgroundNoteNl) && (
+              <View style={[styles.noteBox, { borderTopColor: theme.border }]}>
+                <Text style={[styles.noteLabel, { color: theme.primary }]}>
+                  Achtergrondinformatie
+                </Text>
+                <Text style={[styles.noteText, { color: theme.textSecondary }]}>
+                  {row.backgroundNoteNl}
+                </Text>
+              </View>
             )}
           </View>
         )}
@@ -356,6 +409,36 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   promptNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 21 },
+  subPromptList: {
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 10,
+    gap: 8,
+  },
+  subPromptRow: { gap: 2 },
+  subPromptLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 19 },
+  subPromptSerto: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 19,
+    lineHeight: 32,
+    paddingHorizontal: 4,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+    textAlign: "right",
+  },
+  noteBox: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 8,
+    marginTop: 4,
+    gap: 3,
+  },
+  noteLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10.5,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  noteText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5, lineHeight: 19 },
   hintBtn: {
     alignSelf: "flex-start",
     flexDirection: "row",

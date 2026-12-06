@@ -72,16 +72,13 @@ MANUAL_NL_SENTENCE_OVERRIDES: dict[tuple[str, int], list[str]] = {
         "Wanneer het middaguur aanbreekt, komen alle helpers naar het huis van degene voor wie gewerkt wordt om daar te lunchen.",
         "Daarna gaan zij weer naar de berg, de wijngaard of het veld.",
         "Tot in de namiddag gaan zij door met het werk.",
-        'De helpers van de paluta nemen in hun rugzakken ook ḥälile, bastiq en zoete worsten van druivensiroop mee naar de berg, samen met plat brood uit de steenoven en rozijnen."',
+        'De helpers van de paluta nemen in hun rugzakken ook ḥälile, bastiq en zoete worsten van druivensiroop mee naar de berg, samen met plat brood uit de steenoven en rozijnen.',
     ],
 }
 
 
-def strip_syriac_diacritics(text: string_like) -> str:
+def strip_syriac_diacritics(text: str) -> str:
     return SYRIAC_DIACRITICS_RE.sub("", text or "").strip()
-
-
-string_like = str
 
 
 def split_latin_sentences(text: str) -> list[str]:

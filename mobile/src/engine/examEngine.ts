@@ -68,12 +68,6 @@ export interface GeneratedExam {
   questions: ExamQuestion[];
 }
 
-const PILLAR_LABELS: Record<ExamPillar, string> = {
-  serto_reading: "Serto lezen",
-  listening: "Luisteren",
-  production: "Productie",
-};
-
 function buildExamOptions(
   target: WordRow,
   pool: WordRow[],

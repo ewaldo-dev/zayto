@@ -92,7 +92,7 @@ const REVIEW_STATUS_ORDER: Record<string, number> = {
   mastered: 4,
 };
 
-export function isCardDueForReview(status: string, nextReviewAt: number, nowMs: number): boolean {
+function isCardDueForReview(status: string, nextReviewAt: number, nowMs: number): boolean {
   return status !== "new" && nextReviewAt <= nowMs;
 }
 

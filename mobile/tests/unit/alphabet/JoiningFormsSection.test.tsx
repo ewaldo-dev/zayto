@@ -1,4 +1,3 @@
-import React from "react";
 import { render } from "@testing-library/react-native";
 import { AlphabetLetterItem } from "../../../src/core/db/repositories";
 import { JoiningFormsSection } from "../../../src/features/alphabet/components/JoiningFormsSection";

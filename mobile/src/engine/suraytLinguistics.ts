@@ -68,7 +68,7 @@ function canJoinLeft(grapheme: string): boolean {
  * Formats a single Serto letter tile in its true contextual form (initial/medial/final)
  * via Unicode Zero-Width Joiner (\u200D), respecting right-join-only letters.
  */
-export function formatContextualSertoTile(graphemes: string[], index: number): string {
+function formatContextualSertoTile(graphemes: string[], index: number): string {
   const current = graphemes[index];
   if (!current) return "";
 
@@ -135,7 +135,7 @@ export function cleanLatinDisplay(raw?: string | null): string {
 /**
  * Normalizes Latin Surayt input for diacritic-tolerant comparison.
  */
-export function normalizeForTypingCheck(raw: string): string {
+function normalizeForTypingCheck(raw: string): string {
   return raw
     .toLowerCase()
     .trim()

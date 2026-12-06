@@ -24,7 +24,7 @@ export function cleanSurcofoHeading(raw: string): string {
  * Curated "In het kort" worked-example cards for each of the 12 Surcofo
  * grammar topics (4.1 through 4.12) to ground abstract matrices in a concrete example.
  */
-export const SURCOFO_QUICK_SUMMARIES: Record<string, SurcofoQuickSummary> = {
+const SURCOFO_QUICK_SUMMARIES: Record<string, SurcofoQuickSummary> = {
   "4.1": {
     summaryNl:
       "Het bepaald lidwoord past zich aan het geslacht en getal aan: u (mannelijk), i (vrouwelijk) en a + medeklinkerverdubbeling (meervoud).",

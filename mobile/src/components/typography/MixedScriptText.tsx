@@ -4,6 +4,7 @@ import {
   containsSyriacScript,
   padSertoText,
   SERTO_FONT_SCALE,
+  SERTO_LINE_HEIGHT_SCALE,
   SURAYT_FONTS,
 } from "../../theme/typography";
 
@@ -62,7 +63,7 @@ export const MixedScriptText: React.FC<MixedScriptTextProps> = ({
   }
 
   const sertoSize = Math.round(fontSize * SERTO_FONT_SCALE);
-  const sertoLineHeight = Math.max(lineHeight, Math.round(sertoSize * 1.45));
+  const sertoLineHeight = Math.max(lineHeight, Math.round(sertoSize * SERTO_LINE_HEIGHT_SCALE));
 
   if (isPureSertoText(text)) {
     return (

@@ -92,7 +92,7 @@ export function getShortLessonTitle(orderIndex: number, fallbackTitleNl: string)
 /**
  * Removes an optional duplicate prefix like "Les 3: " from the Dutch lesson title.
  */
-export function getCleanLessonTitle(titleNl: string): string {
+function getCleanLessonTitle(titleNl: string): string {
   return titleNl.replace(/^Les\s+\d+\s*:\s*/i, "").trim();
 }
 

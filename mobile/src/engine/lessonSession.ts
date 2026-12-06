@@ -1,5 +1,5 @@
 import { SentenceRow, SkillPillar, WordRow } from "../db/schema";
-import { DueReviewCard } from "../db/queries/analytics";
+import { DueReviewCard } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
 
@@ -87,7 +87,7 @@ export function buildOptionsForWord(
 /**
  * Builds 4 options for a mini-dialogue listening question from chapter sentences.
  */
-export function buildDialogueOptions(
+function buildDialogueOptions(
   target: SentenceRow,
   allSentences: SentenceRow[]
 ): LessonOption[] {
