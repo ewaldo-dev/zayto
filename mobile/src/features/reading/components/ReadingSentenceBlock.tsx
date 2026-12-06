@@ -78,7 +78,10 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
                       Haptics.selectionAsync();
                       onPressGlossaryWord(gItem);
                     }}
-                    style={[styles.sertoGlossedWord, { color: theme.primary }]}
+                    style={[
+                      styles.sertoGlossedWord,
+                      { color: theme.primary, textDecorationColor: theme.primary },
+                    ]}
                   >
                     {display}
                   </Text>
@@ -196,7 +199,7 @@ const styles = StyleSheet.create({
   paraSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 22,
-    lineHeight: 38,
+    lineHeight: 40,
     paddingHorizontal: 6,
     includeFontPadding: true,
     writingDirection: "rtl",
@@ -204,6 +207,8 @@ const styles = StyleSheet.create({
   },
   sertoGlossedWord: {
     fontFamily: SURAYT_FONTS.sertoRegular,
+    textDecorationLine: "underline",
+    textDecorationStyle: "dotted",
   },
   paraLatin: {
     fontFamily: SURAYT_FONTS.latinRegular,
