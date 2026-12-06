@@ -13,6 +13,7 @@ interface DictionaryHeaderProps {
   activeFilter: DictionaryFilter;
   hasActiveOptions: boolean;
   recentSearches: string[];
+  hideTitle?: boolean;
   onChangeQuery: (text: string) => void;
   onSubmitSearch: (term: string) => void;
   onSelectSuggestion: (term: string) => void;
@@ -31,6 +32,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   activeFilter,
   hasActiveOptions,
   recentSearches,
+  hideTitle = false,
   onChangeQuery,
   onSubmitSearch,
   onSelectSuggestion,
@@ -54,9 +56,15 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
-        <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Naslag</Text>
-        <View style={styles.titleRight}>
+        {!hideTitle ? (
+          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Naslag</Text>
+        ) : (
           <Text style={[styles.countText, { color: theme.textMuted }]}>{countLabel}</Text>
+        )}
+        <View style={styles.titleRight}>
+          {!hideTitle && (
+            <Text style={[styles.countText, { color: theme.textMuted }]}>{countLabel}</Text>
+          )}
           <Pressable
             onPress={() => {
               Haptics.selectionAsync();

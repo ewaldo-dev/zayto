@@ -1,228 +1,34 @@
 import { asc, eq, like } from "drizzle-orm";
 import {
+  appMeta,
   cultureNotes,
-  CultureNoteRow,
   grammarSections,
-  GrammarSectionRow,
   lessonExercises,
-  LessonExerciseRow,
   readingTexts,
-  ReadingTextRow,
   studyMilestones,
   StudyMilestoneStatus,
   verbConjugations,
   VerbConjugationRow,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import {
+  mapCultureRow,
+  mapExerciseRow,
+  mapGrammarRow,
+  mapReadingRow,
+  safeJsonParse,
+} from "./studyContentMappers";
+import type {
+  CultureNoteItem,
+  ExerciseQuestionStatus,
+  GrammarSectionItem,
+  LessonExerciseItem,
+  ReadingPreferences,
+  ReadingTextItem,
+  ScriptLessonProgressEntry,
+} from "./studyContentTypes";
 
-export interface ScriptLessonProgressEntry {
-  status: StudyMilestoneStatus;
-  bestScore: number;
-}
-
-export interface StudyTableCell {
-  text: string;
-  audios: string[];
-  highlight?: string | null;
-  imgs?: string[];
-}
-
-export interface GrammarBlocksData {
-  paragraphs: string[];
-  tables: StudyTableCell[][][];
-}
-
-export interface GrammarSectionItem {
-  id: string;
-  lessonId: string | null;
-  sourceSection: string;
-  orderIndex: number;
-  titleNl: string;
-  titleSuraytLat: string;
-  titleSuraytSerto: string;
-  summaryNl: string;
-  blocks: GrammarBlocksData;
-}
-
-export interface CultureNoteItem {
-  id: string;
-  lessonId: string | null;
-  sourceSection: string;
-  category: string;
-  titleNl: string;
-  bodyNl: string;
-  tables: StudyTableCell[][][];
-  audioUrls: string[];
-  images: string[];
-}
-
-export interface ReadingParagraphItem {
-  serto: string;
-  latin: string;
-  nl: string;
-  audioUrl: string | null;
-  audioAltUrl: string | null;
-  audioVerified: boolean;
-}
-
-export interface ExerciseRowItem {
-  cells: string[];
-  audioCandidates: string[];
-}
-
-export interface LessonExerciseItem {
-  id: string;
-  lessonId: string | null;
-  sourceSection: string;
-  exerciseNumber: number;
-  instructionNl: string;
-  items: ExerciseRowItem[];
-}
-
-export interface ReadingTextItem {
-  id: string;
-  orderIndex: number;
-  sourceSection: string;
-  titleSuraytLat: string;
-  titleSuraytSerto: string;
-  titleNl: string;
-  paragraphs: ReadingParagraphItem[];
-  commentaryNl: string;
-  exercises: LessonExerciseItem[];
-}
-
-function safeJsonParse<T>(raw: string, fallback: T): T {
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function normalizeTables(raw: unknown): StudyTableCell[][][] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(Array.isArray).map((table) =>
-    table.filter(Array.isArray).map((row) =>
-      row.map((cell) => {
-        if (cell && typeof cell === "object") {
-          const obj = cell as Record<string, unknown>;
-          return {
-            text: String(obj.text ?? ""),
-            audios: Array.isArray(obj.audios) ? obj.audios.map(String) : [],
-            highlight: typeof obj.highlight === "string" ? obj.highlight : null,
-            imgs: Array.isArray(obj.imgs) ? obj.imgs.map(String) : [],
-          };
-        }
-        return { text: String(cell ?? ""), audios: [], highlight: null, imgs: [] };
-      })
-    )
-  );
-}
-
-function normalizeExerciseItems(raw: unknown): ExerciseRowItem[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((entry): entry is Record<string, unknown> =>
-      Boolean(entry && typeof entry === "object")
-    )
-    .map((entry) => ({
-      cells: Array.isArray(entry.cells) ? entry.cells.map(String) : [],
-      audioCandidates: Array.isArray(entry.audio_candidates)
-        ? entry.audio_candidates.map(String)
-        : Array.isArray(entry.audioCandidates)
-          ? entry.audioCandidates.map(String)
-          : [],
-    }));
-}
-
-function mapGrammarRow(row: GrammarSectionRow): GrammarSectionItem {
-  const parsed = safeJsonParse<Record<string, unknown>>(row.blocksJson, {});
-  return {
-    id: row.id,
-    lessonId: row.lessonId ?? null,
-    sourceSection: row.sourceSection,
-    orderIndex: row.orderIndex,
-    titleNl: row.titleNl,
-    titleSuraytLat: row.titleSuraytLat,
-    titleSuraytSerto: row.titleSuraytSerto,
-    summaryNl: row.summaryNl,
-    blocks: {
-      paragraphs: Array.isArray(parsed.paragraphs) ? parsed.paragraphs.map(String) : [],
-      tables: normalizeTables(parsed.tables),
-    },
-  };
-}
-
-function mapCultureRow(row: CultureNoteRow): CultureNoteItem {
-  const parsedTables = safeJsonParse<unknown>(row.tablesJson, []);
-  const parsedAudios = safeJsonParse<unknown>(row.audioUrlsJson, []);
-  const parsedImages = safeJsonParse<unknown>(row.imagesJson, []);
-  return {
-    id: row.id,
-    lessonId: row.lessonId ?? null,
-    sourceSection: row.sourceSection,
-    category: row.category,
-    titleNl: row.titleNl,
-    bodyNl: row.bodyNl,
-    tables: normalizeTables(parsedTables),
-    audioUrls: Array.isArray(parsedAudios) ? parsedAudios.map(String) : [],
-    images: Array.isArray(parsedImages) ? parsedImages.map(String) : [],
-  };
-}
-
-function mapExerciseRow(row: LessonExerciseRow): LessonExerciseItem {
-  const parsedItems = safeJsonParse<unknown>(row.itemsJson, []);
-  return {
-    id: row.id,
-    lessonId: row.lessonId ?? null,
-    sourceSection: row.sourceSection,
-    exerciseNumber: row.exerciseNumber,
-    instructionNl: row.instructionNl,
-    items: normalizeExerciseItems(parsedItems),
-  };
-}
-
-function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
-  const rawParagraphs = safeJsonParse<unknown[]>(row.paragraphsJson, []);
-  const paragraphs: ReadingParagraphItem[] = Array.isArray(rawParagraphs)
-    ? rawParagraphs
-        .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
-        .map((p) => ({
-          serto: String(p.serto ?? ""),
-          latin: String(p.latin ?? ""),
-          nl: String(p.nl ?? ""),
-          audioUrl: typeof p.audio_url === "string" ? p.audio_url : null,
-          audioAltUrl: typeof p.audio_alt_url === "string" ? p.audio_alt_url : null,
-          audioVerified: Boolean(p.audio_verified),
-        }))
-    : [];
-
-  const rawExercises = safeJsonParse<unknown[]>(row.exercisesJson, []);
-  const exercises: LessonExerciseItem[] = Array.isArray(rawExercises)
-    ? rawExercises
-        .filter((ex): ex is Record<string, unknown> => Boolean(ex && typeof ex === "object"))
-        .map((ex, idx) => ({
-          id: String(ex.id ?? `${row.id}_ex_${idx + 1}`),
-          lessonId: typeof ex.lesson_id === "string" ? ex.lesson_id : null,
-          sourceSection: String(ex.source_section ?? row.sourceSection),
-          exerciseNumber: Number(ex.exercise_number ?? idx + 1),
-          instructionNl: String(ex.instruction_nl ?? `Oefening ${idx + 1}`),
-          items: normalizeExerciseItems(ex.items),
-        }))
-    : [];
-
-  return {
-    id: row.id,
-    orderIndex: row.orderIndex,
-    sourceSection: row.sourceSection,
-    titleSuraytLat: row.titleSuraytLat,
-    titleSuraytSerto: row.titleSuraytSerto,
-    titleNl: row.titleNl,
-    paragraphs,
-    commentaryNl: row.commentaryNl,
-    exercises,
-  };
-}
+export type * from "./studyContentTypes";
 
 /**
  * Drizzle ORM repository for Schema v2 study content: grammar sections, culture notes,
@@ -246,6 +52,27 @@ export class StudyContentRepository extends BaseRepository {
       .orderBy(asc(grammarSections.sourceSection), asc(grammarSections.orderIndex))
       .all();
     return rows.map(mapGrammarRow);
+  }
+
+  public getSurcofoSections(): GrammarSectionItem[] {
+    const rows = this.db
+      .select()
+      .from(grammarSections)
+      .where(like(grammarSections.sourceSection, "4.%"))
+      .all();
+    const parseMinor = (sec: string): number => {
+      const parts = sec.split(".");
+      const n = Number.parseInt(parts[1] ?? "0", 10);
+      return Number.isFinite(n) ? n : 999;
+    };
+    return rows
+      .map(mapGrammarRow)
+      .sort((a, b) => parseMinor(a.sourceSection) - parseMinor(b.sourceSection));
+  }
+
+  public getGrammarSectionById(id: string): GrammarSectionItem | null {
+    const row = this.db.select().from(grammarSections).where(eq(grammarSections.id, id)).get();
+    return row ? mapGrammarRow(row) : null;
   }
 
   public getCultureByLessonId(lessonId: string): CultureNoteItem[] {
@@ -365,6 +192,127 @@ export class StudyContentRepository extends BaseRepository {
       .where(like(studyMilestones.key, "reading_%"))
       .all();
     return new Set(rows.map((r) => r.key.replace(/^reading_/, "")));
+  }
+
+  public getReadingBookmark(readingId: string): number {
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, `reading_bookmark:${readingId}`))
+      .get();
+    const parsed = row ? Number.parseInt(row.value, 10) : 0;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  }
+
+  public setReadingBookmark(readingId: string, paragraphIndex: number): void {
+    const safeIdx = Math.max(0, Math.floor(paragraphIndex));
+    const key = `reading_bookmark:${readingId}`;
+    this.db
+      .insert(appMeta)
+      .values({ key, value: String(safeIdx) })
+      .onConflictDoUpdate({ target: appMeta.key, set: { value: String(safeIdx) } })
+      .run();
+  }
+
+  public getAllReadingBookmarks(): Record<string, number> {
+    const rows = this.db
+      .select({ key: appMeta.key, value: appMeta.value })
+      .from(appMeta)
+      .where(like(appMeta.key, "reading_bookmark:%"))
+      .all();
+    const out: Record<string, number> = {};
+    for (const row of rows) {
+      const id = row.key.replace(/^reading_bookmark:/, "");
+      const parsed = Number.parseInt(row.value, 10);
+      if (id && Number.isFinite(parsed) && parsed >= 0) {
+        out[id] = parsed;
+      }
+    }
+    return out;
+  }
+
+  public getReadingPreferences(): ReadingPreferences {
+    const defaults: ReadingPreferences = {
+      scriptMode: "both",
+      viewMode: "paged",
+      playbackRate: 1.0,
+    };
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, "reading_preferences"))
+      .get();
+    if (!row) return defaults;
+    const parsed = safeJsonParse<Partial<ReadingPreferences>>(row.value, {});
+    return {
+      scriptMode:
+        parsed.scriptMode === "serto" ||
+        parsed.scriptMode === "latin" ||
+        parsed.scriptMode === "both"
+          ? parsed.scriptMode
+          : defaults.scriptMode,
+      viewMode:
+        parsed.viewMode === "paged" || parsed.viewMode === "full"
+          ? parsed.viewMode
+          : defaults.viewMode,
+      playbackRate: parsed.playbackRate === 0.75 ? 0.75 : 1.0,
+    };
+  }
+
+  public setReadingPreferences(next: Partial<ReadingPreferences>): ReadingPreferences {
+    const merged: ReadingPreferences = {
+      ...this.getReadingPreferences(),
+      ...next,
+    };
+    this.db
+      .insert(appMeta)
+      .values({ key: "reading_preferences", value: JSON.stringify(merged) })
+      .onConflictDoUpdate({
+        target: appMeta.key,
+        set: { value: JSON.stringify(merged) },
+      })
+      .run();
+    return merged;
+  }
+
+  public getExerciseProgress(readingId: string): Record<string, ExerciseQuestionStatus> {
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, `reading_ex_progress:${readingId}`))
+      .get();
+    if (!row) return {};
+    const parsed = safeJsonParse<Record<string, unknown>>(row.value, {});
+    const out: Record<string, ExerciseQuestionStatus> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v === "understood" || v === "practice") {
+        out[k] = v;
+      }
+    }
+    return out;
+  }
+
+  public setExerciseQuestionStatus(
+    readingId: string,
+    questionKey: string,
+    status: ExerciseQuestionStatus | null
+  ): Record<string, ExerciseQuestionStatus> {
+    const current = this.getExerciseProgress(readingId);
+    if (status === null) {
+      delete current[questionKey];
+    } else {
+      current[questionKey] = status;
+    }
+    const key = `reading_ex_progress:${readingId}`;
+    this.db
+      .insert(appMeta)
+      .values({ key, value: JSON.stringify(current) })
+      .onConflictDoUpdate({
+        target: appMeta.key,
+        set: { value: JSON.stringify(current) },
+      })
+      .run();
+    return current;
   }
 
   public recordScriptLessonCompletion(

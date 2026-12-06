@@ -41,7 +41,6 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
         <View style={{ flex: 1, paddingRight: 12 }}>
           <DualScriptText
             serto={word.suraytSerto}
-            sertoUnvocalized={word.suraytSertoUnvocalized}
             latin={word.suraytLat}
             variant="2xl"
             bold

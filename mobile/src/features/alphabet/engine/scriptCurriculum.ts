@@ -294,7 +294,7 @@ export interface ScriptPhaseSummary {
   isPlacementRelevant: boolean;
 }
 
-export function getScriptLessonById(id: string): ScriptLessonDefinition | null {
+function getScriptLessonById(id: string): ScriptLessonDefinition | null {
   return SCRIPT_LESSONS.find((l) => l.id === id) ?? null;
 }
 
@@ -584,7 +584,6 @@ export function buildScriptLessonDeck(
 
   const targetLetters = allLetters.filter((l) => targetSet.has(l.orderSyriac));
   const cumulativeLetters = allLetters.filter((l) => cumulativeSet.has(l.orderSyriac));
-  const isVariantLesson = lesson.mode === "forms_and_variants";
 
   const distractorPool =
     targetLetters.length + cumulativeLetters.length >= 6

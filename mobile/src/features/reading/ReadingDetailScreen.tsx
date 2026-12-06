@@ -1,56 +1,35 @@
-import React, { useMemo, useState } from "react";
+import type React from "react";
+import { useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Circle,
-  Volume2,
-} from "lucide-react-native";
+import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { ReadingTextItem, studyContentRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { containsSyriacScript, padSertoText, SURAYT_FONTS } from "../../theme/typography";
-
-type ScriptMode = "both" | "serto" | "latin";
+import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { ReadingAudioBar } from "./components/ReadingAudioBar";
+import { ReadingGlossarySheet } from "./components/ReadingGlossarySheet";
+import { ReadingPaginationBar } from "./components/ReadingPaginationBar";
+import { ReadingParagraphCard } from "./components/ReadingParagraphCard";
+import { ReadingStoryControls } from "./components/ReadingStoryControls";
+import { useReadingDetailController } from "./hooks/useReadingDetailController";
 
 /**
- * Interactive Qëryono story reader with script toggle (Both / Serto / Latin),
- * per-paragraph 1.0x and 0.75x audio playback, collapsible commentary, and exercises.
+ * Modular Qëryono story reader with paged/full view modes, persisted bookmarks,
+ * paragraph-level story audio with floating mini-player, inline Serto and Latin
+ * Fušoqe glosses, per-sentence Dutch toggles, and instant header access to exercises.
  */
 export default function ReadingDetailScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const story = useMemo<ReadingTextItem | null>(
-    () => (id ? studyContentRepository.getReadingTextById(id) : null),
-    [id]
-  );
+  const ctrl = useReadingDetailController(id, scrollRef);
 
-  const [scriptMode, setScriptMode] = useState<ScriptMode>("both");
-  const [showCommentary, setShowCommentary] = useState(false);
-  const [showExercises, setShowExercises] = useState(false);
-  const [isCompleted, setIsCompleted] = useState<boolean>(() =>
-    id ? studyContentRepository.getCompletedReadingIds().has(id) : false
-  );
-
-  const handleToggleCompleted = () => {
-    if (!story) return;
-    const next = studyContentRepository.toggleReadingCompleted(story.id);
-    setIsCompleted(next);
-    if (next) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      Haptics.selectionAsync();
-    }
-  };
-
-  if (!story) {
+  if (!ctrl.story) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
@@ -71,11 +50,31 @@ export default function ReadingDetailScreen() {
     );
   }
 
-  const modeOptions: { key: ScriptMode; label: string }[] = [
-    { key: "both", label: "Beide" },
-    { key: "serto", label: "Alleen Serto" },
-    { key: "latin", label: "Alleen Latijn" },
-  ];
+  const { story } = ctrl;
+  const hasStoryAudio = ctrl.audioParaIndices.length > 0;
+  const currentAudioPos = ctrl.audioParaIndices.indexOf(ctrl.activeAudioParaIdx);
+  const activeAudioItemId = `${story.id}_para_${ctrl.activeAudioParaIdx}`;
+  const isAudioBarPlaying =
+    ctrl.playbackSnapshot.activeItemId === activeAudioItemId &&
+    ctrl.playbackSnapshot.status === "playing";
+  const isAudioBarLoading =
+    ctrl.playbackSnapshot.activeItemId === activeAudioItemId &&
+    ctrl.playbackSnapshot.status === "loading";
+
+  const visibleParagraphs =
+    ctrl.viewMode === "paged"
+      ? ctrl.alignedParagraphs.slice(ctrl.currentParaIdx, ctrl.currentParaIdx + 1)
+      : ctrl.alignedParagraphs;
+
+  const isOnFirstPage = ctrl.viewMode === "full" || ctrl.currentParaIdx === 0;
+  const isOnLastPage =
+    ctrl.viewMode === "full" || ctrl.currentParaIdx >= ctrl.alignedParagraphs.length - 1;
+
+  const openExercises = () => {
+    Haptics.selectionAsync();
+    suraytAudio.stop();
+    router.push(`/reading/exercises/${story.id}` as any);
+  };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -88,217 +87,210 @@ export default function ReadingDetailScreen() {
             QËRYONO {story.sourceSection}
           </Text>
           <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {story.titleNl}
+            {story.titleNl || story.titleSuraytLat}
           </Text>
+        </View>
+        <View style={styles.headerActions}>
+          {story.glossary.length > 0 && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                ctrl.openGlossary(null, null);
+              }}
+              style={[
+                styles.headerChipBtn,
+                { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+              ]}
+              accessibilityLabel="Open woordenlijst"
+            >
+              <BookOpen size={13} color={theme.primary} />
+              <Text style={[styles.headerChipText, { color: theme.primary }]}>
+                {story.glossary.length}
+              </Text>
+            </Pressable>
+          )}
+          {story.exercises.length > 0 && (
+            <Pressable
+              onPress={openExercises}
+              style={[
+                styles.headerChipBtn,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+              accessibilityLabel="Open oefeningen"
+            >
+              <ClipboardList size={13} color={theme.textPrimary} />
+              <Text style={[styles.headerChipText, { color: theme.textPrimary }]}>Oefenen</Text>
+            </Pressable>
+          )}
         </View>
       </View>
 
-      <View style={styles.modeRow}>
-        {modeOptions.map((opt) => {
-          const active = scriptMode === opt.key;
-          return (
-            <Pressable
-              key={opt.key}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setScriptMode(opt.key);
-              }}
-              style={[
-                styles.modeBtn,
-                {
-                  backgroundColor: active ? theme.primary : theme.surfaceElevated,
-                  borderColor: active ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              <Text style={[styles.modeLabel, { color: active ? "#FFFFFF" : theme.textSecondary }]}>
-                {opt.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ReadingStoryControls
+        scriptMode={ctrl.scriptMode}
+        viewMode={ctrl.viewMode}
+        hasAnyNlTranslation={ctrl.hasAnyNlTranslation}
+        showAllTranslations={ctrl.showAllTranslations}
+        onChangeScriptMode={ctrl.updateScriptMode}
+        onToggleViewMode={() => ctrl.updateViewMode(ctrl.viewMode === "paged" ? "full" : "paged")}
+        onToggleShowAllTranslations={() => ctrl.setShowAllTranslations((prev) => !prev)}
+      />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {story.paragraphs.map((para, idx) => {
-          const hasAudio = Boolean(para.audioUrl || para.audioAltUrl);
-          return (
-            <View
-              key={`${story.id}_p_${idx}`}
-              style={[
-                styles.paraCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              {(scriptMode === "both" || scriptMode === "serto") && Boolean(para.serto) && (
-                <Text style={[styles.paraSerto, { color: theme.textPrimary }]}>
-                  {padSertoText(para.serto)}
-                </Text>
-              )}
-
-              {(scriptMode === "both" || scriptMode === "latin") && Boolean(para.latin) && (
-                <Text style={[styles.paraLatin, { color: theme.textSecondary }]}>{para.latin}</Text>
-              )}
-
-              {Boolean(para.nl) && (
-                <Text style={[styles.paraNl, { color: theme.textMuted }]}>{para.nl}</Text>
-              )}
-
-              {hasAudio && (
-                <View style={styles.audioRow}>
-                  <Pressable
-                    onPress={() =>
-                      suraytAudio.playPronunciation(
-                        `${story.id}_p_${idx}`,
-                        para.audioUrl,
-                        1.0,
-                        para.audioAltUrl
-                      )
-                    }
-                    style={({ pressed }) => [
-                      styles.audioBtn,
-                      { backgroundColor: theme.primarySoft, opacity: pressed ? 0.78 : 1 },
-                    ]}
-                  >
-                    <Volume2 size={15} color={theme.primary} />
-                    <Text style={[styles.audioBtnText, { color: theme.primary }]}>Beluister</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() =>
-                      suraytAudio.playPronunciation(
-                        `${story.id}_p_${idx}`,
-                        para.audioUrl,
-                        0.75,
-                        para.audioAltUrl
-                      )
-                    }
-                    style={({ pressed }) => [
-                      styles.slowBtn,
-                      {
-                        backgroundColor: theme.surface,
-                        borderColor: theme.border,
-                        opacity: pressed ? 0.78 : 1,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.slowBtnText, { color: theme.textSecondary }]}>0.75x</Text>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-          );
-        })}
-
-        {Boolean(story.commentaryNl) && (
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: hasStoryAudio ? 24 : Math.max(insets.bottom + 28, 42) },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {isOnFirstPage && (
           <View
             style={[
-              styles.accordionCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
+              styles.storyHeaderCard,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowCommentary((prev) => !prev);
-              }}
-              style={styles.accordionHeader}
-            >
-              <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
-                Toelichting bij het verhaal
+            {Boolean(story.titleSuraytSerto) && (
+              <Text style={[styles.storyHeaderSerto, { color: theme.textPrimary }]}>
+                {padSertoText(story.titleSuraytSerto)}
               </Text>
-              {showCommentary ? (
-                <ChevronUp size={18} color={theme.textSecondary} />
-              ) : (
-                <ChevronDown size={18} color={theme.textSecondary} />
-              )}
-            </Pressable>
-            {showCommentary && (
-              <Text style={[styles.commentaryText, { color: theme.textPrimary }]}>
-                {story.commentaryNl}
+            )}
+            <Text style={[styles.storyHeaderLat, { color: theme.textPrimary }]}>
+              {story.titleSuraytLat}
+            </Text>
+            {Boolean(story.titleNl) && (
+              <Text style={[styles.storyHeaderNl, { color: theme.textSecondary }]}>
+                {story.titleNl}
+              </Text>
+            )}
+            <Text style={[styles.storyHint, { color: theme.textMuted }]}>
+              {story.glossary.length > 0
+                ? "Tik op gekleurde woorden in Serto of Latijn voor directe Nederlandse uitleg (Fušoqe)."
+                : "Lees op eigen tempo in Serto en Latijns schrift."}
+            </Text>
+          </View>
+        )}
+
+        {visibleParagraphs.map(({ pIdx, para, sentences }) => {
+          const paraAudioId = `${story.id}_para_${pIdx}`;
+          const isThisParaPlaying =
+            ctrl.playbackSnapshot.activeItemId === paraAudioId &&
+            (ctrl.playbackSnapshot.status === "playing" ||
+              ctrl.playbackSnapshot.status === "loading");
+
+          return (
+            <ReadingParagraphCard
+              key={`${story.id}_p_${pIdx}`}
+              paragraphIndex={pIdx}
+              totalParagraphs={ctrl.alignedParagraphs.length}
+              paragraph={para}
+              sentences={sentences}
+              scriptMode={ctrl.scriptMode}
+              glossaryByNum={ctrl.glossaryByNum}
+              isPlaying={isThisParaPlaying}
+              showAllTranslations={ctrl.showAllTranslations}
+              revealedSentNl={ctrl.revealedSentNl}
+              peekedSentences={ctrl.peekedSentences}
+              onPlayAudio={() => ctrl.playParagraphAudio(pIdx)}
+              onOpenParagraphGlossary={(paraNums) => ctrl.openGlossary(null, paraNums)}
+              onPressGlossaryWord={(gItem, paraNums) => ctrl.openGlossary(gItem, paraNums)}
+              onToggleSentenceNl={ctrl.toggleSentenceNl}
+              onToggleSentencePeek={ctrl.toggleSentencePeek}
+            />
+          );
+        })}
+
+        {ctrl.viewMode === "paged" && ctrl.alignedParagraphs.length > 1 && (
+          <ReadingPaginationBar
+            currentIndex={ctrl.currentParaIdx}
+            total={ctrl.alignedParagraphs.length}
+            hasExercises={story.exercises.length > 0}
+            onPrev={() => ctrl.goToParagraph(ctrl.currentParaIdx - 1)}
+            onNext={() => ctrl.goToParagraph(ctrl.currentParaIdx + 1)}
+            onOpenExercises={openExercises}
+          />
+        )}
+
+        {isOnLastPage && (Boolean(story.authorLat) || Boolean(story.authorSerto)) && (
+          <View style={styles.colophon}>
+            <Text style={[styles.colophonLabel, { color: theme.textMuted }]}>Auteur</Text>
+            {Boolean(story.authorSerto) && (
+              <Text style={[styles.colophonSerto, { color: theme.textSecondary }]}>
+                {padSertoText(story.authorSerto)}
+              </Text>
+            )}
+            {Boolean(story.authorLat) && (
+              <Text style={[styles.colophonLat, { color: theme.textSecondary }]}>
+                {story.authorLat}
               </Text>
             )}
           </View>
         )}
 
-        {story.exercises.length > 0 && (
-          <View
+        {isOnLastPage && (
+          <Pressable
+            onPress={ctrl.handleToggleCompleted}
             style={[
-              styles.accordionCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
+              styles.completeBtn,
+              {
+                backgroundColor: ctrl.isCompleted ? theme.oliveSoft : theme.surfaceElevated,
+                borderColor: ctrl.isCompleted ? theme.olive : theme.border,
+              },
             ]}
           >
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowExercises((prev) => !prev);
-              }}
-              style={styles.accordionHeader}
-            >
-              <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
-                Begripsoefeningen ({story.exercises.length})
-              </Text>
-              {showExercises ? (
-                <ChevronUp size={18} color={theme.textSecondary} />
-              ) : (
-                <ChevronDown size={18} color={theme.textSecondary} />
-              )}
-            </Pressable>
-            {showExercises && (
-              <View style={styles.exerciseList}>
-                {story.exercises.map((ex) => (
-                  <View key={ex.id} style={styles.exerciseBlock}>
-                    <Text style={[styles.exerciseHeading, { color: theme.primary }]}>
-                      {ex.instructionNl}
-                    </Text>
-                    {ex.items.map((row, rIdx) => (
-                      <View
-                        key={`${ex.id}_r_${rIdx}`}
-                        style={[styles.exerciseRow, { borderColor: theme.border }]}
-                      >
-                        {row.cells.map((cell, cIdx) => {
-                          const isSerto = containsSyriacScript(cell);
-                          return (
-                            <Text
-                              key={`${ex.id}_r_${rIdx}_c_${cIdx}`}
-                              style={[
-                                isSerto ? styles.exSerto : styles.exLatin,
-                                { color: theme.textPrimary },
-                              ]}
-                            >
-                              {isSerto ? padSertoText(cell) : cell}
-                            </Text>
-                          );
-                        })}
-                      </View>
-                    ))}
-                  </View>
-                ))}
-              </View>
+            {ctrl.isCompleted ? (
+              <CheckCircle2 size={18} color={theme.olive} />
+            ) : (
+              <Circle size={18} color={theme.textMuted} />
             )}
-          </View>
+            <Text
+              style={[
+                styles.completeBtnText,
+                { color: ctrl.isCompleted ? theme.olive : theme.textPrimary },
+              ]}
+            >
+              {ctrl.isCompleted
+                ? "Verhaal gelezen (tik om te wijzigen)"
+                : "Markeer verhaal als gelezen"}
+            </Text>
+          </Pressable>
         )}
-
-        <Pressable
-          onPress={handleToggleCompleted}
-          style={({ pressed }) => [
-            styles.completeBtn,
-            {
-              backgroundColor: isCompleted ? theme.oliveSoft : theme.primary,
-              borderColor: isCompleted ? theme.olive : theme.primary,
-              opacity: pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          {isCompleted ? (
-            <CheckCircle2 size={18} color={theme.olive} />
-          ) : (
-            <Circle size={18} color="#FFFFFF" />
-          )}
-          <Text style={[styles.completeBtnText, { color: isCompleted ? theme.olive : "#FFFFFF" }]}>
-            {isCompleted ? "Verhaal gelezen (tik om te wijzigen)" : "Markeer verhaal als gelezen"}
-          </Text>
-        </Pressable>
       </ScrollView>
+
+      {hasStoryAudio && (
+        <ReadingAudioBar
+          activeParagraphIndex={ctrl.activeAudioParaIdx}
+          totalParagraphs={ctrl.alignedParagraphs.length}
+          hasPrevAudio={currentAudioPos > 0}
+          hasNextAudio={currentAudioPos >= 0 && currentAudioPos < ctrl.audioParaIndices.length - 1}
+          isPlaying={isAudioBarPlaying}
+          isLoading={isAudioBarLoading}
+          playbackRate={ctrl.playbackRate}
+          onTogglePlay={() => ctrl.playParagraphAudio(ctrl.activeAudioParaIdx)}
+          onPrevAudio={() => {
+            if (currentAudioPos > 0) {
+              ctrl.playParagraphAudio(ctrl.audioParaIndices[currentAudioPos - 1]);
+            }
+          }}
+          onNextAudio={() => {
+            if (currentAudioPos >= 0 && currentAudioPos < ctrl.audioParaIndices.length - 1) {
+              ctrl.playParagraphAudio(ctrl.audioParaIndices[currentAudioPos + 1]);
+            }
+          }}
+          onToggleSpeed={ctrl.handleToggleSpeed}
+        />
+      )}
+
+      <ReadingGlossarySheet
+        visible={ctrl.glossaryOpen}
+        storyId={story.id}
+        glossary={story.glossary}
+        selectedItem={ctrl.selectedGlossary}
+        activeParagraphNums={ctrl.activeParaNums}
+        audioIndex={ctrl.audioIndex}
+        onSelectItem={ctrl.setSelectedGlossary}
+        onClose={ctrl.closeGlossary}
+      />
     </SafeAreaView>
   );
 }
@@ -308,129 +300,65 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    gap: 12,
-  },
-  headerMeta: { flex: 1 },
-  kicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, letterSpacing: 0.9 },
-  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 17, marginTop: 1 },
-  modeRow: {
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 6,
-  },
-  modeBtn: {
-    flex: 1,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingVertical: 7,
-    alignItems: "center",
-  },
-  modeLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 42,
-    gap: 12,
-  },
-  paraCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  paraSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 23,
-    lineHeight: 38,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "right",
+  headerMeta: { flex: 1, minWidth: 0 },
+  kicker: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
   },
-  paraLatin: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 15,
-    lineHeight: 23,
-  },
-  paraNl: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  audioRow: {
+  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, marginTop: 1 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 6 },
+  headerChipBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginTop: 2,
-  },
-  audioBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  audioBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  slowBtn: {
+    gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 6,
   },
-  slowBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  accordionCard: {
+  headerChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
+  storyHeaderCard: {
     borderRadius: 16,
     borderWidth: 1,
-    padding: 14,
+    padding: 16,
+    gap: 6,
   },
-  accordionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  accordionTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
-  commentaryText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 10,
-  },
-  exerciseList: {
-    marginTop: 10,
-    gap: 12,
-  },
-  exerciseBlock: { gap: 6 },
-  exerciseHeading: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  exerciseRow: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 6,
-    gap: 4,
-  },
-  exLatin: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
-  exSerto: {
+  storyHeaderSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 20,
-    lineHeight: 32,
+    fontSize: 24,
+    lineHeight: 40,
     paddingHorizontal: 6,
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "right",
   },
-  emptyWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 14,
-    padding: 24,
+  storyHeaderLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 17 },
+  storyHeaderNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
+  storyHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2, lineHeight: 17 },
+  colophon: { alignItems: "flex-end", paddingHorizontal: 4, paddingTop: 4, gap: 2 },
+  colophonLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
   },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15 },
-  backPill: { borderRadius: 12, paddingHorizontal: 20, paddingVertical: 10 },
-  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  colophonSerto: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 18,
+    lineHeight: 30,
+    paddingHorizontal: 4,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+  },
+  colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
   completeBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -440,10 +368,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 13,
     paddingHorizontal: 16,
-    marginTop: 6,
   },
-  completeBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-  },
+  completeBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
+  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
+  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
+  backPill: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
+  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, color: "#FFFFFF" },
 });

@@ -11,7 +11,7 @@ export interface CurriculumPartDefinition {
   phaseIds: readonly number[];
 }
 
-export const CURRICULUM_PARTS: readonly CurriculumPartDefinition[] = [
+const CURRICULUM_PARTS: readonly CurriculumPartDefinition[] = [
   {
     partNumber: 2,
     titleNl: "Basiscursus",

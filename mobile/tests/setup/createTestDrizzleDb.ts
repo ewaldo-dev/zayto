@@ -158,8 +158,11 @@ CREATE TABLE IF NOT EXISTS reading_texts (
   title_surayt_lat TEXT NOT NULL,
   title_surayt_serto TEXT NOT NULL DEFAULT '',
   title_nl TEXT NOT NULL,
+  author_lat TEXT NOT NULL DEFAULT '',
+  author_serto TEXT NOT NULL DEFAULT '',
   paragraphs_json TEXT NOT NULL DEFAULT '[]',
   commentary_nl TEXT NOT NULL DEFAULT '',
+  glossary_json TEXT NOT NULL DEFAULT '[]',
   exercises_json TEXT NOT NULL DEFAULT '[]'
 );
 

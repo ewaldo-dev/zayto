@@ -193,8 +193,11 @@ CREATE TABLE IF NOT EXISTS reading_texts (
     title_surayt_lat TEXT NOT NULL,
     title_surayt_serto TEXT NOT NULL DEFAULT '',
     title_nl TEXT NOT NULL,
+    author_lat TEXT NOT NULL DEFAULT '',
+    author_serto TEXT NOT NULL DEFAULT '',
     paragraphs_json TEXT NOT NULL DEFAULT '[]',
     commentary_nl TEXT NOT NULL DEFAULT '',
+    glossary_json TEXT NOT NULL DEFAULT '[]',
     exercises_json TEXT NOT NULL DEFAULT '[]'
 );
 
@@ -359,6 +362,15 @@ class SuraytDatabaseBuilder:
         conn = sqlite3.connect(str(self.db_path))
         cursor = conn.cursor()
         cursor.executescript(DDL_SCHEMA)
+        for additive_ddl in (
+            "ALTER TABLE reading_texts ADD COLUMN author_lat TEXT NOT NULL DEFAULT '';",
+            "ALTER TABLE reading_texts ADD COLUMN author_serto TEXT NOT NULL DEFAULT '';",
+            "ALTER TABLE reading_texts ADD COLUMN glossary_json TEXT NOT NULL DEFAULT '[]';",
+        ):
+            try:
+                cursor.execute(additive_ddl)
+            except sqlite3.OperationalError:
+                pass
 
         # Persist content_version so the React Native app knows when to sync bundled content
         cursor.execute(
@@ -817,16 +829,20 @@ class SuraytDatabaseBuilder:
                 """
                 INSERT INTO reading_texts (
                     id, order_index, source_section, title_surayt_lat, title_surayt_serto,
-                    title_nl, paragraphs_json, commentary_nl, exercises_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    title_nl, author_lat, author_serto, paragraphs_json, commentary_nl,
+                    glossary_json, exercises_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     order_index = excluded.order_index,
                     source_section = excluded.source_section,
                     title_surayt_lat = excluded.title_surayt_lat,
                     title_surayt_serto = excluded.title_surayt_serto,
                     title_nl = excluded.title_nl,
+                    author_lat = excluded.author_lat,
+                    author_serto = excluded.author_serto,
                     paragraphs_json = excluded.paragraphs_json,
                     commentary_nl = excluded.commentary_nl,
+                    glossary_json = excluded.glossary_json,
                     exercises_json = excluded.exercises_json
                 """,
                 (
@@ -836,8 +852,11 @@ class SuraytDatabaseBuilder:
                     read_item["title_surayt_lat"],
                     read_item.get("title_surayt_serto", ""),
                     read_item["title_nl"],
+                    read_item.get("author_lat", ""),
+                    read_item.get("author_serto", ""),
                     json.dumps(read_item.get("paragraphs", []), ensure_ascii=False),
                     read_item.get("commentary_nl", ""),
+                    json.dumps(read_item.get("glossary", []), ensure_ascii=False),
                     json.dumps(read_item.get("exercises", []), ensure_ascii=False),
                 ),
             )

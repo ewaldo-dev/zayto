@@ -20,13 +20,27 @@ cd scraper
 pip install -r requirements.txt
 ```
 
-## 2. Code Organization & OOP Conventions
+## 2. Code Organization, Naming & File Size Conventions
 
-- **Thin Expo Router Routes:** Keep files in `mobile/src/app/` minimal (< 50 lines). Place feature screens, hooks, and sub-components under `mobile/src/features/<feature>/`.
-- **Keep Modules Focused:** Avoid monolithic files (> 400 lines; strictly no 1,000+ line files). Split state/controllers into custom hooks (`use*Controller.ts`) and UI into focused components.
+- **Cohesive Medium-Sized Modules (150-400 LOC):** Keep related logic together in focused modules of 150-400 lines. Avoid both 800+ line monoliths and scattered micro-files (< 40 lines for single-use helpers) or `index.ts` barrel files inside `features/`.
+- **Thin Expo Router Routes:** Keep files in `mobile/src/app/` minimal (< 50 lines, or < 150 lines for `_layout.tsx` navigators). Place feature screens, hooks, models, and sub-components under `mobile/src/features/<kebab-case>/`.
+- **When to Split (> 400 LOC trigger, 500 LOC review ceiling, < 1,000 LOC hard CI limit):** Extract screen orchestration into `hooks/use*Controller.ts`, pure calculations/view-models into `model/*Model.ts`, static datasets into dedicated data modules, and visual blocks into focused `*Card.tsx`, `*Modal.tsx`, or `*Sheet.tsx` components.
+- **Line Width (100 chars):** Format TypeScript/JS with Prettier (`printWidth: 100` in `mobile/.prettierrc.json`) and Python with Ruff (`line-length = 100` in `scraper/pyproject.toml`).
 - **Drizzle ORM + OOP Repositories:** Add new queries to the appropriate repository class in `mobile/src/core/db/repositories/` extending `BaseRepository`. Do not write raw SQLite queries in UI components or engines.
 - **OOP Sessions:** Extend `BaseQuizSession<TStep>` (`mobile/src/features/quiz/sessions/BaseQuizSession.ts`) when adding new practice or review modes.
 - **Styling:** Use React Native `StyleSheet.create` with tokens from `useSuryoyeTheme()` (`mobile/src/theme/colors.ts`). NativeWind/Tailwind is intentionally not used (see [ADR-003](docs/decisions.md)).
+
+### Naming Reference
+
+| Layer | Pattern | Examples |
+|---|---|---|
+| Feature folders & routes | `kebab-case` | `features/learning-path/`, `app/review-session.tsx` |
+| Screens & UI components | `PascalCase` + role suffix | `DashboardScreen.tsx`, `LetterDetailModal.tsx` |
+| Hooks & controllers | `use<Domain><Role>.ts` | `useLessonController.ts`, `useKeyboardHeight.ts` |
+| Pure models & engines | `camelCase` (no JSX) | `readingTextModel.ts`, `examEngine.ts` |
+| Classes & repositories | `PascalCase.ts` | `LessonRepository.ts`, `BaseQuizSession.ts` |
+| Python modules & scripts | `snake_case.py` | `db_builder.py`, `dom_helpers.py` |
+| Avoid vague names | Always add domain prefix | Use `arrayUtils.ts`, never `utils.ts` or `helpers.ts` |
 
 ## 3. Language & UI Policy
 
@@ -51,19 +65,22 @@ pip install -r requirements.txt
 
 ## 5. Testing & Verification
 
-Every pull request or change must pass all three automated checks:
+Every pull request or change must pass the automated checks across both subprojects:
 ```bash
-# 1. Frontend TypeScript check
-cd mobile && npm run typecheck
+# 1. Mobile architecture guard, ESLint, TypeScript & Jest
+cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test
 
-# 2. Frontend Jest unit & in-memory Drizzle sql.js integration tests
-cd mobile && npm test
-
-# 3. Backend / Scraper pytest suite (isolated tmp_path SQLite fixtures)
-cd scraper && .\.venv\Scripts\pytest.exe -v
+# 2. Scraper pytest suite (isolated tmp_path SQLite fixtures)
+cd scraper && .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-- Place pure logic tests in `mobile/tests/unit/`, Drizzle repository tests in `mobile/tests/integration/` (using `createTestDrizzleDb()`), and scraper tests in `scraper/tests/`.
+When modifying code files, verify 100-character formatting and lint cleanliness on your touched files:
+```bash
+cd mobile && npx prettier --check <changed-files>
+cd scraper && .\.venv\Scripts\ruff.exe check <changed-files> && .\.venv\Scripts\ruff.exe format --check <changed-files>
+```
+
+- Place pure unit tests in `mobile/tests/unit/<domain>/<Subject>.test.ts(x)`, Drizzle repository tests in `mobile/tests/integration/<layer>/<Subject>.test.ts` (using `createTestDrizzleDb()`), and scraper tests in `scraper/tests/(unit|integration)/test_<module>.py`.
 - Never write tests that mutate `mobile/assets/database/surayt.db` directly.
 
 ## 6. Documentation & ADRs

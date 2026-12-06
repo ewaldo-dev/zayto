@@ -33,10 +33,7 @@ export abstract class BaseQuizSession<TStep = LessonStep> {
   }
 }
 
-export function buildQuizOnlySteps(
-  targetWords: WordRow[],
-  distractorPool: WordRow[]
-): LessonStep[] {
+function buildQuizOnlySteps(targetWords: WordRow[], distractorPool: WordRow[]): LessonStep[] {
   return targetWords.map((word, idx) => {
     const graphemes = splitSertoGraphemes(word.suraytSerto);
     const cycle: LessonStepType[] = [

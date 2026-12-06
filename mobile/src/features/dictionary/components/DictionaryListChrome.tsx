@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { BookText, ChevronDown, Languages, RotateCcw, ScrollText } from "lucide-react-native";
+import { ChevronDown, Languages, RotateCcw } from "lucide-react-native";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICT_LAYOUT_HEIGHTS } from "../dictionaryFormatters";
@@ -22,46 +22,16 @@ export const DictionaryQuickLinksBar: React.FC<DictionaryQuickLinksBarProps> = (
         onNavigate("/alphabet");
       }}
       accessibilityRole="button"
-      accessibilityLabel="Open Alfabet"
+      accessibilityLabel="Open Alfabet en schrijfgids"
       style={({ pressed }) => [
         styles.quickLink,
         { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
       ]}
     >
       <Languages size={14} color={theme.primary} />
-      <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Alfabet</Text>
-    </Pressable>
-
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync();
-        onNavigate("/reading");
-      }}
-      accessibilityRole="button"
-      accessibilityLabel="Open Verhalen"
-      style={({ pressed }) => [
-        styles.quickLink,
-        { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
-      ]}
-    >
-      <ScrollText size={14} color={theme.primary} />
-      <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Verhalen</Text>
-    </Pressable>
-
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync();
-        onNavigate("/reading?tab=surcofo");
-      }}
-      accessibilityRole="button"
-      accessibilityLabel="Open Surcofo"
-      style={({ pressed }) => [
-        styles.quickLink,
-        { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
-      ]}
-    >
-      <BookText size={14} color={theme.primary} />
-      <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Surcofo</Text>
+      <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>
+        Alfabet en Serto-schrijfgids
+      </Text>
     </Pressable>
   </View>
 );

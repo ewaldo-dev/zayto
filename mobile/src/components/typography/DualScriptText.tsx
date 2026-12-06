@@ -14,8 +14,6 @@ import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguis
 export interface DualScriptTextProps {
   /** Vocalized Western Syriac (Serto) string with Zow'e vowel marks */
   serto?: string | null;
-  /** Optional unvocalized Serto string (without Zow'e, for advanced mode) */
-  sertoUnvocalized?: string | null;
   /** Latin phonetic Surayt transliteration (e.g., 'šlomo', 'kṯowo') */
   latin?: string | null;
   /** Single string for automatic RTL/Serto vs. Latin detection */
@@ -52,7 +50,6 @@ const SUBTITLE_VARIANT_MAP: Record<TypographyVariant, TypographyVariant> = {
 
 export const DualScriptText: React.FC<DualScriptTextProps> = ({
   serto,
-  sertoUnvocalized,
   latin,
   text,
   variant = "md",

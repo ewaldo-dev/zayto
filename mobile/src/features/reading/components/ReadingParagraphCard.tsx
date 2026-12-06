@@ -1,0 +1,167 @@
+import type React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BookOpen, Pause, Play } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
+import type {
+  ReadingGlossaryItem,
+  ReadingParagraphItem,
+  ReadingScriptMode,
+} from "../../../core/db/repositories";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
+import type { AlignedSentencePair } from "../model/readingTextModel";
+import { ReadingSentenceBlock } from "./ReadingSentenceBlock";
+
+interface ReadingParagraphCardProps {
+  paragraphIndex: number;
+  totalParagraphs: number;
+  paragraph: ReadingParagraphItem;
+  sentences: AlignedSentencePair[];
+  scriptMode: ReadingScriptMode;
+  glossaryByNum: Map<number, ReadingGlossaryItem>;
+  isPlaying: boolean;
+  showAllTranslations: boolean;
+  revealedSentNl: Record<string, boolean>;
+  peekedSentences: Record<string, boolean>;
+  onPlayAudio: () => void;
+  onOpenParagraphGlossary: (paraNums: number[]) => void;
+  onPressGlossaryWord: (item: ReadingGlossaryItem, paraNums: number[]) => void;
+  onToggleSentenceNl: (sentKey: string) => void;
+  onToggleSentencePeek: (sentKey: string) => void;
+}
+
+/**
+ * Renders one Qëryono story paragraph card with part index, audio playback chip,
+ * paragraph glossary chip, and aligned sentence blocks.
+ */
+export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = ({
+  paragraphIndex,
+  totalParagraphs,
+  paragraph,
+  sentences,
+  scriptMode,
+  glossaryByNum,
+  isPlaying,
+  showAllTranslations,
+  revealedSentNl,
+  peekedSentences,
+  onPlayAudio,
+  onOpenParagraphGlossary,
+  onPressGlossaryWord,
+  onToggleSentenceNl,
+  onToggleSentencePeek,
+}) => {
+  const theme = useSuryoyeTheme();
+  const paraNums = Array.from(new Set(sentences.flatMap((s) => s.footnoteNums)));
+
+  return (
+    <View
+      style={[
+        styles.paraCard,
+        {
+          backgroundColor: theme.surfaceElevated,
+          borderColor: isPlaying ? theme.primary : theme.border,
+        },
+      ]}
+    >
+      <View style={[styles.paraHeader, { borderBottomColor: theme.border }]}>
+        <Text style={[styles.paraIndexLabel, { color: theme.textMuted }]}>
+          Deel {paragraphIndex + 1} van {totalParagraphs}
+        </Text>
+        <View style={styles.paraHeaderActions}>
+          {Boolean(paragraph.audioUrl) && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                onPlayAudio();
+              }}
+              hitSlop={6}
+              style={[
+                styles.paraChipBtn,
+                {
+                  backgroundColor: isPlaying ? theme.primary : theme.primarySoft,
+                  borderColor: theme.primary,
+                },
+              ]}
+            >
+              {isPlaying ? (
+                <Pause size={12} color="#FFFFFF" />
+              ) : (
+                <Play size={12} color={theme.primary} />
+              )}
+              <Text style={[styles.paraChipText, { color: isPlaying ? "#FFFFFF" : theme.primary }]}>
+                {isPlaying ? "Stop" : "Luister"}
+              </Text>
+            </Pressable>
+          )}
+
+          {paraNums.length > 0 && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                onOpenParagraphGlossary(paraNums);
+              }}
+              hitSlop={6}
+              style={[
+                styles.paraChipBtn,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <BookOpen size={12} color={theme.primary} />
+              <Text style={[styles.paraChipText, { color: theme.primary }]}>
+                Woorden ({paraNums.length})
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      {sentences.map((sent, sIdx) => {
+        const sentKey = `${paragraphIndex}_${sIdx}`;
+        return (
+          <ReadingSentenceBlock
+            key={sentKey}
+            sentence={sent}
+            scriptMode={scriptMode}
+            glossaryByNum={glossaryByNum}
+            isFirstInParagraph={sIdx === 0}
+            isNlRevealed={showAllTranslations || Boolean(revealedSentNl[sentKey])}
+            isLatinPeeked={Boolean(peekedSentences[sentKey])}
+            onToggleNl={() => onToggleSentenceNl(sentKey)}
+            onToggleLatinPeek={() => onToggleSentencePeek(sentKey)}
+            onPressGlossaryWord={(gItem) => onPressGlossaryWord(gItem, paraNums)}
+          />
+        );
+      })}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  paraCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 12,
+  },
+  paraHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  paraIndexLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
+  paraHeaderActions: { flexDirection: "row", alignItems: "center", gap: 6 },
+  paraChipBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  paraChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
+});
