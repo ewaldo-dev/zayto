@@ -1,5 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, Search, Volume2, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
@@ -23,9 +33,8 @@ interface ReadingGlossarySheetProps {
 }
 
 /**
- * Dual-mode Fušoqe bottom sheet:
- * - Single-word popover when a learner taps a glossed word in the story (A1 + B3).
- * - Searchable story glossary drawer with optional current-paragraph filter (A3).
+ * Dual-mode Fušoqe bottom sheet with detached backdrop overlay so Android touch
+ * gestures never block inner ScrollView or FlatList scrolling.
  */
 export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   visible,
@@ -38,6 +47,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
   const [onlyCurrentParagraph, setOnlyCurrentParagraph] = useState(false);
 
@@ -67,16 +77,66 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
     ? findOfflineAudioForGlossary(selectedItem, audioIndex)
     : null;
 
+  const renderGlossaryRow = ({ item }: { item: ReadingGlossaryItem }) => {
+    const matchAudio = findOfflineAudioForGlossary(item, audioIndex);
+    return (
+      <View style={[styles.glossaryRow, { borderBottomColor: theme.border }]}>
+        <View style={styles.glossaryMain}>
+          <View style={styles.glossaryTop}>
+            <Text style={[styles.rowLat, { color: theme.textPrimary }]}>{item.suraytLat}</Text>
+            {Boolean(item.suraytSerto) && (
+              <Text style={[styles.rowSerto, { color: theme.textPrimary }]}>
+                {padSertoText(item.suraytSerto)}
+              </Text>
+            )}
+          </View>
+          <Text style={[styles.rowNl, { color: theme.textSecondary }]}>{item.translationNl}</Text>
+        </View>
+        {matchAudio && (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              suraytAudio.playPronunciation(
+                `${storyId}_gloss_${item.num}`,
+                matchAudio.audioUrl,
+                1.0,
+                matchAudio.audioAltUrl
+              );
+            }}
+            style={[styles.rowAudioBtn, { backgroundColor: theme.primarySoft }]}
+            accessibilityLabel={`Beluister ${item.suraytLat}`}
+            hitSlop={6}
+          >
+            <Volume2 size={14} color={theme.primary} />
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.modalRoot}>
         <Pressable
-          onPress={(e) => e.stopPropagation()}
+          style={[StyleSheet.absoluteFill, styles.backdrop]}
+          onPress={onClose}
+          accessibilityLabel="Sluit woordverklaring"
+        />
+
+        <View
           style={[
             styles.sheet,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              paddingBottom: Math.max(insets.bottom + 14, 24),
+            },
           ]}
         >
+          <View style={styles.handleWrap}>
+            <View style={[styles.handleBar, { backgroundColor: theme.border }]} />
+          </View>
+
           <View style={[styles.headerRow, { borderBottomColor: theme.border }]}>
             <View style={styles.headerTitleWrap}>
               <BookOpen size={16} color={theme.primary} />
@@ -90,7 +150,13 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
           </View>
 
           {selectedItem ? (
-            <View style={styles.singleBody}>
+            <ScrollView
+              style={styles.singleScroll}
+              contentContainerStyle={styles.singleBody}
+              showsVerticalScrollIndicator
+              nestedScrollEnabled
+              bounces={false}
+            >
               {Boolean(selectedItem.suraytSerto) && (
                 <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
                   {padSertoText(selectedItem.suraytSerto)}
@@ -141,7 +207,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                   Bekijk volledige woordenlijst ({glossary.length})
                 </Text>
               </Pressable>
-            </View>
+            </ScrollView>
           ) : (
             <View style={styles.listWrap}>
               <View
@@ -208,92 +274,66 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                 </View>
               )}
 
-              <ScrollView
+              <FlatList
+                data={filteredItems}
+                keyExtractor={(item) => String(item.num)}
+                renderItem={renderGlossaryRow}
                 style={styles.scrollList}
                 contentContainerStyle={styles.scrollListContent}
-                showsVerticalScrollIndicator={false}
+                showsVerticalScrollIndicator
+                nestedScrollEnabled
                 keyboardShouldPersistTaps="handled"
-              >
-                {filteredItems.length === 0 ? (
+                initialNumToRender={16}
+                ListEmptyComponent={
                   <Text style={[styles.emptyText, { color: theme.textMuted }]}>
                     Geen woordverklaringen gevonden.
                   </Text>
-                ) : (
-                  filteredItems.map((item) => {
-                    const matchAudio = findOfflineAudioForGlossary(item, audioIndex);
-                    return (
-                      <View
-                        key={item.num}
-                        style={[styles.glossaryRow, { borderBottomColor: theme.border }]}
-                      >
-                        <View style={styles.glossaryMain}>
-                          <View style={styles.glossaryTop}>
-                            <Text style={[styles.rowLat, { color: theme.textPrimary }]}>
-                              {item.suraytLat}
-                            </Text>
-                            {Boolean(item.suraytSerto) && (
-                              <Text style={[styles.rowSerto, { color: theme.textPrimary }]}>
-                                {padSertoText(item.suraytSerto)}
-                              </Text>
-                            )}
-                          </View>
-                          <Text style={[styles.rowNl, { color: theme.textSecondary }]}>
-                            {item.translationNl}
-                          </Text>
-                        </View>
-                        {matchAudio && (
-                          <Pressable
-                            onPress={() => {
-                              Haptics.selectionAsync();
-                              suraytAudio.playPronunciation(
-                                `${storyId}_gloss_${item.num}`,
-                                matchAudio.audioUrl,
-                                1.0,
-                                matchAudio.audioAltUrl
-                              );
-                            }}
-                            style={[styles.rowAudioBtn, { backgroundColor: theme.primarySoft }]}
-                            accessibilityLabel={`Beluister ${item.suraytLat}`}
-                          >
-                            <Volume2 size={14} color={theme.primary} />
-                          </Pressable>
-                        )}
-                      </View>
-                    );
-                  })
-                )}
-              </ScrollView>
+                }
+              />
             </View>
           )}
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
+  modalRoot: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.46)",
     justifyContent: "flex-end",
+  },
+  backdrop: {
+    backgroundColor: "rgba(0,0,0,0.46)",
   },
   sheet: {
     maxHeight: "82%",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
-    paddingBottom: 24,
+    overflow: "hidden",
+  },
+  handleWrap: {
+    alignItems: "center",
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  handleBar: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitleWrap: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
+  singleScroll: { flexGrow: 0 },
   singleBody: { padding: 20, gap: 10 },
   singleSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
@@ -326,7 +366,12 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   allLinkText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  listWrap: { paddingHorizontal: 16, paddingTop: 12, gap: 10 },
+  listWrap: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 10,
+    flexShrink: 1,
+  },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -350,7 +395,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   filterChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollList: { maxHeight: 400 },
+  scrollList: { maxHeight: 420 },
   scrollListContent: { paddingBottom: 12 },
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,

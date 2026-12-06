@@ -1,44 +1,50 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
-  ChevronRight,
   Circle,
   ClipboardList,
-  Eye,
-  EyeOff,
   Languages,
+  Layers,
+  List,
+  Pause,
+  Play,
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   ReadingGlossaryItem,
+  ReadingScriptMode,
   ReadingTextItem,
+  ReadingViewMode,
   studyContentRepository,
   wordRepository,
 } from "../../core/db/repositories";
+import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { ReadingAudioBar } from "./components/ReadingAudioBar";
 import { ReadingGlossarySheet } from "./components/ReadingGlossarySheet";
+import { ReadingPaginationBar } from "./components/ReadingPaginationBar";
+import { ReadingSentenceBlock } from "./components/ReadingSentenceBlock";
 import {
   alignParagraphSentences,
   buildOfflineWordAudioIndex,
 } from "./model/readingTextModel";
 
-type ScriptMode = "both" | "serto" | "latin";
-
 /**
- * Qëryono story reader featuring sentence-aligned bi-script cards, interactive
- * inline Fušoqe glosses, opt-in Dutch paragraph translations, Serto tap-to-peek,
- * dedicated author colophon, and full-page exercise navigation.
+ * Modular Qëryono story reader with paged/full view modes, persisted bookmarks,
+ * paragraph-level story audio with floating mini-player, inline Serto and Latin
+ * Fušoqe glosses, per-sentence Dutch toggles, and instant header access to exercises.
  */
 export default function ReadingDetailScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const story = useMemo<ReadingTextItem | null>(
@@ -61,16 +67,38 @@ export default function ReadingDetailScreen() {
 
   const alignedParagraphs = useMemo(
     () =>
-      (story?.paragraphs ?? []).map((para) => ({
+      (story?.paragraphs ?? []).map((para, pIdx) => ({
+        pIdx,
         para,
         sentences: alignParagraphSentences(para, glossaryByNum),
       })),
     [story, glossaryByNum]
   );
 
-  const [scriptMode, setScriptMode] = useState<ScriptMode>("both");
+  const audioParaIndices = useMemo(
+    () =>
+      alignedParagraphs
+        .filter((entry) => Boolean(entry.para.audioUrl))
+        .map((entry) => entry.pIdx),
+    [alignedParagraphs]
+  );
+
+  const initialPrefs = useMemo(() => studyContentRepository.getReadingPreferences(), []);
+  const initialBookmark = useMemo(() => {
+    if (!id || alignedParagraphs.length === 0) return 0;
+    const saved = studyContentRepository.getReadingBookmark(id);
+    return Math.min(saved, Math.max(0, alignedParagraphs.length - 1));
+  }, [id, alignedParagraphs.length]);
+
+  const [scriptMode, setScriptMode] = useState<ReadingScriptMode>(initialPrefs.scriptMode);
+  const [viewMode, setViewMode] = useState<ReadingViewMode>(initialPrefs.viewMode);
+  const [playbackRate, setPlaybackRate] = useState<0.75 | 1.0>(initialPrefs.playbackRate);
+  const [currentParaIdx, setCurrentParaIdx] = useState<number>(initialBookmark);
+  const [activeAudioParaIdx, setActiveAudioParaIdx] = useState<number>(
+    audioParaIndices.includes(initialBookmark) ? initialBookmark : (audioParaIndices[0] ?? 0)
+  );
   const [showAllTranslations, setShowAllTranslations] = useState(false);
-  const [revealedParaNl, setRevealedParaNl] = useState<Record<number, boolean>>({});
+  const [revealedSentNl, setRevealedSentNl] = useState<Record<string, boolean>>({});
   const [peekedSentences, setPeekedSentences] = useState<Record<string, boolean>>({});
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [selectedGlossary, setSelectedGlossary] = useState<ReadingGlossaryItem | null>(null);
@@ -79,10 +107,114 @@ export default function ReadingDetailScreen() {
     id ? studyContentRepository.getCompletedReadingIds().has(id) : false
   );
 
+  const playbackSnapshot = useSyncExternalStore(
+    suraytAudio.subscribe,
+    suraytAudio.getPlaybackState,
+    suraytAudio.getPlaybackState
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        suraytAudio.stop();
+      };
+    }, [])
+  );
+
   const hasAnyNlTranslation = useMemo(
     () => (story?.paragraphs ?? []).some((p) => p.nl.trim().length > 0),
     [story]
   );
+
+  const updateScriptMode = (next: ReadingScriptMode) => {
+    setScriptMode(next);
+    studyContentRepository.setReadingPreferences({ scriptMode: next });
+  };
+
+  const updateViewMode = (next: ReadingViewMode) => {
+    setViewMode(next);
+    studyContentRepository.setReadingPreferences({ viewMode: next });
+  };
+
+  const goToParagraph = useCallback(
+    (nextIdx: number) => {
+      if (!story) return;
+      const clamped = Math.max(0, Math.min(alignedParagraphs.length - 1, nextIdx));
+      setCurrentParaIdx(clamped);
+      studyContentRepository.setReadingBookmark(story.id, clamped);
+      if (alignedParagraphs[clamped]?.para.audioUrl) {
+        setActiveAudioParaIdx(clamped);
+      }
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    },
+    [story, alignedParagraphs]
+  );
+
+  const playParagraphAudio = useCallback(
+    (pIdx: number, rateOverride?: 0.75 | 1.0) => {
+      if (!story) return;
+      const entry = alignedParagraphs[pIdx];
+      if (!entry?.para.audioUrl) return;
+      const itemId = `${story.id}_para_${pIdx}`;
+      const rate = rateOverride ?? playbackRate;
+
+      if (
+        playbackSnapshot.activeItemId === itemId &&
+        (playbackSnapshot.status === "playing" || playbackSnapshot.status === "loading") &&
+        rateOverride === undefined
+      ) {
+        suraytAudio.stop();
+        return;
+      }
+
+      setActiveAudioParaIdx(pIdx);
+      if (viewMode === "paged" && pIdx !== currentParaIdx) {
+        goToParagraph(pIdx);
+      }
+
+      const nextAudioPos = audioParaIndices.indexOf(pIdx) + 1;
+      const nextAudioIdx =
+        nextAudioPos > 0 && nextAudioPos < audioParaIndices.length
+          ? audioParaIndices[nextAudioPos]
+          : null;
+
+      suraytAudio.playPronunciation(
+        itemId,
+        entry.para.audioUrl,
+        rate,
+        entry.para.audioAltUrl,
+        () => {
+          if (nextAudioIdx !== null) {
+            playParagraphAudio(nextAudioIdx, rate);
+          }
+        }
+      );
+    },
+    [
+      story,
+      alignedParagraphs,
+      playbackRate,
+      playbackSnapshot.activeItemId,
+      playbackSnapshot.status,
+      viewMode,
+      currentParaIdx,
+      goToParagraph,
+      audioParaIndices,
+    ]
+  );
+
+  const handleToggleSpeed = () => {
+    const nextRate: 0.75 | 1.0 = playbackRate === 1.0 ? 0.75 : 1.0;
+    setPlaybackRate(nextRate);
+    studyContentRepository.setReadingPreferences({ playbackRate: nextRate });
+    if (
+      story &&
+      playbackSnapshot.activeItemId === `${story.id}_para_${activeAudioParaIdx}` &&
+      playbackSnapshot.status === "playing"
+    ) {
+      playParagraphAudio(activeAudioParaIdx, nextRate);
+    }
+  };
 
   const handleToggleCompleted = () => {
     if (!story) return;
@@ -116,11 +248,34 @@ export default function ReadingDetailScreen() {
     );
   }
 
-  const modeOptions: { key: ScriptMode; label: string }[] = [
+  const hasStoryAudio = audioParaIndices.length > 0;
+  const currentAudioPos = audioParaIndices.indexOf(activeAudioParaIdx);
+  const activeAudioItemId = `${story.id}_para_${activeAudioParaIdx}`;
+  const isAudioBarPlaying =
+    playbackSnapshot.activeItemId === activeAudioItemId && playbackSnapshot.status === "playing";
+  const isAudioBarLoading =
+    playbackSnapshot.activeItemId === activeAudioItemId && playbackSnapshot.status === "loading";
+
+  const visibleParagraphs =
+    viewMode === "paged"
+      ? alignedParagraphs.slice(currentParaIdx, currentParaIdx + 1)
+      : alignedParagraphs;
+
+  const isOnFirstPage = viewMode === "full" || currentParaIdx === 0;
+  const isOnLastPage =
+    viewMode === "full" || currentParaIdx >= alignedParagraphs.length - 1;
+
+  const modeOptions: { key: ReadingScriptMode; label: string }[] = [
     { key: "both", label: "Beide" },
     { key: "serto", label: "Alleen Serto" },
     { key: "latin", label: "Alleen Latijn" },
   ];
+
+  const openExercises = () => {
+    Haptics.selectionAsync();
+    suraytAudio.stop();
+    router.push(`/reading/exercises/${story.id}` as any);
+  };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -136,26 +291,41 @@ export default function ReadingDetailScreen() {
             {story.titleNl || story.titleSuraytLat}
           </Text>
         </View>
-        {story.glossary.length > 0 && (
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              setSelectedGlossary(null);
-              setActiveParaNums(null);
-              setGlossaryOpen(true);
-            }}
-            style={[
-              styles.glossaryChipBtn,
-              { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-            ]}
-            accessibilityLabel="Open woordenlijst"
-          >
-            <BookOpen size={13} color={theme.primary} />
-            <Text style={[styles.glossaryChipText, { color: theme.primary }]}>
-              Fušoqe ({story.glossary.length})
-            </Text>
-          </Pressable>
-        )}
+        <View style={styles.headerActions}>
+          {story.glossary.length > 0 && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                setSelectedGlossary(null);
+                setActiveParaNums(null);
+                setGlossaryOpen(true);
+              }}
+              style={[
+                styles.headerChipBtn,
+                { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+              ]}
+              accessibilityLabel="Open woordenlijst"
+            >
+              <BookOpen size={13} color={theme.primary} />
+              <Text style={[styles.headerChipText, { color: theme.primary }]}>
+                {story.glossary.length}
+              </Text>
+            </Pressable>
+          )}
+          {story.exercises.length > 0 && (
+            <Pressable
+              onPress={openExercises}
+              style={[
+                styles.headerChipBtn,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+              accessibilityLabel="Open oefeningen"
+            >
+              <ClipboardList size={13} color={theme.textPrimary} />
+              <Text style={[styles.headerChipText, { color: theme.textPrimary }]}>Oefenen</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       <View style={styles.controlsWrap}>
@@ -167,7 +337,7 @@ export default function ReadingDetailScreen() {
                 key={opt.key}
                 onPress={() => {
                   Haptics.selectionAsync();
-                  setScriptMode(opt.key);
+                  updateScriptMode(opt.key);
                 }}
                 style={[
                   styles.modeBtn,
@@ -187,170 +357,144 @@ export default function ReadingDetailScreen() {
           })}
         </View>
 
-        {hasAnyNlTranslation && (
+        <View style={styles.subControlRow}>
           <Pressable
             onPress={() => {
               Haptics.selectionAsync();
-              setShowAllTranslations((prev) => !prev);
+              updateViewMode(viewMode === "paged" ? "full" : "paged");
             }}
             style={[
-              styles.translationToggle,
-              {
-                backgroundColor: showAllTranslations ? theme.primarySoft : theme.surfaceElevated,
-                borderColor: showAllTranslations ? theme.primary : theme.border,
-              },
+              styles.subControlBtn,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Languages
-              size={14}
-              color={showAllTranslations ? theme.primary : theme.textSecondary}
-            />
-            <Text
-              style={[
-                styles.translationToggleText,
-                { color: showAllTranslations ? theme.primary : theme.textSecondary },
-              ]}
-            >
-              {showAllTranslations
-                ? "Verberg Nederlandse vertaling"
-                : "Toon Nederlandse vertaling (hulp)"}
+            {viewMode === "paged" ? (
+              <Layers size={13} color={theme.primary} />
+            ) : (
+              <List size={13} color={theme.primary} />
+            )}
+            <Text style={[styles.subControlText, { color: theme.textPrimary }]}>
+              {viewMode === "paged" ? "Deel voor deel" : "Volledig verhaal"}
             </Text>
           </Pressable>
-        )}
+
+          {hasAnyNlTranslation && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowAllTranslations((prev) => !prev);
+              }}
+              style={[
+                styles.subControlBtn,
+                {
+                  backgroundColor: showAllTranslations ? theme.primarySoft : theme.surfaceElevated,
+                  borderColor: showAllTranslations ? theme.primary : theme.border,
+                },
+              ]}
+            >
+              <Languages
+                size={13}
+                color={showAllTranslations ? theme.primary : theme.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.subControlText,
+                  { color: showAllTranslations ? theme.primary : theme.textSecondary },
+                ]}
+              >
+                {showAllTranslations ? "Verberg NL" : "Alles in NL"}
+              </Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 28, 42) },
+          { paddingBottom: hasStoryAudio ? 24 : Math.max(insets.bottom + 28, 42) },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={[
-            styles.storyHeaderCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          {Boolean(story.titleSuraytSerto) && (
-            <Text style={[styles.storyHeaderSerto, { color: theme.textPrimary }]}>
-              {padSertoText(story.titleSuraytSerto)}
+        {isOnFirstPage && (
+          <View
+            style={[
+              styles.storyHeaderCard,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            {Boolean(story.titleSuraytSerto) && (
+              <Text style={[styles.storyHeaderSerto, { color: theme.textPrimary }]}>
+                {padSertoText(story.titleSuraytSerto)}
+              </Text>
+            )}
+            <Text style={[styles.storyHeaderLat, { color: theme.textPrimary }]}>
+              {story.titleSuraytLat}
             </Text>
-          )}
-          <Text style={[styles.storyHeaderLat, { color: theme.textPrimary }]}>
-            {story.titleSuraytLat}
-          </Text>
-          {Boolean(story.titleNl) && (
-            <Text style={[styles.storyHeaderNl, { color: theme.textSecondary }]}>
-              {story.titleNl}
-            </Text>
-          )}
-          <Text style={[styles.storyHint, { color: theme.textMuted }]}>
-            {scriptMode === "serto"
-              ? "Tik op een zin om even het Latijnse schrift te bekijken."
-              : story.glossary.length > 0
-                ? "Tik op onderstreepte woorden voor directe Nederlandse uitleg (Fušoqe)."
+            {Boolean(story.titleNl) && (
+              <Text style={[styles.storyHeaderNl, { color: theme.textSecondary }]}>
+                {story.titleNl}
+              </Text>
+            )}
+            <Text style={[styles.storyHint, { color: theme.textMuted }]}>
+              {story.glossary.length > 0
+                ? "Tik op gekleurde woorden in Serto of Latijn voor directe Nederlandse uitleg (Fušoqe)."
                 : "Lees op eigen tempo in Serto en Latijns schrift."}
-          </Text>
-        </View>
+            </Text>
+          </View>
+        )}
 
-        {alignedParagraphs.map(({ para, sentences }, pIdx) => {
+        {visibleParagraphs.map(({ pIdx, para, sentences }) => {
           const paraNums = Array.from(new Set(sentences.flatMap((s) => s.footnoteNums)));
-          const isNlVisible = showAllTranslations || Boolean(revealedParaNl[pIdx]);
+          const paraAudioId = `${story.id}_para_${pIdx}`;
+          const isThisParaPlaying =
+            playbackSnapshot.activeItemId === paraAudioId &&
+            (playbackSnapshot.status === "playing" || playbackSnapshot.status === "loading");
+
           return (
             <View
               key={`${story.id}_p_${pIdx}`}
               style={[
                 styles.paraCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: isThisParaPlaying ? theme.primary : theme.border,
+                },
               ]}
             >
-              {sentences.map((sent, sIdx) => {
-                const sentKey = `${pIdx}_${sIdx}`;
-                const isPeeked = Boolean(peekedSentences[sentKey]);
-                const showSerto =
-                  (scriptMode === "both" || scriptMode === "serto") && Boolean(sent.serto);
-                const showLatin =
-                  (scriptMode === "both" ||
-                    scriptMode === "latin" ||
-                    (scriptMode === "serto" && isPeeked)) &&
-                  Boolean(sent.latin);
-
-                return (
-                  <View
-                    key={sentKey}
-                    style={[
-                      styles.sentenceBlock,
-                      sIdx > 0 && {
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                        borderTopColor: theme.border,
-                        paddingTop: 10,
-                      },
-                    ]}
-                  >
-                    {showSerto && (
-                      <Pressable
-                        disabled={scriptMode !== "serto"}
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          setPeekedSentences((prev) => ({ ...prev, [sentKey]: !prev[sentKey] }));
-                        }}
-                      >
-                        <Text style={[styles.paraSerto, { color: theme.textPrimary }]}>
-                          {padSertoText(sent.serto)}
-                        </Text>
-                      </Pressable>
-                    )}
-
-                    {showLatin && (
-                      <Text style={[styles.paraLatin, { color: theme.textSecondary }]}>
-                        {sent.tokens.map((tok, tIdx) => {
-                          if (tok.footnoteNum === null) {
-                            return <React.Fragment key={tIdx}>{tok.text}</React.Fragment>;
-                          }
-                          const gItem = glossaryByNum.get(tok.footnoteNum) ?? null;
-                          return (
-                            <Text
-                              key={tIdx}
-                              onPress={() => {
-                                if (!gItem) return;
-                                Haptics.selectionAsync();
-                                setSelectedGlossary(gItem);
-                                setActiveParaNums(paraNums);
-                                setGlossaryOpen(true);
-                              }}
-                              style={[
-                                styles.glossedWord,
-                                { color: theme.primary, textDecorationColor: theme.primary },
-                              ]}
-                            >
-                              {tok.text}
-                            </Text>
-                          );
-                        })}
-                      </Text>
-                    )}
-                  </View>
-                );
-              })}
-
-              {(Boolean(para.nl) || paraNums.length > 0) && (
-                <View style={[styles.paraFooter, { borderTopColor: theme.border }]}>
-                  {Boolean(para.nl) && (
+              <View style={[styles.paraHeader, { borderBottomColor: theme.border }]}>
+                <Text style={[styles.paraIndexLabel, { color: theme.textMuted }]}>
+                  Deel {pIdx + 1} van {alignedParagraphs.length}
+                </Text>
+                <View style={styles.paraHeaderActions}>
+                  {Boolean(para.audioUrl) && (
                     <Pressable
                       onPress={() => {
                         Haptics.selectionAsync();
-                        setRevealedParaNl((prev) => ({ ...prev, [pIdx]: !prev[pIdx] }));
+                        playParagraphAudio(pIdx);
                       }}
-                      style={styles.paraFooterBtn}
+                      hitSlop={6}
+                      style={[
+                        styles.paraChipBtn,
+                        {
+                          backgroundColor: isThisParaPlaying ? theme.primary : theme.primarySoft,
+                          borderColor: theme.primary,
+                        },
+                      ]}
                     >
-                      {isNlVisible ? (
-                        <EyeOff size={13} color={theme.textMuted} />
+                      {isThisParaPlaying ? (
+                        <Pause size={12} color="#FFFFFF" />
                       ) : (
-                        <Eye size={13} color={theme.textMuted} />
+                        <Play size={12} color={theme.primary} />
                       )}
-                      <Text style={[styles.paraFooterText, { color: theme.textMuted }]}>
-                        {isNlVisible ? "Verberg vertaling" : "Vertaling"}
+                      <Text
+                        style={[
+                          styles.paraChipText,
+                          { color: isThisParaPlaying ? "#FFFFFF" : theme.primary },
+                        ]}
+                      >
+                        {isThisParaPlaying ? "Stop" : "Luister"}
                       </Text>
                     </Pressable>
                   )}
@@ -363,30 +507,62 @@ export default function ReadingDetailScreen() {
                         setActiveParaNums(paraNums);
                         setGlossaryOpen(true);
                       }}
-                      style={styles.paraFooterBtn}
+                      hitSlop={6}
+                      style={[
+                        styles.paraChipBtn,
+                        { backgroundColor: theme.surface, borderColor: theme.border },
+                      ]}
                     >
-                      <BookOpen size={13} color={theme.primary} />
-                      <Text style={[styles.paraFooterText, { color: theme.primary }]}>
+                      <BookOpen size={12} color={theme.primary} />
+                      <Text style={[styles.paraChipText, { color: theme.primary }]}>
                         Woorden ({paraNums.length})
                       </Text>
                     </Pressable>
                   )}
                 </View>
-              )}
+              </View>
 
-              {Boolean(para.nl) && isNlVisible && (
-                <View style={[styles.nlBox, { backgroundColor: theme.surface }]}>
-                  <Text style={[styles.nlBadge, { color: theme.textMuted }]}>
-                    Nederlandse vertaalhulp
-                  </Text>
-                  <Text style={[styles.paraNl, { color: theme.textSecondary }]}>{para.nl}</Text>
-                </View>
-              )}
+              {sentences.map((sent, sIdx) => {
+                const sentKey = `${pIdx}_${sIdx}`;
+                return (
+                  <ReadingSentenceBlock
+                    key={sentKey}
+                    sentence={sent}
+                    scriptMode={scriptMode}
+                    glossaryByNum={glossaryByNum}
+                    isFirstInParagraph={sIdx === 0}
+                    isNlRevealed={showAllTranslations || Boolean(revealedSentNl[sentKey])}
+                    isLatinPeeked={Boolean(peekedSentences[sentKey])}
+                    onToggleNl={() =>
+                      setRevealedSentNl((prev) => ({ ...prev, [sentKey]: !prev[sentKey] }))
+                    }
+                    onToggleLatinPeek={() =>
+                      setPeekedSentences((prev) => ({ ...prev, [sentKey]: !prev[sentKey] }))
+                    }
+                    onPressGlossaryWord={(gItem) => {
+                      setSelectedGlossary(gItem);
+                      setActiveParaNums(paraNums);
+                      setGlossaryOpen(true);
+                    }}
+                  />
+                );
+              })}
             </View>
           );
         })}
 
-        {(Boolean(story.authorLat) || Boolean(story.authorSerto)) && (
+        {viewMode === "paged" && alignedParagraphs.length > 1 && (
+          <ReadingPaginationBar
+            currentIndex={currentParaIdx}
+            total={alignedParagraphs.length}
+            hasExercises={story.exercises.length > 0}
+            onPrev={() => goToParagraph(currentParaIdx - 1)}
+            onNext={() => goToParagraph(currentParaIdx + 1)}
+            onOpenExercises={openExercises}
+          />
+        )}
+
+        {isOnLastPage && (Boolean(story.authorLat) || Boolean(story.authorSerto)) && (
           <View style={styles.colophon}>
             <Text style={[styles.colophonLabel, { color: theme.textMuted }]}>Auteur</Text>
             {Boolean(story.authorSerto) && (
@@ -402,57 +578,57 @@ export default function ReadingDetailScreen() {
           </View>
         )}
 
-        {story.exercises.length > 0 && (
+        {isOnLastPage && (
           <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              router.push(`/reading/exercises/${story.id}` as any);
-            }}
-            style={({ pressed }) => [
-              styles.exerciseLinkCard,
+            onPress={handleToggleCompleted}
+            style={[
+              styles.completeBtn,
               {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.84 : 1,
+                backgroundColor: isCompleted ? theme.oliveSoft : theme.surfaceElevated,
+                borderColor: isCompleted ? theme.olive : theme.border,
               },
             ]}
           >
-            <View style={[styles.exerciseIconWrap, { backgroundColor: theme.primarySoft }]}>
-              <ClipboardList size={18} color={theme.primary} />
-            </View>
-            <View style={styles.exerciseLinkMeta}>
-              <Text style={[styles.exerciseLinkTitle, { color: theme.textPrimary }]}>
-                Begripsoefeningen bij dit verhaal
-              </Text>
-              <Text style={[styles.exerciseLinkSub, { color: theme.textSecondary }]}>
-                {story.exercises.length} opdrachten op een eigen overzichtspagina
-              </Text>
-            </View>
-            <ChevronRight size={18} color={theme.textMuted} />
+            {isCompleted ? (
+              <CheckCircle2 size={18} color={theme.olive} />
+            ) : (
+              <Circle size={18} color={theme.textMuted} />
+            )}
+            <Text
+              style={[
+                styles.completeBtnText,
+                { color: isCompleted ? theme.olive : theme.textPrimary },
+              ]}
+            >
+              {isCompleted ? "Verhaal gelezen (tik om te wijzigen)" : "Markeer verhaal als gelezen"}
+            </Text>
           </Pressable>
         )}
-
-        <Pressable
-          onPress={handleToggleCompleted}
-          style={({ pressed }) => [
-            styles.completeBtn,
-            {
-              backgroundColor: isCompleted ? theme.oliveSoft : theme.primary,
-              borderColor: isCompleted ? theme.olive : theme.primary,
-              opacity: pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          {isCompleted ? (
-            <CheckCircle2 size={18} color={theme.olive} />
-          ) : (
-            <Circle size={18} color="#FFFFFF" />
-          )}
-          <Text style={[styles.completeBtnText, { color: isCompleted ? theme.olive : "#FFFFFF" }]}>
-            {isCompleted ? "Verhaal gelezen (tik om te wijzigen)" : "Markeer verhaal als gelezen"}
-          </Text>
-        </Pressable>
       </ScrollView>
+
+      {hasStoryAudio && (
+        <ReadingAudioBar
+          activeParagraphIndex={activeAudioParaIdx}
+          totalParagraphs={alignedParagraphs.length}
+          hasPrevAudio={currentAudioPos > 0}
+          hasNextAudio={currentAudioPos >= 0 && currentAudioPos < audioParaIndices.length - 1}
+          isPlaying={isAudioBarPlaying}
+          isLoading={isAudioBarLoading}
+          playbackRate={playbackRate}
+          onTogglePlay={() => playParagraphAudio(activeAudioParaIdx)}
+          onPrevAudio={() => {
+            if (currentAudioPos > 0) {
+              playParagraphAudio(audioParaIndices[currentAudioPos - 1]);
+            }
+          }}
+          onNextAudio={() => {
+            if (currentAudioPos >= 0 && currentAudioPos < audioParaIndices.length - 1) {
+              playParagraphAudio(audioParaIndices[currentAudioPos + 1]);
+            }
+          }}
+          onToggleSpeed={handleToggleSpeed}
+        />
+      )}
 
       <ReadingGlossarySheet
         visible={glossaryOpen}
@@ -473,35 +649,43 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  headerMeta: { flex: 1 },
-  kicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, letterSpacing: 0.9 },
-  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, marginTop: 1 },
-  glossaryChipBtn: {
+  headerMeta: { flex: 1, minWidth: 0 },
+  kicker: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
+  },
+  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, marginTop: 1 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 6 },
+  headerChipBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 6,
   },
-  glossaryChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  controlsWrap: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4, gap: 8 },
+  headerChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
+  controlsWrap: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 },
   modeRow: { flexDirection: "row", gap: 8 },
   modeBtn: {
     flex: 1,
     borderRadius: 10,
     borderWidth: 1,
-    paddingVertical: 7,
+    paddingVertical: 8,
     alignItems: "center",
   },
   modeLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  translationToggle: {
+  subControlRow: { flexDirection: "row", gap: 8 },
+  subControlBtn: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -509,14 +693,19 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
   },
-  translationToggleText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollContent: { padding: 16, gap: 12 },
-  storyHeaderCard: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 4 },
+  subControlText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
+  storyHeaderCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 6,
+  },
   storyHeaderSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 25,
+    fontSize: 24,
     lineHeight: 40,
     paddingHorizontal: 6,
     includeFontPadding: true,
@@ -525,69 +714,49 @@ const styles = StyleSheet.create({
   },
   storyHeaderLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 17 },
   storyHeaderNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
-  storyHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 4 },
-  paraCard: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 10 },
-  sentenceBlock: { gap: 6 },
-  paraSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 22,
-    lineHeight: 36,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "right",
+  storyHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2, lineHeight: 17 },
+  paraCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 12,
   },
-  paraLatin: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15, lineHeight: 23 },
-  glossedWord: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    textDecorationLine: "underline",
-    textDecorationStyle: "dotted",
-  },
-  paraFooter: {
+  paraHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 8,
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 8,
   },
-  paraFooterBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 2 },
-  paraFooterText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  nlBox: { borderRadius: 10, padding: 10, gap: 3 },
-  nlBadge: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, textTransform: "uppercase" },
-  paraNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 20 },
-  colophon: { alignItems: "flex-end", paddingHorizontal: 6, paddingVertical: 4, gap: 2 },
-  colophonLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, textTransform: "uppercase" },
+  paraIndexLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
+  paraHeaderActions: { flexDirection: "row", alignItems: "center", gap: 6 },
+  paraChipBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  paraChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
+  colophon: { alignItems: "flex-end", paddingHorizontal: 4, paddingTop: 4, gap: 2 },
+  colophonLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
+  },
   colophonSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 19,
+    fontSize: 18,
     lineHeight: 30,
     paddingHorizontal: 4,
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
-  exerciseLinkCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 12,
-  },
-  exerciseIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  exerciseLinkMeta: { flex: 1, gap: 2 },
-  exerciseLinkTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  exerciseLinkSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  emptyWrap: { flex: 1, justifyContent: "center", alignItems: "center", gap: 14, padding: 24 },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15 },
-  backPill: { borderRadius: 12, paddingHorizontal: 20, paddingVertical: 10 },
-  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
   completeBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -597,7 +766,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 13,
     paddingHorizontal: 16,
-    marginTop: 4,
   },
-  completeBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  completeBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
+  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
+  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
+  backPill: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
+  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, color: "#FFFFFF" },
 });

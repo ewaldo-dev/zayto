@@ -1,0 +1,195 @@
+import React from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
+
+interface ReadingAudioBarProps {
+  activeParagraphIndex: number;
+  totalParagraphs: number;
+  hasPrevAudio: boolean;
+  hasNextAudio: boolean;
+  isPlaying: boolean;
+  isLoading: boolean;
+  playbackRate: 0.75 | 1.0;
+  onTogglePlay: () => void;
+  onPrevAudio: () => void;
+  onNextAudio: () => void;
+  onToggleSpeed: () => void;
+}
+
+/**
+ * Floating bottom mini-player for Qëryono story audio with 0.75x / 1.0x speed
+ * switching and paragraph-to-paragraph stepping, respecting bottom safe-area insets.
+ */
+export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
+  activeParagraphIndex,
+  totalParagraphs,
+  hasPrevAudio,
+  hasNextAudio,
+  isPlaying,
+  isLoading,
+  playbackRate,
+  onTogglePlay,
+  onPrevAudio,
+  onNextAudio,
+  onToggleSpeed,
+}) => {
+  const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      style={[
+        styles.barWrap,
+        {
+          backgroundColor: theme.surfaceElevated,
+          borderTopColor: theme.border,
+          paddingBottom: Math.max(insets.bottom + 8, 14),
+        },
+      ]}
+    >
+      <View style={styles.metaWrap}>
+        <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
+          <Volume2 size={15} color={theme.primary} />
+        </View>
+        <View style={styles.labelCol}>
+          <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1}>
+            Verhaalaudio
+          </Text>
+          <Text style={[styles.subtitle, { color: theme.textMuted }]} numberOfLines={1}>
+            Deel {activeParagraphIndex + 1} van {totalParagraphs}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.controlsRow}>
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync();
+            onToggleSpeed();
+          }}
+          hitSlop={6}
+          style={[
+            styles.speedBtn,
+            {
+              backgroundColor: playbackRate === 0.75 ? theme.primarySoft : theme.surface,
+              borderColor: playbackRate === 0.75 ? theme.primary : theme.border,
+            },
+          ]}
+          accessibilityLabel="Wissel afspeelsnelheid"
+        >
+          <Text
+            style={[
+              styles.speedText,
+              { color: playbackRate === 0.75 ? theme.primary : theme.textSecondary },
+            ]}
+          >
+            {playbackRate === 0.75 ? "0.75x" : "1.0x"}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            if (!hasPrevAudio) return;
+            Haptics.selectionAsync();
+            onPrevAudio();
+          }}
+          disabled={!hasPrevAudio}
+          hitSlop={6}
+          style={[styles.stepBtn, { opacity: hasPrevAudio ? 1 : 0.35 }]}
+          accessibilityLabel="Vorige audio-alinea"
+        >
+          <SkipBack size={17} color={theme.textPrimary} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync();
+            onTogglePlay();
+          }}
+          style={[styles.playBtn, { backgroundColor: theme.primary }]}
+          accessibilityLabel={isPlaying ? "Pauzeer audio" : "Speel audio af"}
+        >
+          {isLoading ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : isPlaying ? (
+            <Pause size={17} color="#FFFFFF" />
+          ) : (
+            <Play size={17} color="#FFFFFF" />
+          )}
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            if (!hasNextAudio) return;
+            Haptics.selectionAsync();
+            onNextAudio();
+          }}
+          disabled={!hasNextAudio}
+          hitSlop={6}
+          style={[styles.stepBtn, { opacity: hasNextAudio ? 1 : 0.35 }]}
+          accessibilityLabel="Volgende audio-alinea"
+        >
+          <SkipForward size={17} color={theme.textPrimary} />
+        </Pressable>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  barWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    gap: 10,
+  },
+  metaWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  labelCol: { flex: 1, minWidth: 0 },
+  title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  subtitle: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
+  controlsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  speedBtn: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  speedText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
+  stepBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

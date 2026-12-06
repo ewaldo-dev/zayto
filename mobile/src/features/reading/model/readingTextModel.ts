@@ -1,17 +1,22 @@
 import type { ReadingGlossaryItem, ReadingParagraphItem } from "../../../core/db/repositories";
 import type { WordRow } from "../../../db/schema";
 
-export interface InlineLatinToken {
+export interface InlineScriptToken {
   text: string;
   footnoteNum: number | null;
 }
 
+export type InlineLatinToken = InlineScriptToken;
+
 export interface AlignedSentencePair {
   serto: string;
+  sertoMarked: string;
+  sertoTokens: InlineScriptToken[];
   latin: string;
   latinMarked: string;
-  tokens: InlineLatinToken[];
+  tokens: InlineScriptToken[];
   footnoteNums: number[];
+  nl: string | null;
 }
 
 export interface OfflineWordAudioMatch {
@@ -21,28 +26,25 @@ export interface OfflineWordAudioMatch {
 }
 
 const FOOTNOTE_TOKEN_RE = /([^\s.,;:?!()[\]"“”]+)\[\[fn:(\d+)\]\]/g;
+const SERTO_FOOTNOTE_TOKEN_RE = /([\u0710-\u074F]+)\[\[fn:(\d+)\]\]/g;
 const STRAY_FOOTNOTE_RE = /\[\[fn:(\d+)\]\]/g;
 
-/**
- * Parses a Latin text string containing [[fn:N]] footnote markers into
- * plain text runs and interactive glossed word runs. Unmatched footnote
- * numbers are silently stripped so orphan digits never leak into the UI.
- */
-export function parseLatinFootnoteTokens(
-  latinMarked: string,
-  glossaryByNum: Map<number, ReadingGlossaryItem>
-): { tokens: InlineLatinToken[]; footnoteNums: number[] } {
-  const tokens: InlineLatinToken[] = [];
+function parseFootnoteTokensWithRegex(
+  markedText: string,
+  glossaryByNum: Map<number, ReadingGlossaryItem>,
+  tokenRegex: RegExp
+): { tokens: InlineScriptToken[]; footnoteNums: number[] } {
+  const tokens: InlineScriptToken[] = [];
   const footnoteNums: number[] = [];
   const seen = new Set<number>();
 
   let lastIdx = 0;
-  FOOTNOTE_TOKEN_RE.lastIndex = 0;
-  let match = FOOTNOTE_TOKEN_RE.exec(latinMarked);
+  tokenRegex.lastIndex = 0;
+  let match = tokenRegex.exec(markedText);
 
   while (match !== null) {
     if (match.index > lastIdx) {
-      const plain = latinMarked.slice(lastIdx, match.index).replace(STRAY_FOOTNOTE_RE, "");
+      const plain = markedText.slice(lastIdx, match.index).replace(STRAY_FOOTNOTE_RE, "");
       if (plain) {
         tokens.push({ text: plain, footnoteNum: null });
       }
@@ -62,17 +64,40 @@ export function parseLatinFootnoteTokens(
     }
 
     lastIdx = match.index + match[0].length;
-    match = FOOTNOTE_TOKEN_RE.exec(latinMarked);
+    match = tokenRegex.exec(markedText);
   }
 
-  if (lastIdx < latinMarked.length) {
-    const tail = latinMarked.slice(lastIdx).replace(STRAY_FOOTNOTE_RE, "");
+  if (lastIdx < markedText.length) {
+    const tail = markedText.slice(lastIdx).replace(STRAY_FOOTNOTE_RE, "");
     if (tail) {
       tokens.push({ text: tail, footnoteNum: null });
     }
   }
 
   return { tokens, footnoteNums };
+}
+
+/**
+ * Parses a Latin text string containing [[fn:N]] footnote markers into
+ * plain text runs and interactive glossed word runs. Unmatched footnote
+ * numbers are silently stripped so orphan digits never leak into the UI.
+ */
+export function parseLatinFootnoteTokens(
+  latinMarked: string,
+  glossaryByNum: Map<number, ReadingGlossaryItem>
+): { tokens: InlineScriptToken[]; footnoteNums: number[] } {
+  return parseFootnoteTokensWithRegex(latinMarked, glossaryByNum, FOOTNOTE_TOKEN_RE);
+}
+
+/**
+ * Parses a Western Syriac (Serto) text string containing [[fn:N]] footnote markers
+ * into plain text runs and interactive glossed Syriac word runs.
+ */
+export function parseSertoFootnoteTokens(
+  sertoMarked: string,
+  glossaryByNum: Map<number, ReadingGlossaryItem>
+): { tokens: InlineScriptToken[]; footnoteNums: number[] } {
+  return parseFootnoteTokensWithRegex(sertoMarked, glossaryByNum, SERTO_FOOTNOTE_TOKEN_RE);
 }
 
 function splitLatinSentences(text: string): string[] {
@@ -105,32 +130,48 @@ export function alignParagraphSentences(
   para: ReadingParagraphItem,
   glossaryByNum: Map<number, ReadingGlossaryItem>
 ): AlignedSentencePair[] {
-  const markedSource = para.latinMarked || para.latin;
-  const latParts = splitLatinSentences(markedSource);
-  const sertoParts = splitSertoSentences(para.serto);
+  const markedLatSource = para.latinMarked || para.latin;
+  const markedSertoSource = para.sertoMarked || para.serto;
+  const latParts = splitLatinSentences(markedLatSource);
+  const sertoParts = splitSertoSentences(markedSertoSource);
+  const nlParts =
+    Array.isArray(para.sentencesNl) && para.sentencesNl.length === latParts.length
+      ? para.sentencesNl
+      : null;
 
   if (latParts.length > 1 && latParts.length === sertoParts.length) {
     return latParts.map((latMarked, idx) => {
+      const sertoMarked = sertoParts[idx] ?? "";
       const { tokens, footnoteNums } = parseLatinFootnoteTokens(latMarked, glossaryByNum);
+      const { tokens: sertoTokens } = parseSertoFootnoteTokens(sertoMarked, glossaryByNum);
       const cleanLat = latMarked.replace(STRAY_FOOTNOTE_RE, "").replace(/\s{2,}/g, " ").trim();
+      const cleanSerto = sertoMarked.replace(STRAY_FOOTNOTE_RE, "").replace(/\s{2,}/g, " ").trim();
       return {
-        serto: sertoParts[idx] ?? "",
+        serto: cleanSerto,
+        sertoMarked,
+        sertoTokens,
         latin: cleanLat,
         latinMarked: latMarked,
         tokens,
         footnoteNums,
+        nl: nlParts ? (nlParts[idx] ?? null) : null,
       };
     });
   }
 
-  const { tokens, footnoteNums } = parseLatinFootnoteTokens(markedSource, glossaryByNum);
+  const { tokens, footnoteNums } = parseLatinFootnoteTokens(markedLatSource, glossaryByNum);
+  const { tokens: sertoTokens } = parseSertoFootnoteTokens(markedSertoSource, glossaryByNum);
+  const fallbackNl = para.nl.trim() || null;
   return [
     {
       serto: para.serto,
+      sertoMarked: markedSertoSource,
+      sertoTokens,
       latin: para.latin,
-      latinMarked: markedSource,
+      latinMarked: markedLatSource,
       tokens,
       footnoteNums,
+      nl: fallbackNl,
     },
   ];
 }

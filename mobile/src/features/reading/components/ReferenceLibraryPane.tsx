@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { BookOpen, CheckCircle2, ChevronRight, Search, X } from "lucide-react-native";
+import { BookOpen, CheckCircle2, ChevronRight, Search, Volume2, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   GrammarSectionItem,
@@ -45,10 +45,14 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     studyContentRepository.getCompletedReadingIds()
   );
+  const [bookmarks, setBookmarks] = useState<Record<string, number>>(() =>
+    studyContentRepository.getAllReadingBookmarks()
+  );
 
   useFocusEffect(
     useCallback(() => {
       setCompletedIds(studyContentRepository.getCompletedReadingIds());
+      setBookmarks(studyContentRepository.getAllReadingBookmarks());
     }, [])
   );
 
@@ -150,7 +154,10 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
               filteredReadings.map((story, idx) => {
                 const totalParas = story.paragraphs.length;
                 const glossaryCount = story.glossary.length;
+                const hasAudio = story.paragraphs.some((p) => Boolean(p.audioUrl));
                 const isCompleted = completedIds.has(story.id);
+                const savedPart = bookmarks[story.id] ?? 0;
+                const showBookmark = !isCompleted && savedPart > 0 && totalParas > 1;
                 const showDistinctNl =
                   Boolean(story.titleNl.trim()) &&
                   story.titleNl.trim().toLowerCase() !== story.titleSuraytLat.trim().toLowerCase();
@@ -201,15 +208,26 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                       )}
                       <View style={styles.metaRow}>
                         <Text style={[styles.metaChip, { color: theme.textMuted }]}>
-                          {totalParas} alinea&apos;s
+                          {totalParas} delen
                         </Text>
+                        {hasAudio && (
+                          <View style={styles.glossMeta}>
+                            <Volume2 size={11} color={theme.primary} />
+                            <Text style={[styles.metaChip, { color: theme.primary }]}>Audio</Text>
+                          </View>
+                        )}
                         {glossaryCount > 0 && (
                           <View style={styles.glossMeta}>
                             <BookOpen size={11} color={theme.primary} />
                             <Text style={[styles.metaChip, { color: theme.primary }]}>
-                              {glossaryCount} verklaringen
+                              {glossaryCount} woorden
                             </Text>
                           </View>
+                        )}
+                        {showBookmark && (
+                          <Text style={[styles.metaChip, { color: theme.primary }]}>
+                            Deel {Math.min(savedPart + 1, totalParas)} van {totalParas}
+                          </Text>
                         )}
                         {isCompleted && (
                           <Text style={[styles.metaChip, { color: theme.olive }]}>Gelezen</Text>

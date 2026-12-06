@@ -1,5 +1,6 @@
 import { asc, eq, like } from "drizzle-orm";
 import {
+  appMeta,
   cultureNotes,
   CultureNoteRow,
   grammarSections,
@@ -73,11 +74,23 @@ export interface CultureNoteItem {
   images: string[];
 }
 
+export type ReadingScriptMode = "both" | "serto" | "latin";
+export type ReadingViewMode = "paged" | "full";
+export type ExerciseQuestionStatus = "understood" | "practice";
+
+export interface ReadingPreferences {
+  scriptMode: ReadingScriptMode;
+  viewMode: ReadingViewMode;
+  playbackRate: 0.75 | 1.0;
+}
+
 export interface ReadingParagraphItem {
   serto: string;
+  sertoMarked?: string;
   latin: string;
   latinMarked: string;
   nl: string;
+  sentencesNl?: string[];
   audioUrl: string | null;
   audioAltUrl: string | null;
   audioVerified: boolean;
@@ -93,6 +106,9 @@ export interface ReadingGlossaryItem {
 export interface ExerciseRowItem {
   cells: string[];
   audioCandidates: string[];
+  questionNl?: string;
+  answerNl?: string;
+  hintParagraphIndex?: number | null;
 }
 
 export interface LessonExerciseItem {
@@ -217,14 +233,34 @@ function normalizeExerciseItems(raw: unknown): ExerciseRowItem[] {
     .filter((entry): entry is Record<string, unknown> =>
       Boolean(entry && typeof entry === "object")
     )
-    .map((entry) => ({
-      cells: Array.isArray(entry.cells) ? entry.cells.map(String) : [],
-      audioCandidates: Array.isArray(entry.audio_candidates)
-        ? entry.audio_candidates.map(String)
-        : Array.isArray(entry.audioCandidates)
-          ? entry.audioCandidates.map(String)
-          : [],
-    }));
+    .map((entry) => {
+      const hintRaw = entry.hint_paragraph_index ?? entry.hintParagraphIndex;
+      const hintIdx =
+        typeof hintRaw === "number" && Number.isInteger(hintRaw) && hintRaw >= 0 ? hintRaw : null;
+      const questionNl =
+        typeof entry.question_nl === "string"
+          ? entry.question_nl
+          : typeof entry.questionNl === "string"
+            ? entry.questionNl
+            : undefined;
+      const answerNl =
+        typeof entry.answer_nl === "string"
+          ? entry.answer_nl
+          : typeof entry.answerNl === "string"
+            ? entry.answerNl
+            : undefined;
+      return {
+        cells: Array.isArray(entry.cells) ? entry.cells.map(String) : [],
+        audioCandidates: Array.isArray(entry.audio_candidates)
+          ? entry.audio_candidates.map(String)
+          : Array.isArray(entry.audioCandidates)
+            ? entry.audioCandidates.map(String)
+            : [],
+        ...(questionNl ? { questionNl } : {}),
+        ...(answerNl ? { answerNl } : {}),
+        ...(hintIdx !== null ? { hintParagraphIndex: hintIdx } : {}),
+      };
+    });
 }
 
 function mapGrammarRow(row: GrammarSectionRow): GrammarSectionItem {
@@ -281,12 +317,19 @@ function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
     ? rawParagraphs
         .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
         .map((p) => {
+          const serto = String(p.serto ?? "");
           const latin = String(p.latin ?? "");
+          const rawSentsNl = p.sentences_nl ?? p.sentencesNl;
+          const sentencesNl = Array.isArray(rawSentsNl)
+            ? rawSentsNl.map(String).filter((s) => s.trim().length > 0)
+            : undefined;
           return {
-            serto: String(p.serto ?? ""),
+            serto,
+            sertoMarked: String(p.serto_marked ?? p.sertoMarked ?? serto),
             latin,
             latinMarked: String(p.latin_marked ?? p.latinMarked ?? latin),
             nl: String(p.nl ?? ""),
+            ...(sentencesNl && sentencesNl.length > 0 ? { sentencesNl } : {}),
             audioUrl: typeof p.audio_url === "string" ? p.audio_url : null,
             audioAltUrl: typeof p.audio_alt_url === "string" ? p.audio_alt_url : null,
             audioVerified: Boolean(p.audio_verified),
@@ -503,6 +546,125 @@ export class StudyContentRepository extends BaseRepository {
       .where(like(studyMilestones.key, "reading_%"))
       .all();
     return new Set(rows.map((r) => r.key.replace(/^reading_/, "")));
+  }
+
+  public getReadingBookmark(readingId: string): number {
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, `reading_bookmark:${readingId}`))
+      .get();
+    const parsed = row ? Number.parseInt(row.value, 10) : 0;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  }
+
+  public setReadingBookmark(readingId: string, paragraphIndex: number): void {
+    const safeIdx = Math.max(0, Math.floor(paragraphIndex));
+    const key = `reading_bookmark:${readingId}`;
+    this.db
+      .insert(appMeta)
+      .values({ key, value: String(safeIdx) })
+      .onConflictDoUpdate({ target: appMeta.key, set: { value: String(safeIdx) } })
+      .run();
+  }
+
+  public getAllReadingBookmarks(): Record<string, number> {
+    const rows = this.db
+      .select({ key: appMeta.key, value: appMeta.value })
+      .from(appMeta)
+      .where(like(appMeta.key, "reading_bookmark:%"))
+      .all();
+    const out: Record<string, number> = {};
+    for (const row of rows) {
+      const id = row.key.replace(/^reading_bookmark:/, "");
+      const parsed = Number.parseInt(row.value, 10);
+      if (id && Number.isFinite(parsed) && parsed >= 0) {
+        out[id] = parsed;
+      }
+    }
+    return out;
+  }
+
+  public getReadingPreferences(): ReadingPreferences {
+    const defaults: ReadingPreferences = {
+      scriptMode: "both",
+      viewMode: "paged",
+      playbackRate: 1.0,
+    };
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, "reading_preferences"))
+      .get();
+    if (!row) return defaults;
+    const parsed = safeJsonParse<Partial<ReadingPreferences>>(row.value, {});
+    return {
+      scriptMode:
+        parsed.scriptMode === "serto" || parsed.scriptMode === "latin" || parsed.scriptMode === "both"
+          ? parsed.scriptMode
+          : defaults.scriptMode,
+      viewMode:
+        parsed.viewMode === "paged" || parsed.viewMode === "full"
+          ? parsed.viewMode
+          : defaults.viewMode,
+      playbackRate: parsed.playbackRate === 0.75 ? 0.75 : 1.0,
+    };
+  }
+
+  public setReadingPreferences(next: Partial<ReadingPreferences>): ReadingPreferences {
+    const merged: ReadingPreferences = {
+      ...this.getReadingPreferences(),
+      ...next,
+    };
+    this.db
+      .insert(appMeta)
+      .values({ key: "reading_preferences", value: JSON.stringify(merged) })
+      .onConflictDoUpdate({
+        target: appMeta.key,
+        set: { value: JSON.stringify(merged) },
+      })
+      .run();
+    return merged;
+  }
+
+  public getExerciseProgress(readingId: string): Record<string, ExerciseQuestionStatus> {
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, `reading_ex_progress:${readingId}`))
+      .get();
+    if (!row) return {};
+    const parsed = safeJsonParse<Record<string, unknown>>(row.value, {});
+    const out: Record<string, ExerciseQuestionStatus> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v === "understood" || v === "practice") {
+        out[k] = v;
+      }
+    }
+    return out;
+  }
+
+  public setExerciseQuestionStatus(
+    readingId: string,
+    questionKey: string,
+    status: ExerciseQuestionStatus | null
+  ): Record<string, ExerciseQuestionStatus> {
+    const current = this.getExerciseProgress(readingId);
+    if (status === null) {
+      delete current[questionKey];
+    } else {
+      current[questionKey] = status;
+    }
+    const key = `reading_ex_progress:${readingId}`;
+    this.db
+      .insert(appMeta)
+      .values({ key, value: JSON.stringify(current) })
+      .onConflictDoUpdate({
+        target: appMeta.key,
+        set: { value: JSON.stringify(current) },
+      })
+      .run();
+    return current;
   }
 
   public recordScriptLessonCompletion(

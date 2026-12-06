@@ -115,10 +115,15 @@ export default function DictionaryScreen() {
     ctrl.visualSortMode !== "curriculum" || ctrl.effectiveFilter === "learned";
   const listRenderKey = ctrl.isSearching ? "search" : ctrl.sortMode;
 
-  const sectionTabs: { key: NaslagSection; label: string; icon: "words" | "readings" | "surcofo" }[] = [
-    { key: "words", label: "Woordenboek", icon: "words" },
-    { key: "readings", label: "Verhalen", icon: "readings" },
-    { key: "surcofo", label: "Grammatica", icon: "surcofo" },
+  const sectionTabs: {
+    key: NaslagSection;
+    label: string;
+    icon: "words" | "readings" | "surcofo";
+    weight: number;
+  }[] = [
+    { key: "words", label: "Woordenboek", icon: "words", weight: 1.32 },
+    { key: "readings", label: "Verhalen", icon: "readings", weight: 0.94 },
+    { key: "surcofo", label: "Grammatica", icon: "surcofo", weight: 1.08 },
   ];
 
   return (
@@ -138,6 +143,7 @@ export default function DictionaryScreen() {
                 }}
                 style={[
                   styles.segmentBtn,
+                  { flex: tab.weight },
                   active && { backgroundColor: theme.primary },
                 ]}
               >
@@ -292,20 +298,19 @@ const styles = StyleSheet.create({
   },
   segmentTrack: {
     flexDirection: "row",
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 3,
+    padding: 4,
     gap: 4,
   },
   segmentBtn: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
-    borderRadius: 9,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
+    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
   },
   segmentLabel: {
     fontFamily: SURAYT_FONTS.latinBold,

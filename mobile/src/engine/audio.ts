@@ -224,7 +224,8 @@ export class SuraytAudioManager {
     itemId: string,
     remoteAudioUrl?: string | null,
     playbackRate = 1.0,
-    fallbackAudioUrl?: string | null
+    fallbackAudioUrl?: string | null,
+    onFinished?: () => void
   ): Promise<boolean> {
     const requestId = ++this.activeRequestId;
     this.disposeCurrentPlayer();
@@ -273,6 +274,7 @@ export class SuraytAudioManager {
               if (requestId === this.activeRequestId) {
                 this.currentPlayer = null;
                 this.setState(IDLE_SNAPSHOT);
+                onFinished?.();
               }
             };
             webAudio.onerror = () => {
@@ -317,6 +319,7 @@ export class SuraytAudioManager {
           if (status?.didJustFinish) {
             this.disposeCurrentPlayer();
             this.setState(IDLE_SNAPSHOT);
+            onFinished?.();
           }
         });
       }
