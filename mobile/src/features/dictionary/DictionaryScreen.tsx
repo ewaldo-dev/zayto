@@ -130,7 +130,12 @@ export default function DictionaryScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
         <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
-        <View style={[styles.segmentTrack, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View
+          style={[
+            styles.segmentTrack,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
           {sectionTabs.map((tab) => {
             const active = activeSection === tab.key;
             const iconColor = active ? "#FFFFFF" : theme.textSecondary;
@@ -155,10 +160,7 @@ export default function DictionaryScreen() {
                   <BookText size={13} color={iconColor} />
                 )}
                 <Text
-                  style={[
-                    styles.segmentLabel,
-                    { color: active ? "#FFFFFF" : theme.textSecondary },
-                  ]}
+                  style={[styles.segmentLabel, { color: active ? "#FFFFFF" : theme.textSecondary }]}
                   numberOfLines={1}
                 >
                   {tab.label}

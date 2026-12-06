@@ -30,7 +30,9 @@ describe("studyContentMappers", () => {
       summaryNl: "Samenvatting",
       blocksJson: JSON.stringify({
         paragraphs: ["Top intro"],
-        tables: [[[{ text: "u", audios: ["https://example.com/a.mp3"], colspan: 2, is_header: true }]]],
+        tables: [
+          [[{ text: "u", audios: ["https://example.com/a.mp3"], colspan: 2, is_header: true }]],
+        ],
         sub_sections: [
           {
             id: "sub_a",

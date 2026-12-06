@@ -89,7 +89,9 @@ function normalizeSubSectionItems(
 function normalizeSubSections(raw: unknown): GrammarSubSection[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
+    .filter((entry): entry is Record<string, unknown> =>
+      Boolean(entry && typeof entry === "object")
+    )
     .map((entry, idx) => {
       const paragraphs = Array.isArray(entry.paragraphs) ? entry.paragraphs.map(String) : [];
       const tables = normalizeTables(entry.tables);
@@ -328,11 +330,7 @@ export function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
               ? (rawKind as ExerciseKind)
               : undefined;
           const layout =
-            ex.layout === "grouped"
-              ? "grouped"
-              : ex.layout === "table"
-                ? "table"
-                : "questions";
+            ex.layout === "grouped" ? "grouped" : ex.layout === "table" ? "table" : "questions";
           const rawTerms = ex.grammar_terms ?? ex.grammarTerms;
           const grammarTerms = Array.isArray(rawTerms)
             ? rawTerms.map(String).filter((t) => t.trim().length > 0)
@@ -363,7 +361,8 @@ export function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
             exerciseNumber: Number(ex.exercise_number ?? idx + 1),
             instructionNl: String(ex.instruction_nl ?? `Oefening ${idx + 1}`),
             sectionKey: typeof ex.section_key === "string" ? ex.section_key : undefined,
-            sectionTitleNl: typeof ex.section_title_nl === "string" ? ex.section_title_nl : undefined,
+            sectionTitleNl:
+              typeof ex.section_title_nl === "string" ? ex.section_title_nl : undefined,
             layout,
             ...(exerciseKind ? { exerciseKind } : {}),
             ...(taskLabelNl ? { taskLabelNl } : {}),

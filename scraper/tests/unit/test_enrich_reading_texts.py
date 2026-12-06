@@ -16,7 +16,12 @@ from enrich_reading_texts import (
 
 def test_align_serto_footnotes_matches_exact_and_proclitic_forms() -> None:
     glossary = {
-        1: {"num": 1, "surayt_serto": "ܚܱܝܶܘܷܢ(ܚܰܝܘܰܢ)", "surayt_lat": "ḥäyewën", "translation_nl": "dieren"},
+        1: {
+            "num": 1,
+            "surayt_serto": "ܚܱܝܶܘܷܢ(ܚܰܝܘܰܢ)",
+            "surayt_lat": "ḥäyewën",
+            "translation_nl": "dieren",
+        },
         2: {"num": 2, "surayt_serto": "ܬܰܥܠܐ", "surayt_lat": "taclo", "translation_nl": "vos"},
         3: {"num": 3, "surayt_serto": "ܩܰܛܷܢ", "surayt_lat": "qaṭën", "translation_nl": "kat"},
     }
@@ -92,7 +97,12 @@ def test_run_enrichment_uses_isolated_tmp_db(tmp_path: Path) -> None:
             {
                 "id": "read_01",
                 "glossary": [
-                    {"num": 1, "surayt_serto": "ܬܰܥܠܐ", "surayt_lat": "taclo", "translation_nl": "vos"}
+                    {
+                        "num": 1,
+                        "surayt_serto": "ܬܰܥܠܐ",
+                        "surayt_lat": "taclo",
+                        "translation_nl": "vos",
+                    }
                 ],
                 "paragraphs": [
                     {

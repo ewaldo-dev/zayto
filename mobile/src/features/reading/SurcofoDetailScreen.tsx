@@ -22,7 +22,10 @@ const GRAMMAR_ABBREVIATIONS: AbbreviationEntry[] = [
   { code: "m.", meaningNl: "Mannelijk woordgeslacht" },
   { code: "vr.", meaningNl: "Vrouwelijk woordgeslacht" },
   { code: "aC", meaningNl: "Meervoudslidwoord voor een medeklinker (C = eerste medeklinker)" },
-  { code: "1. / 2. / 3.", meaningNl: "Eerste (ik/wij), tweede (jij/jullie) of derde persoon (hij/zij)" },
+  {
+    code: "1. / 2. / 3.",
+    meaningNl: "Eerste (ik/wij), tweede (jij/jullie) of derde persoon (hij/zij)",
+  },
 ];
 
 /**
@@ -53,10 +56,7 @@ export default function SurcofoDetailScreen() {
     []
   );
 
-  const currentIdx = useMemo(
-    () => allSections.findIndex((s) => s.id === id),
-    [allSections, id]
-  );
+  const currentIdx = useMemo(() => allSections.findIndex((s) => s.id === id), [allSections, id]);
 
   const section = useMemo<GrammarSectionItem | null>(() => {
     if (currentIdx >= 0) return allSections[currentIdx];
@@ -313,10 +313,7 @@ export default function SurcofoDetailScreen() {
                 <ChevronLeft size={16} color={theme.primary} />
                 <View style={styles.pagerTextWrap}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Vorige</Text>
-                  <Text
-                    style={[styles.pagerTitle, { color: theme.textPrimary }]}
-                    numberOfLines={1}
-                  >
+                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
                     {prevSection.titleNl}
                   </Text>
                 </View>
@@ -339,10 +336,7 @@ export default function SurcofoDetailScreen() {
               >
                 <View style={[styles.pagerTextWrap, styles.pagerTextRight]}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Volgende</Text>
-                  <Text
-                    style={[styles.pagerTitle, { color: theme.textPrimary }]}
-                    numberOfLines={1}
-                  >
+                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
                     {nextSection.titleNl}
                   </Text>
                 </View>

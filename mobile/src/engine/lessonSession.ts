@@ -87,10 +87,7 @@ export function buildOptionsForWord(
 /**
  * Builds 4 options for a mini-dialogue listening question from chapter sentences.
  */
-function buildDialogueOptions(
-  target: SentenceRow,
-  allSentences: SentenceRow[]
-): LessonOption[] {
+function buildDialogueOptions(target: SentenceRow, allSentences: SentenceRow[]): LessonOption[] {
   const seen = new Set<string>([target.translationNl.trim().toLowerCase()]);
   const distractors: SentenceRow[] = [];
 

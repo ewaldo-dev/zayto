@@ -131,9 +131,7 @@ export default function ReadingDetailScreen() {
         hasAnyNlTranslation={ctrl.hasAnyNlTranslation}
         showAllTranslations={ctrl.showAllTranslations}
         onChangeScriptMode={ctrl.updateScriptMode}
-        onToggleViewMode={() =>
-          ctrl.updateViewMode(ctrl.viewMode === "paged" ? "full" : "paged")
-        }
+        onToggleViewMode={() => ctrl.updateViewMode(ctrl.viewMode === "paged" ? "full" : "paged")}
         onToggleShowAllTranslations={() => ctrl.setShowAllTranslations((prev) => !prev)}
       />
 
@@ -264,9 +262,7 @@ export default function ReadingDetailScreen() {
           activeParagraphIndex={ctrl.activeAudioParaIdx}
           totalParagraphs={ctrl.alignedParagraphs.length}
           hasPrevAudio={currentAudioPos > 0}
-          hasNextAudio={
-            currentAudioPos >= 0 && currentAudioPos < ctrl.audioParaIndices.length - 1
-          }
+          hasNextAudio={currentAudioPos >= 0 && currentAudioPos < ctrl.audioParaIndices.length - 1}
           isPlaying={isAudioBarPlaying}
           isLoading={isAudioBarLoading}
           playbackRate={ctrl.playbackRate}

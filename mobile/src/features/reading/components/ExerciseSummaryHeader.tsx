@@ -1,13 +1,6 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import {
-  Filter,
-  Languages,
-  Layers,
-  List,
-  Play,
-  Type,
-} from "lucide-react-native";
+import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -127,28 +120,18 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
                 styles.tabBtn,
                 {
                   backgroundColor: isActive ? theme.primarySoft : theme.surfaceElevated,
-                  borderColor: isActive
-                    ? theme.primary
-                    : isDone
-                      ? theme.olive
-                      : theme.border,
+                  borderColor: isActive ? theme.primary : isDone ? theme.olive : theme.border,
                 },
               ]}
             >
               <Text
-                style={[
-                  styles.tabLabel,
-                  { color: isActive ? theme.primary : theme.textPrimary },
-                ]}
+                style={[styles.tabLabel, { color: isActive ? theme.primary : theme.textPrimary }]}
                 numberOfLines={1}
               >
                 {tab.shortLabelNl}
               </Text>
               <Text
-                style={[
-                  styles.tabMeta,
-                  { color: isDone ? theme.olive : theme.textSecondary },
-                ]}
+                style={[styles.tabMeta, { color: isDone ? theme.olive : theme.textSecondary }]}
                 numberOfLines={1}
               >
                 {tab.understoodCount}/{tab.totalCount} ({tab.levelLabelNl})
@@ -176,8 +159,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
           style={[
             styles.controlChip,
             {
-              backgroundColor:
-                displayMode === "focus" ? theme.primarySoft : theme.surfaceElevated,
+              backgroundColor: displayMode === "focus" ? theme.primarySoft : theme.surfaceElevated,
               borderColor: displayMode === "focus" ? theme.primary : theme.border,
             },
           ]}
@@ -205,16 +187,12 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
           style={[
             styles.controlChip,
             {
-              backgroundColor:
-                scriptMode === "serto" ? theme.primarySoft : theme.surfaceElevated,
+              backgroundColor: scriptMode === "serto" ? theme.primarySoft : theme.surfaceElevated,
               borderColor: scriptMode === "serto" ? theme.primary : theme.border,
             },
           ]}
         >
-          <Type
-            size={13}
-            color={scriptMode === "serto" ? theme.primary : theme.textSecondary}
-          />
+          <Type size={13} color={scriptMode === "serto" ? theme.primary : theme.textSecondary} />
           <Text
             style={[
               styles.controlText,
@@ -240,10 +218,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         >
           <Languages size={13} color={showNl ? theme.primary : theme.textSecondary} />
           <Text
-            style={[
-              styles.controlText,
-              { color: showNl ? theme.primary : theme.textSecondary },
-            ]}
+            style={[styles.controlText, { color: showNl ? theme.primary : theme.textSecondary }]}
           >
             {showNl ? "NL aan" : "NL uit"}
           </Text>
@@ -273,9 +248,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
               { color: filterMode === "practice" ? theme.primary : theme.textSecondary },
             ]}
           >
-            {filterMode === "practice"
-              ? `Nog oefenen (${overall.practiceCount})`
-              : "Filter: Alle"}
+            {filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"}
           </Text>
         </Pressable>
       </ScrollView>

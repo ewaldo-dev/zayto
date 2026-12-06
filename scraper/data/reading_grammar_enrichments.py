@@ -57,7 +57,9 @@ def _merge_grammar_shards(*shards: dict[str, dict[str, Any]]) -> dict[str, dict[
     for shard in shards:
         overlap = merged.keys() & shard.keys()
         if overlap:
-            raise ValueError(f"Duplicate grammar exercise spec keys across shards: {sorted(overlap)}")
+            raise ValueError(
+                f"Duplicate grammar exercise spec keys across shards: {sorted(overlap)}"
+            )
         merged.update(shard)
     return merged
 
