@@ -1,54 +1,49 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  ArrowLeft,
-  BookOpen,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  HelpCircle,
-  Languages,
-  RotateCcw,
-} from "lucide-react-native";
+import { ArrowLeft, BookOpen } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   ExerciseQuestionStatus,
-  LessonExerciseItem,
+  ReadingScriptMode,
   ReadingTextItem,
-  StudyTableCell,
   studyContentRepository,
 } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { containsSyriacScript, padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import { StudyTableCard } from "../study-notes/components/StudyTableCard";
+import { SURAYT_FONTS } from "../../theme/typography";
+import {
+  ExerciseDisplayMode,
+  ExerciseSummaryHeader,
+} from "./components/ExerciseSummaryHeader";
+import { ExerciseFocusView } from "./components/ExerciseFocusView";
+import { ExerciseStorySheet } from "./components/ExerciseStorySheet";
+import { GrammarTermSheet } from "./components/GrammarTermSheet";
+import { GroupedGrammarCard } from "./components/GroupedGrammarCard";
+import { OpenQuestionCard } from "./components/OpenQuestionCard";
+import {
+  buildExerciseTabs,
+  computeOverallProgress,
+  ExerciseFilterMode,
+  ExerciseSectionTabKey,
+  findResumeTarget,
+  flattenTrackableItems,
+  hasVisibleRowsUnderFilter,
+  isTrackableExerciseRow,
+} from "./model/readingExerciseModel";
 
-interface ExerciseSectionGroup {
-  key: string;
-  titleNl: string;
-  exercises: LessonExerciseItem[];
-}
-
-function toStudyTable(ex: LessonExerciseItem): StudyTableCell[][] {
-  return ex.items.map((row, rIdx) =>
-    row.cells.map((cellText) => ({
-      text: cellText,
-      audios: [],
-      isHeader: rIdx === 0 && !containsSyriacScript(cellText),
-    }))
-  );
-}
+const SCRIPT_ORDER: ReadingScriptMode[] = ["both", "serto", "latin"];
 
 /**
- * Interactive Qëryono comprehension and grammar exercises screen featuring
- * Dutch question translations, inline story paragraph hints, revealable model
- * answers, and persistent SQLite self-assessment ("Begrepen" / "Nog oefenen").
+ * Modular Qëryono exercises orchestrator with 3 section tabs (Begrip, Grammatica,
+ * Verdieping), grouped mobile-first grammar cards, honest 100% progress tracking,
+ * single-item Focus mode, inline story paragraph sheet, and tappable grammar glossary.
  */
 export default function ReadingExercisesScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const story = useMemo<ReadingTextItem | null>(
@@ -56,49 +51,49 @@ export default function ReadingExercisesScreen() {
     [id]
   );
 
+  const initialScript = useMemo(
+    () => studyContentRepository.getReadingPreferences().scriptMode,
+    []
+  );
+
   const [progressMap, setProgressMap] = useState<Record<string, ExerciseQuestionStatus>>(() =>
     id ? studyContentRepository.getExerciseProgress(id) : {}
   );
-  const [showAllQuestionNl, setShowAllQuestionNl] = useState(true);
-  const [revealedNl, setRevealedNl] = useState<Record<string, boolean>>({});
-  const [revealedHints, setRevealedHints] = useState<Record<string, boolean>>({});
-  const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>({});
+  const [activeTab, setActiveTab] = useState<ExerciseSectionTabKey>("A");
+  const [filterMode, setFilterMode] = useState<ExerciseFilterMode>("all");
+  const [displayMode, setDisplayMode] = useState<ExerciseDisplayMode>("list");
+  const [scriptMode, setScriptMode] = useState<ReadingScriptMode>(initialScript);
+  const [showAllNl, setShowAllNl] = useState(true);
+  const [focusIndex, setFocusIndex] = useState(0);
+  const [storySheetOpen, setStorySheetOpen] = useState(false);
+  const [storySheetParaIdx, setStorySheetParaIdx] = useState<number | null>(null);
+  const [activeGrammarTerm, setActiveGrammarTerm] = useState<string | null>(null);
 
-  const groups = useMemo<ExerciseSectionGroup[]>(() => {
-    if (!story) return [];
-    const out: ExerciseSectionGroup[] = [];
-    for (const ex of story.exercises) {
-      const key = ex.sectionKey || "general";
-      const titleNl = ex.sectionTitleNl || "Begripsoefeningen";
-      let bucket = out.find((g) => g.key === key);
-      if (!bucket) {
-        bucket = { key, titleNl, exercises: [] };
-        out.push(bucket);
-      }
-      bucket.exercises.push(ex);
-    }
-    return out;
-  }, [story]);
+  const tabs = useMemo(
+    () => (story ? buildExerciseTabs(story, progressMap) : []),
+    [story, progressMap]
+  );
 
-  const { totalQuestions, understoodCount } = useMemo(() => {
-    if (!story) return { totalQuestions: 0, understoodCount: 0 };
-    let total = 0;
-    let understood = 0;
-    for (const ex of story.exercises) {
-      if (ex.layout === "table") continue;
-      ex.items.forEach((row, rIdx) => {
-        if (!row.questionNl && !row.answerNl && row.cells.length === 0) return;
-        const qKey = `${ex.id}_${rIdx}`;
-        if (row.questionNl || row.answerNl) {
-          total += 1;
-          if (progressMap[qKey] === "understood") {
-            understood += 1;
-          }
-        }
-      });
+  const overall = useMemo(() => computeOverallProgress(tabs), [tabs]);
+
+  const resolvedTab = useMemo(() => {
+    const found = tabs.find((t) => t.key === activeTab);
+    return found ?? tabs[0] ?? null;
+  }, [tabs, activeTab]);
+
+  const resumeTarget = useMemo(
+    () => (story ? findResumeTarget(story, progressMap) : null),
+    [story, progressMap]
+  );
+
+  const focusItems = useMemo(() => {
+    if (!story || !resolvedTab) return [];
+    const all = flattenTrackableItems(story).filter((it) => it.tabKey === resolvedTab.key);
+    if (filterMode === "practice") {
+      return all.filter((it) => progressMap[it.qKey] === "practice");
     }
-    return { totalQuestions: total, understoodCount: understood };
-  }, [story, progressMap]);
+    return all;
+  }, [story, resolvedTab, filterMode, progressMap]);
 
   const handleSetStatus = (qKey: string, nextStatus: ExerciseQuestionStatus) => {
     if (!story) return;
@@ -111,6 +106,31 @@ export default function ReadingExercisesScreen() {
     } else {
       Haptics.selectionAsync();
     }
+  };
+
+  const handleCycleScriptMode = () => {
+    const nextIdx = (SCRIPT_ORDER.indexOf(scriptMode) + 1) % SCRIPT_ORDER.length;
+    const next = SCRIPT_ORDER[nextIdx];
+    setScriptMode(next);
+    studyContentRepository.setReadingPreferences({ scriptMode: next });
+  };
+
+  const handleResume = () => {
+    if (!resumeTarget || !story) return;
+    setFilterMode("all");
+    setActiveTab(resumeTarget.tabKey);
+    const tabItems = flattenTrackableItems(story).filter(
+      (it) => it.tabKey === resumeTarget.tabKey
+    );
+    const targetIdx = tabItems.findIndex((it) => it.qKey === resumeTarget.qKey);
+    setFocusIndex(targetIdx >= 0 ? targetIdx : 0);
+    setDisplayMode("focus");
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  const handleOpenStoryParagraph = (paraIdx: number | null) => {
+    setStorySheetParaIdx(paraIdx);
+    setStorySheetOpen(true);
   };
 
   if (!story) {
@@ -134,7 +154,9 @@ export default function ReadingExercisesScreen() {
     );
   }
 
-  const progressPct = totalQuestions > 0 ? Math.round((understoodCount / totalQuestions) * 100) : 0;
+  const visibleExercises = (resolvedTab?.exercises ?? []).filter((ex) =>
+    hasVisibleRowsUnderFilter(ex, progressMap, filterMode)
+  );
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -151,7 +173,10 @@ export default function ReadingExercisesScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => {
+            Haptics.selectionAsync();
+            handleOpenStoryParagraph(null);
+          }}
           style={[
             styles.storyBtn,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
@@ -163,323 +188,133 @@ export default function ReadingExercisesScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: Math.max(insets.bottom + 28, 42) },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          style={[
-            styles.summaryCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <View style={styles.summaryTopRow}>
-            <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-              Voortgang: {understoodCount} van {totalQuestions} begrepen
-            </Text>
-            <Text style={[styles.summaryPct, { color: theme.primary }]}>{progressPct}%</Text>
-          </View>
-          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
-            <View
-              style={[
-                styles.progressFill,
-                { backgroundColor: theme.olive, width: `${progressPct}%` },
-              ]}
-            />
-          </View>
-          <View style={styles.summaryActions}>
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowAllQuestionNl((prev) => !prev);
-              }}
-              style={[
-                styles.nlToggleBtn,
-                {
-                  backgroundColor: showAllQuestionNl ? theme.primarySoft : theme.surface,
-                  borderColor: showAllQuestionNl ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              <Languages
-                size={13}
-                color={showAllQuestionNl ? theme.primary : theme.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.nlToggleText,
-                  { color: showAllQuestionNl ? theme.primary : theme.textSecondary },
-                ]}
-              >
-                {showAllQuestionNl ? "Verberg Nederlandse vragen" : "Toon Nederlandse vragen"}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
+        <ExerciseSummaryHeader
+          overall={overall}
+          tabs={tabs}
+          activeTab={resolvedTab?.key ?? "A"}
+          onSelectTab={(nextKey) => {
+            setActiveTab(nextKey);
+            setFocusIndex(0);
+          }}
+          filterMode={filterMode}
+          onToggleFilter={() => {
+            setFilterMode((prev) => (prev === "all" ? "practice" : "all"));
+            setFocusIndex(0);
+          }}
+          scriptMode={scriptMode}
+          onCycleScriptMode={handleCycleScriptMode}
+          showNl={showAllNl}
+          onToggleShowNl={() => setShowAllNl((prev) => !prev)}
+          displayMode={displayMode}
+          onToggleDisplayMode={() =>
+            setDisplayMode((prev) => (prev === "list" ? "focus" : "list"))
+          }
+          canResume={Boolean(resumeTarget)}
+          onResume={handleResume}
+        />
 
-        {groups.map((group) => (
-          <View key={group.key} style={styles.groupBlock}>
-            <Text style={[styles.groupTitle, { color: theme.primary }]}>{group.titleNl}</Text>
-            {group.exercises.map((ex) => {
-              if (ex.layout === "table") {
+        {resolvedTab && (
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: theme.primary }]}>
+              {resolvedTab.titleNl}
+            </Text>
+            <Text style={[styles.sectionMeta, { color: theme.textSecondary }]}>
+              {resolvedTab.understoodCount} van {resolvedTab.totalCount} begrepen
+            </Text>
+          </View>
+        )}
+
+        {displayMode === "focus" ? (
+          <ExerciseFocusView
+            items={focusItems}
+            activeIndex={focusIndex}
+            onChangeIndex={setFocusIndex}
+            progressMap={progressMap}
+            scriptMode={scriptMode}
+            showAllNl={showAllNl}
+            onSetStatus={handleSetStatus}
+            onOpenStoryParagraph={(pIdx) => handleOpenStoryParagraph(pIdx)}
+          />
+        ) : visibleExercises.length === 0 ? (
+          <View
+            style={[
+              styles.emptyFilterBox,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <Text style={[styles.emptyFilterText, { color: theme.textSecondary }]}>
+              {filterMode === "practice"
+                ? "Geen onderdelen gemarkeerd als 'Nog oefenen' in dit tabblad."
+                : "Geen oefeningen beschikbaar in dit tabblad."}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.listStack}>
+            {visibleExercises.map((ex) => {
+              if (ex.layout === "grouped" || ex.layout === "table") {
                 return (
-                  <View key={ex.id} style={styles.tableWrap}>
-                    <StudyTableCard
-                      table={toStudyTable(ex)}
-                      tableKey={ex.id}
-                      variant="card"
-                    />
-                  </View>
+                  <GroupedGrammarCard
+                    key={ex.id}
+                    exercise={ex}
+                    progressMap={progressMap}
+                    filterMode={filterMode}
+                    scriptMode={scriptMode}
+                    showAllNl={showAllNl}
+                    onSetStatus={handleSetStatus}
+                    onOpenStoryParagraph={(pIdx) => handleOpenStoryParagraph(pIdx)}
+                    onOpenGrammarTerm={setActiveGrammarTerm}
+                  />
                 );
               }
 
               return (
-                <View key={ex.id} style={styles.questionList}>
+                <View key={ex.id} style={styles.questionStack}>
                   {ex.items.map((row, rIdx) => {
+                    if (!isTrackableExerciseRow(row)) return null;
                     const qKey = `${ex.id}_${rIdx}`;
-                    const status = progressMap[qKey];
-                    const isInteractive = Boolean(row.questionNl || row.answerNl);
-                    const isNlVisible = showAllQuestionNl || Boolean(revealedNl[qKey]);
-                    const isHintVisible = Boolean(revealedHints[qKey]);
-                    const isAnswerVisible = Boolean(revealedAnswers[qKey]);
-                    const hintPara =
-                      typeof row.hintParagraphIndex === "number"
-                        ? story.paragraphs[row.hintParagraphIndex]
-                        : undefined;
-
+                    if (filterMode === "practice" && progressMap[qKey] !== "practice") {
+                      return null;
+                    }
                     return (
-                      <View
+                      <OpenQuestionCard
                         key={qKey}
-                        style={[
-                          styles.questionCard,
-                          {
-                            backgroundColor: theme.surfaceElevated,
-                            borderColor:
-                              status === "understood"
-                                ? theme.olive
-                                : status === "practice"
-                                  ? theme.primary
-                                  : theme.border,
-                          },
-                        ]}
-                      >
-                        <View style={styles.questionBody}>
-                          {row.cells.map((cell, cIdx) => {
-                            const isSerto = containsSyriacScript(cell);
-                            return (
-                              <Text
-                                key={`${qKey}_c_${cIdx}`}
-                                style={[
-                                  isSerto ? styles.qSerto : styles.qLatin,
-                                  { color: theme.textPrimary },
-                                ]}
-                              >
-                                {isSerto ? padSertoText(cell) : cell}
-                              </Text>
-                            );
-                          })}
-
-                          {Boolean(row.questionNl) && isNlVisible && (
-                            <Text style={[styles.qNl, { color: theme.textSecondary }]}>
-                              {row.questionNl}
-                            </Text>
-                          )}
-                        </View>
-
-                        {isInteractive && (
-                          <View style={styles.actionRow}>
-                            {Boolean(row.questionNl) && !showAllQuestionNl && (
-                              <Pressable
-                                onPress={() => {
-                                  Haptics.selectionAsync();
-                                  setRevealedNl((prev) => ({ ...prev, [qKey]: !prev[qKey] }));
-                                }}
-                                style={[
-                                  styles.actionChip,
-                                  { backgroundColor: theme.surface, borderColor: theme.border },
-                                ]}
-                              >
-                                <Languages size={12} color={theme.textSecondary} />
-                                <Text style={[styles.actionChipText, { color: theme.textSecondary }]}>
-                                  {isNlVisible ? "Verberg NL" : "Vraag in NL"}
-                                </Text>
-                              </Pressable>
-                            )}
-
-                            {Boolean(hintPara) && (
-                              <Pressable
-                                onPress={() => {
-                                  Haptics.selectionAsync();
-                                  setRevealedHints((prev) => ({ ...prev, [qKey]: !prev[qKey] }));
-                                }}
-                                style={[
-                                  styles.actionChip,
-                                  {
-                                    backgroundColor: isHintVisible
-                                      ? theme.primarySoft
-                                      : theme.surface,
-                                    borderColor: isHintVisible ? theme.primary : theme.border,
-                                  },
-                                ]}
-                              >
-                                <HelpCircle
-                                  size={12}
-                                  color={isHintVisible ? theme.primary : theme.textSecondary}
-                                />
-                                <Text
-                                  style={[
-                                    styles.actionChipText,
-                                    { color: isHintVisible ? theme.primary : theme.textSecondary },
-                                  ]}
-                                >
-                                  Hint (deel {(row.hintParagraphIndex ?? 0) + 1})
-                                </Text>
-                              </Pressable>
-                            )}
-
-                            {Boolean(row.answerNl) && (
-                              <Pressable
-                                onPress={() => {
-                                  Haptics.selectionAsync();
-                                  setRevealedAnswers((prev) => ({
-                                    ...prev,
-                                    [qKey]: !prev[qKey],
-                                  }));
-                                }}
-                                style={[
-                                  styles.actionChip,
-                                  {
-                                    backgroundColor: isAnswerVisible
-                                      ? theme.primarySoft
-                                      : theme.surface,
-                                    borderColor: isAnswerVisible ? theme.primary : theme.border,
-                                  },
-                                ]}
-                              >
-                                {isAnswerVisible ? (
-                                  <EyeOff size={12} color={theme.primary} />
-                                ) : (
-                                  <Eye size={12} color={theme.textSecondary} />
-                                )}
-                                <Text
-                                  style={[
-                                    styles.actionChipText,
-                                    {
-                                      color: isAnswerVisible ? theme.primary : theme.textSecondary,
-                                    },
-                                  ]}
-                                >
-                                  {isAnswerVisible ? "Verberg antwoord" : "Toon antwoord"}
-                                </Text>
-                              </Pressable>
-                            )}
-                          </View>
-                        )}
-
-                        {isHintVisible && hintPara && (
-                          <View
-                            style={[
-                              styles.hintBox,
-                              { backgroundColor: theme.surface, borderLeftColor: theme.primary },
-                            ]}
-                          >
-                            <Text style={[styles.boxLabel, { color: theme.primary }]}>
-                              Uit deel {(row.hintParagraphIndex ?? 0) + 1} van het verhaal
-                            </Text>
-                            <Text style={[styles.boxText, { color: theme.textSecondary }]}>
-                              {hintPara.nl || hintPara.latin}
-                            </Text>
-                          </View>
-                        )}
-
-                        {isAnswerVisible && Boolean(row.answerNl) && (
-                          <View
-                            style={[
-                              styles.answerBox,
-                              { backgroundColor: theme.oliveSoft, borderColor: theme.olive },
-                            ]}
-                          >
-                            <Text style={[styles.boxLabel, { color: theme.olive }]}>
-                              Modelantwoord
-                            </Text>
-                            <Text style={[styles.boxText, { color: theme.textPrimary }]}>
-                              {row.answerNl}
-                            </Text>
-                          </View>
-                        )}
-
-                        {isInteractive && (
-                          <View style={[styles.evalRow, { borderTopColor: theme.border }]}>
-                            <Pressable
-                              onPress={() => handleSetStatus(qKey, "understood")}
-                              style={[
-                                styles.evalBtn,
-                                {
-                                  backgroundColor:
-                                    status === "understood" ? theme.oliveSoft : theme.surface,
-                                  borderColor:
-                                    status === "understood" ? theme.olive : theme.border,
-                                },
-                              ]}
-                            >
-                              <CheckCircle2
-                                size={14}
-                                color={status === "understood" ? theme.olive : theme.textMuted}
-                              />
-                              <Text
-                                style={[
-                                  styles.evalText,
-                                  {
-                                    color:
-                                      status === "understood" ? theme.olive : theme.textSecondary,
-                                  },
-                                ]}
-                              >
-                                Begrepen
-                              </Text>
-                            </Pressable>
-
-                            <Pressable
-                              onPress={() => handleSetStatus(qKey, "practice")}
-                              style={[
-                                styles.evalBtn,
-                                {
-                                  backgroundColor:
-                                    status === "practice" ? theme.primarySoft : theme.surface,
-                                  borderColor:
-                                    status === "practice" ? theme.primary : theme.border,
-                                },
-                              ]}
-                            >
-                              <RotateCcw
-                                size={14}
-                                color={status === "practice" ? theme.primary : theme.textMuted}
-                              />
-                              <Text
-                                style={[
-                                  styles.evalText,
-                                  {
-                                    color:
-                                      status === "practice" ? theme.primary : theme.textSecondary,
-                                  },
-                                ]}
-                              >
-                                Nog oefenen
-                              </Text>
-                            </Pressable>
-                          </View>
-                        )}
-                      </View>
+                        qKey={qKey}
+                        row={row}
+                        status={progressMap[qKey]}
+                        scriptMode={scriptMode}
+                        showAllNl={showAllNl}
+                        onSetStatus={handleSetStatus}
+                        onOpenStoryParagraph={(pIdx) => handleOpenStoryParagraph(pIdx)}
+                      />
                     );
                   })}
                 </View>
               );
             })}
           </View>
-        ))}
+        )}
       </ScrollView>
+
+      <ExerciseStorySheet
+        visible={storySheetOpen}
+        storyTitleNl={story.titleNl || story.titleSuraytLat}
+        paragraphs={story.paragraphs}
+        highlightedIndex={storySheetParaIdx}
+        scriptMode={scriptMode}
+        onClose={() => setStorySheetOpen(false)}
+      />
+
+      <GrammarTermSheet
+        termKey={activeGrammarTerm}
+        onClose={() => setActiveGrammarTerm(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -512,113 +347,35 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   storyBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollContent: { padding: 16, gap: 18 },
-  summaryCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 10,
-  },
-  summaryTopRow: {
+  scrollContent: { padding: 16, gap: 14 },
+  sectionHeader: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "baseline",
     justifyContent: "space-between",
+    gap: 8,
+    marginTop: 2,
   },
-  summaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
-  summaryPct: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 3 },
-  summaryActions: { flexDirection: "row" },
-  nlToggleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  nlToggleText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  groupBlock: { gap: 10 },
-  groupTitle: {
+  sectionTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
     letterSpacing: 0.6,
     textTransform: "uppercase",
+    flex: 1,
   },
-  tableWrap: { marginTop: 2 },
-  questionList: { gap: 10 },
-  questionCard: {
+  sectionMeta: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
+  listStack: { gap: 14 },
+  questionStack: { gap: 10 },
+  emptyFilterBox: {
     borderRadius: 14,
     borderWidth: 1,
-    padding: 14,
-    gap: 10,
-  },
-  questionBody: { gap: 4 },
-  qLatin: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, lineHeight: 20 },
-  qSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 21,
-    lineHeight: 35,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "right",
-  },
-  qNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 20, marginTop: 2 },
-  actionRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  actionChip: {
-    flexDirection: "row",
+    padding: 18,
     alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
   },
-  actionChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
-  hintBox: {
-    borderRadius: 10,
-    borderLeftWidth: 3,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 3,
+  emptyFilterText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13.5,
+    textAlign: "center",
   },
-  answerBox: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 3,
-  },
-  boxLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10.5,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  boxText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
-  evalRow: {
-    flexDirection: "row",
-    gap: 8,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  evalBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingVertical: 8,
-  },
-  evalText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
   emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
   backPill: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },

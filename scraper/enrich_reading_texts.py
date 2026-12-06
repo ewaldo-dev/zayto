@@ -22,6 +22,10 @@ if str(SCRAPER_ROOT) not in sys.path:
 
 from core.url_security import validate_surayt_url  # noqa: E402
 from data.reading_exercise_enrichments import EXERCISE_ENRICHMENTS  # noqa: E402
+from data.reading_grammar_enrichments import (  # noqa: E402
+    BACKGROUND_NOTES,
+    GRAMMAR_EXERCISE_SPECS,
+)
 
 FOOTNOTE_RE = re.compile(r"\[\[fn:(\d+)\]\]")
 SYRIAC_DIACRITICS_RE = re.compile(r"[\u0730-\u074A\u064B-\u065F\u0670\u0300-\u036F]")
@@ -249,6 +253,190 @@ def align_dutch_sentences(
     return []
 
 
+def _extract_prompt_pair(cells: list[str]) -> tuple[str, str]:
+    """Extract (latin_prompt, serto_prompt) from a raw cell list."""
+    lat = ""
+    serto = ""
+    for raw in cells:
+        txt = (raw or "").strip()
+        if not txt:
+            continue
+        if SYRIAC_WORD_RE.search(txt):
+            if not serto:
+                serto = txt
+        else:
+            if not lat:
+                lat = txt
+    return lat, serto
+
+
+def _auto_find_hint_paragraph(
+    prompt_lat: str,
+    prompt_serto: str,
+    paragraphs: list[dict[str, Any]],
+) -> int | None:
+    """Find the first story paragraph containing a distinctive token from the prompt."""
+    if not paragraphs:
+        return None
+    # Prefer Syriac word tokens (stripped of diacritics) of length >= 3
+    serto_tokens = [
+        strip_syriac_diacritics(t)
+        for t in SYRIAC_WORD_RE.findall(prompt_serto or "")
+    ]
+    serto_tokens = [t for t in serto_tokens if len(t) >= 3]
+    for p_idx, para in enumerate(paragraphs):
+        para_unvoc = strip_syriac_diacritics(para.get("serto", ""))
+        for tok in serto_tokens:
+            if tok in para_unvoc:
+                return p_idx
+
+    lat_tokens = [
+        w.lower()
+        for w in re.findall(r"[A-Za-zÀ-žḤṢṬḎṮĠŠČḥṣṭḏṯġščëË]{4,}", prompt_lat or "")
+    ]
+    for p_idx, para in enumerate(paragraphs):
+        para_lat = (para.get("latin", "") or "").lower()
+        for tok in lat_tokens:
+            if tok in para_lat:
+                return p_idx
+    return None
+
+
+def normalize_story_exercises(
+    raw_exercises: list[dict[str, Any]],
+    enriched_paras: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], int]:
+    """Normalize and enrich all exercises for a story into semantic exercise blocks."""
+    absorbed_ids: set[str] = set()
+    for spec in GRAMMAR_EXERCISE_SPECS.values():
+        for merged_id in spec.get("merge_following_ids", []):
+            absorbed_ids.add(merged_id)
+
+    enriched_exercises: list[dict[str, Any]] = []
+    enriched_count = 0
+
+    for ex in raw_exercises:
+        ex_id = str(ex.get("id", ""))
+        if ex_id in absorbed_ids:
+            continue
+
+        ex_copy = dict(ex)
+        spec = GRAMMAR_EXERCISE_SPECS.get(ex_id)
+        if spec:
+            raw_items = ex_copy.get("items", [])
+            orig_lat = str(ex_copy.get("prompt_lat") or "")
+            orig_serto = str(ex_copy.get("prompt_serto") or "")
+            if not orig_lat and not orig_serto:
+                orig_lat, orig_serto = _extract_prompt_pair(
+                    raw_items[0].get("cells", []) if raw_items else []
+                )
+            ex_copy["layout"] = "grouped"
+            ex_copy["exercise_kind"] = spec["exercise_kind"]
+            ex_copy["task_label_nl"] = spec["task_label_nl"]
+            ex_copy["instruction_nl"] = spec["instruction_nl"]
+            ex_copy["prompt_lat"] = orig_lat
+            ex_copy["prompt_serto"] = orig_serto
+            ex_copy["grammar_terms"] = list(spec.get("grammar_terms", []))
+
+            structured_items: list[dict[str, Any]] = []
+            example_spec = spec.get("example")
+            if example_spec:
+                ex_cells = [
+                    c
+                    for c in (
+                        example_spec.get("prompt_lat", ""),
+                        example_spec.get("prompt_serto", ""),
+                    )
+                    if c
+                ]
+                ex_row: dict[str, Any] = {
+                    "cells": ex_cells,
+                    "audio_candidates": [],
+                    "is_example": True,
+                }
+                if example_spec.get("answer_lat"):
+                    ex_row["answer_lat"] = example_spec["answer_lat"]
+                if example_spec.get("answer_serto"):
+                    ex_row["answer_serto"] = example_spec["answer_serto"]
+                if example_spec.get("answer_fields"):
+                    ex_row["answer_fields"] = example_spec["answer_fields"]
+                if example_spec.get("explanation_nl"):
+                    ex_row["example_explanation_nl"] = example_spec["explanation_nl"]
+                structured_items.append(ex_row)
+
+            for sub in spec.get("items", []):
+                p_lat = sub.get("prompt_lat", "")
+                p_serto = sub.get("prompt_serto", "")
+                sub_cells = [c for c in (p_lat, p_serto) if c]
+                row_obj: dict[str, Any] = {
+                    "cells": sub_cells,
+                    "audio_candidates": [],
+                }
+                if sub.get("question_nl"):
+                    row_obj["question_nl"] = sub["question_nl"]
+                if sub.get("answer_nl"):
+                    row_obj["answer_nl"] = sub["answer_nl"]
+                if sub.get("answer_lat"):
+                    row_obj["answer_lat"] = sub["answer_lat"]
+                if sub.get("answer_serto"):
+                    row_obj["answer_serto"] = sub["answer_serto"]
+                if sub.get("answer_fields"):
+                    row_obj["answer_fields"] = sub["answer_fields"]
+                hint_idx = _auto_find_hint_paragraph(p_lat, p_serto, enriched_paras)
+                if hint_idx is not None:
+                    row_obj["hint_paragraph_index"] = hint_idx
+                structured_items.append(row_obj)
+                enriched_count += 1
+
+            ex_copy["items"] = structured_items
+            enriched_exercises.append(ex_copy)
+            continue
+
+        # Standard open-question exercises (Section A, C, and standalone Section B items)
+        ex_copy["exercise_kind"] = "open_question"
+        ex_copy["task_label_nl"] = (
+            "Begripsvraag"
+            if ex_copy.get("section_key") == "A"
+            else "Grammaticavraag"
+            if ex_copy.get("section_key") == "B"
+            else "Verdiepingsvraag"
+        )
+        new_items: list[dict[str, Any]] = []
+        for r_idx, row in enumerate(ex_copy.get("items", [])):
+            row_copy = dict(row)
+            enr = EXERCISE_ENRICHMENTS.get((ex_id, r_idx))
+            if enr:
+                if "question_nl" in enr:
+                    row_copy["question_nl"] = enr["question_nl"]
+                if "answer_nl" in enr:
+                    row_copy["answer_nl"] = enr["answer_nl"]
+                if "hint_paragraph_index" in enr:
+                    row_copy["hint_paragraph_index"] = enr["hint_paragraph_index"]
+                enriched_count += 1
+
+            bg_note = BACKGROUND_NOTES.get((ex_id, r_idx))
+            if bg_note:
+                row_copy["background_note_nl"] = bg_note
+
+            # Fold dangling unenriched sub-labels (e.g. 'Mor Gabriel:', 'qonuno:') into parent card
+            has_enrichment = bool(row_copy.get("question_nl") or row_copy.get("answer_nl"))
+            if not has_enrichment and new_items:
+                lat_sub, serto_sub = _extract_prompt_pair(row_copy.get("cells", []))
+                if lat_sub or serto_sub:
+                    parent = new_items[-1]
+                    subs = list(parent.get("sub_prompts", []))
+                    subs.append({"latin": lat_sub, "serto": serto_sub})
+                    parent["sub_prompts"] = subs
+                continue
+
+            new_items.append(row_copy)
+
+        ex_copy["items"] = new_items
+        enriched_exercises.append(ex_copy)
+
+    return enriched_exercises, enriched_count
+
+
 def enrich_reading_record(story: dict[str, Any]) -> tuple[dict[str, Any], dict[str, int]]:
     """Enrich a single reading_texts record (paragraphs + exercises) in-place copy."""
     story_id = story["id"]
@@ -293,25 +481,11 @@ def enrich_reading_record(story: dict[str, Any]) -> tuple[dict[str, Any], dict[s
 
         enriched_paras.append(p)
 
-    enriched_exercises: list[dict[str, Any]] = []
-    for ex in story.get("exercises", []):
-        ex_copy = dict(ex)
-        ex_id = ex_copy.get("id", "")
-        new_items: list[dict[str, Any]] = []
-        for r_idx, row in enumerate(ex_copy.get("items", [])):
-            row_copy = dict(row)
-            enr = EXERCISE_ENRICHMENTS.get((ex_id, r_idx))
-            if enr:
-                if "question_nl" in enr:
-                    row_copy["question_nl"] = enr["question_nl"]
-                if "answer_nl" in enr:
-                    row_copy["answer_nl"] = enr["answer_nl"]
-                if "hint_paragraph_index" in enr:
-                    row_copy["hint_paragraph_index"] = enr["hint_paragraph_index"]
-                stats["exercises_enriched"] += 1
-            new_items.append(row_copy)
-        ex_copy["items"] = new_items
-        enriched_exercises.append(ex_copy)
+    enriched_exercises, ex_cnt = normalize_story_exercises(
+        story.get("exercises", []),
+        enriched_paras,
+    )
+    stats["exercises_enriched"] = ex_cnt
 
     out = dict(story)
     out["paragraphs"] = enriched_paras
@@ -319,7 +493,7 @@ def enrich_reading_record(story: dict[str, Any]) -> tuple[dict[str, Any], dict[s
     return out, stats
 
 
-def run_enrichment(seed_path: Path, db_path: Path, new_content_version: str = "10") -> dict[str, int]:
+def run_enrichment(seed_path: Path, db_path: Path, new_content_version: str = "11") -> dict[str, int]:
     """Apply reading_texts enrichments to both surayt_seed.json and surayt.db."""
     totals = {
         "stories": 0,
@@ -377,5 +551,5 @@ def run_enrichment(seed_path: Path, db_path: Path, new_content_version: str = "1
 if __name__ == "__main__":
     seed = SCRAPER_ROOT / "surayt_seed.json"
     db = REPO_ROOT / "mobile" / "assets" / "database" / "surayt.db"
-    summary = run_enrichment(seed, db, new_content_version="10")
+    summary = run_enrichment(seed, db, new_content_version="11")
     print("Reading enrichment summary:", json.dumps(summary, indent=2))

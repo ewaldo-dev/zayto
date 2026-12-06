@@ -103,11 +103,37 @@ export interface ReadingGlossaryItem {
   translationNl: string;
 }
 
+export type ExerciseKind =
+  | "open_question"
+  | "sentence_transform"
+  | "grammar_rows"
+  | "text_rewrite"
+  | "fill_in_blank";
+
+export interface ExerciseAnswerField {
+  labelNl: string;
+  latin?: string;
+  serto?: string;
+  noteNl?: string;
+}
+
+export interface ExerciseSubPrompt {
+  latin: string;
+  serto: string;
+}
+
 export interface ExerciseRowItem {
   cells: string[];
   audioCandidates: string[];
   questionNl?: string;
   answerNl?: string;
+  answerLat?: string;
+  answerSerto?: string;
+  answerFields?: ExerciseAnswerField[];
+  backgroundNoteNl?: string;
+  subPrompts?: ExerciseSubPrompt[];
+  isExample?: boolean;
+  exampleExplanationNl?: string;
   hintParagraphIndex?: number | null;
 }
 
@@ -119,7 +145,12 @@ export interface LessonExerciseItem {
   instructionNl: string;
   sectionKey?: string;
   sectionTitleNl?: string;
-  layout?: "questions" | "table";
+  layout?: "questions" | "table" | "grouped";
+  exerciseKind?: ExerciseKind;
+  taskLabelNl?: string;
+  promptLat?: string;
+  promptSerto?: string;
+  grammarTerms?: string[];
   items: ExerciseRowItem[];
 }
 
@@ -227,6 +258,48 @@ function normalizeSubSections(raw: unknown): GrammarSubSection[] {
     });
 }
 
+function normalizeAnswerFields(raw: unknown): ExerciseAnswerField[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: ExerciseAnswerField[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const labelNl = String(rec.label_nl ?? rec.labelNl ?? "").trim();
+    const latin = typeof rec.latin === "string" ? rec.latin.trim() : undefined;
+    const serto = typeof rec.serto === "string" ? rec.serto.trim() : undefined;
+    const noteNl =
+      typeof rec.note_nl === "string"
+        ? rec.note_nl.trim()
+        : typeof rec.noteNl === "string"
+          ? rec.noteNl.trim()
+          : undefined;
+    if (labelNl || latin || serto || noteNl) {
+      out.push({
+        labelNl: labelNl || "Antwoord",
+        ...(latin ? { latin } : {}),
+        ...(serto ? { serto } : {}),
+        ...(noteNl ? { noteNl } : {}),
+      });
+    }
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function normalizeSubPrompts(raw: unknown): ExerciseSubPrompt[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: ExerciseSubPrompt[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const latin = String(rec.latin ?? "").trim();
+    const serto = String(rec.serto ?? "").trim();
+    if (latin || serto) {
+      out.push({ latin, serto });
+    }
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 function normalizeExerciseItems(raw: unknown): ExerciseRowItem[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -249,6 +322,34 @@ function normalizeExerciseItems(raw: unknown): ExerciseRowItem[] {
           : typeof entry.answerNl === "string"
             ? entry.answerNl
             : undefined;
+      const answerLat =
+        typeof entry.answer_lat === "string"
+          ? entry.answer_lat
+          : typeof entry.answerLat === "string"
+            ? entry.answerLat
+            : undefined;
+      const answerSerto =
+        typeof entry.answer_serto === "string"
+          ? entry.answer_serto
+          : typeof entry.answerSerto === "string"
+            ? entry.answerSerto
+            : undefined;
+      const backgroundNoteNl =
+        typeof entry.background_note_nl === "string"
+          ? entry.background_note_nl
+          : typeof entry.backgroundNoteNl === "string"
+            ? entry.backgroundNoteNl
+            : undefined;
+      const exampleExplanationNl =
+        typeof entry.example_explanation_nl === "string"
+          ? entry.example_explanation_nl
+          : typeof entry.exampleExplanationNl === "string"
+            ? entry.exampleExplanationNl
+            : undefined;
+      const answerFields = normalizeAnswerFields(entry.answer_fields ?? entry.answerFields);
+      const subPrompts = normalizeSubPrompts(entry.sub_prompts ?? entry.subPrompts);
+      const isExample = Boolean(entry.is_example ?? entry.isExample);
+
       return {
         cells: Array.isArray(entry.cells) ? entry.cells.map(String) : [],
         audioCandidates: Array.isArray(entry.audio_candidates)
@@ -258,6 +359,13 @@ function normalizeExerciseItems(raw: unknown): ExerciseRowItem[] {
             : [],
         ...(questionNl ? { questionNl } : {}),
         ...(answerNl ? { answerNl } : {}),
+        ...(answerLat ? { answerLat } : {}),
+        ...(answerSerto ? { answerSerto } : {}),
+        ...(answerFields ? { answerFields } : {}),
+        ...(backgroundNoteNl ? { backgroundNoteNl } : {}),
+        ...(subPrompts ? { subPrompts } : {}),
+        ...(isExample ? { isExample: true } : {}),
+        ...(exampleExplanationNl ? { exampleExplanationNl } : {}),
         ...(hintIdx !== null ? { hintParagraphIndex: hintIdx } : {}),
       };
     });
@@ -352,20 +460,68 @@ function mapReadingRow(row: ReadingTextRow): ReadingTextItem {
     : [];
 
   const rawExercises = safeJsonParse<unknown[]>(row.exercisesJson, []);
+  const VALID_KINDS = new Set<ExerciseKind>([
+    "open_question",
+    "sentence_transform",
+    "grammar_rows",
+    "text_rewrite",
+    "fill_in_blank",
+  ]);
   const exercises: LessonExerciseItem[] = Array.isArray(rawExercises)
     ? rawExercises
         .filter((ex): ex is Record<string, unknown> => Boolean(ex && typeof ex === "object"))
-        .map((ex, idx) => ({
-          id: String(ex.id ?? `${row.id}_ex_${idx + 1}`),
-          lessonId: typeof ex.lesson_id === "string" ? ex.lesson_id : null,
-          sourceSection: String(ex.source_section ?? row.sourceSection),
-          exerciseNumber: Number(ex.exercise_number ?? idx + 1),
-          instructionNl: String(ex.instruction_nl ?? `Oefening ${idx + 1}`),
-          sectionKey: typeof ex.section_key === "string" ? ex.section_key : undefined,
-          sectionTitleNl: typeof ex.section_title_nl === "string" ? ex.section_title_nl : undefined,
-          layout: ex.layout === "table" ? "table" : "questions",
-          items: normalizeExerciseItems(ex.items),
-        }))
+        .map((ex, idx) => {
+          const rawKind = ex.exercise_kind ?? ex.exerciseKind;
+          const exerciseKind =
+            typeof rawKind === "string" && VALID_KINDS.has(rawKind as ExerciseKind)
+              ? (rawKind as ExerciseKind)
+              : undefined;
+          const layout =
+            ex.layout === "grouped"
+              ? "grouped"
+              : ex.layout === "table"
+                ? "table"
+                : "questions";
+          const rawTerms = ex.grammar_terms ?? ex.grammarTerms;
+          const grammarTerms = Array.isArray(rawTerms)
+            ? rawTerms.map(String).filter((t) => t.trim().length > 0)
+            : undefined;
+          const taskLabelNl =
+            typeof ex.task_label_nl === "string"
+              ? ex.task_label_nl
+              : typeof ex.taskLabelNl === "string"
+                ? ex.taskLabelNl
+                : undefined;
+          const promptLat =
+            typeof ex.prompt_lat === "string"
+              ? ex.prompt_lat
+              : typeof ex.promptLat === "string"
+                ? ex.promptLat
+                : undefined;
+          const promptSerto =
+            typeof ex.prompt_serto === "string"
+              ? ex.prompt_serto
+              : typeof ex.promptSerto === "string"
+                ? ex.promptSerto
+                : undefined;
+
+          return {
+            id: String(ex.id ?? `${row.id}_ex_${idx + 1}`),
+            lessonId: typeof ex.lesson_id === "string" ? ex.lesson_id : null,
+            sourceSection: String(ex.source_section ?? row.sourceSection),
+            exerciseNumber: Number(ex.exercise_number ?? idx + 1),
+            instructionNl: String(ex.instruction_nl ?? `Oefening ${idx + 1}`),
+            sectionKey: typeof ex.section_key === "string" ? ex.section_key : undefined,
+            sectionTitleNl: typeof ex.section_title_nl === "string" ? ex.section_title_nl : undefined,
+            layout,
+            ...(exerciseKind ? { exerciseKind } : {}),
+            ...(taskLabelNl ? { taskLabelNl } : {}),
+            ...(promptLat ? { promptLat } : {}),
+            ...(promptSerto ? { promptSerto } : {}),
+            ...(grammarTerms && grammarTerms.length > 0 ? { grammarTerms } : {}),
+            items: normalizeExerciseItems(ex.items),
+          };
+        })
     : [];
 
   return {
