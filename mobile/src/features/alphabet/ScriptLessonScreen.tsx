@@ -123,13 +123,27 @@ export default function ScriptLessonScreen() {
           accessibilityRole="switch"
           accessibilityState={{ checked: !ctrl.silentMode }}
           accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
-          style={[styles.muteBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          style={[
+            styles.mutePill,
+            {
+              backgroundColor: ctrl.silentMode ? theme.surfaceElevated : theme.surface,
+              borderColor: theme.border,
+            },
+          ]}
         >
           {ctrl.silentMode ? (
-            <VolumeX size={16} color={theme.textMuted} />
+            <VolumeX size={14} color={theme.textMuted} />
           ) : (
-            <Volume2 size={16} color={theme.textSecondary} />
+            <Volume2 size={14} color={theme.textSecondary} />
           )}
+          <Text
+            style={[
+              styles.mutePillText,
+              { color: ctrl.silentMode ? theme.textMuted : theme.textSecondary },
+            ]}
+          >
+            {ctrl.silentMode ? "Stil" : "Geluid"}
+          </Text>
         </Pressable>
       </View>
 
@@ -196,7 +210,7 @@ export default function ScriptLessonScreen() {
                   ]}
                 >
                   <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
-                  <ArrowRight size={17} color="#FFFFFF" />
+                  {!ctrl.isJoiningIntro && <ArrowRight size={17} color="#FFFFFF" />}
                 </Pressable>
               </View>
             ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (
@@ -277,13 +291,18 @@ const styles = StyleSheet.create({
     height: "100%",
     borderRadius: 999,
   },
-  muteBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
+  mutePill: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 5,
+    height: 32,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  mutePillText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
   },
   stageScroll: { flex: 1 },
   stageContent: {

@@ -207,6 +207,9 @@ describe("alphabetHubModel", () => {
     expect(model.introExplanationNl).toContain("In Serto zitten letters aan elkaar vast");
     expect(model.cards).toHaveLength(2);
     expect(model.cards.map((c) => c.labelNl)).toEqual(["Los / Begin", "Midden / Einde"]);
+    expect(model.cards.map((c) => c.shortLabelNl)).toEqual(["Los / Begin", "Midden / Einde"]);
+    expect(model.cards.map((c) => c.connectsRight)).toEqual([false, true]);
+    expect(model.cards.map((c) => c.connectsLeft)).toEqual([false, false]);
     expect(model.cards.map((c) => c.stepNumber)).toEqual([1, 2]);
     for (const card of model.cards) {
       expect(card.glyphSerto).not.toContain("-");
@@ -238,6 +241,15 @@ describe("alphabetHubModel", () => {
       "Midden",
       "Einde (links)",
     ]);
+    expect(model.cards.map((c) => c.shortLabelNl)).toEqual(["Los", "Begin", "Midden", "Einde"]);
+    expect(model.cards.map((c) => c.stageBadgeNl)).toEqual([
+      "Losse vorm",
+      "Beginvorm",
+      "Middenvorm",
+      "Eindvorm",
+    ]);
+    expect(model.cards.map((c) => c.connectsRight)).toEqual([false, false, true, true]);
+    expect(model.cards.map((c) => c.connectsLeft)).toEqual([false, true, true, false]);
     expect(model.cards.map((c) => c.stepNumber)).toEqual([1, 2, 3, 4]);
     for (const card of model.cards) {
       expect(card.glyphSerto).toContain("ܛ");

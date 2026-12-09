@@ -3,11 +3,17 @@ import { AlphabetLetterItem } from "../../../core/db/repositories";
 export interface LetterJoiningFormCard {
   key: "isolated" | "initial" | "medial" | "final" | "isolated_initial" | "medial_final";
   labelNl: string;
+  shortLabelNl: string;
+  stageBadgeNl: string;
   stepNumber: number;
   glyphSerto: string;
   contextSerto: string;
   contextCaptionNl: string;
   breaksAfter: boolean;
+  connectsRight: boolean;
+  connectsLeft: boolean;
+  positionBars: boolean[];
+  neighborSound: string;
 }
 
 export interface LetterJoiningModel {
@@ -32,7 +38,9 @@ export function buildLetterJoiningForms(
 ): LetterJoiningModel {
   const glyph = letter.sertoIsolated.trim();
   const isRightOnly = letter.joiningType === "right_only";
-  const neighbor = glyph.startsWith("ܒ") ? "ܡ" : "ܒ";
+  const usesMimNeighbor = glyph.startsWith("ܒ");
+  const neighbor = usesMimNeighbor ? "ܡ" : "ܒ";
+  const neighborSound = usesMimNeighbor ? "m" : "b";
 
   if (isRightOnly) {
     return {
@@ -44,20 +52,32 @@ export function buildLetterJoiningForms(
         {
           key: "isolated_initial",
           labelNl: "Los / Begin",
+          shortLabelNl: "Los / Begin",
+          stageBadgeNl: "Losse en beginvorm",
           stepNumber: 1,
           glyphSerto: glyph,
           contextSerto: `${glyph}${neighbor}`,
           contextCaptionNl: "Begint rechts, laat links los",
           breaksAfter: true,
+          connectsRight: false,
+          connectsLeft: false,
+          positionBars: [false, true],
+          neighborSound,
         },
         {
           key: "medial_final",
           labelNl: "Midden / Einde",
+          shortLabelNl: "Midden / Einde",
+          stageBadgeNl: "Midden- en eindvorm",
           stepNumber: 2,
           glyphSerto: `${ZWJ}${glyph}`,
           contextSerto: `${neighbor}${glyph}${neighbor}`,
           contextCaptionNl: "Sluit rechts aan, laat links los",
           breaksAfter: true,
+          connectsRight: true,
+          connectsLeft: false,
+          positionBars: [false, true, false],
+          neighborSound,
         },
       ],
     };
@@ -72,38 +92,62 @@ export function buildLetterJoiningForms(
       {
         key: "isolated",
         labelNl: "Los",
+        shortLabelNl: "Los",
+        stageBadgeNl: "Losse vorm",
         stepNumber: 1,
         glyphSerto: glyph,
         contextSerto: glyph,
-        contextCaptionNl: "Alleenstaand",
+        contextCaptionNl: "Alleenstaande basisvorm",
         breaksAfter: false,
+        connectsRight: false,
+        connectsLeft: false,
+        positionBars: [true],
+        neighborSound,
       },
       {
         key: "initial",
         labelNl: "Begin (rechts)",
+        shortLabelNl: "Begin",
+        stageBadgeNl: "Beginvorm",
         stepNumber: 2,
         glyphSerto: `${glyph}${ZWJ}`,
         contextSerto: `${glyph}${neighbor}`,
         contextCaptionNl: "Verbindt naar links",
         breaksAfter: false,
+        connectsRight: false,
+        connectsLeft: true,
+        positionBars: [false, true],
+        neighborSound,
       },
       {
         key: "medial",
         labelNl: "Midden",
+        shortLabelNl: "Midden",
+        stageBadgeNl: "Middenvorm",
         stepNumber: 3,
         glyphSerto: `${ZWJ}${glyph}${ZWJ}`,
         contextSerto: `${neighbor}${glyph}${neighbor}`,
         contextCaptionNl: "Verbindt beide kanten",
         breaksAfter: false,
+        connectsRight: true,
+        connectsLeft: true,
+        positionBars: [false, true, false],
+        neighborSound,
       },
       {
         key: "final",
         labelNl: "Einde (links)",
+        shortLabelNl: "Einde",
+        stageBadgeNl: "Eindvorm",
         stepNumber: 4,
         glyphSerto: `${ZWJ}${glyph}`,
         contextSerto: `${neighbor}${glyph}`,
         contextCaptionNl: "Sluit rechts aan",
         breaksAfter: false,
+        connectsRight: true,
+        connectsLeft: false,
+        positionBars: [true, false],
+        neighborSound,
       },
     ],
   };

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
@@ -8,7 +8,8 @@ import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard } from "../engine/scriptCurriculum";
 import { buildLetterJoiningForms } from "../model/alphabetHubModel";
 import { ContrastTwinCard } from "./ContrastTwinCard";
-import { InteractiveJoiningPicker } from "./InteractiveJoiningPicker";
+import { getInteractiveJoiningCards, InteractiveJoiningPicker } from "./InteractiveJoiningPicker";
+import { JoiningHeroPodium } from "./JoiningHeroPodium";
 
 interface ScriptIntroCardViewProps {
   card: ScriptIntroCard;
@@ -85,38 +86,72 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
   };
 
   const hasExampleAudio = Boolean(card.exampleWord?.audioUrl || card.exampleWord?.audioAltUrl);
+  const isolatedSerto = card.forms?.isolated || card.sertoMain;
+  const joiningModel = useMemo(
+    () =>
+      card.forms
+        ? buildLetterJoiningForms({
+            sertoIsolated: isolatedSerto,
+            joiningType: isRightOnly ? "right_only" : "dual",
+          })
+        : null,
+    [card.forms, isolatedSerto, isRightOnly]
+  );
+  const joiningCards = joiningModel ? getInteractiveJoiningCards(joiningModel) : [];
+  const safeJoiningIndex = Math.min(
+    Math.max(0, joiningIndex ?? 0),
+    Math.max(0, joiningCards.length - 1)
+  );
+  const activeJoiningCard = joiningCards[safeJoiningIndex] ?? null;
 
   return (
     <View style={styles.container}>
-      {/* Hero Serto tile doubles as the single direct audio control (Spatial Contiguity) */}
-      <Pressable
-        onPress={playMainAudio}
-        disabled={!hasMainAudio}
-        accessibilityRole={hasMainAudio ? "button" : "text"}
-        accessibilityLabel={hasMainAudio ? `Beluister ${card.titleNl}` : `Letter ${card.titleNl}`}
-        style={({ pressed }) => [
-          styles.heroTile,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: pressed && hasMainAudio ? theme.primary : theme.border,
-            transform: [{ scale: pressed && hasMainAudio ? 0.97 : 1 }],
-          },
-        ]}
-      >
-        <Text style={[styles.sertoHero, { color: theme.textPrimary }]}>
-          {padSertoText(card.sertoMain)}
-        </Text>
-        {hasMainAudio && (
-          <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
-            <Volume2 size={14} color={theme.primary} />
-            <Text style={[styles.tileAudioText, { color: theme.primary }]}>Beluister</Text>
-          </View>
-        )}
-      </Pressable>
+      {joiningModel && activeJoiningCard ? (
+        <JoiningHeroPodium
+          activeCard={activeJoiningCard}
+          isolatedSerto={isolatedSerto}
+          isRightOnly={isRightOnly}
+          titleNl={card.titleNl}
+          soundDisplay={card.soundDisplay}
+          hasAudio={hasMainAudio}
+          onPlayAudio={playMainAudio}
+          onResetToIsolated={() => onSelectJoiningIndex?.(0)}
+        />
+      ) : (
+        /* Hero Serto tile doubles as the single direct audio control (Spatial Contiguity) */
+        <Pressable
+          onPress={playMainAudio}
+          disabled={!hasMainAudio}
+          accessibilityRole={hasMainAudio ? "button" : "text"}
+          accessibilityLabel={hasMainAudio ? `Beluister ${card.titleNl}` : `Letter ${card.titleNl}`}
+          style={({ pressed }) => [
+            styles.heroTile,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: pressed && hasMainAudio ? theme.primary : theme.border,
+              transform: [{ scale: pressed && hasMainAudio ? 0.97 : 1 }],
+            },
+          ]}
+        >
+          <Text style={[styles.sertoHero, { color: theme.textPrimary }]}>
+            {padSertoText(card.sertoMain)}
+          </Text>
+          {hasMainAudio && (
+            <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
+              <Volume2 size={14} color={theme.primary} />
+              <Text style={[styles.tileAudioText, { color: theme.primary }]}>Beluister</Text>
+            </View>
+          )}
+        </Pressable>
+      )}
 
       {/* Clear separation between primary sound and consistent Dutch letter name */}
-      <View style={styles.identityRow}>
-        <Text style={[styles.soundHero, { color: theme.primary }]}>{card.soundDisplay}</Text>
+      <View style={joiningModel ? styles.identityRowCompact : styles.identityRow}>
+        <Text
+          style={[joiningModel ? styles.soundCompact : styles.soundHero, { color: theme.primary }]}
+        >
+          {card.soundDisplay}
+        </Text>
         <Text style={[styles.nameRow, { color: theme.textSecondary }]}>
           Naam:{" "}
           {card.acrophonicParts ? (
@@ -156,16 +191,13 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
         />
       )}
 
-      {/* Lesson 4 ONLY: single-viewport interactive RTL position picker */}
-      {card.forms && (
+      {/* Lesson 4 ONLY: compact RTL position picker driving the central JoiningHeroPodium */}
+      {joiningModel && (
         <View style={styles.formsSection}>
           <InteractiveJoiningPicker
             key={card.id}
-            model={buildLetterJoiningForms({
-              sertoIsolated: card.forms.isolated || card.sertoMain,
-              joiningType: isRightOnly ? "right_only" : "dual",
-            })}
-            selectedIndex={joiningIndex}
+            model={joiningModel}
+            selectedIndex={safeJoiningIndex}
             visitedIndices={visitedJoiningIndices}
             onSelectIndex={onSelectJoiningIndex}
           />
@@ -261,9 +293,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 14,
   },
+  identityRowCompact: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "center",
+    gap: 10,
+    marginTop: 12,
+  },
   soundHero: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 34,
+    textAlign: "center",
+  },
+  soundCompact: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 28,
     textAlign: "center",
   },
   nameRow: {

@@ -5,6 +5,7 @@ export type DevApplyMode = "on_change" | "always";
 export type DevPresetName =
   | "fresh"
   | "beginner"
+  | "script_joining_ready"
   | "script_exam_ready"
   | "script_remediation"
   | "script_done"

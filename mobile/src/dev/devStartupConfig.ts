@@ -8,7 +8,8 @@ import { DevExperienceConfig } from "./devProfileTypes";
  *
  * Available presets:
  *   - "fresh"              : Level 1, 0 XP, 0 streak, nothing started
- *   - "beginner"           : Level 2, 120 XP, 2d streak, 2/5 script lessons (15 base letters in SRS), Part 2 locked
+ *   - "beginner"             : Level 2, 120 XP, 2d streak, 2/6 script lessons (15 base letters in SRS), Part 2 locked
+ *   - "script_joining_ready" : Level 2, 180 XP, 3d streak, 3/6 script lessons done (all 22 base letters), ready for "Letters verbinden" (Lesson 4)
  *   - "script_exam_ready"  : Level 2, 3d streak, 5/5 script lessons done, ready for Fasetoets 1 (Part 2 locked)
  *   - "script_remediation" : Level 2, 3d streak, 5/5 script lessons done, Fasetoets 1 failed (remediation required)
  *   - "script_done"        : Level 2, 3d streak, 5/5 script lessons + Fasetoets 1 passed, Chapter 1 unlocked
@@ -40,5 +41,5 @@ import { DevExperienceConfig } from "./devProfileTypes";
 export const DEV_STARTUP_CONFIG: DevExperienceConfig = {
   enabled: true,
   applyMode: "always", // set to "always" to reset on every reload
-  preset: "fresh",
+  preset: "script_joining_ready",
 };

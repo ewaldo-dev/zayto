@@ -108,21 +108,13 @@ export function useScriptLessonController({
   const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
   const canGoBackIntro = activeStep?.kind === "intro" && prevStep?.kind === "intro";
 
-  const joiningLabels: string[] =
-    activeStep?.kind === "intro" && activeStep.card.forms
-      ? activeStep.card.joiningType === "right_only"
-        ? ["begin", "einde"]
-        : ["begin", "midden", "einde"]
-      : [];
-  const nextUnvisitedJoiningIndex = joiningLabels.findIndex(
-    (_, idx) => !visitedJoiningIndices.includes(idx)
-  );
-  const introCtaLabel =
-    nextUnvisitedJoiningIndex >= 0
-      ? `Bekijk ${joiningLabels[nextUnvisitedJoiningIndex]}`
-      : nextStep?.kind === "quiz"
-        ? "Oefen nu"
-        : "Volgende";
+  const isJoiningIntro = Boolean(activeStep?.kind === "intro" && activeStep.card.forms);
+  const joiningTotalCount = isJoiningIntro
+    ? activeStep?.kind === "intro" && activeStep.card.joiningType === "right_only"
+      ? 2
+      : 4
+    : 0;
+  const introCtaLabel = nextStep?.kind === "quiz" ? "Oefen nu" : "Volgende";
 
   useEffect(() => {
     stepStartRef.current = nowMs();
@@ -199,11 +191,6 @@ export function useScriptLessonController({
   };
 
   const handleAdvance = () => {
-    if (activeStep?.kind === "intro" && nextUnvisitedJoiningIndex >= 0) {
-      Haptics.selectionAsync();
-      handleSelectJoiningIndex(nextUnvisitedJoiningIndex);
-      return;
-    }
     if (stepIndex + 1 >= queue.length) {
       finishLesson(firstPassCorrect);
       return;
@@ -298,7 +285,9 @@ export function useScriptLessonController({
     nextScriptLesson,
     canGoBackIntro,
     selectedId,
+    isJoiningIntro,
     joiningIndex,
+    joiningTotalCount,
     visitedJoiningIndices,
     introCtaLabel,
     summaryMeta,

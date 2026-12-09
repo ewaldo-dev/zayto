@@ -8,24 +8,47 @@ jest.mock("lucide-react-native", () => ({
 }));
 
 describe("InteractiveJoiningPicker", () => {
-  test("omits redundant Los tab, starts on Begin, and switches cleanly to Midden and Einde", async () => {
+  test("shows all 4 RTL tabs starting on Los and reports selection cleanly", async () => {
     const model = buildLetterJoiningForms({
       sertoIsolated: "ܒ",
       joiningType: "dual",
     });
+    const onSelectIndex = jest.fn();
 
-    const { getByText, queryByText } = await render(<InteractiveJoiningPicker model={model} />);
+    const { getByText, queryByText } = await render(
+      <InteractiveJoiningPicker
+        model={model}
+        selectedIndex={0}
+        visitedIndices={[0]}
+        onSelectIndex={onSelectIndex}
+      />
+    );
 
     expect(getByText("Rechts naar links")).toBeTruthy();
-    expect(queryByText("Los")).toBeNull();
-    expect(getByText("Verbindt naar links")).toBeTruthy();
+    expect(getByText("(1/4)")).toBeTruthy();
+    expect(getByText("Los")).toBeTruthy();
+    expect(getByText("Begin")).toBeTruthy();
+    expect(getByText("Midden")).toBeTruthy();
+    expect(getByText("Einde")).toBeTruthy();
+    expect(queryByText("VORM")).toBeNull();
 
-    await fireEvent.press(getByText("Midden"));
-    expect(getByText("Verbindt beide kanten")).toBeTruthy();
-    const medialContext = getByText("\u2009ܡܒܡ\u2009");
-    expect(typeof medialContext.props.children).toBe("string");
+    await fireEvent.press(getByText("Begin"));
+    expect(onSelectIndex).toHaveBeenCalledWith(1);
 
     await fireEvent.press(getByText("Einde"));
-    expect(getByText("Sluit rechts aan")).toBeTruthy();
+    expect(onSelectIndex).toHaveBeenCalledWith(3);
+  });
+
+  test("renders 2 RTL tabs for right-only letters", async () => {
+    const model = buildLetterJoiningForms({
+      sertoIsolated: "ܐ",
+      joiningType: "right_only",
+    });
+
+    const { getByText } = await render(<InteractiveJoiningPicker model={model} />);
+
+    expect(getByText("(1/2)")).toBeTruthy();
+    expect(getByText("Los / Begin")).toBeTruthy();
+    expect(getByText("Midden / Einde")).toBeTruthy();
   });
 });

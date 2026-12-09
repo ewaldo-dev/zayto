@@ -50,6 +50,21 @@ describe("resolveDevExperienceConfig", () => {
     expect(beginner.chapters).toEqual({});
     expect(beginner.passedPhaseExams).toEqual([]);
 
+    const scriptJoiningReady = resolveDevExperienceConfig(
+      { enabled: true, preset: "script_joining_ready" },
+      {}
+    );
+    expect(scriptJoiningReady.totalXp).toBe(180);
+    expect(scriptJoiningReady.streakDays).toBe(3);
+    expect(scriptJoiningReady.scriptPhase).toEqual({
+      completedIds: ["script_01_letters_a", "script_02_letters_b", "script_03_letters_c"],
+      skipped: false,
+      examState: "not_taken",
+      mastery: "learning",
+    });
+    expect(scriptJoiningReady.chapters).toEqual({});
+    expect(scriptJoiningReady.passedPhaseExams).toEqual([]);
+
     const scriptExamReady = resolveDevExperienceConfig(
       { enabled: true, preset: "script_exam_ready" },
       {}

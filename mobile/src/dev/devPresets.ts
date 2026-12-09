@@ -21,6 +21,16 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
     chapters: {},
     passedPhaseExams: [],
   },
+  script_joining_ready: {
+    level: 2,
+    totalXp: 180,
+    todayXp: 40,
+    streakDays: 3,
+    scriptPhase: { completedCount: 3 },
+    completedThroughChapter: 0,
+    chapters: {},
+    passedPhaseExams: [],
+  },
   script_exam_ready: {
     level: 2,
     todayXp: 40,
