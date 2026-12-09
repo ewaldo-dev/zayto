@@ -60,6 +60,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
       </View>
 
       <ShadowRecorderControl
+        key={prompt.id}
         prompt={prompt}
         autoPlayNative
         showSlowOption

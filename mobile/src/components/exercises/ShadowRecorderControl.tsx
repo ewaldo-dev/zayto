@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -8,21 +8,14 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import {
-  ArrowRight,
-  Check,
-  Gauge,
-  Mic,
-  RotateCcw,
-  ShieldCheck,
-  Volume2,
-  VolumeX,
-} from "lucide-react-native";
+import { Gauge, Mic, ShieldCheck, Volume2, VolumeX } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
+import { ShadowComparePanel } from "./ShadowComparePanel";
+import { ShadowWebFallback } from "./ShadowWebFallback";
 
 export interface ShadowHeaderContext {
   hasRecording: boolean;
@@ -63,14 +56,9 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const rec = useShadowRecorder(prompt, { autoPlayNative });
-  const [webStep, setWebStep] = useState<0 | 1 | 2>(0);
 
   const pulseScale = useSharedValue(1);
   const pulseOpacity = useSharedValue(0);
-
-  useEffect(() => {
-    setWebStep(0);
-  }, [prompt.id]);
 
   useEffect(() => {
     if (rec.isRecording) {
@@ -97,21 +85,6 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   const isWeb = Platform.OS === "web";
   const hasRecording = !isWeb && Boolean(rec.recordedUri);
   const showSoftAsk = !isWeb && showPrePermissionCard && rec.permissionState === "unknown";
-
-  const handleWebAdvance = async () => {
-    Haptics.selectionAsync();
-    if (webStep === 0) {
-      await rec.playNativeNormal();
-      setWebStep(1);
-      return;
-    }
-    if (webStep === 1) {
-      await rec.playNativeNormal();
-      setWebStep(2);
-      return;
-    }
-    onComplete();
-  };
 
   return (
     <View style={styles.container}>
@@ -241,166 +214,26 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
       {/* Phase 2: Post-recording unified A/B bar + light 1-line tip + Retry/Done */}
       {hasRecording && rec.recordedUri && (
-        <View style={styles.evalStage}>
-          <View style={styles.abCompareRow}>
-            <Pressable
-              onPress={rec.playNativeNormal}
-              accessibilityRole="button"
-              accessibilityLabel="Speel alleen native uitspraak af"
-              style={[
-                styles.abPill,
-                {
-                  backgroundColor: rec.playbackPhase === "native" ? theme.primary : theme.surface,
-                  borderColor: rec.playbackPhase === "native" ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              <Volume2
-                size={15}
-                color={rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary}
-              />
-              <Text
-                style={[
-                  styles.audioPillText,
-                  { color: rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
-                ]}
-              >
-                1. Native
-              </Text>
-            </Pressable>
-
-            <ArrowRight size={14} color={theme.textMuted} />
-
-            <Pressable
-              onPress={() => rec.playABComparison(rec.recordedUri!)}
-              accessibilityRole="button"
-              accessibilityLabel="Vergelijk native en jouw stem opnieuw"
-              style={[
-                styles.abPill,
-                {
-                  backgroundColor: rec.playbackPhase === "user" ? theme.olive : theme.oliveSoft,
-                  borderColor: theme.olive,
-                },
-              ]}
-            >
-              <Mic size={15} color={rec.playbackPhase === "user" ? "#FFFFFF" : theme.olive} />
-              <Text
-                style={[
-                  styles.audioPillText,
-                  { color: rec.playbackPhase === "user" ? "#FFFFFF" : theme.olive },
-                ]}
-              >
-                2. Jouw stem
-              </Text>
-            </Pressable>
-          </View>
-
-          <Text style={[styles.compareHint, { color: theme.textMuted }]}>
-            Tik op Jouw stem om opnieuw te vergelijken
-          </Text>
-
-          {kinestheticCheckNl && (
-            <Text style={[styles.tipLine, { color: theme.textSecondary }]}>
-              {kinestheticCheckNl}
-            </Text>
-          )}
-
-          <View style={styles.evalButtonsRow}>
-            <Pressable
-              onPress={rec.resetRecording}
-              accessibilityRole="button"
-              style={[
-                styles.retryBtn,
-                {
-                  backgroundColor: theme.surfaceElevated,
-                  borderColor: theme.border,
-                },
-              ]}
-            >
-              <RotateCcw size={16} color={theme.textSecondary} />
-              <Text style={[styles.retryText, { color: theme.textPrimary }]}>Nog eens</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                onComplete();
-              }}
-              accessibilityRole="button"
-              style={[styles.doneBtn, { backgroundColor: theme.olive }]}
-            >
-              <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
-              <Text style={styles.doneText}>{doneLabelNl}</Text>
-            </Pressable>
-          </View>
-        </View>
+        <ShadowComparePanel
+          playbackPhase={rec.playbackPhase}
+          kinestheticCheckNl={kinestheticCheckNl}
+          doneLabelNl={doneLabelNl}
+          onPlayNative={rec.playNativeNormal}
+          onReplayComparison={() => rec.playABComparison(rec.recordedUri!)}
+          onRetry={rec.resetRecording}
+          onComplete={onComplete}
+        />
       )}
 
       {/* Active Web fallback */}
       {isWeb && (
-        <View style={styles.evalStage}>
-          <View style={styles.webStepsRow}>
-            {["1. Luister", "2. Spreek na", "3. Vergelijk"].map((label, idx) => {
-              const active = webStep === idx;
-              const done = webStep > idx;
-              return (
-                <View
-                  key={label}
-                  style={[
-                    styles.webStepPill,
-                    {
-                      backgroundColor: active
-                        ? theme.primarySoft
-                        : done
-                          ? theme.oliveSoft
-                          : theme.surface,
-                      borderColor: active ? theme.primary : done ? theme.olive : theme.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.webStepText,
-                      {
-                        color: active ? theme.primary : done ? theme.olive : theme.textSecondary,
-                      },
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-
-          {kinestheticCheckNl && (
-            <Text style={[styles.tipLine, { color: theme.textSecondary }]}>
-              {kinestheticCheckNl}
-            </Text>
-          )}
-
-          <Pressable
-            onPress={handleWebAdvance}
-            accessibilityRole="button"
-            style={[
-              styles.webActionBtn,
-              { backgroundColor: webStep === 2 ? theme.olive : theme.primary },
-            ]}
-          >
-            {webStep === 2 ? (
-              <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
-            ) : (
-              <Volume2 size={17} color="#FFFFFF" />
-            )}
-            <Text style={styles.doneText}>
-              {webStep === 0
-                ? "Luister en spreek hardop na"
-                : webStep === 1
-                  ? "Luister opnieuw en vergelijk"
-                  : doneLabelNl}
-            </Text>
-          </Pressable>
-        </View>
+        <ShadowWebFallback
+          key={prompt.id}
+          kinestheticCheckNl={kinestheticCheckNl}
+          doneLabelNl={doneLabelNl}
+          onPlayNative={rec.playNativeNormal}
+          onComplete={onComplete}
+        />
       )}
 
       {/* Single quiet escape hatch shown ONLY before recording */}
@@ -491,80 +324,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 8,
     textAlign: "center",
-  },
-  evalStage: { width: "100%", alignItems: "center", gap: 14, paddingTop: 4 },
-  abCompareRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  abPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 999,
-    borderWidth: 1.5,
-  },
-  compareHint: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: -6,
-  },
-  tipLine: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
-    paddingHorizontal: 10,
-  },
-  evalButtonsRow: { flexDirection: "row", width: "100%", gap: 10, marginTop: 4 },
-  retryBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 14,
-    borderRadius: 14,
-    borderWidth: 1.5,
-  },
-  retryText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  doneBtn: {
-    flex: 1.35,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-  },
-  doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
-  webStepsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 8,
-  },
-  webStepPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  webStepText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  webActionBtn: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 14,
   },
   quietLink: {
     flexDirection: "row",

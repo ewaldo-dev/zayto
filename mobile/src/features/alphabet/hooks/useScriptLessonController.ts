@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
 import {
   alphabetRepository,
@@ -14,6 +14,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import {
   buildScriptLessonDeck,
   buildScriptRemediationDeck,
+  convertAudioStepsForSilentMode,
   getNextScriptLesson,
   SCRIPT_LESSONS,
   SCRIPT_PASS_THRESHOLD_PCT,
@@ -73,48 +74,44 @@ export function useScriptLessonController({
   const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
 
   const [runSeed, setRunSeed] = useState(0);
+  const buildDeckForParams = useCallback(
+    (overrideSilentMode: boolean) => {
+      if (isTargetedMode) {
+        const targetExamKey = examKey || SCRIPT_PHASE_EXAM_KEY;
+        const targetIds = isRemediationMode
+          ? (examRepository.getResult(targetExamKey)?.remediationWordIds ?? [])
+          : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
+        const questions = buildScriptRemediationDeck(targetIds, letters, vowels, {
+          silentMode: overrideSilentMode,
+          count: 5,
+        });
+        return {
+          lesson: {
+            ...SCRIPT_LESSONS[0],
+            titleNl: isRemediationMode ? "Fouten oefenen: Het Schrift" : "Zwakke tekens oefenen",
+          },
+          steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
+          introCards: [],
+          questions,
+          speakPrompts: [],
+          totalQuizQuestions: questions.length,
+        };
+      }
+      return id
+        ? buildScriptLessonDeck(id, letters, vowels, {
+            silentMode: overrideSilentMode,
+            speakingEnabled,
+            anchorWords,
+          })
+        : null;
+    },
+    [id, isTargetedMode, isRemediationMode, examKey, letters, vowels, speakingEnabled, anchorWords]
+  );
+
   const deck = useMemo(() => {
     void runSeed;
-    if (isTargetedMode) {
-      const targetExamKey = examKey || SCRIPT_PHASE_EXAM_KEY;
-      const targetIds = isRemediationMode
-        ? (examRepository.getResult(targetExamKey)?.remediationWordIds ?? [])
-        : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
-      const questions = buildScriptRemediationDeck(targetIds, letters, vowels, {
-        silentMode,
-        count: 5,
-      });
-      return {
-        lesson: {
-          ...SCRIPT_LESSONS[0],
-          titleNl: isRemediationMode ? "Fouten oefenen: Het Schrift" : "Zwakke tekens oefenen",
-        },
-        steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
-        introCards: [],
-        questions,
-        speakPrompts: [],
-        totalQuizQuestions: questions.length,
-      };
-    }
-    return id
-      ? buildScriptLessonDeck(id, letters, vowels, {
-          silentMode,
-          speakingEnabled,
-          anchorWords,
-        })
-      : null;
-  }, [
-    id,
-    isTargetedMode,
-    isRemediationMode,
-    examKey,
-    letters,
-    vowels,
-    silentMode,
-    speakingEnabled,
-    anchorWords,
-    runSeed,
-  ]);
+    return buildDeckForParams(silentMode);
+  }, [buildDeckForParams, silentMode, runSeed]);
 
   const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
@@ -325,11 +322,7 @@ export function useScriptLessonController({
     if (!deck) return;
     Haptics.selectionAsync();
     setRunSeed((prev) => prev + 1);
-    const refreshed = buildScriptLessonDeck(deck.lesson.id, letters, vowels, {
-      silentMode,
-      speakingEnabled,
-      anchorWords,
-    });
+    const refreshed = buildDeckForParams(silentMode);
     setQueue(refreshed ? [...refreshed.steps] : []);
     setStepIndex(0);
     setSelectedId(null);
@@ -344,7 +337,12 @@ export function useScriptLessonController({
 
   const toggleSilent = () => {
     Haptics.selectionAsync();
-    setSilentMode(!silentMode);
+    const nextSilent = !silentMode;
+    setSilentMode(nextSilent);
+    if (nextSilent && !showBriefing) {
+      const replaceFromIndex = selectedId === null ? stepIndex : stepIndex + 1;
+      setQueue((prev) => convertAudioStepsForSilentMode(prev, replaceFromIndex, letters));
+    }
   };
 
   const toggleAutoPlay = () => {

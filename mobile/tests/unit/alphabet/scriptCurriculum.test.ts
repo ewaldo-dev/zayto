@@ -3,6 +3,7 @@ import { formatVowelCarrierSerto } from "../../../src/features/alphabet/engine/a
 import {
   buildScriptLessonDeck,
   CONTRAST_TWIN_BY_ORDER,
+  convertAudioStepsForSilentMode,
   resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
   ScriptLessonStep,
@@ -441,6 +442,34 @@ describe("scriptCurriculum", () => {
       expect(lesson.shortActivityNl.length).toBeLessThanOrEqual(55);
       expect(lesson.previewPairs).toHaveLength(4);
       expect(lesson.previewTotalCount).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  test("convertAudioStepsForSilentMode replaces upcoming audio_to_serto steps while preserving prior steps", () => {
+    const letters = buildMockLetters();
+    const deck = buildScriptLessonDeck("script_01_letters_a", letters, buildMockVowels(), {
+      silentMode: false,
+      speakingEnabled: false,
+      rng: () => 0.25,
+    });
+    expect(deck).not.toBeNull();
+    const audioIdx = deck!.steps.findIndex(
+      (s) => s.kind === "quiz" && s.question.type === "audio_to_serto"
+    );
+    expect(audioIdx).toBeGreaterThanOrEqual(0);
+
+    const converted = convertAudioStepsForSilentMode(deck!.steps, audioIdx, letters, () => 0.25);
+    expect(converted.length).toBe(deck!.steps.length);
+    for (let i = 0; i < audioIdx; i++) {
+      expect(converted[i]).toEqual(deck!.steps[i]);
+    }
+    const remainingAudio = converted
+      .slice(audioIdx)
+      .filter((s) => s.kind === "quiz" && s.question.type === "audio_to_serto");
+    expect(remainingAudio).toHaveLength(0);
+    expect(converted[audioIdx].kind).toBe("quiz");
+    if (converted[audioIdx].kind === "quiz") {
+      expect(converted[audioIdx].question.type).toBe("serto_to_latin");
     }
   });
 });

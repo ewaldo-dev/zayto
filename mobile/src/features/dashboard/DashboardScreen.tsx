@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers } from "lucide-react-native";
-import { studyContentRepository } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
@@ -48,7 +47,7 @@ export default function DashboardScreen() {
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
 
-  const { progress, breakdown, dictionaryWordCount, wordOfTheDay, scriptPhase } =
+  const { progress, breakdown, dictionaryWordCount, wordOfTheDay, scriptPhase, onboardingPrefs } =
     useDashboardSnapshot();
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
@@ -63,7 +62,6 @@ export default function DashboardScreen() {
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
   const isBrandNewScriptLearner =
     scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0;
-  const onboardingPrefs = studyContentRepository.getOnboardingPreferences();
   const showPlacementShortcut =
     scriptPhase.isPlacementRelevant &&
     (!onboardingPrefs.completed || onboardingPrefs.learnerProfile === "reader");
@@ -321,7 +319,7 @@ export default function DashboardScreen() {
           </View>
         )}
 
-        {/* 5. Word of the Day — Audio Spotlight Card (unlocked after first milestone) */}
+        {/* 5. Word of the Day: Audio Spotlight Card (unlocked after first milestone) */}
         {showWordOfTheDay && wordOfTheDay && <WordOfTheDayCard word={wordOfTheDay} />}
       </ScrollView>
     </SafeAreaView>

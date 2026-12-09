@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, Volume2, VolumeX } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
@@ -36,11 +36,8 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   onMuteSpeakingSession,
 }) => {
   const theme = useSuryoyeTheme();
-  const [quietFallback, setQuietFallback] = useState(silentMode);
-
-  useEffect(() => {
-    setQuietFallback(silentMode);
-  }, [prompt.id, silentMode]);
+  const [localMutedPromptId, setLocalMutedPromptId] = useState<string | null>(null);
+  const quietFallback = silentMode || localMutedPromptId === prompt.id;
 
   const shadowPrompt = useMemo<ShadowPrompt>(
     () => ({
@@ -57,7 +54,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   );
 
   const handleCantSpeakNow = () => {
-    setQuietFallback(true);
+    setLocalMutedPromptId(prompt.id);
     onMuteSpeakingSession();
   };
 
@@ -191,6 +188,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
         </View>
       ) : (
         <ShadowRecorderControl
+          key={shadowPrompt.id}
           prompt={shadowPrompt}
           autoPlayNative={!silentMode}
           showSlowOption

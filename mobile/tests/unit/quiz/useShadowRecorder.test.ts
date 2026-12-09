@@ -1,0 +1,198 @@
+import { act, renderHook } from "@testing-library/react-native";
+import { Platform } from "react-native";
+import { useShadowRecorder } from "../../../src/features/quiz/hooks/useShadowRecorder";
+import { ShadowPrompt } from "../../../src/features/quiz/model/shadowPrompt";
+
+const mockRecorder = {
+  prepareToRecordAsync: jest.fn(),
+  record: jest.fn(),
+  stop: jest.fn(),
+  uri: "file:///tmp/user-clip.m4a",
+};
+
+const mockPlayer = {
+  play: jest.fn(),
+  pause: jest.fn(),
+  release: jest.fn(),
+};
+
+const mockGetRecordingPermissionsAsync = jest.fn<
+  Promise<{ granted: boolean; canAskAgain: boolean }>,
+  []
+>();
+const mockRequestRecordingPermissionsAsync = jest.fn<
+  Promise<{ granted: boolean; canAskAgain: boolean }>,
+  []
+>();
+const mockSetAudioModeAsync = jest.fn<Promise<void>, [unknown]>();
+const mockCreateAudioPlayer = jest.fn<typeof mockPlayer, [string]>(() => mockPlayer);
+const mockPlayPronunciation = jest.fn<
+  Promise<void>,
+  [string, string | null, number?, (string | null)?]
+>();
+
+jest.mock("expo-audio", () => ({
+  RecordingPresets: { HIGH_QUALITY: {} },
+  useAudioRecorder: () => mockRecorder,
+  getRecordingPermissionsAsync: () => mockGetRecordingPermissionsAsync(),
+  requestRecordingPermissionsAsync: () => mockRequestRecordingPermissionsAsync(),
+  setAudioModeAsync: (mode: unknown) => mockSetAudioModeAsync(mode),
+  createAudioPlayer: (uri: string) => mockCreateAudioPlayer(uri),
+}));
+
+jest.mock("expo-haptics", () => ({
+  selectionAsync: jest.fn(),
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Medium: "medium" },
+}));
+
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: {
+    playPronunciation: (id: string, url: string | null, rate?: number, altUrl?: string | null) =>
+      mockPlayPronunciation(id, url, rate, altUrl),
+  },
+}));
+
+const BASE_PROMPT: ShadowPrompt = {
+  id: "speak_letter_1",
+  audioUrl: "https://textbook.surayt.com/audio/olaf.mp3",
+  minRecordMs: 160,
+  nativePlaybackMs: 500,
+};
+
+function createDeferred<T = void>() {
+  let resolve!: (val: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+describe("useShadowRecorder", () => {
+  const originalPlatformOs = Platform.OS;
+
+  beforeEach(() => {
+    (Platform as { OS: string }).OS = "android";
+    jest.clearAllMocks();
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
+    mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
+    mockSetAudioModeAsync.mockResolvedValue(undefined);
+    mockRecorder.prepareToRecordAsync.mockResolvedValue(undefined);
+    mockRecorder.stop.mockResolvedValue(undefined);
+    mockPlayPronunciation.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    (Platform as { OS: string }).OS = originalPlatformOs;
+    jest.useRealTimers();
+  });
+
+  test("aborts without recording if released while prepareToRecordAsync is pending", async () => {
+    const prepareDeferred = createDeferred<void>();
+    mockRecorder.prepareToRecordAsync.mockReturnValue(prepareDeferred.promise);
+
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    let pressInPromise: Promise<void>;
+    await act(async () => {
+      pressInPromise = result.current.handlePressIn();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      await result.current.handlePressOut();
+    });
+
+    await act(async () => {
+      prepareDeferred.resolve();
+      await pressInPromise!;
+    });
+
+    expect(mockRecorder.record).not.toHaveBeenCalled();
+    expect(result.current.isRecording).toBe(false);
+  });
+
+  test("requests permission without auto-starting recording when permission was unknown", async () => {
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
+
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+
+    expect(mockRequestRecordingPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(mockRecorder.prepareToRecordAsync).not.toHaveBeenCalled();
+    expect(mockRecorder.record).not.toHaveBeenCalled();
+    expect(result.current.permissionState).toBe("granted");
+    expect(result.current.isRecording).toBe(false);
+  });
+
+  test("disposes native AudioPlayer on replay, reset, and unmount", async () => {
+    jest.useFakeTimers();
+    const { result, unmount } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      await result.current.playABComparison("file:///tmp/u1.m4a", 900);
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+
+    expect(mockCreateAudioPlayer).toHaveBeenCalledWith("file:///tmp/u1.m4a");
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await result.current.playABComparison("file:///tmp/u2.m4a", 900);
+    });
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.release).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(mockCreateAudioPlayer).toHaveBeenCalledWith("file:///tmp/u2.m4a");
+
+    await act(async () => {
+      result.current.resetRecording();
+    });
+    expect(mockPlayer.release).toHaveBeenCalledTimes(2);
+
+    await unmount();
+  });
+
+  test("cancels stale post-await timer when unmounted while native audio is pending", async () => {
+    jest.useFakeTimers();
+    const playDeferred = createDeferred<void>();
+    mockPlayPronunciation.mockReturnValue(playDeferred.promise);
+
+    const { result, unmount } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    let abPromise: Promise<void>;
+    await act(async () => {
+      abPromise = result.current.playABComparison("file:///tmp/u3.m4a", 900);
+    });
+
+    await unmount();
+
+    await act(async () => {
+      playDeferred.resolve();
+      await abPromise!;
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+
+    expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
+  });
+});
