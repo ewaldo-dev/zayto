@@ -189,3 +189,35 @@ export function resolveJoiningIntroCta(params: {
     ctaLabel: params.nextStepIsQuiz ? "Oefen nu" : "Volgende",
   };
 }
+
+export type JoiningStepBackAction =
+  | { kind: "none" }
+  | { kind: "prev_form"; nextJoiningIndex: number }
+  | { kind: "prev_step"; nextJoiningIndex: number; visitedIndices: number[] };
+
+/**
+ * Resolves the symmetric backward navigation action for intro cards.
+ * Steps to the previous joining form within the current letter first; only when at
+ * index 0 does it move back to the previous intro card (landing on its final form).
+ */
+export function resolveJoiningStepBack(params: {
+  isJoiningIntro: boolean;
+  joiningIndex: number;
+  hasPrevIntroStep: boolean;
+  prevStepFormCount: number;
+}): JoiningStepBackAction {
+  if (params.isJoiningIntro && params.joiningIndex > 0) {
+    return { kind: "prev_form", nextJoiningIndex: params.joiningIndex - 1 };
+  }
+  if (!params.hasPrevIntroStep) {
+    return { kind: "none" };
+  }
+  if (params.prevStepFormCount > 0) {
+    return {
+      kind: "prev_step",
+      nextJoiningIndex: params.prevStepFormCount - 1,
+      visitedIndices: Array.from({ length: params.prevStepFormCount }, (_, i) => i),
+    };
+  }
+  return { kind: "prev_step", nextJoiningIndex: 0, visitedIndices: [0] };
+}

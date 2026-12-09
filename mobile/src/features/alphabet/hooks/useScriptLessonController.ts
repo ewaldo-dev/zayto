@@ -24,7 +24,7 @@ import {
   ALL_ENRICHMENT_WORD_IDS,
   enrichLettersWithDictionaryWords,
 } from "../model/alphabetHubModel";
-import { resolveJoiningIntroCta } from "../model/letterJoiningModel";
+import { resolveJoiningIntroCta, resolveJoiningStepBack } from "../model/letterJoiningModel";
 
 export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
 
@@ -107,14 +107,25 @@ export function useScriptLessonController({
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
   const nextStep = queue[stepIndex + 1] ?? null;
   const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
-  const canGoBackIntro = activeStep?.kind === "intro" && prevStep?.kind === "intro";
-
   const isJoiningIntro = Boolean(activeStep?.kind === "intro" && activeStep.card.forms);
   const joiningTotalCount = isJoiningIntro
     ? activeStep?.kind === "intro" && activeStep.card.joiningType === "right_only"
       ? 2
       : 4
     : 0;
+  const prevStepFormCount =
+    prevStep?.kind === "intro" && prevStep.card.forms
+      ? prevStep.card.joiningType === "right_only"
+        ? 2
+        : 4
+      : 0;
+  const stepBackAction = resolveJoiningStepBack({
+    isJoiningIntro,
+    joiningIndex,
+    hasPrevIntroStep: prevStep?.kind === "intro",
+    prevStepFormCount,
+  });
+  const canGoBackIntro = activeStep?.kind === "intro" && stepBackAction.kind !== "none";
   const joiningCta = resolveJoiningIntroCta({
     hasForms: isJoiningIntro,
     joiningType: activeStep?.kind === "intro" ? activeStep.card.joiningType : undefined,
@@ -190,12 +201,16 @@ export function useScriptLessonController({
   };
 
   const handleStepBack = () => {
-    if (!canGoBackIntro) return;
+    if (activeStep?.kind !== "intro" || stepBackAction.kind === "none") return;
     Haptics.selectionAsync();
+    if (stepBackAction.kind === "prev_form") {
+      handleSelectJoiningIndex(stepBackAction.nextJoiningIndex);
+      return;
+    }
     setStepIndex((prev) => Math.max(0, prev - 1));
     setSelectedId(null);
-    setJoiningIndex(0);
-    setVisitedJoiningIndices([0]);
+    setJoiningIndex(stepBackAction.nextJoiningIndex);
+    setVisitedJoiningIndices(stepBackAction.visitedIndices);
   };
 
   const handleAdvance = () => {

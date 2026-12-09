@@ -9,7 +9,10 @@ import {
   getLinkedVariants,
   getParentBaseLetter,
 } from "../../../src/features/alphabet/model/alphabetHubModel";
-import { resolveJoiningIntroCta } from "../../../src/features/alphabet/model/letterJoiningModel";
+import {
+  resolveJoiningIntroCta,
+  resolveJoiningStepBack,
+} from "../../../src/features/alphabet/model/letterJoiningModel";
 
 function makeLetter(overrides: Partial<AlphabetLetterItem>): AlphabetLetterItem {
   return {
@@ -335,6 +338,53 @@ describe("alphabetHubModel", () => {
       isJoiningStep: false,
       ctaLabel: "Volgende",
     });
+  });
+
+  test("resolveJoiningStepBack steps to previous joining form before previous letter", () => {
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 0,
+        hasPrevIntroStep: false,
+        prevStepFormCount: 0,
+      })
+    ).toEqual({ kind: "none" });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 1,
+        hasPrevIntroStep: false,
+        prevStepFormCount: 0,
+      })
+    ).toEqual({ kind: "prev_form", nextJoiningIndex: 0 });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 2,
+        hasPrevIntroStep: true,
+        prevStepFormCount: 2,
+      })
+    ).toEqual({ kind: "prev_form", nextJoiningIndex: 1 });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 0,
+        hasPrevIntroStep: true,
+        prevStepFormCount: 2,
+      })
+    ).toEqual({ kind: "prev_step", nextJoiningIndex: 1, visitedIndices: [0, 1] });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: false,
+        joiningIndex: 0,
+        hasPrevIntroStep: true,
+        prevStepFormCount: 0,
+      })
+    ).toEqual({ kind: "prev_step", nextJoiningIndex: 0, visitedIndices: [0] });
   });
 
   test("getLetterSoundSummaryNl replaces raw '-' for Olaf and avoids B / b uppercase notation", () => {
