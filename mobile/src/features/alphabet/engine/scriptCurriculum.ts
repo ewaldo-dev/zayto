@@ -400,9 +400,7 @@ function buildLetterIntroCard(
       ? null
       : (VISUAL_SHAPE_CUE_BY_ORDER[letter.orderSyriac] ?? null),
     focusReminderNl:
-      !includeFormsAndWord && isFirstLesson
-        ? "Onthoud eerst alleen de vorm en de klank"
-        : null,
+      !includeFormsAndWord && isFirstLesson ? "Onthoud eerst alleen de vorm en de klank" : null,
     audioLabelNl: hasLetterNameAudio ? `Tik om "${displayName}" te horen` : null,
     contrastHint: includeFormsAndWord ? null : (CONTRAST_TWIN_BY_ORDER[letter.orderSyriac] ?? null),
     joiningRuleNl: includeFormsAndWord

@@ -95,9 +95,7 @@ export default function ScriptLessonScreen() {
               {ctrl.deck.lesson.dashboardTitleNl}
             </Text>
             {!ctrl.showBriefing && (
-              <Text style={[styles.phaseLabel, { color: theme.primary }]}>
-                {ctrl.phaseLabelNl}
-              </Text>
+              <Text style={[styles.phaseLabel, { color: theme.primary }]}>{ctrl.phaseLabelNl}</Text>
             )}
           </View>
           <View style={styles.segmentRow}>

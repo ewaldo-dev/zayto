@@ -152,10 +152,7 @@ export default function OnboardingScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {step === 0 && (
           <View style={styles.stepWrap}>
             <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
@@ -166,8 +163,8 @@ export default function OnboardingScreen() {
               Zo leer je stap voor stap Surayt lezen
             </Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Surayt wordt geschreven in het West-Syrische Serto-schrift. Je bouwt rustig op:
-              eerst losse letters, daarna verbinden, klinkers en echte woorden.
+              Surayt wordt geschreven in het West-Syrische Serto-schrift. Je bouwt rustig op: eerst
+              losse letters, daarna verbinden, klinkers en echte woorden.
             </Text>
 
             <View style={styles.cardList}>
@@ -272,8 +269,8 @@ export default function OnboardingScreen() {
               Wanneer mag geluid afspelen?
             </Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Je bepaalt altijd zelf het tempo. In elke les kun je rustig terugbladeren en het
-              hele alfabet als naslag openen.
+              Je bepaalt altijd zelf het tempo. In elke les kun je rustig terugbladeren en het hele
+              alfabet als naslag openen.
             </Text>
 
             <View style={styles.cardList}>

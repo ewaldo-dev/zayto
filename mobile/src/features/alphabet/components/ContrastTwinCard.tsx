@@ -27,10 +27,7 @@ export const ContrastTwinCard: React.FC<ContrastTwinCardProps> = ({
     <View
       accessible
       accessibilityLabel={`Vergelijking: ${currentNameNl} (${currentSound}) en ${hint.twinNameNl} (${hint.twinSound}). ${hint.tipNl}`}
-      style={[
-        styles.card,
-        { backgroundColor: theme.surface, borderColor: theme.border },
-      ]}
+      style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
       <Text style={[styles.kicker, { color: theme.textMuted }]}>VERGELIJK MET EERDERE LETTER</Text>
       <View style={styles.pairRow}>
@@ -41,9 +38,7 @@ export const ContrastTwinCard: React.FC<ContrastTwinCardProps> = ({
           ]}
         >
           <Text style={[styles.badge, { color: theme.primary }]}>NU</Text>
-          <Text style={[styles.glyph, { color: theme.primary }]}>
-            {padSertoText(currentSerto)}
-          </Text>
+          <Text style={[styles.glyph, { color: theme.primary }]}>{padSertoText(currentSerto)}</Text>
           <Text style={[styles.meta, { color: theme.textPrimary }]} numberOfLines={1}>
             {currentNameNl} ({currentSound})
           </Text>

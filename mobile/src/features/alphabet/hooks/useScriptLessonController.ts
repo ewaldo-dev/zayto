@@ -43,11 +43,7 @@ function nowMs(): number {
   return Date.now();
 }
 
-export function useScriptLessonController({
-  id,
-  mode,
-  examKey,
-}: UseScriptLessonControllerParams) {
+export function useScriptLessonController({ id, mode, examKey }: UseScriptLessonControllerParams) {
   const isRemediationMode = mode === "remediation";
   const isWeakMode = mode === "weak";
   const isTargetedMode = isRemediationMode || isWeakMode;

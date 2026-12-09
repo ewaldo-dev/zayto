@@ -437,9 +437,7 @@ export class StudyContentRepository extends BaseRepository {
     };
   }
 
-  public saveOnboardingPreferences(
-    patch: Partial<OnboardingPreferences>
-  ): OnboardingPreferences {
+  public saveOnboardingPreferences(patch: Partial<OnboardingPreferences>): OnboardingPreferences {
     const next: OnboardingPreferences = {
       ...this.getOnboardingPreferences(),
       ...patch,

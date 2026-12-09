@@ -28,10 +28,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
 
   return (
     <View style={styles.wrapper}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Text style={[styles.kicker, { color: theme.primary }]}>VOOR JE BEGINT</Text>
         <Text style={[styles.title, { color: theme.textPrimary }]}>{lesson.dashboardTitleNl}</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
@@ -40,10 +37,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
 
         <View style={styles.metaRow}>
           <View
-            style={[
-              styles.metaPill,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
+            style={[styles.metaPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
             <Layers size={13} color={theme.primary} />
             <Text style={[styles.metaText, { color: theme.textSecondary }]}>
@@ -51,10 +45,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
             </Text>
           </View>
           <View
-            style={[
-              styles.metaPill,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
+            style={[styles.metaPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
             <Clock size={13} color={theme.primary} />
             <Text style={[styles.metaText, { color: theme.textSecondary }]}>

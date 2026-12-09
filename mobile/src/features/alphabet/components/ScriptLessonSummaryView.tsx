@@ -3,10 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Award, RotateCcw } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import {
-  SCRIPT_PASS_THRESHOLD_PCT,
-  ScriptLessonDefinition,
-} from "../engine/scriptCurriculum";
+import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
 
 interface ScriptLessonSummaryViewProps {
