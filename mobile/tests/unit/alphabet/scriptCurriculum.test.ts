@@ -241,36 +241,110 @@ describe("scriptCurriculum", () => {
     expect(lesson4Joining?.introCards).toHaveLength(7);
     expect(lesson4Joining?.introCards.every((c) => Boolean(c.forms && c.joiningRuleNl))).toBe(true);
 
-    // Lesson 5: 9 variants WITHOUT joining-form walls, rejecting mismatched hard-b bayto example for soft-v
-    const lettersWithMismatchedBayto = letters.map((l) =>
-      l.orderSyriac === 3
-        ? {
-            ...l,
-            latinChar: "v",
-            begadkefatExamples: [
-              {
-                suraytLat: "bayto",
-                suraytSerto: "ܒܰܝܬܐ",
-                translationNl: "huis",
-                highlightLatin: "b",
-                highlightSerto: "ܒ",
-                audioUrl: "https://textbook.surayt.com/files/bayto.mp3",
-                audioAltUrl: null,
-                audioVerified: true,
-              },
-            ],
-          }
-        : l
-    );
+    // Lesson 5: 9 variants WITHOUT joining-form walls, rejecting mismatched hard/soft Begadkefat words
+    const lettersWithMismatchedBegadkefat = letters.map((l) => {
+      if (l.orderSyriac === 3) {
+        return {
+          ...l,
+          latinChar: "v",
+          begadkefatExamples: [
+            {
+              suraytLat: "bayto",
+              suraytSerto: "ܒ݁ܰܝܬܐ",
+              translationNl: "huis",
+              highlightLatin: "b",
+              highlightSerto: "ܒ",
+              audioUrl: "https://textbook.surayt.com/files/14260.mp3",
+              audioAltUrl: null,
+              audioVerified: true,
+            },
+          ],
+          examples: [
+            {
+              suraytLat: "villa",
+              suraytSerto: "ܒ݂ܝܠܠܰܐ",
+              translationNl: "villa",
+              highlightLatin: null,
+              highlightSerto: null,
+              audioUrl: "https://textbook.surayt.com/files/15946.mp3",
+              audioAltUrl: null,
+              audioVerified: true,
+            },
+          ],
+        };
+      }
+      if (l.orderSyriac === 8) {
+        return {
+          ...l,
+          latinChar: "ḏ",
+          begadkefatExamples: [
+            {
+              suraytLat: "dayro",
+              suraytSerto: "ܕ݁ܰܝܪܐ",
+              translationNl: "klooster",
+              highlightLatin: null,
+              highlightSerto: null,
+              audioUrl: null,
+              audioAltUrl: null,
+              audioVerified: false,
+            },
+          ],
+        };
+      }
+      if (l.orderSyriac === 24) {
+        return {
+          ...l,
+          latinChar: "p",
+          begadkefatExamples: [
+            {
+              suraytLat: "rap\u0304šo (=rafšo)",
+              suraytSerto: "ܪܰܦܫܐ",
+              translationNl: "schop",
+              highlightLatin: null,
+              highlightSerto: null,
+              audioUrl: null,
+              audioAltUrl: null,
+              audioVerified: false,
+            },
+          ],
+        };
+      }
+      if (l.orderSyriac === 31) {
+        return {
+          ...l,
+          latinChar: "ṯ",
+          begadkefatExamples: [
+            {
+              suraytLat: "talgo",
+              suraytSerto: "ܬ݁ܰܠܓܐ",
+              translationNl: "sneeuw",
+              highlightLatin: null,
+              highlightSerto: null,
+              audioUrl: null,
+              audioAltUrl: null,
+              audioVerified: false,
+            },
+          ],
+        };
+      }
+      return l;
+    });
     const lesson5Variants = buildScriptLessonDeck(
       "script_04_forms_begadkefat",
-      lettersWithMismatchedBayto,
+      lettersWithMismatchedBegadkefat,
       vowels,
       { rng: () => 0.3 }
     );
     expect(lesson5Variants?.introCards.every((c) => c.forms === undefined)).toBe(true);
     const softBetCard = lesson5Variants?.introCards.find((c) => c.id === "intro_alpha_03");
-    expect(softBetCard?.exampleWord).toBeUndefined();
+    expect(softBetCard?.exampleWord?.latin).toBe("villa");
+    expect(softBetCard?.exampleWord?.audioUrl).toBe("https://textbook.surayt.com/files/15946.mp3");
+    const softDolatCard = lesson5Variants?.introCards.find((c) => c.id === "intro_alpha_08");
+    expect(softDolatCard?.exampleWord).toBeUndefined();
+    const hardFeCard = lesson5Variants?.introCards.find((c) => c.id === "intro_alpha_24");
+    expect(hardFeCard?.exampleWord).toBeUndefined();
+    const softTawCard = lesson5Variants?.introCards.find((c) => c.id === "intro_alpha_31");
+    expect(softTawCard?.exampleWord).toBeUndefined();
   });
 
   test("renders combining Zow'e vowel marks on a visible Beṯ carrier letter", () => {

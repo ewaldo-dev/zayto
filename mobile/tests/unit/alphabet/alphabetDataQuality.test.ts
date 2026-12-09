@@ -14,6 +14,7 @@ import {
   getLetterSoundSummaryNl,
   normalizeSyriacDiacriticsForMatch,
 } from "../../../src/features/alphabet/model/alphabetHubModel";
+import { buildScriptLessonDeck } from "../../../src/features/alphabet/engine/scriptCurriculum";
 
 function parseJsonExamples(raw: unknown): AlphabetExampleItem[] {
   try {
@@ -114,7 +115,7 @@ describe("alphabetDataQuality (read-only surayt.db audit)", () => {
       expect(soundSummary).not.toContain("\u00B7");
 
       expect(note.length).toBeGreaterThan(8);
-      expect(note).not.toMatch(/\bvanv\b|\bmeligof\b|\bjaz\b/);
+      expect(note).not.toMatch(/\bvanv\b|\bvanwin\b|\bmeligof\b|\bjaz\b/);
       expect(note).not.toContain("\u2014");
       expect(note).not.toContain("\u00B7");
 
@@ -142,8 +143,41 @@ describe("alphabetDataQuality (read-only surayt.db audit)", () => {
 
   test("cleanAlphabetDutchText and normalizeSyriacDiacriticsForMatch fix known scraped defects", () => {
     expect(cleanAlphabetDutchText("uitspraak vanv in very")).toBe("uitspraak van v in very");
+    expect(cleanAlphabetDutchText("uitspraak vanwin what")).toBe("uitspraak van w in what");
     expect(cleanAlphabetDutchText("in meligof vocht")).toBe("in melig of vocht");
     expect(cleanAlphabetDutchText("jaz")).toBe("jas");
     expect(normalizeSyriacDiacriticsForMatch("ܒ\u0323ܝܝܰܢܰܐ")).toBe("ܒ\u0742ܝܝܰܢܰܐ");
+  });
+
+  test("Lesson 5 variant intro cards pick matching examples (villa for v, never bayto) and bayṭar has its own audio", () => {
+    const deck = buildScriptLessonDeck("script_04_forms_begadkefat", enrichedLetters, [], {
+      rng: () => 0.25,
+    });
+    expect(deck?.introCards).toHaveLength(9);
+
+    const expectedExampleByOrder: Record<number, string> = {
+      3: "villa",
+      5: "ġalṭo",
+      6: "jëddo",
+      8: "aḏno",
+      12: "žäbaše",
+      17: "xabro",
+      24: "plan",
+      29: "čanṭa",
+      31: "iqarṯo",
+    };
+
+    for (const [orderStr, expectedLatin] of Object.entries(expectedExampleByOrder)) {
+      const order = Number(orderStr);
+      const card = deck?.introCards.find((c) => c.orderSyriac === order);
+      expect(card?.exampleWord?.latin).toBe(expectedLatin);
+      expect(card?.exampleWord?.audioUrl).toBeTruthy();
+    }
+
+    const tet = enrichedLetters.find((l) => l.orderSyriac === 14)!;
+    const baytar = tet.examples.find((ex) => ex.suraytLat.toLowerCase() === "bayṭar");
+    const tebbax = tet.examples.find((ex) => ex.suraytLat.toLowerCase() === "ṭëbbax");
+    expect(baytar?.audioUrl).toBe("https://textbook.surayt.com/files/20908.mp3");
+    expect(baytar?.audioUrl).not.toBe(tebbax?.audioAltUrl);
   });
 });

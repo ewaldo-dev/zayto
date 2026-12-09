@@ -386,7 +386,6 @@ function buildAcrophonicParts(nameLat: string, latinChar: string): AcrophonicNam
   return null;
 }
 
-const VARIANT_DIACRITIC_RE = /[\u0741\u0742\u0744\u0330\u0303]/;
 const VARIANT_ORDERS = new Set([3, 5, 6, 8, 12, 17, 24, 29, 31]);
 
 function matchesVariantExample(
@@ -395,22 +394,25 @@ function matchesVariantExample(
 ): boolean {
   if (!VARIANT_ORDERS.has(letter.orderSyriac)) return true;
   const targetChar = letter.latinChar.trim().toLowerCase();
+  if (!targetChar) return false;
   const lat = ex.suraytLat.toLowerCase();
-  const hasMatchingLatin = Boolean(targetChar && lat.includes(targetChar));
-  const hasVariantDiacritic = VARIANT_DIACRITIC_RE.test(ex.suraytSerto);
-  return hasMatchingLatin || hasVariantDiacritic;
+  // Hard 'p' (Fe with Qushshaya) must not match soft 'p̄' (p + U+0304 combining macron)
+  if (letter.orderSyriac === 24 && targetChar === "p") {
+    return /p(?!\u0304)/.test(lat);
+  }
+  return lat.includes(targetChar);
 }
 
 function pickExampleForLetter(letter: AlphabetLetterItem): ScriptIntroCard["exampleWord"] {
+  const validExamples = letter.examples.filter((ex) => matchesVariantExample(letter, ex));
   const validBegadkefat = letter.begadkefatExamples.filter((ex) =>
     matchesVariantExample(letter, ex)
   );
-  const validExamples = letter.examples.filter((ex) => matchesVariantExample(letter, ex));
   const candidate =
-    validBegadkefat.find((ex) => Boolean(ex.audioUrl)) ??
     validExamples.find((ex) => Boolean(ex.audioUrl)) ??
-    validBegadkefat[0] ??
-    validExamples[0];
+    validBegadkefat.find((ex) => Boolean(ex.audioUrl)) ??
+    validExamples[0] ??
+    validBegadkefat[0];
   if (!candidate) return undefined;
   return {
     serto: candidate.suraytSerto,

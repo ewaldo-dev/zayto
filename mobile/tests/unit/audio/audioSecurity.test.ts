@@ -1,4 +1,8 @@
-import { isAllowedRemoteAudioUrl, sanitizeCacheKey } from "../../../src/engine/audio";
+import {
+  isAllowedRemoteAudioUrl,
+  resolveAudioCacheKey,
+  sanitizeCacheKey,
+} from "../../../src/engine/audio";
 
 describe("SuraytAudioManager security helpers", () => {
   describe("isAllowedRemoteAudioUrl", () => {
@@ -29,6 +33,29 @@ describe("SuraytAudioManager security helpers", () => {
       expect(sanitizeCacheKey("sub\\dir")).toBeNull();
       expect(sanitizeCacheKey("a.mp3")).toBeNull();
       expect(sanitizeCacheKey("")).toBeNull();
+    });
+  });
+
+  describe("resolveAudioCacheKey", () => {
+    it("derives URL-scoped cache keys so different MP3s never collide under one UI slot", () => {
+      const baytoKey = resolveAudioCacheKey(
+        "intro_alpha_03_v_ex",
+        "https://textbook.surayt.com/files/14260.mp3"
+      );
+      const villaKey = resolveAudioCacheKey(
+        "intro_alpha_03_v_ex",
+        "https://textbook.surayt.com/files/15946.mp3"
+      );
+      expect(baytoKey).toBe("url_14260");
+      expect(villaKey).toBe("url_15946");
+      expect(baytoKey).not.toBe(villaKey);
+    });
+
+    it("falls back to sanitized item key when URL has no canonical .mp3 filename", () => {
+      expect(resolveAudioCacheKey("word_123", "https://textbook.surayt.com/audio")).toBe(
+        "word_123"
+      );
+      expect(resolveAudioCacheKey("../bad", "https://textbook.surayt.com/audio")).toBeNull();
     });
   });
 });
