@@ -2,7 +2,7 @@ import { render } from "@testing-library/react-native";
 import { ContrastTwinCard } from "../../../src/features/alphabet/components/ContrastTwinCard";
 
 describe("ContrastTwinCard", () => {
-  test("renders side-by-side labeled current and earlier letters with padded Serto glyphs", async () => {
+  test("renders compact single-border strip showing only the earlier twin letter and symmetric tip", async () => {
     const { getByText } = await render(
       <ContrastTwinCard
         currentSerto="ܪ"
@@ -18,11 +18,8 @@ describe("ContrastTwinCard", () => {
       />
     );
 
-    expect(getByText("NU")).toBeTruthy();
-    expect(getByText("EERDER")).toBeTruthy();
-    expect(getByText("\u2009ܪ\u2009")).toBeTruthy();
+    expect(getByText("NIET VERWARREN MET DOLAT")).toBeTruthy();
     expect(getByText("\u2009ܕ\u2009")).toBeTruthy();
-    expect(getByText("Rish (r)")).toBeTruthy();
     expect(getByText("Dolat (d)")).toBeTruthy();
     expect(getByText("Rish (r) heeft de punt boven; Dolat (d) heeft de punt onder.")).toBeTruthy();
   });

@@ -254,7 +254,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     );
     devRepo.applyProfile(examReady, computeProfileFingerprint(examReady));
     const readyState = inspectState();
-    expect(readyState.scriptSummary.completedCount).toBe(5);
+    expect(readyState.scriptSummary.completedCount).toBe(6);
     expect(readyState.scriptSummary.isPhaseExamReady).toBe(true);
     expect(readyState.progress.isScriptGateActive).toBe(true);
     expect(readyState.progress.primaryAction?.kind).toBe("script_phase_exam");

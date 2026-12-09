@@ -8,7 +8,7 @@ import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard } from "../engine/scriptCurriculum";
 import { buildLetterJoiningForms } from "../model/alphabetHubModel";
 import { ContrastTwinCard } from "./ContrastTwinCard";
-import { JoiningFormsSection } from "./JoiningFormsSection";
+import { InteractiveJoiningPicker } from "./InteractiveJoiningPicker";
 
 interface ScriptIntroCardViewProps {
   card: ScriptIntroCard;
@@ -124,19 +124,11 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         </Text>
       </View>
 
-      {/* Concrete Dutch shape cue for beginners (Lessons 1-3) */}
-      {card.visualShapeCueNl && (
-        <View
-          style={[
-            styles.shapeCueBox,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.shapeCueLabel, { color: theme.textMuted }]}>VORM</Text>
-          <Text style={[styles.shapeCueText, { color: theme.textPrimary }]}>
-            {card.visualShapeCueNl}
-          </Text>
-        </View>
+      {/* Concrete Dutch shape cue as calm plain text (omitted when contrastHint exists) */}
+      {card.visualShapeCueNl && !card.contrastHint && (
+        <Text style={[styles.shapeCueText, { color: theme.textSecondary }]}>
+          {card.visualShapeCueNl}
+        </Text>
       )}
 
       {/* Selective Dutch articulation cue ONLY when the sound differs from standard Dutch */}
@@ -146,7 +138,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         </Text>
       )}
 
-      {/* Side-by-side backward-only contrast card for verified Serto twins */}
+      {/* Compact single-border backward-only contrast strip for verified Serto twins */}
       {card.contrastHint && (
         <ContrastTwinCard
           currentSerto={card.sertoMain}
@@ -156,11 +148,11 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         />
       )}
 
-      {/* Lesson 4 ONLY: full RTL joining section with plain-Dutch concept explanation */}
+      {/* Lesson 4 ONLY: single-viewport interactive position picker */}
       {card.forms && (
         <View style={styles.formsSection}>
-          <JoiningFormsSection
-            compact={false}
+          <InteractiveJoiningPicker
+            key={card.id}
             model={buildLetterJoiningForms({
               sertoIsolated: card.forms.isolated || card.sertoMain,
               joiningType: isRightOnly ? "right_only" : "dual",
@@ -275,27 +267,13 @@ const styles = StyleSheet.create({
   nameStrong: {
     fontFamily: SURAYT_FONTS.latinBold,
   },
-  shapeCueBox: {
-    width: "100%",
-    maxWidth: 320,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginTop: 14,
-    alignItems: "center",
-  },
-  shapeCueLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.9,
-    marginBottom: 3,
-  },
   shapeCueText: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: "center",
+    marginTop: 12,
+    maxWidth: 300,
   },
   mirrorText: {
     fontFamily: SURAYT_FONTS.latinRegular,

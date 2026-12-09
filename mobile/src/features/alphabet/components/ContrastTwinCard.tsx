@@ -12,11 +12,11 @@ interface ContrastTwinCardProps {
 }
 
 /**
- * Side-by-side labeled discrimination card comparing the current Serto letter
- * against an already-learned look-alike twin, eliminating deictic ambiguity.
+ * Compact, single-border discrimination strip showing ONLY the already-learned
+ * twin letter alongside an unambiguous symmetric comparison sentence, avoiding
+ * nested boxes and redundant repetition of the hero glyph.
  */
 export const ContrastTwinCard: React.FC<ContrastTwinCardProps> = ({
-  currentSerto,
   currentNameNl,
   currentSound,
   hint,
@@ -26,99 +26,73 @@ export const ContrastTwinCard: React.FC<ContrastTwinCardProps> = ({
   return (
     <View
       accessible
-      accessibilityLabel={`Vergelijking: ${currentNameNl} (${currentSound}) en ${hint.twinNameNl} (${hint.twinSound}). ${hint.tipNl}`}
-      style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      accessibilityLabel={`Vergelijk ${currentNameNl} (${currentSound}) met ${hint.twinNameNl} (${hint.twinSound}). ${hint.tipNl}`}
+      style={[styles.strip, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
-      <Text style={[styles.kicker, { color: theme.textMuted }]}>VERGELIJK MET EERDERE LETTER</Text>
-      <View style={styles.pairRow}>
-        <View
-          style={[
-            styles.letterBox,
-            { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-          ]}
-        >
-          <Text style={[styles.badge, { color: theme.primary }]}>NU</Text>
-          <Text style={[styles.glyph, { color: theme.primary }]}>{padSertoText(currentSerto)}</Text>
-          <Text style={[styles.meta, { color: theme.textPrimary }]} numberOfLines={1}>
-            {currentNameNl} ({currentSound})
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.letterBox,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.badge, { color: theme.textMuted }]}>EERDER</Text>
-          <Text style={[styles.glyph, { color: theme.textPrimary }]}>
-            {padSertoText(hint.twinSerto)}
-          </Text>
-          <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
-            {hint.twinNameNl} ({hint.twinSound})
-          </Text>
-        </View>
+      <View style={[styles.twinBadge, { backgroundColor: theme.surfaceElevated }]}>
+        <Text style={[styles.twinGlyph, { color: theme.textPrimary }]}>
+          {padSertoText(hint.twinSerto)}
+        </Text>
+        <Text style={[styles.twinMeta, { color: theme.textMuted }]}>
+          {hint.twinNameNl} ({hint.twinSound})
+        </Text>
       </View>
 
-      <Text style={[styles.tipText, { color: theme.textSecondary }]}>{hint.tipNl}</Text>
+      <View style={styles.textCol}>
+        <Text style={[styles.kicker, { color: theme.textMuted }]}>
+          NIET VERWARREN MET {hint.twinNameNl.toUpperCase()}
+        </Text>
+        <Text style={[styles.tipText, { color: theme.textSecondary }]}>{hint.tipNl}</Text>
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
+  strip: {
     width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    marginTop: 14,
+    marginTop: 16,
   },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  pairRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  letterBox: {
-    flex: 1,
+  twinBadge: {
+    minWidth: 72,
     borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 8,
+    paddingVertical: 6,
     paddingHorizontal: 8,
     alignItems: "center",
+    justifyContent: "center",
   },
-  badge: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 9,
-    letterSpacing: 0.7,
-    marginBottom: 2,
-  },
-  glyph: {
+  twinGlyph: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 28,
-    lineHeight: 42,
+    fontSize: 26,
+    lineHeight: 38,
     paddingHorizontal: 6,
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "center",
   },
-  meta: {
+  twinMeta: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 11,
+    marginTop: -2,
     textAlign: "center",
+  },
+  textCol: { flex: 1 },
+  kicker: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10,
+    letterSpacing: 0.7,
+    marginBottom: 3,
   },
   tipText: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: "center",
-    marginTop: 8,
+    fontSize: 13,
+    lineHeight: 18,
   },
 });

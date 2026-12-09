@@ -146,18 +146,21 @@ function getMaxConsecutiveIntros(steps: readonly ScriptLessonStep[]): number {
 }
 
 describe("scriptCurriculum", () => {
-  test("partitions all 22 classical letters cleanly across lessons 1-3 and 9 variants in lesson 4", () => {
+  test("partitions all 22 classical letters across lessons 1-3, base joining in lesson 4, and 9 variants in lesson 5", () => {
     const l1 = SCRIPT_LESSONS[0].targetOrderSyriac;
     const l2 = SCRIPT_LESSONS[1].targetOrderSyriac;
     const l3 = SCRIPT_LESSONS[2].targetOrderSyriac;
-    const l4 = SCRIPT_LESSONS[3].targetOrderSyriac;
+    const l4Joining = SCRIPT_LESSONS[3].targetOrderSyriac;
+    const l5Variants = SCRIPT_LESSONS[4].targetOrderSyriac;
 
+    expect(SCRIPT_LESSONS).toHaveLength(6);
     expect(l1).toHaveLength(7);
     expect(l2).toHaveLength(8);
     expect(l3).toHaveLength(7);
-    expect(l4).toHaveLength(9);
+    expect(l4Joining).toHaveLength(7);
+    expect(l5Variants).toHaveLength(9);
 
-    const allOrders = [...l1, ...l2, ...l3, ...l4];
+    const allOrders = [...l1, ...l2, ...l3, ...l5Variants];
     expect(new Set(allOrders).size).toBe(31);
   });
 
@@ -193,12 +196,12 @@ describe("scriptCurriculum", () => {
     ).toBe(true);
     expect(lesson1?.questions.every((q) => q.type !== "audio_to_serto")).toBe(true);
 
-    // First micro-quiz after Olaf (1) and Bet (2) must only use seen letters (2 options, no unseen distractors)
+    // First micro-quiz after Olaf (1), Bet (2), Gomal (4) has 3 learned options (never 2-option coin flip)
     const firstQuizStep = lesson1?.steps.find((s) => s.kind === "quiz");
     expect(firstQuizStep?.kind).toBe("quiz");
     if (firstQuizStep?.kind === "quiz") {
       const optionIds = firstQuizStep.question.options.map((o) => o.id).sort();
-      expect(optionIds).toEqual(["alpha_01", "alpha_02"]);
+      expect(optionIds).toEqual(["alpha_01", "alpha_02", "alpha_04"]);
     }
 
     // Bet (order 2): plain Dutch name, acrophonic highlight, concrete shape cue, no premature kof contrast
@@ -209,6 +212,12 @@ describe("scriptCurriculum", () => {
     expect(bethCard?.phoneticMirrorNl).toBeNull();
     expect(bethCard?.visualShapeCueNl).toBeTruthy();
     expect(bethCard?.contrastHint).toBeNull();
+
+    // Waw (order 10): has backward contrast hint with He (9) and omits redundant visualShapeCueNl
+    const wawCard = lesson1?.introCards.find((c) => c.id === "intro_alpha_10");
+    expect(wawCard?.contrastHint?.twinOrder).toBe(9);
+    expect(wawCard?.visualShapeCueNl).toBeNull();
+    expect(wawCard?.focusReminderNl).toBeNull();
 
     // Every contrast twin hint must strictly reference an already-learned earlier letter
     for (const [orderStr, hint] of Object.entries(CONTRAST_TWIN_BY_ORDER)) {
@@ -225,11 +234,43 @@ describe("scriptCurriculum", () => {
     expect(hetCard?.phoneticMirrorNl).toContain("keel");
     expect(lesson2?.questions.some((q) => q.type === "audio_to_serto")).toBe(true);
 
-    // Lesson 4: includes joining forms for variants
-    const lesson4 = buildScriptLessonDeck("script_04_forms_begadkefat", letters, vowels, {
+    // Lesson 4: joining forms on base letters (2-form right-only first, then 4-form dual-joining)
+    const lesson4Joining = buildScriptLessonDeck("script_04_joining_forms", letters, vowels, {
       rng: () => 0.3,
     });
-    expect(lesson4?.introCards.every((c) => Boolean(c.forms && c.joiningRuleNl))).toBe(true);
+    expect(lesson4Joining?.introCards).toHaveLength(7);
+    expect(lesson4Joining?.introCards.every((c) => Boolean(c.forms && c.joiningRuleNl))).toBe(true);
+
+    // Lesson 5: 9 variants WITHOUT joining-form walls, rejecting mismatched hard-b bayto example for soft-v
+    const lettersWithMismatchedBayto = letters.map((l) =>
+      l.orderSyriac === 3
+        ? {
+            ...l,
+            latinChar: "v",
+            begadkefatExamples: [
+              {
+                suraytLat: "bayto",
+                suraytSerto: "ܒܰܝܬܐ",
+                translationNl: "huis",
+                highlightLatin: "b",
+                highlightSerto: "ܒ",
+                audioUrl: "https://textbook.surayt.com/files/bayto.mp3",
+                audioAltUrl: null,
+                audioVerified: true,
+              },
+            ],
+          }
+        : l
+    );
+    const lesson5Variants = buildScriptLessonDeck(
+      "script_04_forms_begadkefat",
+      lettersWithMismatchedBayto,
+      vowels,
+      { rng: () => 0.3 }
+    );
+    expect(lesson5Variants?.introCards.every((c) => c.forms === undefined)).toBe(true);
+    const softBetCard = lesson5Variants?.introCards.find((c) => c.id === "intro_alpha_03");
+    expect(softBetCard?.exampleWord).toBeUndefined();
   });
 
   test("renders combining Zow'e vowel marks on a visible Beṯ carrier letter", () => {

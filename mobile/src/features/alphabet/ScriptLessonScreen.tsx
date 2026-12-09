@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   CheckCircle2,
   Volume2,
   VolumeX,
@@ -91,66 +90,46 @@ export default function ScriptLessonScreen() {
   }
 
   const introCtaLabel = ctrl.nextStep?.kind === "quiz" ? "Oefen nu" : "Volgende";
+  const progressPct = ctrl.showBriefing
+    ? 0
+    : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
 
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      {/* 1. Compact Top Bar: Back + Segmented Phase Progress + Alphabet Overview + Mute */}
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
+      {/* 1. Minimal 3-Element Tunnel-Vision Top Bar: Back + Smooth Progress Bar + Neutral Mute */}
+      <View style={styles.topBar}>
         <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
 
-        <View style={styles.progressTrackWrap}>
-          <View style={styles.titleMetaRow}>
-            <Text style={[styles.topLessonTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {ctrl.deck.lesson.dashboardTitleNl}
-            </Text>
-            {!ctrl.showBriefing && (
-              <Text style={[styles.phaseLabel, { color: theme.primary }]}>{ctrl.phaseLabelNl}</Text>
-            )}
-          </View>
-          <View style={styles.segmentRow}>
-            {ctrl.queue.map((step, idx) => {
-              const isDone = !ctrl.showBriefing && idx < ctrl.stepIndex;
-              const isCurrent = !ctrl.showBriefing && idx === ctrl.stepIndex;
-              const fill = isDone
-                ? theme.olive
-                : isCurrent
-                  ? theme.primary
-                  : step.kind === "quiz"
-                    ? theme.goldSoft
-                    : theme.border;
-              return <View key={idx} style={[styles.segment, { backgroundColor: fill }]} />;
-            })}
-          </View>
+        <View
+          style={[styles.progressTrack, { backgroundColor: theme.border }]}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: progressPct }}
+        >
+          <View
+            style={[
+              styles.progressFill,
+              { backgroundColor: theme.primary, width: `${progressPct}%` },
+            ]}
+          />
         </View>
 
         <Pressable
-          onPress={() => router.push("/alphabet" as any)}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel="Open volledig alfabetoverzicht"
-          style={[styles.iconPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
-          <BookOpen size={14} color={theme.textSecondary} />
-          <Text style={[styles.iconPillText, { color: theme.textSecondary }]}>Overzicht</Text>
-        </Pressable>
-
-        <Pressable
           onPress={ctrl.toggleSilent}
-          hitSlop={6}
+          hitSlop={8}
           accessibilityRole="switch"
           accessibilityState={{ checked: !ctrl.silentMode }}
           accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
           style={[styles.muteBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           {ctrl.silentMode ? (
-            <VolumeX size={15} color={theme.textMuted} />
+            <VolumeX size={16} color={theme.textMuted} />
           ) : (
-            <Volume2 size={15} color={theme.primary} />
+            <Volume2 size={16} color={theme.textSecondary} />
           )}
         </Pressable>
       </View>
@@ -280,36 +259,24 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 14,
   },
-  progressTrackWrap: { flex: 1, gap: 5 },
-  titleMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
-  },
-  topLessonTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
-  phaseLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  segmentRow: { flexDirection: "row", gap: 3, height: 6 },
-  segment: { flex: 1, borderRadius: 3 },
-  iconPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+  progressTrack: {
+    flex: 1,
+    height: 7,
     borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
+    overflow: "hidden",
   },
-  iconPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
+  progressFill: {
+    height: "100%",
+    borderRadius: 999,
+  },
   muteBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
