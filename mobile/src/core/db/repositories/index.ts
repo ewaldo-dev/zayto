@@ -32,6 +32,8 @@ export {
   LessonExerciseItem,
   ReadingTextItem,
   ScriptLessonProgressEntry,
+  LearnerProfile,
+  OnboardingPreferences,
 } from "./StudyContentRepository";
 export {
   ExamRepository,
