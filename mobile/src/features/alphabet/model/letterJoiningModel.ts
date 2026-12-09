@@ -152,3 +152,40 @@ export function buildLetterJoiningForms(
     ],
   };
 }
+
+export interface JoiningIntroCtaState {
+  nextUnvisitedIndex: number;
+  isJoiningStep: boolean;
+  ctaLabel: string;
+}
+
+/**
+ * Resolves the primary bottom CTA label and auto-step target for Lesson 4 joining-form cards.
+ * Steps through every unvisited joining form first (preserving thumb muscle memory), then
+ * hands control back to standard lesson progression ("Volgende" or "Oefen nu").
+ */
+export function resolveJoiningIntroCta(params: {
+  hasForms: boolean;
+  joiningType?: "dual" | "right_only";
+  visitedIndices: readonly number[];
+  nextStepIsQuiz: boolean;
+}): JoiningIntroCtaState {
+  const labels = params.hasForms
+    ? params.joiningType === "right_only"
+      ? ["los / begin", "midden / einde"]
+      : ["los", "begin", "midden", "einde"]
+    : [];
+  const nextUnvisitedIndex = labels.findIndex((_, idx) => !params.visitedIndices.includes(idx));
+  if (nextUnvisitedIndex >= 0) {
+    return {
+      nextUnvisitedIndex,
+      isJoiningStep: true,
+      ctaLabel: `Bekijk ${labels[nextUnvisitedIndex]}`,
+    };
+  }
+  return {
+    nextUnvisitedIndex: -1,
+    isJoiningStep: false,
+    ctaLabel: params.nextStepIsQuiz ? "Oefen nu" : "Volgende",
+  };
+}

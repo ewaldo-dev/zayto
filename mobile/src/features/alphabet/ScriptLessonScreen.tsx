@@ -210,7 +210,7 @@ export default function ScriptLessonScreen() {
                   ]}
                 >
                   <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
-                  {!ctrl.isJoiningIntro && <ArrowRight size={17} color="#FFFFFF" />}
+                  {!ctrl.introCtaIsJoiningStep && <ArrowRight size={17} color="#FFFFFF" />}
                 </Pressable>
               </View>
             ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (

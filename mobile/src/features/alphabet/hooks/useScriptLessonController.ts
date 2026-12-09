@@ -24,6 +24,7 @@ import {
   ALL_ENRICHMENT_WORD_IDS,
   enrichLettersWithDictionaryWords,
 } from "../model/alphabetHubModel";
+import { resolveJoiningIntroCta } from "../model/letterJoiningModel";
 
 export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
 
@@ -114,7 +115,14 @@ export function useScriptLessonController({
       ? 2
       : 4
     : 0;
-  const introCtaLabel = nextStep?.kind === "quiz" ? "Oefen nu" : "Volgende";
+  const joiningCta = resolveJoiningIntroCta({
+    hasForms: isJoiningIntro,
+    joiningType: activeStep?.kind === "intro" ? activeStep.card.joiningType : undefined,
+    visitedIndices: visitedJoiningIndices,
+    nextStepIsQuiz: nextStep?.kind === "quiz",
+  });
+  const introCtaLabel = joiningCta.ctaLabel;
+  const introCtaIsJoiningStep = joiningCta.isJoiningStep;
 
   useEffect(() => {
     stepStartRef.current = nowMs();
@@ -191,6 +199,11 @@ export function useScriptLessonController({
   };
 
   const handleAdvance = () => {
+    if (activeStep?.kind === "intro" && joiningCta.nextUnvisitedIndex >= 0) {
+      Haptics.selectionAsync();
+      handleSelectJoiningIndex(joiningCta.nextUnvisitedIndex);
+      return;
+    }
     if (stepIndex + 1 >= queue.length) {
       finishLesson(firstPassCorrect);
       return;
@@ -290,6 +303,7 @@ export function useScriptLessonController({
     joiningTotalCount,
     visitedJoiningIndices,
     introCtaLabel,
+    introCtaIsJoiningStep,
     summaryMeta,
     silentMode,
     autoPlayAudio,

@@ -9,6 +9,7 @@ import {
   getLinkedVariants,
   getParentBaseLetter,
 } from "../../../src/features/alphabet/model/alphabetHubModel";
+import { resolveJoiningIntroCta } from "../../../src/features/alphabet/model/letterJoiningModel";
 
 function makeLetter(overrides: Partial<AlphabetLetterItem>): AlphabetLetterItem {
   return {
@@ -255,6 +256,85 @@ describe("alphabetHubModel", () => {
       expect(card.glyphSerto).toContain("ܛ");
       expect(card.glyphSerto).not.toContain("-");
     }
+  });
+
+  test("resolveJoiningIntroCta steps through unvisited joining forms before advancing", () => {
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 1,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk begin",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0, 3],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 1,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk begin",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0, 1, 2],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 3,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk einde",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0, 1, 2, 3],
+        nextStepIsQuiz: true,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: -1,
+      isJoiningStep: false,
+      ctaLabel: "Oefen nu",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "right_only",
+        visitedIndices: [0],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 1,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk midden / einde",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: false,
+        visitedIndices: [0],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: -1,
+      isJoiningStep: false,
+      ctaLabel: "Volgende",
+    });
   });
 
   test("getLetterSoundSummaryNl replaces raw '-' for Olaf and avoids B / b uppercase notation", () => {
