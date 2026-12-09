@@ -3,20 +3,22 @@ import { InteractiveJoiningPicker } from "../../../src/features/alphabet/compone
 import { buildLetterJoiningForms } from "../../../src/features/alphabet/model/alphabetHubModel";
 
 jest.mock("lucide-react-native", () => ({
+  Check: () => null,
   MoveLeft: () => null,
 }));
 
 describe("InteractiveJoiningPicker", () => {
-  test("switches positions interactively and keeps unbroken Serto context strings", async () => {
+  test("omits redundant Los tab, starts on Begin, and switches cleanly to Midden and Einde", async () => {
     const model = buildLetterJoiningForms({
       sertoIsolated: "ܒ",
       joiningType: "dual",
     });
 
-    const { getByText } = await render(<InteractiveJoiningPicker model={model} />);
+    const { getByText, queryByText } = await render(<InteractiveJoiningPicker model={model} />);
 
     expect(getByText("Rechts naar links")).toBeTruthy();
-    expect(getByText("Alleenstaand")).toBeTruthy();
+    expect(queryByText("Los")).toBeNull();
+    expect(getByText("Verbindt naar links")).toBeTruthy();
 
     await fireEvent.press(getByText("Midden"));
     expect(getByText("Verbindt beide kanten")).toBeTruthy();

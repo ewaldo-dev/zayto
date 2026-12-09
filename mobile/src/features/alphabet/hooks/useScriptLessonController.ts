@@ -96,6 +96,8 @@ export function useScriptLessonController({
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [joiningIndex, setJoiningIndex] = useState(0);
+  const [visitedJoiningIndices, setVisitedJoiningIndices] = useState<number[]>([0]);
   const [firstPassCorrect, setFirstPassCorrect] = useState(0);
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
   const stepStartRef = useRef<number>(0);
@@ -105,6 +107,22 @@ export function useScriptLessonController({
   const nextStep = queue[stepIndex + 1] ?? null;
   const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
   const canGoBackIntro = activeStep?.kind === "intro" && prevStep?.kind === "intro";
+
+  const joiningLabels: string[] =
+    activeStep?.kind === "intro" && activeStep.card.forms
+      ? activeStep.card.joiningType === "right_only"
+        ? ["begin", "einde"]
+        : ["begin", "midden", "einde"]
+      : [];
+  const nextUnvisitedJoiningIndex = joiningLabels.findIndex(
+    (_, idx) => !visitedJoiningIndices.includes(idx)
+  );
+  const introCtaLabel =
+    nextUnvisitedJoiningIndex >= 0
+      ? `Bekijk ${joiningLabels[nextUnvisitedJoiningIndex]}`
+      : nextStep?.kind === "quiz"
+        ? "Oefen nu"
+        : "Volgende";
 
   useEffect(() => {
     stepStartRef.current = nowMs();
@@ -166,14 +184,26 @@ export function useScriptLessonController({
     setShowBriefing(false);
   };
 
+  const handleSelectJoiningIndex = (idx: number) => {
+    setJoiningIndex(idx);
+    setVisitedJoiningIndices((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
+  };
+
   const handleStepBack = () => {
     if (!canGoBackIntro) return;
     Haptics.selectionAsync();
     setStepIndex((prev) => Math.max(0, prev - 1));
     setSelectedId(null);
+    setJoiningIndex(0);
+    setVisitedJoiningIndices([0]);
   };
 
   const handleAdvance = () => {
+    if (activeStep?.kind === "intro" && nextUnvisitedJoiningIndex >= 0) {
+      Haptics.selectionAsync();
+      handleSelectJoiningIndex(nextUnvisitedJoiningIndex);
+      return;
+    }
     if (stepIndex + 1 >= queue.length) {
       finishLesson(firstPassCorrect);
       return;
@@ -181,6 +211,8 @@ export function useScriptLessonController({
     Haptics.selectionAsync();
     setStepIndex((prev) => prev + 1);
     setSelectedId(null);
+    setJoiningIndex(0);
+    setVisitedJoiningIndices([0]);
   };
 
   const handleSelectOption = (optionId: string) => {
@@ -233,6 +265,8 @@ export function useScriptLessonController({
     setQueue(refreshed ? [...refreshed.steps] : []);
     setStepIndex(0);
     setSelectedId(null);
+    setJoiningIndex(0);
+    setVisitedJoiningIndices([0]);
     setFirstPassCorrect(0);
     setSummaryMeta(null);
     setShowBriefing(false);
@@ -264,11 +298,15 @@ export function useScriptLessonController({
     nextScriptLesson,
     canGoBackIntro,
     selectedId,
+    joiningIndex,
+    visitedJoiningIndices,
+    introCtaLabel,
     summaryMeta,
     silentMode,
     autoPlayAudio,
     phaseLabelNl: activeStep?.kind === "quiz" ? "Oefenen" : "Verkennen",
     handleStartFromBriefing,
+    handleSelectJoiningIndex,
     handleStepBack,
     handleAdvance,
     handleSelectOption,

@@ -12,6 +12,9 @@ import { InteractiveJoiningPicker } from "./InteractiveJoiningPicker";
 
 interface ScriptIntroCardViewProps {
   card: ScriptIntroCard;
+  joiningIndex?: number;
+  visitedJoiningIndices?: readonly number[];
+  onSelectJoiningIndex?: (index: number) => void;
 }
 
 /**
@@ -54,7 +57,12 @@ function HighlightedSertoWord({
  * - Lessons 1-3: hero tappable audio tile + primary sound + acrophonic name + optional twin/phonetic cue.
  * - Lesson 4: adds a 2-column numbered joining-forms grid (JoiningFormsSection) and vertical example word.
  */
-export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }) => {
+export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
+  card,
+  joiningIndex,
+  visitedJoiningIndices,
+  onSelectJoiningIndex,
+}) => {
   const theme = useSuryoyeTheme();
   const hasMainAudio = Boolean(card.audioUrl || card.audioAltUrl);
   const isRightOnly = card.joiningType === "right_only";
@@ -148,7 +156,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         />
       )}
 
-      {/* Lesson 4 ONLY: single-viewport interactive position picker */}
+      {/* Lesson 4 ONLY: single-viewport interactive RTL position picker */}
       {card.forms && (
         <View style={styles.formsSection}>
           <InteractiveJoiningPicker
@@ -157,6 +165,9 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
               sertoIsolated: card.forms.isolated || card.sertoMain,
               joiningType: isRightOnly ? "right_only" : "dual",
             })}
+            selectedIndex={joiningIndex}
+            visitedIndices={visitedJoiningIndices}
+            onSelectIndex={onSelectJoiningIndex}
           />
         </View>
       )}

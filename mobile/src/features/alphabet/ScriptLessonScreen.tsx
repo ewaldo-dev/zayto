@@ -89,7 +89,6 @@ export default function ScriptLessonScreen() {
     );
   }
 
-  const introCtaLabel = ctrl.nextStep?.kind === "quiz" ? "Oefen nu" : "Volgende";
   const progressPct = ctrl.showBriefing
     ? 0
     : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
@@ -151,7 +150,12 @@ export default function ScriptLessonScreen() {
             showsVerticalScrollIndicator={false}
           >
             {ctrl.activeStep?.kind === "intro" ? (
-              <ScriptIntroCardView card={ctrl.activeStep.card} />
+              <ScriptIntroCardView
+                card={ctrl.activeStep.card}
+                joiningIndex={ctrl.joiningIndex}
+                visitedJoiningIndices={ctrl.visitedJoiningIndices}
+                onSelectJoiningIndex={ctrl.handleSelectJoiningIndex}
+              />
             ) : ctrl.activeStep?.kind === "quiz" ? (
               <ScriptLessonQuizStage
                 question={ctrl.activeStep.question}
@@ -191,7 +195,7 @@ export default function ScriptLessonScreen() {
                     { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
                   ]}
                 >
-                  <Text style={styles.primaryBtnText}>{introCtaLabel}</Text>
+                  <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
                   <ArrowRight size={17} color="#FFFFFF" />
                 </Pressable>
               </View>

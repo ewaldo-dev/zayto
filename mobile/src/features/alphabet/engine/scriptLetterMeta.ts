@@ -50,6 +50,10 @@ export const DUTCH_LETTER_NAME_BY_ORDER: Partial<Record<number, string>> = {
   31: "Taw (zacht: th)",
 };
 
+export function getDutchLetterName(orderSyriac: number, fallbackNameLat: string): string {
+  return DUTCH_LETTER_NAME_BY_ORDER[orderSyriac] ?? fallbackNameLat;
+}
+
 /**
  * Plain-Dutch pronunciation cues ONLY for sounds that differ from standard Dutch spelling.
  * Plain Dutch consonants (b, d, h, w, z, k, l, m, n, s, f, p, r, t) intentionally stay
