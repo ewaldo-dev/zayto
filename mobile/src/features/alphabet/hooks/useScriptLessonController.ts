@@ -20,6 +20,7 @@ import {
   ScriptLessonStep,
 } from "../engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
+import { ALL_SPEAK_ANCHOR_WORD_IDS } from "../engine/scriptPronunciationMeta";
 import {
   ALL_ENRICHMENT_WORD_IDS,
   enrichLettersWithDictionaryWords,
@@ -59,6 +60,10 @@ export function useScriptLessonController({
   const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const autoPlayAudio = useAppStore((s) => s.scriptAutoPlayAudio);
   const setAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
+  const speakingEnabled = useAppStore((s) => s.scriptSpeakingEnabled);
+  const setSpeakingEnabled = useAppStore((s) => s.setScriptSpeakingEnabled);
+
+  const anchorWords = useMemo(() => wordRepository.getByIds([...ALL_SPEAK_ANCHOR_WORD_IDS]), []);
 
   const letters = useMemo(() => {
     const raw = alphabetRepository.getAllLetters("syriac");
@@ -87,11 +92,29 @@ export function useScriptLessonController({
         steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
         introCards: [],
         questions,
+        speakPrompts: [],
         totalQuizQuestions: questions.length,
       };
     }
-    return id ? buildScriptLessonDeck(id, letters, vowels, { silentMode }) : null;
-  }, [id, isTargetedMode, isRemediationMode, examKey, letters, vowels, silentMode, runSeed]);
+    return id
+      ? buildScriptLessonDeck(id, letters, vowels, {
+          silentMode,
+          speakingEnabled,
+          anchorWords,
+        })
+      : null;
+  }, [
+    id,
+    isTargetedMode,
+    isRemediationMode,
+    examKey,
+    letters,
+    vowels,
+    silentMode,
+    speakingEnabled,
+    anchorWords,
+    runSeed,
+  ]);
 
   const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
@@ -100,6 +123,8 @@ export function useScriptLessonController({
   const [joiningIndex, setJoiningIndex] = useState(0);
   const [visitedJoiningIndices, setVisitedJoiningIndices] = useState<number[]>([0]);
   const [firstPassCorrect, setFirstPassCorrect] = useState(0);
+  const [speakBonusXp, setSpeakBonusXp] = useState(0);
+  const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
   const stepStartRef = useRef<number>(0);
 
@@ -152,6 +177,7 @@ export function useScriptLessonController({
       }
       return;
     }
+    if (activeStep.kind === "speak") return;
     if (
       activeStep.question.type === "audio_to_serto" &&
       (activeStep.question.audioUrl || activeStep.question.audioAltUrl)
@@ -165,13 +191,13 @@ export function useScriptLessonController({
     }
   }, [activeStep, summaryMeta, silentMode, autoPlayAudio, showBriefing]);
 
-  const finishLesson = (finalCorrect: number) => {
+  const finishLesson = (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck) return;
     const totalBase = Math.max(1, deck.totalQuizQuestions);
     const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
     const earnedXp = Math.max(
       10,
-      finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0)
+      finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
     );
     let passed = true;
     if (isRemediationMode) {
@@ -192,6 +218,13 @@ export function useScriptLessonController({
 
   const handleStartFromBriefing = () => {
     Haptics.selectionAsync();
+    if (deck) {
+      setQueue([...deck.steps]);
+    }
+    setStepIndex(0);
+    setSelectedId(null);
+    setJoiningIndex(0);
+    setVisitedJoiningIndices([0]);
     setShowBriefing(false);
   };
 
@@ -272,17 +305,39 @@ export function useScriptLessonController({
     }
   };
 
+  const handleCompleteSpeakStep = (bonusXp: number) => {
+    const nextBonus = speakBonusXp + Math.max(0, bonusXp);
+    setSpeakBonusXp(nextBonus);
+    if (stepIndex + 1 >= queue.length) {
+      finishLesson(firstPassCorrect, nextBonus);
+      return;
+    }
+    Haptics.selectionAsync();
+    setStepIndex((prev) => prev + 1);
+    setSelectedId(null);
+  };
+
+  const handleMuteSpeakingSession = () => {
+    setSessionSpeakingMuted(true);
+  };
+
   const handleRestart = () => {
     if (!deck) return;
     Haptics.selectionAsync();
     setRunSeed((prev) => prev + 1);
-    const refreshed = buildScriptLessonDeck(deck.lesson.id, letters, vowels, { silentMode });
+    const refreshed = buildScriptLessonDeck(deck.lesson.id, letters, vowels, {
+      silentMode,
+      speakingEnabled,
+      anchorWords,
+    });
     setQueue(refreshed ? [...refreshed.steps] : []);
     setStepIndex(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
     setFirstPassCorrect(0);
+    setSpeakBonusXp(0);
+    setSessionSpeakingMuted(false);
     setSummaryMeta(null);
     setShowBriefing(false);
   };
@@ -298,6 +353,15 @@ export function useScriptLessonController({
     setAutoPlayAudio(next);
     try {
       studyContentRepository.saveOnboardingPreferences({ scriptAutoPlayAudio: next });
+    } catch {}
+  };
+
+  const toggleSpeakingEnabled = () => {
+    Haptics.selectionAsync();
+    const next = !speakingEnabled;
+    setSpeakingEnabled(next);
+    try {
+      studyContentRepository.saveOnboardingPreferences({ scriptSpeakingEnabled: next });
     } catch {}
   };
 
@@ -322,14 +386,25 @@ export function useScriptLessonController({
     summaryMeta,
     silentMode,
     autoPlayAudio,
-    phaseLabelNl: activeStep?.kind === "quiz" ? "Oefenen" : "Verkennen",
+    speakingEnabled,
+    sessionSpeakingMuted,
+    hasSpeakingSupport: Boolean(deck && deck.lesson.mode !== "joining_forms"),
+    phaseLabelNl:
+      activeStep?.kind === "speak"
+        ? "Uitspraak"
+        : activeStep?.kind === "quiz"
+          ? "Oefenen"
+          : "Verkennen",
     handleStartFromBriefing,
     handleSelectJoiningIndex,
     handleStepBack,
     handleAdvance,
     handleSelectOption,
+    handleCompleteSpeakStep,
+    handleMuteSpeakingSession,
     handleRestart,
     toggleSilent,
     toggleAutoPlay,
+    toggleSpeakingEnabled,
   };
 }

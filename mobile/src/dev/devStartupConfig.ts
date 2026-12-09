@@ -41,5 +41,5 @@ import { DevExperienceConfig } from "./devProfileTypes";
 export const DEV_STARTUP_CONFIG: DevExperienceConfig = {
   enabled: true,
   applyMode: "always", // set to "always" to reset on every reload
-  preset: "script_joining_ready",
+  preset: "fresh",
 };

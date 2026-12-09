@@ -328,6 +328,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       completed: false,
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
     });
   });
 });

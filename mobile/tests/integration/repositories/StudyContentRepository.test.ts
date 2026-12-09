@@ -120,25 +120,32 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       completed: false,
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
     });
 
     const saved = repo.saveOnboardingPreferences({
       completed: true,
       learnerProfile: "heritage",
       scriptAutoPlayAudio: true,
+      scriptSpeakingEnabled: false,
     });
     expect(saved).toEqual({
       completed: true,
       learnerProfile: "heritage",
       scriptAutoPlayAudio: true,
+      scriptSpeakingEnabled: false,
     });
     expect(repo.getOnboardingPreferences()).toEqual(saved);
 
-    const toggled = repo.saveOnboardingPreferences({ scriptAutoPlayAudio: false });
+    const toggled = repo.saveOnboardingPreferences({
+      scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
+    });
     expect(toggled).toEqual({
       completed: true,
       learnerProfile: "heritage",
       scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
     });
   });
 });

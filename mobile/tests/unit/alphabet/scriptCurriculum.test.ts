@@ -177,7 +177,10 @@ describe("scriptCurriculum", () => {
       expect(deck).not.toBeNull();
       expect(getMaxConsecutiveIntros(deck!.steps)).toBeLessThanOrEqual(3);
       expect(deck!.totalQuizQuestions).toBe(deck!.questions.length);
-      expect(deck!.steps.length).toBe(deck!.introCards.length + deck!.questions.length);
+      expect(deck!.steps.length).toBe(
+        deck!.introCards.length + deck!.questions.length + deck!.speakPrompts.length
+      );
+      expect(deck!.speakPrompts.length).toBeLessThanOrEqual(2);
     }
   });
 

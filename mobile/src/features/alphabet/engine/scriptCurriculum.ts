@@ -4,6 +4,7 @@ import {
   ExamResultRow,
   ScriptLessonProgressEntry,
 } from "../../../core/db/repositories";
+import { WordRow } from "../../../db/schema";
 import {
   AlphabetQuizQuestion,
   buildAudioToSertoQuestion,
@@ -25,6 +26,7 @@ import {
   PHONETIC_MIRROR_BY_ORDER,
   VISUAL_SHAPE_CUE_BY_ORDER,
 } from "./scriptLetterMeta";
+import { buildScriptSpeakPrompts, ScriptSpeakPrompt } from "./scriptPronunciationMeta";
 
 export {
   CONTRAST_TWIN_BY_ORDER,
@@ -254,13 +256,16 @@ export interface ScriptIntroCard {
 }
 
 export type ScriptLessonStep =
-  { kind: "intro"; card: ScriptIntroCard } | { kind: "quiz"; question: AlphabetQuizQuestion };
+  | { kind: "intro"; card: ScriptIntroCard }
+  | { kind: "quiz"; question: AlphabetQuizQuestion }
+  | { kind: "speak"; prompt: ScriptSpeakPrompt };
 
 export interface ScriptLessonDeck {
   lesson: ScriptLessonDefinition;
   steps: ScriptLessonStep[];
   introCards: ScriptIntroCard[];
   questions: AlphabetQuizQuestion[];
+  speakPrompts: ScriptSpeakPrompt[];
   totalQuizQuestions: number;
 }
 
@@ -569,15 +574,26 @@ export function buildScriptLessonDeck(
   lessonId: string,
   allLetters: readonly AlphabetLetterItem[],
   allVowels: readonly AlphabetVowelItem[],
-  options: { silentMode?: boolean; rng?: () => number } = {}
+  options: {
+    silentMode?: boolean;
+    speakingEnabled?: boolean;
+    anchorWords?: readonly WordRow[];
+    rng?: () => number;
+  } = {}
 ): ScriptLessonDeck | null {
   const lesson = getScriptLessonById(lessonId);
   if (!lesson) return null;
 
-  const { silentMode = false, rng = Math.random } = options;
+  const {
+    silentMode = false,
+    speakingEnabled = true,
+    anchorWords = [],
+    rng = Math.random,
+  } = options;
   const steps: ScriptLessonStep[] = [];
   const introCards: ScriptIntroCard[] = [];
   const questions: AlphabetQuizQuestion[] = [];
+  const speakPrompts: ScriptSpeakPrompt[] = [];
 
   const pushIntro = (card: ScriptIntroCard) => {
     introCards.push(card);
@@ -588,6 +604,14 @@ export function buildScriptLessonDeck(
     if (!q) return;
     questions.push(q);
     steps.push({ kind: "quiz", question: q });
+  };
+
+  const appendSpeakPrompts = (prompts: readonly ScriptSpeakPrompt[]) => {
+    if (!speakingEnabled || silentMode) return;
+    for (const prompt of prompts) {
+      speakPrompts.push(prompt);
+      steps.push({ kind: "speak", prompt });
+    }
   };
 
   if (lesson.mode === "vowels") {
@@ -617,11 +641,22 @@ export function buildScriptLessonDeck(
       pushQuestion(buildSyllableReadingQuestion(syl, rng, questions.length, fallbackVowelId));
     }
 
+    appendSpeakPrompts(
+      buildScriptSpeakPrompts({
+        lessonId: lesson.id,
+        mode: lesson.mode,
+        targetLetters: [],
+        vowels: vowelPool,
+        anchorWords,
+      })
+    );
+
     return {
       lesson,
       steps,
       introCards,
       questions,
+      speakPrompts,
       totalQuizQuestions: questions.length,
     };
   }
@@ -748,11 +783,22 @@ export function buildScriptLessonDeck(
     }
   }
 
+  appendSpeakPrompts(
+    buildScriptSpeakPrompts({
+      lessonId: lesson.id,
+      mode: lesson.mode,
+      targetLetters,
+      vowels: allVowels,
+      anchorWords,
+    })
+  );
+
   return {
     lesson,
     steps,
     introCards,
     questions,
+    speakPrompts,
     totalQuizQuestions: questions.length,
   };
 }

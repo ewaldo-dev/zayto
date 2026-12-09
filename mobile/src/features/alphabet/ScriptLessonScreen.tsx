@@ -15,6 +15,7 @@ import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
 import { ScriptLessonQuizStage } from "./components/ScriptLessonQuizStage";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
+import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
 import { useScriptLessonController } from "./hooks/useScriptLessonController";
 
 /**
@@ -153,7 +154,10 @@ export default function ScriptLessonScreen() {
           lesson={ctrl.deck.lesson}
           introCards={ctrl.deck.introCards}
           autoPlayAudio={ctrl.autoPlayAudio}
+          speakingEnabled={ctrl.speakingEnabled}
+          hasSpeakingSupport={ctrl.hasSpeakingSupport}
           onToggleAutoPlay={ctrl.toggleAutoPlay}
+          onToggleSpeakingEnabled={ctrl.toggleSpeakingEnabled}
           onStart={ctrl.handleStartFromBriefing}
         />
       ) : (
@@ -177,95 +181,108 @@ export default function ScriptLessonScreen() {
                 selectedId={ctrl.selectedId}
                 onSelectOption={ctrl.handleSelectOption}
               />
+            ) : ctrl.activeStep?.kind === "speak" ? (
+              <ScriptSpeakStage
+                prompt={ctrl.activeStep.prompt}
+                silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
+                onComplete={ctrl.handleCompleteSpeakStep}
+                onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
+              />
             ) : null}
           </ScrollView>
 
           {/* 3. Fixed Bottom Action Dock */}
-          <View style={[styles.bottomDock, { borderTopColor: theme.border }]}>
-            {ctrl.activeStep?.kind === "intro" ? (
-              <View style={styles.introDockRow}>
-                {ctrl.canGoBackIntro && (
+          {ctrl.activeStep?.kind !== "speak" && (
+            <View style={[styles.bottomDock, { borderTopColor: theme.border }]}>
+              {ctrl.activeStep?.kind === "intro" ? (
+                <View style={styles.introDockRow}>
+                  {ctrl.canGoBackIntro && (
+                    <Pressable
+                      onPress={ctrl.handleStepBack}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.backStepBtn,
+                        {
+                          backgroundColor: theme.surfaceElevated,
+                          borderColor: theme.border,
+                          opacity: pressed ? 0.8 : 1,
+                        },
+                      ]}
+                    >
+                      <ArrowLeft size={16} color={theme.textPrimary} />
+                      <Text style={[styles.backStepText, { color: theme.textPrimary }]}>
+                        Vorige
+                      </Text>
+                    </Pressable>
+                  )}
                   <Pressable
-                    onPress={ctrl.handleStepBack}
-                    accessibilityRole="button"
+                    onPress={ctrl.handleAdvance}
                     style={({ pressed }) => [
-                      styles.backStepBtn,
-                      {
-                        backgroundColor: theme.surfaceElevated,
-                        borderColor: theme.border,
-                        opacity: pressed ? 0.8 : 1,
-                      },
+                      styles.dockPrimaryBtn,
+                      styles.dockPrimaryFlex,
+                      { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
                     ]}
                   >
-                    <ArrowLeft size={16} color={theme.textPrimary} />
-                    <Text style={[styles.backStepText, { color: theme.textPrimary }]}>Vorige</Text>
+                    <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
+                    {!ctrl.introCtaIsJoiningStep && <ArrowRight size={17} color="#FFFFFF" />}
                   </Pressable>
-                )}
-                <Pressable
-                  onPress={ctrl.handleAdvance}
-                  style={({ pressed }) => [
-                    styles.dockPrimaryBtn,
-                    styles.dockPrimaryFlex,
-                    { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
-                  ]}
-                >
-                  <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
-                  {!ctrl.introCtaIsJoiningStep && <ArrowRight size={17} color="#FFFFFF" />}
-                </Pressable>
-              </View>
-            ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (
-              (() => {
-                const quizQuestion = ctrl.activeStep.question;
-                const isCorrectAnswer = ctrl.selectedId === quizQuestion.correctOptionId;
-                return (
-                  <View style={styles.feedbackDock}>
-                    <View
-                      style={[
-                        styles.feedbackBanner,
-                        {
-                          backgroundColor: isCorrectAnswer ? theme.oliveSoft : theme.primarySoft,
-                          borderColor: isCorrectAnswer ? theme.olive : theme.error,
-                        },
-                      ]}
-                    >
-                      {isCorrectAnswer ? (
-                        <CheckCircle2 size={18} color={theme.olive} />
-                      ) : (
-                        <XCircle size={18} color={theme.error} />
-                      )}
-                      <Text
-                        style={[styles.feedbackLine, { color: theme.textPrimary }]}
-                        numberOfLines={2}
+                </View>
+              ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (
+                (() => {
+                  const quizQuestion = ctrl.activeStep.question;
+                  const isCorrectAnswer = ctrl.selectedId === quizQuestion.correctOptionId;
+                  return (
+                    <View style={styles.feedbackDock}>
+                      <View
+                        style={[
+                          styles.feedbackBanner,
+                          {
+                            backgroundColor: isCorrectAnswer ? theme.oliveSoft : theme.primarySoft,
+                            borderColor: isCorrectAnswer ? theme.olive : theme.error,
+                          },
+                        ]}
                       >
-                        {quizQuestion.explanationNl}
-                      </Text>
+                        {isCorrectAnswer ? (
+                          <CheckCircle2 size={18} color={theme.olive} />
+                        ) : (
+                          <XCircle size={18} color={theme.error} />
+                        )}
+                        <Text
+                          style={[styles.feedbackLine, { color: theme.textPrimary }]}
+                          numberOfLines={2}
+                        >
+                          {quizQuestion.explanationNl}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={ctrl.handleAdvance}
+                        style={({ pressed }) => [
+                          styles.dockPrimaryBtn,
+                          {
+                            backgroundColor: isCorrectAnswer ? theme.olive : theme.primary,
+                            opacity: pressed ? 0.86 : 1,
+                          },
+                        ]}
+                      >
+                        <Text style={styles.primaryBtnText}>
+                          {ctrl.stepIndex + 1 >= ctrl.queue.length
+                            ? "Bekijk resultaat"
+                            : "Volgende"}
+                        </Text>
+                        <ArrowRight size={17} color="#FFFFFF" />
+                      </Pressable>
                     </View>
-                    <Pressable
-                      onPress={ctrl.handleAdvance}
-                      style={({ pressed }) => [
-                        styles.dockPrimaryBtn,
-                        {
-                          backgroundColor: isCorrectAnswer ? theme.olive : theme.primary,
-                          opacity: pressed ? 0.86 : 1,
-                        },
-                      ]}
-                    >
-                      <Text style={styles.primaryBtnText}>
-                        {ctrl.stepIndex + 1 >= ctrl.queue.length ? "Bekijk resultaat" : "Volgende"}
-                      </Text>
-                      <ArrowRight size={17} color="#FFFFFF" />
-                    </Pressable>
-                  </View>
-                );
-              })()
-            ) : (
-              <View style={styles.dockHintWrap}>
-                <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
-                  Kies het juiste antwoord
-                </Text>
-              </View>
-            )}
-          </View>
+                  );
+                })()
+              ) : (
+                <View style={styles.dockHintWrap}>
+                  <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
+                    Kies het juiste antwoord
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
         </>
       )}
     </SafeAreaView>

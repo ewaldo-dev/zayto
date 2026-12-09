@@ -11,6 +11,7 @@ export interface OnboardingPreferences {
   completed: boolean;
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
+  scriptSpeakingEnabled: boolean;
 }
 
 export interface StudyTableCell {

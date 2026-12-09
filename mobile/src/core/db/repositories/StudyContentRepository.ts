@@ -418,6 +418,7 @@ export class StudyContentRepository extends BaseRepository {
       completed: false,
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
     };
     const row = this.db
       .select({ value: appMeta.value })
@@ -430,10 +431,15 @@ export class StudyContentRepository extends BaseRepository {
       parsed.learnerProfile === "heritage" || parsed.learnerProfile === "reader"
         ? parsed.learnerProfile
         : "beginner";
+    const defaultSpeaking = profile !== "heritage";
     return {
       completed: Boolean(parsed.completed),
       learnerProfile: profile,
       scriptAutoPlayAudio: Boolean(parsed.scriptAutoPlayAudio),
+      scriptSpeakingEnabled:
+        typeof parsed.scriptSpeakingEnabled === "boolean"
+          ? parsed.scriptSpeakingEnabled
+          : defaultSpeaking,
     };
   }
 

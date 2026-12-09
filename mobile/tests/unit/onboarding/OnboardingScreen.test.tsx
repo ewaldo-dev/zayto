@@ -50,6 +50,7 @@ describe("OnboardingScreen", () => {
       completed: true,
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
     });
     expect(mockReplace).toHaveBeenCalledWith("/alphabet/lesson/script_01_letters_a?skipBriefing=1");
   });
@@ -65,6 +66,7 @@ describe("OnboardingScreen", () => {
       completed: true,
       learnerProfile: "reader",
       scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
     });
     expect(mockReplace).toHaveBeenCalledWith("/alphabet/exam?mode=placement");
   });

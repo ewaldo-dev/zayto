@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Clock, Layers, Volume2, VolumeX } from "lucide-react-native";
+import { ArrowRight, Clock, Layers, Mic, MicOff, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard, ScriptLessonDefinition } from "../engine/scriptCurriculum";
@@ -9,7 +9,10 @@ interface ScriptLessonBriefingViewProps {
   lesson: ScriptLessonDefinition;
   introCards: readonly ScriptIntroCard[];
   autoPlayAudio: boolean;
+  speakingEnabled: boolean;
+  hasSpeakingSupport: boolean;
   onToggleAutoPlay: () => void;
+  onToggleSpeakingEnabled: () => void;
   onStart: () => void;
 }
 
@@ -21,7 +24,10 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
   lesson,
   introCards,
   autoPlayAudio,
+  speakingEnabled,
+  hasSpeakingSupport,
   onToggleAutoPlay,
+  onToggleSpeakingEnabled,
   onStart,
 }) => {
   const theme = useSuryoyeTheme();
@@ -108,6 +114,42 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
             </Text>
           </View>
         </Pressable>
+
+        {hasSpeakingSupport && (
+          <Pressable
+            onPress={onToggleSpeakingEnabled}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: speakingEnabled }}
+            style={[
+              styles.audioPrefRow,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                marginTop: 10,
+              },
+            ]}
+          >
+            <View style={[styles.audioIconWrap, { backgroundColor: theme.primarySoft }]}>
+              {speakingEnabled ? (
+                <Mic size={16} color={theme.primary} />
+              ) : (
+                <MicOff size={16} color={theme.textSecondary} />
+              )}
+            </View>
+            <View style={styles.audioTextWrap}>
+              <Text style={[styles.audioTitle, { color: theme.textPrimary }]}>
+                {speakingEnabled
+                  ? "Uitspraak oefenen staat aan (2 korte momenten)"
+                  : "Alleen lezen en luisteren (uitspraak uit)"}
+              </Text>
+              <Text style={[styles.audioSub, { color: theme.textSecondary }]}>
+                {speakingEnabled
+                  ? "Aan het eind spreek je 2 kernklanken na. Telt niet als toetsfout."
+                  : "Handig als je de klanken al kent of snel door het schrift wilt gaan."}
+              </Text>
+            </View>
+          </Pressable>
+        )}
       </ScrollView>
 
       <View style={styles.dock}>

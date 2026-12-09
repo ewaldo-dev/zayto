@@ -47,6 +47,7 @@ export default function OnboardingScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const setScriptAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
+  const setScriptSpeakingEnabled = useAppStore((s) => s.setScriptSpeakingEnabled);
 
   const [step, setStep] = useState(0);
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
@@ -58,12 +59,15 @@ export default function OnboardingScreen() {
     destination: "lesson" | "placement" | "dashboard"
   ) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const speakingByDefault = selectedProfile !== "heritage";
     studyContentRepository.saveOnboardingPreferences({
       completed: true,
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
+      scriptSpeakingEnabled: speakingByDefault,
     });
     setScriptAutoPlayAudio(selectedAutoPlay);
+    setScriptSpeakingEnabled(speakingByDefault);
 
     if (destination === "placement") {
       router.replace("/alphabet/exam?mode=placement" as any);
