@@ -19,7 +19,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`Deel 1: Het Schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`}
+        accessibilityLabel={`Fase 1: Het Schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`}
         style={({ pressed }) => [
           styles.container,
           {
@@ -31,7 +31,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
       >
         <View style={styles.topRow}>
           <Text style={[styles.phaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            Deel 1: Het Schrift
+            Fase 1: Het Schrift
           </Text>
 
           <View style={styles.rightMeta}>

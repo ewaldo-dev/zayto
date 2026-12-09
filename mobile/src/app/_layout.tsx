@@ -6,7 +6,9 @@ import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { initializeDatabase } from "../db/client";
 import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
+import { studyContentRepository } from "../core/db/repositories";
 import { syncUserStatsFromDb } from "../engine/tracker";
+import { useAppStore } from "../store/useAppStore";
 import { useSuryoyeTheme } from "../theme/colors";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
 
@@ -35,6 +37,9 @@ export default function RootLayout() {
         }
         try {
           syncUserStatsFromDb();
+          const prefs = studyContentRepository.getOnboardingPreferences();
+          useAppStore.getState().setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
+          useAppStore.getState().setScriptSpeakingEnabled(prefs.scriptSpeakingEnabled);
         } catch (syncErr) {
           console.warn("Failed to sync user stats from SQLite:", syncErr);
         }
@@ -99,6 +104,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="exam/[key]" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack>
       <LevelUpModal />

@@ -533,7 +533,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     if (snap.primaryAction?.kind === "script_lesson") {
       expect(snap.primaryAction.lesson.id).toBe("script_01_letters_a");
       expect(snap.primaryAction.completedCount).toBe(0);
-      expect(snap.primaryAction.totalCount).toBe(5);
+      expect(snap.primaryAction.totalCount).toBe(6);
     }
     expect(snap.chapterLocks["lesson_01"]).toMatchObject({
       isLocked: true,

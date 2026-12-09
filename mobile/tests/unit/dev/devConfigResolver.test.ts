@@ -26,7 +26,7 @@ describe("resolveDevExperienceConfig", () => {
     expect(profile.preset).toBe("phase_1_done");
     expect(profile.totalXp).toBe(totalXpForLevel(5));
     expect(profile.streakDays).toBe(7);
-    expect(profile.scriptPhase.completedIds).toHaveLength(5);
+    expect(profile.scriptPhase.completedIds).toHaveLength(6);
     expect(profile.scriptPhase.skipped).toBe(false);
     expect(profile.scriptPhase.examState).toBe("passed");
     expect(profile.scriptPhase.mastery).toBe("review");
@@ -50,11 +50,26 @@ describe("resolveDevExperienceConfig", () => {
     expect(beginner.chapters).toEqual({});
     expect(beginner.passedPhaseExams).toEqual([]);
 
+    const scriptJoiningReady = resolveDevExperienceConfig(
+      { enabled: true, preset: "script_joining_ready" },
+      {}
+    );
+    expect(scriptJoiningReady.totalXp).toBe(180);
+    expect(scriptJoiningReady.streakDays).toBe(3);
+    expect(scriptJoiningReady.scriptPhase).toEqual({
+      completedIds: ["script_01_letters_a", "script_02_letters_b", "script_03_letters_c"],
+      skipped: false,
+      examState: "not_taken",
+      mastery: "learning",
+    });
+    expect(scriptJoiningReady.chapters).toEqual({});
+    expect(scriptJoiningReady.passedPhaseExams).toEqual([]);
+
     const scriptExamReady = resolveDevExperienceConfig(
       { enabled: true, preset: "script_exam_ready" },
       {}
     );
-    expect(scriptExamReady.scriptPhase.completedIds).toHaveLength(5);
+    expect(scriptExamReady.scriptPhase.completedIds).toHaveLength(6);
     expect(scriptExamReady.scriptPhase.examState).toBe("not_taken");
     expect(scriptExamReady.scriptPhase.mastery).toBe("learning");
     expect(scriptExamReady.chapters).toEqual({});
@@ -63,13 +78,13 @@ describe("resolveDevExperienceConfig", () => {
       { enabled: true, preset: "script_remediation" },
       {}
     );
-    expect(scriptRemediation.scriptPhase.completedIds).toHaveLength(5);
+    expect(scriptRemediation.scriptPhase.completedIds).toHaveLength(6);
     expect(scriptRemediation.scriptPhase.examState).toBe("needs_remediation");
     expect(scriptRemediation.scriptPhase.mastery).toBe("learning");
     expect(scriptRemediation.chapters).toEqual({});
 
     const scriptDone = resolveDevExperienceConfig({ enabled: true, preset: "script_done" }, {});
-    expect(scriptDone.scriptPhase.completedIds).toHaveLength(5);
+    expect(scriptDone.scriptPhase.completedIds).toHaveLength(6);
     expect(scriptDone.scriptPhase.examState).toBe("passed");
     expect(scriptDone.scriptPhase.mastery).toBe("review");
     expect(scriptDone.chapters).toEqual({});
@@ -176,7 +191,7 @@ describe("resolveDevExperienceConfig", () => {
       EXPO_PUBLIC_DEV_SCRIPT_LESSONS: "ready_for_exam",
       EXPO_PUBLIC_DEV_SCRIPT_EXAM: "needs_remediation",
     });
-    expect(envExamOverride.scriptPhase.completedIds).toHaveLength(5);
+    expect(envExamOverride.scriptPhase.completedIds).toHaveLength(6);
     expect(envExamOverride.scriptPhase.examState).toBe("needs_remediation");
   });
 

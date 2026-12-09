@@ -254,7 +254,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     );
     devRepo.applyProfile(examReady, computeProfileFingerprint(examReady));
     const readyState = inspectState();
-    expect(readyState.scriptSummary.completedCount).toBe(5);
+    expect(readyState.scriptSummary.completedCount).toBe(6);
     expect(readyState.scriptSummary.isPhaseExamReady).toBe(true);
     expect(readyState.progress.isScriptGateActive).toBe(true);
     expect(readyState.progress.primaryAction?.kind).toBe("script_phase_exam");
@@ -302,5 +302,33 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       .all()
       .filter((r) => r.itemId === "letter_01" && r.isCorrect === 1);
     expect(new Set(letterLogs.map((r) => r.skillPillar)).size).toBeGreaterThanOrEqual(2);
+  });
+
+  test("fresh preset resets persisted onboarding preferences so onboarding restarts on reload", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleCurriculum(db);
+
+    const devRepo = new DevSeedRepository(db as any);
+    const studyRepo = new StudyContentRepository(db as any);
+
+    studyRepo.saveOnboardingPreferences({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: true,
+    });
+    expect(studyRepo.getOnboardingPreferences().completed).toBe(true);
+
+    const freshProfile = resolveDevExperienceConfig(
+      { enabled: true, applyMode: "always", preset: "fresh" },
+      {}
+    );
+    devRepo.applyProfile(freshProfile, computeProfileFingerprint(freshProfile));
+
+    expect(studyRepo.getOnboardingPreferences()).toEqual({
+      completed: false,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
+    });
   });
 });

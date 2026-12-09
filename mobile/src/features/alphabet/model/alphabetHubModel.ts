@@ -73,8 +73,11 @@ export const LETTER_ENRICHMENT_WORD_IDS: Record<number, string[]> = {
   24: ["w_u01_plan_5fc251", "w_u11_panron_a9ed22"], // Fe (hard: p): plan, pantron
 };
 
+const BAYTAR_AUDIO_FIX_WORD_ID = "w_u12_bayar_70686a";
+const MISMATCHED_BAYTAR_AUDIO_URL = "https://textbook.surayt.com/files/15935.mp3";
+
 export const ALL_ENRICHMENT_WORD_IDS: string[] = Array.from(
-  new Set(Object.values(LETTER_ENRICHMENT_WORD_IDS).flat())
+  new Set([...Object.values(LETTER_ENRICHMENT_WORD_IDS).flat(), BAYTAR_AUDIO_FIX_WORD_ID])
 );
 
 const FALLBACK_PRONUNCIATION_NOTE_BY_ORDER: Partial<Record<number, string>> = {
@@ -129,6 +132,7 @@ export function getParentBaseLetter(
 export function cleanAlphabetDutchText(raw: string): string {
   return raw
     .replace(/\bvanv\b/g, "van v")
+    .replace(/\bvanwin\b/g, "van w in")
     .replace(/\bmeligof\b/g, "melig of")
     .replace(/\bjaz\b/g, "jas")
     .replace(/\u2014/g, ", ")
@@ -158,12 +162,30 @@ export function enrichLettersWithDictionaryWords(
     byId.set(w.id, w);
   }
   const baytoWord = byId.get("w_u01_bayto_b09966");
+  const baytarWord = byId.get(BAYTAR_AUDIO_FIX_WORD_ID);
 
   return letters.map((letter) => {
-    const cleanedExamples = letter.examples.map((ex) => ({
-      ...ex,
-      translationNl: cleanAlphabetDutchText(ex.translationNl),
-    }));
+    const cleanedExamples = letter.examples.map((ex) => {
+      const cleanedNl = cleanAlphabetDutchText(ex.translationNl);
+      // Repair scraped textbook link bug where 'bayṭar' (dierenarts) linked to ṭëbbax's 15935.mp3
+      if (
+        ex.suraytLat.toLowerCase() === "bayṭar" &&
+        ex.audioUrl === MISMATCHED_BAYTAR_AUDIO_URL &&
+        baytarWord?.audioUrl
+      ) {
+        return {
+          ...ex,
+          translationNl: cleanedNl,
+          audioUrl: baytarWord.audioUrl,
+          audioAltUrl: null,
+          audioVerified: true,
+        };
+      }
+      return {
+        ...ex,
+        translationNl: cleanedNl,
+      };
+    });
 
     let nextExamples = cleanedExamples;
     if (nextExamples.length === 0) {

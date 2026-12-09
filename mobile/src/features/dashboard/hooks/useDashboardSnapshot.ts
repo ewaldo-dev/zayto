@@ -4,6 +4,7 @@ import {
   analyticsRepository,
   examRepository,
   lessonRepository,
+  OnboardingPreferences,
   studyContentRepository,
   VocabularyBreakdown,
   wordRepository,
@@ -26,12 +27,14 @@ export interface DashboardSnapshot {
   dictionaryWordCount: number;
   wordOfTheDay: WordRow | null;
   scriptPhase: ScriptPhaseSummary;
+  onboardingPrefs: OnboardingPreferences;
 }
 
 function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
   const lessons = lessonRepository.getAllWithProgress();
   const examResults = examRepository.getAllResults();
   const activeSessions = examRepository.getActiveSessionSummaries();
+  const onboardingPrefs = studyContentRepository.getOnboardingPreferences();
   const scriptPhase = resolveScriptPhaseSummary(
     studyContentRepository.getScriptLessonProgress(),
     studyContentRepository.isScriptPhaseSkipped(),
@@ -54,6 +57,7 @@ function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
     dictionaryWordCount,
     wordOfTheDay,
     scriptPhase,
+    onboardingPrefs,
   };
 }
 

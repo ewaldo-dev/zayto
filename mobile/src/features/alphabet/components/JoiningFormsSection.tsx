@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { MoveLeft } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { LetterJoiningModel } from "../model/alphabetHubModel";
@@ -29,11 +30,10 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]} accessibilityRole="header">
           VERBINDINGSVORMEN
         </Text>
-        <Text
-          style={[styles.rtlPill, { color: theme.primary, backgroundColor: theme.primarySoft }]}
-        >
-          ← Schrijfrichting
-        </Text>
+        <View style={[styles.rtlPillWrap, { backgroundColor: theme.primarySoft }]}>
+          <MoveLeft size={13} color={theme.primary} strokeWidth={2.2} />
+          <Text style={[styles.rtlPillText, { color: theme.primary }]}>Rechts naar links</Text>
+        </View>
       </View>
 
       {!compact && (
@@ -116,13 +116,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.8,
   },
-  rtlPill: {
+  rtlPillWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  rtlPillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    overflow: "hidden",
   },
   introText: {
     fontFamily: SURAYT_FONTS.latinRegular,

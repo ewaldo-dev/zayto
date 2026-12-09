@@ -2,7 +2,7 @@ import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
-import { resolveBundledAudioUri } from "./offlineAudioResolver";
+import { extractAudioFilename, resolveBundledAudioUri } from "./offlineAudioResolver";
 
 const ALLOWED_REMOTE_AUDIO_HOSTS = new Set(["textbook.surayt.com"]);
 const SAFE_CACHE_KEY_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -30,6 +30,25 @@ export function sanitizeCacheKey(rawKey: string): string | null {
     return null;
   }
   return trimmed;
+}
+
+/**
+ * Derives a deterministic, URL-scoped cache key so on-disk cached MP3 files never collide
+ * across UI slots or serve stale audio when an item's audioUrl changes.
+ */
+export function resolveAudioCacheKey(
+  cacheKey: string,
+  remoteAudioUrl?: string | null
+): string | null {
+  const filename = extractAudioFilename(remoteAudioUrl);
+  if (filename) {
+    const stem = filename.replace(/\.mp3$/i, "");
+    const safeUrlStem = sanitizeCacheKey(`url_${stem}`);
+    if (safeUrlStem) {
+      return safeUrlStem;
+    }
+  }
+  return sanitizeCacheKey(cacheKey);
 }
 
 export type AudioPlaybackStatus = "idle" | "loading" | "playing" | "error";
@@ -159,7 +178,7 @@ export class SuraytAudioManager {
 
     // 2. Fallback on mobile: use local offline cache via Expo FileSystem File API
     if (Platform.OS !== "web" && this.cacheDir) {
-      const safeKey = sanitizeCacheKey(cacheKey);
+      const safeKey = resolveAudioCacheKey(cacheKey, remoteAudioUrl);
       if (!safeKey) {
         return remoteAllowed ? remoteAudioUrl : null;
       }

@@ -1,59 +1,37 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { suraytAudio } from "../../../engine/audio";
+import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard } from "../engine/scriptCurriculum";
 import { buildLetterJoiningForms } from "../model/alphabetHubModel";
-import { JoiningFormsSection } from "./JoiningFormsSection";
+import { ContrastTwinCard } from "./ContrastTwinCard";
+import { getInteractiveJoiningCards, InteractiveJoiningPicker } from "./InteractiveJoiningPicker";
+import { JoiningHeroPodium } from "./JoiningHeroPodium";
 
 interface ScriptIntroCardViewProps {
   card: ScriptIntroCard;
-}
-
-/**
- * Renders a Serto word with an optional target letter highlighted in primary crimson,
- * keeping every nested segment explicitly in NotoSansSyriacWestern-Regular (AGENTS.md).
- */
-function HighlightedSertoWord({
-  word,
-  highlight,
-  baseColor,
-  highlightColor,
-}: {
-  word: string;
-  highlight: string | null;
-  baseColor: string;
-  highlightColor: string;
-}) {
-  const padded = padSertoText(word);
-  if (!highlight) {
-    return <Text style={[styles.exampleSerto, { color: baseColor }]}>{padded}</Text>;
-  }
-  const idx = padded.indexOf(highlight);
-  if (idx < 0) {
-    return <Text style={[styles.exampleSerto, { color: baseColor }]}>{padded}</Text>;
-  }
-  const before = padded.slice(0, idx);
-  const match = padded.slice(idx, idx + highlight.length);
-  const after = padded.slice(idx + highlight.length);
-  return (
-    <Text style={[styles.exampleSerto, { color: baseColor }]}>
-      {before}
-      <Text style={[styles.exampleSertoMatch, { color: highlightColor }]}>{match}</Text>
-      {after}
-    </Text>
-  );
+  joiningIndex?: number;
+  visitedJoiningIndices?: readonly number[];
+  onSelectJoiningIndex?: (index: number) => void;
 }
 
 /**
  * Calm, single-anchor introduction view for one Serto letter, variant, or Zow'o vowel.
  * - Lessons 1-3: hero tappable audio tile + primary sound + acrophonic name + optional twin/phonetic cue.
- * - Lesson 4: adds a 2-column numbered joining-forms grid (JoiningFormsSection) and vertical example word.
+ * - Lesson 4: interactive JoiningHeroPodium and RTL InteractiveJoiningPicker.
+ * - Lesson 5-6: example word rendered as a single unbroken Serto string so Android HarfBuzz
+ *   preserves cursive joining across every letter.
  */
-export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }) => {
+export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
+  card,
+  joiningIndex,
+  visitedJoiningIndices,
+  onSelectJoiningIndex,
+}) => {
   const theme = useSuryoyeTheme();
   const hasMainAudio = Boolean(card.audioUrl || card.audioAltUrl);
   const isRightOnly = card.joiningType === "right_only";
@@ -76,49 +54,93 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
   };
 
   const hasExampleAudio = Boolean(card.exampleWord?.audioUrl || card.exampleWord?.audioAltUrl);
+  const isolatedSerto = card.forms?.isolated || card.sertoMain;
+  const joiningModel = useMemo(
+    () =>
+      card.forms
+        ? buildLetterJoiningForms({
+            sertoIsolated: isolatedSerto,
+            joiningType: isRightOnly ? "right_only" : "dual",
+          })
+        : null,
+    [card.forms, isolatedSerto, isRightOnly]
+  );
+  const joiningCards = joiningModel ? getInteractiveJoiningCards(joiningModel) : [];
+  const safeJoiningIndex = Math.min(
+    Math.max(0, joiningIndex ?? 0),
+    Math.max(0, joiningCards.length - 1)
+  );
+  const activeJoiningCard = joiningCards[safeJoiningIndex] ?? null;
 
   return (
     <View style={styles.container}>
-      {/* Hero Serto tile doubles as the single direct audio control (Spatial Contiguity) */}
-      <Pressable
-        onPress={playMainAudio}
-        disabled={!hasMainAudio}
-        accessibilityRole={hasMainAudio ? "button" : "text"}
-        accessibilityLabel={hasMainAudio ? `Beluister ${card.titleNl}` : `Letter ${card.titleNl}`}
-        style={({ pressed }) => [
-          styles.heroTile,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: pressed && hasMainAudio ? theme.primary : theme.border,
-            transform: [{ scale: pressed && hasMainAudio ? 0.97 : 1 }],
-          },
-        ]}
-      >
-        <Text style={[styles.sertoHero, { color: theme.textPrimary }]}>
-          {padSertoText(card.sertoMain)}
+      {joiningModel && activeJoiningCard ? (
+        <JoiningHeroPodium
+          activeCard={activeJoiningCard}
+          isolatedSerto={isolatedSerto}
+          isRightOnly={isRightOnly}
+          titleNl={card.titleNl}
+          soundDisplay={card.soundDisplay}
+          hasAudio={hasMainAudio}
+          onPlayAudio={playMainAudio}
+          onResetToIsolated={() => onSelectJoiningIndex?.(0)}
+        />
+      ) : (
+        /* Hero Serto tile doubles as the single direct audio control (Spatial Contiguity) */
+        <Pressable
+          onPress={playMainAudio}
+          disabled={!hasMainAudio}
+          accessibilityRole={hasMainAudio ? "button" : "text"}
+          accessibilityLabel={hasMainAudio ? `Beluister ${card.titleNl}` : `Letter ${card.titleNl}`}
+          style={({ pressed }) => [
+            styles.heroTile,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: pressed && hasMainAudio ? theme.primary : theme.border,
+              transform: [{ scale: pressed && hasMainAudio ? 0.97 : 1 }],
+            },
+          ]}
+        >
+          <Text style={[styles.sertoHero, { color: theme.textPrimary }]}>
+            {padSertoText(card.sertoMain)}
+          </Text>
+          {hasMainAudio && (
+            <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
+              <Volume2 size={14} color={theme.primary} />
+              <Text style={[styles.tileAudioText, { color: theme.primary }]}>Beluister</Text>
+            </View>
+          )}
+        </Pressable>
+      )}
+
+      {/* Clear separation between primary sound and consistent Dutch letter name */}
+      <View style={joiningModel ? styles.identityRowCompact : styles.identityRow}>
+        <Text
+          style={[joiningModel ? styles.soundCompact : styles.soundHero, { color: theme.primary }]}
+        >
+          {card.soundDisplay}
         </Text>
-        {hasMainAudio && (
-          <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
-            <Volume2 size={15} color={theme.primary} />
-          </View>
-        )}
-      </Pressable>
+        <Text style={[styles.nameRow, { color: theme.textSecondary }]}>
+          Naam:{" "}
+          {card.acrophonicParts ? (
+            <>
+              <Text style={[styles.nameAcrophonic, { color: theme.primary }]}>
+                {card.acrophonicParts.highlight}
+              </Text>
+              {card.acrophonicParts.rest}
+            </>
+          ) : (
+            <Text style={[styles.nameStrong, { color: theme.textPrimary }]}>{card.titleNl}</Text>
+          )}
+        </Text>
+      </View>
 
-      {/* Primary sound + acrophonic letter name */}
-      <Text style={[styles.soundHero, { color: theme.primary }]}>{card.soundDisplay}</Text>
-
-      <Text style={[styles.nameRow, { color: theme.textSecondary }]}>
-        {card.acrophonicParts ? (
-          <>
-            <Text style={[styles.nameAcrophonic, { color: theme.primary }]}>
-              {card.acrophonicParts.highlight}
-            </Text>
-            {card.acrophonicParts.rest}
-          </>
-        ) : (
-          card.titleNl
-        )}
-      </Text>
+      {/* Concrete Dutch shape cue as calm plain text (omitted when contrastHint exists) */}
+      {card.visualShapeCueNl && !card.contrastHint && (
+        <Text style={[styles.shapeCueText, { color: theme.textSecondary }]}>
+          {card.visualShapeCueNl}
+        </Text>
+      )}
 
       {/* Selective Dutch articulation cue ONLY when the sound differs from standard Dutch */}
       {card.phoneticMirrorNl && (
@@ -127,34 +149,34 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         </Text>
       )}
 
-      {/* Targeted visual contrast cue ONLY for look-alike twin pairs */}
+      {/* Compact single-border backward-only contrast strip for verified Serto twins */}
       {card.contrastHint && (
-        <View
-          style={[
-            styles.contrastPill,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.contrastTwinSerto, { color: theme.textPrimary }]}>
-            {padSertoText(card.contrastHint.twinSerto)}
-          </Text>
-          <Text style={[styles.contrastText, { color: theme.textSecondary }]}>
-            {card.contrastHint.tipNl}
-          </Text>
+        <ContrastTwinCard
+          currentSerto={card.sertoMain}
+          currentNameNl={card.titleNl}
+          currentSound={card.soundDisplay}
+          hint={card.contrastHint}
+        />
+      )}
+
+      {/* Lesson 4 ONLY: compact RTL position picker driving the central JoiningHeroPodium */}
+      {joiningModel && (
+        <View style={styles.formsSection}>
+          <InteractiveJoiningPicker
+            key={card.id}
+            model={joiningModel}
+            selectedIndex={safeJoiningIndex}
+            visitedIndices={visitedJoiningIndices}
+            onSelectIndex={onSelectJoiningIndex}
+          />
         </View>
       )}
 
-      {/* Lesson 4 ONLY: clean 2-form (right-only) or 4-form (dual) RTL joining section */}
-      {card.forms && (
-        <View style={styles.formsSection}>
-          <JoiningFormsSection
-            compact
-            model={buildLetterJoiningForms({
-              sertoIsolated: card.forms.isolated || card.sertoMain,
-              joiningType: isRightOnly ? "right_only" : "dual",
-            })}
-          />
-        </View>
+      {/* Subtle focus boundary for Lesson 1 starters */}
+      {card.focusReminderNl && !card.forms && (
+        <Text style={[styles.focusReminder, { color: theme.textMuted }]}>
+          {card.focusReminderNl}
+        </Text>
       )}
 
       {/* Lesson 4 & 5 ONLY: vertically stacked example word (never side-by-side RTL/LTR) */}
@@ -173,12 +195,9 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         >
           <View style={styles.exampleCenter}>
             {Boolean(card.exampleWord.serto) && (
-              <HighlightedSertoWord
-                word={card.exampleWord.serto}
-                highlight={card.exampleWord.highlightSerto}
-                baseColor={theme.textPrimary}
-                highlightColor={theme.primary}
-              />
+              <Text style={[styles.exampleSerto, { color: theme.textPrimary }]}>
+                {padSertoText(cleanSertoDisplay(card.exampleWord.serto))}
+              </Text>
             )}
             <Text style={[styles.exampleLatin, { color: theme.textSecondary }]}>
               {card.exampleWord.latin}
@@ -203,13 +222,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   heroTile: {
-    width: 140,
-    height: 140,
+    width: 156,
+    minHeight: 152,
     borderRadius: 28,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 14,
+    gap: 6,
   },
   sertoHero: {
     fontFamily: SURAYT_FONTS.sertoRegular,
@@ -221,29 +243,57 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   tileAudioBadge: {
-    position: "absolute",
-    right: 10,
-    bottom: 10,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    flexDirection: "row",
     alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  tileAudioText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+  },
+  identityRow: {
+    alignItems: "center",
+    marginTop: 14,
+  },
+  identityRowCompact: {
+    flexDirection: "row",
+    alignItems: "baseline",
     justifyContent: "center",
+    gap: 10,
+    marginTop: 12,
   },
   soundHero: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 32,
-    marginTop: 18,
+    fontSize: 34,
+    textAlign: "center",
+  },
+  soundCompact: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 28,
     textAlign: "center",
   },
   nameRow: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 16,
+    fontSize: 15,
     marginTop: 4,
     textAlign: "center",
   },
   nameAcrophonic: {
     fontFamily: SURAYT_FONTS.latinBold,
+  },
+  nameStrong: {
+    fontFamily: SURAYT_FONTS.latinBold,
+  },
+  shapeCueText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    marginTop: 12,
+    maxWidth: 300,
   },
   mirrorText: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -251,30 +301,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: "center",
     marginTop: 10,
-    maxWidth: 300,
+    maxWidth: 310,
   },
-  contrastPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    marginTop: 14,
-  },
-  contrastTwinSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 22,
-    lineHeight: 32,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  contrastText: {
+  focusReminder: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-    flexShrink: 1,
+    textAlign: "center",
+    marginTop: 16,
   },
   formsSection: {
     width: "100%",
@@ -303,9 +336,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "center",
-  },
-  exampleSertoMatch: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
   },
   exampleLatin: {
     fontFamily: SURAYT_FONTS.latinRegular,

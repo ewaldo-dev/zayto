@@ -111,4 +111,41 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
     expect(afterClear).toEqual({ ex_1_1: "understood" });
     expect(repo.getExerciseProgress("read_01")).toEqual({ ex_1_1: "understood" });
   });
+
+  test("onboarding preferences default safely and persist partial updates", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new StudyContentRepository(db as any);
+
+    expect(repo.getOnboardingPreferences()).toEqual({
+      completed: false,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
+    });
+
+    const saved = repo.saveOnboardingPreferences({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: true,
+      scriptSpeakingEnabled: false,
+    });
+    expect(saved).toEqual({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: true,
+      scriptSpeakingEnabled: false,
+    });
+    expect(repo.getOnboardingPreferences()).toEqual(saved);
+
+    const toggled = repo.saveOnboardingPreferences({
+      scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
+    });
+    expect(toggled).toEqual({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
+    });
+  });
 });

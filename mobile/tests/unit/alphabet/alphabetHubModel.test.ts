@@ -9,6 +9,10 @@ import {
   getLinkedVariants,
   getParentBaseLetter,
 } from "../../../src/features/alphabet/model/alphabetHubModel";
+import {
+  resolveJoiningIntroCta,
+  resolveJoiningStepBack,
+} from "../../../src/features/alphabet/model/letterJoiningModel";
 
 function makeLetter(overrides: Partial<AlphabetLetterItem>): AlphabetLetterItem {
   return {
@@ -207,6 +211,9 @@ describe("alphabetHubModel", () => {
     expect(model.introExplanationNl).toContain("In Serto zitten letters aan elkaar vast");
     expect(model.cards).toHaveLength(2);
     expect(model.cards.map((c) => c.labelNl)).toEqual(["Los / Begin", "Midden / Einde"]);
+    expect(model.cards.map((c) => c.shortLabelNl)).toEqual(["Los / Begin", "Midden / Einde"]);
+    expect(model.cards.map((c) => c.connectsRight)).toEqual([false, true]);
+    expect(model.cards.map((c) => c.connectsLeft)).toEqual([false, false]);
     expect(model.cards.map((c) => c.stepNumber)).toEqual([1, 2]);
     for (const card of model.cards) {
       expect(card.glyphSerto).not.toContain("-");
@@ -238,11 +245,146 @@ describe("alphabetHubModel", () => {
       "Midden",
       "Einde (links)",
     ]);
+    expect(model.cards.map((c) => c.shortLabelNl)).toEqual(["Los", "Begin", "Midden", "Einde"]);
+    expect(model.cards.map((c) => c.stageBadgeNl)).toEqual([
+      "Losse vorm",
+      "Beginvorm",
+      "Middenvorm",
+      "Eindvorm",
+    ]);
+    expect(model.cards.map((c) => c.connectsRight)).toEqual([false, false, true, true]);
+    expect(model.cards.map((c) => c.connectsLeft)).toEqual([false, true, true, false]);
     expect(model.cards.map((c) => c.stepNumber)).toEqual([1, 2, 3, 4]);
     for (const card of model.cards) {
       expect(card.glyphSerto).toContain("ܛ");
       expect(card.glyphSerto).not.toContain("-");
     }
+  });
+
+  test("resolveJoiningIntroCta steps through unvisited joining forms before advancing", () => {
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 1,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk begin",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0, 3],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 1,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk begin",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0, 1, 2],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 3,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk einde",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "dual",
+        visitedIndices: [0, 1, 2, 3],
+        nextStepIsQuiz: true,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: -1,
+      isJoiningStep: false,
+      ctaLabel: "Oefen nu",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: true,
+        joiningType: "right_only",
+        visitedIndices: [0],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: 1,
+      isJoiningStep: true,
+      ctaLabel: "Bekijk midden / einde",
+    });
+
+    expect(
+      resolveJoiningIntroCta({
+        hasForms: false,
+        visitedIndices: [0],
+        nextStepIsQuiz: false,
+      })
+    ).toEqual({
+      nextUnvisitedIndex: -1,
+      isJoiningStep: false,
+      ctaLabel: "Volgende",
+    });
+  });
+
+  test("resolveJoiningStepBack steps to previous joining form before previous letter", () => {
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 0,
+        hasPrevIntroStep: false,
+        prevStepFormCount: 0,
+      })
+    ).toEqual({ kind: "none" });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 1,
+        hasPrevIntroStep: false,
+        prevStepFormCount: 0,
+      })
+    ).toEqual({ kind: "prev_form", nextJoiningIndex: 0 });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 2,
+        hasPrevIntroStep: true,
+        prevStepFormCount: 2,
+      })
+    ).toEqual({ kind: "prev_form", nextJoiningIndex: 1 });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: true,
+        joiningIndex: 0,
+        hasPrevIntroStep: true,
+        prevStepFormCount: 2,
+      })
+    ).toEqual({ kind: "prev_step", nextJoiningIndex: 1, visitedIndices: [0, 1] });
+
+    expect(
+      resolveJoiningStepBack({
+        isJoiningIntro: false,
+        joiningIndex: 0,
+        hasPrevIntroStep: true,
+        prevStepFormCount: 0,
+      })
+    ).toEqual({ kind: "prev_step", nextJoiningIndex: 0, visitedIndices: [0] });
   });
 
   test("getLetterSoundSummaryNl replaces raw '-' for Olaf and avoids B / b uppercase notation", () => {

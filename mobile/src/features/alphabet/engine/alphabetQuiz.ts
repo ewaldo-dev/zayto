@@ -1,4 +1,6 @@
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
+import { buildLetterJoiningForms } from "../model/letterJoiningModel";
+import { getDutchLetterName } from "./scriptLetterMeta";
 
 export type AlphabetQuestionType =
   "audio_to_serto" | "serto_to_latin" | "latin_to_serto" | "joining_to_letter" | "vowel_to_sound";
@@ -104,18 +106,20 @@ export function buildAudioToSertoQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
-  idx: number
+  idx: number,
+  maxDistractors = 3
 ): AlphabetQuizQuestion | null {
   // Only ask "which letter do you hear?" for letters with genuine spoken letter-name recordings
   if (!target.audioUrl || target.audioKind !== "letter_name") return null;
+  const targetCount = Math.max(1, Math.min(3, maxDistractors));
   const distractors = pickDistinctDistractors(
     allLetters,
     target.sertoIsolated,
     (l) => l.sertoIsolated,
-    3,
+    targetCount,
     rng
   );
-  if (distractors.length < 3) return null;
+  if (distractors.length < targetCount) return null;
 
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
@@ -126,6 +130,8 @@ export function buildAudioToSertoQuestion(
     rng
   );
 
+  const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
+
   return {
     id: `aq_audio_${idx}_${target.id}`,
     type: "audio_to_serto",
@@ -135,7 +141,7 @@ export function buildAudioToSertoQuestion(
     audioAltUrl: target.audioAltUrl,
     options,
     correctOptionId: target.id,
-    explanationNl: `${target.nameLat} (${target.latinUpper} / ${target.latinChar}) klinkt als "${target.phoneticValue}".`,
+    explanationNl: `${displayName} (${target.latinChar}) klinkt als "${target.phoneticValue}".`,
   };
 }
 
@@ -143,22 +149,25 @@ export function buildSertoToLatinQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
-  idx: number
+  idx: number,
+  maxDistractors = 3
 ): AlphabetQuizQuestion | null {
+  const targetCount = Math.max(1, Math.min(3, maxDistractors));
   const distractors = pickDistinctDistractors(
     allLetters,
     target.latinChar.toLowerCase(),
     (l) => l.latinChar.toLowerCase(),
-    3,
+    targetCount,
     rng
   );
-  if (distractors.length < 3) return null;
+  if (distractors.length < targetCount) return null;
 
+  const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
       id: l.id,
       label: l.latinChar,
-      sublabel: l.nameLat,
+      sublabel: getDutchLetterName(l.orderSyriac, l.nameLat),
       isSerto: false,
     })),
     rng
@@ -175,8 +184,8 @@ export function buildSertoToLatinQuestion(
     correctOptionId: target.id,
     explanationNl:
       target.phoneticValue.trim() === "-"
-        ? `${target.nameLat} is een klinkerdrager (neemt de klank van de klinker aan).`
-        : `${target.nameLat} wordt geschreven als "${target.latinChar}" (${target.phoneticValue}).`,
+        ? `${displayName} is een klinkerdrager (neemt de klank van de klinker aan).`
+        : `${displayName} wordt geschreven als "${target.latinChar}" (${target.phoneticValue}).`,
   };
 }
 
@@ -184,16 +193,18 @@ export function buildLatinToSertoQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
-  idx: number
+  idx: number,
+  maxDistractors = 3
 ): AlphabetQuizQuestion | null {
+  const targetCount = Math.max(1, Math.min(3, maxDistractors));
   const distractors = pickDistinctDistractors(
     allLetters,
     target.sertoIsolated,
     (l) => l.sertoIsolated,
-    3,
+    targetCount,
     rng
   );
-  if (distractors.length < 3) return null;
+  if (distractors.length < targetCount) return null;
 
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
@@ -204,10 +215,12 @@ export function buildLatinToSertoQuestion(
     rng
   );
 
+  const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
+
   return {
     id: `aq_to_serto_${idx}_${target.id}`,
     type: "latin_to_serto",
-    promptTitleNl: `Welke Serto-letter is "${target.nameLat}" (${target.latinChar})?`,
+    promptTitleNl: `Welke Serto-letter is "${displayName}" (${target.latinChar})?`,
     promptSubtitleNl:
       target.phoneticValue.trim() === "-"
         ? "Klinkerdrager (neemt de klank van de klinker aan)"
@@ -216,7 +229,7 @@ export function buildLatinToSertoQuestion(
     audioAltUrl: target.audioAltUrl,
     options,
     correctOptionId: target.id,
-    explanationNl: `${target.nameLat} (${target.latinChar}) schrijf je als ${target.sertoIsolated}.`,
+    explanationNl: `${displayName} (${target.latinChar}) schrijf je als ${target.sertoIsolated}.`,
   };
 }
 
@@ -226,8 +239,19 @@ export function buildJoiningToLetterQuestion(
   rng: () => number,
   idx: number
 ): AlphabetQuizQuestion | null {
-  const joinedForm = target.sertoMedial || target.sertoFinal || target.sertoInitial;
-  if (!joinedForm || joinedForm === target.sertoIsolated) return null;
+  if (!target.sertoIsolated.trim()) return null;
+
+  // Use deterministic ZWJ joining forms (single source of truth matching intro cards,
+  // avoiding corrupted scraped Kashida strings such as 'ـܟــܟ' or 'ـܠــܠ').
+  const joiningModel = buildLetterJoiningForms(target);
+  const candidateCards = joiningModel.cards.filter(
+    (c) => c.key !== "isolated" && c.key !== "isolated_initial"
+  );
+  if (candidateCards.length === 0) return null;
+
+  const chosen = candidateCards[idx % candidateCards.length];
+  const formLabel =
+    chosen.key === "initial" ? "beginvorm" : chosen.key === "medial" ? "middenvorm" : "eindvorm";
 
   const distractors = pickDistinctDistractors(
     allLetters,
@@ -238,17 +262,12 @@ export function buildJoiningToLetterQuestion(
   );
   if (distractors.length < 3) return null;
 
-  const formLabel = target.sertoMedial
-    ? "middenvorm"
-    : target.sertoFinal
-      ? "eindvorm"
-      : "beginvorm";
-
+  const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
       id: l.id,
       label: l.sertoIsolated,
-      sublabel: `${l.latinChar} (${l.nameLat})`,
+      sublabel: `${l.latinChar} (${getDutchLetterName(l.orderSyriac, l.nameLat)})`,
       isSerto: true,
     })),
     rng
@@ -258,12 +277,12 @@ export function buildJoiningToLetterQuestion(
     id: `aq_join_${idx}_${target.id}`,
     type: "joining_to_letter",
     promptTitleNl: `Van welke losse letter is dit de ${formLabel}?`,
-    promptSerto: joinedForm,
+    promptSerto: chosen.glyphSerto,
     audioUrl: null,
     audioAltUrl: null,
     options,
     correctOptionId: target.id,
-    explanationNl: `Dit is de ${formLabel} van ${target.nameLat} (${target.latinChar}).`,
+    explanationNl: `Dit is de ${formLabel} van ${displayName} (${target.latinChar}).`,
   };
 }
 

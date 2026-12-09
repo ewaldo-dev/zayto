@@ -1,5 +1,8 @@
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../src/core/db/repositories";
-import { buildAlphabetQuiz } from "../../../src/features/alphabet/engine/alphabetQuiz";
+import {
+  buildAlphabetQuiz,
+  buildJoiningToLetterQuestion,
+} from "../../../src/features/alphabet/engine/alphabetQuiz";
 
 function makeSampleLetters(): AlphabetLetterItem[] {
   return [
@@ -386,6 +389,59 @@ describe("buildAlphabetQuiz", () => {
     for (const q of questions) {
       const labels = q.options.map((o) => o.label);
       expect(new Set(labels).size).toBe(4);
+    }
+  });
+
+  test("buildJoiningToLetterQuestion uses clean ZWJ forms (never corrupted Kashida strings like 'ـܟــܟ') and Dutch names", () => {
+    const sample = makeSampleLetters();
+    const kofWithCorruptedMedial: AlphabetLetterItem = {
+      ...sample[1],
+      id: "alpha_16_k",
+      orderSyriac: 16,
+      orderLatin: 11,
+      nameLat: "Kof",
+      latinChar: "k",
+      latinUpper: "K",
+      phoneticValue: "k",
+      sertoIsolated: "ܟ",
+      sertoInitial: "ܟـ",
+      sertoMedial: "ـܟــܟ",
+      sertoFinal: "ـܟ",
+      joiningType: "dual",
+    };
+    // 4-letter pool guarantees Bet (order 2, raw nameLat "Beṯ") is always included as a distractor
+    const pool = [sample[0], sample[1], sample[3], kofWithCorruptedMedial];
+
+    const qInitial = buildJoiningToLetterQuestion(
+      kofWithCorruptedMedial,
+      pool,
+      makeDeterministicRng(7),
+      0
+    );
+    const qMedial = buildJoiningToLetterQuestion(
+      kofWithCorruptedMedial,
+      pool,
+      makeDeterministicRng(7),
+      1
+    );
+    const qFinal = buildJoiningToLetterQuestion(
+      kofWithCorruptedMedial,
+      pool,
+      makeDeterministicRng(7),
+      2
+    );
+
+    expect(qInitial?.promptSerto).toBe("ܟ\u200D");
+    expect(qInitial?.promptTitleNl).toContain("beginvorm");
+    expect(qMedial?.promptSerto).toBe("\u200Dܟ\u200D");
+    expect(qMedial?.promptTitleNl).toContain("middenvorm");
+    expect(qFinal?.promptSerto).toBe("\u200Dܟ");
+    expect(qFinal?.promptTitleNl).toContain("eindvorm");
+
+    for (const q of [qInitial, qMedial, qFinal]) {
+      expect(q?.promptSerto).not.toContain("\u0640");
+      expect(q?.promptSerto?.replace(/\u200D/g, "")).toBe("ܟ");
+      expect(q?.options.some((o) => o.sublabel === "b (Bet)")).toBe(true);
     }
   });
 });

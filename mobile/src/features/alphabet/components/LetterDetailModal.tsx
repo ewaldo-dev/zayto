@@ -314,17 +314,17 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
               </Text>
             </View>
 
-            {letter.begadkefatExamples.length > 0 && (
+            {letter.examples.length > 0 && (
               <>
                 <Text
                   style={[styles.sectionTitle, { color: theme.textMuted }]}
                   accessibilityRole="header"
                 >
-                  HARD EN ZACHT (BEGADKEFAT)
+                  VOORBEELDWOORDEN
                 </Text>
                 <View style={styles.exampleList}>
-                  {letter.begadkefatExamples.map((ex, idx) => {
-                    const key = `${letter.id}_beg_${idx}`;
+                  {letter.examples.map((ex, idx) => {
+                    const key = `${letter.id}_ex_${idx}`;
                     return (
                       <AlphabetExampleRow
                         key={key}
@@ -344,17 +344,17 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
               </>
             )}
 
-            {letter.examples.length > 0 && (
+            {letter.begadkefatExamples.length > 0 && (
               <>
                 <Text
                   style={[styles.sectionTitle, { color: theme.textMuted }]}
                   accessibilityRole="header"
                 >
-                  VOORBEELDWOORDEN
+                  HARD EN ZACHT (BEGADKEFAT)
                 </Text>
                 <View style={styles.exampleList}>
-                  {letter.examples.map((ex, idx) => {
-                    const key = `${letter.id}_ex_${idx}`;
+                  {letter.begadkefatExamples.map((ex, idx) => {
+                    const key = `${letter.id}_beg_${idx}`;
                     return (
                       <AlphabetExampleRow
                         key={key}
