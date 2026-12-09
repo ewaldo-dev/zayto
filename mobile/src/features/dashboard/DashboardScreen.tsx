@@ -63,19 +63,20 @@ export default function DashboardScreen() {
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
   const isBrandNewScriptLearner =
     scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0;
+  const onboardingPrefs = studyContentRepository.getOnboardingPreferences();
+  const showPlacementShortcut =
+    scriptPhase.isPlacementRelevant &&
+    (!onboardingPrefs.completed || onboardingPrefs.learnerProfile === "reader");
   const didCheckOnboardingRef = useRef(false);
 
   useEffect(() => {
     if (didCheckOnboardingRef.current) return;
     didCheckOnboardingRef.current = true;
     if (!isBrandNewScriptLearner) return;
-    try {
-      const prefs = studyContentRepository.getOnboardingPreferences();
-      if (!prefs.completed) {
-        router.replace("/onboarding" as any);
-      }
-    } catch {}
-  }, [isBrandNewScriptLearner, router]);
+    if (!onboardingPrefs.completed) {
+      router.replace("/onboarding" as any);
+    }
+  }, [isBrandNewScriptLearner, onboardingPrefs.completed, router]);
 
   const openAlphabetOverview = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -190,7 +191,7 @@ export default function DashboardScreen() {
           />
         )}
 
-        {/* 3b. Standalone Placement Check + Full Alphabet Overview for Script Learners */}
+        {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
           <View style={styles.scriptShortcuts}>
             <Pressable
@@ -209,114 +210,116 @@ export default function DashboardScreen() {
                 style={[styles.placementPrompt, { color: theme.textSecondary }]}
                 numberOfLines={1}
               >
-                Wil je eerst het hele alfabet zien?
+                Alfabetoverzicht (22 letters)
               </Text>
               <View style={styles.placementAction}>
-                <Text style={[styles.placementActionText, { color: theme.primary }]}>
-                  Overzicht (22)
-                </Text>
+                <Text style={[styles.placementActionText, { color: theme.primary }]}>Bekijk</Text>
                 <ChevronRight size={15} color={theme.primary} />
               </View>
             </Pressable>
 
-            <Pressable
-              onPress={openScriptPlacement}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.placementCard,
-                {
-                  backgroundColor: theme.surfaceElevated,
-                  borderColor: theme.border,
-                  opacity: pressed ? 0.86 : 1,
-                },
-              ]}
-            >
-              <Text
-                style={[styles.placementPrompt, { color: theme.textSecondary }]}
-                numberOfLines={1}
+            {showPlacementShortcut && (
+              <Pressable
+                onPress={openScriptPlacement}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.placementCard,
+                  {
+                    backgroundColor: theme.surfaceElevated,
+                    borderColor: theme.border,
+                    opacity: pressed ? 0.86 : 1,
+                  },
+                ]}
               >
-                Kun je het schrift al lezen?
-              </Text>
-              <View style={styles.placementAction}>
-                <Text style={[styles.placementActionText, { color: theme.primary }]}>
-                  Doe leestest
+                <Text
+                  style={[styles.placementPrompt, { color: theme.textSecondary }]}
+                  numberOfLines={1}
+                >
+                  Kun je het schrift al lezen?
                 </Text>
-                <ChevronRight size={15} color={theme.primary} />
-              </View>
-            </Pressable>
+                <View style={styles.placementAction}>
+                  <Text style={[styles.placementActionText, { color: theme.primary }]}>
+                    Doe leestest
+                  </Text>
+                  <ChevronRight size={15} color={theme.primary} />
+                </View>
+              </Pressable>
+            )}
           </View>
         )}
 
-        {/* 4. 2-Column Bento Grid (Review + Dictionary) */}
-        <View style={styles.bentoRow}>
-          <Pressable
-            onPress={openReview}
-            style={({ pressed }) => [
-              styles.bentoTile,
-              {
-                backgroundColor: totalLearned === 0 ? theme.surfaceElevated : theme.oliveSoft,
-                borderColor: totalLearned === 0 ? theme.border : theme.olive,
-                opacity: pressed ? 0.9 : 1,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.bentoIconWrap,
-                { backgroundColor: totalLearned === 0 ? theme.surface : theme.olive },
+        {/* 4. 2-Column Bento Grid (unlocked after first lesson to avoid day-1 choice overload) */}
+        {!isBrandNewScriptLearner && (
+          <View style={styles.bentoRow}>
+            <Pressable
+              onPress={openReview}
+              style={({ pressed }) => [
+                styles.bentoTile,
+                {
+                  backgroundColor: totalLearned === 0 ? theme.surfaceElevated : theme.oliveSoft,
+                  borderColor: totalLearned === 0 ? theme.border : theme.olive,
+                  opacity: pressed ? 0.9 : 1,
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                },
               ]}
             >
-              {totalLearned === 0 || dueCount > 0 ? (
-                <Layers size={18} color={totalLearned === 0 ? theme.textMuted : "#FFFFFF"} />
-              ) : (
-                <CheckCircle2 size={18} color="#FFFFFF" />
+              <View
+                style={[
+                  styles.bentoIconWrap,
+                  { backgroundColor: totalLearned === 0 ? theme.surface : theme.olive },
+                ]}
+              >
+                {totalLearned === 0 || dueCount > 0 ? (
+                  <Layers size={18} color={totalLearned === 0 ? theme.textMuted : "#FFFFFF"} />
+                ) : (
+                  <CheckCircle2 size={18} color="#FFFFFF" />
+                )}
+              </View>
+
+              {totalLearned > 0 && (
+                <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
+                  {dueCount > 0 ? dueCount : "Klaar"}
+                </Text>
               )}
-            </View>
-
-            {totalLearned > 0 && (
-              <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
-                {dueCount > 0 ? dueCount : "Klaar"}
+              <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Oefenen</Text>
+              <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
+                {totalLearned === 0
+                  ? "Beschikbaar na les 1"
+                  : dueCount > 0
+                    ? "woorden klaar"
+                    : "Alles bijgewerkt"}
               </Text>
-            )}
-            <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Oefenen</Text>
-            <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
-              {totalLearned === 0
-                ? "Beschikbaar na les 1"
-                : dueCount > 0
-                  ? "woorden klaar"
-                  : "Alles bijgewerkt"}
-            </Text>
-          </Pressable>
+            </Pressable>
 
-          <Pressable
-            onPress={async () => {
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push("/(tabs)/dictionary" as any);
-            }}
-            style={({ pressed }) => [
-              styles.bentoTile,
-              {
-                backgroundColor: theme.goldSoft,
-                borderColor: theme.gold,
-                opacity: pressed ? 0.9 : 1,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-              },
-            ]}
-          >
-            <View style={[styles.bentoIconWrap, { backgroundColor: theme.saffron }]}>
-              <BookOpen size={18} color="#FFFFFF" />
-            </View>
+            <Pressable
+              onPress={async () => {
+                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push("/(tabs)/dictionary" as any);
+              }}
+              style={({ pressed }) => [
+                styles.bentoTile,
+                {
+                  backgroundColor: theme.goldSoft,
+                  borderColor: theme.gold,
+                  opacity: pressed ? 0.9 : 1,
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                },
+              ]}
+            >
+              <View style={[styles.bentoIconWrap, { backgroundColor: theme.saffron }]}>
+                <BookOpen size={18} color="#FFFFFF" />
+              </View>
 
-            {totalWordsLabel && (
-              <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
-                {totalWordsLabel}
-              </Text>
-            )}
-            <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Woordenboek</Text>
-            <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>Zoek & luister</Text>
-          </Pressable>
-        </View>
+              {totalWordsLabel && (
+                <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
+                  {totalWordsLabel}
+                </Text>
+              )}
+              <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Woordenboek</Text>
+              <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>Zoek & luister</Text>
+            </Pressable>
+          </View>
+        )}
 
         {/* 5. Word of the Day — Audio Spotlight Card (unlocked after first milestone) */}
         {showWordOfTheDay && wordOfTheDay && <WordOfTheDayCard word={wordOfTheDay} />}

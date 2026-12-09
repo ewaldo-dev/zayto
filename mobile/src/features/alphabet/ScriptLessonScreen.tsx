@@ -26,13 +26,27 @@ import { useScriptLessonController } from "./hooks/useScriptLessonController";
 export default function ScriptLessonScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { id, mode, examKey } = useLocalSearchParams<{
+  const { id, mode, examKey, skipBriefing } = useLocalSearchParams<{
     id: string;
     mode?: string;
     examKey?: string;
+    skipBriefing?: string;
   }>();
 
-  const ctrl = useScriptLessonController({ id, mode, examKey });
+  const ctrl = useScriptLessonController({
+    id,
+    mode,
+    examKey,
+    skipBriefing: skipBriefing === "1",
+  });
+
+  const handleExit = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace("/(tabs)" as any);
+  };
 
   if (!ctrl.deck) {
     return (
@@ -45,7 +59,7 @@ export default function ScriptLessonScreen() {
             Schriftles niet gevonden.
           </Text>
           <Pressable
-            onPress={() => router.back()}
+            onPress={handleExit}
             style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
           >
             <Text style={styles.primaryBtnText}>Terug</Text>
@@ -70,7 +84,7 @@ export default function ScriptLessonScreen() {
           onStartPhaseExam={() => router.replace("/alphabet/exam?mode=phase" as any)}
           onOpenNextLesson={(nextId) => router.replace(`/alphabet/lesson/${nextId}` as any)}
           onRestart={ctrl.handleRestart}
-          onBack={() => router.back()}
+          onBack={handleExit}
         />
       </SafeAreaView>
     );
@@ -85,7 +99,7 @@ export default function ScriptLessonScreen() {
     >
       {/* 1. Compact Top Bar: Back + Segmented Phase Progress + Alphabet Overview + Mute */}
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Sluiten">
+        <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
 

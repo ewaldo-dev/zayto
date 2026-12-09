@@ -6,6 +6,10 @@ import {
   JOINING_CONCEPT_EXPLANATION_NL,
 } from "../../../src/features/alphabet/model/alphabetHubModel";
 
+jest.mock("lucide-react-native", () => ({
+  MoveLeft: () => null,
+}));
+
 const BET_LETTER: AlphabetLetterItem = {
   id: "alpha_02_b",
   orderSyriac: 2,
@@ -39,6 +43,7 @@ describe("JoiningFormsSection", () => {
     const { getByText } = await render(<JoiningFormsSection model={model} />);
 
     expect(getByText(JOINING_CONCEPT_EXPLANATION_NL)).toBeTruthy();
+    expect(getByText("Rechts naar links")).toBeTruthy();
 
     // Medial context word must be rendered as a single unbroken string (not split across nested <Text>)
     const medialContextNode = getByText("\u2009ܡܒܡ\u2009");

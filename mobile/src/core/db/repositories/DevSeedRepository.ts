@@ -24,6 +24,7 @@ import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptE
 import { BaseRepository } from "./BaseRepository";
 
 const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
+const ONBOARDING_PREFS_KEY = "user_onboarding_prefs";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening", "vocabulary"];
 const SCRIPT_MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening"];
@@ -90,6 +91,7 @@ export class DevSeedRepository extends BaseRepository {
     this.db.delete(examSessions).run();
     this.db.delete(examResults).run();
     this.db.delete(studyMilestones).run();
+    this.db.delete(appMeta).where(eq(appMeta.key, ONBOARDING_PREFS_KEY)).run();
 
     // 2. Seed script phase milestones (alphabet lessons 1..5 / skipped)
     if (profile.scriptPhase.skipped) {

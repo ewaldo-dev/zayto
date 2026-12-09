@@ -37,13 +37,19 @@ interface UseScriptLessonControllerParams {
   id?: string;
   mode?: string;
   examKey?: string;
+  skipBriefing?: boolean;
 }
 
 function nowMs(): number {
   return Date.now();
 }
 
-export function useScriptLessonController({ id, mode, examKey }: UseScriptLessonControllerParams) {
+export function useScriptLessonController({
+  id,
+  mode,
+  examKey,
+  skipBriefing = false,
+}: UseScriptLessonControllerParams) {
   const isRemediationMode = mode === "remediation";
   const isWeakMode = mode === "weak";
   const isTargetedMode = isRemediationMode || isWeakMode;
@@ -86,7 +92,7 @@ export function useScriptLessonController({ id, mode, examKey }: UseScriptLesson
     return id ? buildScriptLessonDeck(id, letters, vowels, { silentMode }) : null;
   }, [id, isTargetedMode, isRemediationMode, examKey, letters, vowels, silentMode, runSeed]);
 
-  const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode);
+  const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);

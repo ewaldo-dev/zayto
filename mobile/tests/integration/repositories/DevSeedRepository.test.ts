@@ -303,4 +303,31 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       .filter((r) => r.itemId === "letter_01" && r.isCorrect === 1);
     expect(new Set(letterLogs.map((r) => r.skillPillar)).size).toBeGreaterThanOrEqual(2);
   });
+
+  test("fresh preset resets persisted onboarding preferences so onboarding restarts on reload", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleCurriculum(db);
+
+    const devRepo = new DevSeedRepository(db as any);
+    const studyRepo = new StudyContentRepository(db as any);
+
+    studyRepo.saveOnboardingPreferences({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: true,
+    });
+    expect(studyRepo.getOnboardingPreferences().completed).toBe(true);
+
+    const freshProfile = resolveDevExperienceConfig(
+      { enabled: true, applyMode: "always", preset: "fresh" },
+      {}
+    );
+    devRepo.applyProfile(freshProfile, computeProfileFingerprint(freshProfile));
+
+    expect(studyRepo.getOnboardingPreferences()).toEqual({
+      completed: false,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+    });
+  });
 });
