@@ -22,7 +22,9 @@ import type {
   CultureNoteItem,
   ExerciseQuestionStatus,
   GrammarSectionItem,
+  LearnerProfile,
   LessonExerciseItem,
+  OnboardingPreferences,
   ReadingPreferences,
   ReadingTextItem,
   ScriptLessonProgressEntry,
@@ -409,5 +411,47 @@ export class StudyContentRepository extends BaseRepository {
         },
       })
       .run();
+  }
+
+  public getOnboardingPreferences(): OnboardingPreferences {
+    const defaults: OnboardingPreferences = {
+      completed: false,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+    };
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, "user_onboarding_prefs"))
+      .get();
+    if (!row) return defaults;
+    const parsed = safeJsonParse<Partial<Record<string, unknown>>>(row.value, {});
+    const profile: LearnerProfile =
+      parsed.learnerProfile === "heritage" || parsed.learnerProfile === "reader"
+        ? parsed.learnerProfile
+        : "beginner";
+    return {
+      completed: Boolean(parsed.completed),
+      learnerProfile: profile,
+      scriptAutoPlayAudio: Boolean(parsed.scriptAutoPlayAudio),
+    };
+  }
+
+  public saveOnboardingPreferences(
+    patch: Partial<OnboardingPreferences>
+  ): OnboardingPreferences {
+    const next: OnboardingPreferences = {
+      ...this.getOnboardingPreferences(),
+      ...patch,
+    };
+    this.db
+      .insert(appMeta)
+      .values({ key: "user_onboarding_prefs", value: JSON.stringify(next) })
+      .onConflictDoUpdate({
+        target: appMeta.key,
+        set: { value: JSON.stringify(next) },
+      })
+      .run();
+    return next;
   }
 }

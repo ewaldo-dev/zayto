@@ -2,6 +2,7 @@ import { AlphabetLetterItem, AlphabetVowelItem } from "../../../src/core/db/repo
 import { formatVowelCarrierSerto } from "../../../src/features/alphabet/engine/alphabetQuiz";
 import {
   buildScriptLessonDeck,
+  CONTRAST_TWIN_BY_ORDER,
   resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
   ScriptLessonStep,
@@ -177,7 +178,7 @@ describe("scriptCurriculum", () => {
     }
   });
 
-  test("enforces phase separation and non-redundant acrophonic/contrast card metadata", () => {
+  test("enforces phase separation, backward-only contrast hints, and learned-only distractors", () => {
     const letters = buildMockLetters();
     const vowels = buildMockVowels();
 
@@ -186,24 +187,36 @@ describe("scriptCurriculum", () => {
       rng: () => 0.25,
     });
     expect(lesson1?.introCards).toHaveLength(7);
-    // Lessons 1-3 introduce compact joining forms right away while omitting full example words
+    // Lessons 1-3 omit joining forms and full example words to prevent beginner overload
     expect(
-      lesson1?.introCards.every((c) => c.forms !== undefined && c.exampleWord === undefined)
+      lesson1?.introCards.every((c) => c.forms === undefined && c.exampleWord === undefined)
     ).toBe(true);
     expect(lesson1?.questions.every((q) => q.type !== "audio_to_serto")).toBe(true);
 
-    // Beṯ (order 2): plain Dutch 'b' -> acrophonic highlight, no redundant phonetic mirror, has twin hint
+    // First micro-quiz after Olaf (1) and Bet (2) must only use seen letters (2 options, no unseen distractors)
+    const firstQuizStep = lesson1?.steps.find((s) => s.kind === "quiz");
+    expect(firstQuizStep?.kind).toBe("quiz");
+    if (firstQuizStep?.kind === "quiz") {
+      const optionIds = firstQuizStep.question.options.map((o) => o.id).sort();
+      expect(optionIds).toEqual(["alpha_01", "alpha_02"]);
+    }
+
+    // Bet (order 2): plain Dutch name, acrophonic highlight, concrete shape cue, no premature kof contrast
     const bethCard = lesson1?.introCards.find((c) => c.id === "intro_alpha_02");
+    expect(bethCard?.titleNl).toBe("Bet");
     expect(bethCard?.soundDisplay).toBe("b");
-    expect(bethCard?.acrophonicParts).toEqual({ highlight: "B", rest: "eṯ" });
+    expect(bethCard?.acrophonicParts).toEqual({ highlight: "B", rest: "et" });
     expect(bethCard?.phoneticMirrorNl).toBeNull();
-    expect(bethCard?.contrastHint?.twinSerto).toBe("ܟ");
+    expect(bethCard?.visualShapeCueNl).toBeTruthy();
+    expect(bethCard?.contrastHint).toBeNull();
 
-    // Dolaḏ (order 7): twin contrast with Riš (ܪ)
-    const doladCard = lesson1?.introCards.find((c) => c.id === "intro_alpha_07");
-    expect(doladCard?.contrastHint?.twinSerto).toBe("ܪ");
+    // Every contrast twin hint must strictly reference an already-learned earlier letter
+    for (const [orderStr, hint] of Object.entries(CONTRAST_TWIN_BY_ORDER)) {
+      expect(hint).toBeDefined();
+      expect(hint!.twinOrder).toBeLessThan(Number(orderStr));
+    }
 
-    // Lesson 2: Ḥeṯ (order 13) gets a concise Dutch throat-sound mirror
+    // Lesson 2: Het (order 13) gets a concise Dutch throat-sound mirror
     const lesson2 = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
       silentMode: false,
       rng: () => 0.25,

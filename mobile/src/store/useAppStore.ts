@@ -16,6 +16,7 @@ interface AppState {
   scriptMode: ScriptDisplayMode;
   themeMode: ThemeMode;
   reviewSilentMode: boolean;
+  scriptAutoPlayAudio: boolean;
 
   // Persistent stats (always synchronized from SQLite daily_activity)
   totalXp: number;
@@ -31,6 +32,7 @@ interface AppState {
 
   // Actions
   setReviewSilentMode: (silent: boolean) => void;
+  setScriptAutoPlayAudio: (enabled: boolean) => void;
   hydrateStatsFromDb: (stats: SyncedUserStats) => void;
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
@@ -41,6 +43,7 @@ export const useAppStore = create<AppState>((set) => ({
   scriptMode: "dual",
   themeMode: "light",
   reviewSilentMode: false,
+  scriptAutoPlayAudio: false,
 
   totalXp: 0,
   todayXp: 0,
@@ -53,6 +56,7 @@ export const useAppStore = create<AppState>((set) => ({
   showLevelUpModal: false,
 
   setReviewSilentMode: (silent) => set({ reviewSilentMode: silent }),
+  setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
 
   hydrateStatsFromDb: (stats) =>
     set({

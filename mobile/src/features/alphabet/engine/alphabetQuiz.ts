@@ -104,18 +104,20 @@ export function buildAudioToSertoQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
-  idx: number
+  idx: number,
+  maxDistractors = 3
 ): AlphabetQuizQuestion | null {
   // Only ask "which letter do you hear?" for letters with genuine spoken letter-name recordings
   if (!target.audioUrl || target.audioKind !== "letter_name") return null;
+  const targetCount = Math.max(1, Math.min(3, maxDistractors));
   const distractors = pickDistinctDistractors(
     allLetters,
     target.sertoIsolated,
     (l) => l.sertoIsolated,
-    3,
+    targetCount,
     rng
   );
-  if (distractors.length < 3) return null;
+  if (distractors.length < targetCount) return null;
 
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
@@ -143,16 +145,18 @@ export function buildSertoToLatinQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
-  idx: number
+  idx: number,
+  maxDistractors = 3
 ): AlphabetQuizQuestion | null {
+  const targetCount = Math.max(1, Math.min(3, maxDistractors));
   const distractors = pickDistinctDistractors(
     allLetters,
     target.latinChar.toLowerCase(),
     (l) => l.latinChar.toLowerCase(),
-    3,
+    targetCount,
     rng
   );
-  if (distractors.length < 3) return null;
+  if (distractors.length < targetCount) return null;
 
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
@@ -184,16 +188,18 @@ export function buildLatinToSertoQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
-  idx: number
+  idx: number,
+  maxDistractors = 3
 ): AlphabetQuizQuestion | null {
+  const targetCount = Math.max(1, Math.min(3, maxDistractors));
   const distractors = pickDistinctDistractors(
     allLetters,
     target.sertoIsolated,
     (l) => l.sertoIsolated,
-    3,
+    targetCount,
     rng
   );
-  if (distractors.length < 3) return null;
+  if (distractors.length < targetCount) return null;
 
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({

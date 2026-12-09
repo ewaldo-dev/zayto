@@ -7,6 +7,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard } from "../engine/scriptCurriculum";
 import { buildLetterJoiningForms } from "../model/alphabetHubModel";
+import { ContrastTwinCard } from "./ContrastTwinCard";
 import { JoiningFormsSection } from "./JoiningFormsSection";
 
 interface ScriptIntroCardViewProps {
@@ -99,26 +100,44 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         </Text>
         {hasMainAudio && (
           <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
-            <Volume2 size={15} color={theme.primary} />
+            <Volume2 size={14} color={theme.primary} />
+            <Text style={[styles.tileAudioText, { color: theme.primary }]}>Beluister</Text>
           </View>
         )}
       </Pressable>
 
-      {/* Primary sound + acrophonic letter name */}
-      <Text style={[styles.soundHero, { color: theme.primary }]}>{card.soundDisplay}</Text>
+      {/* Clear separation between primary sound and consistent Dutch letter name */}
+      <View style={styles.identityRow}>
+        <Text style={[styles.soundHero, { color: theme.primary }]}>{card.soundDisplay}</Text>
+        <Text style={[styles.nameRow, { color: theme.textSecondary }]}>
+          Naam:{" "}
+          {card.acrophonicParts ? (
+            <>
+              <Text style={[styles.nameAcrophonic, { color: theme.primary }]}>
+                {card.acrophonicParts.highlight}
+              </Text>
+              {card.acrophonicParts.rest}
+            </>
+          ) : (
+            <Text style={[styles.nameStrong, { color: theme.textPrimary }]}>{card.titleNl}</Text>
+          )}
+        </Text>
+      </View>
 
-      <Text style={[styles.nameRow, { color: theme.textSecondary }]}>
-        {card.acrophonicParts ? (
-          <>
-            <Text style={[styles.nameAcrophonic, { color: theme.primary }]}>
-              {card.acrophonicParts.highlight}
-            </Text>
-            {card.acrophonicParts.rest}
-          </>
-        ) : (
-          card.titleNl
-        )}
-      </Text>
+      {/* Concrete Dutch shape cue for beginners (Lessons 1-3) */}
+      {card.visualShapeCueNl && (
+        <View
+          style={[
+            styles.shapeCueBox,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.shapeCueLabel, { color: theme.textMuted }]}>VORM</Text>
+          <Text style={[styles.shapeCueText, { color: theme.textPrimary }]}>
+            {card.visualShapeCueNl}
+          </Text>
+        </View>
+      )}
 
       {/* Selective Dutch articulation cue ONLY when the sound differs from standard Dutch */}
       {card.phoneticMirrorNl && (
@@ -127,34 +146,34 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         </Text>
       )}
 
-      {/* Targeted visual contrast cue ONLY for look-alike twin pairs */}
+      {/* Side-by-side backward-only contrast card for verified Serto twins */}
       {card.contrastHint && (
-        <View
-          style={[
-            styles.contrastPill,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.contrastTwinSerto, { color: theme.textPrimary }]}>
-            {padSertoText(card.contrastHint.twinSerto)}
-          </Text>
-          <Text style={[styles.contrastText, { color: theme.textSecondary }]}>
-            {card.contrastHint.tipNl}
-          </Text>
-        </View>
+        <ContrastTwinCard
+          currentSerto={card.sertoMain}
+          currentNameNl={card.titleNl}
+          currentSound={card.soundDisplay}
+          hint={card.contrastHint}
+        />
       )}
 
-      {/* Lesson 4 ONLY: clean 2-form (right-only) or 4-form (dual) RTL joining section */}
+      {/* Lesson 4 ONLY: full RTL joining section with plain-Dutch concept explanation */}
       {card.forms && (
         <View style={styles.formsSection}>
           <JoiningFormsSection
-            compact
+            compact={false}
             model={buildLetterJoiningForms({
               sertoIsolated: card.forms.isolated || card.sertoMain,
               joiningType: isRightOnly ? "right_only" : "dual",
             })}
           />
         </View>
+      )}
+
+      {/* Subtle focus boundary for Lesson 1 starters */}
+      {card.focusReminderNl && !card.forms && (
+        <Text style={[styles.focusReminder, { color: theme.textMuted }]}>
+          {card.focusReminderNl}
+        </Text>
       )}
 
       {/* Lesson 4 & 5 ONLY: vertically stacked example word (never side-by-side RTL/LTR) */}
@@ -203,13 +222,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   heroTile: {
-    width: 140,
-    height: 140,
+    width: 156,
+    minHeight: 152,
     borderRadius: 28,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
+    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: 14,
+    gap: 6,
   },
   sertoHero: {
     fontFamily: SURAYT_FONTS.sertoRegular,
@@ -221,29 +243,59 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   tileAudioBadge: {
-    position: "absolute",
-    right: 10,
-    bottom: 10,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  tileAudioText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+  },
+  identityRow: {
+    alignItems: "center",
+    marginTop: 14,
   },
   soundHero: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 32,
-    marginTop: 18,
+    fontSize: 34,
     textAlign: "center",
   },
   nameRow: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 16,
+    fontSize: 15,
     marginTop: 4,
     textAlign: "center",
   },
   nameAcrophonic: {
     fontFamily: SURAYT_FONTS.latinBold,
+  },
+  nameStrong: {
+    fontFamily: SURAYT_FONTS.latinBold,
+  },
+  shapeCueBox: {
+    width: "100%",
+    maxWidth: 320,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginTop: 14,
+    alignItems: "center",
+  },
+  shapeCueLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 10,
+    letterSpacing: 0.9,
+    marginBottom: 3,
+  },
+  shapeCueText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: "center",
   },
   mirrorText: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -251,30 +303,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: "center",
     marginTop: 10,
-    maxWidth: 300,
+    maxWidth: 310,
   },
-  contrastPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    marginTop: 14,
-  },
-  contrastTwinSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 22,
-    lineHeight: 32,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  contrastText: {
+  focusReminder: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-    flexShrink: 1,
+    textAlign: "center",
+    marginTop: 16,
   },
   formsSection: {
     width: "100%",

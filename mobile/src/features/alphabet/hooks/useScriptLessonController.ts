@@ -1,0 +1,277 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
+import {
+  alphabetRepository,
+  analyticsRepository,
+  examRepository,
+  studyContentRepository,
+  wordRepository,
+} from "../../../core/db/repositories";
+import { SkillPillar, SrsItemType } from "../../../db/schema";
+import { suraytAudio } from "../../../engine/audio";
+import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
+import { useAppStore } from "../../../store/useAppStore";
+import {
+  buildScriptLessonDeck,
+  buildScriptRemediationDeck,
+  getNextScriptLesson,
+  SCRIPT_LESSONS,
+  SCRIPT_PASS_THRESHOLD_PCT,
+  ScriptLessonStep,
+} from "../engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
+import {
+  ALL_ENRICHMENT_WORD_IDS,
+  enrichLettersWithDictionaryWords,
+} from "../model/alphabetHubModel";
+
+export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
+
+export interface ScriptLessonSummaryMeta {
+  accuracyPct: number;
+  passed: boolean;
+  earnedXp: number;
+}
+
+interface UseScriptLessonControllerParams {
+  id?: string;
+  mode?: string;
+  examKey?: string;
+}
+
+function nowMs(): number {
+  return Date.now();
+}
+
+export function useScriptLessonController({
+  id,
+  mode,
+  examKey,
+}: UseScriptLessonControllerParams) {
+  const isRemediationMode = mode === "remediation";
+  const isWeakMode = mode === "weak";
+  const isTargetedMode = isRemediationMode || isWeakMode;
+
+  const silentMode = useAppStore((s) => s.reviewSilentMode);
+  const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
+  const autoPlayAudio = useAppStore((s) => s.scriptAutoPlayAudio);
+  const setAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
+
+  const letters = useMemo(() => {
+    const raw = alphabetRepository.getAllLetters("syriac");
+    const dictWords = wordRepository.getByIds(ALL_ENRICHMENT_WORD_IDS);
+    return enrichLettersWithDictionaryWords(raw, dictWords);
+  }, []);
+  const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
+
+  const [runSeed, setRunSeed] = useState(0);
+  const deck = useMemo(() => {
+    void runSeed;
+    if (isTargetedMode) {
+      const targetExamKey = examKey || SCRIPT_PHASE_EXAM_KEY;
+      const targetIds = isRemediationMode
+        ? (examRepository.getResult(targetExamKey)?.remediationWordIds ?? [])
+        : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
+      const questions = buildScriptRemediationDeck(targetIds, letters, vowels, {
+        silentMode,
+        count: 5,
+      });
+      return {
+        lesson: {
+          ...SCRIPT_LESSONS[0],
+          titleNl: isRemediationMode ? "Fouten oefenen: Het Schrift" : "Zwakke tekens oefenen",
+        },
+        steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
+        introCards: [],
+        questions,
+        totalQuizQuestions: questions.length,
+      };
+    }
+    return id ? buildScriptLessonDeck(id, letters, vowels, { silentMode }) : null;
+  }, [id, isTargetedMode, isRemediationMode, examKey, letters, vowels, silentMode, runSeed]);
+
+  const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode);
+  const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
+  const [stepIndex, setStepIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [firstPassCorrect, setFirstPassCorrect] = useState(0);
+  const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
+  const stepStartRef = useRef<number>(0);
+
+  const activeStep = queue[stepIndex] ?? null;
+  const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
+  const nextStep = queue[stepIndex + 1] ?? null;
+  const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
+  const canGoBackIntro = activeStep?.kind === "intro" && prevStep?.kind === "intro";
+
+  useEffect(() => {
+    stepStartRef.current = nowMs();
+  }, [stepIndex, showBriefing]);
+
+  useEffect(() => {
+    if (showBriefing || !activeStep || summaryMeta || silentMode) return;
+    if (activeStep.kind === "intro") {
+      if (autoPlayAudio && (activeStep.card.audioUrl || activeStep.card.audioAltUrl)) {
+        suraytAudio.playPronunciation(
+          activeStep.card.id,
+          activeStep.card.audioUrl,
+          1.0,
+          activeStep.card.audioAltUrl
+        );
+      }
+      return;
+    }
+    if (
+      activeStep.question.type === "audio_to_serto" &&
+      (activeStep.question.audioUrl || activeStep.question.audioAltUrl)
+    ) {
+      suraytAudio.playPronunciation(
+        activeStep.question.id,
+        activeStep.question.audioUrl,
+        1.0,
+        activeStep.question.audioAltUrl
+      );
+    }
+  }, [activeStep, summaryMeta, silentMode, autoPlayAudio, showBriefing]);
+
+  const finishLesson = (finalCorrect: number) => {
+    if (!deck) return;
+    const totalBase = Math.max(1, deck.totalQuizQuestions);
+    const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
+    const earnedXp = Math.max(
+      10,
+      finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0)
+    );
+    let passed = true;
+    if (isRemediationMode) {
+      examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
+    } else if (!isWeakMode) {
+      const res = studyContentRepository.recordScriptLessonCompletion(
+        deck.lesson.id,
+        accuracyPct,
+        SCRIPT_PASS_THRESHOLD_PCT
+      );
+      passed = res.passed;
+    }
+    setSummaryMeta({ accuracyPct, passed, earnedXp });
+    recordLessonCompletion(earnedXp).catch((err) => {
+      console.warn("Failed to record script lesson XP:", err);
+    });
+  };
+
+  const handleStartFromBriefing = () => {
+    Haptics.selectionAsync();
+    setShowBriefing(false);
+  };
+
+  const handleStepBack = () => {
+    if (!canGoBackIntro) return;
+    Haptics.selectionAsync();
+    setStepIndex((prev) => Math.max(0, prev - 1));
+    setSelectedId(null);
+  };
+
+  const handleAdvance = () => {
+    if (stepIndex + 1 >= queue.length) {
+      finishLesson(firstPassCorrect);
+      return;
+    }
+    Haptics.selectionAsync();
+    setStepIndex((prev) => prev + 1);
+    setSelectedId(null);
+  };
+
+  const handleSelectOption = (optionId: string) => {
+    if (!activeStep || activeStep.kind !== "quiz" || selectedId !== null) return;
+    setSelectedId(optionId);
+    const q = activeStep.question;
+    const isRight = optionId === q.correctOptionId;
+    const responseTimeMs =
+      stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
+
+    if (!activeStep.isRetry && q.correctOptionId && !q.correctOptionId.startsWith("syl_")) {
+      const itemType: SrsItemType = q.type === "vowel_to_sound" ? "vowel" : "letter";
+      const skillPillar: SkillPillar =
+        q.type === "audio_to_serto"
+          ? "listening"
+          : q.type === "joining_to_letter"
+            ? "grammar_roots"
+            : "serto_reading";
+      recordExerciseAttempt({
+        itemId: q.correctOptionId,
+        itemType,
+        skillPillar,
+        isCorrect: isRight,
+        responseTimeMs,
+        isRetry: false,
+      }).catch(() => {});
+    }
+
+    if (isRight) {
+      if (!activeStep.isRetry) {
+        setFirstPassCorrect((prev) => prev + 1);
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      if (!activeStep.isRetry) {
+        setQueue((prev) => [
+          ...prev,
+          { kind: "quiz", question: activeStep.question, isRetry: true },
+        ]);
+      }
+    }
+  };
+
+  const handleRestart = () => {
+    if (!deck) return;
+    Haptics.selectionAsync();
+    setRunSeed((prev) => prev + 1);
+    const refreshed = buildScriptLessonDeck(deck.lesson.id, letters, vowels, { silentMode });
+    setQueue(refreshed ? [...refreshed.steps] : []);
+    setStepIndex(0);
+    setSelectedId(null);
+    setFirstPassCorrect(0);
+    setSummaryMeta(null);
+    setShowBriefing(false);
+  };
+
+  const toggleSilent = () => {
+    Haptics.selectionAsync();
+    setSilentMode(!silentMode);
+  };
+
+  const toggleAutoPlay = () => {
+    Haptics.selectionAsync();
+    const next = !autoPlayAudio;
+    setAutoPlayAudio(next);
+    try {
+      studyContentRepository.saveOnboardingPreferences({ scriptAutoPlayAudio: next });
+    } catch {}
+  };
+
+  return {
+    deck,
+    isRemediationMode,
+    isWeakMode,
+    showBriefing,
+    queue,
+    stepIndex,
+    activeStep,
+    nextStep,
+    nextScriptLesson,
+    canGoBackIntro,
+    selectedId,
+    summaryMeta,
+    silentMode,
+    autoPlayAudio,
+    phaseLabelNl: activeStep?.kind === "quiz" ? "Oefenen" : "Verkennen",
+    handleStartFromBriefing,
+    handleStepBack,
+    handleAdvance,
+    handleSelectOption,
+    handleRestart,
+    toggleSilent,
+    toggleAutoPlay,
+  };
+}

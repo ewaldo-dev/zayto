@@ -32,7 +32,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
         <Text
           style={[styles.rtlPill, { color: theme.primary, backgroundColor: theme.primarySoft }]}
         >
-          ← Schrijfrichting
+          ← Rechts naar links
         </Text>
       </View>
 

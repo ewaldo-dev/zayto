@@ -5,6 +5,14 @@ export interface ScriptLessonProgressEntry {
   bestScore: number;
 }
 
+export type LearnerProfile = "beginner" | "heritage" | "reader";
+
+export interface OnboardingPreferences {
+  completed: boolean;
+  learnerProfile: LearnerProfile;
+  scriptAutoPlayAudio: boolean;
+}
+
 export interface StudyTableCell {
   text: string;
   audios: string[];

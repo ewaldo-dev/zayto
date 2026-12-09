@@ -1,8 +1,10 @@
+import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers } from "lucide-react-native";
+import { studyContentRepository } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
@@ -61,6 +63,24 @@ export default function DashboardScreen() {
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
   const isBrandNewScriptLearner =
     scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0;
+  const didCheckOnboardingRef = useRef(false);
+
+  useEffect(() => {
+    if (didCheckOnboardingRef.current) return;
+    didCheckOnboardingRef.current = true;
+    if (!isBrandNewScriptLearner) return;
+    try {
+      const prefs = studyContentRepository.getOnboardingPreferences();
+      if (!prefs.completed) {
+        router.replace("/onboarding" as any);
+      }
+    } catch {}
+  }, [isBrandNewScriptLearner, router]);
+
+  const openAlphabetOverview = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/alphabet" as any);
+  };
 
   const openLesson = async (lessonId: string, query?: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -170,33 +190,61 @@ export default function DashboardScreen() {
           />
         )}
 
-        {/* 3b. Standalone Placement Check Button for Experienced Readers */}
+        {/* 3b. Standalone Placement Check + Full Alphabet Overview for Script Learners */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
-          <Pressable
-            onPress={openScriptPlacement}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.placementCard,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.86 : 1,
-              },
-            ]}
-          >
-            <Text
-              style={[styles.placementPrompt, { color: theme.textSecondary }]}
-              numberOfLines={1}
+          <View style={styles.scriptShortcuts}>
+            <Pressable
+              onPress={openAlphabetOverview}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.placementCard,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                  opacity: pressed ? 0.86 : 1,
+                },
+              ]}
             >
-              Kun je het schrift al lezen?
-            </Text>
-            <View style={styles.placementAction}>
-              <Text style={[styles.placementActionText, { color: theme.primary }]}>
-                Doe leestest
+              <Text
+                style={[styles.placementPrompt, { color: theme.textSecondary }]}
+                numberOfLines={1}
+              >
+                Wil je eerst het hele alfabet zien?
               </Text>
-              <ChevronRight size={15} color={theme.primary} />
-            </View>
-          </Pressable>
+              <View style={styles.placementAction}>
+                <Text style={[styles.placementActionText, { color: theme.primary }]}>
+                  Overzicht (22)
+                </Text>
+                <ChevronRight size={15} color={theme.primary} />
+              </View>
+            </Pressable>
+
+            <Pressable
+              onPress={openScriptPlacement}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.placementCard,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                  opacity: pressed ? 0.86 : 1,
+                },
+              ]}
+            >
+              <Text
+                style={[styles.placementPrompt, { color: theme.textSecondary }]}
+                numberOfLines={1}
+              >
+                Kun je het schrift al lezen?
+              </Text>
+              <View style={styles.placementAction}>
+                <Text style={[styles.placementActionText, { color: theme.primary }]}>
+                  Doe leestest
+                </Text>
+                <ChevronRight size={15} color={theme.primary} />
+              </View>
+            </Pressable>
+          </View>
         )}
 
         {/* 4. 2-Column Bento Grid (Review + Dictionary) */}
@@ -356,6 +404,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  scriptShortcuts: {
+    gap: 8,
+    marginBottom: 14,
+  },
   placementCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -364,7 +416,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    marginBottom: 14,
     gap: 8,
   },
   placementPrompt: {
