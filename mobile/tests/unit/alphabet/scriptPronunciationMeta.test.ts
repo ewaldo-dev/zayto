@@ -138,6 +138,12 @@ describe("scriptPronunciationMeta & deck speaking integration", () => {
       for (const prompt of prompts) {
         expect(Boolean(prompt.audioUrl || prompt.audioAltUrl)).toBe(true);
         expect(prompt.kinestheticCheckNl.length).toBeGreaterThan(10);
+        expect(prompt.kinestheticCheckNl.length).toBeLessThanOrEqual(75);
+        if (prompt.audioSourceKind === "letter_name") {
+          expect(prompt.anchorWord).toBeUndefined();
+        } else {
+          expect(prompt.anchorWord).toBeDefined();
+        }
       }
     }
   });
@@ -183,12 +189,13 @@ describe("scriptPronunciationMeta & deck speaking integration", () => {
     expect(remediation.length).toBeGreaterThan(0);
   });
 
-  test("contains no forbidden punctuation (middle dot or em dash) in Dutch articulation checks", () => {
+  test("contains short, jargon-free Dutch articulation checks without forbidden punctuation", () => {
     const allTexts = [
       ...Object.values(ARTICULATION_CHECK_BY_ORDER).filter(Boolean),
       ...Object.values(VOWEL_ARTICULATION_CHECK_BY_ID),
     ];
     for (const text of allTexts) {
+      expect(text!.length).toBeLessThanOrEqual(75);
       expect(text).not.toContain("\u00B7");
       expect(text).not.toContain("\u2014");
     }

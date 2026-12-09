@@ -11,18 +11,25 @@ import Animated, {
 import {
   ArrowRight,
   Check,
+  Gauge,
   Mic,
   RotateCcw,
   ShieldCheck,
-  Turtle,
   Volume2,
   VolumeX,
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
+import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
+
+export interface ShadowHeaderContext {
+  hasRecording: boolean;
+  isRecording: boolean;
+  playbackPhase: PlaybackPhase;
+  playNativeNormal: () => void;
+}
 
 export interface ShadowRecorderControlProps {
   prompt: ShadowPrompt;
@@ -32,16 +39,15 @@ export interface ShadowRecorderControlProps {
   kinestheticCheckNl?: string | null;
   doneLabelNl?: string;
   cantSpeakLabelNl?: string;
-  listenOnlyLabelNl?: string;
+  renderHeader?: (ctx: ShadowHeaderContext) => React.ReactNode;
   onComplete: () => void;
-  onListenOnlyContinue?: () => void;
   onCantSpeakNow?: () => void;
 }
 
 /**
- * Reusable offline hold-to-record shadowing control with A/B playback,
- * 0.75x slow listening, just-in-time microphone consent, kinesthetic self-check,
- * and an active 3-step rhythm fallback for web.
+ * Reusable two-phase offline shadowing control:
+ * Phase 1 (Listen & Speak): single audio row, pulsing mic in thumb zone, 1 quiet escape hatch.
+ * Phase 2 (Compare & Judge): unified A/B playback bar, light 1-line tip, Retry / Done buttons.
  */
 export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   prompt,
@@ -50,10 +56,9 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   showPrePermissionCard = false,
   kinestheticCheckNl = null,
   doneLabelNl = "Klinkt goed (+5 XP)",
-  cantSpeakLabelNl = "Ik kan nu niet spreken",
-  listenOnlyLabelNl,
+  cantSpeakLabelNl = "Kan nu niet spreken",
+  renderHeader,
   onComplete,
-  onListenOnlyContinue,
   onCantSpeakNow,
 }) => {
   const theme = useSuryoyeTheme();
@@ -90,6 +95,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   }));
 
   const isWeb = Platform.OS === "web";
+  const hasRecording = !isWeb && Boolean(rec.recordedUri);
   const showSoftAsk = !isWeb && showPrePermissionCard && rec.permissionState === "unknown";
 
   const handleWebAdvance = async () => {
@@ -109,102 +115,61 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={styles.abTimeline}>
-        <Pressable
-          onPress={rec.playNativeNormal}
-          accessibilityRole="button"
-          accessibilityLabel="Speel native uitspraak af"
-          style={[
-            styles.abPill,
-            {
-              backgroundColor: rec.playbackPhase === "native" ? theme.primary : theme.surface,
-              borderColor: rec.playbackPhase === "native" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Volume2
-            size={14}
-            color={rec.playbackPhase === "native" ? "#FFFFFF" : theme.textSecondary}
-          />
-          <Text
+      {renderHeader?.({
+        hasRecording,
+        isRecording: rec.isRecording,
+        playbackPhase: rec.playbackPhase,
+        playNativeNormal: rec.playNativeNormal,
+      })}
+
+      {/* Phase 1: Single symmetric Listen + 0.75x row (pre-recording or web) */}
+      {!hasRecording && (
+        <View style={styles.audioRow}>
+          <Pressable
+            onPress={rec.playNativeNormal}
+            accessibilityRole="button"
+            accessibilityLabel="Speel voorbeeld uitspraak af"
             style={[
-              styles.abPillText,
+              styles.audioPill,
               {
-                color: rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary,
+                backgroundColor: rec.playbackPhase === "native" ? theme.primary : theme.surface,
+                borderColor: rec.playbackPhase === "native" ? theme.primary : theme.border,
               },
             ]}
           >
-            1. Native
-          </Text>
-        </Pressable>
-
-        {!isWeb && (
-          <>
-            <ArrowRight size={14} color={theme.textMuted} />
-
-            <Pressable
-              disabled={!rec.recordedUri}
-              onPress={() => rec.recordedUri && rec.playABComparison(rec.recordedUri)}
-              accessibilityRole="button"
-              accessibilityLabel="Vergelijk native en jouw stem"
+            <Volume2
+              size={15}
+              color={rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary}
+            />
+            <Text
               style={[
-                styles.abPill,
-                {
-                  backgroundColor:
-                    rec.playbackPhase === "user"
-                      ? theme.olive
-                      : rec.recordedUri
-                        ? theme.oliveSoft
-                        : "transparent",
-                  borderColor:
-                    rec.playbackPhase === "user" || rec.recordedUri ? theme.olive : theme.border,
-                  borderStyle: rec.recordedUri ? "solid" : "dashed",
-                },
+                styles.audioPillText,
+                { color: rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
               ]}
             >
-              <Mic
-                size={14}
-                color={
-                  rec.playbackPhase === "user"
-                    ? "#FFFFFF"
-                    : rec.recordedUri
-                      ? theme.olive
-                      : theme.textMuted
-                }
-              />
-              <Text
-                style={[
-                  styles.abPillText,
-                  {
-                    color:
-                      rec.playbackPhase === "user"
-                        ? "#FFFFFF"
-                        : rec.recordedUri
-                          ? theme.olive
-                          : theme.textMuted,
-                  },
-                ]}
-              >
-                2. Jouw stem
-              </Text>
-            </Pressable>
-          </>
-        )}
-
-        {showSlowOption && (
-          <Pressable
-            onPress={rec.playNativeSlow}
-            accessibilityRole="button"
-            accessibilityLabel="Speel langzaam af op 0.75 keer snelheid"
-            style={[styles.abPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <Turtle size={14} color={theme.textSecondary} />
-            <Text style={[styles.abPillText, { color: theme.textSecondary }]}>0.75x</Text>
+              Luister
+            </Text>
           </Pressable>
-        )}
-      </View>
 
-      {showSoftAsk && !rec.recordedUri && (
+          {showSlowOption && (
+            <Pressable
+              onPress={rec.playNativeSlow}
+              accessibilityRole="button"
+              accessibilityLabel="Speel langzaam af op 0.75 keer snelheid"
+              style={[
+                styles.audioPill,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Gauge size={15} color={theme.textSecondary} />
+              <Text style={[styles.audioPillText, { color: theme.textSecondary }]}>0.75x</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      {/* Phase 1a: Just-in-Time privacy explanation before OS permission */}
+      {showSoftAsk && !hasRecording && (
         <View
           style={[
             styles.softAskCard,
@@ -214,11 +179,11 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           <View style={styles.softAskHeader}>
             <ShieldCheck size={18} color={theme.olive} />
             <Text style={[styles.softAskTitle, { color: theme.textPrimary }]}>
-              Oefen op je eigen tempo (100% offline)
+              Opnames blijven op je telefoon
             </Text>
           </View>
           <Text style={[styles.softAskBody, { color: theme.textSecondary }]}>
-            Je opname blijft privé op je telefoon en wordt nergens opgeslagen of verzonden.
+            100% offline: je stem wordt nergens opgeslagen of verzonden.
           </Text>
           <Pressable
             onPress={() => {
@@ -237,7 +202,8 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
         </View>
       )}
 
-      {!isWeb && !showSoftAsk && !rec.recordedUri && (
+      {/* Phase 1b: Hold-to-record mic in thumb zone */}
+      {!isWeb && !showSoftAsk && !hasRecording && (
         <View style={styles.recordStage}>
           <View style={styles.micRingHolder}>
             <Animated.View
@@ -273,35 +239,71 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
         </View>
       )}
 
-      {!isWeb && rec.recordedUri && (
+      {/* Phase 2: Post-recording unified A/B bar + light 1-line tip + Retry/Done */}
+      {hasRecording && rec.recordedUri && (
         <View style={styles.evalStage}>
-          {kinestheticCheckNl && (
-            <View
+          <View style={styles.abCompareRow}>
+            <Pressable
+              onPress={rec.playNativeNormal}
+              accessibilityRole="button"
+              accessibilityLabel="Speel alleen native uitspraak af"
               style={[
-                styles.checkCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
+                styles.abPill,
+                {
+                  backgroundColor: rec.playbackPhase === "native" ? theme.primary : theme.surface,
+                  borderColor: rec.playbackPhase === "native" ? theme.primary : theme.border,
+                },
               ]}
             >
-              <Text style={[styles.checkLabel, { color: theme.primary }]}>ZELFCHECK</Text>
-              <Text style={[styles.checkBody, { color: theme.textPrimary }]}>
-                {kinestheticCheckNl}
+              <Volume2
+                size={15}
+                color={rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary}
+              />
+              <Text
+                style={[
+                  styles.audioPillText,
+                  { color: rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
+                ]}
+              >
+                1. Native
               </Text>
-            </View>
-          )}
+            </Pressable>
 
-          <Pressable
-            onPress={() => rec.playABComparison(rec.recordedUri!)}
-            accessibilityRole="button"
-            style={[
-              styles.compareAgainBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Volume2 size={16} color={theme.textPrimary} />
-            <Text style={[styles.compareAgainText, { color: theme.textPrimary }]}>
-              Vergelijk opnieuw (Native → Jij)
+            <ArrowRight size={14} color={theme.textMuted} />
+
+            <Pressable
+              onPress={() => rec.playABComparison(rec.recordedUri!)}
+              accessibilityRole="button"
+              accessibilityLabel="Vergelijk native en jouw stem opnieuw"
+              style={[
+                styles.abPill,
+                {
+                  backgroundColor: rec.playbackPhase === "user" ? theme.olive : theme.oliveSoft,
+                  borderColor: theme.olive,
+                },
+              ]}
+            >
+              <Mic size={15} color={rec.playbackPhase === "user" ? "#FFFFFF" : theme.olive} />
+              <Text
+                style={[
+                  styles.audioPillText,
+                  { color: rec.playbackPhase === "user" ? "#FFFFFF" : theme.olive },
+                ]}
+              >
+                2. Jouw stem
+              </Text>
+            </Pressable>
+          </View>
+
+          <Text style={[styles.compareHint, { color: theme.textMuted }]}>
+            Tik op Jouw stem om opnieuw te vergelijken
+          </Text>
+
+          {kinestheticCheckNl && (
+            <Text style={[styles.tipLine, { color: theme.textSecondary }]}>
+              {kinestheticCheckNl}
             </Text>
-          </Pressable>
+          )}
 
           <View style={styles.evalButtonsRow}>
             <Pressable
@@ -334,6 +336,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
         </View>
       )}
 
+      {/* Active Web fallback */}
       {isWeb && (
         <View style={styles.evalStage}>
           <View style={styles.webStepsRow}>
@@ -371,7 +374,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           </View>
 
           {kinestheticCheckNl && (
-            <Text style={[styles.webCheckText, { color: theme.textSecondary }]}>
+            <Text style={[styles.tipLine, { color: theme.textSecondary }]}>
               {kinestheticCheckNl}
             </Text>
           )}
@@ -391,79 +394,57 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
             )}
             <Text style={styles.doneText}>
               {webStep === 0
-                ? "Stap 1: Luister en spreek hardop na"
+                ? "Luister en spreek hardop na"
                 : webStep === 1
-                  ? "Stap 2: Luister opnieuw en vergelijk"
+                  ? "Luister opnieuw en vergelijk"
                   : doneLabelNl}
             </Text>
           </Pressable>
         </View>
       )}
 
-      <View style={styles.secondaryActions}>
-        {onListenOnlyContinue && listenOnlyLabelNl && (
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              onListenOnlyContinue();
-            }}
-            accessibilityRole="button"
-            style={styles.secondaryBtn}
-          >
-            <Volume2 size={14} color={theme.textSecondary} />
-            <Text style={[styles.secondaryBtnText, { color: theme.textSecondary }]}>
-              {listenOnlyLabelNl}
-            </Text>
-          </Pressable>
-        )}
-
-        {onCantSpeakNow && (
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              onCantSpeakNow();
-            }}
-            accessibilityRole="button"
-            style={styles.secondaryBtn}
-          >
-            <VolumeX size={14} color={theme.textMuted} />
-            <Text style={[styles.secondaryBtnText, { color: theme.textMuted }]}>
-              {cantSpeakLabelNl}
-            </Text>
-          </Pressable>
-        )}
-      </View>
+      {/* Single quiet escape hatch shown ONLY before recording */}
+      {!hasRecording && onCantSpeakNow && (
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync();
+            onCantSpeakNow();
+          }}
+          accessibilityRole="button"
+          style={styles.quietLink}
+        >
+          <VolumeX size={14} color={theme.textMuted} />
+          <Text style={[styles.quietLinkText, { color: theme.textMuted }]}>{cantSpeakLabelNl}</Text>
+        </Pressable>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { width: "100%", alignItems: "center" },
-  abTimeline: {
+  container: { width: "100%", alignItems: "center", gap: 16 },
+  audioRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    marginBottom: 16,
+    gap: 10,
   },
-  abPill: {
+  audioPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1.5,
   },
-  abPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   softAskCard: {
     width: "100%",
     borderRadius: 18,
     borderWidth: 1,
     padding: 16,
-    gap: 10,
-    marginBottom: 8,
+    gap: 8,
   },
   softAskHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
   softAskTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, flex: 1 },
@@ -478,7 +459,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   softAskBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
-  recordStage: { alignItems: "center", paddingVertical: 8 },
+  recordStage: { alignItems: "center", paddingTop: 4 },
   micRingHolder: {
     width: 112,
     height: 112,
@@ -511,35 +492,42 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: "center",
   },
-  evalStage: { width: "100%", alignItems: "center", gap: 10 },
-  checkCard: {
-    width: "100%",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    gap: 3,
-  },
-  checkLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, letterSpacing: 0.9 },
-  checkBody: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 18 },
-  compareAgainBtn: {
+  evalStage: { width: "100%", alignItems: "center", gap: 14, paddingTop: 4 },
+  abCompareRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
+    justifyContent: "center",
+    gap: 10,
+  },
+  abPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 15,
     paddingVertical: 10,
     borderRadius: 999,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
-  compareAgainText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  evalButtonsRow: { flexDirection: "row", width: "100%", gap: 10 },
+  compareHint: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    marginTop: -6,
+  },
+  tipLine: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    paddingHorizontal: 10,
+  },
+  evalButtonsRow: { flexDirection: "row", width: "100%", gap: 10, marginTop: 4 },
   retryBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 13,
+    paddingVertical: 14,
     borderRadius: 14,
     borderWidth: 1.5,
   },
@@ -550,7 +538,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
-    paddingVertical: 13,
+    paddingVertical: 14,
     paddingHorizontal: 14,
     borderRadius: 14,
   },
@@ -568,33 +556,22 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   webStepText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  webCheckText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    textAlign: "center",
-    lineHeight: 19,
-  },
   webActionBtn: {
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 13,
+    paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 14,
   },
-  secondaryActions: {
-    marginTop: 14,
-    alignItems: "center",
-    gap: 6,
-  },
-  secondaryBtn: {
+  quietLink: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: 12,
   },
-  secondaryBtnText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
+  quietLinkText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
 });

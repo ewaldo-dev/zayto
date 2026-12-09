@@ -71,35 +71,34 @@ export const ALL_SPEAK_ANCHOR_WORD_IDS: readonly string[] = [
 ];
 
 /**
- * Concrete Dutch kinesthetic self-checks (tongue, throat, airflow) to help beginners
- * evaluate unfamiliar Semitic phonemes without cloud ASR.
+ * Short, everyday Dutch kinesthetic checks (single scannable line, <= 75 chars)
+ * to help beginners evaluate unfamiliar Semitic phonemes without cloud ASR.
  */
 export const ARTICULATION_CHECK_BY_ORDER: Partial<Record<number, string>> = {
-  1: "Begon je klank open en ontspannen vanuit de keel, zonder harde medeklinker ervoor?",
-  4: "Klonk de g hard zoals in 'goal' (achter in je mond), niet schrapend zoals in 'gaan'?",
-  5: "Voelde je een zachte, rollende keelklank (zoals een zachte g of Franse r)?",
-  8: "Raakte het puntje van je tong zacht je boventanden aan, met stem (zoals Engels 'this')?",
-  13: "Voelde je een warme, stevige ademstroom diep uit je keel, zonder stembandtrilling?",
-  14: "Lag je tong lager en dikker achter in je mond dan bij een gewone Nederlandse t?",
-  17: "Hoorde je een duidelijke, stevige ch-klank achter in je keel (zoals in 'lach')?",
-  22: "Voelde je korte spanning diep achter in je keel (ayn) met stemgeluid?",
-  25: "Klonk de s zwaarder en doffer dan een gewone s, met je tong achterin omlaag?",
-  26: "Kwam de k-klank merkbaar dieper uit je keel dan een gewone Nederlandse k?",
-  31: "Blies je zacht lucht langs je tongpunt en boventanden (zoals Engels 'think')?",
+  1: "Klonk 'Olaf' open en ontspannen, net als de native stem?",
+  4: "Klonk de g hard zoals in 'goal', niet schrapend zoals in 'gaan'?",
+  5: "Voelde je een zachte, rollende keelklank (zoals een Franse r)?",
+  8: "Raakte je tongpunt zacht je boventanden (zoals Engels 'this')?",
+  13: "Voelde je een warme ademstroom diep uit je keel?",
+  14: "Lag je tong lager en dikker dan bij een gewone Nederlandse t?",
+  17: "Hoorde je een stevige ch-klank achter in je keel (zoals 'lach')?",
+  22: "Voelde je korte spanning diep achter in je keel (ayn)?",
+  25: "Klonk de s zwaarder en doffer dan een gewone s?",
+  26: "Kwam de k-klank merkbaar dieper uit je keel dan een gewone k?",
+  31: "Blies je zacht lucht langs je tongpunt (zoals Engels 'think')?",
 };
 
 export const VOWEL_ARTICULATION_CHECK_BY_ID: Readonly<Record<string, string>> = {
   vowel_surayt_06: "Klonk de a open en helder, niet te kort afgekapt?",
   vowel_surayt_07: "Waren je lippen licht gerond voor een volle o-klank?",
   vowel_surayt_08: "Klonk de e helder en ontspannen zonder naar een i te glijden?",
-  vowel_surayt_09: "Hield je de a-klank kort en strak, zoals in het eerste deel van het woord?",
-  vowel_surayt_10: "Klonk de korte e heel neutraal en ontspannen (zoals in 'de' of 'een')?",
+  vowel_surayt_09: "Hield je de a-klank kort en strak aan het begin?",
+  vowel_surayt_10: "Klonk de korte e heel neutraal (zoals in 'de' of 'een')?",
   vowel_letter_11: "Klonk de i helder en hoog (zoals ie in 'niet')?",
   vowel_letter_12: "Waren je lippen goed getuit voor een duidelijke oe-klank?",
 };
 
-const DEFAULT_KINESTHETIC_CHECK_NL =
-  "Klonk je opname in ritme en klankkleur dicht bij de native spreker?";
+const DEFAULT_KINESTHETIC_CHECK_NL = "Klonk je opname in klank en ritme dicht bij de native stem?";
 
 function buildLetterSpeakPrompt(
   letter: AlphabetLetterItem,
@@ -123,16 +122,10 @@ function buildLetterSpeakPrompt(
       soundDisplay: letter.latinChar,
       letterNameNl,
       audioSourceKind: "letter_name",
-      audioSourceLabelNl: `Spreek de letternaam "${letterNameNl}" na`,
+      audioSourceLabelNl: `Spreek "${letterNameNl}" na`,
       phoneticMirrorNl,
       kinestheticCheckNl,
-      anchorWord: firstExampleWithAudio
-        ? {
-            serto: firstExampleWithAudio.suraytSerto,
-            latin: firstExampleWithAudio.suraytLat,
-            translationNl: firstExampleWithAudio.translationNl,
-          }
-        : undefined,
+      anchorWord: undefined,
       audioUrl: letter.audioUrl,
       audioAltUrl: letter.audioAltUrl,
     };
@@ -147,7 +140,7 @@ function buildLetterSpeakPrompt(
       soundDisplay: letter.latinChar,
       letterNameNl,
       audioSourceKind: "anchor_word",
-      audioSourceLabelNl: `Spreek het ankerwoord "${firstExampleWithAudio.suraytLat}" na`,
+      audioSourceLabelNl: `Spreek "${firstExampleWithAudio.suraytLat}" na`,
       phoneticMirrorNl,
       kinestheticCheckNl,
       anchorWord: {
@@ -169,7 +162,7 @@ function buildLetterSpeakPrompt(
       soundDisplay: letter.latinChar,
       letterNameNl,
       audioSourceKind: "anchor_word",
-      audioSourceLabelNl: `Spreek het ankerwoord "${fallbackWord.suraytLat}" na`,
+      audioSourceLabelNl: `Spreek "${fallbackWord.suraytLat}" na`,
       phoneticMirrorNl,
       kinestheticCheckNl,
       anchorWord: {
@@ -222,9 +215,7 @@ function buildVowelSpeakPrompt(
     soundDisplay: vowel.latinValue,
     letterNameNl: vowel.nameLat,
     audioSourceKind: "anchor_word",
-    audioSourceLabelNl: anchor
-      ? `Spreek het ankerwoord "${anchor.latin}" na`
-      : `Spreek de klinker "${vowel.nameLat}" na`,
+    audioSourceLabelNl: anchor ? `Spreek "${anchor.latin}" na` : `Spreek "${vowel.nameLat}" na`,
     phoneticMirrorNl:
       vowel.position === "below"
         ? "Korte klinker onder de medeklinker"

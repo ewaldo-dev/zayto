@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, VolumeX } from "lucide-react-native";
+import { Check, Volume2, VolumeX } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { ShadowRecorderControl } from "../../../components/exercises/ShadowRecorderControl";
+import {
+  ShadowHeaderContext,
+  ShadowRecorderControl,
+} from "../../../components/exercises/ShadowRecorderControl";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -22,9 +25,9 @@ interface ScriptSpeakStageProps {
 }
 
 /**
- * Formative Phase 1 pronunciation stage pairing a two-tier sound card
- * (sound + anchor word first, letter name secondary) with the shared
- * ShadowRecorderControl and an in-place quiet fallback for silent environments.
+ * Calm, two-phase Phase 1 pronunciation stage:
+ * - Pre-recording: clean stimulus card with tap-to-listen glyph and 1-to-1 audio/text match.
+ * - Post-recording: collapses to a compact 1-line header so A/B comparison and Done stay airy.
  */
 export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   prompt,
@@ -58,48 +61,66 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
     onMuteSpeakingSession();
   };
 
-  return (
-    <View style={styles.stage}>
-      <View style={[styles.badge, { backgroundColor: theme.primarySoft }]}>
-        <Text style={[styles.badgeText, { color: theme.primary }]}>
-          UITSPRAAK OEFENEN (GEEN TOETSSCORE)
-        </Text>
-      </View>
+  const renderStimulusHeader = (ctx: ShadowHeaderContext) => {
+    if (ctx.hasRecording) {
+      return (
+        <Pressable
+          onPress={ctx.playNativeNormal}
+          accessibilityRole="button"
+          accessibilityLabel="Speel voorbeeld uitspraak opnieuw af"
+          style={[
+            styles.compactHeader,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.sertoCompact, { color: theme.primary }]}>
+            {padSertoText(prompt.sertoMain)}
+          </Text>
+          <View style={styles.compactMeta}>
+            <Text style={[styles.compactTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {prompt.audioSourceLabelNl}
+            </Text>
+            <Text style={[styles.compactSound, { color: theme.textSecondary }]}>
+              Klank: {prompt.soundDisplay}
+            </Text>
+          </View>
+          <Volume2 size={18} color={theme.primary} />
+        </Pressable>
+      );
+    }
 
+    const showAnchorWord = prompt.audioSourceKind === "anchor_word" && Boolean(prompt.anchorWord);
+
+    return (
       <View
         style={[
           styles.heroCard,
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <View style={styles.symbolRow}>
+        <Pressable
+          onPress={ctx.playNativeNormal}
+          accessibilityRole="button"
+          accessibilityLabel="Tik op het teken om te luisteren"
+          style={({ pressed }) => [styles.glyphTapRow, { opacity: pressed ? 0.78 : 1 }]}
+        >
           <Text style={[styles.sertoHero, { color: theme.primary }]}>
             {padSertoText(prompt.sertoMain)}
           </Text>
-          <View
-            style={[
-              styles.soundPill,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Text style={[styles.soundLabel, { color: theme.textMuted }]}>KLANK</Text>
+          <View style={styles.soundCol}>
+            <Text style={[styles.soundKicker, { color: theme.textMuted }]}>KLANK</Text>
             <Text style={[styles.soundValue, { color: theme.textPrimary }]}>
               {prompt.soundDisplay}
             </Text>
           </View>
-        </View>
+        </Pressable>
 
         <Text style={[styles.instructionNl, { color: theme.textPrimary }]}>
           {prompt.audioSourceLabelNl}
         </Text>
 
-        {prompt.anchorWord && (
-          <View
-            style={[
-              styles.anchorBox,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
+        {showAnchorWord && prompt.anchorWord && (
+          <View style={styles.anchorWrap}>
             <DualScriptText
               serto={prompt.anchorWord.serto}
               latin={prompt.anchorWord.latin}
@@ -115,15 +136,17 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
         )}
 
         {prompt.phoneticMirrorNl && (
-          <Text style={[styles.mirrorText, { color: theme.textSecondary }]}>
+          <Text style={[styles.mirrorText, { color: theme.textSecondary }]} numberOfLines={2}>
             {prompt.phoneticMirrorNl}
           </Text>
         )}
-
-        <Text style={[styles.secondaryName, { color: theme.textMuted }]}>
-          Naam: {prompt.letterNameNl}
-        </Text>
       </View>
+    );
+  };
+
+  return (
+    <View style={styles.stage}>
+      <Text style={[styles.kicker, { color: theme.primary }]}>UITSPRAAK</Text>
 
       {quietFallback ? (
         <View
@@ -132,13 +155,25 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <View style={styles.quietHeader}>
-            <VolumeX size={16} color={theme.textSecondary} />
-            <Text style={[styles.quietTitle, { color: theme.textPrimary }]}>Stille klankcheck</Text>
+          <View style={styles.quietTopRow}>
+            <Text style={[styles.sertoCompact, { color: theme.primary }]}>
+              {padSertoText(prompt.sertoMain)}
+            </Text>
+            <View style={styles.compactMeta}>
+              <Text style={[styles.compactTitle, { color: theme.textPrimary }]}>
+                {prompt.audioSourceLabelNl}
+              </Text>
+              <Text style={[styles.compactSound, { color: theme.textSecondary }]}>
+                Klank: {prompt.soundDisplay}
+              </Text>
+            </View>
+            <VolumeX size={18} color={theme.textMuted} />
           </View>
+
           <Text style={[styles.quietBody, { color: theme.textSecondary }]}>
             {prompt.kinestheticCheckNl}
           </Text>
+
           <Pressable
             onPress={() => {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -162,10 +197,9 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           showPrePermissionCard
           kinestheticCheckNl={prompt.kinestheticCheckNl}
           doneLabelNl="Klinkt goed (+5 XP)"
-          listenOnlyLabelNl="Alleen beluisteren en doorgaan"
-          cantSpeakLabelNl="Ik kan nu niet spreken"
+          cantSpeakLabelNl="Kan nu niet spreken"
+          renderHeader={renderStimulusHeader}
           onComplete={() => onComplete(5)}
-          onListenOnlyContinue={() => onComplete(0)}
           onCantSpeakNow={handleCantSpeakNow}
         />
       )}
@@ -177,76 +211,62 @@ const styles = StyleSheet.create({
   stage: {
     width: "100%",
     alignItems: "center",
-    gap: 14,
+    gap: 10,
   },
-  badge: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  badgeText: {
+  kicker: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
+    fontSize: 11,
+    letterSpacing: 1.1,
   },
   heroCard: {
     width: "100%",
     borderRadius: 20,
     borderWidth: 1,
-    paddingVertical: 18,
-    paddingHorizontal: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 18,
     alignItems: "center",
-    gap: 8,
+    gap: 10,
   },
-  symbolRow: {
+  glyphTapRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 16,
+    gap: 20,
   },
   sertoHero: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 58,
-    lineHeight: 86,
+    fontSize: 60,
+    lineHeight: 88,
     paddingHorizontal: 12,
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  soundPill: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  soundCol: {
     alignItems: "center",
-    minWidth: 74,
   },
-  soundLabel: {
+  soundKicker: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 9,
+    fontSize: 10,
     letterSpacing: 0.9,
   },
   soundValue: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 20,
+    fontSize: 24,
     marginTop: 2,
   },
   instructionNl: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
+    fontSize: 16,
     textAlign: "center",
   },
-  anchorBox: {
-    width: "100%",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+  anchorWrap: {
     alignItems: "center",
     gap: 2,
+    marginTop: 2,
   },
   anchorTrans: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
+    fontSize: 13,
   },
   mirrorText: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -254,30 +274,52 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: "center",
   },
-  secondaryName: {
+  compactHeader: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  sertoCompact: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 34,
+    lineHeight: 50,
+    paddingHorizontal: 8,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+  },
+  compactMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  compactTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 15,
+  },
+  compactSound: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
+    fontSize: 13,
   },
   quietCard: {
     width: "100%",
     borderRadius: 18,
     borderWidth: 1,
-    padding: 16,
-    gap: 10,
+    padding: 18,
+    gap: 14,
   },
-  quietHeader: {
+  quietTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-  },
-  quietTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
+    gap: 12,
   },
   quietBody: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
   },
   quietDoneBtn: {
     flexDirection: "row",
@@ -285,8 +327,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     borderRadius: 14,
-    paddingVertical: 13,
-    marginTop: 4,
+    paddingVertical: 14,
   },
   quietDoneText: {
     fontFamily: SURAYT_FONTS.latinBold,
