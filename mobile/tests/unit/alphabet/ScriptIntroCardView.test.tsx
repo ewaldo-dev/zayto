@@ -81,4 +81,34 @@ describe("ScriptIntroCardView (Lesson 4 dynamic joining podium)", () => {
     await fireEvent.press(getByText("Basis"));
     expect(onSelectJoiningIndex).toHaveBeenCalledWith(0);
   });
+
+  test("renders exampleWord Serto text as an unbroken string even when highlightSerto is set", async () => {
+    const variantCard: ScriptIntroCard = {
+      id: "alpha_03_v",
+      orderSyriac: 3,
+      sertoMain: "ܒ݂",
+      titleNl: "Bet (zacht: v)",
+      soundDisplay: "v",
+      acrophonicParts: null,
+      audioUrl: null,
+      audioAltUrl: null,
+      audioLabelNl: null,
+      visualShapeCueNl: null,
+      phoneticMirrorNl: "Zachte 'v' zoals in 'vaas'",
+      contrastHint: null,
+      focusReminderNl: null,
+      exampleWord: {
+        serto: "ܒ݂ܝܠܐ",
+        highlightSerto: "ܒ݂",
+        latin: "villa",
+        translationNl: "villa",
+        audioUrl: null,
+        audioAltUrl: null,
+      },
+    };
+
+    const { getByText } = await render(<ScriptIntroCardView card={variantCard} />);
+    const wordNode = getByText("\u2009ܒ݂ܝܠܐ\u2009");
+    expect(typeof wordNode.props.children).toBe("string");
+  });
 });

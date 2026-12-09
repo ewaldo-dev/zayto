@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { suraytAudio } from "../../../engine/audio";
+import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard } from "../engine/scriptCurriculum";
@@ -19,44 +20,11 @@ interface ScriptIntroCardViewProps {
 }
 
 /**
- * Renders a Serto word with an optional target letter highlighted in primary crimson,
- * keeping every nested segment explicitly in NotoSansSyriacWestern-Regular (AGENTS.md).
- */
-function HighlightedSertoWord({
-  word,
-  highlight,
-  baseColor,
-  highlightColor,
-}: {
-  word: string;
-  highlight: string | null;
-  baseColor: string;
-  highlightColor: string;
-}) {
-  const padded = padSertoText(word);
-  if (!highlight) {
-    return <Text style={[styles.exampleSerto, { color: baseColor }]}>{padded}</Text>;
-  }
-  const idx = padded.indexOf(highlight);
-  if (idx < 0) {
-    return <Text style={[styles.exampleSerto, { color: baseColor }]}>{padded}</Text>;
-  }
-  const before = padded.slice(0, idx);
-  const match = padded.slice(idx, idx + highlight.length);
-  const after = padded.slice(idx + highlight.length);
-  return (
-    <Text style={[styles.exampleSerto, { color: baseColor }]}>
-      {before}
-      <Text style={[styles.exampleSertoMatch, { color: highlightColor }]}>{match}</Text>
-      {after}
-    </Text>
-  );
-}
-
-/**
  * Calm, single-anchor introduction view for one Serto letter, variant, or Zow'o vowel.
  * - Lessons 1-3: hero tappable audio tile + primary sound + acrophonic name + optional twin/phonetic cue.
- * - Lesson 4: adds a 2-column numbered joining-forms grid (JoiningFormsSection) and vertical example word.
+ * - Lesson 4: interactive JoiningHeroPodium and RTL InteractiveJoiningPicker.
+ * - Lesson 5-6: example word rendered as a single unbroken Serto string so Android HarfBuzz
+ *   preserves cursive joining across every letter.
  */
 export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
   card,
@@ -227,12 +195,9 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
         >
           <View style={styles.exampleCenter}>
             {Boolean(card.exampleWord.serto) && (
-              <HighlightedSertoWord
-                word={card.exampleWord.serto}
-                highlight={card.exampleWord.highlightSerto}
-                baseColor={theme.textPrimary}
-                highlightColor={theme.primary}
-              />
+              <Text style={[styles.exampleSerto, { color: theme.textPrimary }]}>
+                {padSertoText(cleanSertoDisplay(card.exampleWord.serto))}
+              </Text>
             )}
             <Text style={[styles.exampleLatin, { color: theme.textSecondary }]}>
               {card.exampleWord.latin}
@@ -371,9 +336,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "center",
-  },
-  exampleSertoMatch: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
   },
   exampleLatin: {
     fontFamily: SURAYT_FONTS.latinRegular,
