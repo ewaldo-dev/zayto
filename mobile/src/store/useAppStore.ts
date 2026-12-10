@@ -50,7 +50,7 @@ export const useAppStore = create<AppState>((set) => ({
   reviewSilentMode: false,
   scriptAutoPlayAudio: false,
   scriptSpeakingEnabled: true,
-  scriptSpeakingMode: "focus",
+  scriptSpeakingMode: "all",
 
   totalXp: 0,
   todayXp: 0,
@@ -68,9 +68,9 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({
       scriptSpeakingEnabled: enabled,
       scriptSpeakingMode: enabled
-        ? state.scriptSpeakingMode === "all"
-          ? "all"
-          : "focus"
+        ? state.scriptSpeakingMode === "focus"
+          ? "focus"
+          : "all"
         : "silent",
     })),
   setScriptSpeakingMode: (mode) =>

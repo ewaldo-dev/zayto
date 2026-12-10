@@ -420,7 +420,7 @@ export class StudyContentRepository extends BaseRepository {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
-      scriptSpeakingMode: "focus",
+      scriptSpeakingMode: "all",
     };
     const row = this.db
       .select({ value: appMeta.value })
@@ -443,7 +443,7 @@ export class StudyContentRepository extends BaseRepository {
       rawMode === "silent" || rawMode === "focus" || rawMode === "all"
         ? rawMode
         : legacyEnabled
-          ? "focus"
+          ? "all"
           : "silent";
     return {
       completed: Boolean(parsed.completed),
@@ -465,9 +465,9 @@ export class StudyContentRepository extends BaseRepository {
       nextMode = patch.scriptSpeakingMode;
     } else if (typeof patch.scriptSpeakingEnabled === "boolean") {
       nextMode = patch.scriptSpeakingEnabled
-        ? current.scriptSpeakingMode === "all"
-          ? "all"
-          : "focus"
+        ? current.scriptSpeakingMode === "focus"
+          ? "focus"
+          : "all"
         : "silent";
     }
     const next: OnboardingPreferences = {

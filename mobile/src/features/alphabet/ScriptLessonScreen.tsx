@@ -1,4 +1,11 @@
+import { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -13,7 +20,6 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
-import { ScriptLessonProgressBar } from "./components/ScriptLessonProgressBar";
 import { ScriptLessonQuizStage } from "./components/ScriptLessonQuizStage";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
 import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
@@ -40,6 +46,22 @@ export default function ScriptLessonScreen() {
     examKey,
     skipBriefing: skipBriefing === "1",
   });
+
+  const progressPct = ctrl.showBriefing
+    ? 0
+    : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
+  const animatedProgress = useSharedValue(progressPct);
+
+  useEffect(() => {
+    animatedProgress.value = withTiming(progressPct, {
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [progressPct, animatedProgress]);
+
+  const progressFillStyle = useAnimatedStyle(() => ({
+    width: `${animatedProgress.value}%`,
+  }));
 
   const handleExit = () => {
     if (router.canGoBack()) {
@@ -102,21 +124,21 @@ export default function ScriptLessonScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      {/* 1. Minimal 3-Element Top Bar: Back + Segmented Phase Progress + Neutral Mute */}
+      {/* 1. Calm 3-Element Tunnel-Vision Top Bar: Back + Smooth Animated Bar + Neutral Mute */}
       <View style={styles.topBar}>
         <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
 
-        {ctrl.showBriefing ? (
-          <View style={[styles.progressTrack, { backgroundColor: theme.border }]} />
-        ) : (
-          <ScriptLessonProgressBar
-            steps={ctrl.queue}
-            currentIndex={ctrl.stepIndex}
-            phaseLabelNl={ctrl.phaseLabelNl}
+        <View
+          style={[styles.progressTrack, { backgroundColor: theme.border }]}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: progressPct }}
+        >
+          <Animated.View
+            style={[styles.progressFill, { backgroundColor: theme.primary }, progressFillStyle]}
           />
-        )}
+        </View>
 
         <Pressable
           onPress={ctrl.toggleSilent}
@@ -156,6 +178,7 @@ export default function ScriptLessonScreen() {
           autoPlayAudio={ctrl.autoPlayAudio}
           speakingMode={ctrl.speakingMode}
           speakStepCount={ctrl.deck.speakPrompts.length}
+          totalTargetCount={ctrl.deck.introCards.length}
           hasSpeakingSupport={ctrl.hasSpeakingSupport}
           onToggleAutoPlay={ctrl.toggleAutoPlay}
           onSelectSpeakingMode={ctrl.selectSpeakingMode}
@@ -187,6 +210,7 @@ export default function ScriptLessonScreen() {
                 prompt={ctrl.activeStep.prompt}
                 silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
                 silentCheck={ctrl.activeSilentCheck}
+                spokenCountThisRun={ctrl.spokenCountThisRun}
                 onComplete={ctrl.handleCompleteSpeakStep}
                 onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
               />

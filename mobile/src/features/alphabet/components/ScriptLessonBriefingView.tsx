@@ -12,25 +12,16 @@ interface ScriptLessonBriefingViewProps {
   autoPlayAudio: boolean;
   speakingMode: ScriptSpeakingMode;
   speakStepCount: number;
+  totalTargetCount?: number;
   hasSpeakingSupport: boolean;
   onToggleAutoPlay: () => void;
   onSelectSpeakingMode: (mode: ScriptSpeakingMode) => void;
   onStart: () => void;
 }
 
-const SPEAKING_OPTIONS: {
-  mode: ScriptSpeakingMode;
-  labelNl: string;
-  descNl: string;
-}[] = [
-  { mode: "silent", labelNl: "Stil", descNl: "Alleen lezen" },
-  { mode: "focus", labelNl: "Focus", descNl: "Slimme selectie" },
-  { mode: "all", labelNl: "Alle tekens", descNl: "Alles uitspreken" },
-];
-
 /**
  * Calm pre-lesson briefing giving learners clear scope, letter preview, audio control,
- * and a 3-tier speaking intensity selector before the first character card appears.
+ * and a warm speaking-first intensity selector with a quiet escape link underneath.
  */
 export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> = ({
   lesson,
@@ -38,12 +29,14 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
   autoPlayAudio,
   speakingMode,
   speakStepCount,
+  totalTargetCount,
   hasSpeakingSupport,
   onToggleAutoPlay,
   onSelectSpeakingMode,
   onStart,
 }) => {
   const theme = useSuryoyeTheme();
+  const targetCount = totalTargetCount ?? introCards.length;
   const estimatedMinutes =
     speakingMode === "all" && hasSpeakingSupport
       ? lesson.estimatedMinutes + 2
@@ -147,44 +140,98 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
               )}
               <Text style={[styles.audioTitle, { color: theme.textPrimary }]}>
                 {speakingMode === "silent"
-                  ? "Uitspraak uit (alleen lezen en luisteren)"
-                  : `Uitspraak in deze les (${speakStepCount} tekens)`}
+                  ? "Stil oefenen staat aan (zonder microfoon)"
+                  : `Hardop meespreken (${speakStepCount} tekens)`}
               </Text>
             </View>
+
+            <Text style={[styles.speakEncouragement, { color: theme.textSecondary }]}>
+              Hardop nazeggen helpt je letters sneller te onthouden. 100% prive op je telefoon.
+            </Text>
+
             <View style={styles.modeSegmentRow}>
-              {SPEAKING_OPTIONS.map((opt) => {
-                const active = speakingMode === opt.mode;
-                return (
-                  <Pressable
-                    key={opt.mode}
-                    onPress={() => onSelectSpeakingMode(opt.mode)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={[
-                      styles.modeBtn,
-                      {
-                        backgroundColor: active ? theme.primary : theme.surface,
-                        borderColor: active ? theme.primary : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.modeBtnTitle,
-                        { color: active ? "#FFFFFF" : theme.textPrimary },
-                      ]}
-                    >
-                      {opt.labelNl}
-                    </Text>
-                    <Text
-                      style={[styles.modeBtnDesc, { color: active ? "#FFFFFF" : theme.textMuted }]}
-                    >
-                      {opt.descNl}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              <Pressable
+                onPress={() => onSelectSpeakingMode("all")}
+                accessibilityRole="button"
+                accessibilityState={{ selected: speakingMode === "all" }}
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor: speakingMode === "all" ? theme.primary : theme.surface,
+                    borderColor: speakingMode === "all" ? theme.primary : theme.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeBtnTitle,
+                    { color: speakingMode === "all" ? "#FFFFFF" : theme.textPrimary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  Alle tekens
+                </Text>
+                <Text
+                  style={[
+                    styles.modeBtnDesc,
+                    { color: speakingMode === "all" ? "#FFFFFF" : theme.textMuted },
+                  ]}
+                  numberOfLines={1}
+                >
+                  Aanbevolen ({targetCount} tekens)
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => onSelectSpeakingMode("focus")}
+                accessibilityRole="button"
+                accessibilityState={{ selected: speakingMode === "focus" }}
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor: speakingMode === "focus" ? theme.primary : theme.surface,
+                    borderColor: speakingMode === "focus" ? theme.primary : theme.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeBtnTitle,
+                    { color: speakingMode === "focus" ? "#FFFFFF" : theme.textPrimary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  Focus
+                </Text>
+                <Text
+                  style={[
+                    styles.modeBtnDesc,
+                    { color: speakingMode === "focus" ? "#FFFFFF" : theme.textMuted },
+                  ]}
+                  numberOfLines={1}
+                >
+                  3 kernklanken
+                </Text>
+              </Pressable>
             </View>
+
+            {speakingMode !== "silent" ? (
+              <Pressable
+                onPress={() => onSelectSpeakingMode("silent")}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={styles.silentLinkBtn}
+              >
+                <MicOff size={13} color={theme.textMuted} />
+                <Text style={[styles.silentLinkText, { color: theme.textMuted }]}>
+                  Nu even stil oefenen (zonder microfoon)
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={[styles.silentActiveHint, { color: theme.textMuted }]}>
+                Kies hierboven Alle tekens of Focus om weer mee te spreken.
+              </Text>
+            )}
           </View>
         )}
       </ScrollView>
@@ -308,20 +355,38 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 12,
     marginTop: 10,
-    gap: 10,
+    gap: 8,
   },
   speakModeHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
+  speakEncouragement: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
+  },
   modeSegmentRow: { flexDirection: "row", gap: 8 },
   modeBtn: {
     flex: 1,
     borderRadius: 12,
     borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     alignItems: "center",
   },
-  modeBtnTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  modeBtnDesc: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 10, marginTop: 1 },
+  modeBtnTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  modeBtnDesc: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11, marginTop: 2 },
+  silentLinkBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 4,
+  },
+  silentLinkText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
+  silentActiveHint: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    textAlign: "center",
+  },
   dock: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 14 },
   startBtn: {
     flexDirection: "row",

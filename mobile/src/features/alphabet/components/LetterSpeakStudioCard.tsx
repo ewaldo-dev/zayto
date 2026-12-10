@@ -194,7 +194,8 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
             showPrePermissionCard
             kinestheticCheckNl={speakPrompt.kinestheticCheckNl}
             doneLabelNl="Zeker"
-            needsPracticeLabelNl="Nog even oefenen"
+            needsPracticeLabelNl="Bewaar"
+            encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
             onNeedsPractice={() => handleRecordOutcome("needs_practice")}
             onComplete={() => handleRecordOutcome("confident")}
           />

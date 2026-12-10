@@ -131,54 +131,54 @@ export const DUTCH_CONTRAST_WARNING_BY_ORDER: Partial<Record<number, string>> = 
 };
 
 /**
- * Short, everyday Dutch kinesthetic checks (single scannable line, <= 75 chars)
- * for all 31 base letters and extended variants without cloud ASR.
+ * Warm, everyday Dutch listening tips (single scannable line, <= 75 chars)
+ * guiding beginners gently without exam-like pressure or cloud ASR.
  */
 export const ARTICULATION_CHECK_BY_ORDER: Partial<Record<number, string>> = {
-  1: "Klonk 'Olaf' open en ontspannen, net als de native stem?",
-  2: "Sloten je lippen kort en krachtig voor een zuivere b-klank?",
-  3: "Raakten je boventanden zacht je onderlip voor een zachte v?",
-  4: "Klonk de g hard zoals in 'goal', niet schrapend zoals in 'gaan'?",
-  5: "Voelde je een zachte, rollende keelklank (zoals een Franse r)?",
-  6: "Begon de klank met een zachte d gevolgd door zj (zoals 'jeans')?",
-  7: "Tikte je tongpunt helder tegen de tandkas voor een korte d?",
-  8: "Raakte je tongpunt zacht je boventanden (zoals Engels 'this')?",
-  9: "Stroomde de h ontspannen en licht naar buiten?",
-  10: "Waren je lippen licht getuit en vloeiend voor een w-klank?",
-  11: "Trilde je stem duidelijk mee bij een scherpe z-klank?",
-  12: "Klonk de zj zacht en gelijkmatig zoals in 'journalist'?",
-  13: "Voelde je een warme ademstroom diep uit je keel?",
-  14: "Lag je tong lager en dikker dan bij een gewone Nederlandse t?",
-  15: "Klonk de j kort en helder zoals aan het begin van 'ja'?",
-  16: "Klonk de k helder en droog zonder keelgeschraap?",
-  17: "Hoorde je een stevige ch-klank achter in je keel (zoals 'lach')?",
-  18: "Bleef je tongpunt ontspannen tegen de tandkas bij de l?",
-  19: "Hield je beide lippen zacht gesloten voor een volle m-klank?",
-  20: "Resoneerde de n rustig via de neus met je tongpunt voorin?",
-  21: "Klonk de s scherp en licht zonder extra druk achterin?",
-  22: "Voelde je korte spanning diep achter in je keel (ayn)?",
-  23: "Blies je gelijkmatig lucht tussen lip en boventanden voor f?",
-  24: "Kwam de p met een klein luchtplofje los van je lippen?",
-  25: "Klonk de s zwaarder en doffer dan een gewone s?",
-  26: "Kwam de k-klank merkbaar dieper uit je keel dan een gewone k?",
-  27: "Rolt of tikt je tongpunt licht voorin, net als de native stem?",
-  28: "Waren je lippen iets naar voren voor een brede sj-klank?",
-  29: "Klonk de tsj scherp en kort zoals in 'chocola'?",
-  30: "Klonk de t licht en voorin, in tegenstelling tot de zware Tet?",
-  31: "Blies je zacht lucht langs je tongpunt (zoals Engels 'think')?",
+  1: "Tip: laat 'Olaf' open en ontspannen klinken, net als de native stem.",
+  2: "Tip: sluit je lippen kort voor een zuivere, rustige b-klank.",
+  3: "Tip: raak je onderlip zacht aan met je boventanden voor een zachte v.",
+  4: "Tip: maak de g hard zoals in 'goal', niet schrapend zoals in 'gaan'.",
+  5: "Tip: laat een zachte, rollende keelklank horen (zoals een Franse r).",
+  6: "Tip: begin met een zachte d gevolgd door zj (zoals in 'jeans').",
+  7: "Tip: korte d met je tongpunt helder tegen de tandkas.",
+  8: "Tip: leg je tongpunt zacht tegen je boventanden (zoals Engels 'this').",
+  9: "Tip: laat de h ontspannen en licht naar buiten stromen.",
+  10: "Tip: tuit je lippen licht en vloeiend voor een zachte w-klank.",
+  11: "Tip: laat je stem licht meetrillen voor een heldere z-klank.",
+  12: "Tip: spreek de zj zacht en gelijkmatig uit zoals in 'journalist'.",
+  13: "Tip: laat een warme ademstroom rustig diep uit je keel komen.",
+  14: "Tip: leg je tong iets lager en dikker dan bij een gewone t.",
+  15: "Tip: maak de j kort en helder zoals aan het begin van 'ja'.",
+  16: "Tip: spreek de k droog en helder uit zonder keelgeschraap.",
+  17: "Tip: maak een stevige ch achter in je keel (zoals in 'lach').",
+  18: "Tip: houd je tongpunt ontspannen tegen de tandkas bij de l.",
+  19: "Tip: sluit beide lippen zacht voor een volle, rustige m-klank.",
+  20: "Tip: laat de n rustig door je neus klinken met je tongpunt voorin.",
+  21: "Tip: houd de s licht en scherp voorin de mond.",
+  22: "Tip: voel een korte, zachte spanning diep achter in je keel (ayn).",
+  23: "Tip: blaas gelijkmatig lucht tussen lip en boventanden voor een f.",
+  24: "Tip: laat de p los met een klein luchtplofje vanaf je lippen.",
+  25: "Tip: maak de s iets zwaarder en doffer dan een gewone s.",
+  26: "Tip: haal deze k-klank merkbaar dieper uit je keel dan een gewone k.",
+  27: "Tip: laat je tongpunt licht rollen of tikken voorin de mond.",
+  28: "Tip: breng je lippen iets naar voren voor een brede sj-klank.",
+  29: "Tip: spreek de tsj kort en scherp uit zoals in 'chocola'.",
+  30: "Tip: houd deze t licht en voorin, zachter dan de zware Tet.",
+  31: "Tip: blaas zacht lucht langs je tongpunt (zoals Engels 'think').",
 };
 
 export const VOWEL_ARTICULATION_CHECK_BY_ID: Readonly<Record<string, string>> = {
-  vowel_surayt_06: "Klonk de a open en helder, niet te kort afgekapt?",
-  vowel_surayt_07: "Waren je lippen licht gerond voor een volle o-klank?",
-  vowel_surayt_08: "Klonk de e helder en ontspannen zonder naar een i te glijden?",
-  vowel_surayt_09: "Hield je de a-klank kort en strak aan het begin?",
-  vowel_surayt_10: "Klonk de korte e heel neutraal (zoals in 'de' of 'een')?",
-  vowel_letter_11: "Klonk de i helder en hoog (zoals ie in 'niet')?",
-  vowel_letter_12: "Waren je lippen goed getuit voor een duidelijke oe-klank?",
+  vowel_surayt_06: "Tip: houd de a open en helder, niet te kort afgekapt.",
+  vowel_surayt_07: "Tip: rond je lippen licht voor een volle o-klank.",
+  vowel_surayt_08: "Tip: houd de e helder en ontspannen zonder naar een i te glijden.",
+  vowel_surayt_09: "Tip: maak deze a-klank kort en strak aan het begin.",
+  vowel_surayt_10: "Tip: houd deze korte e heel neutraal (zoals in 'de' of 'een').",
+  vowel_letter_11: "Tip: maak de i helder en hoog (zoals ie in 'niet').",
+  vowel_letter_12: "Tip: tuit je lippen goed voor een duidelijke oe-klank.",
 };
 
-const DEFAULT_KINESTHETIC_CHECK_NL = "Klonk je opname in klank en ritme dicht bij de native stem?";
+const DEFAULT_KINESTHETIC_CHECK_NL = "Tip: luister rustig naar het verschil in klank en ritme.";
 
 export function buildSingleLetterSpeakPrompt(
   letter: AlphabetLetterItem,

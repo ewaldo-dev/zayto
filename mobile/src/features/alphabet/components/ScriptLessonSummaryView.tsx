@@ -190,19 +190,23 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         </Pressable>
       )}
 
-      {deferredCountThisRun > 0 && onPracticeDeferred && !isSpeakingCatchUpMode && (
-        <Pressable
-          onPress={onPracticeDeferred}
-          style={({ pressed }) => [
-            styles.secondaryBtn,
-            { borderColor: theme.primary, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Text style={[styles.secondaryBtnText, { color: theme.primary }]}>
-            Haal openstaande klanken nu in
-          </Text>
-        </Pressable>
-      )}
+      {onPracticeDeferred &&
+        !isSpeakingCatchUpMode &&
+        (deferredCountThisRun > 0 || totalSpokenCoverage.spoken < totalSpokenCoverage.total) && (
+          <Pressable
+            onPress={onPracticeDeferred}
+            style={({ pressed }) => [
+              styles.secondaryBtn,
+              { borderColor: theme.primary, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <Text style={[styles.secondaryBtnText, { color: theme.primary }]}>
+              {deferredCountThisRun > 0
+                ? "Haal openstaande klanken nu in"
+                : "Spreek meer klanken hardop"}
+            </Text>
+          </Pressable>
+        )}
 
       {!isSpeakingCatchUpMode && (
         <Pressable

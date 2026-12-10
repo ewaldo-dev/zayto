@@ -487,6 +487,7 @@ export function useScriptLessonController({
     introCtaLabel,
     introCtaIsJoiningStep,
     summaryMeta,
+    spokenCountThisRun,
     silentMode,
     autoPlayAudio,
     speakingMode,

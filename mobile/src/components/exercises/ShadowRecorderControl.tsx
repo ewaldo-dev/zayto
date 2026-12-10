@@ -30,6 +30,7 @@ export interface ShadowRecorderControlProps {
   showSlowOption?: boolean;
   showPrePermissionCard?: boolean;
   kinestheticCheckNl?: string | null;
+  encouragementHintNl?: string | null;
   doneLabelNl?: string;
   needsPracticeLabelNl?: string;
   cantSpeakLabelNl?: string;
@@ -50,8 +51,9 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   showSlowOption = true,
   showPrePermissionCard = false,
   kinestheticCheckNl = null,
+  encouragementHintNl = null,
   doneLabelNl = "Klinkt goed (+5 XP)",
-  needsPracticeLabelNl = "Nog even oefenen",
+  needsPracticeLabelNl = "Bewaar (+3 XP)",
   cantSpeakLabelNl = "Kan nu niet spreken",
   renderHeader,
   onComplete,
@@ -210,6 +212,12 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
               : "Houd ingedrukt om in te spreken"}
           </Text>
 
+          {!rec.isRecording && encouragementHintNl && (
+            <Text style={[styles.encouragementText, { color: theme.textSecondary }]}>
+              {encouragementHintNl}
+            </Text>
+          )}
+
           {rec.hintText && (
             <Text style={[styles.hintText, { color: theme.terracotta }]}>{rec.hintText}</Text>
           )}
@@ -324,6 +332,14 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
     textAlign: "center",
+  },
+  encouragementText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: "center",
+    marginTop: 5,
+    paddingHorizontal: 14,
   },
   hintText: {
     fontFamily: SURAYT_FONTS.latinRegular,

@@ -29,6 +29,7 @@ interface ScriptSpeakStageProps {
   prompt: ScriptSpeakPrompt;
   silentMode: boolean;
   silentCheck?: SilentSoundCheck;
+  spokenCountThisRun?: number;
   onComplete: (result: SpeakStepResult) => void;
   onMuteSpeakingSession: () => void;
 }
@@ -41,6 +42,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   prompt,
   silentMode,
   silentCheck,
+  spokenCountThisRun = 0,
   onComplete,
   onMuteSpeakingSession,
 }) => {
@@ -173,7 +175,16 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 
   return (
     <View style={styles.stage}>
-      <Text style={[styles.kicker, { color: theme.primary }]}>UITSPRAAK</Text>
+      <View style={styles.kickerRow}>
+        <Text style={[styles.kicker, { color: theme.primary }]}>UITSPRAAK</Text>
+        {spokenCountThisRun > 0 && (
+          <View style={[styles.momentumPill, { backgroundColor: theme.oliveSoft }]}>
+            <Text style={[styles.momentumText, { color: theme.olive }]}>
+              {spokenCountThisRun} {spokenCountThisRun === 1 ? "klank" : "klanken"} hardop
+            </Text>
+          </View>
+        )}
+      </View>
 
       {quietFallback ? (
         <View
@@ -281,8 +292,9 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           showSlowOption
           showPrePermissionCard
           kinestheticCheckNl={prompt.kinestheticCheckNl}
+          encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
           doneLabelNl="Klinkt goed (+5 XP)"
-          needsPracticeLabelNl="Nog even oefenen"
+          needsPracticeLabelNl="Bewaar (+3 XP)"
           cantSpeakLabelNl="Kan nu niet spreken"
           renderHeader={renderStimulusHeader}
           onNeedsPractice={() =>
@@ -298,7 +310,10 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 
 const styles = StyleSheet.create({
   stage: { width: "100%", alignItems: "center", gap: 10 },
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   kicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, letterSpacing: 1.1 },
+  momentumPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  momentumText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
   heroCard: {
     width: "100%",
     borderRadius: 20,
