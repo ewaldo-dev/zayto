@@ -1,13 +1,18 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { ScriptCategoryProgress, ScriptMasteryBreakdown } from "../../../core/db/repositories";
+import {
+  ScriptCategoryProgress,
+  ScriptMasteryBreakdown,
+  ScriptSpeakingSummary,
+} from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { formatVowelCarrierSerto } from "../../alphabet/engine/alphabetQuiz";
 
 interface ScriptMasteryCardProps {
   mastery: ScriptMasteryBreakdown;
+  speakingSummary?: ScriptSpeakingSummary;
   onPracticeWeak: () => void;
   onOpenAlphabet: () => void;
 }
@@ -48,10 +53,18 @@ function CategoryBar({ label, progress }: { label: string; progress: ScriptCateg
 
 export const ScriptMasteryCard: React.FC<ScriptMasteryCardProps> = ({
   mastery,
+  speakingSummary,
   onPracticeWeak,
   onOpenAlphabet,
 }) => {
   const theme = useSuryoyeTheme();
+  const speakingProgress: ScriptCategoryProgress | null = speakingSummary
+    ? {
+        learned: speakingSummary.spokenCount,
+        mastered: speakingSummary.confidentCount,
+        total: speakingSummary.totalCount,
+      }
+    : null;
 
   return (
     <View
@@ -70,6 +83,7 @@ export const ScriptMasteryCard: React.FC<ScriptMasteryCardProps> = ({
         <CategoryBar label="Basisletters" progress={mastery.baseLetters} />
         <CategoryBar label="Klankvarianten (Begadkefat)" progress={mastery.variants} />
         <CategoryBar label="Klinkers (Zow'e)" progress={mastery.vowels} />
+        {speakingProgress && <CategoryBar label="Uitspraak geoefend" progress={speakingProgress} />}
       </View>
 
       {mastery.weakItems.length > 0 && (

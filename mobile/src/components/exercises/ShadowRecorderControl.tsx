@@ -31,9 +31,11 @@ export interface ShadowRecorderControlProps {
   showPrePermissionCard?: boolean;
   kinestheticCheckNl?: string | null;
   doneLabelNl?: string;
+  needsPracticeLabelNl?: string;
   cantSpeakLabelNl?: string;
   renderHeader?: (ctx: ShadowHeaderContext) => React.ReactNode;
   onComplete: () => void;
+  onNeedsPractice?: () => void;
   onCantSpeakNow?: () => void;
 }
 
@@ -49,9 +51,11 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   showPrePermissionCard = false,
   kinestheticCheckNl = null,
   doneLabelNl = "Klinkt goed (+5 XP)",
+  needsPracticeLabelNl = "Nog even oefenen",
   cantSpeakLabelNl = "Kan nu niet spreken",
   renderHeader,
   onComplete,
+  onNeedsPractice,
   onCantSpeakNow,
 }) => {
   const theme = useSuryoyeTheme();
@@ -218,9 +222,11 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           playbackPhase={rec.playbackPhase}
           kinestheticCheckNl={kinestheticCheckNl}
           doneLabelNl={doneLabelNl}
+          needsPracticeLabelNl={needsPracticeLabelNl}
           onPlayNative={rec.playNativeNormal}
           onReplayComparison={() => rec.playABComparison(rec.recordedUri!)}
           onRetry={rec.resetRecording}
+          onNeedsPractice={onNeedsPractice}
           onComplete={onComplete}
         />
       )}

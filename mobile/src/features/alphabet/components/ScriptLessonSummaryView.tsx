@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Award, RotateCcw } from "lucide-react-native";
+import { ArrowRight, Award, Mic, RotateCcw } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
@@ -11,9 +11,11 @@ interface ScriptLessonSummaryViewProps {
   summaryMeta: ScriptLessonSummaryMeta;
   isRemediationMode: boolean;
   isWeakMode: boolean;
+  isSpeakingCatchUpMode?: boolean;
   nextScriptLesson: ScriptLessonDefinition | null;
   onStartPhaseExam: () => void;
   onOpenNextLesson: (lessonId: string) => void;
+  onPracticeDeferred?: () => void;
   onRestart: () => void;
   onBack: () => void;
 }
@@ -23,14 +25,19 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   summaryMeta,
   isRemediationMode,
   isWeakMode,
+  isSpeakingCatchUpMode = false,
   nextScriptLesson,
   onStartPhaseExam,
   onOpenNextLesson,
+  onPracticeDeferred,
   onRestart,
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
   const passedThisRun = summaryMeta.accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
+  const { spokenCountThisRun, deferredCountThisRun, totalSpokenCoverage } = summaryMeta;
+  const showSpeakingMeta =
+    spokenCountThisRun > 0 || deferredCountThisRun > 0 || isSpeakingCatchUpMode;
 
   return (
     <View style={styles.summaryWrap}>
@@ -43,36 +50,42 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         <Award size={36} color={passedThisRun ? theme.olive : theme.saffron} />
       </View>
       <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-        {isRemediationMode
-          ? "Fouten geoefend"
-          : isWeakMode
-            ? "Zwakke tekens geoefend"
-            : passedThisRun
-              ? "Schriftles behaald"
-              : "Bijna behaald"}
+        {isSpeakingCatchUpMode
+          ? "Uitspraak bijgewerkt"
+          : isRemediationMode
+            ? "Fouten geoefend"
+            : isWeakMode
+              ? "Zwakke tekens geoefend"
+              : passedThisRun
+                ? "Schriftles behaald"
+                : "Bijna behaald"}
       </Text>
       <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
-        {isRemediationMode
-          ? "Fasetoets 1: Het Schrift staat weer open voor een nieuwe poging."
-          : isWeakMode
-            ? "Je schrift-SRS is bijgewerkt op basis van deze oefenronde."
-            : passedThisRun
-              ? `Je beheerst "${lessonTitleNl}".`
-              : `Behaal minimaal ${SCRIPT_PASS_THRESHOLD_PCT}% om deze schriftles af te ronden.`}
+        {isSpeakingCatchUpMode
+          ? `Je hebt nu ${totalSpokenCoverage.spoken} van de ${totalSpokenCoverage.total} schriftklanken hardop geoefend.`
+          : isRemediationMode
+            ? "Fasetoets 1: Het Schrift staat weer open voor een nieuwe poging."
+            : isWeakMode
+              ? "Je schrift-SRS is bijgewerkt op basis van deze oefenronde."
+              : passedThisRun
+                ? `Je herkent de tekens van "${lessonTitleNl}".`
+                : `Behaal minimaal ${SCRIPT_PASS_THRESHOLD_PCT}% om deze schriftles af te ronden.`}
       </Text>
 
       <View style={styles.statsRow}>
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.statVal, { color: theme.textPrimary }]}>
-            {summaryMeta.accuracyPct}%
-          </Text>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Score</Text>
-        </View>
+        {!isSpeakingCatchUpMode && (
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <Text style={[styles.statVal, { color: theme.textPrimary }]}>
+              {summaryMeta.accuracyPct}%
+            </Text>
+            <Text style={[styles.statLabel, { color: theme.textMuted }]}>Score</Text>
+          </View>
+        )}
         <View
           style={[
             styles.statCard,
@@ -84,7 +97,39 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         </View>
       </View>
 
-      {isRemediationMode ? (
+      {showSpeakingMeta && (
+        <View
+          style={[
+            styles.speakSummaryCard,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
+        >
+          <Mic size={16} color={theme.primary} />
+          <View style={styles.speakSummaryCopy}>
+            <Text style={[styles.speakSummaryTitle, { color: theme.textPrimary }]}>
+              Uitspraak: {spokenCountThisRun} tekens gesproken
+              {deferredCountThisRun > 0 ? `, ${deferredCountThisRun} bewaard voor later` : ""}
+            </Text>
+            <Text style={[styles.speakSummarySub, { color: theme.textSecondary }]}>
+              Totaal in Deel 1: {totalSpokenCoverage.spoken}/{totalSpokenCoverage.total} tekens
+              gesproken
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {isSpeakingCatchUpMode ? (
+        <Pressable
+          onPress={onBack}
+          style={({ pressed }) => [
+            styles.primaryBtn,
+            { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          <Text style={styles.primaryBtnText}>Klaar</Text>
+          <ArrowRight size={16} color="#FFFFFF" />
+        </Pressable>
+      ) : isRemediationMode ? (
         <Pressable
           onPress={onStartPhaseExam}
           style={({ pressed }) => [
@@ -145,17 +190,33 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         </Pressable>
       )}
 
-      <Pressable
-        onPress={onBack}
-        style={({ pressed }) => [
-          styles.secondaryBtn,
-          { borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
-        ]}
-      >
-        <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-          Terug naar Leerpad
-        </Text>
-      </Pressable>
+      {deferredCountThisRun > 0 && onPracticeDeferred && !isSpeakingCatchUpMode && (
+        <Pressable
+          onPress={onPracticeDeferred}
+          style={({ pressed }) => [
+            styles.secondaryBtn,
+            { borderColor: theme.primary, opacity: pressed ? 0.8 : 1 },
+          ]}
+        >
+          <Text style={[styles.secondaryBtnText, { color: theme.primary }]}>
+            Haal openstaande klanken nu in
+          </Text>
+        </Pressable>
+      )}
+
+      {!isSpeakingCatchUpMode && (
+        <Pressable
+          onPress={onBack}
+          style={({ pressed }) => [
+            styles.secondaryBtn,
+            { borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
+          ]}
+        >
+          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
+            Terug naar Leerpad
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 };
@@ -177,7 +238,7 @@ const styles = StyleSheet.create({
   },
   summaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 22 },
   summarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, textAlign: "center" },
-  statsRow: { flexDirection: "row", gap: 12, marginVertical: 8 },
+  statsRow: { flexDirection: "row", gap: 12, marginVertical: 4 },
   statCard: {
     minWidth: 110,
     borderRadius: 14,
@@ -188,6 +249,20 @@ const styles = StyleSheet.create({
   },
   statVal: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 22 },
   statLabel: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
+  speakSummaryCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    width: "100%",
+    maxWidth: 320,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  speakSummaryCopy: { flex: 1, gap: 2 },
+  speakSummaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  speakSummarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",

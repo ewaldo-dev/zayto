@@ -1,4 +1,5 @@
 import type { StudyMilestoneStatus } from "../../../db/schema";
+import type { ScriptSpeakingMode } from "./ScriptSpeakingRepository";
 
 export interface ScriptLessonProgressEntry {
   status: StudyMilestoneStatus;
@@ -12,6 +13,7 @@ export interface OnboardingPreferences {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingEnabled: boolean;
+  scriptSpeakingMode: ScriptSpeakingMode;
 }
 
 export interface StudyTableCell {

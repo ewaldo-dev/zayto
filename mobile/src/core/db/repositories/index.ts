@@ -3,6 +3,7 @@ import { AnalyticsRepository } from "./AnalyticsRepository";
 import { DevSeedRepository } from "./DevSeedRepository";
 import { ExamRepository } from "./ExamRepository";
 import { LessonRepository } from "./LessonRepository";
+import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
 import { WordRepository } from "./WordRepository";
 
@@ -59,6 +60,15 @@ export {
   ScriptMasteryBreakdown,
 } from "./AnalyticsRepository";
 
+export {
+  ScriptSpeakingRepository,
+  ScriptSpeakingStatus,
+  ScriptSpeakingOutcome,
+  ScriptSpeakingMode,
+  ScriptSpeakingItemRecord,
+  ScriptSpeakingSummary,
+} from "./ScriptSpeakingRepository";
+
 export const alphabetRepository = new AlphabetRepository();
 export const studyContentRepository = new StudyContentRepository();
 export const examRepository = new ExamRepository();
@@ -66,3 +76,4 @@ export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const analyticsRepository = new AnalyticsRepository();
 export const devSeedRepository = new DevSeedRepository();
+export const scriptSpeakingRepository = new ScriptSpeakingRepository();

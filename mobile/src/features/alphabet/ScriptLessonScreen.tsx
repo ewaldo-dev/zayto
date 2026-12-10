@@ -13,6 +13,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
+import { ScriptLessonProgressBar } from "./components/ScriptLessonProgressBar";
 import { ScriptLessonQuizStage } from "./components/ScriptLessonQuizStage";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
 import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
@@ -80,9 +81,15 @@ export default function ScriptLessonScreen() {
           summaryMeta={ctrl.summaryMeta}
           isRemediationMode={ctrl.isRemediationMode}
           isWeakMode={ctrl.isWeakMode}
+          isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
           nextScriptLesson={ctrl.nextScriptLesson}
           onStartPhaseExam={() => router.replace("/alphabet/exam?mode=phase" as any)}
           onOpenNextLesson={(nextId) => router.replace(`/alphabet/lesson/${nextId}` as any)}
+          onPracticeDeferred={() =>
+            router.replace(
+              "/alphabet/lesson/script_01_letters_a?mode=speaking&skipBriefing=1" as any
+            )
+          }
           onRestart={ctrl.handleRestart}
           onBack={handleExit}
         />
@@ -90,33 +97,26 @@ export default function ScriptLessonScreen() {
     );
   }
 
-  const progressPct = ctrl.showBriefing
-    ? 0
-    : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
-
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      {/* 1. Minimal 3-Element Tunnel-Vision Top Bar: Back + Smooth Progress Bar + Neutral Mute */}
+      {/* 1. Minimal 3-Element Top Bar: Back + Segmented Phase Progress + Neutral Mute */}
       <View style={styles.topBar}>
         <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
 
-        <View
-          style={[styles.progressTrack, { backgroundColor: theme.border }]}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: 100, now: progressPct }}
-        >
-          <View
-            style={[
-              styles.progressFill,
-              { backgroundColor: theme.primary, width: `${progressPct}%` },
-            ]}
+        {ctrl.showBriefing ? (
+          <View style={[styles.progressTrack, { backgroundColor: theme.border }]} />
+        ) : (
+          <ScriptLessonProgressBar
+            steps={ctrl.queue}
+            currentIndex={ctrl.stepIndex}
+            phaseLabelNl={ctrl.phaseLabelNl}
           />
-        </View>
+        )}
 
         <Pressable
           onPress={ctrl.toggleSilent}
@@ -154,10 +154,11 @@ export default function ScriptLessonScreen() {
           lesson={ctrl.deck.lesson}
           introCards={ctrl.deck.introCards}
           autoPlayAudio={ctrl.autoPlayAudio}
-          speakingEnabled={ctrl.speakingEnabled}
+          speakingMode={ctrl.speakingMode}
+          speakStepCount={ctrl.deck.speakPrompts.length}
           hasSpeakingSupport={ctrl.hasSpeakingSupport}
           onToggleAutoPlay={ctrl.toggleAutoPlay}
-          onToggleSpeakingEnabled={ctrl.toggleSpeakingEnabled}
+          onSelectSpeakingMode={ctrl.selectSpeakingMode}
           onStart={ctrl.handleStartFromBriefing}
         />
       ) : (
@@ -185,6 +186,7 @@ export default function ScriptLessonScreen() {
               <ScriptSpeakStage
                 prompt={ctrl.activeStep.prompt}
                 silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
+                silentCheck={ctrl.activeSilentCheck}
                 onComplete={ctrl.handleCompleteSpeakStep}
                 onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
               />

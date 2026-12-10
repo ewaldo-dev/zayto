@@ -1,4 +1,9 @@
-import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
+import {
+  AlphabetLetterItem,
+  AlphabetVowelItem,
+  ScriptSpeakingItemRecord,
+  ScriptSpeakingMode,
+} from "../../../core/db/repositories";
 import { WordRow } from "../../../db/schema";
 import {
   AlphabetQuizQuestion,
@@ -16,7 +21,12 @@ import {
 } from "./scriptCurriculum";
 import { buildSyllableReadingQuestion, VOCALIZED_SYLLABLES } from "./scriptExamEngine";
 import { buildLetterIntroCard, buildVowelIntroCard } from "./scriptIntroCardBuilder";
-import { buildScriptSpeakPrompts, ScriptSpeakPrompt } from "./scriptPronunciationMeta";
+import {
+  buildSingleLetterSpeakPrompt,
+  buildSingleVowelSpeakPrompt,
+  ScriptSpeakPrompt,
+} from "./scriptPronunciationMeta";
+import { selectCatchUpSpeakItems, selectSpeakTargetIdsForLesson } from "./scriptSpeakingSelector";
 
 function pickUnique<T>(items: readonly T[], count: number, rng: () => number): T[] {
   const copy = [...items];
@@ -64,9 +74,29 @@ function splitIntoMicroChunks<T>(items: readonly T[]): T[][] {
   return chunks;
 }
 
+function resolveEffectiveSpeakingMode(
+  silentMode: boolean,
+  speakingMode?: ScriptSpeakingMode,
+  speakingEnabled?: boolean
+): ScriptSpeakingMode {
+  if (silentMode) return "silent";
+  if (speakingMode === "silent" || speakingMode === "focus" || speakingMode === "all") {
+    return speakingMode;
+  }
+  return speakingEnabled === false ? "silent" : "focus";
+}
+
+function buildAnchorWordMap(anchorWords: readonly WordRow[]): Map<string, WordRow> {
+  const map = new Map<string, WordRow>();
+  for (const w of anchorWords) {
+    map.set(w.id, w);
+  }
+  return map;
+}
+
 /**
- * Builds an interleaved micro-loop deck of teach-first intro cards and immediate retrieval
- * questions for one script lesson.
+ * Builds an interleaved micro-loop deck of teach-first intro cards, immediate in-chunk
+ * speaking prompts, and retrieval questions for one script lesson.
  */
 export function buildScriptLessonDeck(
   lessonId: string,
@@ -75,6 +105,8 @@ export function buildScriptLessonDeck(
   options: {
     silentMode?: boolean;
     speakingEnabled?: boolean;
+    speakingMode?: ScriptSpeakingMode;
+    speakingStates?: Readonly<Record<string, ScriptSpeakingItemRecord>>;
     anchorWords?: readonly WordRow[];
     rng?: () => number;
   } = {}
@@ -85,9 +117,18 @@ export function buildScriptLessonDeck(
   const {
     silentMode = false,
     speakingEnabled = true,
+    speakingMode,
+    speakingStates = {},
     anchorWords = [],
     rng = Math.random,
   } = options;
+  const effectiveSpeakingMode = resolveEffectiveSpeakingMode(
+    silentMode,
+    speakingMode,
+    speakingEnabled
+  );
+  const anchorWordMap = buildAnchorWordMap(anchorWords);
+
   const steps: ScriptLessonStep[] = [];
   const introCards: ScriptIntroCard[] = [];
   const questions: AlphabetQuizQuestion[] = [];
@@ -104,12 +145,10 @@ export function buildScriptLessonDeck(
     steps.push({ kind: "quiz", question: q });
   };
 
-  const appendSpeakPrompts = (prompts: readonly ScriptSpeakPrompt[]) => {
-    if (!speakingEnabled || silentMode) return;
-    for (const prompt of prompts) {
-      speakPrompts.push(prompt);
-      steps.push({ kind: "speak", prompt });
-    }
+  const pushSpeakPrompt = (prompt: ScriptSpeakPrompt | null) => {
+    if (!prompt) return;
+    speakPrompts.push(prompt);
+    steps.push({ kind: "speak", prompt });
   };
 
   if (lesson.mode === "vowels") {
@@ -121,16 +160,27 @@ export function buildScriptLessonDeck(
         ? suraytVowels
         : allVowels.filter((v) => Boolean(v.symbolSerto && v.latinValue));
 
+    const selectedSpeakIds = selectSpeakTargetIdsForLesson({
+      lessonId: lesson.id,
+      candidateIds: vowelPool.map((v) => v.id),
+      speakingMode: effectiveSpeakingMode,
+      speakingStates,
+    });
+
     for (const chunk of splitIntoMicroChunks(vowelPool)) {
       for (const v of chunk) {
         pushIntro(buildVowelIntroCard(v));
+      }
+      for (const v of chunk) {
+        if (selectedSpeakIds.has(v.id)) {
+          pushSpeakPrompt(buildSingleVowelSpeakPrompt(v, anchorWordMap));
+        }
       }
       for (const v of pickUnique(chunk, chunk.length, rng)) {
         pushQuestion(buildVowelToSoundQuestion(v, vowelPool, rng, questions.length));
       }
     }
 
-    // Short mixed reinforcement burst + vocalized syllable decoding bridge toward Part 2
     for (const v of pickUnique(vowelPool, Math.min(2, vowelPool.length), rng)) {
       pushQuestion(buildVowelToSoundQuestion(v, vowelPool, rng, questions.length));
     }
@@ -138,16 +188,6 @@ export function buildScriptLessonDeck(
     for (const syl of pickUnique(VOCALIZED_SYLLABLES, 3, rng)) {
       pushQuestion(buildSyllableReadingQuestion(syl, rng, questions.length, fallbackVowelId));
     }
-
-    appendSpeakPrompts(
-      buildScriptSpeakPrompts({
-        lessonId: lesson.id,
-        mode: lesson.mode,
-        targetLetters: [],
-        vowels: vowelPool,
-        anchorWords,
-      })
-    );
 
     return {
       lesson,
@@ -169,6 +209,13 @@ export function buildScriptLessonDeck(
     const chunks = splitIntoMicroChunks(targetLetters);
     const seenLetters: AlphabetLetterItem[] = [...cumulativeLetters];
     const isFirstLesson = lesson.order === 1;
+    const selectedSpeakIds = selectSpeakTargetIdsForLesson({
+      lessonId: lesson.id,
+      candidateIds: targetLetters.map((l) => l.id),
+      candidateOrderById: new Map(targetLetters.map((l) => [l.id, l.orderSyriac])),
+      speakingMode: effectiveSpeakingMode,
+      speakingStates,
+    });
     let qFlip = 0;
     let introIdx = 0;
 
@@ -183,9 +230,13 @@ export function buildScriptLessonDeck(
         );
         introIdx += 1;
       }
+      for (const letter of chunk) {
+        if (selectedSpeakIds.has(letter.id)) {
+          pushSpeakPrompt(buildSingleLetterSpeakPrompt(letter, anchorWordMap));
+        }
+      }
       seenLetters.push(...chunk);
 
-      // Immediate retrieval practice using ONLY letters the learner has already seen
       const availableDistractors = Math.min(3, Math.max(2, seenLetters.length - 1));
       for (const letter of pickUnique(chunk, chunk.length, rng)) {
         let q: AlphabetQuizQuestion | null = null;
@@ -225,7 +276,6 @@ export function buildScriptLessonDeck(
       }
     }
 
-    // Final consolidation burst: reverse recognition (Latin -> Serto) + cumulative review
     for (const letter of pickUnique(targetLetters, Math.min(2, targetLetters.length), rng)) {
       pushQuestion(buildLatinToSertoQuestion(letter, seenLetters, rng, questions.length));
     }
@@ -241,7 +291,6 @@ export function buildScriptLessonDeck(
       pushQuestion(q);
     }
   } else if (lesson.mode === "joining_forms") {
-    // Lesson 4: base letters in two clean groups (2-form right-only first, then 4-form)
     const orderedTargets = lesson.targetOrderSyriac
       .map((order) => targetLetters.find((l) => l.orderSyriac === order))
       .filter((l): l is AlphabetLetterItem => Boolean(l));
@@ -264,12 +313,23 @@ export function buildScriptLessonDeck(
       if (joinQ) pushQuestion(joinQ);
     }
   } else {
-    // Lesson 5 (variants): 9 Begadkefat/extended variants WITHOUT joining-form walls
     const chunks = splitIntoMicroChunks(targetLetters);
+    const selectedSpeakIds = selectSpeakTargetIdsForLesson({
+      lessonId: lesson.id,
+      candidateIds: targetLetters.map((l) => l.id),
+      candidateOrderById: new Map(targetLetters.map((l) => [l.id, l.orderSyriac])),
+      speakingMode: effectiveSpeakingMode,
+      speakingStates,
+    });
 
     for (const chunk of chunks) {
       for (const variant of chunk) {
         pushIntro(buildLetterIntroCard(variant, { includeForms: false, includeWord: true }));
+      }
+      for (const variant of chunk) {
+        if (selectedSpeakIds.has(variant.id)) {
+          pushSpeakPrompt(buildSingleLetterSpeakPrompt(variant, anchorWordMap));
+        }
       }
       for (const variant of pickUnique(chunk, Math.min(2, chunk.length), rng)) {
         pushQuestion(buildSertoToLatinQuestion(variant, allLetters, rng, questions.length));
@@ -281,16 +341,6 @@ export function buildScriptLessonDeck(
     }
   }
 
-  appendSpeakPrompts(
-    buildScriptSpeakPrompts({
-      lessonId: lesson.id,
-      mode: lesson.mode,
-      targetLetters,
-      vowels: allVowels,
-      anchorWords,
-    })
-  );
-
   return {
     lesson,
     steps,
@@ -298,6 +348,59 @@ export function buildScriptLessonDeck(
     questions,
     speakPrompts,
     totalQuizQuestions: questions.length,
+  };
+}
+
+/**
+ * Builds a focused catch-up speaking deck prioritizing deferred, pinned, needs_practice,
+ * and unspoken characters across all 38 script items.
+ */
+export function buildScriptSpeakingCatchUpDeck(
+  allLetters: readonly AlphabetLetterItem[],
+  allVowels: readonly AlphabetVowelItem[],
+  speakingStates: Readonly<Record<string, ScriptSpeakingItemRecord>>,
+  anchorWords: readonly WordRow[] = [],
+  maxCount = 6
+): ScriptLessonDeck {
+  const anchorWordMap = buildAnchorWordMap(anchorWords);
+  const { letters, vowels, orderedIds } = selectCatchUpSpeakItems({
+    allLetters,
+    allVowels,
+    speakingStates,
+    maxCount,
+  });
+
+  const letterById = new Map(letters.map((l) => [l.id, l]));
+  const vowelById = new Map(vowels.map((v) => [v.id, v]));
+  const speakPrompts: ScriptSpeakPrompt[] = [];
+  const steps: ScriptLessonStep[] = [];
+
+  for (const id of orderedIds) {
+    const letter = letterById.get(id);
+    const vowel = vowelById.get(id);
+    const prompt = letter
+      ? buildSingleLetterSpeakPrompt(letter, anchorWordMap)
+      : vowel
+        ? buildSingleVowelSpeakPrompt(vowel, anchorWordMap)
+        : null;
+    if (prompt) {
+      speakPrompts.push(prompt);
+      steps.push({ kind: "speak", prompt });
+    }
+  }
+
+  return {
+    lesson: {
+      ...SCRIPT_LESSONS[0],
+      titleNl: "Uitspraak bijwerken",
+      dashboardTitleNl: "Uitspraak bijwerken",
+      subtitleNl: "Oefen je openstaande en gepinde klanken",
+    },
+    steps,
+    introCards: [],
+    questions: [],
+    speakPrompts,
+    totalQuizQuestions: 0,
   };
 }
 
@@ -344,7 +447,6 @@ export function buildScriptRemediationDeck(
     }
   }
 
-  // Pad up to `count` questions with base letters if fewer than 5 specific items were missed
   const fallbackPool = pickUnique(allLetters, Math.max(count, 6), rng);
   let cursor = 0;
   while (questions.length < count && cursor < fallbackPool.length) {

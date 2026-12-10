@@ -10,6 +10,7 @@ import {
   verbConjugations,
   VerbConjugationRow,
 } from "../../../db/schema";
+import type { ScriptSpeakingMode } from "./ScriptSpeakingRepository";
 import { BaseRepository } from "./BaseRepository";
 import {
   mapCultureRow,
@@ -419,6 +420,7 @@ export class StudyContentRepository extends BaseRepository {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
+      scriptSpeakingMode: "focus",
     };
     const row = this.db
       .select({ value: appMeta.value })
@@ -432,21 +434,47 @@ export class StudyContentRepository extends BaseRepository {
         ? parsed.learnerProfile
         : "beginner";
     const defaultSpeaking = profile !== "heritage";
+    const legacyEnabled =
+      typeof parsed.scriptSpeakingEnabled === "boolean"
+        ? parsed.scriptSpeakingEnabled
+        : defaultSpeaking;
+    const rawMode = parsed.scriptSpeakingMode;
+    const scriptSpeakingMode: ScriptSpeakingMode =
+      rawMode === "silent" || rawMode === "focus" || rawMode === "all"
+        ? rawMode
+        : legacyEnabled
+          ? "focus"
+          : "silent";
     return {
       completed: Boolean(parsed.completed),
       learnerProfile: profile,
       scriptAutoPlayAudio: Boolean(parsed.scriptAutoPlayAudio),
-      scriptSpeakingEnabled:
-        typeof parsed.scriptSpeakingEnabled === "boolean"
-          ? parsed.scriptSpeakingEnabled
-          : defaultSpeaking,
+      scriptSpeakingEnabled: scriptSpeakingMode !== "silent",
+      scriptSpeakingMode,
     };
   }
 
   public saveOnboardingPreferences(patch: Partial<OnboardingPreferences>): OnboardingPreferences {
+    const current = this.getOnboardingPreferences();
+    let nextMode: ScriptSpeakingMode = current.scriptSpeakingMode;
+    if (
+      patch.scriptSpeakingMode === "silent" ||
+      patch.scriptSpeakingMode === "focus" ||
+      patch.scriptSpeakingMode === "all"
+    ) {
+      nextMode = patch.scriptSpeakingMode;
+    } else if (typeof patch.scriptSpeakingEnabled === "boolean") {
+      nextMode = patch.scriptSpeakingEnabled
+        ? current.scriptSpeakingMode === "all"
+          ? "all"
+          : "focus"
+        : "silent";
+    }
     const next: OnboardingPreferences = {
-      ...this.getOnboardingPreferences(),
+      ...current,
       ...patch,
+      scriptSpeakingMode: nextMode,
+      scriptSpeakingEnabled: nextMode !== "silent",
     };
     this.db
       .insert(appMeta)

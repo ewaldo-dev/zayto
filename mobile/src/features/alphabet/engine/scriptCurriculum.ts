@@ -20,6 +20,7 @@ export {
 export {
   buildScriptLessonDeck,
   buildScriptRemediationDeck,
+  buildScriptSpeakingCatchUpDeck,
   convertAudioStepsForSilentMode,
 } from "./scriptLessonDeckBuilder";
 
@@ -75,7 +76,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     subtitleNl: "7 basisletters, korte rondes",
     roundMetaNl: "7 basisletters in 3 rondes",
     shortActivityNl: "Luister, herken en oefen je eerste letters",
-    learningOutcomeNl: "Herken en spreek de eerste 7 Serto-letters uit.",
+    learningOutcomeNl: "Herken de eerste 7 Serto-letters en oefen hun uitspraak.",
     estimatedMinutes: 2,
     sertoPreview: "ܐ ܒ ܓ ܕ ܗ ܘ ܙ",
     previewPairs: [

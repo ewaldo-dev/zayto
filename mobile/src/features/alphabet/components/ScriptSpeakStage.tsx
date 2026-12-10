@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Volume2, VolumeX } from "lucide-react-native";
+import { Check, CheckCircle2, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   ShadowHeaderContext,
@@ -16,27 +16,37 @@ import {
   ShadowPrompt,
 } from "../../quiz/model/shadowPrompt";
 import { ScriptSpeakPrompt } from "../engine/scriptPronunciationMeta";
+import { SilentSoundCheck } from "../engine/scriptSpeakingSelector";
+
+export type SpeakStepOutcome = "confident" | "needs_practice" | "deferred";
+
+export interface SpeakStepResult {
+  itemId: string;
+  outcome: SpeakStepOutcome;
+}
 
 interface ScriptSpeakStageProps {
   prompt: ScriptSpeakPrompt;
   silentMode: boolean;
-  onComplete: (bonusXp: number) => void;
+  silentCheck?: SilentSoundCheck;
+  onComplete: (result: SpeakStepResult) => void;
   onMuteSpeakingSession: () => void;
 }
 
 /**
- * Calm, two-phase Phase 1 pronunciation stage:
- * - Pre-recording: clean stimulus card with tap-to-listen glyph and 1-to-1 audio/text match.
- * - Post-recording: collapses to a compact 1-line header so A/B comparison and Done stay airy.
+ * Calm pronunciation stage with articulation-zone badge, Dutch L1 contrast warning,
+ * A/B comparison with honest self-evaluation, and an active silent-mode sound check.
  */
 export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   prompt,
   silentMode,
+  silentCheck,
   onComplete,
   onMuteSpeakingSession,
 }) => {
   const theme = useSuryoyeTheme();
   const [localMutedPromptId, setLocalMutedPromptId] = useState<string | null>(null);
+  const [selectedCheckId, setSelectedCheckId] = useState<string | null>(null);
   const quietFallback = silentMode || localMutedPromptId === prompt.id;
 
   const shadowPrompt = useMemo<ShadowPrompt>(
@@ -55,6 +65,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 
   const handleCantSpeakNow = () => {
     setLocalMutedPromptId(prompt.id);
+    setSelectedCheckId(null);
     onMuteSpeakingSession();
   };
 
@@ -78,7 +89,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
               {prompt.audioSourceLabelNl}
             </Text>
             <Text style={[styles.compactSound, { color: theme.textSecondary }]}>
-              Klank: {prompt.soundDisplay}
+              Klank: {prompt.soundDisplay} ({prompt.articulationZoneNl})
             </Text>
           </View>
           <Volume2 size={18} color={theme.primary} />
@@ -95,6 +106,12 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
+        <View style={[styles.zonePill, { backgroundColor: theme.primarySoft }]}>
+          <Text style={[styles.zonePillText, { color: theme.primary }]}>
+            {prompt.articulationZoneNl}
+          </Text>
+        </View>
+
         <Pressable
           onPress={ctx.playNativeNormal}
           accessibilityRole="button"
@@ -137,6 +154,19 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             {prompt.phoneticMirrorNl}
           </Text>
         )}
+
+        {prompt.dutchContrastWarningNl && (
+          <View
+            style={[
+              styles.warningBox,
+              { backgroundColor: theme.goldSoft, borderColor: theme.saffron },
+            ]}
+          >
+            <Text style={[styles.warningText, { color: theme.textPrimary }]}>
+              {prompt.dutchContrastWarningNl}
+            </Text>
+          </View>
+        )}
       </View>
     );
   };
@@ -158,32 +188,89 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             </Text>
             <View style={styles.compactMeta}>
               <Text style={[styles.compactTitle, { color: theme.textPrimary }]}>
-                {prompt.audioSourceLabelNl}
+                {prompt.letterNameNl}
               </Text>
               <Text style={[styles.compactSound, { color: theme.textSecondary }]}>
-                Klank: {prompt.soundDisplay}
+                Zone: {prompt.articulationZoneNl}
               </Text>
             </View>
             <VolumeX size={18} color={theme.textMuted} />
           </View>
 
-          <Text style={[styles.quietBody, { color: theme.textSecondary }]}>
-            {prompt.kinestheticCheckNl}
+          {silentCheck ? (
+            <View style={styles.checkWrap}>
+              <Text style={[styles.checkQuestion, { color: theme.textPrimary }]}>
+                {silentCheck.questionNl}
+              </Text>
+              <View style={styles.checkOptions}>
+                {silentCheck.options.map((opt) => {
+                  const isPicked = selectedCheckId === opt.id;
+                  const showOutcome = selectedCheckId !== null;
+                  const isRightHighlight = showOutcome && opt.isCorrect;
+                  const isWrongHighlight = showOutcome && isPicked && !opt.isCorrect;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      disabled={showOutcome}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelectedCheckId(opt.id);
+                      }}
+                      accessibilityRole="button"
+                      style={[
+                        styles.checkOpt,
+                        {
+                          backgroundColor: isRightHighlight
+                            ? theme.oliveSoft
+                            : isWrongHighlight
+                              ? theme.primarySoft
+                              : theme.surface,
+                          borderColor: isRightHighlight
+                            ? theme.olive
+                            : isWrongHighlight
+                              ? theme.error
+                              : theme.border,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.checkOptText, { color: theme.textPrimary }]}>
+                        {opt.labelNl}
+                      </Text>
+                      {isRightHighlight && <CheckCircle2 size={16} color={theme.olive} />}
+                      {isWrongHighlight && <XCircle size={16} color={theme.error} />}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : (
+            <Text style={[styles.quietBody, { color: theme.textSecondary }]}>
+              {prompt.kinestheticCheckNl}
+            </Text>
+          )}
+
+          <Text style={[styles.deferredNote, { color: theme.textMuted }]}>
+            Bewaard voor later om hardop te proberen (0 spreek-XP)
           </Text>
 
           <Pressable
+            disabled={Boolean(silentCheck && selectedCheckId === null)}
             onPress={() => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              onComplete(5);
+              Haptics.selectionAsync();
+              onComplete({ itemId: prompt.targetItemId, outcome: "deferred" });
             }}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.quietDoneBtn,
-              { backgroundColor: theme.olive, opacity: pressed ? 0.86 : 1 },
+              {
+                backgroundColor:
+                  silentCheck && selectedCheckId === null ? theme.border : theme.primary,
+                opacity: pressed ? 0.86 : 1,
+              },
             ]}
           >
             <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
-            <Text style={styles.quietDoneText}>Gelezen en begrepen (+5 XP)</Text>
+            <Text style={styles.quietDoneText}>Bewaar voor later</Text>
           </Pressable>
         </View>
       ) : (
@@ -195,9 +282,13 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           showPrePermissionCard
           kinestheticCheckNl={prompt.kinestheticCheckNl}
           doneLabelNl="Klinkt goed (+5 XP)"
+          needsPracticeLabelNl="Nog even oefenen"
           cantSpeakLabelNl="Kan nu niet spreken"
           renderHeader={renderStimulusHeader}
-          onComplete={() => onComplete(5)}
+          onNeedsPractice={() =>
+            onComplete({ itemId: prompt.targetItemId, outcome: "needs_practice" })
+          }
+          onComplete={() => onComplete({ itemId: prompt.targetItemId, outcome: "confident" })}
           onCantSpeakNow={handleCantSpeakNow}
         />
       )}
@@ -206,25 +297,19 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 };
 
 const styles = StyleSheet.create({
-  stage: {
-    width: "100%",
-    alignItems: "center",
-    gap: 10,
-  },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 1.1,
-  },
+  stage: { width: "100%", alignItems: "center", gap: 10 },
+  kicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, letterSpacing: 1.1 },
   heroCard: {
     width: "100%",
     borderRadius: 20,
     borderWidth: 1,
-    paddingVertical: 20,
+    paddingVertical: 18,
     paddingHorizontal: 18,
     alignItems: "center",
     gap: 10,
   },
+  zonePill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  zonePillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   glyphTapRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -239,37 +324,29 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  soundCol: {
-    alignItems: "center",
-  },
-  soundKicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.9,
-  },
-  soundValue: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 24,
-    marginTop: 2,
-  },
-  instructionNl: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 16,
-    textAlign: "center",
-  },
-  anchorWrap: {
-    alignItems: "center",
-    gap: 2,
-    marginTop: 2,
-  },
-  anchorTrans: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-  },
+  soundCol: { alignItems: "center" },
+  soundKicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, letterSpacing: 0.9 },
+  soundValue: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 24, marginTop: 2 },
+  instructionNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, textAlign: "center" },
+  anchorWrap: { alignItems: "center", gap: 2, marginTop: 2 },
+  anchorTrans: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
   mirrorText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 19,
+    textAlign: "center",
+  },
+  warningBox: {
+    width: "100%",
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  warningText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
     textAlign: "center",
   },
   compactHeader: {
@@ -290,35 +367,26 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  compactMeta: {
-    flex: 1,
-    gap: 2,
-  },
-  compactTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-  },
-  compactSound: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-  },
-  quietCard: {
-    width: "100%",
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 18,
-    gap: 14,
-  },
-  quietTopRow: {
+  compactMeta: { flex: 1, gap: 2 },
+  compactTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
+  compactSound: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
+  quietCard: { width: "100%", borderRadius: 18, borderWidth: 1, padding: 18, gap: 12 },
+  quietTopRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  quietBody: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 20 },
+  checkWrap: { gap: 8 },
+  checkQuestion: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  checkOptions: { gap: 8 },
+  checkOpt: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    justifyContent: "space-between",
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  quietBody: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
+  checkOptText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  deferredNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, textAlign: "center" },
   quietDoneBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -327,9 +395,5 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 14,
   },
-  quietDoneText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    color: "#FFFFFF",
-  },
+  quietDoneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
 });

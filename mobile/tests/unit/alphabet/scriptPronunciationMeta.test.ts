@@ -3,12 +3,17 @@ import { WordRow } from "../../../src/db/schema";
 import {
   buildScriptLessonDeck,
   buildScriptRemediationDeck,
+  buildScriptSpeakingCatchUpDeck,
   SCRIPT_LESSONS,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import {
   ARTICULATION_CHECK_BY_ORDER,
+  ARTICULATION_ZONE_BY_ORDER,
   buildScriptSpeakPrompts,
-  MAX_SPEAK_STEPS_PER_LESSON,
+  buildSingleLetterSpeakPrompt,
+  buildSingleVowelSpeakPrompt,
+  DEFAULT_FOCUS_SPEAK_COUNT,
+  DUTCH_CONTRAST_WARNING_BY_ORDER,
   VOWEL_ANCHOR_WORD_ID_BY_VOWEL_ID,
   VOWEL_ARTICULATION_CHECK_BY_ID,
 } from "../../../src/features/alphabet/engine/scriptPronunciationMeta";
@@ -64,18 +69,12 @@ function makeMockLetters(): AlphabetLetterItem[] {
 }
 
 function makeMockVowels(): AlphabetVowelItem[] {
-  return [
-    "vowel_surayt_06",
-    "vowel_surayt_07",
-    "vowel_surayt_08",
-    "vowel_surayt_09",
-    "vowel_surayt_10",
-  ].map((id, idx) => ({
+  return Object.keys(VOWEL_ANCHOR_WORD_ID_BY_VOWEL_ID).map((id, idx) => ({
     id,
     orderIndex: 6 + idx,
     system: "surayt",
     nameLat: `Vowel${idx}`,
-    latinValue: ["a", "o", "e", "ä", "ë"][idx],
+    latinValue: ["a", "o", "e", "ä", "ë", "i", "u"][idx],
     symbolSerto: "\u0730",
     position: idx >= 3 ? "below" : "above",
     isShort: idx >= 3,
@@ -88,7 +87,8 @@ function makeMockVowels(): AlphabetVowelItem[] {
 }
 
 function makeMockAnchorWords(): WordRow[] {
-  return Object.values(VOWEL_ANCHOR_WORD_ID_BY_VOWEL_ID).map((id) => ({
+  const ids = [...Object.values(VOWEL_ANCHOR_WORD_ID_BY_VOWEL_ID), "w_u01_plan_5fc251"];
+  return ids.map((id) => ({
     id,
     lessonId: null,
     sourceSection: null,
@@ -114,7 +114,28 @@ function makeMockAnchorWords(): WordRow[] {
 }
 
 describe("scriptPronunciationMeta & deck speaking integration", () => {
-  test("selects at most 2 speaking prompts per lesson with valid audio and skips joining_forms", () => {
+  test("provides valid offline speaking prompts for all 38 script items", () => {
+    const letters = makeMockLetters();
+    const vowels = makeMockVowels();
+    const anchorWords = makeMockAnchorWords();
+    const anchorWordMap = new Map(anchorWords.map((w) => [w.id, w]));
+
+    for (const letter of letters) {
+      const prompt = buildSingleLetterSpeakPrompt(letter, anchorWordMap);
+      expect(prompt).not.toBeNull();
+      expect(Boolean(prompt!.audioUrl || prompt!.audioAltUrl)).toBe(true);
+      expect(prompt!.articulationZoneNl.length).toBeGreaterThan(2);
+    }
+
+    for (const vowel of vowels) {
+      const prompt = buildSingleVowelSpeakPrompt(vowel, anchorWordMap);
+      expect(prompt).not.toBeNull();
+      expect(Boolean(prompt!.audioUrl || prompt!.audioAltUrl)).toBe(true);
+      expect(prompt!.articulationZoneNl).toBe("Klinker");
+    }
+  });
+
+  test("selects up to focus count prompts per lesson and skips joining_forms", () => {
     const letters = makeMockLetters();
     const vowels = makeMockVowels();
     const anchorWords = makeMockAnchorWords();
@@ -129,59 +150,61 @@ describe("scriptPronunciationMeta & deck speaking integration", () => {
         anchorWords,
       });
 
-      expect(prompts.length).toBeLessThanOrEqual(MAX_SPEAK_STEPS_PER_LESSON);
+      expect(prompts.length).toBeLessThanOrEqual(DEFAULT_FOCUS_SPEAK_COUNT);
       if (lesson.mode === "joining_forms") {
         expect(prompts).toHaveLength(0);
       } else {
         expect(prompts.length).toBeGreaterThan(0);
       }
-      for (const prompt of prompts) {
-        expect(Boolean(prompt.audioUrl || prompt.audioAltUrl)).toBe(true);
-        expect(prompt.kinestheticCheckNl.length).toBeGreaterThan(10);
-        expect(prompt.kinestheticCheckNl.length).toBeLessThanOrEqual(75);
-        if (prompt.audioSourceKind === "letter_name") {
-          expect(prompt.anchorWord).toBeUndefined();
-        } else {
-          expect(prompt.anchorWord).toBeDefined();
-        }
-      }
     }
   });
 
-  test("places speak steps strictly after quiz steps and respects speakingEnabled and silentMode", () => {
+  test("interleaves speak steps inside micro-chunks and respects silent/focus/all modes", () => {
     const letters = makeMockLetters();
     const vowels = makeMockVowels();
     const anchorWords = makeMockAnchorWords();
 
-    const enabledDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
+    const focusDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
       silentMode: false,
-      speakingEnabled: true,
+      speakingMode: "focus",
       anchorWords,
       rng: () => 0.3,
     });
-    expect(enabledDeck).not.toBeNull();
-    expect(enabledDeck!.speakPrompts).toHaveLength(2);
-    expect(enabledDeck!.totalQuizQuestions).toBe(enabledDeck!.questions.length);
+    expect(focusDeck).not.toBeNull();
+    expect(focusDeck!.speakPrompts).toHaveLength(3);
+    expect(focusDeck!.totalQuizQuestions).toBe(focusDeck!.questions.length);
 
-    const firstSpeakIdx = enabledDeck!.steps.findIndex((s) => s.kind === "speak");
-    const lastQuizIdx = enabledDeck!.steps.map((s) => s.kind).lastIndexOf("quiz");
-    expect(firstSpeakIdx).toBeGreaterThan(lastQuizIdx);
+    const firstSpeakIdx = focusDeck!.steps.findIndex((s) => s.kind === "speak");
+    const lastQuizIdx = focusDeck!.steps.map((s) => s.kind).lastIndexOf("quiz");
+    expect(firstSpeakIdx).toBeGreaterThan(0);
+    expect(firstSpeakIdx).toBeLessThan(lastQuizIdx);
 
-    const disabledDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
+    const allDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
       silentMode: false,
-      speakingEnabled: false,
+      speakingMode: "all",
       anchorWords,
       rng: () => 0.3,
     });
-    expect(disabledDeck!.speakPrompts).toHaveLength(0);
+    expect(allDeck!.speakPrompts).toHaveLength(8);
 
-    const silentDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
+    const silentModeDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
+      silentMode: false,
+      speakingMode: "silent",
+      anchorWords,
+      rng: () => 0.3,
+    });
+    expect(silentModeDeck!.speakPrompts).toHaveLength(0);
+
+    const globalSilentDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
       silentMode: true,
-      speakingEnabled: true,
+      speakingMode: "all",
       anchorWords,
       rng: () => 0.3,
     });
-    expect(silentDeck!.speakPrompts).toHaveLength(0);
+    expect(globalSilentDeck!.speakPrompts).toHaveLength(0);
+
+    const catchUp = buildScriptSpeakingCatchUpDeck(letters, vowels, {}, anchorWords, 5);
+    expect(catchUp.speakPrompts).toHaveLength(5);
 
     const remediation = buildScriptRemediationDeck(["alpha_13", "alpha_14"], letters, vowels, {
       silentMode: false,
@@ -189,10 +212,16 @@ describe("scriptPronunciationMeta & deck speaking integration", () => {
     expect(remediation.length).toBeGreaterThan(0);
   });
 
-  test("contains short, jargon-free Dutch articulation checks without forbidden punctuation", () => {
+  test("contains short, jargon-free Dutch articulation checks and zones without forbidden punctuation", () => {
+    for (let order = 1; order <= 31; order++) {
+      expect(ARTICULATION_CHECK_BY_ORDER[order]).toBeDefined();
+      expect(ARTICULATION_ZONE_BY_ORDER[order]).toBeDefined();
+    }
+
     const allTexts = [
       ...Object.values(ARTICULATION_CHECK_BY_ORDER).filter(Boolean),
       ...Object.values(VOWEL_ARTICULATION_CHECK_BY_ID),
+      ...Object.values(DUTCH_CONTRAST_WARNING_BY_ORDER).filter(Boolean),
     ];
     for (const text of allTexts) {
       expect(text!.length).toBeLessThanOrEqual(75);

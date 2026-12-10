@@ -27,11 +27,13 @@ import {
 } from "../model/alphabetHubModel";
 import { AlphabetExampleRow } from "./AlphabetExampleRow";
 import { JoiningFormsSection } from "./JoiningFormsSection";
+import { LetterSpeakStudioCard } from "./LetterSpeakStudioCard";
 
 interface LetterDetailModalProps {
   letter: AlphabetLetterItem | null;
   allLetters: readonly AlphabetLetterItem[];
   onSelectLetter: (letter: AlphabetLetterItem) => void;
+  onSpeakingStateChanged?: () => void;
   onClose: () => void;
 }
 
@@ -44,6 +46,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   letter,
   allLetters,
   onSelectLetter,
+  onSpeakingStateChanged,
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
@@ -273,6 +276,15 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                 </Text>
               )}
             </View>
+
+            <LetterSpeakStudioCard
+              key={letter.id}
+              letter={letter}
+              allLetters={allLetters}
+              contrastTwin={contrastTwin}
+              onSelectLetter={onSelectLetter}
+              onSpeakingStateChanged={onSpeakingStateChanged}
+            />
 
             <JoiningFormsSection model={joiningModel} />
 

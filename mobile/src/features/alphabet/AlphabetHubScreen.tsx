@@ -9,6 +9,8 @@ import {
   alphabetRepository,
   AlphabetVowelItem,
   ScriptLessonProgressEntry,
+  ScriptSpeakingItemRecord,
+  scriptSpeakingRepository,
   studyContentRepository,
   wordRepository,
 } from "../../core/db/repositories";
@@ -16,6 +18,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { LetterCard } from "./components/LetterCard";
 import { LetterDetailModal } from "./components/LetterDetailModal";
+import { ScriptSpeakingQueueBanner } from "./components/ScriptSpeakingQueueBanner";
 import { VowelTabView } from "./components/VowelTabView";
 import {
   ALL_ENRICHMENT_WORD_IDS,
@@ -54,11 +57,19 @@ export default function AlphabetHubScreen() {
   const [scriptProgress, setScriptProgress] = useState<Record<string, ScriptLessonProgressEntry>>(
     () => studyContentRepository.getScriptLessonProgress()
   );
+  const [speakingStates, setSpeakingStates] = useState<Record<string, ScriptSpeakingItemRecord>>(
+    () => scriptSpeakingRepository.getAllStates()
+  );
+
+  const refreshSpeakingStates = useCallback(() => {
+    setSpeakingStates(scriptSpeakingRepository.getAllStates());
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       setScriptProgress(studyContentRepository.getScriptLessonProgress());
-    }, [])
+      refreshSpeakingStates();
+    }, [refreshSpeakingStates])
   );
 
   const allLetters = useMemo<AlphabetLetterItem[]>(() => {
@@ -67,6 +78,17 @@ export default function AlphabetHubScreen() {
     return enrichLettersWithDictionaryWords(rawLetters, dictWords);
   }, []);
   const allVowels = useMemo<AlphabetVowelItem[]>(() => alphabetRepository.getAllVowels(), []);
+
+  const speakingSummary = useMemo(() => {
+    void speakingStates;
+    const vowelIds = allVowels
+      .filter((v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue))
+      .map((v) => v.id);
+    return scriptSpeakingRepository.getSpeakingSummary([
+      ...allLetters.map((l) => l.id),
+      ...vowelIds,
+    ]);
+  }, [allLetters, allVowels, speakingStates]);
 
   const vowelSummary = useMemo(() => buildVowelHubModel(allVowels), [allVowels]);
   const masteredOrders = useMemo(
@@ -199,6 +221,13 @@ export default function AlphabetHubScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        <ScriptSpeakingQueueBanner
+          summary={speakingSummary}
+          onStartCatchUp={() =>
+            router.push("/alphabet/lesson/script_01_letters_a?mode=speaking&skipBriefing=1" as any)
+          }
+        />
+
         {activeTab === "letters" ? (
           <>
             <View style={styles.searchSortRow}>
@@ -312,6 +341,7 @@ export default function AlphabetHubScreen() {
                     filter === "base" && searchQuery.trim().length === 0
                       ? (BASE_TO_VARIANT_ORDERS[letter.orderSyriac]?.length ?? 0)
                       : 0;
+                  const speakRec = speakingStates[letter.id];
                   return (
                     <LetterCard
                       key={letter.id}
@@ -319,6 +349,8 @@ export default function AlphabetHubScreen() {
                       audioTarget={getCardAudioTarget(letter)}
                       variantCount={variantCount}
                       isMastered={masteredOrders.has(letter.orderSyriac)}
+                      speakingStatus={speakRec?.status ?? "unspoken"}
+                      isPinnedForSpeaking={Boolean(speakRec?.pinned)}
                       onPress={setSelectedLetter}
                     />
                   );
@@ -335,6 +367,7 @@ export default function AlphabetHubScreen() {
         letter={selectedLetter}
         allLetters={allLetters}
         onSelectLetter={setSelectedLetter}
+        onSpeakingStateChanged={refreshSpeakingStates}
         onClose={() => setSelectedLetter(null)}
       />
     </SafeAreaView>

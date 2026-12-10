@@ -121,6 +121,7 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
+      scriptSpeakingMode: "focus",
     });
 
     const saved = repo.saveOnboardingPreferences({
@@ -134,6 +135,7 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       learnerProfile: "heritage",
       scriptAutoPlayAudio: true,
       scriptSpeakingEnabled: false,
+      scriptSpeakingMode: "silent",
     });
     expect(repo.getOnboardingPreferences()).toEqual(saved);
 
@@ -146,6 +148,7 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       learnerProfile: "heritage",
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
+      scriptSpeakingMode: "focus",
     });
   });
 });

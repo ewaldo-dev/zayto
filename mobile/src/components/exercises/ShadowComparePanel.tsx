@@ -10,23 +10,27 @@ interface ShadowComparePanelProps {
   playbackPhase: PlaybackPhase;
   kinestheticCheckNl?: string | null;
   doneLabelNl: string;
+  needsPracticeLabelNl?: string;
   onPlayNative: () => void;
   onReplayComparison: () => void;
   onRetry: () => void;
+  onNeedsPractice?: () => void;
   onComplete: () => void;
 }
 
 /**
  * Post-recording A/B comparison bar (Native -> User), 1-line articulation check,
- * and Retry / Done actions for offline shadowing exercises.
+ * and Retry / Done (plus optional Needs Practice) actions for offline shadowing exercises.
  */
 export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   playbackPhase,
   kinestheticCheckNl,
   doneLabelNl,
+  needsPracticeLabelNl = "Nog even oefenen",
   onPlayNative,
   onReplayComparison,
   onRetry,
+  onNeedsPractice,
   onComplete,
 }) => {
   const theme = useSuryoyeTheme();
@@ -92,20 +96,42 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
       )}
 
       <View style={styles.evalButtonsRow}>
-        <Pressable
-          onPress={onRetry}
-          accessibilityRole="button"
-          style={[
-            styles.retryBtn,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-            },
-          ]}
-        >
-          <RotateCcw size={16} color={theme.textSecondary} />
-          <Text style={[styles.retryText, { color: theme.textPrimary }]}>Nog eens</Text>
-        </Pressable>
+        {onNeedsPractice ? (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              onNeedsPractice();
+            }}
+            accessibilityRole="button"
+            style={[
+              styles.retryBtn,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+              },
+            ]}
+          >
+            <RotateCcw size={15} color={theme.textSecondary} />
+            <Text style={[styles.retryText, { color: theme.textPrimary }]}>
+              {needsPracticeLabelNl}
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={onRetry}
+            accessibilityRole="button"
+            style={[
+              styles.retryBtn,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+              },
+            ]}
+          >
+            <RotateCcw size={16} color={theme.textSecondary} />
+            <Text style={[styles.retryText, { color: theme.textPrimary }]}>Nog eens</Text>
+          </Pressable>
+        )}
 
         <Pressable
           onPress={() => {
@@ -119,6 +145,13 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
           <Text style={styles.doneText}>{doneLabelNl}</Text>
         </Pressable>
       </View>
+
+      {onNeedsPractice && (
+        <Pressable onPress={onRetry} accessibilityRole="button" style={styles.retryLink}>
+          <RotateCcw size={13} color={theme.textMuted} />
+          <Text style={[styles.retryLinkText, { color: theme.textMuted }]}>Opnieuw opnemen</Text>
+        </Pressable>
+      )}
     </View>
   );
 };
@@ -176,4 +209,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  retryLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  retryLinkText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
 });

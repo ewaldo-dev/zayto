@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ScriptSpeakingMode } from "../core/db/repositories";
 import { LevelUpEvent } from "../engine/levels";
 
 export type ScriptDisplayMode = "dual" | "serto_only" | "latin_only";
@@ -18,6 +19,7 @@ interface AppState {
   reviewSilentMode: boolean;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingEnabled: boolean;
+  scriptSpeakingMode: ScriptSpeakingMode;
 
   // Persistent stats (always synchronized from SQLite daily_activity)
   totalXp: number;
@@ -35,6 +37,7 @@ interface AppState {
   setReviewSilentMode: (silent: boolean) => void;
   setScriptAutoPlayAudio: (enabled: boolean) => void;
   setScriptSpeakingEnabled: (enabled: boolean) => void;
+  setScriptSpeakingMode: (mode: ScriptSpeakingMode) => void;
   hydrateStatsFromDb: (stats: SyncedUserStats) => void;
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
@@ -47,6 +50,7 @@ export const useAppStore = create<AppState>((set) => ({
   reviewSilentMode: false,
   scriptAutoPlayAudio: false,
   scriptSpeakingEnabled: true,
+  scriptSpeakingMode: "focus",
 
   totalXp: 0,
   todayXp: 0,
@@ -60,7 +64,20 @@ export const useAppStore = create<AppState>((set) => ({
 
   setReviewSilentMode: (silent) => set({ reviewSilentMode: silent }),
   setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
-  setScriptSpeakingEnabled: (enabled) => set({ scriptSpeakingEnabled: enabled }),
+  setScriptSpeakingEnabled: (enabled) =>
+    set((state) => ({
+      scriptSpeakingEnabled: enabled,
+      scriptSpeakingMode: enabled
+        ? state.scriptSpeakingMode === "all"
+          ? "all"
+          : "focus"
+        : "silent",
+    })),
+  setScriptSpeakingMode: (mode) =>
+    set({
+      scriptSpeakingMode: mode,
+      scriptSpeakingEnabled: mode !== "silent",
+    }),
 
   hydrateStatsFromDb: (stats) =>
     set({

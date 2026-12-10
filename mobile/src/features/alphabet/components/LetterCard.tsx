@@ -1,8 +1,8 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Volume2 } from "lucide-react-native";
+import { Check, Mic, Pin, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { AlphabetLetterItem } from "../../../core/db/repositories";
+import { AlphabetLetterItem, ScriptSpeakingStatus } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -14,19 +14,23 @@ interface LetterCardProps {
   audioTarget: CardAudioTarget | null;
   variantCount: number;
   isMastered: boolean;
+  speakingStatus?: ScriptSpeakingStatus;
+  isPinnedForSpeaking?: boolean;
   onPress: (letter: AlphabetLetterItem) => void;
 }
 
 /**
  * Clean, spacious alphabet grid tile with a fixed Serto glyph box, live audio state
  * (visually distinguishing letter-name audio from example-word audio), optional '+N'
- * variant badge, and script-lesson mastery check.
+ * variant badge, speaking pin/status indicator, and script-lesson mastery check.
  */
 export const LetterCard: React.FC<LetterCardProps> = ({
   letter,
   audioTarget,
   variantCount,
   isMastered,
+  speakingStatus = "unspoken",
+  isPinnedForSpeaking = false,
   onPress,
 }) => {
   const theme = useSuryoyeTheme();
@@ -91,6 +95,19 @@ export const LetterCard: React.FC<LetterCardProps> = ({
               <Check size={10} color={theme.olive} strokeWidth={3} />
             </View>
           )}
+          {isPinnedForSpeaking ? (
+            <View style={[styles.masteredDot, { backgroundColor: theme.primarySoft }]}>
+              <Pin size={10} color={theme.primary} strokeWidth={2.5} />
+            </View>
+          ) : speakingStatus === "confident" ? (
+            <View style={[styles.masteredDot, { backgroundColor: theme.oliveSoft }]}>
+              <Mic size={10} color={theme.olive} strokeWidth={2.5} />
+            </View>
+          ) : speakingStatus === "needs_practice" ? (
+            <View style={[styles.masteredDot, { backgroundColor: theme.goldSoft }]}>
+              <Mic size={10} color={theme.saffron} strokeWidth={2.5} />
+            </View>
+          ) : null}
         </View>
 
         {audioTarget && (

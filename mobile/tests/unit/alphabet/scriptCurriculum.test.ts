@@ -181,7 +181,7 @@ describe("scriptCurriculum", () => {
       expect(deck!.steps.length).toBe(
         deck!.introCards.length + deck!.questions.length + deck!.speakPrompts.length
       );
-      expect(deck!.speakPrompts.length).toBeLessThanOrEqual(2);
+      expect(deck!.speakPrompts.length).toBeLessThanOrEqual(3);
     }
   });
 

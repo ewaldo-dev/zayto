@@ -39,7 +39,7 @@ export default function RootLayout() {
           syncUserStatsFromDb();
           const prefs = studyContentRepository.getOnboardingPreferences();
           useAppStore.getState().setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
-          useAppStore.getState().setScriptSpeakingEnabled(prefs.scriptSpeakingEnabled);
+          useAppStore.getState().setScriptSpeakingMode(prefs.scriptSpeakingMode);
         } catch (syncErr) {
           console.warn("Failed to sync user stats from SQLite:", syncErr);
         }

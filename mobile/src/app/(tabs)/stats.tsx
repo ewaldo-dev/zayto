@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -8,9 +8,12 @@ import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import {
+  alphabetRepository,
   analyticsRepository,
   HeatmapDayCell,
   ScriptMasteryBreakdown,
+  scriptSpeakingRepository,
+  ScriptSpeakingSummary,
   StruggleWordItem,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
@@ -35,12 +38,23 @@ export default function ProgressScreen() {
   const longestStreak = useAppStore((s) => s.longestStreak);
   const totalXp = useAppStore((s) => s.totalXp);
 
+  const allScriptItemIds = useMemo(() => {
+    const letters = alphabetRepository.getAllLetters("syriac");
+    const vowels = alphabetRepository
+      .getAllVowels()
+      .filter((v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue));
+    return [...letters.map((l) => l.id), ...vowels.map((v) => v.id)];
+  }, []);
+
   const [weekCells, setWeekCells] = useState<HeatmapDayCell[]>([]);
   const [breakdown, setBreakdown] = useState<VocabularyBreakdown>(() =>
     analyticsRepository.getVocabularyBreakdown()
   );
   const [scriptMastery, setScriptMastery] = useState<ScriptMasteryBreakdown>(() =>
     analyticsRepository.getScriptMasteryBreakdown()
+  );
+  const [speakingSummary, setSpeakingSummary] = useState<ScriptSpeakingSummary>(() =>
+    scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds)
   );
   const [struggleWords, setStruggleWords] = useState<StruggleWordItem[]>([]);
 
@@ -52,8 +66,9 @@ export default function ProgressScreen() {
       setWeekCells(analyticsRepository.getYearlyActivityHeatmap(7));
       setBreakdown(analyticsRepository.getVocabularyBreakdown());
       setScriptMastery(analyticsRepository.getScriptMasteryBreakdown());
+      setSpeakingSummary(scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds));
       setStruggleWords(analyticsRepository.getStruggleWords(5));
-    }, [])
+    }, [allScriptItemIds])
   );
 
   const levelProg = getLevelProgress(totalXp);
@@ -166,6 +181,7 @@ export default function ProgressScreen() {
         {/* 3. Script Mastery (Phase 1 SRS) */}
         <ScriptMasteryCard
           mastery={scriptMastery}
+          speakingSummary={speakingSummary}
           onPracticeWeak={() =>
             router.push("/alphabet/lesson/script_01_letters_a?mode=weak" as any)
           }
