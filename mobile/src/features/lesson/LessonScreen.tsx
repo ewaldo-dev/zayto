@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowRight, Eye, Volume2, X } from "lucide-react-native";
+import { ArrowRight, Eye, MicOff, Volume2, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
@@ -115,6 +115,24 @@ export default function LessonScreen() {
           </Pressable>
 
           <SmoothProgressBar progressPct={Math.max(4, progressPct)} trackColor={theme.surface} />
+
+          {ctrl.sessionSpeakingMuted && (
+            <Pressable
+              onPress={ctrl.handleUnmuteSpeakingSession}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Spreken weer aanzetten"
+              style={[
+                styles.speakMutedPill,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+            >
+              <MicOff size={14} color={theme.textMuted} />
+              <Text style={[styles.speakMutedPillText, { color: theme.textMuted }]}>
+                Spreken uit
+              </Text>
+            </Pressable>
+          )}
         </View>
 
         <ScrollView
@@ -146,6 +164,7 @@ export default function LessonScreen() {
               silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
               onComplete={ctrl.handleSpeakingComplete}
               onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
+              onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
             />
           )}
 
@@ -304,6 +323,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   closeBtn: { padding: 4 },
+  speakMutedPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    height: 32,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  speakMutedPillText: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 11,
+  },
   stageContent: {
     flexGrow: 1,
     justifyContent: "center",

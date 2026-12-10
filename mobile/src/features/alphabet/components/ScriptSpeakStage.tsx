@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, CheckCircle2, Volume2, VolumeX, XCircle } from "lucide-react-native";
+import { Check, CheckCircle2, Mic, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   ShadowHeaderContext,
@@ -32,6 +32,7 @@ interface ScriptSpeakStageProps {
   spokenCountThisRun?: number;
   onComplete: (result: SpeakStepResult) => void;
   onMuteSpeakingSession: () => void;
+  onUnmuteSpeakingSession?: () => void;
 }
 
 /**
@@ -45,10 +46,20 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   spokenCountThisRun = 0,
   onComplete,
   onMuteSpeakingSession,
+  onUnmuteSpeakingSession,
 }) => {
   const theme = useSuryoyeTheme();
   const [localMutedPromptId, setLocalMutedPromptId] = useState<string | null>(null);
+  const [prevSilentMode, setPrevSilentMode] = useState(silentMode);
   const [selectedCheckId, setSelectedCheckId] = useState<string | null>(null);
+
+  if (prevSilentMode !== silentMode) {
+    setPrevSilentMode(silentMode);
+    if (!silentMode && localMutedPromptId !== null) {
+      setLocalMutedPromptId(null);
+    }
+  }
+
   const quietFallback = silentMode || localMutedPromptId === prompt.id;
 
   const shadowPrompt = useMemo<ShadowPrompt>(
@@ -69,6 +80,13 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
     setLocalMutedPromptId(prompt.id);
     setSelectedCheckId(null);
     onMuteSpeakingSession();
+  };
+
+  const handleCanSpeakAgain = () => {
+    Haptics.selectionAsync();
+    setLocalMutedPromptId(null);
+    setSelectedCheckId(null);
+    onUnmuteSpeakingSession?.();
   };
 
   const renderStimulusHeader = (ctx: ShadowHeaderContext) => {
@@ -287,6 +305,24 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
             <Text style={styles.quietDoneText}>Bewaar voor later</Text>
           </Pressable>
+
+          <Pressable
+            onPress={handleCanSpeakAgain}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Ik kan weer spreken, oefen hardop"
+            style={({ pressed }) => [
+              styles.canSpeakBtn,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <Mic size={15} color={theme.primary} />
+            <Text style={[styles.canSpeakText, { color: theme.primary }]}>Ik kan weer spreken</Text>
+          </Pressable>
         </View>
       ) : (
         <ShadowRecorderControl
@@ -415,4 +451,15 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   quietDoneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  canSpeakBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+  },
+  canSpeakText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
 });

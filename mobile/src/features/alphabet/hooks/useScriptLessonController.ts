@@ -420,6 +420,14 @@ export function useScriptLessonController({
     setSessionSpeakingMuted(true);
   };
 
+  const handleUnmuteSpeakingSession = () => {
+    Haptics.selectionAsync();
+    setSessionSpeakingMuted(false);
+    if (silentMode) {
+      setSilentMode(false);
+    }
+  };
+
   const handleRestart = () => {
     if (!deck) return;
     Haptics.selectionAsync();
@@ -443,6 +451,9 @@ export function useScriptLessonController({
     Haptics.selectionAsync();
     const nextSilent = !silentMode;
     setSilentMode(nextSilent);
+    if (!nextSilent) {
+      setSessionSpeakingMuted(false);
+    }
     if (nextSilent && !showBriefing) {
       const replaceFromIndex = selectedId === null ? stepIndex : stepIndex + 1;
       setQueue((prev) => convertAudioStepsForSilentMode(prev, replaceFromIndex, letters));
@@ -506,6 +517,7 @@ export function useScriptLessonController({
     handleSelectOption,
     handleCompleteSpeakStep,
     handleMuteSpeakingSession,
+    handleUnmuteSpeakingSession,
     handleRestart,
     toggleSilent,
     toggleAutoPlay,

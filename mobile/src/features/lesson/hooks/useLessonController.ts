@@ -42,6 +42,7 @@ export function useLessonController(
   const isSpeakingCatchUpMode = mode === "speaking";
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
+  const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const scriptSpeakingMode = useAppStore((s) => s.scriptSpeakingMode);
 
   const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
@@ -381,6 +382,14 @@ export function useLessonController(
     setSessionSpeakingMuted(true);
   };
 
+  const handleUnmuteSpeakingSession = () => {
+    Haptics.selectionAsync();
+    setSessionSpeakingMuted(false);
+    if (reviewSilentMode) {
+      setReviewSilentMode(false);
+    }
+  };
+
   return {
     isRefreshMode,
     isRemediationMode,
@@ -414,5 +423,6 @@ export function useLessonController(
     handleContinue,
     handleSpeakingComplete,
     handleMuteSpeakingSession,
+    handleUnmuteSpeakingSession,
   };
 }

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  MicOff,
   Volume2,
   VolumeX,
   XCircle,
@@ -114,6 +115,22 @@ export default function ScriptLessonScreen() {
 
         <SmoothProgressBar progressPct={progressPct} />
 
+        {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
+          <Pressable
+            onPress={ctrl.handleUnmuteSpeakingSession}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Spreken weer aanzetten"
+            style={[
+              styles.mutePill,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <MicOff size={14} color={theme.textMuted} />
+            <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Spreken uit</Text>
+          </Pressable>
+        )}
+
         <Pressable
           onPress={ctrl.toggleSilent}
           hitSlop={8}
@@ -188,6 +205,7 @@ export default function ScriptLessonScreen() {
                 spokenCountThisRun={ctrl.spokenCountThisRun}
                 onComplete={ctrl.handleCompleteSpeakStep}
                 onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
+                onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
               />
             ) : null}
           </ScrollView>
