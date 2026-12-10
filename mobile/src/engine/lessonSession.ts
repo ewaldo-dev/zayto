@@ -1,6 +1,7 @@
 import { SentenceRow, SkillPillar, WordRow } from "../db/schema";
-import { DueReviewCard } from "../core/db/repositories";
+import { DueReviewCard, SpeakingItemRecord, SpeakingMode } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
+import { selectSpeakingTargets } from "./speakingEngine";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
 
 export type LessonStepType =
@@ -108,10 +109,15 @@ function buildDialogueOptions(target: SentenceRow, allSentences: SentenceRow[]):
   }));
 }
 
+export interface LessonSpeakingOptions {
+  mode: SpeakingMode;
+  states: Readonly<Record<string, SpeakingItemRecord>>;
+}
+
 /**
  * Builds a 2+2 scaffolded multi-skill lesson session with strict 2-channel focus:
- * - Block A: Audio-first Intro (1 & 2) -> Receptive (Surayt -> NL) -> Speaking shadow
- * - Block B: Audio-first Intro (3 & 4) -> Receptive (Surayt -> NL) -> Speaking shadow
+ * - Block A: Audio-first Intro (1 & 2) -> Receptive (Surayt -> NL) -> Adaptive Speaking shadow
+ * - Block B: Audio-first Intro (3 & 4) -> Receptive (Surayt -> NL) -> Adaptive Speaking shadow
  * - Block C: Multi-skill (Audio-only with phonological distractors, Pure Serto reading,
  *            RTL Serto tile builder / Phonetic typing)
  * - Optional Block D: 1 mini-dialogue listening question from the chapter
@@ -119,7 +125,8 @@ function buildDialogueOptions(target: SentenceRow, allSentences: SentenceRow[]):
 export function buildLessonSteps(
   batchWords: WordRow[],
   distractorPool: WordRow[],
-  dialogueSentences: SentenceRow[] = []
+  dialogueSentences: SentenceRow[] = [],
+  speakingOptions: LessonSpeakingOptions = { mode: "focus", states: {} }
 ): LessonStep[] {
   if (batchWords.length === 0) return [];
 
@@ -128,13 +135,28 @@ export function buildLessonSteps(
 
   const pushStep = (type: LessonStepType, word: WordRow) => {
     seq += 1;
-    if (type === "intro" || type === "speak_shadow") {
+    if (type === "intro") {
       steps.push({
         stepKey: `step_${seq}_${type}_${word.id}`,
         type,
         word,
         options: [],
-        skillPillar: type === "speak_shadow" ? "listening" : "vocabulary",
+        skillPillar: "vocabulary",
+        repetitions: 0,
+      });
+      return;
+    }
+
+    if (type === "speak_shadow") {
+      const nlOpts = buildOptionsForWord(word, distractorPool, "nl", false);
+      const correctOpt = nlOpts.find((o) => o.isCorrect);
+      const distractors = nlOpts.filter((o) => !o.isCorrect).slice(0, 2);
+      steps.push({
+        stepKey: `step_${seq}_${type}_${word.id}`,
+        type,
+        word,
+        options: correctOpt ? shuffle([correctOpt, ...distractors]) : [],
+        skillPillar: "listening",
         repetitions: 0,
       });
       return;
@@ -171,18 +193,29 @@ export function buildLessonSteps(
   const groupA = batchWords.slice(0, 2);
   const groupB = batchWords.slice(2, 4);
 
-  // Block A: Discover 1 & 2 -> Receptive quiz -> 1 Speaking step
+  const selectBlockSpeakWords = (block: WordRow[]): WordRow[] => {
+    const withAudio = block.filter((w) => Boolean(w.audioUrl || w.audioAltUrl));
+    if (withAudio.length === 0 || speakingOptions.mode === "silent") return [];
+    const selectedIds = selectSpeakingTargets({
+      candidates: withAudio,
+      getId: (w) => w.id,
+      mode: speakingOptions.mode,
+      states: speakingOptions.states,
+      maxFocusCount: 1,
+    });
+    return withAudio.filter((w) => selectedIds.has(w.id));
+  };
+
+  // Block A: Discover 1 & 2 -> Receptive quiz -> Adaptive Speaking step(s)
   for (const w of groupA) pushStep("intro", w);
   for (const w of shuffle(groupA)) pushStep("surayt_to_nl", w);
-  const speakA = groupA.find((w) => Boolean(w.audioUrl));
-  if (speakA) pushStep("speak_shadow", speakA);
+  for (const w of selectBlockSpeakWords(groupA)) pushStep("speak_shadow", w);
 
-  // Block B: Discover 3 & 4 -> Receptive quiz -> 1 Speaking step
+  // Block B: Discover 3 & 4 -> Receptive quiz -> Adaptive Speaking step(s)
   if (groupB.length > 0) {
     for (const w of groupB) pushStep("intro", w);
     for (const w of shuffle(groupB)) pushStep("surayt_to_nl", w);
-    const speakB = groupB.find((w) => Boolean(w.audioUrl));
-    if (speakB) pushStep("speak_shadow", speakB);
+    for (const w of selectBlockSpeakWords(groupB)) pushStep("speak_shadow", w);
   }
 
   // Block C: 1 question per word across rotating harder modalities
@@ -215,6 +248,32 @@ export function buildLessonSteps(
   }
 
   return steps;
+}
+
+/**
+ * Builds a focused catch-up speaking deck for deferred, pinned, or needs_practice words.
+ */
+export function buildWordSpeakingCatchUpSteps(
+  targetWords: readonly WordRow[],
+  distractorPool: readonly WordRow[]
+): LessonStep[] {
+  const pool = [...distractorPool];
+  return targetWords
+    .filter((w) => Boolean(w.audioUrl || w.audioAltUrl))
+    .map((word, idx) => {
+      const nlOptions = buildOptionsForWord(word, pool, "nl", false);
+      const correctOpt = nlOptions.find((o) => o.isCorrect);
+      const distractors = nlOptions.filter((o) => !o.isCorrect).slice(0, 2);
+      const silentOptions = correctOpt ? shuffle([correctOpt, ...distractors]) : [];
+      return {
+        stepKey: `catchup_${idx + 1}_speak_shadow_${word.id}`,
+        type: "speak_shadow" as const,
+        word,
+        options: silentOptions,
+        skillPillar: "listening" as const,
+        repetitions: 0,
+      };
+    });
 }
 
 /**

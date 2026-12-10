@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, Sparkles } from "lucide-react-native";
+import { ArrowRight, Mic, Sparkles } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LessonRoundData } from "../../../core/db/repositories";
 
@@ -9,9 +9,12 @@ interface LessonSummaryViewProps {
   roundData: LessonRoundData;
   isRemediationMode: boolean;
   isRefreshMode: boolean;
+  isSpeakingCatchUpMode?: boolean;
   examKey?: string;
   accuracy: number;
   sessionXp: number;
+  spokenCountThisRun?: number;
+  deferredCountThisRun?: number;
   onNextRound: () => void;
   onReturnToExam: () => void;
   onBack: () => void;
@@ -21,9 +24,12 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   roundData,
   isRemediationMode,
   isRefreshMode,
+  isSpeakingCatchUpMode = false,
   examKey,
   accuracy,
   sessionXp,
+  spokenCountThisRun = 0,
+  deferredCountThisRun = 0,
   onNextRound,
   onReturnToExam,
   onBack,
@@ -41,18 +47,22 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
         </View>
 
         <Text style={[styles.completeTitle, { color: theme.textPrimary }]}>
-          {isRemediationMode
-            ? "Fouten geoefend!"
-            : isRefreshMode
-              ? "Opfrisronde voltooid!"
-              : "Ronde voltooid!"}
+          {isSpeakingCatchUpMode
+            ? "Uitspraak bijgewerkt!"
+            : isRemediationMode
+              ? "Fouten geoefend!"
+              : isRefreshMode
+                ? "Opfrisronde voltooid!"
+                : "Ronde voltooid!"}
         </Text>
         <Text style={[styles.completeSub, { color: theme.textSecondary }]}>
-          {isRemediationMode
-            ? "Je toets is weer vrijgespeeld."
-            : isRefreshMode
-              ? `${roundData.lesson.titleNl} (snel opfrissen)`
-              : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
+          {isSpeakingCatchUpMode
+            ? "Je hebt je bewaarde en gepinde woorden hardop geoefend."
+            : isRemediationMode
+              ? "Je toets is weer vrijgespeeld."
+              : isRefreshMode
+                ? `${roundData.lesson.titleNl} (snel opfrissen)`
+                : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
         </Text>
 
         <View style={styles.summaryRow}>
@@ -98,8 +108,32 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           </View>
         </View>
 
+        {(spokenCountThisRun > 0 || deferredCountThisRun > 0) && (
+          <View
+            style={[
+              styles.speakNoteRow,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <Mic size={15} color={theme.primary} />
+            <Text style={[styles.speakNoteText, { color: theme.textPrimary }]}>
+              Uitspraak: {spokenCountThisRun} {spokenCountThisRun === 1 ? "woord" : "woorden"}{" "}
+              gesproken
+              {deferredCountThisRun > 0 ? `, ${deferredCountThisRun} bewaard voor later` : ""}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.completeActions}>
-          {isRemediationMode && examKey ? (
+          {isSpeakingCatchUpMode ? (
+            <Pressable
+              onPress={onBack}
+              style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+            >
+              <Text style={styles.primaryBtnText}>Klaar</Text>
+              <ArrowRight size={18} color="#FFFFFF" />
+            </Pressable>
+          ) : isRemediationMode && examKey ? (
             <Pressable
               onPress={onReturnToExam}
               style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
@@ -175,6 +209,18 @@ const styles = StyleSheet.create({
   summaryNum: { fontFamily: "NotoSans-Bold", fontSize: 22 },
   summaryLbl: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2 },
   completeActions: { width: "100%", gap: 10 },
+  speakNoteRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  speakNoteText: { fontFamily: "NotoSans-Bold", fontSize: 13, flex: 1 },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",

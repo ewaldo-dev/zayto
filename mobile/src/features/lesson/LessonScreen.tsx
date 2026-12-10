@@ -8,6 +8,7 @@ import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { SpeakShadowStep } from "../../components/exercises/SpeakShadowStep";
+import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
@@ -66,9 +67,12 @@ export default function LessonScreen() {
         roundData={ctrl.roundData}
         isRemediationMode={ctrl.isRemediationMode}
         isRefreshMode={ctrl.isRefreshMode}
+        isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
         examKey={examKey}
         accuracy={accuracy}
         sessionXp={ctrl.sessionXp}
+        spokenCountThisRun={ctrl.spokenCountThisRun}
+        deferredCountThisRun={ctrl.deferredCountThisRun}
         onNextRound={ctrl.loadRound}
         onReturnToExam={() => router.replace(`/exam/${encodeURIComponent(examKey || "")}` as any)}
         onBack={() => router.back()}
@@ -110,17 +114,7 @@ export default function LessonScreen() {
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
-          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${Math.max(4, progressPct)}%`,
-                  backgroundColor: theme.primary,
-                },
-              ]}
-            />
-          </View>
+          <SmoothProgressBar progressPct={Math.max(4, progressPct)} trackColor={theme.surface} />
         </View>
 
         <ScrollView
@@ -145,9 +139,13 @@ export default function LessonScreen() {
 
           {step?.type === "speak_shadow" && (
             <SpeakShadowStep
+              key={step.stepKey}
               word={step.word}
+              silentOptions={step.options}
+              spokenCountThisRun={ctrl.spokenCountThisRun}
+              silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
               onComplete={ctrl.handleSpeakingComplete}
-              onSkipSpeakingSession={ctrl.handleSkipSpeakingSession}
+              onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
             />
           )}
 
@@ -167,7 +165,7 @@ export default function LessonScreen() {
             />
           )}
 
-          {step && step.options.length > 0 && (
+          {step && step.type !== "speak_shadow" && step.options.length > 0 && (
             <View style={styles.quizWrapper}>
               {step.type === "surayt_to_nl" && (
                 <View
@@ -306,8 +304,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   closeBtn: { padding: 4 },
-  progressTrack: { flex: 1, height: 8, borderRadius: 999, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 999 },
   stageContent: {
     flexGrow: 1,
     justifyContent: "center",

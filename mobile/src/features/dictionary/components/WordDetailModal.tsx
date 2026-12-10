@@ -24,9 +24,12 @@ import {
 } from "lucide-react-native";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
+import { SpeakingStudioCard } from "../../../components/exercises/SpeakingStudioCard";
 import { suraytAudio } from "../../../engine/audio";
+import { extractWordPhoneticTipNl } from "../../../engine/speakingEngine";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { DEFAULT_WORD_MIN_RECORD_MS, DEFAULT_WORD_NATIVE_MS } from "../../quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import type { WordDetailContext } from "../wordContextGraph";
@@ -233,6 +236,24 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             </View>
 
             <WordDetailMetaCard entry={entry} userCefrLevel={userCefrLevel} theme={theme} />
+
+            {(word.audioUrl || word.audioAltUrl) && (
+              <SpeakingStudioCard
+                key={word.id}
+                itemId={word.id}
+                itemKind="word"
+                shadowPrompt={{
+                  id: `studio_word_${word.id}`,
+                  audioUrl: word.audioUrl,
+                  audioAltUrl: word.audioAltUrl,
+                  minRecordMs: DEFAULT_WORD_MIN_RECORD_MS,
+                  nativePlaybackMs: DEFAULT_WORD_NATIVE_MS,
+                }}
+                promptLabelNl={`Spreek "${latinDisplay}" na`}
+                subtitleTagNl={word.translationNl}
+                kinestheticCheckNl={extractWordPhoneticTipNl(word.suraytLat)}
+              />
+            )}
 
             {previousEntry && (
               <View style={styles.inlineStatusRow}>

@@ -290,13 +290,13 @@ export async function recordDialogueAttempt(isCorrect: boolean): Promise<number>
 }
 
 /**
- * Persists a completed speaking shadow step (A/B Shadowing) to SQLite (+5 XP per step).
+ * Persists a completed speaking shadow step (A/B Shadowing) to SQLite (+5 XP default).
  */
-export async function recordSpeakingPractice(): Promise<number> {
+export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
+  if (xpEarned <= 0) return 0;
   const db = getDb();
   const todayIso = getTodayIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
-  const xpEarned = 5;
 
   await db
     .insert(dailyActivity)

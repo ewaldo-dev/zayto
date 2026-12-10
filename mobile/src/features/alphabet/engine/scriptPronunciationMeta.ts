@@ -28,7 +28,6 @@ export interface ScriptSpeakPrompt {
 }
 
 export const DEFAULT_FOCUS_SPEAK_COUNT = 3;
-export const MAX_SPEAK_STEPS_PER_LESSON = DEFAULT_FOCUS_SPEAK_COUNT;
 export const VOWEL_ARTICULATION_ZONE_NL = "Klinker";
 
 /**
@@ -317,77 +316,4 @@ export function buildSingleVowelSpeakPrompt(
     audioUrl: resolvedAudioUrl,
     audioAltUrl: resolvedAltUrl,
   };
-}
-
-/**
- * Selects pronunciation prompts for a Phase 1 lesson, ordering high-priority L1 items first
- * and guaranteeing every returned prompt has valid offline audio.
- */
-export function buildScriptSpeakPrompts(params: {
-  lessonId: string;
-  mode: "base_letters" | "joining_forms" | "variants" | "vowels";
-  targetLetters: readonly AlphabetLetterItem[];
-  vowels: readonly AlphabetVowelItem[];
-  anchorWords?: readonly WordRow[];
-  limit?: number;
-}): ScriptSpeakPrompt[] {
-  const {
-    lessonId,
-    mode,
-    targetLetters,
-    vowels,
-    anchorWords = [],
-    limit = DEFAULT_FOCUS_SPEAK_COUNT,
-  } = params;
-  if (mode === "joining_forms" || limit <= 0) return [];
-
-  const anchorWordMap = new Map<string, WordRow>();
-  for (const w of anchorWords) {
-    anchorWordMap.set(w.id, w);
-  }
-
-  const prompts: ScriptSpeakPrompt[] = [];
-
-  if (mode === "vowels") {
-    const vowelById = new Map(vowels.map((v) => [v.id, v]));
-    const orderedIds = [
-      ...PRIORITY_SPEAK_VOWEL_IDS,
-      ...vowels.map((v) => v.id).filter((id) => !PRIORITY_SPEAK_VOWEL_IDS.includes(id)),
-    ];
-    for (const vowelId of orderedIds) {
-      if (prompts.length >= limit) break;
-      const vowel = vowelById.get(vowelId);
-      if (!vowel) continue;
-      const prompt = buildSingleVowelSpeakPrompt(vowel, anchorWordMap);
-      if (prompt) prompts.push(prompt);
-    }
-    return prompts;
-  }
-
-  const priorityOrders = PRIORITY_SPEAK_ORDERS_BY_LESSON[lessonId] ?? [];
-  const letterByOrder = new Map(targetLetters.map((l) => [l.orderSyriac, l]));
-  const orderedCandidates: AlphabetLetterItem[] = [];
-  const seenIds = new Set<string>();
-
-  for (const order of priorityOrders) {
-    const letter = letterByOrder.get(order);
-    if (letter && !seenIds.has(letter.id)) {
-      orderedCandidates.push(letter);
-      seenIds.add(letter.id);
-    }
-  }
-  for (const letter of targetLetters) {
-    if (!seenIds.has(letter.id)) {
-      orderedCandidates.push(letter);
-      seenIds.add(letter.id);
-    }
-  }
-
-  for (const letter of orderedCandidates) {
-    if (prompts.length >= limit) break;
-    const prompt = buildSingleLetterSpeakPrompt(letter, anchorWordMap);
-    if (prompt) prompts.push(prompt);
-  }
-
-  return prompts;
 }

@@ -17,9 +17,12 @@ import { useAppStore } from "../../store/useAppStore";
 import {
   analyticsRepository,
   examRepository,
+  speakingProgressRepository,
+  SpeakingSummary,
   studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
+import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
@@ -30,6 +33,7 @@ interface ReviewLobbyState {
   breakdown: VocabularyBreakdown;
   struggleCount: number;
   isScriptPhasePending: boolean;
+  wordSpeakingSummary: SpeakingSummary;
 }
 
 function readReviewLobbyState(): ReviewLobbyState {
@@ -41,10 +45,12 @@ function readReviewLobbyState(): ReviewLobbyState {
     studyContentRepository.isScriptPhaseSkipped(),
     examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
   );
+  const wordSpeakingSummary = speakingProgressRepository.getTrackedSummaryByKinds(["word"]);
   return {
     breakdown,
     struggleCount,
     isScriptPhasePending: !scriptPhase.isCompleted,
+    wordSpeakingSummary,
   };
 }
 
@@ -133,6 +139,13 @@ export default function ReviewLobbyScreen() {
             </Pressable>
           )}
         </View>
+
+        <SpeakingQueueBanner
+          summary={state.wordSpeakingSummary}
+          unitLabelNl="woorden"
+          showWhenOnlyUnspoken={false}
+          onStartCatchUp={() => router.push("/lesson/catchup?mode=speaking" as any)}
+        />
 
         {dueCount > 0 ? (
           <View

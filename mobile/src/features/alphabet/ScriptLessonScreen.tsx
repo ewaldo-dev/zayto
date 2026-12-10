@@ -1,11 +1,4 @@
-import { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -16,6 +9,7 @@ import {
   VolumeX,
   XCircle,
 } from "lucide-react-native";
+import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
@@ -50,18 +44,6 @@ export default function ScriptLessonScreen() {
   const progressPct = ctrl.showBriefing
     ? 0
     : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
-  const animatedProgress = useSharedValue(progressPct);
-
-  useEffect(() => {
-    animatedProgress.value = withTiming(progressPct, {
-      duration: 260,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [progressPct, animatedProgress]);
-
-  const progressFillStyle = useAnimatedStyle(() => ({
-    width: `${animatedProgress.value}%`,
-  }));
 
   const handleExit = () => {
     if (router.canGoBack()) {
@@ -130,15 +112,7 @@ export default function ScriptLessonScreen() {
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
 
-        <View
-          style={[styles.progressTrack, { backgroundColor: theme.border }]}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: 100, now: progressPct }}
-        >
-          <Animated.View
-            style={[styles.progressFill, { backgroundColor: theme.primary }, progressFillStyle]}
-          />
-        </View>
+        <SmoothProgressBar progressPct={progressPct} />
 
         <Pressable
           onPress={ctrl.toggleSilent}
@@ -324,16 +298,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 14,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 7,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 999,
   },
   mutePill: {
     flexDirection: "row",

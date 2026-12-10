@@ -9,7 +9,6 @@ import {
 import {
   ARTICULATION_CHECK_BY_ORDER,
   ARTICULATION_ZONE_BY_ORDER,
-  buildScriptSpeakPrompts,
   buildSingleLetterSpeakPrompt,
   buildSingleVowelSpeakPrompt,
   DEFAULT_FOCUS_SPEAK_COUNT,
@@ -141,20 +140,19 @@ describe("scriptPronunciationMeta & deck speaking integration", () => {
     const anchorWords = makeMockAnchorWords();
 
     for (const lesson of SCRIPT_LESSONS) {
-      const targetLetters = letters.filter((l) => lesson.targetOrderSyriac.includes(l.orderSyriac));
-      const prompts = buildScriptSpeakPrompts({
-        lessonId: lesson.id,
-        mode: lesson.mode,
-        targetLetters,
-        vowels,
+      const deck = buildScriptLessonDeck(lesson.id, letters, vowels, {
+        silentMode: false,
+        speakingMode: "focus",
         anchorWords,
+        rng: () => 0.3,
       });
 
-      expect(prompts.length).toBeLessThanOrEqual(DEFAULT_FOCUS_SPEAK_COUNT);
+      expect(deck).not.toBeNull();
+      expect(deck!.speakPrompts.length).toBeLessThanOrEqual(DEFAULT_FOCUS_SPEAK_COUNT);
       if (lesson.mode === "joining_forms") {
-        expect(prompts).toHaveLength(0);
+        expect(deck!.speakPrompts).toHaveLength(0);
       } else {
-        expect(prompts.length).toBeGreaterThan(0);
+        expect(deck!.speakPrompts.length).toBeGreaterThan(0);
       }
     }
   });

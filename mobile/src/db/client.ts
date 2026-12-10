@@ -85,6 +85,18 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
       best_score INTEGER,
       completed_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS speaking_progress (
+      item_id TEXT PRIMARY KEY NOT NULL,
+      item_kind TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'unspoken',
+      attempts INTEGER NOT NULL DEFAULT 0,
+      confident_count INTEGER NOT NULL DEFAULT 0,
+      pinned INTEGER NOT NULL DEFAULT 0,
+      deferred INTEGER NOT NULL DEFAULT 0,
+      last_practiced_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_speaking_kind ON speaking_progress(item_kind);
+    CREATE INDEX IF NOT EXISTS idx_speaking_deferred ON speaking_progress(item_kind, deferred);
   `);
 
   drizzleInstance = drizzle(sqliteInstance, { schema });

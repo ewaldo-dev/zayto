@@ -4,6 +4,7 @@ import { DevSeedRepository } from "./DevSeedRepository";
 import { ExamRepository } from "./ExamRepository";
 import { LessonRepository } from "./LessonRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
+import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
 import { WordRepository } from "./WordRepository";
 
@@ -61,6 +62,15 @@ export {
 } from "./AnalyticsRepository";
 
 export {
+  SpeakingProgressRepository,
+  SpeakingItemKind,
+  SpeakingStatus,
+  SpeakingOutcome,
+  SpeakingMode,
+  SpeakingItemRecord,
+  SpeakingSummary,
+} from "./SpeakingProgressRepository";
+export {
   ScriptSpeakingRepository,
   ScriptSpeakingStatus,
   ScriptSpeakingOutcome,
@@ -76,4 +86,5 @@ export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const analyticsRepository = new AnalyticsRepository();
 export const devSeedRepository = new DevSeedRepository();
+export const speakingProgressRepository = new SpeakingProgressRepository();
 export const scriptSpeakingRepository = new ScriptSpeakingRepository();

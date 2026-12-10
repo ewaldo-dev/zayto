@@ -4,6 +4,8 @@ import {
   buildLessonSteps,
   buildOptionsForWord,
   buildReviewStepForCard,
+  buildWordSpeakingCatchUpSteps,
+  LessonSpeakingOptions,
   LessonStep,
   LessonStepType,
 } from "../../../engine/lessonSession";
@@ -66,8 +68,19 @@ function buildQuizOnlySteps(targetWords: WordRow[], distractorPool: WordRow[]): 
 }
 
 export class LessonQuizSession extends BaseQuizSession<LessonStep> {
-  constructor(batchWords: WordRow[], distractorPool: WordRow[], dialogueSentences: SentenceRow[]) {
-    super(buildLessonSteps(batchWords, distractorPool, dialogueSentences));
+  constructor(
+    batchWords: WordRow[],
+    distractorPool: WordRow[],
+    dialogueSentences: SentenceRow[],
+    speakingOptions?: LessonSpeakingOptions
+  ) {
+    super(buildLessonSteps(batchWords, distractorPool, dialogueSentences, speakingOptions));
+  }
+}
+
+export class SpeakingCatchUpQuizSession extends BaseQuizSession<LessonStep> {
+  constructor(targetWords: WordRow[], distractorPool: WordRow[]) {
+    super(buildWordSpeakingCatchUpSteps(targetWords, distractorPool));
   }
 }
 

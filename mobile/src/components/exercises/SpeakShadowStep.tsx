@@ -1,6 +1,10 @@
-import React, { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Check, CheckCircle2, VolumeX, XCircle } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
 import { WordRow } from "../../db/schema";
+import { LessonOption } from "../../engine/lessonSession";
+import { extractWordPhoneticTipNl, SpeakingCompletionOutcome } from "../../engine/speakingEngine";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import {
@@ -13,20 +17,29 @@ import { ShadowRecorderControl } from "./ShadowRecorderControl";
 
 interface SpeakShadowStepProps {
   word: WordRow;
-  onComplete: () => void;
-  onSkipSpeakingSession: () => void;
+  silentOptions?: readonly LessonOption[];
+  spokenCountThisRun?: number;
+  silentMode?: boolean;
+  onComplete: (outcome: SpeakingCompletionOutcome) => void;
+  onMuteSpeakingSession?: () => void;
 }
 
 /**
- * Vocabulary pronunciation shadowing step delegating recording, A/B playback,
- * and web fallback to the shared ShadowRecorderControl.
+ * Vocabulary pronunciation shadowing step sharing the same warm FLSA-friendly
+ * evaluation, phonetic tip bridge, and active silent-check pattern as alphabet speaking.
  */
 export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   word,
+  silentOptions = [],
+  spokenCountThisRun = 0,
+  silentMode = false,
   onComplete,
-  onSkipSpeakingSession,
+  onMuteSpeakingSession,
 }) => {
   const theme = useSuryoyeTheme();
+  const [localMuted, setLocalMuted] = useState(false);
+  const [selectedOptId, setSelectedOptId] = useState<string | null>(null);
+  const quietFallback = silentMode || localMuted;
 
   const prompt = useMemo<ShadowPrompt>(
     () => ({
@@ -39,37 +52,155 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
     [word.id, word.audioUrl, word.audioAltUrl]
   );
 
+  const phoneticTipNl = useMemo(() => extractWordPhoneticTipNl(word.suraytLat), [word.suraytLat]);
+
+  const hasSilentQuiz = silentOptions.length >= 2;
+
   return (
     <View style={styles.wrapper}>
-      <View
-        style={[
-          styles.wordCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
-        <DualScriptText
-          serto={word.suraytSerto}
-          latin={word.suraytLat}
-          variant="hero"
-          align="center"
-        />
+      {spokenCountThisRun > 0 && (
+        <View style={[styles.momentumPill, { backgroundColor: theme.oliveSoft }]}>
+          <Text style={[styles.momentumText, { color: theme.olive }]}>
+            {spokenCountThisRun} {spokenCountThisRun === 1 ? "woord" : "woorden"} hardop
+          </Text>
+        </View>
+      )}
 
-        <Text style={[styles.translationNl, { color: theme.textSecondary }]}>
-          {word.translationNl}
-        </Text>
-      </View>
+      {quietFallback ? (
+        <View
+          style={[
+            styles.quietCard,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
+        >
+          <View style={styles.quietHeader}>
+            <View style={styles.quietWordWrap}>
+              <DualScriptText
+                serto={word.suraytSerto}
+                latin={word.suraytLat}
+                variant="xl"
+                align="left"
+              />
+            </View>
+            <VolumeX size={18} color={theme.textMuted} />
+          </View>
 
-      <ShadowRecorderControl
-        key={prompt.id}
-        prompt={prompt}
-        autoPlayNative
-        showSlowOption
-        showPrePermissionCard={false}
-        doneLabelNl="Klinkt goed (+5 XP)"
-        cantSpeakLabelNl="Ik kan nu niet spreken (sla over)"
-        onComplete={onComplete}
-        onCantSpeakNow={onSkipSpeakingSession}
-      />
+          {hasSilentQuiz ? (
+            <View style={styles.checkWrap}>
+              <Text style={[styles.checkQuestion, { color: theme.textPrimary }]}>
+                Stille check: wat betekent dit woord?
+              </Text>
+              <View style={styles.checkOptions}>
+                {silentOptions.map((opt) => {
+                  const isPicked = selectedOptId === opt.wordId;
+                  const showOutcome = selectedOptId !== null;
+                  const isRightHighlight = showOutcome && opt.isCorrect;
+                  const isWrongHighlight = showOutcome && isPicked && !opt.isCorrect;
+                  return (
+                    <Pressable
+                      key={opt.wordId}
+                      disabled={showOutcome}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelectedOptId(opt.wordId);
+                      }}
+                      accessibilityRole="button"
+                      style={[
+                        styles.checkOpt,
+                        {
+                          backgroundColor: isRightHighlight
+                            ? theme.oliveSoft
+                            : isWrongHighlight
+                              ? theme.primarySoft
+                              : theme.surface,
+                          borderColor: isRightHighlight
+                            ? theme.olive
+                            : isWrongHighlight
+                              ? theme.error
+                              : theme.border,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.checkOptText, { color: theme.textPrimary }]}>
+                        {opt.labelPrimary}
+                      </Text>
+                      {isRightHighlight && <CheckCircle2 size={16} color={theme.olive} />}
+                      {isWrongHighlight && <XCircle size={16} color={theme.error} />}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : (
+            <Text style={[styles.translationNl, { color: theme.textSecondary }]}>
+              {word.translationNl}
+            </Text>
+          )}
+
+          <Text style={[styles.deferredNote, { color: theme.textMuted }]}>
+            Bewaard voor later om hardop te proberen (0 spreek-XP)
+          </Text>
+
+          <Pressable
+            disabled={hasSilentQuiz && selectedOptId === null}
+            onPress={() => {
+              Haptics.selectionAsync();
+              onComplete("deferred");
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.quietDoneBtn,
+              {
+                backgroundColor:
+                  hasSilentQuiz && selectedOptId === null ? theme.border : theme.primary,
+                opacity: pressed ? 0.86 : 1,
+              },
+            ]}
+          >
+            <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
+            <Text style={styles.quietDoneText}>Bewaar voor later</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          <View
+            style={[
+              styles.wordCard,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <DualScriptText
+              serto={word.suraytSerto}
+              latin={word.suraytLat}
+              variant="hero"
+              align="center"
+            />
+
+            <Text style={[styles.translationNl, { color: theme.textSecondary }]}>
+              {word.translationNl}
+            </Text>
+          </View>
+
+          <ShadowRecorderControl
+            key={prompt.id}
+            prompt={prompt}
+            autoPlayNative
+            showSlowOption
+            showPrePermissionCard
+            kinestheticCheckNl={phoneticTipNl}
+            encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
+            doneLabelNl="Klinkt goed (+5 XP)"
+            needsPracticeLabelNl="Bewaar (+3 XP)"
+            cantSpeakLabelNl="Kan nu niet spreken"
+            onNeedsPractice={() => onComplete("needs_practice")}
+            onComplete={() => onComplete("confident")}
+            onCantSpeakNow={() => {
+              setLocalMuted(true);
+              onMuteSpeakingSession?.();
+            }}
+          />
+        </>
+      )}
     </View>
   );
 };
@@ -77,18 +208,20 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
+    width: "100%",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 12,
     paddingVertical: 6,
   },
+  momentumPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  momentumText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
   wordCard: {
     width: "100%",
     borderRadius: 20,
     borderWidth: 1,
-    paddingVertical: 22,
+    paddingVertical: 20,
     paddingHorizontal: 18,
     alignItems: "center",
-    marginBottom: 14,
   },
   translationNl: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -96,4 +229,41 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: "center",
   },
+  quietCard: {
+    width: "100%",
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 18,
+    gap: 12,
+  },
+  quietHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  quietWordWrap: { flex: 1 },
+  checkWrap: { gap: 8 },
+  checkQuestion: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  checkOptions: { gap: 8 },
+  checkOpt: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  checkOptText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  deferredNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, textAlign: "center" },
+  quietDoneBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    paddingVertical: 14,
+  },
+  quietDoneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
 });
