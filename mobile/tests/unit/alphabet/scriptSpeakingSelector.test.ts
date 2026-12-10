@@ -192,5 +192,10 @@ describe("scriptSpeakingSelector", () => {
     expect(check.options).toHaveLength(3);
     expect(check.options.filter((o) => o.isCorrect)).toHaveLength(1);
     expect(new Set(check.options.map((o) => o.labelNl)).size).toBe(3);
+    for (const opt of check.options) {
+      expect(opt.labelNl).not.toContain("))");
+      expect(opt.labelNl.toLowerCase()).not.toContain("open klank");
+    }
+    expect(check.options.find((o) => o.isCorrect)?.labelNl).toBe("c1 (Olaf)");
   });
 });

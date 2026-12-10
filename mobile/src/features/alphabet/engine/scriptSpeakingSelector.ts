@@ -4,6 +4,7 @@ import {
   ScriptSpeakingItemRecord,
   ScriptSpeakingMode,
 } from "../../../core/db/repositories";
+import { getDutchLetterName } from "./scriptLetterMeta";
 import {
   DEFAULT_FOCUS_SPEAK_COUNT,
   PRIORITY_SPEAK_ORDERS_BY_LESSON,
@@ -165,9 +166,13 @@ export function selectCatchUpSpeakItems(params: {
   return { letters, vowels, orderedIds };
 }
 
+function cleanOptionNameNl(rawName: string): string {
+  return rawName.replace(/\s*\([^)]*\)/g, "").trim();
+}
+
 /**
  * Builds a quiet 3-option sound-recall check used when the learner cannot speak out loud,
- * keeping retrieval active without awarding unearned speaking XP.
+ * keeping retrieval active with uniform option formatting and no answer giveaways.
  */
 export function buildSilentSoundCheck(
   prompt: ScriptSpeakPrompt,
@@ -175,13 +180,15 @@ export function buildSilentSoundCheck(
   allVowels: readonly AlphabetVowelItem[],
   rng: () => number = Math.random
 ): SilentSoundCheck {
-  const correctLabel = `${prompt.soundDisplay} (${prompt.articulationZoneNl.toLowerCase()})`;
+  const correctName = cleanOptionNameNl(prompt.letterNameNl);
+  const correctLabel = `${prompt.soundDisplay} (${correctName})`;
   const poolLabels: string[] = [];
 
   if (prompt.itemKind === "vowel") {
     for (const v of allVowels) {
       if (v.system !== "surayt" || v.id === prompt.targetItemId || !v.latinValue) continue;
-      const label = `${v.latinValue} (${v.nameLat})`;
+      const cleanName = cleanOptionNameNl(v.nameLat);
+      const label = `${v.latinValue} (${cleanName})`;
       if (label !== correctLabel && !poolLabels.includes(label)) {
         poolLabels.push(label);
       }
@@ -190,7 +197,8 @@ export function buildSilentSoundCheck(
     for (const l of allLetters) {
       if (l.id === prompt.targetItemId || !l.latinChar) continue;
       if (l.latinChar.toLowerCase() === prompt.soundDisplay.toLowerCase()) continue;
-      const label = `${l.latinChar} (${l.nameLat})`;
+      const dutchName = cleanOptionNameNl(getDutchLetterName(l.orderSyriac, l.nameLat));
+      const label = `${l.latinChar} (${dutchName})`;
       if (!poolLabels.includes(label)) {
         poolLabels.push(label);
       }

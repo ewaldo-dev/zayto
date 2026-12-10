@@ -207,6 +207,7 @@ export default function ScriptLessonScreen() {
               />
             ) : ctrl.activeStep?.kind === "speak" ? (
               <ScriptSpeakStage
+                key={ctrl.activeStep.prompt.id}
                 prompt={ctrl.activeStep.prompt}
                 silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
                 silentCheck={ctrl.activeSilentCheck}

@@ -199,10 +199,14 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             </Text>
             <View style={styles.compactMeta}>
               <Text style={[styles.compactTitle, { color: theme.textPrimary }]}>
-                {prompt.letterNameNl}
+                {!silentCheck || selectedCheckId !== null
+                  ? prompt.letterNameNl
+                  : "Stille klankcheck"}
               </Text>
               <Text style={[styles.compactSound, { color: theme.textSecondary }]}>
-                Zone: {prompt.articulationZoneNl}
+                {!silentCheck || selectedCheckId !== null
+                  ? `Zone: ${prompt.articulationZoneNl}`
+                  : "Kies de juiste klank hieronder"}
               </Text>
             </View>
             <VolumeX size={18} color={theme.textMuted} />

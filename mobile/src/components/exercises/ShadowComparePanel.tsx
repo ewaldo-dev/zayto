@@ -19,7 +19,7 @@ interface ShadowComparePanelProps {
 }
 
 /**
- * Post-recording A/B comparison box (Native -> User + compact Re-record icon),
+ * Post-recording A/B comparison box (balanced 2-pill row + grouped Re-record pill),
  * warm listening tip, and balanced single-line evaluation actions.
  */
 export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
@@ -63,6 +63,8 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
                 { color: playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
             >
               1. Native
             </Text>
@@ -89,37 +91,42 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
                 { color: playbackPhase === "user" ? "#FFFFFF" : theme.olive },
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
             >
               2. Jouw stem
             </Text>
           </Pressable>
-
-          {onNeedsPractice && (
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                onRetry();
-              }}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Opnieuw opnemen"
-              style={({ pressed }) => [
-                styles.reRecordIconBtn,
-                {
-                  backgroundColor: theme.surface,
-                  borderColor: theme.border,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <RotateCcw size={15} color={theme.textSecondary} />
-            </Pressable>
-          )}
         </View>
 
         <Text style={[styles.compareHint, { color: theme.textMuted }]}>
           Tik op Jouw stem om opnieuw te vergelijken
         </Text>
+
+        {onNeedsPractice && (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              onRetry();
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Opnieuw opnemen"
+            style={({ pressed }) => [
+              styles.reRecordPill,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+                opacity: pressed ? 0.78 : 1,
+              },
+            ]}
+          >
+            <RotateCcw size={13} color={theme.textSecondary} />
+            <Text style={[styles.reRecordText, { color: theme.textSecondary }]}>
+              Opnieuw opnemen
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       {kinestheticCheckNl && (
@@ -208,37 +215,44 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 16,
     borderWidth: 1,
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 12,
     alignItems: "center",
-    gap: 8,
+    gap: 10,
   },
   abCompareRow: {
+    width: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   abPill: {
+    flex: 1,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 13,
+    paddingHorizontal: 10,
     paddingVertical: 9,
     borderRadius: 999,
     borderWidth: 1.5,
+    overflow: "hidden",
   },
-  reRecordIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
+  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
+  compareHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, textAlign: "center" },
+  reRecordPill: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 2,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
   },
-  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  compareHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
+  reRecordText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   tipLine: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
