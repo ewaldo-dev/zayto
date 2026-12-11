@@ -1,15 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  ArrowLeft,
-  ArrowUpDown,
-  ChevronDown,
-  ChevronUp,
-  Info,
-  Play,
-  Search,
-  X,
-} from "lucide-react-native";
+import { ArrowLeft, ArrowUpDown, Bookmark, Info, Play, Search, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -180,18 +171,43 @@ export default function AlphabetHubScreen() {
                   },
                 ]}
               >
-                <ArrowUpDown size={14} color={theme.primary} />
+                <ArrowUpDown size={13} color={theme.primary} />
                 <Text style={[styles.sortLabel, { color: theme.textPrimary }]} numberOfLines={1}>
                   {ctrl.sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
                 </Text>
               </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  ctrl.setShowJoiningInfo((prev) => !prev);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: ctrl.showJoiningInfo }}
+                accessibilityLabel="Uitleg over 2 en 4 vormen in Serto"
+                style={({ pressed }) => [
+                  styles.infoIconBtn,
+                  {
+                    backgroundColor: ctrl.showJoiningInfo
+                      ? theme.primarySoft
+                      : theme.surfaceElevated,
+                    borderColor: ctrl.showJoiningInfo ? theme.primary : theme.border,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Info
+                  size={16}
+                  color={ctrl.showJoiningInfo ? theme.primary : theme.textSecondary}
+                />
+              </Pressable>
             </View>
 
-            <View
-              style={[
-                styles.filterTrack,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterChipRow}
+              style={styles.filterScroll}
             >
               {ctrl.filterSegments.map((seg) => {
                 const isActive =
@@ -203,57 +219,62 @@ export default function AlphabetHubScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ selected: isActive }}
                     style={[
-                      styles.filterSegment,
-                      isActive && [
-                        styles.filterSegmentActive,
-                        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                      ],
+                      styles.filterChip,
+                      {
+                        backgroundColor: isActive ? theme.primarySoft : theme.surfaceElevated,
+                        borderColor: isActive ? theme.primary : theme.border,
+                      },
                     ]}
                   >
+                    {seg.key === "saved" && (
+                      <Bookmark
+                        size={11}
+                        color={isActive ? theme.primary : theme.textSecondary}
+                        fill={isActive ? theme.primary : "none"}
+                      />
+                    )}
                     <Text
                       style={[
-                        styles.filterSegmentText,
+                        styles.filterChipText,
                         { color: isActive ? theme.primary : theme.textSecondary },
                       ]}
-                      numberOfLines={1}
                     >
                       {seg.label}
                     </Text>
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
 
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                ctrl.setShowJoiningInfo((prev) => !prev);
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: ctrl.showJoiningInfo }}
-              style={[
-                styles.infoStrip,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <View style={styles.infoStripHeader}>
-                <Info size={14} color={theme.primary} />
-                <Text style={[styles.infoStripTitle, { color: theme.textSecondary }]}>
-                  Hoe werken 2 en 4 vormen in Serto?
-                </Text>
-                {ctrl.showJoiningInfo ? (
-                  <ChevronUp size={15} color={theme.textMuted} />
-                ) : (
-                  <ChevronDown size={15} color={theme.textMuted} />
-                )}
-              </View>
-              {ctrl.showJoiningInfo && (
-                <Text style={[styles.infoStripBody, { color: theme.textSecondary }]}>
+            {ctrl.showJoiningInfo && (
+              <View
+                style={[
+                  styles.infoPopover,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                ]}
+              >
+                <View style={styles.infoPopoverHeader}>
+                  <Text style={[styles.infoPopoverTitle, { color: theme.textPrimary }]}>
+                    2 en 4 vormen in Serto
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      ctrl.setShowJoiningInfo(false);
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Sluit uitleg"
+                  >
+                    <X size={15} color={theme.textMuted} />
+                  </Pressable>
+                </View>
+                <Text style={[styles.infoPopoverBody, { color: theme.textSecondary }]}>
                   {JOINING_CONCEPT_EXPLANATION_NL} Letters met 4 vormen verbinden aan beide kanten.
                   Letters met 2 vormen sluiten alleen rechts aan.
                 </Text>
-              )}
-            </Pressable>
+              </View>
+            )}
 
             {ctrl.visibleLetters.length === 0 ? (
               <View
@@ -350,78 +371,86 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   searchBox: {
     flex: 1,
-    height: 42,
+    height: 38,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderRadius: 12,
+    borderRadius: 11,
     borderWidth: 1,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
   },
   searchInput: {
     flex: 1,
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
+    fontSize: 13,
     paddingVertical: 0,
   },
   sortBtn: {
-    height: 42,
+    height: 38,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
-    borderRadius: 12,
+    borderRadius: 11,
     borderWidth: 1,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
   },
   sortLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  filterTrack: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 12,
+  infoIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
     borderWidth: 1,
-    padding: 3,
-    gap: 3,
-    marginBottom: 10,
-  },
-  filterSegment: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 7,
-    paddingHorizontal: 4,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: "transparent",
   },
-  filterSegmentActive: { elevation: 1 },
-  filterSegmentText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  infoStrip: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 12,
+  filterScroll: {
+    marginBottom: 10,
   },
-  infoStripHeader: {
+  filterChipRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    paddingRight: 4,
   },
-  infoStripTitle: {
-    flex: 1,
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  filterChipText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
-  infoStripBody: {
+  infoPopover: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+    gap: 4,
+  },
+  infoPopoverHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  infoPopoverTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  infoPopoverBody: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 18,
-    marginTop: 6,
   },
   letterGrid: {
     flexDirection: "row",
