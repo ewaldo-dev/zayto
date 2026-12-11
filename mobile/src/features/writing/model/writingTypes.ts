@@ -10,6 +10,13 @@ export interface StrokePoint {
   y: number;
 }
 
+export interface BodyCoveragePoint {
+  x: number;
+  y: number;
+  /** Local half-thickness of the filled font ink at this point (in UPM units). */
+  r: number;
+}
+
 export interface BoundingBox {
   minX: number;
   minY: number;
@@ -71,6 +78,10 @@ export interface WritingTarget {
   outlinePaths: PositionedSvgOutline[];
   /** Connected RTL skeleton strokes (1 for a letter, 1+ chunks for a word). */
   skeletonStrokes: StrokePoint[][];
+  /** Interior filled-body sample points with local thickness for thick/compact glyphs. */
+  bodyPoints: BodyCoveragePoint[];
+  /** True when the glyph contains an authentic closed loop (e.g. Mim, Waw, He, Teth). */
+  hasClosedLoop: boolean;
   /** Order-independent dots and Zow'e marks with expected anchor placement. */
   diacritics: TargetDiacritic[];
   viewBox: BoundingBox;

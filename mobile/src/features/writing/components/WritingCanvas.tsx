@@ -154,12 +154,28 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
   const firstSkeleton = target.skeletonStrokes[0];
   const rtlStart = firstSkeleton?.[0] ? toScreen(firstSkeleton[0]) : null;
-  const demoPoints = useMemo(() => {
-    if (demoFraction === null || !firstSkeleton || firstSkeleton.length < 2) return null;
-    const sampled = resampleStroke(firstSkeleton, 48);
-    const endIdx = Math.max(1, Math.round(demoFraction * (sampled.length - 1)));
-    return sampled.slice(0, endIdx + 1).map(toScreen);
-  }, [demoFraction, firstSkeleton, transform]);
+  const demoStrokes = useMemo(() => {
+    if (demoFraction === null || target.skeletonStrokes.length === 0) return null;
+    const sampledAll = target.skeletonStrokes
+      .filter((s) => s.length >= 2)
+      .map((s) => resampleStroke(s, 40));
+    const totalPts = sampledAll.reduce((acc, s) => acc + s.length, 0);
+    if (totalPts < 2) return null;
+
+    let remaining = Math.max(2, Math.round(demoFraction * totalPts));
+    const visible: StrokePoint[][] = [];
+    for (const s of sampledAll) {
+      if (remaining <= 0) break;
+      if (remaining >= s.length) {
+        visible.push(s.map((pt) => targetToScreen(pt, transform)));
+        remaining -= s.length;
+      } else {
+        visible.push(s.slice(0, Math.max(2, remaining)).map((pt) => targetToScreen(pt, transform)));
+        remaining = 0;
+      }
+    }
+    return visible;
+  }, [demoFraction, target.skeletonStrokes, transform]);
 
   const activeStrokeColor =
     stage === "guided" && guidedProgress
@@ -288,20 +304,29 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           </>
         )}
 
-        {/* Animated RTL demo stroke */}
-        {demoPoints && demoPoints.length > 0 && (
+        {/* Animated RTL demo stroke(s) */}
+        {demoStrokes && demoStrokes.length > 0 && (
           <>
-            <Path
-              d={buildSvgPath(demoPoints)}
-              stroke={theme.saffron}
-              strokeWidth={7}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
+            {demoStrokes.map((pts, idx) => (
+              <Path
+                key={`demo_${idx}`}
+                d={buildSvgPath(pts)}
+                stroke={theme.saffron}
+                strokeWidth={7}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            ))}
             <Circle
-              cx={demoPoints[demoPoints.length - 1].x}
-              cy={demoPoints[demoPoints.length - 1].y}
+              cx={
+                demoStrokes[demoStrokes.length - 1][demoStrokes[demoStrokes.length - 1].length - 1]
+                  .x
+              }
+              cy={
+                demoStrokes[demoStrokes.length - 1][demoStrokes[demoStrokes.length - 1].length - 1]
+                  .y
+              }
               r={7}
               fill={theme.primary}
             />

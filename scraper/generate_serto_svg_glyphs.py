@@ -1,14 +1,15 @@
-"""Extract exact SVG outlines and medial-axis centerlines for Western Syriac (Serto) glyphs.
+"""Extract exact SVG outlines, filled body coverage points, and RTL centerlines for Serto glyphs.
 
 Uses uharfbuzz for OpenType contextual shaping (isolated, initial, medial, final),
-fontTools for exact vector outlines, and pure-NumPy Zhang-Suen thinning for exact
-RTL-ordered centerline strokes aligned 1-to-1 with the rendered SVG outline.
+fontTools for exact vector outlines, and pure-NumPy rasterization + Zhang-Suen thinning +
+exact Euclidean distance transform for body coverage points and full-extent centerlines.
 """
 
 from __future__ import annotations
 
 import json
 import math
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -90,6 +91,8 @@ class ExtractedGlyphOutline:
     max_x: float
     max_y: float
     centerline_strokes: tuple[tuple[tuple[float, float], ...], ...] = ()
+    body_points: tuple[tuple[float, float, float], ...] = ()
+    has_closed_loop: bool = False
     dot_center: tuple[float, float] | None = None
 
 
@@ -158,7 +161,7 @@ def _rasterize_contours_even_odd(
     min_y: float,
     max_x: float,
     max_y: float,
-    px_per_unit: float = 150.0,
+    px_per_unit: float = 120.0,
 ) -> tuple[np.ndarray, float, float, float]:
     """Rasterize closed contours with even-odd rule so inner loops stay hollow."""
     margin = 3
@@ -189,6 +192,39 @@ def _rasterize_contours_even_odd(
             mask[row_idx, :] ^= xs[None, :] < x_int[:, None]
 
     return mask, ox, oy, px_per_unit
+
+
+def _distance_transform_approx(mask: np.ndarray) -> np.ndarray:
+    """Fast 2-pass Chamfer (3-4) distance transform in pixels for inside-ink thickness."""
+    h, w = mask.shape
+    dist = np.where(mask, 1e6, 0.0)
+    diag = math.sqrt(2.0)
+
+    for r in range(1, h - 1):
+        for c in range(1, w - 1):
+            if dist[r, c] > 0:
+                d = min(
+                    dist[r - 1, c] + 1.0,
+                    dist[r, c - 1] + 1.0,
+                    dist[r - 1, c - 1] + diag,
+                    dist[r - 1, c + 1] + diag,
+                )
+                if d < dist[r, c]:
+                    dist[r, c] = d
+
+    for r in range(h - 2, 0, -1):
+        for c in range(w - 2, 0, -1):
+            if dist[r, c] > 0:
+                d = min(
+                    dist[r + 1, c] + 1.0,
+                    dist[r, c + 1] + 1.0,
+                    dist[r + 1, c + 1] + diag,
+                    dist[r + 1, c - 1] + diag,
+                )
+                if d < dist[r, c]:
+                    dist[r, c] = d
+
+    return dist
 
 
 def _zhang_suen_thin(binary: np.ndarray) -> np.ndarray:
@@ -266,14 +302,347 @@ def _rdp_simplify(
     return [points[0], points[-1]]
 
 
-def _extract_centerline_strokes(
+def _bfs_shortest_path(
+    start: tuple[int, int],
+    adj: dict[tuple[int, int], list[tuple[int, int]]],
+) -> tuple[tuple[int, int], dict[tuple[int, int], tuple[int, int] | None]]:
+    """BFS returning farthest reachable node and parent map."""
+    parent: dict[tuple[int, int], tuple[int, int] | None] = {start: None}
+    queue = deque([start])
+    farthest = start
+    while queue:
+        curr = queue.popleft()
+        farthest = curr
+        for nb in adj[curr]:
+            if nb not in parent:
+                parent[nb] = curr
+                queue.append(nb)
+    return farthest, parent
+
+
+def _reconstruct_path(
+    end: tuple[int, int],
+    parent: dict[tuple[int, int], tuple[int, int] | None],
+) -> list[tuple[int, int]]:
+    path: list[tuple[int, int]] = []
+    curr: tuple[int, int] | None = end
+    while curr is not None:
+        path.append(curr)
+        curr = parent[curr]
+    path.reverse()
+    return path
+
+
+def _extend_blunt_tip(
+    world_pts: list[tuple[float, float]],
+    mask: np.ndarray,
+    ox: float,
+    oy: float,
+    ppu: float,
+    at_start: bool,
+) -> list[tuple[float, float]]:
+    """Extend a thinned endpoint outward into blunt solid bulbs (e.g. Dolath/Rish head)."""
+    if len(world_pts) < 2:
+        return world_pts
+    tip = world_pts[0] if at_start else world_pts[-1]
+    prev = world_pts[1] if at_start else world_pts[-2]
+    vx = tip[0] - prev[0]
+    vy = tip[1] - prev[1]
+    mag = math.hypot(vx, vy)
+    if mag < 1e-5:
+        return world_pts
+    ux, uy = vx / mag, vy / mag
+    h, w = mask.shape
+
+    furthest = tip
+    step_u = 1.0 / ppu
+    steps_inside = 0
+    for step_idx in range(1, 30):
+        nx = tip[0] + ux * step_u * step_idx
+        ny = tip[1] + uy * step_u * step_idx
+        col = int(round((nx - ox) * ppu - 0.5))
+        row = int(round((ny - oy) * ppu - 0.5))
+        if 0 <= row < h and 0 <= col < w and mask[row, col]:
+            steps_inside = step_idx
+            furthest = (nx, ny)
+        else:
+            break
+
+    # Only extend when thinning eroded a blunt solid tip by at least ~0.04 UPM
+    if steps_inside < 5:
+        return world_pts
+
+    # Back off by ~2.5px from outer ink edge so the point stays cleanly inside the stroke
+    keep_steps = max(1, steps_inside - 3)
+    ext = (tip[0] + ux * step_u * keep_steps, tip[1] + uy * step_u * keep_steps)
+    _ = furthest
+    return [ext, *world_pts] if at_start else [*world_pts, ext]
+
+
+def _sample_body_points(
+    mask: np.ndarray,
+    skel: np.ndarray,
+    dist_px: np.ndarray,
+    ox: float,
+    oy: float,
+    ppu: float,
+    max_points: int = 34,
+) -> tuple[tuple[float, float, float], ...]:
+    """Sample evenly spaced interior body points (x, y, localRadius) covering 100% of glyph ink."""
+    # Prefer skeleton pixels plus interior ink pixels with meaningful thickness
+    ink_rows, ink_cols = np.where(mask)
+    if ink_rows.size == 0:
+        return ()
+
+    # Build candidate pool: all skeleton pixels + stride-2 core interior ink pixels
+    skel_rows, skel_cols = np.where(skel)
+    cand_set: set[tuple[int, int]] = set(zip(skel_rows.tolist(), skel_cols.tolist(), strict=True))
+    max_dt = float(np.max(dist_px)) if dist_px.size > 0 else 1.0
+    interior_thresh = max(2.2, max_dt * 0.42)
+    for r, c in zip(ink_rows[::2].tolist(), ink_cols[::2].tolist(), strict=True):
+        if dist_px[r, c] >= interior_thresh:
+            cand_set.add((r, c))
+
+    if not cand_set:
+        cand_set = set(zip(ink_rows.tolist(), ink_cols.tolist(), strict=True))
+
+    candidates = sorted(cand_set)
+    pts_world = np.array(
+        [[ox + (c + 0.5) / ppu, oy + (r + 0.5) / ppu] for r, c in candidates],
+        dtype=np.float64,
+    )
+    radii = np.array([max(0.02, dist_px[r, c] / ppu) for r, c in candidates], dtype=np.float64)
+
+    # Greedy farthest-point sampling starting from the rightmost pixel
+    start_idx = int(np.argmax(pts_world[:, 0]))
+    selected = [start_idx]
+    min_sq = np.sum((pts_world - pts_world[start_idx]) ** 2, axis=1)
+    min_spacing_sq = 0.048**2
+
+    while len(selected) < max_points:
+        nxt = int(np.argmax(min_sq))
+        if min_sq[nxt] < min_spacing_sq and len(selected) >= 12:
+            break
+        selected.append(nxt)
+        d_sq = np.sum((pts_world - pts_world[nxt]) ** 2, axis=1)
+        min_sq = np.minimum(min_sq, d_sq)
+
+    return tuple(
+        (_round_num(pts_world[i, 0]), _round_num(pts_world[i, 1]), _round_num(radii[i]))
+        for i in selected
+    )
+
+
+def _remove_redundant_diagonal_edges(
+    graph: dict[tuple[int, int], set[tuple[int, int]]],
+) -> dict[tuple[int, int], set[tuple[int, int]]]:
+    """Remove diagonal edges (dr=+-1, dc=+-1) that are bridged by a 4-connected L-corner.
+
+    In 8-connected thinned skeletons, L-corners create redundant 3-cliques that cause false
+    degree-2 tips and unnecessary backtracking. Removing the diagonal keeps connectivity
+    100% intact while producing clean degree-1 endpoints and simple cycles.
+    """
+    cleaned = {node: set(nbs) for node, nbs in graph.items()}
+    for r, c in list(cleaned.keys()):
+        for nb in list(cleaned[(r, c)]):
+            nr, nc = nb
+            if abs(nr - r) == 1 and abs(nc - c) == 1:
+                if (r, nc) in cleaned[(r, c)] or (nr, c) in cleaned[(r, c)]:
+                    cleaned[(r, c)].discard(nb)
+                    cleaned[nb].discard((r, c))
+    return cleaned
+
+
+def _prune_tiny_spurs(
+    adj: dict[tuple[int, int], set[tuple[int, int]]],
+    max_spur_len: int = 5,
+) -> dict[tuple[int, int], set[tuple[int, int]]]:
+    """Remove tiny 1..max_spur_len pixel thinning spurs attached to junctions."""
+    graph = {node: set(nbs) for node, nbs in adj.items()}
+    changed = True
+    while changed:
+        changed = False
+        endpoints = [n for n, nbs in graph.items() if len(nbs) == 1]
+        for ep in endpoints:
+            if ep not in graph or len(graph[ep]) != 1:
+                continue
+            chain = [ep]
+            curr = ep
+            prev: tuple[int, int] | None = None
+            while len(chain) <= max_spur_len:
+                nbs = [n for n in graph[curr] if n != prev]
+                if len(nbs) != 1:
+                    break
+                nxt = nbs[0]
+                if len(graph[nxt]) >= 3:
+                    # Short spur hitting a junction: prune all pixels in `chain`
+                    for node in chain:
+                        for nb in list(graph[node]):
+                            graph[nb].discard(node)
+                        del graph[node]
+                    changed = True
+                    break
+                chain.append(nxt)
+                prev, curr = curr, nxt
+    return graph
+
+
+def _connected_components(
+    graph: dict[tuple[int, int], set[tuple[int, int]]],
+) -> list[set[tuple[int, int]]]:
+    """Split skeleton graph into 8-connected components."""
+    unseen = set(graph.keys())
+    comps: list[set[tuple[int, int]]] = []
+    while unseen:
+        seed = next(iter(unseen))
+        comp: set[tuple[int, int]] = {seed}
+        q = deque([seed])
+        while q:
+            u = q.popleft()
+            for v in graph[u]:
+                if v not in comp:
+                    comp.add(v)
+                    q.append(v)
+        unseen -= comp
+        comps.append(comp)
+    return comps
+
+
+def _bfs_path_to_targets(
+    start: tuple[int, int],
+    targets: set[tuple[int, int]],
+    graph: dict[tuple[int, int], set[tuple[int, int]]],
+) -> list[tuple[int, int]]:
+    """Shortest path strictly along skeleton graph edges from `start` to nearest target."""
+    if start in targets:
+        return [start]
+    parent: dict[tuple[int, int], tuple[int, int] | None] = {start: None}
+    q = deque([start])
+    while q:
+        u = q.popleft()
+        for v in graph[u]:
+            if v not in parent:
+                parent[v] = u
+                if v in targets:
+                    return _reconstruct_path(v, parent)
+                q.append(v)
+    return [start]
+
+
+def _traverse_component_strictly_on_edges(
+    comp: set[tuple[int, int]],
+    graph: dict[tuple[int, int], set[tuple[int, int]]],
+    start_priority,
+    *,
+    is_tall_vertical: bool,
+    has_closed_loop: bool,
+) -> list[list[tuple[int, int]]]:
+    """Cover every substantial edge (all loops and branches) of a connected skeleton component
+    strictly along 8-connected skeleton edges:
+    - Short junction steps (<= 10px) retrace locally to keep loops/T-junctions continuous.
+    - Longer gaps start a clean separate stroke instead of backtracking down a whole arm.
+    """
+    sub = {u: [v for v in graph[u] if v in comp] for u in comp}
+    if len(sub) == 1:
+        return [list(sub.keys())]
+
+    endpoints = [u for u, nbs in sub.items() if len(nbs) == 1]
+    if has_closed_loop:
+        rows = [p[0] for p in sub]
+        cols = [p[1] for p in sub]
+        mid_r = min(rows) + (max(rows) - min(rows)) * 0.48
+        mid_c = min(cols) + (max(cols) - min(cols)) * 0.45
+        rtl_endpoints = [
+            ep for ep in endpoints if (ep[0] <= mid_r if is_tall_vertical else ep[1] >= mid_c)
+        ]
+        start = (
+            min(rtl_endpoints, key=start_priority)
+            if rtl_endpoints
+            else min(sub.keys(), key=start_priority)
+        )
+    else:
+        start = (
+            min(endpoints, key=start_priority) if endpoints else min(sub.keys(), key=start_priority)
+        )
+
+    unvisited_edges: set[tuple[tuple[int, int], tuple[int, int]]] = set()
+    for u, nbs in sub.items():
+        for v in nbs:
+            edge = (u, v) if u < v else (v, u)
+            unvisited_edges.add(edge)
+
+    def edge_key(a: tuple[int, int], b: tuple[int, int]) -> tuple[tuple[int, int], tuple[int, int]]:
+        return (a, b) if a < b else (b, a)
+
+    sub_sets = {u: set(nbs) for u, nbs in sub.items()}
+    strokes: list[list[tuple[int, int]]] = [[start]]
+    curr = start
+
+    while unvisited_edges:
+        path = strokes[-1]
+        incident = [nb for nb in sub[curr] if edge_key(curr, nb) in unvisited_edges]
+        if incident:
+            if len(incident) == 1:
+                nxt = incident[0]
+            elif len(path) >= 2:
+                pr, pc = path[-2]
+                vr, vc = curr[0] - pr, curr[1] - pc
+                vmag = max(math.hypot(vr, vc), 1e-6)
+                nxt = max(
+                    incident,
+                    key=lambda nb, c=curr, dr=vr, dc=vc, vm=vmag: (
+                        ((nb[0] - c[0]) * dr + (nb[1] - c[1]) * dc)
+                        / (math.hypot(nb[0] - c[0], nb[1] - c[1]) * vm)
+                    ),
+                )
+            else:
+                nxt = min(incident, key=lambda nb: (nb[0] - curr[0], nb[1] - curr[1]))
+
+            unvisited_edges.discard(edge_key(curr, nxt))
+            path.append(nxt)
+            curr = nxt
+            continue
+
+        active_nodes: set[tuple[int, int]] = set()
+        for a, b in unvisited_edges:
+            active_nodes.add(a)
+            active_nodes.add(b)
+        bridge = _bfs_path_to_targets(curr, active_nodes, sub_sets)
+        if len(bridge) <= 1:
+            break
+        if len(bridge) <= 10:
+            path.extend(bridge[1:])
+            curr = path[-1]
+        else:
+            active_eps = [
+                n
+                for n in active_nodes
+                if sum(1 for nb in sub[n] if edge_key(n, nb) in unvisited_edges) == 1
+            ]
+            next_start = (
+                min(active_eps, key=start_priority)
+                if active_eps
+                else min(active_nodes, key=start_priority)
+            )
+            strokes.append([next_start])
+            curr = next_start
+
+    return [s for idx, s in enumerate(strokes) if idx == 0 or len(s) >= 10]
+
+
+def _extract_glyph_geometry(
     contours: list[list[tuple[float, float]]],
     *,
     exclude_dot_contour: bool,
-) -> tuple[tuple[tuple[tuple[float, float], ...], ...], tuple[float, float] | None]:
-    """Compute exact RTL-ordered centerline polylines from flattened glyph contours."""
+) -> tuple[
+    tuple[tuple[tuple[float, float], ...], ...],
+    tuple[tuple[float, float, float], ...],
+    bool,
+    tuple[float, float] | None,
+]:
+    """Compute exact RTL centerline(s), filled body points (with thickness), and loop flag."""
     if not contours:
-        return (), None
+        return (), (), False, None
 
     dot_center: tuple[float, float] | None = None
     body_contours = contours
@@ -288,6 +657,9 @@ def _extract_centerline_strokes(
         dot_center = (_round_num((dx1 + dx2) / 2.0), _round_num((dy1 + dy2) / 2.0))
         body_contours = [c for idx, c in enumerate(contours) if idx != dot_idx]
 
+    # Glyphs with 2+ body contours (outer + inner hole) have an authentic closed loop
+    has_closed_loop = len(body_contours) >= 2
+
     all_pts = [pt for c in body_contours for pt in c]
     xs = [p[0] for p in all_pts]
     ys = [p[1] for p in all_pts]
@@ -295,82 +667,64 @@ def _extract_centerline_strokes(
     min_y, max_y = min(ys), max(ys)
 
     mask, ox, oy, ppu = _rasterize_contours_even_odd(body_contours, min_x, min_y, max_x, max_y)
+    dist_px = _distance_transform_approx(mask)
     skel = _zhang_suen_thin(mask)
+    body_points = _sample_body_points(mask, skel, dist_px, ox, oy, ppu)
+
     coords = set(zip(*np.where(skel), strict=True))
     if not coords:
-        return (((_round_num((min_x + max_x) / 2), _round_num((min_y + max_y) / 2)),),), dot_center
+        mid = (_round_num((min_x + max_x) / 2), _round_num((min_y + max_y) / 2))
+        return ((mid,),), body_points, has_closed_loop, dot_center
 
-    is_tall_vertical = (max_y - min_y) > (max_x - min_x) * 1.45
-
-    def neighbors_of(pt: tuple[int, int]) -> list[tuple[int, int]]:
-        r, c = pt
-        out = []
+    raw_adj: dict[tuple[int, int], set[tuple[int, int]]] = {}
+    for r, c in coords:
+        nbs: set[tuple[int, int]] = set()
         for dr in (-1, 0, 1):
             for dc in (-1, 0, 1):
                 if dr == 0 and dc == 0:
                     continue
                 nb = (r + dr, c + dc)
                 if nb in coords:
-                    out.append(nb)
-        return out
+                    nbs.add(nb)
+        raw_adj[(r, c)] = nbs
+
+    graph = _prune_tiny_spurs(_remove_redundant_diagonal_edges(raw_adj), max_spur_len=5)
+    if not graph:
+        graph = _remove_redundant_diagonal_edges(raw_adj)
+
+    # Only genuinely narrow vertical glyphs (Olaph, Zayn, Taw) start top-down; Mim/Beth/Shin are RTL
+    is_tall_vertical = (max_y - min_y) > (max_x - min_x) * 2.1
 
     def start_priority(pt: tuple[int, int]) -> float:
         r, c = pt
-        # Lower score = preferred start pixel (top-right for tall letters, rightmost for RTL)
         if is_tall_vertical:
             return r - 0.35 * c
-        return -c + 0.18 * r
+        return -c + 0.12 * r
 
-    visited: set[tuple[int, int]] = set()
-    raw_paths: list[list[tuple[int, int]]] = []
+    comps = [c for c in _connected_components(graph) if len(c) >= 4]
+    if not comps:
+        comps = _connected_components(graph)
+    # Order disconnected components from right to left (e.g. He isolated: right stem then left loop)
+    comps.sort(key=lambda comp: min(start_priority(p) for p in comp))
 
-    while len(visited) < len(coords):
-        remaining = coords - visited
-        endpoints = [
-            p for p in remaining if len([n for n in neighbors_of(p) if n in remaining]) <= 1
-        ]
-        candidates = endpoints if endpoints else list(remaining)
-        start = min(candidates, key=start_priority)
+    out_strokes: list[tuple[tuple[float, float], ...]] = []
+    for comp in comps:
+        px_strokes = _traverse_component_strictly_on_edges(
+            comp,
+            graph,
+            start_priority,
+            is_tall_vertical=is_tall_vertical,
+            has_closed_loop=has_closed_loop,
+        )
+        for px_path in px_strokes:
+            world = [(ox + (c + 0.5) / ppu, oy + (r + 0.5) / ppu) for r, c in px_path]
+            if not has_closed_loop and len(px_strokes) == 1:
+                world = _extend_blunt_tip(world, mask, ox, oy, ppu, at_start=True)
+                world = _extend_blunt_tip(world, mask, ox, oy, ppu, at_start=False)
+            simplified = _rdp_simplify(world, epsilon=0.010)
+            out_strokes.append(tuple((_round_num(x), _round_num(y)) for x, y in simplified))
 
-        # Iterative O(N) walk preferring the straightest continuation at any junction
-        path: list[tuple[int, int]] = [start]
-        visited.add(start)
-
-        while True:
-            curr = path[-1]
-            unvisited_nbs = [n for n in neighbors_of(curr) if n not in visited]
-            if not unvisited_nbs:
-                break
-            if len(path) >= 2 and len(unvisited_nbs) > 1:
-                pr, pc = path[-2]
-                vr, vc = curr[0] - pr, curr[1] - pc
-                vmag = max(math.hypot(vr, vc), 1e-6)
-                nxt = max(
-                    unvisited_nbs,
-                    key=lambda nb, c=curr, dr=vr, dc=vc, vm=vmag: (
-                        ((nb[0] - c[0]) * dr + (nb[1] - c[1]) * dc)
-                        / (math.hypot(nb[0] - c[0], nb[1] - c[1]) * vm)
-                    ),
-                )
-            else:
-                nxt = min(
-                    unvisited_nbs,
-                    key=lambda nb: abs(nb[0] - curr[0]) + abs(nb[1] - curr[1]),
-                )
-            path.append(nxt)
-            visited.add(nxt)
-
-        if len(path) >= 4 or not raw_paths:
-            raw_paths.append(path)
-
-    # Keep the single primary connected skeleton stroke per consonant
-    raw_paths.sort(key=len, reverse=True)
-    primary = raw_paths[0]
-    world = [(ox + (c + 0.5) / ppu, oy + (r + 0.5) / ppu) for r, c in primary]
-    simplified = _rdp_simplify(world, epsilon=0.011)
-    out_stroke = tuple((_round_num(x), _round_num(y)) for x, y in simplified)
-
-    return (out_stroke,), dot_center
+    return tuple(out_strokes), body_points, has_closed_loop, dot_center
 
 
 def _shape_glyph_id(
@@ -419,7 +773,7 @@ def extract_glyph_outline(
     *,
     is_diacritic: bool = False,
 ) -> ExtractedGlyphOutline:
-    """Extract normalized SVG path, exact metrics, and medial-axis centerlines for one glyph."""
+    """Extract normalized SVG path, exact metrics, body points, and centerlines for one glyph."""
     upm = float(tt_font["head"].unitsPerEm)
     scale = 1.0 / upm
 
@@ -466,12 +820,14 @@ def extract_glyph_outline(
     bx1, by1, bx2, by2 = bounds_pen.bounds
 
     centerline_strokes: tuple[tuple[tuple[float, float], ...], ...] = ()
+    body_points: tuple[tuple[float, float, float], ...] = ()
+    has_closed_loop = False
     dot_center: tuple[float, float] | None = None
 
     if not is_diacritic:
         flat_pen = _FlattenContoursPen(glyph_set)
         glyph.draw(TransformPen(flat_pen, transform))
-        centerline_strokes, dot_center = _extract_centerline_strokes(
+        centerline_strokes, body_points, has_closed_loop, dot_center = _extract_glyph_geometry(
             flat_pen.contours,
             exclude_dot_contour=code_point in (0x0715, 0x072A),
         )
@@ -486,6 +842,8 @@ def extract_glyph_outline(
         max_x=_round_num(bx2),
         max_y=_round_num(by2),
         centerline_strokes=centerline_strokes,
+        body_points=body_points,
+        has_closed_loop=has_closed_loop,
         dot_center=dot_center,
     )
 
@@ -493,7 +851,7 @@ def extract_glyph_outline(
 def extract_all_serto_outlines(
     font_path: Path,
 ) -> tuple[list[ExtractedGlyphOutline], list[ExtractedGlyphOutline]]:
-    """Extract all 72 consonant contextual outlines + centerlines and 11 diacritics."""
+    """Extract all 72 consonant contextual outlines + body points + centerlines and 11 diacritics."""
     font_bytes = font_path.read_bytes()
     hb_face = hb.Face(font_bytes)
     hb_font = hb.Font(hb_face)
@@ -538,6 +896,8 @@ def build_outline_payload(
             "centerlineStrokes": [
                 [{"x": x, "y": y} for x, y in stroke] for stroke in g.centerline_strokes
             ],
+            "bodyPoints": [{"x": x, "y": y, "r": r} for x, y, r in g.body_points],
+            "hasClosedLoop": g.has_closed_loop,
         }
         if g.dot_center is not None:
             entry["dotCenter"] = {"x": g.dot_center[0], "y": g.dot_center[1]}
@@ -564,7 +924,7 @@ def render_typescript_module(
             " */",
             'import { SertoContextualForm } from "../../../engine/suraytLinguistics";',
             'import rawOutlines from "./sertoFontOutlines.json";',
-            'import { StrokePoint } from "./writingTypes";',
+            'import { BodyCoveragePoint, StrokePoint } from "./writingTypes";',
             "",
             "export interface FontGlyphOutline {",
             "  codePoint: number;",
@@ -576,6 +936,8 @@ def render_typescript_module(
             "  maxX: number;",
             "  maxY: number;",
             "  centerlineStrokes: readonly (readonly StrokePoint[])[];",
+            "  bodyPoints: readonly BodyCoveragePoint[];",
+            "  hasClosedLoop: boolean;",
             "  dotCenter?: StrokePoint;",
             "}",
             "",
@@ -634,7 +996,7 @@ def main() -> None:
     ts_path.write_text(render_typescript_module(consonants, diacritics), encoding="utf-8")
     print(
         f"Generated {json_path.relative_to(repo_root)} and {ts_path.relative_to(repo_root)} "
-        f"({len(consonants)} consonant forms with centerlines, {len(diacritics)} diacritics)."
+        f"({len(consonants)} consonant forms with body points, {len(diacritics)} diacritics)."
     )
 
 

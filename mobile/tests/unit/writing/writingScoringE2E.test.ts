@@ -312,4 +312,159 @@ describe("writingScoringE2E (canvas pixels -> score & pass/fail)", () => {
       expect(wordResult.feedbackCode).toBe("wrong_direction");
     });
   });
+
+  describe("6. Targeted regressions: thick/compact Serto letters (Shin, Dolath, Rish, Mim)", () => {
+    function evalTargetStrokes(
+      targetStrokes: readonly (readonly StrokePoint[])[],
+      target: WritingTarget,
+      stage: WritingStage
+    ) {
+      const transform = createCanvasTransform(CANVAS_W, CANVAS_H, target.viewBox);
+      const pixelStrokes = targetStrokes.map((s) =>
+        (s.length >= 2 ? resampleStroke(s, 28) : s).map((p) => targetToScreen(p, transform))
+      );
+      return evaluateCanvasPixels(pixelStrokes, target, stage);
+    }
+
+    it("passes realistic single-line finger traces over Shin (isolated and initial)", () => {
+      // Shin isolated: user draws right entry -> up into visible triangular crown -> down -> left hook
+      const shinIso = buildLetterTarget("ܫ", { form: "isolated" })!;
+      const shinIsoHuman: StrokePoint[][] = [
+        [
+          { x: -0.09, y: -0.05 },
+          { x: -0.24, y: -0.14 },
+          { x: -0.36, y: -0.25 },
+          { x: -0.46, y: -0.08 },
+          { x: -0.62, y: -0.06 },
+          { x: -0.71, y: -0.19 },
+        ],
+      ];
+      expect(evalTargetStrokes(shinIsoHuman, shinIso, "guided").tier).toBe("pass");
+      expect(evalTargetStrokes(shinIsoHuman, shinIso, "freehand").tier).toBe("pass");
+
+      // Shin initial: user draws full visible glyph from right entry over peak to left baseline exit
+      const shinInit = buildLetterTarget("ܫ", { form: "initial" })!;
+      const shinInitHuman: StrokePoint[][] = [
+        [
+          { x: -0.09, y: -0.05 },
+          { x: -0.26, y: -0.22 },
+          { x: -0.39, y: -0.07 },
+          { x: -0.61, y: -0.04 },
+        ],
+      ];
+      expect(evalTargetStrokes(shinInitHuman, shinInit, "guided").tier).toBe("pass");
+      expect(evalTargetStrokes(shinInitHuman, shinInit, "freehand").tier).toBe("pass");
+    });
+
+    it("passes realistic full-height single-line finger traces + dot for Dolath and Rish", () => {
+      // Real user traces from top of the visible teardrop bulb (-0.25) down to tail (+0.10) + dot
+      const dolath = buildLetterTarget("ܕ", { form: "isolated" })!;
+      const dolathHuman: StrokePoint[][] = [
+        [
+          { x: -0.22, y: -0.23 },
+          { x: -0.11, y: -0.16 },
+          { x: -0.13, y: -0.04 },
+          { x: -0.23, y: 0.1 },
+        ],
+        [{ x: -0.18, y: 0.27 }],
+      ];
+      expect(evalTargetStrokes(dolathHuman, dolath, "guided").tier).toBe("pass");
+      expect(evalTargetStrokes(dolathHuman, dolath, "freehand").tier).toBe("pass");
+
+      const rish = buildLetterTarget("ܪ", { form: "isolated" })!;
+      const rishHuman: StrokePoint[][] = [
+        [
+          { x: -0.22, y: -0.23 },
+          { x: -0.11, y: -0.16 },
+          { x: -0.13, y: -0.04 },
+          { x: -0.23, y: 0.1 },
+        ],
+        [{ x: -0.16, y: -0.43 }],
+      ];
+      expect(evalTargetStrokes(rishHuman, rish, "guided").tier).toBe("pass");
+      expect(evalTargetStrokes(rishHuman, rish, "freehand").tier).toBe("pass");
+
+      // Also pass a rounded hook around the fat teardrop head + slightly offset dot
+      const dolathCurvedHead: StrokePoint[][] = [
+        [
+          { x: -0.25, y: -0.14 },
+          { x: -0.18, y: -0.25 },
+          { x: -0.09, y: -0.14 },
+          { x: -0.14, y: -0.01 },
+          { x: -0.24, y: 0.1 },
+        ],
+        [{ x: -0.15, y: 0.25 }],
+      ];
+      expect(evalTargetStrokes(dolathCurvedHead, dolath, "guided").tier).toBe("pass");
+      expect(evalTargetStrokes(dolathCurvedHead, dolath, "freehand").tier).toBe("pass");
+
+      // Cross-check: drawn Dolath MUST fail on Rish and drawn Rish MUST fail on Dolath
+      const dolathOnRishGuided = evalTargetStrokes(dolathHuman, rish, "guided");
+      const dolathOnRishFree = evalTargetStrokes(dolathHuman, rish, "freehand");
+      expect(dolathOnRishGuided.tier).toBe("retry");
+      expect(dolathOnRishGuided.feedbackCode).toBe("diacritic_wrong_side");
+      expect(dolathOnRishFree.tier).toBe("retry");
+      expect(dolathOnRishFree.feedbackCode).toBe("diacritic_wrong_side");
+
+      const rishOnDolathGuided = evalTargetStrokes(rishHuman, dolath, "guided");
+      const rishOnDolathFree = evalTargetStrokes(rishHuman, dolath, "freehand");
+      expect(rishOnDolathGuided.tier).toBe("retry");
+      expect(rishOnDolathGuided.feedbackCode).toBe("diacritic_wrong_side");
+      expect(rishOnDolathFree.tier).toBe("retry");
+      expect(rishOnDolathFree.feedbackCode).toBe("diacritic_wrong_side");
+    });
+
+    it("passes realistic single-line Mim loop + tail drawn naturally from the right (CCW or CW)", () => {
+      const mimIso = buildLetterTarget("ܡ", { form: "isolated" })!;
+
+      // Natural RTL counter-clockwise loop starting on right -> over top -> left -> down tail
+      const mimCcw: StrokePoint[][] = [
+        [
+          { x: -0.12, y: -0.18 },
+          { x: -0.16, y: -0.35 },
+          { x: -0.32, y: -0.38 },
+          { x: -0.44, y: -0.24 },
+          { x: -0.34, y: -0.06 },
+          { x: -0.16, y: -0.08 },
+          { x: -0.45, y: -0.12 },
+          { x: -0.46, y: 0.14 },
+          { x: -0.51, y: 0.35 },
+        ],
+      ];
+      // Alternative natural clockwise loop starting at top -> right -> bottom -> left -> down tail
+      const mimCw: StrokePoint[][] = [
+        [
+          { x: -0.32, y: -0.38 },
+          { x: -0.12, y: -0.26 },
+          { x: -0.14, y: -0.08 },
+          { x: -0.32, y: -0.04 },
+          { x: -0.46, y: -0.16 },
+          { x: -0.46, y: 0.12 },
+          { x: -0.51, y: 0.35 },
+        ],
+      ];
+
+      expect(evalTargetStrokes(mimCcw, mimIso, "guided").tier).toBe("pass");
+      expect(evalTargetStrokes(mimCcw, mimIso, "freehand").tier).toBe("pass");
+      expect(evalTargetStrokes(mimCw, mimIso, "guided").tier).toBe("pass");
+      expect(evalTargetStrokes(mimCw, mimIso, "freehand").tier).toBe("pass");
+    });
+
+    it("passes exact and realistic double-loop traces for Semkat (ܣ) and He (ܗ)", () => {
+      for (const ch of ["ܣ", "ܗ"]) {
+        for (const form of ch === "ܣ"
+          ? (["isolated", "initial", "medial", "final"] as const)
+          : (["isolated", "final"] as const)) {
+          const target = buildLetterTarget(ch, { form })!;
+          const exactPixels = targetToCanvasPixels(target);
+          const guided = evaluateCanvasPixels(exactPixels, target, "guided");
+          const freehand = evaluateCanvasPixels(exactPixels, target, "freehand");
+          expect(guided.tier).toBe("pass");
+          expect(guided.totalScore).toBeGreaterThanOrEqual(90);
+          expect(freehand.tier).toBe("pass");
+          expect(freehand.totalScore).toBeGreaterThanOrEqual(90);
+        }
+      }
+    });
+  });
 });

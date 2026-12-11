@@ -11,6 +11,7 @@ import {
 } from "../model/sertoFontOutlines";
 import { lookupDiacriticTemplate, lookupGlyphTemplate } from "../model/sertoStrokeGlyphs";
 import {
+  BodyCoveragePoint,
   BoundingBox,
   DiacriticPlacement,
   PositionedSvgOutline,
@@ -166,6 +167,12 @@ export function buildLetterTarget(
     diacritics.push(createInherentDiacritic(`letter_dot_${idx}`, placement, anchor));
   });
 
+  const bodyPoints: BodyCoveragePoint[] = (fontOutline?.bodyPoints ?? []).map((p) => ({
+    x: p.x,
+    y: p.y,
+    r: p.r,
+  }));
+
   const baseChar = String.fromCodePoint(baseCode);
   return {
     id: `letter_${baseCode.toString(16)}_${form}`,
@@ -173,6 +180,8 @@ export function buildLetterTarget(
     kind: "letter",
     outlinePaths,
     skeletonStrokes,
+    bodyPoints,
+    hasClosedLoop: Boolean(fontOutline?.hasClosedLoop),
     diacritics,
     viewBox: buildPaddedViewBox(skeletonStrokes, diacritics, outlineBounds),
     baselineY: 0,
@@ -203,7 +212,9 @@ export function buildWordTarget(
   const outlinePaths: PositionedSvgOutline[] = [];
   const outlineBounds: BoundingBox[] = [];
   const skeletonStrokes: StrokePoint[][] = [];
+  const bodyPoints: BodyCoveragePoint[] = [];
   const diacritics: TargetDiacritic[] = [];
+  let hasClosedLoop = false;
   let usedFallbackForm = false;
 
   let cursorX = 0;
@@ -237,27 +248,25 @@ export function buildWordTarget(
         width: Math.max(fontOutline.maxX - fontOutline.minX, 0.05),
         height: Math.max(fontOutline.maxY - fontOutline.minY, 0.05),
       });
+      for (const bp of fontOutline.bodyPoints) {
+        bodyPoints.push({ x: bp.x + offsetX, y: bp.y, r: bp.r });
+      }
+      if (fontOutline.hasClosedLoop) {
+        hasClosedLoop = true;
+      }
     }
 
     const localStrokes = resolveGlyphCenterline(fontOutline, template.skeletonStrokes);
     const placedStrokes = localStrokes.map((s) => translateStroke(s, offsetX, 0));
-    const firstStroke = placedStrokes[0];
+    const mergedGlyphStroke = placedStrokes.flat();
 
-    if (joinsFromPrev && activeChunk && firstStroke && firstStroke.length > 0) {
+    if (joinsFromPrev && activeChunk && mergedGlyphStroke.length > 0) {
       const tail = activeChunk[activeChunk.length - 1];
-      const skipFirst = pointDistance(tail, firstStroke[0]) < 0.03;
-      activeChunk.push(...(skipFirst ? firstStroke.slice(1) : firstStroke));
-      for (let sIdx = 1; sIdx < placedStrokes.length; sIdx += 1) {
-        skeletonStrokes.push(placedStrokes[sIdx]);
-      }
-    } else {
-      if (firstStroke) {
-        activeChunk = [...firstStroke];
-        skeletonStrokes.push(activeChunk);
-      }
-      for (let sIdx = 1; sIdx < placedStrokes.length; sIdx += 1) {
-        skeletonStrokes.push(placedStrokes[sIdx]);
-      }
+      const skipFirst = pointDistance(tail, mergedGlyphStroke[0]) < 0.03;
+      activeChunk.push(...(skipFirst ? mergedGlyphStroke.slice(1) : mergedGlyphStroke));
+    } else if (mergedGlyphStroke.length > 0) {
+      activeChunk = [...mergedGlyphStroke];
+      skeletonStrokes.push(activeChunk);
     }
 
     const glyphMidX = fontOutline
@@ -324,6 +333,8 @@ export function buildWordTarget(
     kind: "word",
     outlinePaths,
     skeletonStrokes,
+    bodyPoints,
+    hasClosedLoop,
     diacritics,
     viewBox: buildPaddedViewBox(skeletonStrokes, diacritics, outlineBounds),
     baselineY: 0,

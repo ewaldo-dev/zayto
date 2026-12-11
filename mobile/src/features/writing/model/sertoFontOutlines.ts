@@ -5,7 +5,7 @@
  */
 import { SertoContextualForm } from "../../../engine/suraytLinguistics";
 import rawOutlines from "./sertoFontOutlines.json";
-import { StrokePoint } from "./writingTypes";
+import { BodyCoveragePoint, StrokePoint } from "./writingTypes";
 
 export interface FontGlyphOutline {
   codePoint: number;
@@ -17,6 +17,8 @@ export interface FontGlyphOutline {
   maxX: number;
   maxY: number;
   centerlineStrokes: readonly (readonly StrokePoint[])[];
+  bodyPoints: readonly BodyCoveragePoint[];
+  hasClosedLoop: boolean;
   dotCenter?: StrokePoint;
 }
 
@@ -45,7 +47,9 @@ export function lookupFontOutline(
   form: SertoContextualForm
 ): FontGlyphOutline | null {
   return (
-    OUTLINE_MAP.get(`${codePoint}:${form}`) ?? OUTLINE_MAP.get(`${codePoint}:isolated`) ?? null
+    OUTLINE_MAP.get(`${codePoint}:${form}`) ??
+    OUTLINE_MAP.get(`${codePoint}:isolated`) ??
+    null
   );
 }
 
