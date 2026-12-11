@@ -1,8 +1,7 @@
 import { useCallback, useState } from "react";
 import * as Haptics from "expo-haptics";
-import { evaluateDrawing, evaluateGuidedProgress } from "../engine/writingEvaluatorEngine";
+import { evaluateDrawing, isPointNearTarget } from "../engine/writingEvaluatorEngine";
 import {
-  GuidedStrokeProgress,
   StrokePoint,
   WritingEvaluationResult,
   WritingStage,
@@ -24,15 +23,15 @@ export function useWritingController(target: WritingTarget | null) {
   const [stage, setStage] = useState<WritingStage>("guided");
   const [userStrokes, setUserStrokes] = useState<StrokePoint[][]>([]);
   const [activeStroke, setActiveStroke] = useState<StrokePoint[]>([]);
-  const [guidedProgress, setGuidedProgress] = useState<GuidedStrokeProgress | null>(null);
+  const [isActiveOnGlyph, setIsActiveOnGlyph] = useState(true);
   const [evaluation, setEvaluation] = useState<WritingEvaluationResult | null>(null);
-  const [demoRunId, setDemoRunId] = useState(0);
+  const [hintFlashId, setHintFlashId] = useState(0);
   const [completedStages, setCompletedStages] = useState<Set<WritingStage>>(() => new Set());
 
   const resetCanvas = useCallback(() => {
     setUserStrokes([]);
     setActiveStroke([]);
-    setGuidedProgress(null);
+    setIsActiveOnGlyph(true);
     setEvaluation(null);
   }, []);
 
@@ -43,7 +42,7 @@ export function useWritingController(target: WritingTarget | null) {
     setStage("guided");
     setUserStrokes([]);
     setActiveStroke([]);
-    setGuidedProgress(null);
+    setIsActiveOnGlyph(true);
     setEvaluation(null);
     setCompletedStages(new Set());
   }
@@ -57,9 +56,9 @@ export function useWritingController(target: WritingTarget | null) {
     [resetCanvas]
   );
 
-  const playDemo = useCallback(() => {
+  const flashHint = useCallback(() => {
     Haptics.selectionAsync();
-    setDemoRunId((prev) => prev + 1);
+    setHintFlashId((prev) => prev + 1);
   }, []);
 
   const handleStrokeStart = useCallback(
@@ -67,10 +66,9 @@ export function useWritingController(target: WritingTarget | null) {
       if (evaluation) {
         setEvaluation(null);
       }
-      const next = [pt];
-      setActiveStroke(next);
-      if (stage === "guided" && target?.skeletonStrokes[0]) {
-        setGuidedProgress(evaluateGuidedProgress(next, target.skeletonStrokes[0]));
+      setActiveStroke([pt]);
+      if (stage === "guided" && target) {
+        setIsActiveOnGlyph(isPointNearTarget(pt, target));
       }
     },
     [evaluation, stage, target]
@@ -78,13 +76,10 @@ export function useWritingController(target: WritingTarget | null) {
 
   const handleStrokeMove = useCallback(
     (pt: StrokePoint) => {
-      setActiveStroke((prev) => {
-        const next = [...prev, pt];
-        if (stage === "guided" && target?.skeletonStrokes[0]) {
-          setGuidedProgress(evaluateGuidedProgress(next, target.skeletonStrokes[0]));
-        }
-        return next;
-      });
+      setActiveStroke((prev) => [...prev, pt]);
+      if (stage === "guided" && target) {
+        setIsActiveOnGlyph(isPointNearTarget(pt, target));
+      }
     },
     [stage, target]
   );
@@ -96,6 +91,7 @@ export function useWritingController(target: WritingTarget | null) {
       }
       return [];
     });
+    setIsActiveOnGlyph(true);
   }, []);
 
   const checkDrawing = useCallback(() => {
@@ -133,13 +129,13 @@ export function useWritingController(target: WritingTarget | null) {
     completedStages,
     userStrokes,
     activeStroke,
-    guidedProgress,
+    isActiveOnGlyph,
     evaluation,
-    demoRunId,
+    hintFlashId,
     hasInk,
     canAdvance,
     selectStage,
-    playDemo,
+    flashHint,
     resetCanvas,
     handleStrokeStart,
     handleStrokeMove,

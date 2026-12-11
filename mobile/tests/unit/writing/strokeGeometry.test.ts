@@ -1,10 +1,11 @@
 import {
-  computeDirectionAlignment,
-  computeDtwDistance,
-  normalizeStrokes,
+  computeBoundingBox,
+  createCanvasTransform,
   resampleStroke,
+  screenToTarget,
   smoothStroke,
   strokePathLength,
+  targetToScreen,
 } from "../../../src/features/writing/engine/strokeGeometry";
 
 describe("strokeGeometry", () => {
@@ -19,6 +20,7 @@ describe("strokeGeometry", () => {
     expect(resampled[5]).toEqual({ x: 0, y: 0 });
     expect(resampled[1].x).toBeCloseTo(8, 3);
     expect(resampled[3].x).toBeCloseTo(4, 3);
+    expect(strokePathLength(line)).toBeCloseTo(10, 4);
   });
 
   it("keeps endpoints fixed when smoothing touch jitter", () => {
@@ -33,54 +35,28 @@ describe("strokeGeometry", () => {
     expect(smoothed[1].y).toBeCloseTo(0.2, 4);
   });
 
-  it("computes low DTW distance for elastically stretched shapes and high for different shapes", () => {
-    const ref = resampleStroke(
-      [
-        { x: 1, y: 0 },
-        { x: 0.7, y: -0.5 },
-        { x: 0.4, y: 0 },
-        { x: 0, y: 0 },
-      ],
-      24
-    );
-    const widerUser = resampleStroke(
-      [
-        { x: 1, y: 0 },
-        { x: 0.55, y: -0.5 },
-        { x: 0.25, y: 0 },
-        { x: 0, y: 0 },
-      ],
-      24
-    );
-    const differentShape = resampleStroke(
-      [
-        { x: 0, y: -1 },
-        { x: 0, y: 1 },
-      ],
-      24
-    );
+  it("round-trips target and screen coordinates uniformly preserving aspect ratio", () => {
+    const viewBox = { minX: -1, minY: -0.8, width: 1.4, height: 1.2 };
+    const transform = createCanvasTransform(360, 270, viewBox);
+    const original = { x: -0.35, y: -0.15 };
 
-    const [normRef] = normalizeStrokes([ref]);
-    const [normWider] = normalizeStrokes([widerUser]);
-    const [normDiff] = normalizeStrokes([differentShape]);
+    const screen = targetToScreen(original, transform);
+    const back = screenToTarget(screen, transform);
 
-    const dtwSimilar = computeDtwDistance(normWider, normRef);
-    const dtwDifferent = computeDtwDistance(normDiff, normRef);
-
-    expect(dtwSimilar).toBeLessThan(0.15);
-    expect(dtwDifferent).toBeGreaterThan(dtwSimilar * 2);
-  });
-
-  it("distinguishes RTL alignment (+1) from reversed LTR alignment (-1)", () => {
-    const rtl = [
-      { x: 1, y: 0 },
-      { x: 0.5, y: 0 },
-      { x: 0, y: 0 },
-    ];
-    const ltr = [...rtl].reverse();
-
-    expect(computeDirectionAlignment(rtl, rtl)).toBeCloseTo(1, 4);
-    expect(computeDirectionAlignment(ltr, rtl)).toBeCloseTo(-1, 4);
-    expect(strokePathLength(rtl)).toBeCloseTo(1, 4);
+    expect(back.x).toBeCloseTo(original.x, 5);
+    expect(back.y).toBeCloseTo(original.y, 5);
+    expect(
+      computeBoundingBox([
+        [
+          { x: -1, y: -2 },
+          { x: 3, y: 4 },
+        ],
+      ])
+    ).toEqual({
+      minX: -1,
+      minY: -2,
+      width: 4,
+      height: 6,
+    });
   });
 });

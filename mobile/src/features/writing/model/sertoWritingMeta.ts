@@ -1,0 +1,32 @@
+import { DiacriticKind, DiacriticPlacement } from "./writingTypes";
+
+export interface DiacriticMeta {
+  codePoint: number;
+  placement: DiacriticPlacement;
+  kind: DiacriticKind;
+}
+
+/**
+ * Inherent consonant dot placements for Western Syriac letters that differ only by a dot.
+ */
+export const INHERENT_CONSONANT_DOTS: Readonly<Record<number, DiacriticPlacement>> = {
+  0x0715: "below", // Dolath
+  0x072a: "above", // Rish
+};
+
+/**
+ * Western Syriac Zow'e vowel marks and Seyome placement metadata (above vs below baseline).
+ */
+export const SERTO_DIACRITIC_META: Readonly<Record<number, DiacriticMeta>> = {
+  0x0730: { codePoint: 0x0730, placement: "above", kind: "vowel_mark" }, // Pthoho above
+  0x0731: { codePoint: 0x0731, placement: "below", kind: "vowel_mark" }, // Pthoho below
+  0x0733: { codePoint: 0x0733, placement: "above", kind: "vowel_mark" }, // Zqofo above
+  0x0734: { codePoint: 0x0734, placement: "below", kind: "vowel_mark" }, // Zqofo below
+  0x0736: { codePoint: 0x0736, placement: "above", kind: "vowel_mark" }, // Rboso above
+  0x0737: { codePoint: 0x0737, placement: "below", kind: "vowel_mark" }, // Rboso below
+  0x073a: { codePoint: 0x073a, placement: "above", kind: "vowel_mark" }, // Hboso above
+  0x073b: { codePoint: 0x073b, placement: "below", kind: "vowel_mark" }, // Hboso below
+  0x073d: { codePoint: 0x073d, placement: "above", kind: "vowel_mark" }, // Esoso above
+  0x073e: { codePoint: 0x073e, placement: "below", kind: "vowel_mark" }, // Esoso below
+  0x0308: { codePoint: 0x0308, placement: "above", kind: "double_dot" }, // Seyome
+};

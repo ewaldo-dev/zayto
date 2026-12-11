@@ -1,6 +1,5 @@
 import {
   BodyCoveragePoint,
-  GuidedStrokeProgress,
   StrokePoint,
   TargetDiacritic,
   WritingEvaluationResult,
@@ -10,14 +9,12 @@ import {
 } from "../model/writingTypes";
 import {
   computeBoundingBox,
-  distanceToPolyline,
   pointDistance,
   resampleStroke,
   smoothStroke,
   strokePathLength,
 } from "./strokeGeometry";
 
-const GUIDED_CHECKPOINTS = 18;
 const PASS_THRESHOLD = 75;
 const CLOSE_THRESHOLD = 55;
 const MAX_SAMPLED_USER_POINTS = 320;
@@ -27,7 +24,7 @@ const MAX_FREEHAND_SCALE = 1.38;
 const FEEDBACK_MESSAGES_NL: Record<WritingFeedbackCode, string> = {
   excellent: "Uitstekend geschreven!",
   good: "Goed gedaan!",
-  wrong_direction: "Begin aan de rechterkant en schrijf naar links.",
+  wrong_direction: "Schrijf van rechts naar links.",
   missing_diacritic: "Vergeet de punt of het klinkerteken niet.",
   diacritic_wrong_side: "Let op de plek van de punt of het klinkerteken (boven of onder).",
   shape_off: "De vorm wijkt nog iets af. Bekijk het voorbeeld en probeer opnieuw.",
@@ -39,55 +36,32 @@ export interface EvaluateDrawingOptions {
 }
 
 /**
- * Evaluates live RTL checkpoint progress during guided tracing on a single target stroke.
- * All coordinates are expected in the target's normalized viewBox space.
+ * Effective clearance from a point to the filled font body (0 when inside excess thickness).
+ * Keeps thin strokes sharp while letting a single finger line pass cleanly through thick
+ * triangular or teardrop regions (Shin, Dolath, Rish) without needing to color them in.
  */
-export function evaluateGuidedProgress(
-  userStroke: readonly StrokePoint[],
-  targetStroke: readonly StrokePoint[],
-  corridorRadius?: number
-): GuidedStrokeProgress {
-  if (userStroke.length === 0 || targetStroke.length < 2) {
-    return { progress: 0, isOnTrack: true, completed: false, wrongDirection: false };
+function distanceToFilledBody(pt: StrokePoint, bodyPoints: readonly BodyCoveragePoint[]): number {
+  let best = Infinity;
+  for (let i = 0; i < bodyPoints.length; i += 1) {
+    const bp = bodyPoints[i];
+    const extraThick = Math.max(0, bp.r - 0.042);
+    const d = Math.max(0, Math.hypot(pt.x - bp.x, pt.y - bp.y) - extraThick * 1.15);
+    if (d < best) best = d;
   }
+  return best;
+}
 
-  const effectiveRadius =
-    corridorRadius ?? Math.min(0.2, Math.max(0.09, strokePathLength(targetStroke) * 0.2));
-  const checkpoints = resampleStroke(targetStroke, GUIDED_CHECKPOINTS);
-  const sampledUser =
-    userStroke.length >= 2
-      ? resampleStroke(userStroke, Math.max(userStroke.length, GUIDED_CHECKPOINTS * 2))
-      : userStroke;
-  let reachedIndex = 0;
-
-  for (const pt of sampledUser) {
-    const lookAheadEnd = Math.min(checkpoints.length - 1, reachedIndex + 3);
-    for (let idx = reachedIndex; idx <= lookAheadEnd; idx += 1) {
-      if (pointDistance(pt, checkpoints[idx]) <= effectiveRadius) {
-        reachedIndex = idx;
-      }
-    }
+/**
+ * Live on-glyph check used in guided mode to tint the active finger stroke green while on
+ * the letter or diacritic and terracotta when drifting outside.
+ */
+export function isPointNearTarget(pt: StrokePoint, target: WritingTarget): boolean {
+  const bodyDiag = Math.max(Math.hypot(target.bodyBox.width, target.bodyBox.height), 0.35);
+  const tolerance = Math.min(0.14, Math.max(0.09, bodyDiag * 0.14));
+  if (distanceToFilledBody(pt, target.bodyPoints) <= tolerance) {
+    return true;
   }
-
-  const latest = userStroke[userStroke.length - 1];
-  const isOnTrack = distanceToPolyline(latest, checkpoints) <= effectiveRadius * 1.15;
-  const progress = reachedIndex / (checkpoints.length - 1);
-
-  let wrongDirection = false;
-  if (userStroke.length >= 2 && progress < 0.7) {
-    const startDistToEnd = pointDistance(userStroke[0], checkpoints[checkpoints.length - 1]);
-    const startDistToStart = pointDistance(userStroke[0], checkpoints[0]);
-    if (startDistToEnd < startDistToStart * 0.7) {
-      wrongDirection = true;
-    }
-  }
-
-  return {
-    progress,
-    isOnTrack,
-    completed: progress >= 0.88 && !wrongDirection,
-    wrongDirection,
-  };
+  return target.diacritics.some((d) => pointDistance(pt, d.anchor) <= tolerance * 1.2);
 }
 
 function strokeCentroid(stroke: readonly StrokePoint[]): StrokePoint {
@@ -133,85 +107,30 @@ function sampleStrokesBySpacing(
 }
 
 function pointCoverage(dist: number, tau: number): number {
-  const core = tau * 0.55;
+  const core = tau * 0.45;
   if (dist <= core) return 1;
-  const falloff = tau * 0.85;
+  const falloff = tau * 0.6;
   const z = (dist - core) / Math.max(falloff, 1e-5);
   return Math.exp(-z * z);
 }
 
-interface OrientedPoint {
-  x: number;
-  y: number;
-  tx: number;
-  ty: number;
-  hasTangent: boolean;
-}
-
-function buildOrientedCloud(strokes: readonly (readonly StrokePoint[])[]): OrientedPoint[] {
-  const out: OrientedPoint[] = [];
-  for (const stroke of strokes) {
-    for (let i = 0; i < stroke.length; i += 1) {
-      const prev = stroke[Math.max(0, i - 1)];
-      const next = stroke[Math.min(stroke.length - 1, i + 1)];
-      const dx = next.x - prev.x;
-      const dy = next.y - prev.y;
-      const mag = Math.hypot(dx, dy);
-      out.push({
-        x: stroke[i].x,
-        y: stroke[i].y,
-        tx: mag > 1e-5 ? dx / mag : 0,
-        ty: mag > 1e-5 ? dy / mag : 0,
-        hasTangent: mag > 1e-5,
-      });
-    }
-  }
-  return out;
-}
-
-function nearestOrientedMatch(
-  pt: StrokePoint,
-  cloud: readonly OrientedPoint[]
-): { dist: number; idx: number } {
-  let bestDist = Infinity;
-  let bestIdx = 0;
+function nearestPointDistance(pt: StrokePoint, cloud: readonly StrokePoint[]): number {
+  let best = Infinity;
   for (let i = 0; i < cloud.length; i += 1) {
     const d = Math.hypot(pt.x - cloud[i].x, pt.y - cloud[i].y);
-    if (d < bestDist) {
-      bestDist = d;
-      bestIdx = i;
-    }
-  }
-  return { dist: bestDist, idx: bestIdx };
-}
-
-/**
- * Effective clearance from a user point to the filled font body (0 when inside ink thickness).
- * Ensures single-line traces inside thick triangular/teardrop regions (Shin, Dolath, Rish)
- * get 100% precision without requiring the user to color in thick shapes.
- */
-function distanceToFilledBody(pt: StrokePoint, bodyPoints: readonly BodyCoveragePoint[]): number {
-  let best = Infinity;
-  for (let i = 0; i < bodyPoints.length; i += 1) {
-    const bp = bodyPoints[i];
-    // Only grant extra thickness clearance on genuinely thick filled areas (Shin triangle, Dolath bulb)
-    const extraThick = Math.max(0, bp.r - 0.042);
-    const d = Math.max(0, Math.hypot(pt.x - bp.x, pt.y - bp.y) - extraThick * 1.15);
     if (d < best) best = d;
   }
   return best;
 }
 
 interface PartitionedUserStrokes {
-  skeleton: StrokePoint[][];
+  body: StrokePoint[][];
   diacritics: StrokePoint[][];
 }
 
 /**
- * Separates skeleton strokes from diacritic strokes (dots / Zow'e).
- * - When target expects 0 diacritics, all strokes stay in skeleton so stray marks hurt Precision.
- * - When target expects diacritics, preserves at least `expectedSkeletonCount` longest strokes
- *   as skeleton so short consonant chunks (e.g. in ܕܰܪ) are never misclassified as diacritics.
+ * Separates consonant body strokes from diacritic strokes (dots / Zow'e).
+ * When 0 diacritics are expected, all strokes stay in body so stray marks hurt Precision.
  */
 function partitionUserStrokes(
   userStrokes: readonly (readonly StrokePoint[])[],
@@ -219,60 +138,61 @@ function partitionUserStrokes(
 ): PartitionedUserStrokes {
   const nonEmpty = userStrokes.filter((s) => s.length > 0).map((s) => s.map((p) => ({ ...p })));
   if (target.diacritics.length === 0 || nonEmpty.length <= 1) {
-    return { skeleton: nonEmpty, diacritics: [] };
+    return { body: nonEmpty, diacritics: [] };
   }
 
-  const lengths = nonEmpty.map((s) => strokePathLength(s));
-  const indexed = nonEmpty.map((stroke, idx) => ({ stroke, idx, len: lengths[idx] }));
-  const sortedByLenDesc = [...indexed].sort((a, b) => b.len - a.len);
+  const indexed = nonEmpty.map((stroke, idx) => ({
+    stroke,
+    idx,
+    len: strokePathLength(stroke),
+  }));
+  const sortedDesc = [...indexed].sort((a, b) => b.len - a.len);
 
-  const expectedSkelCount = Math.min(target.skeletonStrokes.length, nonEmpty.length);
-  const skeletonIdxSet = new Set<number>();
-  for (let i = 0; i < expectedSkelCount; i += 1) {
-    skeletonIdxSet.add(sortedByLenDesc[i].idx);
+  const expectedBodyCount = Math.min(target.expectedChunkCount, nonEmpty.length);
+  const bodyIdxSet = new Set<number>();
+  for (let i = 0; i < expectedBodyCount; i += 1) {
+    bodyIdxSet.add(sortedDesc[i].idx);
   }
 
-  const minSkelLen = sortedByLenDesc[Math.max(0, expectedSkelCount - 1)]?.len ?? 0.2;
-  const diacriticThreshold = Math.max(0.22, minSkelLen * 0.85);
+  const minBodyLen = sortedDesc[Math.max(0, expectedBodyCount - 1)]?.len ?? 0.2;
+  const diacriticThreshold = Math.max(0.22, minBodyLen * 0.85);
 
-  const skeleton: StrokePoint[][] = [];
+  const body: StrokePoint[][] = [];
   const diacritics: StrokePoint[][] = [];
-
   for (const item of indexed) {
-    if (skeletonIdxSet.has(item.idx)) {
-      skeleton.push(item.stroke);
+    if (bodyIdxSet.has(item.idx)) {
+      body.push(item.stroke);
     } else if (item.len <= diacriticThreshold || item.stroke.length <= 3) {
       diacritics.push(item.stroke);
     } else {
-      skeleton.push(item.stroke);
+      body.push(item.stroke);
     }
   }
-
-  return { skeleton, diacritics };
+  return { body, diacritics };
 }
 
 interface AlignedUserInput {
-  skeleton: StrokePoint[][];
+  body: StrokePoint[][];
   diacritics: StrokePoint[][];
 }
 
 /**
- * Aligns user strokes to the reference target space according to the active stage:
- * - guided / faded: anchored directly to target coordinates (allows tiny fingertip micro-shift).
- * - freehand: centroid translation + bounded uniform diagonal scale preserving aspect ratio.
+ * Stage-aware alignment:
+ * - guided / faded: anchored directly to canvas target position (only tiny fingertip micro-shift).
+ * - freehand: centroid translation + bounded uniform diagonal scaling preserving aspect ratio.
  */
 function alignUserToTarget(
-  userSkeleton: readonly (readonly StrokePoint[])[],
+  userBody: readonly (readonly StrokePoint[])[],
   userDiacritics: readonly (readonly StrokePoint[])[],
   target: WritingTarget,
   stage: WritingStage
 ): AlignedUserInput {
-  const refBox = computeBoundingBox(target.skeletonStrokes);
+  const refBox = target.bodyBox;
   const refDiag = Math.max(Math.hypot(refBox.width, refBox.height), 0.35);
+  const rCenter = { x: refBox.minX + refBox.width / 2, y: refBox.minY + refBox.height / 2 };
 
   if (stage === "guided" || stage === "faded") {
-    const uCenter = bboxCenter(userSkeleton);
-    const rCenter = bboxCenter(target.skeletonStrokes);
+    const uCenter = bboxCenter(userBody);
     const dx = rCenter.x - uCenter.x;
     const dy = rCenter.y - uCenter.y;
     const dist = Math.hypot(dx, dy);
@@ -282,19 +202,13 @@ function alignUserToTarget(
     const sdy = dy * shiftFactor;
 
     const shift = (s: readonly StrokePoint[]) => s.map((p) => ({ x: p.x + sdx, y: p.y + sdy }));
-    return {
-      skeleton: userSkeleton.map(shift),
-      diacritics: userDiacritics.map(shift),
-    };
+    return { body: userBody.map(shift), diacritics: userDiacritics.map(shift) };
   }
 
-  // Freehand: uniform aspect-ratio-preserving scale clamped to realistic human handwriting range
-  const uBox = computeBoundingBox(userSkeleton);
+  const uBox = computeBoundingBox(userBody);
   const uDiag = Math.max(Math.hypot(uBox.width, uBox.height), 1e-4);
-  const rawScale = refDiag / uDiag;
-  const uniformScale = Math.max(MIN_FREEHAND_SCALE, Math.min(MAX_FREEHAND_SCALE, rawScale));
-  const uCenter = bboxCenter(userSkeleton);
-  const rCenter = bboxCenter(target.skeletonStrokes);
+  const uniformScale = Math.max(MIN_FREEHAND_SCALE, Math.min(MAX_FREEHAND_SCALE, refDiag / uDiag));
+  const uCenter = bboxCenter(userBody);
 
   const transform = (s: readonly StrokePoint[]) =>
     s.map((p) => ({
@@ -302,209 +216,125 @@ function alignUserToTarget(
       y: rCenter.y + (p.y - uCenter.y) * uniformScale,
     }));
 
-  return {
-    skeleton: userSkeleton.map(transform),
-    diacritics: userDiacritics.map(transform),
-  };
+  return { body: userBody.map(transform), diacritics: userDiacritics.map(transform) };
 }
 
 /**
- * Computes monotonic progression [-1..1] of matched reference indices along ordered user strokes.
- * Near +1 means faithful RTL/top-to-bottom progression; near -1 means reversed (even on C-hooks).
+ * Simple global RTL check for words and wide single letters (width > height * 1.2).
+ * Compares the mean X of the first quarter of drawn points against the last quarter:
+ * never penalizes closed-loop spin (Mim, Waw, Semkat), but catches full LTR writing.
  */
-function computeOrderProgression(matchedIndices: readonly number[]): number {
-  if (matchedIndices.length < 6) return 0;
-  let forwardPairs = 0;
-  let backwardPairs = 0;
-  const stride = Math.max(1, Math.floor(matchedIndices.length / 26));
-  for (let i = 0; i < matchedIndices.length; i += stride) {
-    for (let k = i + stride; k < matchedIndices.length; k += stride) {
-      const diff = matchedIndices[k] - matchedIndices[i];
-      if (diff > 1) forwardPairs += 1;
-      else if (diff < -1) backwardPairs += 1;
-    }
+function isClearlyLeftToRight(
+  sampledUserStrokes: readonly (readonly StrokePoint[])[],
+  target: WritingTarget
+): boolean {
+  const isWideGlyph = target.bodyBox.width > target.bodyBox.height * 1.2;
+  if (target.kind !== "word" && !isWideGlyph) return false;
+
+  const pts = sampledUserStrokes.flat();
+  if (pts.length < 8) return false;
+
+  const qSize = Math.max(2, Math.floor(pts.length * 0.25));
+  let startX = 0;
+  let endX = 0;
+  for (let i = 0; i < qSize; i += 1) {
+    startX += pts[i].x;
+    endX += pts[pts.length - 1 - i].x;
   }
-  const total = forwardPairs + backwardPairs;
-  return total > 0 ? (forwardPairs - backwardPairs) / total : 0;
+  const meanStartX = startX / qSize;
+  const meanEndX = endX / qSize;
+
+  return meanEndX - meanStartX > target.bodyBox.width * 0.26;
 }
 
-interface SkeletonEvalResult {
+interface ShapeEvalResult {
   score: number;
   wrongDirection: boolean;
   isIncomplete: boolean;
 }
 
-function evaluateSkeletonBidirectional(
-  alignedUserSkeleton: readonly (readonly StrokePoint[])[],
+function evaluateShapeOverlap(
+  alignedUserBody: readonly (readonly StrokePoint[])[],
   target: WritingTarget,
   stage: WritingStage
-): SkeletonEvalResult {
-  const refSkeleton = target.skeletonStrokes;
-  if (alignedUserSkeleton.length === 0 || refSkeleton.length === 0) {
+): ShapeEvalResult {
+  if (alignedUserBody.length === 0 || target.bodyPoints.length === 0) {
     return { score: 0, wrongDirection: false, isIncomplete: true };
   }
 
-  const hasBodyPoints = target.bodyPoints.length > 0;
-  const isSingleLoopLetter = target.kind === "letter" && target.hasClosedLoop;
-  const refBox = hasBodyPoints
-    ? computeBoundingBox([target.bodyPoints])
-    : computeBoundingBox(refSkeleton);
+  const refBox = target.bodyBox;
   const refDiag = Math.max(Math.hypot(refBox.width, refBox.height), 0.35);
   const spacing = Math.max(0.018, refDiag / 28);
 
-  const sampledRef = sampleStrokesBySpacing(refSkeleton, spacing, MAX_SAMPLED_USER_POINTS);
-  const sampledUser = sampleStrokesBySpacing(alignedUserSkeleton, spacing, MAX_SAMPLED_USER_POINTS);
-
-  const refCloud = buildOrientedCloud(sampledRef);
-  const userCloud = buildOrientedCloud(sampledUser);
-  if (refCloud.length === 0 || userCloud.length === 0) {
+  const sampledUser = sampleStrokesBySpacing(alignedUserBody, spacing, MAX_SAMPLED_USER_POINTS);
+  const userCloud = sampledUser.flat();
+  if (userCloud.length === 0) {
     return { score: 0, wrongDirection: false, isIncomplete: true };
   }
 
-  // Tolerance radius: fingertip floor for small glyphs, capped at letter-scale for multi-letter words
+  // Tolerance radius: fingertip floor for compact glyphs, capped at single-letter scale for words
   const tau =
     stage === "guided"
       ? Math.min(0.112, Math.max(0.072, refDiag * 0.108))
       : Math.min(0.115, Math.max(0.072, refDiag * 0.11));
 
-  // 1. Recall (Reference Body -> User): genuinely thick regions expand tolerance by excess thickness
-  //    so single-line finger traces over Shin's triangle or Dolath's bulb never need coloring in.
-  let recall = 0;
-  if (hasBodyPoints) {
-    let recallSum = 0;
-    for (let i = 0; i < target.bodyPoints.length; i += 1) {
-      const bp = target.bodyPoints[i];
-      const { dist } = nearestOrientedMatch(bp, userCloud);
-      const extraThick = Math.max(0, bp.r - 0.042);
-      const localTau = tau + extraThick * 1.25;
-      recallSum += pointCoverage(dist, localTau);
-    }
-    recall = recallSum / target.bodyPoints.length;
-  } else {
-    let recallSum = 0;
-    for (let i = 0; i < refCloud.length; i += 1) {
-      const { dist } = nearestOrientedMatch(refCloud[i], userCloud);
-      recallSum += pointCoverage(dist, tau);
-    }
-    recall = recallSum / refCloud.length;
+  // 1. Recall (Reference Body -> User): thick filled areas expand tolerance by excess thickness
+  let recallSum = 0;
+  for (let i = 0; i < target.bodyPoints.length; i += 1) {
+    const bp = target.bodyPoints[i];
+    const dist = nearestPointDistance(bp, userCloud);
+    const extraThick = Math.max(0, bp.r - 0.042);
+    recallSum += pointCoverage(dist, tau + extraThick * 1.25);
   }
+  const recall = recallSum / target.bodyPoints.length;
 
-  // 2. Precision (User -> Filled Body) + local tangent alignment + ordered index progression
+  // 2. Precision (User -> Filled Body): penalizes all ink drawn outside the glyph
   let precisionSum = 0;
-  let tangentCosSum = 0;
-  let tangentCount = 0;
-  const matchedIndices: number[] = [];
-
   for (let i = 0; i < userCloud.length; i += 1) {
-    const up = userCloud[i];
-    const bodyDist = hasBodyPoints
-      ? distanceToFilledBody(up, target.bodyPoints)
-      : nearestOrientedMatch(up, refCloud).dist;
-    const cov = pointCoverage(bodyDist, tau);
-    precisionSum += cov;
-
-    const { idx } = nearestOrientedMatch(up, refCloud);
-    matchedIndices.push(idx);
-
-    const rp = refCloud[idx];
-    if (up.hasTangent && rp.hasTangent && cov > 0.2) {
-      const dot = up.tx * rp.tx + up.ty * rp.ty;
-      // Closed-loop letters (Mim, Waw, He, Teth) may be traced CW or CCW legitimately
-      tangentCosSum += isSingleLoopLetter ? Math.abs(dot) : dot;
-      tangentCount += 1;
-    }
+    precisionSum += pointCoverage(distanceToFilledBody(userCloud[i], target.bodyPoints), tau);
   }
   const precision = precisionSum / userCloud.length;
 
-  // Endpoint anchor consistency: strong on open glyphs (separates circle from Beth), light on loops
-  const uFirst = userCloud[0];
-  const uLast = userCloud[userCloud.length - 1];
-  const rFirst = refCloud[0];
-  const rLast = refCloud[refCloud.length - 1];
-  const startCov = pointCoverage(pointDistance(uFirst, rFirst), tau * 1.45);
-  const endCov = pointCoverage(pointDistance(uLast, rLast), tau * 1.45);
-  const endpointScore = 0.5 * (startCov + endCov);
-
-  // Geometric bidirectional score: requires BOTH high Recall and high Precision
   const f1 = precision + recall > 1e-6 ? (2 * precision * recall) / (precision + recall) : 0;
   const minPR = Math.min(precision, recall);
-  let score = isSingleLoopLetter
-    ? 100 * (0.62 * f1 + 0.38 * minPR)
-    : 100 * (0.52 * f1 + 0.3 * minPR + 0.18 * endpointScore);
+  let score = 100 * (0.62 * f1 + 0.38 * minPR);
 
-  // Aspect ratio guard: allow any user aspect ratio within the natural [centerline..filledBody] band
-  const refSkelBox = computeBoundingBox(refSkeleton);
-  const uBox = computeBoundingBox(alignedUserSkeleton);
-  const rSkelAspect = (refSkelBox.width + 0.08) / (refSkelBox.height + 0.08);
-  const rBodyAspect = (refBox.width + 0.08) / (refBox.height + 0.08);
-  const minRefAspect = Math.min(rSkelAspect, rBodyAspect);
-  const maxRefAspect = Math.max(rSkelAspect, rBodyAspect);
-  const uAspect = (uBox.width + 0.08) / (uBox.height + 0.08);
-  const aspectRatioDiff =
-    uAspect < minRefAspect
-      ? minRefAspect / uAspect
-      : uAspect > maxRefAspect
-        ? uAspect / maxRefAspect
-        : 1;
+  // 3. Aspect ratio check: penalizes gross proportion mismatch (e.g. circle on wide Beth or tall Olaf)
+  //    Allows thin 1-line traces inside narrow bulbs (like Dolath/Rish) via generous floor padding.
+  const uBox = computeBoundingBox(alignedUserBody);
+  const pad = Math.min(0.14, refBox.width < 0.28 ? 0.14 : 0.08);
+  const rAspect = (refBox.width + pad) / (refBox.height + pad);
+  const uAspect = (uBox.width + pad) / (uBox.height + pad);
+  const aspectRatioDiff = Math.max(rAspect / uAspect, uAspect / rAspect);
   if (aspectRatioDiff > 1.38) {
-    score *= Math.max(0.6, 1.38 / aspectRatioDiff);
+    score *= Math.max(0.55, 1.38 / aspectRatioDiff);
   }
 
-  // Open vs closed loop guard: active on open shapes AND pure tail-less closed loops (e.g. Waw)
-  const rClosure = pointDistance(rFirst, rLast) / refDiag;
-  const uClosure = pointDistance(uFirst, uLast) / refDiag;
-  const isPureClosedLoop = isSingleLoopLetter && rClosure < 0.16;
-  if (!isSingleLoopLetter || isPureClosedLoop) {
-    const closureGap = Math.abs(rClosure - uClosure);
-    const gapThreshold = isPureClosedLoop ? 0.2 : 0.32;
-    const slope = isPureClosedLoop ? 1.5 : 0.9;
-    if (closureGap > gapThreshold) {
-      score *= Math.max(0.55, 1 - (closureGap - gapThreshold) * slope);
-    }
-  }
-
-  // Direction & orientation check (disabled for rotational loop spin on single closed-loop letters)
-  const meanTangentCos = tangentCount > 0 ? tangentCosSum / tangentCount : 0;
-  const orderProgression = computeOrderProgression(matchedIndices);
-  const wrongDirection =
-    !isSingleLoopLetter && f1 >= 0.45 && (orderProgression < -0.3 || meanTangentCos < -0.45);
-
-  if (!wrongDirection && tangentCount >= 6) {
-    const orientFactor = Math.max(
-      0.55,
-      Math.min(1, 0.55 + ((meanTangentCos - 0.15) / 0.65) * 0.45)
-    );
-    score *= orientFactor;
-  }
-
-  // 3. Ink length ratio penalty (using smoothed resampled strokes; generous upper bound for compact bulbs)
-  const refLen = sampledRef.reduce((acc, s) => acc + strokePathLength(s), 0);
+  // 4. Ink length ratio check: rejects half-letters and back-and-forth scribbling
   const userLen = sampledUser.reduce((acc, s) => acc + strokePathLength(smoothStroke(s)), 0);
-  const inkRatio = refLen > 1e-4 ? userLen / refLen : 1;
-  const maxInkRatio = refLen < 0.55 ? 1.9 : 1.48;
-  const minInkRatio = isSingleLoopLetter && recall >= 0.82 ? 0.56 : 0.72;
+  const inkRatio = userLen / Math.max(target.expectedInkLength, 0.25);
+  const maxInkRatio = target.expectedInkLength < 0.55 ? 1.95 : 1.55;
 
-  let isIncomplete = false;
-  if (inkRatio < minInkRatio) {
-    score *= Math.max(0.25, inkRatio / minInkRatio);
-    if (inkRatio < 0.64 || recall < 0.66) {
+  let isIncomplete = recall < 0.62;
+  if (inkRatio < 0.66) {
+    score *= Math.max(0.25, inkRatio / 0.66);
+    if (inkRatio < 0.58 || recall < 0.72) {
       isIncomplete = true;
     }
   } else if (inkRatio > maxInkRatio) {
     score *= Math.max(0.2, maxInkRatio / inkRatio);
   }
-  if (recall < 0.62) {
-    isIncomplete = true;
-  }
 
-  // 4. Extra disconnected strokes penalty (e.g. 3-stroke smiley on 1-stroke Olaf)
-  const extraStrokes = Math.max(0, alignedUserSkeleton.length - refSkeleton.length);
+  // 5. Extra disconnected strokes penalty (e.g. 3-stroke smiley on 1-stroke Olaf)
+  const extraStrokes = Math.max(0, alignedUserBody.length - target.expectedChunkCount);
   if (extraStrokes === 1) {
-    score *= 0.94;
+    score *= 0.95;
   } else if (extraStrokes >= 2) {
     score *= Math.max(0.4, 1 - 0.24 * (extraStrokes - 1));
   }
 
+  // 6. Simple global RTL check on words and wide single letters
+  const wrongDirection = f1 >= 0.45 && isClearlyLeftToRight(sampledUser, target);
   if (wrongDirection) {
     score = Math.min(score, 44);
   } else if (isIncomplete) {
@@ -519,7 +349,7 @@ function evaluateSkeletonBidirectional(
 }
 
 function evaluateDiacritics(
-  alignedUserSkeleton: readonly (readonly StrokePoint[])[],
+  alignedUserBody: readonly (readonly StrokePoint[])[],
   alignedUserDiacritics: readonly (readonly StrokePoint[])[],
   expectedDiacritics: readonly TargetDiacritic[]
 ): { score: number; missing: boolean; wrongSide: boolean } {
@@ -530,15 +360,15 @@ function evaluateDiacritics(
     return { score: 0, missing: true, wrongSide: false };
   }
 
-  const skelBox = computeBoundingBox(alignedUserSkeleton);
-  const skelMidY = skelBox.minY + skelBox.height * 0.5;
-  const maxHorizontalTolerance = Math.max(0.42, skelBox.width * 0.55);
+  const bodyBox = computeBoundingBox(alignedUserBody);
+  const bodyMidY = bodyBox.minY + bodyBox.height * 0.5;
+  const maxHorizontalTolerance = Math.max(0.42, bodyBox.width * 0.55);
 
   const userMarks = alignedUserDiacritics.map((s) => {
     const c = strokeCentroid(s);
     return {
       centroid: c,
-      side: c.y < skelMidY ? ("above" as const) : ("below" as const),
+      side: c.y < bodyMidY ? ("above" as const) : ("below" as const),
       used: false,
     };
   });
@@ -583,9 +413,8 @@ function evaluateDiacritics(
 }
 
 /**
- * Evaluates a completed drawing against a WritingTarget using stage-aware bidirectional matching:
- * - guided / faded: anchored to the visible ghost guide in target coordinates.
- * - freehand: position- and bounded uniform-scale-invariant while preserving aspect ratio.
+ * Evaluates a completed drawing against a WritingTarget using stroke-order-free bidirectional
+ * shape overlap, diacritic side matching, and a global RTL check for words and wide letters.
  */
 export function evaluateDrawing(
   userStrokes: readonly (readonly StrokePoint[])[],
@@ -598,7 +427,7 @@ export function evaluateDrawing(
   if (userStrokes.length === 0 || (totalUserLen < 0.06 && userStrokes.every((s) => s.length < 3))) {
     return {
       totalScore: 0,
-      skeletonScore: 0,
+      shapeScore: 0,
       diacriticScore: 0,
       tier: "retry",
       feedbackCode: "too_short",
@@ -606,35 +435,34 @@ export function evaluateDrawing(
     };
   }
 
-  const { skeleton, diacritics } = partitionUserStrokes(userStrokes, target);
-  const aligned = alignUserToTarget(skeleton, diacritics, target, stage);
-  const skelResult = evaluateSkeletonBidirectional(aligned.skeleton, target, stage);
-  const diacResult = evaluateDiacritics(aligned.skeleton, aligned.diacritics, target.diacritics);
+  const { body, diacritics } = partitionUserStrokes(userStrokes, target);
+  const aligned = alignUserToTarget(body, diacritics, target, stage);
+  const shapeResult = evaluateShapeOverlap(aligned.body, target, stage);
+  const diacResult = evaluateDiacritics(aligned.body, aligned.diacritics, target.diacritics);
 
   const hasDiacritics = target.diacritics.length > 0;
   let totalScore = hasDiacritics
-    ? Math.round(skelResult.score * 0.75 + diacResult.score * 0.25)
-    : skelResult.score;
+    ? Math.round(shapeResult.score * 0.75 + diacResult.score * 0.25)
+    : shapeResult.score;
 
-  // Prevent false passes when direction is reversed, incomplete, or a distinguishing dot is wrong
-  if (skelResult.wrongDirection) {
+  if (shapeResult.wrongDirection) {
     totalScore = Math.min(totalScore, 44);
   } else if (diacResult.wrongSide) {
     totalScore = Math.min(totalScore, 48);
   } else if (diacResult.missing && target.diacritics.some((d) => d.kind === "dot")) {
     totalScore = Math.min(totalScore, 58);
-  } else if (skelResult.isIncomplete) {
+  } else if (shapeResult.isIncomplete) {
     totalScore = Math.min(totalScore, 60);
   }
 
   let feedbackCode: WritingFeedbackCode = "shape_off";
-  if (skelResult.wrongDirection) {
+  if (shapeResult.wrongDirection) {
     feedbackCode = "wrong_direction";
   } else if (diacResult.wrongSide) {
     feedbackCode = "diacritic_wrong_side";
   } else if (diacResult.missing) {
     feedbackCode = "missing_diacritic";
-  } else if (skelResult.isIncomplete) {
+  } else if (shapeResult.isIncomplete) {
     feedbackCode = "too_short";
   } else if (totalScore >= 88) {
     feedbackCode = "excellent";
@@ -647,20 +475,10 @@ export function evaluateDrawing(
 
   return {
     totalScore,
-    skeletonScore: skelResult.score,
+    shapeScore: shapeResult.score,
     diacriticScore: diacResult.score,
     tier,
     feedbackCode,
     feedbackNl: FEEDBACK_MESSAGES_NL[feedbackCode],
   };
-}
-
-/**
- * Convenience wrapper for freehand evaluation.
- */
-export function evaluateFreehandDrawing(
-  userStrokes: readonly (readonly StrokePoint[])[],
-  target: WritingTarget
-): WritingEvaluationResult {
-  return evaluateDrawing(userStrokes, target, { stage: "freehand" });
 }

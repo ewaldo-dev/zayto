@@ -53,7 +53,7 @@ export function strokePathLength(points: readonly StrokePoint[]): number {
 
 /**
  * Resamples a polyline into exactly `count` equidistant points while preserving
- * start and end points and stroke direction.
+ * start and end points.
  */
 export function resampleStroke(points: readonly StrokePoint[], count: number): StrokePoint[] {
   if (points.length === 0 || count <= 0) return [];
@@ -72,7 +72,7 @@ export function resampleStroke(points: readonly StrokePoint[], count: number): S
   let prev = points[0];
 
   for (let i = 1; i < points.length; i += 1) {
-    let curr = points[i];
+    const curr = points[i];
     let segLen = pointDistance(prev, curr);
     while (accumulated + segLen >= step && result.length < count) {
       const remaining = step - accumulated;
@@ -112,7 +112,7 @@ export function smoothStroke(points: readonly StrokePoint[]): StrokePoint[] {
   return out;
 }
 
-/** Computes the enclosing bounding box of one or more strokes. */
+/** Computes the enclosing bounding box of one or more point lists. */
 export function computeBoundingBox(strokes: readonly (readonly StrokePoint[])[]): BoundingBox {
   let minX = Infinity;
   let minY = Infinity;
@@ -137,104 +137,4 @@ export function computeBoundingBox(strokes: readonly (readonly StrokePoint[])[])
     width: Math.max(maxX - minX, 1e-4),
     height: Math.max(maxY - minY, 1e-4),
   };
-}
-
-/**
- * Normalizes a set of strokes into a centered [-0.5, 0.5] square preserving aspect ratio.
- */
-export function normalizeStrokes(strokes: readonly (readonly StrokePoint[])[]): StrokePoint[][] {
-  const box = computeBoundingBox(strokes);
-  const scale = Math.max(box.width, box.height, 1e-4);
-  const cx = box.minX + box.width / 2;
-  const cy = box.minY + box.height / 2;
-
-  return strokes.map((stroke) =>
-    stroke.map((p) => ({
-      x: (p.x - cx) / scale,
-      y: (p.y - cy) / scale,
-    }))
-  );
-}
-
-/**
- * Computes normalized Dynamic Time Warping (DTW) distance between two ordered polylines.
- * Lower values indicate closer shape similarity while allowing elastic width/tempo stretch.
- */
-export function computeDtwDistance(
-  userPoints: readonly StrokePoint[],
-  refPoints: readonly StrokePoint[]
-): number {
-  const n = userPoints.length;
-  const m = refPoints.length;
-  if (n === 0 || m === 0) return Infinity;
-
-  const prev = new Float64Array(m + 1).fill(Infinity);
-  const curr = new Float64Array(m + 1).fill(Infinity);
-  prev[0] = 0;
-
-  for (let i = 1; i <= n; i += 1) {
-    curr[0] = Infinity;
-    const up = userPoints[i - 1];
-    for (let j = 1; j <= m; j += 1) {
-      const cost = pointDistance(up, refPoints[j - 1]);
-      const bestPrev = Math.min(prev[j], curr[j - 1], prev[j - 1]);
-      curr[j] = cost + bestPrev;
-    }
-    prev.set(curr);
-  }
-
-  return prev[m] / Math.max(n, m);
-}
-
-/**
- * Measures directional alignment [-1..1] between two resampled strokes of equal length.
- * Values near +1 mean same direction (e.g. RTL), values near -1 mean reversed (LTR).
- */
-export function computeDirectionAlignment(
-  userPoints: readonly StrokePoint[],
-  refPoints: readonly StrokePoint[]
-): number {
-  const len = Math.min(userPoints.length, refPoints.length);
-  if (len < 2) return 0;
-
-  let dotSum = 0;
-  let validSegments = 0;
-
-  for (let i = 1; i < len; i += 1) {
-    const ux = userPoints[i].x - userPoints[i - 1].x;
-    const uy = userPoints[i].y - userPoints[i - 1].y;
-    const rx = refPoints[i].x - refPoints[i - 1].x;
-    const ry = refPoints[i].y - refPoints[i - 1].y;
-    const uMag = Math.hypot(ux, uy);
-    const rMag = Math.hypot(rx, ry);
-    if (uMag > 1e-5 && rMag > 1e-5) {
-      dotSum += (ux * rx + uy * ry) / (uMag * rMag);
-      validSegments += 1;
-    }
-  }
-
-  return validSegments > 0 ? dotSum / validSegments : 0;
-}
-
-/** Shortest Euclidean distance from a point to a polyline. */
-export function distanceToPolyline(pt: StrokePoint, polyline: readonly StrokePoint[]): number {
-  if (polyline.length === 0) return Infinity;
-  if (polyline.length === 1) return pointDistance(pt, polyline[0]);
-
-  let minDist = Infinity;
-  for (let i = 1; i < polyline.length; i += 1) {
-    const a = polyline[i - 1];
-    const b = polyline[i];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const lenSq = dx * dx + dy * dy;
-    let t = 0;
-    if (lenSq > 1e-8) {
-      t = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / lenSq));
-    }
-    const proj = { x: a.x + t * dx, y: a.y + t * dy };
-    const d = pointDistance(pt, proj);
-    if (d < minDist) minDist = d;
-  }
-  return minDist;
 }

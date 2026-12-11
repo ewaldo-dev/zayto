@@ -1,6 +1,6 @@
 import {
-  evaluateFreehandDrawing,
-  evaluateGuidedProgress,
+  evaluateDrawing,
+  isPointNearTarget,
 } from "../../../src/features/writing/engine/writingEvaluatorEngine";
 import {
   buildLetterTarget,
@@ -8,75 +8,63 @@ import {
 } from "../../../src/features/writing/engine/writingTargetBuilder";
 import { StrokePoint } from "../../../src/features/writing/model/writingTypes";
 
-function jitterStroke(stroke: readonly StrokePoint[], offset = 0.03): StrokePoint[] {
-  return stroke.map((p, idx) => ({
-    x: p.x + (idx % 2 === 0 ? offset : -offset),
-    y: p.y + (idx % 2 === 0 ? -offset : offset),
-  }));
-}
-
 describe("writingEvaluatorEngine", () => {
-  it("tracks guided RTL checkpoint progress and flags reversed LTR starts", () => {
+  it("reports live on-glyph proximity for guided stroke coloring", () => {
     const beth = buildLetterTarget("ܒ")!;
-    const refStroke = beth.skeletonStrokes[0];
-
-    const forward = evaluateGuidedProgress(refStroke, refStroke);
-    expect(forward.completed).toBe(true);
-    expect(forward.wrongDirection).toBe(false);
-    expect(forward.progress).toBeGreaterThanOrEqual(0.88);
-
-    const reversed = evaluateGuidedProgress([...refStroke].reverse(), refStroke);
-    expect(reversed.completed).toBe(false);
-    expect(reversed.wrongDirection).toBe(true);
+    const onGlyph = beth.bodyPoints[0];
+    expect(isPointNearTarget({ x: onGlyph.x, y: onGlyph.y }, beth)).toBe(true);
+    expect(isPointNearTarget({ x: onGlyph.x + 0.8, y: onGlyph.y + 0.8 }, beth)).toBe(false);
   });
 
-  it("scores accurate freehand RTL letter drawings as passing and penalizes reversed LTR", () => {
-    const beth = buildLetterTarget("ܒ")!;
-    const ref = beth.skeletonStrokes[0];
-
-    const goodResult = evaluateFreehandDrawing([jitterStroke(ref, 0.02)], beth);
-    expect(goodResult.tier).toBe("pass");
-    expect(goodResult.totalScore).toBeGreaterThanOrEqual(75);
-
-    const reversedResult = evaluateFreehandDrawing([[...ref].reverse()], beth);
-    expect(reversedResult.tier).toBe("retry");
-    expect(reversedResult.feedbackCode).toBe("wrong_direction");
-  });
-
-  it("distinguishes Dolath (dot below) from Rish (dot above)", () => {
+  it("distinguishes Dolath (dot below) from Rish (dot above) regardless of stroke order", () => {
     const dolath = buildLetterTarget("ܕ")!;
-    const refSkel = dolath.skeletonStrokes[0];
+    const bodyStroke: StrokePoint[] = [
+      { x: -0.2, y: -0.23 },
+      { x: -0.14, y: -0.06 },
+      { x: -0.22, y: 0.09 },
+    ];
 
-    // Dot placed correctly below baseline -> pass
-    const correctDolath = evaluateFreehandDrawing(
-      [jitterStroke(refSkel, 0.02), [{ x: -0.4, y: 0.36 }]],
-      dolath
-    );
-    expect(correctDolath.tier).toBe("pass");
+    // Dot drawn before OR after body below baseline -> pass
+    const dotAfter = evaluateDrawing([bodyStroke, [{ x: -0.19, y: 0.26 }]], dolath, {
+      stage: "freehand",
+    });
+    const dotBefore = evaluateDrawing([[{ x: -0.19, y: 0.26 }], bodyStroke], dolath, {
+      stage: "freehand",
+    });
+    expect(dotAfter.tier).toBe("pass");
+    expect(dotBefore.tier).toBe("pass");
 
-    // Dot placed above baseline (like Rish) -> rejected with diacritic_wrong_side
-    const dotAbove = evaluateFreehandDrawing(
-      [jitterStroke(refSkel, 0.02), [{ x: -0.4, y: -0.82 }]],
-      dolath
-    );
+    // Dot placed above baseline (like Rish) -> rejected
+    const dotAbove = evaluateDrawing([bodyStroke, [{ x: -0.17, y: -0.42 }]], dolath, {
+      stage: "freehand",
+    });
     expect(dotAbove.tier).toBe("retry");
     expect(dotAbove.feedbackCode).toBe("diacritic_wrong_side");
 
     // Missing dot -> cannot pass
-    const missingDot = evaluateFreehandDrawing([jitterStroke(refSkel, 0.02)], dolath);
+    const missingDot = evaluateDrawing([bodyStroke], dolath, { stage: "freehand" });
     expect(missingDot.tier).not.toBe("pass");
     expect(missingDot.feedbackCode).toBe("missing_diacritic");
   });
 
-  it("evaluates multi-chunk connected Serto words with the same shared engine", () => {
-    const wordTarget = buildWordTarget("ܐܰܒܳܐ")!;
-    const userStrokes = [
-      ...wordTarget.skeletonStrokes.map((s) => jitterStroke(s, 0.02)),
-      ...wordTarget.diacritics.map((d) => [{ x: d.anchor.x, y: d.anchor.y }]),
+  it("evaluates multi-chunk connected Serto words with the same shared shape engine", () => {
+    const word = buildWordTarget("ܕܰܪ")!;
+    // Two compact strokes over Dolath and Rish + 2 inherent dots + Pthoho mark above
+    const dolathStroke: StrokePoint[] = [
+      { x: -0.19, y: -0.24 },
+      { x: -0.14, y: -0.05 },
+      { x: -0.22, y: 0.09 },
     ];
+    const rishOffset = word.outlinePaths[2].offsetX;
+    const rishStroke: StrokePoint[] = [
+      { x: rishOffset - 0.19, y: -0.24 },
+      { x: rishOffset - 0.14, y: -0.05 },
+      { x: rishOffset - 0.22, y: 0.09 },
+    ];
+    const marks: StrokePoint[][] = word.diacritics.map((d) => [{ x: d.anchor.x, y: d.anchor.y }]);
 
-    const result = evaluateFreehandDrawing(userStrokes, wordTarget);
-    expect(result.tier).toBe("pass");
-    expect(result.totalScore).toBeGreaterThanOrEqual(75);
+    const res = evaluateDrawing([dolathStroke, rishStroke, ...marks], word, { stage: "guided" });
+    expect(res.tier).toBe("pass");
+    expect(res.totalScore).toBeGreaterThanOrEqual(85);
   });
 });

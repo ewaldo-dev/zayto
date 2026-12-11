@@ -16,9 +16,8 @@ export interface FontGlyphOutline {
   minY: number;
   maxX: number;
   maxY: number;
-  centerlineStrokes: readonly (readonly StrokePoint[])[];
   bodyPoints: readonly BodyCoveragePoint[];
-  hasClosedLoop: boolean;
+  expectedInkLength: number;
   dotCenter?: StrokePoint;
 }
 
@@ -47,9 +46,7 @@ export function lookupFontOutline(
   form: SertoContextualForm
 ): FontGlyphOutline | null {
   return (
-    OUTLINE_MAP.get(`${codePoint}:${form}`) ??
-    OUTLINE_MAP.get(`${codePoint}:isolated`) ??
-    null
+    OUTLINE_MAP.get(`${codePoint}:${form}`) ?? OUTLINE_MAP.get(`${codePoint}:isolated`) ?? null
   );
 }
 

@@ -221,9 +221,9 @@ export default function LetterWritingScreen() {
           stage={ctrl.stage}
           userStrokes={ctrl.userStrokes}
           activeStroke={ctrl.activeStroke}
-          guidedProgress={ctrl.guidedProgress}
+          isActiveOnGlyph={ctrl.isActiveOnGlyph}
           showComparisonOverlay={ctrl.evaluation !== null}
-          demoRunId={ctrl.demoRunId}
+          hintFlashId={ctrl.hintFlashId}
           onStrokeStart={ctrl.handleStrokeStart}
           onStrokeMove={ctrl.handleStrokeMove}
           onStrokeEnd={ctrl.handleStrokeEnd}
@@ -251,7 +251,7 @@ export default function LetterWritingScreen() {
           ) : (
             <Text style={[styles.hintText, { color: theme.textSecondary }]}>
               {ctrl.stage === "guided"
-                ? "Begin bij het gouden bolletje rechts en trek de lijn naar links."
+                ? "Teken de letter netjes over van rechts naar links."
                 : ctrl.stage === "faded"
                   ? "De gids vervaagt zodra je begint te schrijven."
                   : "Schrijf de letter vrij op de basislijn (rechts naar links)."}
@@ -281,9 +281,9 @@ export default function LetterWritingScreen() {
         </Pressable>
 
         <Pressable
-          onPress={ctrl.playDemo}
+          onPress={ctrl.flashHint}
           accessibilityRole="button"
-          accessibilityLabel="Toon schrijfrichting"
+          accessibilityLabel="Toon voorbeeld op het schrijfveld"
           style={[
             styles.secondaryBtn,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },

@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 FONT_PATH = REPO_ROOT / "mobile" / "assets" / "fonts" / "NotoSansSyriacWestern-Regular.ttf"
 
 
-def test_extract_all_serto_outlines_covers_all_forms_with_non_empty_paths() -> None:
+def test_extract_all_serto_outlines_covers_all_forms_with_body_points() -> None:
     consonants, diacritics = extract_all_serto_outlines(FONT_PATH)
 
     # 8 right-join-only x 2 forms (16) + 14 dual-joining x 4 forms (56) = 72
@@ -27,24 +27,17 @@ def test_extract_all_serto_outlines_covers_all_forms_with_non_empty_paths() -> N
         )
         assert glyph.advance_width > 0
         assert len(glyph.body_points) >= 8
-        assert len(glyph.centerline_strokes) >= 1
+        assert glyph.expected_ink_length > 0.2
 
     by_key = {(g.code_point, g.form): g for g in consonants}
-    # Shin initial must span the full letter width (no truncated left half)
-    shin_init_xs = [pt[0] for s in by_key[(0x072B, "initial")].centerline_strokes for pt in s]
-    assert min(shin_init_xs) < -0.55
-    # Dolath and Rish centerlines must reach up into the teardrop bulb
-    dolath_ys = [pt[1] for s in by_key[(0x0715, "isolated")].centerline_strokes for pt in s]
-    assert min(dolath_ys) < -0.22
-    # Mim isolated must detect its closed loop and cover both loop and tail
-    mim_iso = by_key[(0x0721, "isolated")]
-    assert mim_iso.has_closed_loop is True
-    assert max(pt[1] for s in mim_iso.centerline_strokes for pt in s) > 0.30
-    # Semkat isolated must cover both loops across its full horizontal span
-    semkat_xs = [pt[0] for s in by_key[(0x0723, "isolated")].centerline_strokes for pt in s]
+    # Semkat isolated body points must span both loops across full horizontal width
+    semkat_xs = [pt[0] for pt in by_key[(0x0723, "isolated")].body_points]
     assert max(semkat_xs) > -0.15 and min(semkat_xs) < -0.90
-    # He isolated must cover both the right vertical stroke and the left closed loop
-    he_xs = [pt[0] for s in by_key[(0x0717, "isolated")].centerline_strokes for pt in s]
+    # Shin initial body points must cover full width including crown
+    shin_pts = by_key[(0x072B, "initial")].body_points
+    assert min(pt[0] for pt in shin_pts) < -0.55 and min(pt[1] for pt in shin_pts) < -0.20
+    # He isolated body points must cover both right stem and left circle
+    he_xs = [pt[0] for pt in by_key[(0x0717, "isolated")].body_points]
     assert max(he_xs) > -0.16 and min(he_xs) < -0.60
 
     for diac in diacritics:
@@ -60,7 +53,6 @@ def test_dolath_and_rish_dot_centers_have_opposite_vertical_sides() -> None:
 
     assert dolath_iso.dot_center is not None
     assert rish_iso.dot_center is not None
-    # In SVG coordinates (y downward), Dolath dot is below baseline (> 0), Rish dot is above (< 0)
     assert dolath_iso.dot_center[1] > 0.1
     assert rish_iso.dot_center[1] < -0.2
 
@@ -72,4 +64,4 @@ def test_render_typescript_module_contains_lookup_helpers() -> None:
     assert "export const SERTO_FONT_OUTLINES" in ts_code
     assert "export function lookupFontOutline" in ts_code
     assert "export function lookupDiacriticOutline" in ts_code
-    assert 'svgPath: ""' not in ts_code
+    assert "centerlineStrokes" not in ts_code

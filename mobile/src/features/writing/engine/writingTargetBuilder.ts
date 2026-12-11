@@ -4,22 +4,17 @@ import {
   SertoContextualForm,
   splitSertoGraphemes,
 } from "../../../engine/suraytLinguistics";
-import {
-  FontGlyphOutline,
-  lookupDiacriticOutline,
-  lookupFontOutline,
-} from "../model/sertoFontOutlines";
-import { lookupDiacriticTemplate, lookupGlyphTemplate } from "../model/sertoStrokeGlyphs";
+import { lookupDiacriticOutline, lookupFontOutline } from "../model/sertoFontOutlines";
+import { INHERENT_CONSONANT_DOTS, SERTO_DIACRITIC_META } from "../model/sertoWritingMeta";
 import {
   BodyCoveragePoint,
   BoundingBox,
-  DiacriticPlacement,
   PositionedSvgOutline,
   StrokePoint,
   TargetDiacritic,
   WritingTarget,
 } from "../model/writingTypes";
-import { computeBoundingBox, pointDistance } from "./strokeGeometry";
+import { computeBoundingBox } from "./strokeGeometry";
 
 const ZWJ = "\u200D";
 const UNJOINED_CHUNK_GAP = 0.08;
@@ -27,37 +22,6 @@ const VIEWBOX_PADDING_X = 0.22;
 const VIEWBOX_PADDING_Y = 0.24;
 const MIN_VIEWBOX_WIDTH = 1.05;
 const MIN_VIEWBOX_HEIGHT = 1.1;
-
-function translatePoint(pt: StrokePoint, dx: number, dy: number): StrokePoint {
-  return { x: pt.x + dx, y: pt.y + dy };
-}
-
-function translateStroke(stroke: readonly StrokePoint[], dx: number, dy: number): StrokePoint[] {
-  return stroke.map((p) => translatePoint(p, dx, dy));
-}
-
-function makeDotStroke(anchor: StrokePoint): StrokePoint[][] {
-  return [
-    [
-      { x: anchor.x, y: anchor.y },
-      { x: anchor.x - 0.01, y: anchor.y + 0.01 },
-    ],
-  ];
-}
-
-function createInherentDiacritic(
-  id: string,
-  placement: DiacriticPlacement,
-  anchor: StrokePoint
-): TargetDiacritic {
-  return {
-    id,
-    placement,
-    kind: "dot",
-    anchor,
-    strokes: makeDotStroke(anchor),
-  };
-}
 
 function formatContextualLetterDisplay(char: string, form: SertoContextualForm): string {
   switch (form) {
@@ -73,39 +37,20 @@ function formatContextualLetterDisplay(char: string, form: SertoContextualForm):
   }
 }
 
-/**
- * Resolves the exact evaluation centerline strokes for a glyph.
- * Prefers the true medial-axis centerlines extracted directly from NotoSansSyriacWestern.ttf
- * so the rendered SVG outline and the evaluated path match 1-to-1.
- */
-function resolveGlyphCenterline(
-  fontOutline: FontGlyphOutline | null,
-  fallbackStrokes: readonly (readonly StrokePoint[])[]
-): StrokePoint[][] {
-  if (fontOutline && fontOutline.centerlineStrokes.length > 0) {
-    return fontOutline.centerlineStrokes.map((s) => s.map((p) => ({ x: p.x, y: p.y })));
-  }
-  return fallbackStrokes.map((s) => s.map((p) => ({ x: p.x, y: p.y })));
-}
-
 function buildPaddedViewBox(
-  skeletonStrokes: readonly (readonly StrokePoint[])[],
-  diacritics: readonly TargetDiacritic[],
-  outlineBounds: readonly BoundingBox[]
+  outlineBounds: readonly BoundingBox[],
+  diacritics: readonly TargetDiacritic[]
 ): BoundingBox {
-  const allStrokes: (readonly StrokePoint[])[] = [
-    ...skeletonStrokes,
-    ...diacritics.flatMap((d) => d.strokes),
-    ...outlineBounds.map((b) => [
+  const allPoints: StrokePoint[] = [
+    ...outlineBounds.flatMap((b) => [
       { x: b.minX, y: b.minY },
       { x: b.minX + b.width, y: b.minY + b.height },
     ]),
-    [
-      { x: 0, y: -0.58 },
-      { x: 0, y: 0.28 },
-    ],
+    ...diacritics.map((d) => d.anchor),
+    { x: 0, y: -0.58 },
+    { x: 0, y: 0.28 },
   ];
-  const raw = computeBoundingBox(allStrokes);
+  const raw = computeBoundingBox([allPoints]);
   const targetWidth = Math.max(raw.width + VIEWBOX_PADDING_X * 2, MIN_VIEWBOX_WIDTH);
   const targetHeight = Math.max(raw.height + VIEWBOX_PADDING_Y * 2, MIN_VIEWBOX_HEIGHT);
   const cx = raw.minX + raw.width / 2;
@@ -124,8 +69,8 @@ export interface BuildLetterTargetOptions {
 }
 
 /**
- * Builds a unified WritingTarget for a single Serto consonant in a specific contextual form,
- * pairing the exact TTF SVG outline with its medial-axis RTL centerline.
+ * Builds a stroke-order-free WritingTarget for a single Serto consonant directly
+ * from NotoSansSyriacWestern-Regular.ttf outlines and interior body points.
  */
 export function buildLetterTarget(
   letterChar: string,
@@ -136,42 +81,47 @@ export function buildLetterTarget(
   if (!baseCode) return null;
 
   const form = options.form ?? "isolated";
-  const { template, usedFallback } = lookupGlyphTemplate(baseCode, form);
-  if (!template) return null;
-
   const fontOutline = lookupFontOutline(baseCode, form);
-  const skeletonStrokes = resolveGlyphCenterline(fontOutline, template.skeletonStrokes);
-  const diacritics: TargetDiacritic[] = [];
-  const outlinePaths: PositionedSvgOutline[] = [];
-  const outlineBounds: BoundingBox[] = [];
+  if (!fontOutline || !fontOutline.svgPath) return null;
 
-  if (fontOutline && fontOutline.svgPath) {
-    outlinePaths.push({
+  const outlinePaths: PositionedSvgOutline[] = [
+    {
       id: `outline_${baseCode.toString(16)}_${form}`,
       d: fontOutline.svgPath,
       offsetX: 0,
       offsetY: 0,
-    });
-    outlineBounds.push({
+    },
+  ];
+  const outlineBounds: BoundingBox[] = [
+    {
       minX: fontOutline.minX,
       minY: fontOutline.minY,
       width: Math.max(fontOutline.maxX - fontOutline.minX, 0.05),
       height: Math.max(fontOutline.maxY - fontOutline.minY, 0.05),
-    });
-  }
+    },
+  ];
 
-  (template.inherentDiacritics ?? []).forEach((placement, idx) => {
-    const fallbackAnchor =
-      placement === "above" ? { ...template.topAnchor } : { ...template.bottomAnchor };
-    const anchor = fontOutline?.dotCenter ? { ...fontOutline.dotCenter } : fallbackAnchor;
-    diacritics.push(createInherentDiacritic(`letter_dot_${idx}`, placement, anchor));
-  });
-
-  const bodyPoints: BodyCoveragePoint[] = (fontOutline?.bodyPoints ?? []).map((p) => ({
+  const bodyPoints: BodyCoveragePoint[] = fontOutline.bodyPoints.map((p) => ({
     x: p.x,
     y: p.y,
     r: p.r,
   }));
+  const bodyBox = computeBoundingBox([bodyPoints]);
+
+  const diacritics: TargetDiacritic[] = [];
+  const inherentDot = INHERENT_CONSONANT_DOTS[baseCode];
+  if (inherentDot) {
+    const midX = (fontOutline.minX + fontOutline.maxX) / 2;
+    const anchor: StrokePoint = fontOutline.dotCenter
+      ? { ...fontOutline.dotCenter }
+      : { x: midX, y: inherentDot === "above" ? fontOutline.minY - 0.14 : fontOutline.maxY + 0.14 };
+    diacritics.push({
+      id: "letter_dot_0",
+      placement: inherentDot,
+      kind: "dot",
+      anchor,
+    });
+  }
 
   const baseChar = String.fromCodePoint(baseCode);
   return {
@@ -179,13 +129,13 @@ export function buildLetterTarget(
     displaySerto: formatContextualLetterDisplay(baseChar, form),
     kind: "letter",
     outlinePaths,
-    skeletonStrokes,
     bodyPoints,
-    hasClosedLoop: Boolean(fontOutline?.hasClosedLoop),
+    bodyBox,
+    expectedChunkCount: 1,
+    expectedInkLength: Math.max(fontOutline.expectedInkLength, 0.25),
     diacritics,
-    viewBox: buildPaddedViewBox(skeletonStrokes, diacritics, outlineBounds),
+    viewBox: buildPaddedViewBox(outlineBounds, diacritics),
     baselineY: 0,
-    usedFallbackForm: usedFallback,
   };
 }
 
@@ -195,11 +145,8 @@ export interface BuildWordTargetOptions {
 }
 
 /**
- * Composes a multi-letter Serto word into a unified WritingTarget on-the-fly:
- * - Resolves contextual forms via SYRIAC_RIGHT_JOIN_ONLY.
- * - Places exact TTF SVG outlines along baseline y = 0 using authentic advance widths.
- * - Stitches joined letters into continuous RTL skeleton chunks for bidirectional evaluation.
- * - Attaches inherent consonant dots and optional Zow'e marks to top/bottom anchors.
+ * Composes a multi-letter Serto word into a unified WritingTarget directly from
+ * NotoSansSyriacWestern-Regular.ttf outlines, respecting SYRIAC_RIGHT_JOIN_ONLY.
  */
 export function buildWordTarget(
   sertoWord: string,
@@ -211,14 +158,12 @@ export function buildWordTarget(
 
   const outlinePaths: PositionedSvgOutline[] = [];
   const outlineBounds: BoundingBox[] = [];
-  const skeletonStrokes: StrokePoint[][] = [];
   const bodyPoints: BodyCoveragePoint[] = [];
   const diacritics: TargetDiacritic[] = [];
-  let hasClosedLoop = false;
-  let usedFallbackForm = false;
 
   let cursorX = 0;
-  let activeChunk: StrokePoint[] | null = null;
+  let expectedChunkCount = 0;
+  let expectedInkLength = 0;
 
   for (let i = 0; i < graphemes.length; i += 1) {
     const grapheme = graphemes[i];
@@ -227,76 +172,59 @@ export function buildWordTarget(
     if (!baseCode) continue;
 
     const form = resolveSertoContextualForm(graphemes, i);
-    const { template, usedFallback } = lookupGlyphTemplate(baseCode, form);
-    if (!template) continue;
-    if (usedFallback) usedFallbackForm = true;
-
     const fontOutline = lookupFontOutline(baseCode, form);
+    if (!fontOutline || !fontOutline.svgPath) continue;
+
     const joinsFromPrev = i > 0 && canSertoJoinLeft(graphemes[i - 1]);
+    if (i === 0 || !joinsFromPrev) {
+      expectedChunkCount += 1;
+    }
     const offsetX = i > 0 && !joinsFromPrev ? cursorX - UNJOINED_CHUNK_GAP : cursorX;
 
-    if (fontOutline && fontOutline.svgPath) {
-      outlinePaths.push({
-        id: `w_outline_${i}_${baseCode.toString(16)}`,
-        d: fontOutline.svgPath,
-        offsetX,
-        offsetY: 0,
-      });
-      outlineBounds.push({
-        minX: fontOutline.minX + offsetX,
-        minY: fontOutline.minY,
-        width: Math.max(fontOutline.maxX - fontOutline.minX, 0.05),
-        height: Math.max(fontOutline.maxY - fontOutline.minY, 0.05),
-      });
-      for (const bp of fontOutline.bodyPoints) {
-        bodyPoints.push({ x: bp.x + offsetX, y: bp.y, r: bp.r });
-      }
-      if (fontOutline.hasClosedLoop) {
-        hasClosedLoop = true;
-      }
+    outlinePaths.push({
+      id: `w_outline_${i}_${baseCode.toString(16)}`,
+      d: fontOutline.svgPath,
+      offsetX,
+      offsetY: 0,
+    });
+    outlineBounds.push({
+      minX: fontOutline.minX + offsetX,
+      minY: fontOutline.minY,
+      width: Math.max(fontOutline.maxX - fontOutline.minX, 0.05),
+      height: Math.max(fontOutline.maxY - fontOutline.minY, 0.05),
+    });
+
+    for (const bp of fontOutline.bodyPoints) {
+      bodyPoints.push({ x: bp.x + offsetX, y: bp.y, r: bp.r });
     }
+    expectedInkLength += fontOutline.expectedInkLength;
 
-    const localStrokes = resolveGlyphCenterline(fontOutline, template.skeletonStrokes);
-    const placedStrokes = localStrokes.map((s) => translateStroke(s, offsetX, 0));
-    const mergedGlyphStroke = placedStrokes.flat();
+    const glyphMidX = (fontOutline.minX + fontOutline.maxX) / 2 + offsetX;
+    const topAnchor: StrokePoint = { x: glyphMidX, y: Math.min(fontOutline.minY - 0.16, -0.52) };
+    const bottomAnchor: StrokePoint = { x: glyphMidX, y: Math.max(fontOutline.maxY + 0.14, 0.24) };
 
-    if (joinsFromPrev && activeChunk && mergedGlyphStroke.length > 0) {
-      const tail = activeChunk[activeChunk.length - 1];
-      const skipFirst = pointDistance(tail, mergedGlyphStroke[0]) < 0.03;
-      activeChunk.push(...(skipFirst ? mergedGlyphStroke.slice(1) : mergedGlyphStroke));
-    } else if (mergedGlyphStroke.length > 0) {
-      activeChunk = [...mergedGlyphStroke];
-      skeletonStrokes.push(activeChunk);
-    }
-
-    const glyphMidX = fontOutline
-      ? (fontOutline.minX + fontOutline.maxX) / 2 + offsetX
-      : template.topAnchor.x + offsetX;
-    const topAnchor: StrokePoint = {
-      x: glyphMidX,
-      y: fontOutline ? Math.min(fontOutline.minY - 0.16, -0.52) : template.topAnchor.y,
-    };
-    const bottomAnchor: StrokePoint = {
-      x: glyphMidX,
-      y: fontOutline ? Math.max(fontOutline.maxY + 0.14, 0.24) : template.bottomAnchor.y,
-    };
-
-    (template.inherentDiacritics ?? []).forEach((placement, idx) => {
-      const anchor = fontOutline?.dotCenter
-        ? translatePoint(fontOutline.dotCenter, offsetX, 0)
-        : placement === "above"
+    const inherentDot = INHERENT_CONSONANT_DOTS[baseCode];
+    if (inherentDot) {
+      const anchor = fontOutline.dotCenter
+        ? { x: fontOutline.dotCenter.x + offsetX, y: fontOutline.dotCenter.y }
+        : inherentDot === "above"
           ? topAnchor
           : bottomAnchor;
-      diacritics.push(createInherentDiacritic(`w_${i}_dot_${idx}`, placement, anchor));
-    });
+      diacritics.push({
+        id: `w_${i}_dot_0`,
+        placement: inherentDot,
+        kind: "dot",
+        anchor,
+      });
+    }
 
     if (includeVowels && chars.length > 1) {
       for (let cIdx = 1; cIdx < chars.length; cIdx += 1) {
         const markCode = chars[cIdx].codePointAt(0);
         if (!markCode) continue;
-        const markTemplate = lookupDiacriticTemplate(markCode);
-        if (!markTemplate) continue;
-        const anchor = markTemplate.placement === "above" ? topAnchor : bottomAnchor;
+        const markMeta = SERTO_DIACRITIC_META[markCode];
+        if (!markMeta) continue;
+        const anchor = markMeta.placement === "above" ? topAnchor : bottomAnchor;
         const markOutline = lookupDiacriticOutline(markCode);
         if (markOutline && markOutline.svgPath) {
           outlinePaths.push({
@@ -306,38 +234,31 @@ export function buildWordTarget(
             offsetY: anchor.y,
           });
         }
-        const markStrokes = markTemplate.strokes.map((s) => translateStroke(s, anchor.x, anchor.y));
         diacritics.push({
           id: `w_${i}_mark_${cIdx}`,
-          placement: markTemplate.placement,
-          kind: markTemplate.kind,
+          placement: markMeta.placement,
+          kind: markMeta.kind,
           anchor,
-          strokes: markStrokes,
         });
       }
     }
 
-    const advance = fontOutline?.advanceWidth ?? template.advanceWidth;
-    const joinsToNext = i < graphemes.length - 1 && canSertoJoinLeft(grapheme);
-    cursorX = offsetX - advance;
-    if (!joinsToNext) {
-      activeChunk = null;
-    }
+    cursorX = offsetX - fontOutline.advanceWidth;
   }
 
-  if (skeletonStrokes.length === 0) return null;
+  if (bodyPoints.length === 0) return null;
 
   return {
     id: `word_${sertoWord.trim()}`,
     displaySerto: sertoWord.trim(),
     kind: "word",
     outlinePaths,
-    skeletonStrokes,
     bodyPoints,
-    hasClosedLoop,
+    bodyBox: computeBoundingBox([bodyPoints]),
+    expectedChunkCount: Math.max(1, expectedChunkCount),
+    expectedInkLength: Math.max(expectedInkLength, 0.35),
     diacritics,
-    viewBox: buildPaddedViewBox(skeletonStrokes, diacritics, outlineBounds),
+    viewBox: buildPaddedViewBox(outlineBounds, diacritics),
     baselineY: 0,
-    usedFallbackForm,
   };
 }

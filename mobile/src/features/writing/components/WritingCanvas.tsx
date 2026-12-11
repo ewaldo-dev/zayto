@@ -2,27 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, PanResponder, StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Polygon } from "react-native-svg";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import {
-  createCanvasTransform,
-  resampleStroke,
-  screenToTarget,
-  targetToScreen,
-} from "../engine/strokeGeometry";
-import {
-  GuidedStrokeProgress,
-  StrokePoint,
-  WritingStage,
-  WritingTarget,
-} from "../model/writingTypes";
+import { createCanvasTransform, screenToTarget, targetToScreen } from "../engine/strokeGeometry";
+import { StrokePoint, WritingStage, WritingTarget } from "../model/writingTypes";
 
 interface WritingCanvasProps {
   target: WritingTarget;
   stage: WritingStage;
   userStrokes: readonly (readonly StrokePoint[])[];
   activeStroke: readonly StrokePoint[];
-  guidedProgress: GuidedStrokeProgress | null;
+  isActiveOnGlyph: boolean;
   showComparisonOverlay: boolean;
-  demoRunId: number;
+  hintFlashId: number;
   disabled?: boolean;
   onStrokeStart: (pt: StrokePoint) => void;
   onStrokeMove: (pt: StrokePoint) => void;
@@ -42,17 +32,17 @@ function buildSvgPath(points: readonly StrokePoint[]): string {
 
 /**
  * Reusable interactive SVG writing canvas for Serto letters and words.
- * Maps touch coordinates into the target's normalized viewBox space so evaluation
- * is completely independent of screen size (phone vs tablet).
+ * Renders the exact NotoSansSyriacWestern-Regular SVG outline as ghost guide
+ * and maps touch coordinates into viewBox space for screen-size-independent scoring.
  */
 export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   target,
   stage,
   userStrokes,
   activeStroke,
-  guidedProgress,
+  isActiveOnGlyph,
   showComparisonOverlay,
-  demoRunId,
+  hintFlashId,
   disabled = false,
   onStrokeStart,
   onStrokeMove,
@@ -60,7 +50,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const [size, setSize] = useState({ width: 320, height: 240 });
-  const [demoFraction, setDemoFraction] = useState<number | null>(null);
+  const [showHintFlash, setShowHintFlash] = useState(false);
 
   const callbacksRef = useRef({ onStrokeStart, onStrokeMove, onStrokeEnd, disabled });
   callbacksRef.current = { onStrokeStart, onStrokeMove, onStrokeEnd, disabled };
@@ -75,27 +65,13 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
   const toScreen = (pt: StrokePoint): StrokePoint => targetToScreen(pt, transform);
 
-  // Animated RTL demo stroke when demoRunId increments
+  // Brief visual highlight of the exact Serto outline when the user taps "Voorbeeld"
   useEffect(() => {
-    if (demoRunId === 0) return;
-    let frameId = 0;
-    const startTs = Date.now();
-    const durationMs = 1150;
-
-    const tick = () => {
-      const elapsed = Date.now() - startTs;
-      const frac = Math.min(1, elapsed / durationMs);
-      setDemoFraction(frac);
-      if (frac < 1) {
-        frameId = requestAnimationFrame(tick);
-      } else {
-        setTimeout(() => setDemoFraction(null), 350);
-      }
-    };
-
-    frameId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameId);
-  }, [demoRunId]);
+    if (hintFlashId === 0) return;
+    setShowHintFlash(true);
+    const timer = setTimeout(() => setShowHintFlash(false), 1400);
+    return () => clearTimeout(timer);
+  }, [hintFlashId]);
 
   const panResponder = useMemo(
     () =>
@@ -139,52 +115,28 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const lowerGuideY = toScreen({ x: 0, y: 0.28 }).y;
 
   const hasUserInk = userStrokes.length > 0 || activeStroke.length > 0;
-  const ghostOpacity = showComparisonOverlay
-    ? 0.28
-    : stage === "guided"
-      ? 0.22
-      : stage === "faded"
-        ? hasUserInk
-          ? 0.06
-          : 0.2
-        : 0;
-  const hasFontOutlines = target.outlinePaths.length > 0;
+  const ghostOpacity = showHintFlash
+    ? 0.42
+    : showComparisonOverlay
+      ? 0.28
+      : stage === "guided"
+        ? 0.22
+        : stage === "faded"
+          ? hasUserInk
+            ? 0.06
+            : 0.2
+          : 0;
+
+  const ghostColor = showHintFlash ? theme.saffron : theme.textPrimary;
   const outlineGroupTx = transform.offsetX - transform.viewBox.minX * transform.scale;
   const outlineGroupTy = transform.offsetY - transform.viewBox.minY * transform.scale;
 
-  const firstSkeleton = target.skeletonStrokes[0];
-  const rtlStart = firstSkeleton?.[0] ? toScreen(firstSkeleton[0]) : null;
-  const demoStrokes = useMemo(() => {
-    if (demoFraction === null || target.skeletonStrokes.length === 0) return null;
-    const sampledAll = target.skeletonStrokes
-      .filter((s) => s.length >= 2)
-      .map((s) => resampleStroke(s, 40));
-    const totalPts = sampledAll.reduce((acc, s) => acc + s.length, 0);
-    if (totalPts < 2) return null;
-
-    let remaining = Math.max(2, Math.round(demoFraction * totalPts));
-    const visible: StrokePoint[][] = [];
-    for (const s of sampledAll) {
-      if (remaining <= 0) break;
-      if (remaining >= s.length) {
-        visible.push(s.map((pt) => targetToScreen(pt, transform)));
-        remaining -= s.length;
-      } else {
-        visible.push(s.slice(0, Math.max(2, remaining)).map((pt) => targetToScreen(pt, transform)));
-        remaining = 0;
-      }
-    }
-    return visible;
-  }, [demoFraction, target.skeletonStrokes, transform]);
-
   const activeStrokeColor =
-    stage === "guided" && guidedProgress
-      ? guidedProgress.wrongDirection
-        ? theme.error
-        : guidedProgress.isOnTrack
-          ? theme.success
-          : theme.terracotta
-      : theme.primary;
+    stage === "guided" ? (isActiveOnGlyph ? theme.success : theme.terracotta) : theme.primary;
+
+  // Subtle RTL direction indicator on the right edge of the baseline
+  const rtlArrowRightX = size.width - 22;
+  const rtlArrowLeftX = size.width - 42;
 
   return (
     <View
@@ -225,8 +177,27 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           strokeDasharray="4 6"
         />
 
-        {/* Ghost reference: exact NotoSansSyriacWestern SVG outlines when available */}
-        {ghostOpacity > 0 && hasFontOutlines && (
+        {/* Subtle RTL indicator arrow on the right side of the baseline */}
+        {stage !== "freehand" && !showComparisonOverlay && (
+          <>
+            <Line
+              x1={rtlArrowRightX}
+              y1={baselineScreenY - 12}
+              x2={rtlArrowLeftX + 5}
+              y2={baselineScreenY - 12}
+              stroke={theme.gold}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            <Polygon
+              points={`${rtlArrowLeftX},${baselineScreenY - 12} ${rtlArrowLeftX + 7},${baselineScreenY - 16} ${rtlArrowLeftX + 7},${baselineScreenY - 8}`}
+              fill={theme.gold}
+            />
+          </>
+        )}
+
+        {/* Exact NotoSansSyriacWestern SVG ghost overlay */}
+        {ghostOpacity > 0 && target.outlinePaths.length > 0 && (
           <G
             transform={`translate(${outlineGroupTx.toFixed(2)}, ${outlineGroupTy.toFixed(2)}) scale(${transform.scale.toFixed(4)})`}
           >
@@ -235,102 +206,10 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
                 key={outline.id}
                 transform={`translate(${outline.offsetX.toFixed(4)}, ${outline.offsetY.toFixed(4)})`}
               >
-                <Path d={outline.d} fill={theme.textPrimary} fillOpacity={ghostOpacity} />
+                <Path d={outline.d} fill={ghostColor} fillOpacity={ghostOpacity} />
               </G>
             ))}
           </G>
-        )}
-
-        {/* Fallback ghost strokes when no TTF outline is present */}
-        {ghostOpacity > 0 &&
-          !hasFontOutlines &&
-          target.skeletonStrokes.map((stroke, idx) => (
-            <Path
-              key={`ghost_s_${idx}`}
-              d={buildSvgPath(stroke.map(toScreen))}
-              stroke={theme.textPrimary}
-              strokeOpacity={ghostOpacity}
-              strokeWidth={12}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          ))}
-
-        {ghostOpacity > 0 &&
-          !hasFontOutlines &&
-          target.diacritics.map((diac) =>
-            diac.kind === "dot" ? (
-              <Circle
-                key={diac.id}
-                cx={toScreen(diac.anchor).x}
-                cy={toScreen(diac.anchor).y}
-                r={7}
-                fill={theme.textPrimary}
-                fillOpacity={ghostOpacity}
-              />
-            ) : (
-              diac.strokes.map((s, sIdx) => (
-                <Path
-                  key={`${diac.id}_${sIdx}`}
-                  d={buildSvgPath(s.map(toScreen))}
-                  stroke={theme.textPrimary}
-                  strokeOpacity={ghostOpacity}
-                  strokeWidth={6}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              ))
-            )
-          )}
-
-        {/* RTL start marker (shown in guided/faded before drawing) */}
-        {rtlStart && stage !== "freehand" && !showComparisonOverlay && (
-          <>
-            <Circle
-              cx={rtlStart.x}
-              cy={rtlStart.y}
-              r={8}
-              fill={theme.gold}
-              fillOpacity={0.9}
-              stroke={theme.surfaceElevated}
-              strokeWidth={2}
-            />
-            <Polygon
-              points={`${rtlStart.x - 16},${rtlStart.y} ${rtlStart.x - 10},${rtlStart.y - 4} ${rtlStart.x - 10},${rtlStart.y + 4}`}
-              fill={theme.gold}
-            />
-          </>
-        )}
-
-        {/* Animated RTL demo stroke(s) */}
-        {demoStrokes && demoStrokes.length > 0 && (
-          <>
-            {demoStrokes.map((pts, idx) => (
-              <Path
-                key={`demo_${idx}`}
-                d={buildSvgPath(pts)}
-                stroke={theme.saffron}
-                strokeWidth={7}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            ))}
-            <Circle
-              cx={
-                demoStrokes[demoStrokes.length - 1][demoStrokes[demoStrokes.length - 1].length - 1]
-                  .x
-              }
-              cy={
-                demoStrokes[demoStrokes.length - 1][demoStrokes[demoStrokes.length - 1].length - 1]
-                  .y
-              }
-              r={7}
-              fill={theme.primary}
-            />
-          </>
         )}
 
         {/* Committed user strokes */}
