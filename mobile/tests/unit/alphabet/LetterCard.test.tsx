@@ -53,12 +53,7 @@ describe("LetterCard", () => {
   test("renders direct sound variants and symmetric '4 vormen' label without opaque '+1' badges", async () => {
     const bet = makeLetter({});
     const { getByText, queryByText } = await render(
-      <LetterCard
-        letter={bet}
-        soundDisplay="b / v"
-        audioTarget={null}
-        onPress={jest.fn()}
-      />
+      <LetterCard letter={bet} soundDisplay="b / v" audioTarget={null} onPress={jest.fn()} />
     );
 
     expect(getByText("b / v")).toBeTruthy();

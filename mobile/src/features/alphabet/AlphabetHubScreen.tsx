@@ -86,8 +86,7 @@ export default function AlphabetHubScreen() {
           style={[
             styles.tabBtn,
             {
-              backgroundColor:
-                ctrl.activeTab === "letters" ? theme.primary : theme.surfaceElevated,
+              backgroundColor: ctrl.activeTab === "letters" ? theme.primary : theme.surfaceElevated,
               borderColor: ctrl.activeTab === "letters" ? theme.primary : theme.border,
             },
           ]}

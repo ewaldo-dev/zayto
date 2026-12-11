@@ -155,9 +155,7 @@ export function getLetterCardSoundDisplay(
  * Symmetric, self-explanatory Dutch form-count label for every alphabet card
  * (replacing cryptic 'Rechts' vs blank labels).
  */
-export function getLetterFormCountLabelNl(
-  letter: Pick<AlphabetLetterItem, "joiningType">
-): string {
+export function getLetterFormCountLabelNl(letter: Pick<AlphabetLetterItem, "joiningType">): string {
   return letter.joiningType === "right_only" ? "2 vormen" : "4 vormen";
 }
 

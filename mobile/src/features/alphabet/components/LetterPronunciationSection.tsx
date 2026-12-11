@@ -40,18 +40,12 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
 
   return (
     <View style={styles.sectionWrap}>
-      <Text
-        style={[styles.sectionTitle, { color: theme.textMuted }]}
-        accessibilityRole="header"
-      >
+      <Text style={[styles.sectionTitle, { color: theme.textMuted }]} accessibilityRole="header">
         KLANK EN UITSPRAAK
       </Text>
 
       <View
-        style={[
-          styles.noteCard,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
+        style={[styles.noteCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
       >
         <Text style={[styles.noteText, { color: theme.textPrimary }]}>{pronunciationNote}</Text>
       </View>
