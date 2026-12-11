@@ -27,7 +27,7 @@ export {
   VowelHubModel,
 } from "./vowelHubModel";
 
-export type AlphabetLetterFilter = "base" | "variants" | "right_only" | "all";
+export type AlphabetLetterFilter = "base" | "variants" | "right_only" | "saved" | "all";
 export type AlphabetSortOrder = "syriac" | "latin";
 
 export interface CardAudioTarget {
@@ -123,6 +123,49 @@ export function getParentBaseLetter(
   const baseOrder = VARIANT_TO_BASE_ORDER[letter.orderSyriac];
   if (!baseOrder) return null;
   return allLetters.find((candidate) => candidate.orderSyriac === baseOrder) ?? null;
+}
+
+/**
+ * Returns a transparent, scannable sound label for an alphabet grid card.
+ * Base letters with linked variants show their real sounds (e.g. 'b / v') instead of opaque '+N' counts.
+ */
+export function getLetterCardSoundDisplay(
+  letter: AlphabetLetterItem,
+  allLetters: readonly AlphabetLetterItem[],
+  includeVariants = true
+): string {
+  const baseChar = letter.latinChar.trim();
+  if (!includeVariants || isVariantLetter(letter)) {
+    return baseChar;
+  }
+  const variants = getLinkedVariants(letter, allLetters);
+  if (variants.length === 0) return baseChar;
+
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  for (const candidate of [baseChar, ...variants.map((v) => v.latinChar.trim())]) {
+    if (!candidate || seen.has(candidate)) continue;
+    seen.add(candidate);
+    parts.push(candidate);
+  }
+  return parts.join(" / ");
+}
+
+/**
+ * Symmetric, self-explanatory Dutch form-count label for every alphabet card
+ * (replacing cryptic 'Rechts' vs blank labels).
+ */
+export function getLetterFormCountLabelNl(
+  letter: Pick<AlphabetLetterItem, "joiningType">
+): string {
+  return letter.joiningType === "right_only" ? "2 vormen" : "4 vormen";
+}
+
+/**
+ * Identifies vowel-carrier letters (Olaf) that carry vowel marks rather than a standalone consonant sound.
+ */
+export function isVowelCarrierLetter(letter: Pick<AlphabetLetterItem, "orderSyriac">): boolean {
+  return letter.orderSyriac === 1;
 }
 
 /**
@@ -310,6 +353,7 @@ export function filterAndSortLetters(
     filter: AlphabetLetterFilter;
     query: string;
     sortOrder: AlphabetSortOrder;
+    savedIds?: ReadonlySet<string>;
   }
 ): AlphabetLetterItem[] {
   const normalizedQuery = normalizeSearchToken(options.query);
@@ -334,6 +378,7 @@ export function filterAndSortLetters(
     if (options.filter === "base") return !isVariantLetter(letter);
     if (options.filter === "variants") return isVariantLetter(letter);
     if (options.filter === "right_only") return letter.joiningType === "right_only";
+    if (options.filter === "saved") return Boolean(options.savedIds?.has(letter.id));
     return true;
   });
 

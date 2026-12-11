@@ -20,6 +20,7 @@ export interface SpeakingStudioCardProps {
   subtitleTagNl?: string | null;
   kinestheticCheckNl?: string | null;
   contrastTipNl?: string | null;
+  mode?: "practice" | "reference";
   footerSlot?: React.ReactNode;
   onSpeakingStateChanged?: () => void;
 }
@@ -31,8 +32,10 @@ const STATUS_LABEL_NL: Record<SpeakingStatus, string> = {
 };
 
 /**
- * Reusable collapsible offline A/B pronunciation studio with persisted speaking status
- * and Pin toggle. Shared across LetterDetailModal and WordDetailModal.
+ * Reusable collapsible offline A/B pronunciation studio.
+ * - "practice" mode (default, used by WordDetailModal): shows persisted speaking status and Pin.
+ * - "reference" mode (used by Alphabet Reference): neutral, status-free A/B audio mirror without
+ *   performance pressure or a separate speaking Pin button.
  */
 export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
   itemId,
@@ -42,10 +45,12 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
   subtitleTagNl,
   kinestheticCheckNl,
   contrastTipNl,
+  mode = "practice",
   footerSlot,
   onSpeakingStateChanged,
 }) => {
   const theme = useSuryoyeTheme();
+  const isReferenceMode = mode === "reference";
   const [expanded, setExpanded] = useState(false);
   const [itemState, setItemState] = useState(() => speakingProgressRepository.getItemState(itemId));
 
@@ -93,19 +98,29 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
           </View>
           <View style={styles.headerTextWrap}>
             <Text style={[styles.title, { color: theme.textPrimary }]}>
-              Spreek zelf in en vergelijk
+              {isReferenceMode ? "Zelf uitspreken en vergelijken" : "Spreek zelf in en vergelijk"}
             </Text>
             <View style={styles.metaRow}>
-              <View style={[styles.statusPill, { backgroundColor: statusBg }]}>
-                <Text style={[styles.statusText, { color: statusColor }]}>
-                  {STATUS_LABEL_NL[itemState.status]}
-                </Text>
-              </View>
-              {subtitleTagNl ? (
+              {isReferenceMode ? (
                 <Text style={[styles.zoneText, { color: theme.textMuted }]} numberOfLines={1}>
-                  {subtitleTagNl}
+                  {subtitleTagNl
+                    ? `Vrijblijvend oefenen (${subtitleTagNl})`
+                    : "Vrijblijvend oefenen"}
                 </Text>
-              ) : null}
+              ) : (
+                <>
+                  <View style={[styles.statusPill, { backgroundColor: statusBg }]}>
+                    <Text style={[styles.statusText, { color: statusColor }]}>
+                      {STATUS_LABEL_NL[itemState.status]}
+                    </Text>
+                  </View>
+                  {subtitleTagNl ? (
+                    <Text style={[styles.zoneText, { color: theme.textMuted }]} numberOfLines={1}>
+                      {subtitleTagNl}
+                    </Text>
+                  ) : null}
+                </>
+              )}
             </View>
           </View>
           {expanded ? (
@@ -115,24 +130,26 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
           )}
         </Pressable>
 
-        <Pressable
-          onPress={handleTogglePin}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityState={{ selected: itemState.pinned }}
-          accessibilityLabel={
-            itemState.pinned ? "Verwijder pin voor uitspraak" : "Pin voor uitspraak"
-          }
-          style={[
-            styles.pinBtn,
-            {
-              backgroundColor: itemState.pinned ? theme.primarySoft : theme.surfaceElevated,
-              borderColor: itemState.pinned ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Pin size={15} color={itemState.pinned ? theme.primary : theme.textMuted} />
-        </Pressable>
+        {!isReferenceMode && (
+          <Pressable
+            onPress={handleTogglePin}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityState={{ selected: itemState.pinned }}
+            accessibilityLabel={
+              itemState.pinned ? "Verwijder pin voor uitspraak" : "Pin voor uitspraak"
+            }
+            style={[
+              styles.pinBtn,
+              {
+                backgroundColor: itemState.pinned ? theme.primarySoft : theme.surfaceElevated,
+                borderColor: itemState.pinned ? theme.primary : theme.border,
+              },
+            ]}
+          >
+            <Pin size={15} color={itemState.pinned ? theme.primary : theme.textMuted} />
+          </Pressable>
+        )}
       </View>
 
       {expanded && (
@@ -151,11 +168,15 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
             showSlowOption
             showPrePermissionCard
             kinestheticCheckNl={kinestheticCheckNl ?? null}
-            doneLabelNl="Zeker"
-            needsPracticeLabelNl="Bewaar"
+            doneLabelNl={isReferenceMode ? "Klaar" : "Zeker"}
+            needsPracticeLabelNl={isReferenceMode ? undefined : "Bewaar"}
             encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
-            onNeedsPractice={() => handleRecordOutcome("needs_practice")}
-            onComplete={() => handleRecordOutcome("confident")}
+            onNeedsPractice={
+              isReferenceMode ? undefined : () => handleRecordOutcome("needs_practice")
+            }
+            onComplete={
+              isReferenceMode ? () => setExpanded(false) : () => handleRecordOutcome("confident")
+            }
           />
 
           {footerSlot}

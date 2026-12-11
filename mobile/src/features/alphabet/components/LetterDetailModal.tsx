@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Volume2, X } from "lucide-react-native";
+import { Bookmark, Volume2, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -20,33 +20,38 @@ import {
   buildLetterJoiningForms,
   getCardAudioTarget,
   getLetterContrastTwin,
+  getLetterFormCountLabelNl,
   getLetterPronunciationNoteNl,
   getLetterSoundSummaryNl,
   getLinkedVariants,
   getParentBaseLetter,
 } from "../model/alphabetHubModel";
-import { AlphabetExampleRow } from "./AlphabetExampleRow";
 import { JoiningFormsSection } from "./JoiningFormsSection";
-import { LetterSpeakStudioCard } from "./LetterSpeakStudioCard";
+import { LetterPronunciationSection } from "./LetterPronunciationSection";
 
 interface LetterDetailModalProps {
   letter: AlphabetLetterItem | null;
   allLetters: readonly AlphabetLetterItem[];
+  isSaved?: boolean;
+  onToggleSave?: (letterId: string) => void;
   onSelectLetter: (letter: AlphabetLetterItem) => void;
-  onSpeakingStateChanged?: () => void;
+  onOpenVowelsTab?: () => void;
   onClose: () => void;
 }
 
 /**
- * Scrollable bottom-sheet detail modal for a Surayt alphabet letter.
- * Uses the sibling-backdrop Pressable pattern (matching WordDetailModal) so Android
- * vertical ScrollView gestures are never hijacked.
+ * Reference-first bottom-sheet detail modal for a Surayt alphabet letter.
+ * - Compact hero row + audio button puts JoiningFormsSection immediately above the fold.
+ * - Letter-level Bookmark toggle lives in the modal header next to Close.
+ * - Delegates sound explanation, examples, and secondary speaking mirror to LetterPronunciationSection.
  */
 export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   letter,
   allLetters,
+  isSaved = false,
+  onToggleSave,
   onSelectLetter,
-  onSpeakingStateChanged,
+  onOpenVowelsTab,
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
@@ -69,6 +74,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   if (!letter) return null;
 
   const joiningModel = buildLetterJoiningForms(letter);
+  const formCountLabel = getLetterFormCountLabelNl(letter);
   const soundSummary = getLetterSoundSummaryNl(letter);
   const pronunciationNote = getLetterPronunciationNoteNl(letter);
   const contrastTwin = getLetterContrastTwin(letter.orderSyriac);
@@ -122,14 +128,42 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
               </Text>
               <Text style={[styles.letterSub, { color: theme.textSecondary }]}>{soundSummary}</Text>
             </View>
-            <Pressable
-              onPress={handleClose}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Sluiten"
-            >
-              <X size={22} color={theme.textSecondary} />
-            </Pressable>
+
+            <View style={styles.headerActions}>
+              {onToggleSave && (
+                <Pressable
+                  onPress={() => onToggleSave(letter.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSaved }}
+                  accessibilityLabel={
+                    isSaved ? "Verwijder uit bewaarde letters" : "Bewaar letter in naslag"
+                  }
+                  style={[
+                    styles.bookmarkBtn,
+                    {
+                      backgroundColor: isSaved ? theme.primarySoft : theme.surface,
+                      borderColor: isSaved ? theme.primary : theme.border,
+                    },
+                  ]}
+                >
+                  <Bookmark
+                    size={17}
+                    color={isSaved ? theme.primary : theme.textSecondary}
+                    fill={isSaved ? theme.primary : "none"}
+                  />
+                </Pressable>
+              )}
+              <Pressable
+                onPress={handleClose}
+                hitSlop={10}
+                style={styles.closeBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Sluiten"
+              >
+                <X size={22} color={theme.textSecondary} />
+              </Pressable>
+            </View>
           </View>
 
           {familyMembers.length > 1 && (
@@ -191,200 +225,103 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                 { backgroundColor: theme.surface, borderColor: theme.border },
               ]}
             >
-              <Text style={[styles.heroGlyph, { color: theme.primary }]}>
-                {padSertoText(letter.sertoIsolated)}
-              </Text>
-              <View style={styles.badgeRow}>
-                <View
-                  style={[
-                    styles.infoBadge,
-                    {
-                      backgroundColor: joiningModel.isRightOnly
-                        ? theme.terracottaSoft
-                        : theme.oliveSoft,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.infoBadgeText,
-                      { color: joiningModel.isRightOnly ? theme.terracotta : theme.olive },
-                    ]}
-                  >
-                    {joiningModel.isRightOnly
-                      ? "Alleen rechts verbindend"
-                      : "Tweezijdig verbindend"}
-                  </Text>
-                </View>
-                {letter.isBegadkefat && (
-                  <View style={[styles.infoBadge, { backgroundColor: theme.goldSoft }]}>
-                    <Text style={[styles.infoBadgeText, { color: theme.textPrimary }]}>
-                      Hard en zacht paar
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {letter.isBegadkefat && (
-                <Text style={[styles.badgeExplain, { color: theme.textSecondary }]}>
-                  Een puntje onder of boven deze letter verandert de klank tussen hard en zacht.
+              <View style={styles.heroTopRow}>
+                <Text style={[styles.heroGlyph, { color: theme.primary }]}>
+                  {padSertoText(letter.sertoIsolated)}
                 </Text>
-              )}
 
-              {audioTarget ? (
-                <>
-                  <Pressable
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      suraytAudio.togglePronunciation(
-                        audioTarget.itemKey,
-                        audioTarget.audioUrl,
-                        1.0,
-                        audioTarget.audioAltUrl
-                      );
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={audioTarget.accessibilityLabelNl}
-                    accessibilityState={{ busy: isHeroLoading }}
-                    style={({ pressed }) => [
-                      styles.listenButton,
-                      {
-                        backgroundColor: isHeroPlaying ? theme.olive : theme.primary,
-                        opacity: pressed ? 0.85 : 1,
-                      },
-                    ]}
-                  >
-                    {isHeroLoading ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <Volume2 size={18} color="#FFFFFF" />
-                    )}
-                    <Text style={styles.listenButtonText}>{audioTarget.buttonLabelNl}</Text>
-                  </Pressable>
-                  {hasHeroError && (
-                    <Text
-                      style={[styles.audioErrorBanner, { color: theme.error }]}
-                      accessibilityLiveRegion="polite"
+                <View style={styles.heroRight}>
+                  <View style={styles.badgeRow}>
+                    <View
+                      style={[
+                        styles.infoBadge,
+                        {
+                          backgroundColor: joiningModel.isRightOnly
+                            ? theme.terracottaSoft
+                            : theme.oliveSoft,
+                        },
+                      ]}
                     >
-                      Audio niet beschikbaar (controleer je internetverbinding)
+                      <Text
+                        style={[
+                          styles.infoBadgeText,
+                          { color: joiningModel.isRightOnly ? theme.terracotta : theme.olive },
+                        ]}
+                      >
+                        {joiningModel.isRightOnly
+                          ? `${formCountLabel} (alleen rechts)`
+                          : `${formCountLabel} (beide kanten)`}
+                      </Text>
+                    </View>
+                    {letter.isBegadkefat && (
+                      <View style={[styles.infoBadge, { backgroundColor: theme.goldSoft }]}>
+                        <Text style={[styles.infoBadgeText, { color: theme.textPrimary }]}>
+                          Hard en zacht paar
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {audioTarget ? (
+                    <Pressable
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        suraytAudio.togglePronunciation(
+                          audioTarget.itemKey,
+                          audioTarget.audioUrl,
+                          1.0,
+                          audioTarget.audioAltUrl
+                        );
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={audioTarget.accessibilityLabelNl}
+                      accessibilityState={{ busy: isHeroLoading }}
+                      style={({ pressed }) => [
+                        styles.listenButton,
+                        {
+                          backgroundColor: isHeroPlaying ? theme.olive : theme.primary,
+                          opacity: pressed ? 0.85 : 1,
+                        },
+                      ]}
+                    >
+                      {isHeroLoading ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <Volume2 size={16} color="#FFFFFF" />
+                      )}
+                      <Text style={styles.listenButtonText} numberOfLines={1}>
+                        {audioTarget.buttonLabelNl}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
+                      Geen losse audio-opname beschikbaar.
                     </Text>
                   )}
-                </>
-              ) : (
-                <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
-                  Voor deze letter is nog geen losse audio-opname beschikbaar.
+                </View>
+              </View>
+
+              {hasHeroError && (
+                <Text
+                  style={[styles.audioErrorBanner, { color: theme.error }]}
+                  accessibilityLiveRegion="polite"
+                >
+                  Audio niet beschikbaar (controleer je internetverbinding)
                 </Text>
               )}
             </View>
 
-            <LetterSpeakStudioCard
-              key={letter.id}
+            <JoiningFormsSection model={joiningModel} showIntro={false} />
+
+            <LetterPronunciationSection
               letter={letter}
               allLetters={allLetters}
+              pronunciationNote={pronunciationNote}
               contrastTwin={contrastTwin}
+              audioState={audioState}
               onSelectLetter={onSelectLetter}
-              onSpeakingStateChanged={onSpeakingStateChanged}
+              onOpenVowelsTab={onOpenVowelsTab}
             />
-
-            <JoiningFormsSection model={joiningModel} />
-
-            {contrastTwin && (
-              <View
-                style={[
-                  styles.contrastCard,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}
-              >
-                <Text style={[styles.contrastSerto, { color: theme.primary }]}>
-                  {padSertoText(contrastTwin.twinSerto)}
-                </Text>
-                <View style={styles.contrastCopy}>
-                  <Text style={[styles.contrastHeading, { color: theme.textMuted }]}>
-                    LET OP HET VERSCHIL ({contrastTwin.twinSound})
-                  </Text>
-                  <Text style={[styles.contrastTip, { color: theme.textPrimary }]}>
-                    {contrastTwin.tipNl}
-                  </Text>
-                </View>
-              </View>
-            )}
-
-            <Text
-              style={[styles.sectionTitle, { color: theme.textMuted }]}
-              accessibilityRole="header"
-            >
-              UITSPRAAK EN UITLEG
-            </Text>
-            <View
-              style={[
-                styles.noteCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.noteText, { color: theme.textPrimary }]}>
-                {pronunciationNote}
-              </Text>
-            </View>
-
-            {letter.examples.length > 0 && (
-              <>
-                <Text
-                  style={[styles.sectionTitle, { color: theme.textMuted }]}
-                  accessibilityRole="header"
-                >
-                  VOORBEELDWOORDEN
-                </Text>
-                <View style={styles.exampleList}>
-                  {letter.examples.map((ex, idx) => {
-                    const key = `${letter.id}_ex_${idx}`;
-                    return (
-                      <AlphabetExampleRow
-                        key={key}
-                        itemKey={key}
-                        example={ex}
-                        isLoading={
-                          audioState.activeItemId === key && audioState.status === "loading"
-                        }
-                        isPlaying={
-                          audioState.activeItemId === key && audioState.status === "playing"
-                        }
-                        hasError={audioState.errorItemId === key && audioState.status === "error"}
-                      />
-                    );
-                  })}
-                </View>
-              </>
-            )}
-
-            {letter.begadkefatExamples.length > 0 && (
-              <>
-                <Text
-                  style={[styles.sectionTitle, { color: theme.textMuted }]}
-                  accessibilityRole="header"
-                >
-                  HARD EN ZACHT (BEGADKEFAT)
-                </Text>
-                <View style={styles.exampleList}>
-                  {letter.begadkefatExamples.map((ex, idx) => {
-                    const key = `${letter.id}_beg_${idx}`;
-                    return (
-                      <AlphabetExampleRow
-                        key={key}
-                        itemKey={key}
-                        example={ex}
-                        isLoading={
-                          audioState.activeItemId === key && audioState.status === "loading"
-                        }
-                        isPlaying={
-                          audioState.activeItemId === key && audioState.status === "playing"
-                        }
-                        hasError={audioState.errorItemId === key && audioState.status === "error"}
-                      />
-                    );
-                  })}
-                </View>
-              </>
-            )}
           </ScrollView>
         </View>
       </View>
@@ -411,10 +348,26 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     marginBottom: 10,
+    gap: 10,
   },
   headerMeta: {
     flex: 1,
-    paddingRight: 12,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  bookmarkBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeBtn: {
+    padding: 4,
   },
   letterName: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -457,59 +410,59 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   heroCard: {
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+  },
+  heroTopRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: 12,
+    gap: 12,
   },
   heroGlyph: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 50,
-    lineHeight: 74,
-    paddingHorizontal: 12,
+    fontSize: 44,
+    lineHeight: 64,
+    paddingHorizontal: 10,
     includeFontPadding: true,
     writingDirection: "rtl",
+    minWidth: 64,
+    textAlign: "center",
+  },
+  heroRight: {
+    flex: 1,
+    gap: 8,
   },
   badgeRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 2,
+    gap: 6,
   },
   infoBadge: {
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
   infoBadgeText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
   },
-  badgeExplain: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: "center",
-    marginTop: 6,
-    paddingHorizontal: 6,
-  },
   listenButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    marginTop: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 12,
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 11,
   },
   listenButtonText: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
+    fontSize: 13,
     color: "#FFFFFF",
+    flexShrink: 1,
   },
   audioErrorBanner: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -520,61 +473,5 @@ const styles = StyleSheet.create({
   noAudioHeroNote: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-    textAlign: "center",
-    marginTop: 10,
-  },
-  contrastCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 10,
-  },
-  contrastSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 28,
-    lineHeight: 42,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  contrastCopy: {
-    flex: 1,
-  },
-  contrastHeading: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.6,
-  },
-  contrastTip: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 2,
-  },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
-    marginBottom: 8,
-    marginTop: 8,
-  },
-  noteCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 10,
-  },
-  noteText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 21,
-  },
-  exampleList: {
-    gap: 8,
-    marginBottom: 8,
   },
 });

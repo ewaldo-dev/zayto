@@ -5,9 +5,12 @@ import {
   buildVowelHubModel,
   filterAndSortLetters,
   getCardAudioTarget,
+  getLetterCardSoundDisplay,
+  getLetterFormCountLabelNl,
   getLetterSoundSummaryNl,
   getLinkedVariants,
   getParentBaseLetter,
+  isVowelCarrierLetter,
 } from "../../../src/features/alphabet/model/alphabetHubModel";
 import {
   resolveJoiningIntroCta,
@@ -451,6 +454,24 @@ describe("alphabetHubModel", () => {
     expect(
       filterAndSortLetters([bet, betSoft], { filter: "base", query: "vaas", sortOrder: "syriac" })
     ).toEqual([betSoft]);
+    expect(
+      filterAndSortLetters([bet, betSoft], {
+        filter: "saved",
+        query: "",
+        sortOrder: "syriac",
+        savedIds: new Set(["alpha_03_v"]),
+      })
+    ).toEqual([betSoft]);
+
+    expect(getLetterCardSoundDisplay(bet, [bet, betSoft], true)).toBe("b / v");
+    expect(getLetterCardSoundDisplay(bet, [bet, betSoft], false)).toBe("b");
+    expect(getLetterCardSoundDisplay(betSoft, [bet, betSoft], true)).toBe("v");
+
+    expect(getLetterFormCountLabelNl(bet)).toBe("4 vormen");
+    expect(getLetterFormCountLabelNl(makeLetter({ joiningType: "right_only" }))).toBe("2 vormen");
+
+    expect(isVowelCarrierLetter(makeLetter({ orderSyriac: 1 }))).toBe(true);
+    expect(isVowelCarrierLetter(bet)).toBe(false);
   });
 
   test("buildMasteredLetterOrderSet marks target letters of completed script lessons", () => {

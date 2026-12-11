@@ -23,6 +23,7 @@ interface LetterSpeakStudioCardProps {
   letter: AlphabetLetterItem;
   allLetters: readonly AlphabetLetterItem[];
   contrastTwin: ContrastTwinHint | null;
+  mode?: "practice" | "reference";
   onSelectLetter: (letter: AlphabetLetterItem) => void;
   onSpeakingStateChanged?: () => void;
 }
@@ -34,6 +35,7 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
   letter,
   allLetters,
   contrastTwin,
+  mode = "reference",
   onSelectLetter,
   onSpeakingStateChanged,
 }) => {
@@ -85,6 +87,7 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
       subtitleTagNl={speakPrompt.articulationZoneNl}
       kinestheticCheckNl={speakPrompt.kinestheticCheckNl}
       contrastTipNl={speakPrompt.dutchContrastWarningNl}
+      mode={mode}
       onSpeakingStateChanged={onSpeakingStateChanged}
       footerSlot={
         twinLetter ? (
