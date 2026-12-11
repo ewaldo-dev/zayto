@@ -45,9 +45,7 @@ export function lookupFontOutline(
   form: SertoContextualForm
 ): FontGlyphOutline | null {
   return (
-    OUTLINE_MAP.get(`${codePoint}:${form}`) ??
-    OUTLINE_MAP.get(`${codePoint}:isolated`) ??
-    null
+    OUTLINE_MAP.get(`${codePoint}:${form}`) ?? OUTLINE_MAP.get(`${codePoint}:isolated`) ?? null
   );
 }
 
