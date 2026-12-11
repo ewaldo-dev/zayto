@@ -45,8 +45,10 @@ export function splitSertoGraphemes(serto: string): string[] {
   return clusters;
 }
 
+export type SertoContextualForm = "isolated" | "initial" | "medial" | "final";
+
 // Syriac letters that only join to the right (never to the following letter on the left)
-const SYRIAC_RIGHT_JOIN_ONLY = new Set([
+export const SYRIAC_RIGHT_JOIN_ONLY = new Set([
   0x0710, // Alaph ܐ
   0x0715, // Dalath ܕ
   0x0717, // He ܗ
@@ -59,9 +61,28 @@ const SYRIAC_RIGHT_JOIN_ONLY = new Set([
 
 const ZWJ = "\u200D";
 
-function canJoinLeft(grapheme: string): boolean {
+export function canSertoJoinLeft(grapheme: string): boolean {
   const baseCode = grapheme.codePointAt(0) ?? 0;
   return baseCode >= 0x0710 && baseCode <= 0x072f && !SYRIAC_RIGHT_JOIN_ONLY.has(baseCode);
+}
+
+/**
+ * Resolves the contextual joining form of a Serto grapheme within a grapheme sequence.
+ */
+export function resolveSertoContextualForm(
+  graphemes: readonly string[],
+  index: number
+): SertoContextualForm {
+  const current = graphemes[index];
+  if (!current) return "isolated";
+
+  const joinsFromRight = index > 0 && canSertoJoinLeft(graphemes[index - 1]);
+  const joinsToLeft = index < graphemes.length - 1 && canSertoJoinLeft(current);
+
+  if (joinsFromRight && joinsToLeft) return "medial";
+  if (joinsFromRight) return "final";
+  if (joinsToLeft) return "initial";
+  return "isolated";
 }
 
 /**
@@ -72,8 +93,8 @@ function formatContextualSertoTile(graphemes: string[], index: number): string {
   const current = graphemes[index];
   if (!current) return "";
 
-  const joinsFromRight = index > 0 && canJoinLeft(graphemes[index - 1]);
-  const joinsToLeft = index < graphemes.length - 1 && canJoinLeft(current);
+  const joinsFromRight = index > 0 && canSertoJoinLeft(graphemes[index - 1]);
+  const joinsToLeft = index < graphemes.length - 1 && canSertoJoinLeft(current);
 
   return `${joinsFromRight ? ZWJ : ""}${current}${joinsToLeft ? ZWJ : ""}`;
 }
@@ -110,8 +131,8 @@ export function buildSertoTileChunks(serto: string): SertoTileChunk[] {
     const slice = graphemes.slice(i, i + take);
     const raw = slice.join("");
 
-    const joinsFromRight = i > 0 && canJoinLeft(graphemes[i - 1]);
-    const joinsToLeft = i + take < graphemes.length && canJoinLeft(slice[slice.length - 1]);
+    const joinsFromRight = i > 0 && canSertoJoinLeft(graphemes[i - 1]);
+    const joinsToLeft = i + take < graphemes.length && canSertoJoinLeft(slice[slice.length - 1]);
     const display = `${joinsFromRight ? ZWJ : ""}${raw}${joinsToLeft ? ZWJ : ""}`;
 
     chunks.push({ raw, display });

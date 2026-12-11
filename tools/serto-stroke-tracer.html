@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zayto Serto Stroke Tracer</title>
+  <style>
+    @font-face {
+      font-family: "SertoRef";
+      src: url("../mobile/assets/fonts/NotoSansSyriacWestern-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #f6f0e6;
+      color: #231f1c;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { margin: 0 0 16px; color: #5c5349; font-size: 13px; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(360px, 560px) minmax(300px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #faf6f0;
+      border: 1px solid #dfd3bd;
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    select, input, button {
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #c9b99b;
+      background: #fff;
+      color: #231f1c;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary {
+      background: #8c1d24;
+      color: #fff;
+      border-color: #8c1d24;
+    }
+    button.active {
+      background: #4a5d4e;
+      color: #fff;
+      border-color: #4a5d4e;
+    }
+    svg#canvas {
+      width: 100%;
+      height: auto;
+      background: #fffdf9;
+      border: 1px solid #dfd3bd;
+      border-radius: 12px;
+      cursor: crosshair;
+      display: block;
+      user-select: none;
+    }
+    .serto-bg {
+      font-family: "SertoRef", serif;
+      fill: #8c1d24;
+      fill-opacity: 0.16;
+      pointer-events: none;
+    }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      font-family: Consolas, Menlo, monospace;
+      font-size: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #dfd3bd;
+      background: #fffdf9;
+      color: #231f1c;
+      resize: vertical;
+    }
+    .preview-box {
+      margin-top: 12px;
+      padding: 10px;
+      border: 1px dashed #c9b99b;
+      border-radius: 10px;
+      background: #fffdf9;
+    }
+    .preview-font {
+      font-family: "SertoRef", serif;
+      font-size: 42px;
+      direction: rtl;
+      text-align: center;
+      color: #231f1c;
+      margin-bottom: 6px;
+    }
+    .legend { font-size: 12px; color: #5c5349; }
+  </style>
+</head>
+<body>
+  <h1>Zayto Serto Stroke Tracer</h1>
+  <p class="sub">
+    Serve the repository root (e.g. <code>python -m http.server 8080</code>) and open
+    <code>/tools/serto-stroke-tracer.html</code> to load NotoSansSyriacWestern-Regular.
+  </p>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="row">
+        <label>Letter:
+          <select id="letterSelect"></select>
+        </label>
+        <label>Form:
+          <select id="formSelect">
+            <option value="isolated">isolated (Los)</option>
+            <option value="initial">initial (Begin)</option>
+            <option value="medial">medial (Midden)</option>
+            <option value="final">final (Einde)</option>
+          </select>
+        </label>
+        <button id="saveLocalBtn" class="primary" type="button">Save to Session</button>
+      </div>
+
+      <div class="row">
+        <button id="modeStroke" class="active" type="button">Click RTL Points</button>
+        <button id="modeJoinIn" type="button">Set joinIn (R)</button>
+        <button id="modeJoinOut" type="button">Set joinOut (L)</button>
+        <button id="modeTop" type="button">Set topAnchor</button>
+        <button id="modeBottom" type="button">Set bottomAnchor</button>
+      </div>
+
+      <div class="row">
+        <button id="newStrokeBtn" type="button">+ New Stroke</button>
+        <button id="undoBtn" type="button">Undo Point</button>
+        <button id="clearBtn" type="button">Clear</button>
+        <button id="animateBtn" type="button">Animate RTL</button>
+      </div>
+
+      <svg id="canvas" viewBox="0 0 500 360"></svg>
+      <p class="legend" id="statusText">
+        Baseline is y = 0 (brown line). Origin x = 0 is the vertical right line. Click right to left.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content: space-between;">
+        <strong>TypeScript Export (sertoStrokeGlyphs.ts)</strong>
+        <button id="copyBtn" class="primary" type="button">Copy Snippet</button>
+      </div>
+      <textarea id="output" readonly></textarea>
+
+      <div class="preview-box">
+        <div class="row">
+          <label style="flex:1;">Live Word Preview (saved session templates):
+            <input id="wordInput" type="text" value="ܫܠܡܐ" style="width:140px; direction:rtl;" />
+          </label>
+        </div>
+        <div id="wordFontRef" class="preview-font">ܫܠܡܐ</div>
+        <svg id="wordSvg" viewBox="0 0 420 130" style="width:100%; height:auto; display:block;"></svg>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ZWJ = "\u200D";
+    const UNIT = 140;
+    const ORIGIN_X = 340;
+    const BASELINE_Y = 230;
+    const NS = "http://www.w3.org/2000/svg";
+
+    const LETTERS = [
+      { code: 0x0710, name: "Olaph", rightOnly: true },
+      { code: 0x0712, name: "Beth", rightOnly: false },
+      { code: 0x0713, name: "Gomal", rightOnly: false },
+      { code: 0x0715, name: "Dolath", rightOnly: true, dot: "below" },
+      { code: 0x0717, name: "He", rightOnly: true },
+      { code: 0x0718, name: "Waw", rightOnly: true },
+      { code: 0x0719, name: "Zayn", rightOnly: true },
+      { code: 0x071a, name: "Heth", rightOnly: false },
+      { code: 0x071b, name: "Teth", rightOnly: false },
+      { code: 0x071d, name: "Yudh", rightOnly: false },
+      { code: 0x071f, name: "Koph", rightOnly: false },
+      { code: 0x0720, name: "Lamadh", rightOnly: false },
+      { code: 0x0721, name: "Mim", rightOnly: false },
+      { code: 0x0722, name: "Nun", rightOnly: false },
+      { code: 0x0723, name: "Semkath", rightOnly: false },
+      { code: 0x0725, name: "E", rightOnly: false },
+      { code: 0x0726, name: "Pe", rightOnly: false },
+      { code: 0x0728, name: "Sadhe", rightOnly: true },
+      { code: 0x0729, name: "Qoph", rightOnly: false },
+      { code: 0x072a, name: "Rish", rightOnly: true, dot: "above" },
+      { code: 0x072b, name: "Shin", rightOnly: false },
+      { code: 0x072c, name: "Taw", rightOnly: true },
+    ];
+
+    const RIGHT_ONLY_SET = new Set(LETTERS.filter((l) => l.rightOnly).map((l) => l.code));
+
+    const state = {
+      mode: "stroke",
+      strokes: [[]],
+      joinIn: null,
+      joinOut: null,
+      topAnchor: { x: -0.35, y: -0.85 },
+      bottomAnchor: { x: -0.35, y: 0.38 },
+      saved: new Map(),
+      animDot: null,
+    };
+
+    const letterSelect = document.getElementById("letterSelect");
+    const formSelect = document.getElementById("formSelect");
+    const svg = document.getElementById("canvas");
+    const outputEl = document.getElementById("output");
+    const wordInput = document.getElementById("wordInput");
+    const wordFontRef = document.getElementById("wordFontRef");
+    const wordSvg = document.getElementById("wordSvg");
+
+    LETTERS.forEach((l) => {
+      const opt = document.createElement("option");
+      opt.value = String(l.code);
+      opt.textContent = `${String.fromCodePoint(l.code)}  ${l.name} (0x${l.code.toString(16).toUpperCase()})`;
+      letterSelect.appendChild(opt);
+    });
+
+    function el(tag, attrs, text) {
+      const node = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, String(v));
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function toNorm(sx, sy) {
+      return {
+        x: Number(((sx - ORIGIN_X) / UNIT).toFixed(2)),
+        y: Number(((sy - BASELINE_Y) / UNIT).toFixed(2)),
+      };
+    }
+
+    function toScreen(pt) {
+      return { x: ORIGIN_X + pt.x * UNIT, y: BASELINE_Y + pt.y * UNIT };
+    }
+
+    function contextualGlyph(code, form) {
+      const ch = String.fromCodePoint(code);
+      if (form === "initial") return ch + ZWJ;
+      if (form === "medial") return ZWJ + ch + ZWJ;
+      if (form === "final") return ZWJ + ch;
+      return ch;
+    }
+
+    function currentKey() {
+      return `${letterSelect.value}:${formSelect.value}`;
+    }
+
+    function renderCanvas() {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      const code = Number(letterSelect.value);
+      const form = formSelect.value;
+
+      // Grid + baseline + origin
+      svg.appendChild(el("line", { x1: 20, y1: BASELINE_Y - UNIT * 0.65, x2: 480, y2: BASELINE_Y - UNIT * 0.65, stroke: "#dfd3bd", "stroke-dasharray": "4 6" }));
+      svg.appendChild(el("line", { x1: 20, y1: BASELINE_Y + UNIT * 0.4, x2: 480, y2: BASELINE_Y + UNIT * 0.4, stroke: "#dfd3bd", "stroke-dasharray": "4 6" }));
+      svg.appendChild(el("line", { x1: 20, y1: BASELINE_Y, x2: 480, y2: BASELINE_Y, stroke: "#a85a3a", "stroke-width": 1.6 }));
+      svg.appendChild(el("line", { x1: ORIGIN_X, y1: 20, x2: ORIGIN_X, y2: 340, stroke: "#c9b99b", "stroke-dasharray": "3 5" }));
+
+      // Background Serto glyph
+      svg.appendChild(el("text", {
+        x: ORIGIN_X - 75, y: BASELINE_Y,
+        "text-anchor": "middle",
+        "font-size": 195,
+        class: "serto-bg",
+      }, contextualGlyph(code, form)));
+
+      // Traced strokes
+      state.strokes.forEach((stroke, sIdx) => {
+        if (stroke.length >= 2) {
+          const d = stroke.map((p, i) => {
+            const sp = toScreen(p);
+            return `${i === 0 ? "M" : "L"} ${sp.x.toFixed(1)} ${sp.y.toFixed(1)}`;
+          }).join(" ");
+          svg.appendChild(el("path", { d, fill: "none", stroke: "#8c1d24", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+        }
+        stroke.forEach((p, idx) => {
+          const sp = toScreen(p);
+          svg.appendChild(el("circle", { cx: sp.x, cy: sp.y, r: idx === 0 ? 6 : 4, fill: idx === 0 ? "#d4af37" : "#8c1d24" }));
+          svg.appendChild(el("text", { x: sp.x + 7, y: sp.y - 6, "font-size": 11, fill: "#5c5349" }, `${sIdx + 1}.${idx + 1}`));
+        });
+      });
+
+      // Anchors
+      const drawAnchor = (pt, color, label) => {
+        if (!pt) return;
+        const sp = toScreen(pt);
+        svg.appendChild(el("circle", { cx: sp.x, cy: sp.y, r: 6, fill: color, stroke: "#fff", "stroke-width": 1.5 }));
+        svg.appendChild(el("text", { x: sp.x + 8, y: sp.y + 4, "font-size": 11, fill: color, "font-weight": 700 }, label));
+      };
+      drawAnchor(state.joinIn, "#2e6f40", "joinIn");
+      drawAnchor(state.joinOut, "#1d4ed8", "joinOut");
+      drawAnchor(state.topAnchor, "#d9822b", "top");
+      drawAnchor(state.bottomAnchor, "#7c3aed", "bottom");
+
+      if (state.animDot) {
+        const sp = toScreen(state.animDot);
+        svg.appendChild(el("circle", { cx: sp.x, cy: sp.y, r: 8, fill: "#2e6f40" }));
+      }
+
+      updateOutput();
+      renderWordPreview();
+    }
+
+    function updateOutput() {
+      const code = Number(letterSelect.value);
+      const hex = "0x" + code.toString(16).padStart(4, "0");
+      const form = formSelect.value;
+      const validStrokes = state.strokes.filter((s) => s.length > 0);
+      const strokesStr = validStrokes
+        .map((s) => `[${s.map((p) => `[${p.x}, ${p.y}]`).join(", ")}]`)
+        .join(", ");
+
+      const opts = [];
+      if (state.joinIn) opts.push(`  joinIn: [${state.joinIn.x}, ${state.joinIn.y}],`);
+      if (state.joinOut) opts.push(`  joinOut: [${state.joinOut.x}, ${state.joinOut.y}],`);
+      if (state.topAnchor) opts.push(`  top: [${state.topAnchor.x}, ${state.topAnchor.y}],`);
+      if (state.bottomAnchor) opts.push(`  bottom: [${state.bottomAnchor.x}, ${state.bottomAnchor.y}],`);
+
+      const letterMeta = LETTERS.find((l) => l.code === code);
+      if (letterMeta && letterMeta.dot) {
+        opts.push(`  inherentDiacritics: ["${letterMeta.dot}"],`);
+      }
+
+      outputEl.value = `makeGlyph(${hex}, "${form}", [${strokesStr}], {\n${opts.join("\n")}\n}),`;
+    }
+
+    function renderWordPreview() {
+      const word = wordInput.value.trim();
+      wordFontRef.textContent = word;
+      while (wordSvg.firstChild) wordSvg.removeChild(wordSvg.firstChild);
+
+      const chars = Array.from(word).filter((ch) => {
+        const c = ch.codePointAt(0);
+        return c >= 0x0710 && c <= 0x072f;
+      });
+      if (chars.length === 0) return;
+
+      wordSvg.appendChild(el("line", { x1: 10, y1: 88, x2: 410, y2: 88, stroke: "#c9b99b" }));
+      let cursorX = 360;
+      const scale = 55;
+      let prevJoinOut = null;
+
+      chars.forEach((ch, idx) => {
+        const c = ch.codePointAt(0);
+        const joinsPrev = idx > 0 && !RIGHT_ONLY_SET.has(chars[idx - 1].codePointAt(0));
+        const joinsNext = idx < chars.length - 1 && !RIGHT_ONLY_SET.has(c);
+        const form = joinsPrev && joinsNext ? "medial" : joinsPrev ? "final" : joinsNext ? "initial" : "isolated";
+        const tpl = state.saved.get(`${c}:${form}`) || state.saved.get(`${c}:isolated`);
+        if (!tpl) {
+          cursorX -= 36;
+          prevJoinOut = null;
+          return;
+        }
+        let ox = cursorX;
+        let oy = 88;
+        if (joinsPrev && prevJoinOut && tpl.joinIn) {
+          ox = prevJoinOut.x - tpl.joinIn.x * scale;
+          oy = prevJoinOut.y - tpl.joinIn.y * scale;
+        }
+        tpl.strokes.forEach((s) => {
+          if (s.length < 2) return;
+          const d = s.map((p, i) => `${i === 0 ? "M" : "L"} ${(ox + p.x * scale).toFixed(1)} ${(oy + p.y * scale).toFixed(1)}`).join(" ");
+          wordSvg.appendChild(el("path", { d, fill: "none", stroke: "#8c1d24", "stroke-width": 3, "stroke-linecap": "round" }));
+        });
+        if (joinsNext && tpl.joinOut) {
+          prevJoinOut = { x: ox + tpl.joinOut.x * scale, y: oy + tpl.joinOut.y * scale };
+          cursorX = prevJoinOut.x;
+        } else {
+          prevJoinOut = null;
+          cursorX = ox - 56;
+        }
+      });
+    }
+
+    function setMode(next) {
+      state.mode = next;
+      ["modeStroke", "modeJoinIn", "modeJoinOut", "modeTop", "modeBottom"].forEach((id) => {
+        document.getElementById(id).classList.remove("active");
+      });
+      const map = {
+        stroke: "modeStroke",
+        joinIn: "modeJoinIn",
+        joinOut: "modeJoinOut",
+        top: "modeTop",
+        bottom: "modeBottom",
+      };
+      document.getElementById(map[next]).classList.add("active");
+    }
+
+    svg.addEventListener("click", (evt) => {
+      const rect = svg.getBoundingClientRect();
+      const sx = ((evt.clientX - rect.left) / rect.width) * 500;
+      const sy = ((evt.clientY - rect.top) / rect.height) * 360;
+      const pt = toNorm(sx, sy);
+
+      if (state.mode === "stroke") {
+        state.strokes[state.strokes.length - 1].push(pt);
+      } else if (state.mode === "joinIn") {
+        state.joinIn = pt;
+      } else if (state.mode === "joinOut") {
+        state.joinOut = pt;
+      } else if (state.mode === "top") {
+        state.topAnchor = pt;
+      } else if (state.mode === "bottom") {
+        state.bottomAnchor = pt;
+      }
+      renderCanvas();
+    });
+
+    document.getElementById("modeStroke").onclick = () => setMode("stroke");
+    document.getElementById("modeJoinIn").onclick = () => setMode("joinIn");
+    document.getElementById("modeJoinOut").onclick = () => setMode("joinOut");
+    document.getElementById("modeTop").onclick = () => setMode("top");
+    document.getElementById("modeBottom").onclick = () => setMode("bottom");
+
+    document.getElementById("newStrokeBtn").onclick = () => {
+      if (state.strokes[state.strokes.length - 1].length > 0) state.strokes.push([]);
+      setMode("stroke");
+      renderCanvas();
+    };
+    document.getElementById("undoBtn").onclick = () => {
+      const last = state.strokes[state.strokes.length - 1];
+      if (last.length > 0) last.pop();
+      else if (state.strokes.length > 1) state.strokes.pop();
+      renderCanvas();
+    };
+    document.getElementById("clearBtn").onclick = () => {
+      state.strokes = [[]];
+      state.joinIn = null;
+      state.joinOut = null;
+      renderCanvas();
+    };
+    document.getElementById("saveLocalBtn").onclick = () => {
+      state.saved.set(currentKey(), {
+        strokes: state.strokes.filter((s) => s.length > 0).map((s) => s.map((p) => ({ ...p }))),
+        joinIn: state.joinIn ? { ...state.joinIn } : null,
+        joinOut: state.joinOut ? { ...state.joinOut } : null,
+      });
+      renderWordPreview();
+    };
+    document.getElementById("copyBtn").onclick = () => {
+      navigator.clipboard?.writeText(outputEl.value);
+    };
+    document.getElementById("animateBtn").onclick = () => {
+      const pts = state.strokes.flat();
+      if (pts.length < 2) return;
+      let idx = 0;
+      const timer = setInterval(() => {
+        state.animDot = pts[idx];
+        renderCanvas();
+        idx += 1;
+        if (idx >= pts.length) {
+          clearInterval(timer);
+          setTimeout(() => { state.animDot = null; renderCanvas(); }, 250);
+        }
+      }, 140);
+    };
+
+    letterSelect.onchange = renderCanvas;
+    formSelect.onchange = renderCanvas;
+    wordInput.oninput = renderWordPreview;
+
+    renderCanvas();
+  </script>
+</body>
+</html>

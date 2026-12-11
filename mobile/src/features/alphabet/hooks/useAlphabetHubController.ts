@@ -131,6 +131,15 @@ export function useAlphabetHubController() {
     setActiveTab("vowels");
   }, []);
 
+  const openLetterWrite = useCallback(
+    (letter: AlphabetLetterItem) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setSelectedLetter(null);
+      router.push({ pathname: "/alphabet/write", params: { letterId: letter.id } } as any);
+    },
+    [router]
+  );
+
   const goBack = useCallback(() => {
     router.back();
   }, [router]);
@@ -157,6 +166,7 @@ export function useAlphabetHubController() {
     savedLetterIds,
     toggleSavedLetter,
     openPractice,
+    openLetterWrite,
     openVowelsTab,
     goBack,
   };

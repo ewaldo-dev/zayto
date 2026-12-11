@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bookmark, Volume2, X } from "lucide-react-native";
+import { Bookmark, PenTool, Volume2, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -35,6 +35,7 @@ interface LetterDetailModalProps {
   isSaved?: boolean;
   onToggleSave?: (letterId: string) => void;
   onSelectLetter: (letter: AlphabetLetterItem) => void;
+  onOpenWrite?: (letter: AlphabetLetterItem) => void;
   onOpenVowelsTab?: () => void;
   onClose: () => void;
 }
@@ -51,6 +52,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   isSaved = false,
   onToggleSave,
   onSelectLetter,
+  onOpenWrite,
   onOpenVowelsTab,
   onClose,
 }) => {
@@ -298,6 +300,34 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                       Geen losse audio-opname beschikbaar.
                     </Text>
                   )}
+
+                  {onOpenWrite && (
+                    <Pressable
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        suraytAudio.stop();
+                        onOpenWrite(letter);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
+                      style={({ pressed }) => [
+                        styles.writeButton,
+                        {
+                          backgroundColor: theme.surfaceElevated,
+                          borderColor: theme.primary,
+                          opacity: pressed ? 0.85 : 1,
+                        },
+                      ]}
+                    >
+                      <PenTool size={15} color={theme.primary} />
+                      <Text
+                        style={[styles.writeButtonText, { color: theme.primary }]}
+                        numberOfLines={1}
+                      >
+                        Schrijf deze letter
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               </View>
 
@@ -462,6 +492,21 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     color: "#FFFFFF",
+    flexShrink: 1,
+  },
+  writeButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 11,
+    borderWidth: 1.5,
+  },
+  writeButtonText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
     flexShrink: 1,
   },
   audioErrorBanner: {

@@ -313,6 +313,7 @@ export default function AlphabetHubScreen() {
         isSaved={ctrl.selectedLetter ? ctrl.savedLetterIds.has(ctrl.selectedLetter.id) : false}
         onToggleSave={ctrl.toggleSavedLetter}
         onSelectLetter={ctrl.setSelectedLetter}
+        onOpenWrite={ctrl.openLetterWrite}
         onOpenVowelsTab={ctrl.openVowelsTab}
         onClose={() => ctrl.setSelectedLetter(null)}
       />
