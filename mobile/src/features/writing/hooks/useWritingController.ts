@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { evaluateDrawing, isPointNearTarget } from "../engine/writingEvaluatorEngine";
 import {
@@ -29,8 +29,10 @@ export function useWritingController(
   const [isActiveOnGlyph, setIsActiveOnGlyph] = useState(true);
   const [evaluation, setEvaluation] = useState<WritingEvaluationResult | null>(null);
   const [completedStages, setCompletedStages] = useState<Set<WritingStage>>(() => new Set());
+  const activeStrokeRef = useRef<StrokePoint[]>([]);
 
   const resetCanvas = useCallback(() => {
+    activeStrokeRef.current = [];
     setUserStrokes([]);
     setActiveStroke([]);
     setIsActiveOnGlyph(true);
@@ -40,6 +42,7 @@ export function useWritingController(
   // Reset session state synchronously when switching to a different target
   const currentTargetId = target?.id ?? null;
   if (currentTargetId !== trackedTargetId) {
+    activeStrokeRef.current = [];
     setTrackedTargetId(currentTargetId);
     setStage(initialStage);
     setUserStrokes([]);
@@ -63,7 +66,9 @@ export function useWritingController(
       if (evaluation) {
         setEvaluation(null);
       }
-      setActiveStroke([pt]);
+      const nextStroke = [pt];
+      activeStrokeRef.current = nextStroke;
+      setActiveStroke(nextStroke);
       if (stage === "guided" && target) {
         setIsActiveOnGlyph(isPointNearTarget(pt, target));
       }
@@ -73,7 +78,9 @@ export function useWritingController(
 
   const handleStrokeMove = useCallback(
     (pt: StrokePoint) => {
-      setActiveStroke((prev) => [...prev, pt]);
+      const nextStroke = [...activeStrokeRef.current, pt];
+      activeStrokeRef.current = nextStroke;
+      setActiveStroke(nextStroke);
       if (stage === "guided" && target) {
         setIsActiveOnGlyph(isPointNearTarget(pt, target));
       }
@@ -82,12 +89,12 @@ export function useWritingController(
   );
 
   const handleStrokeEnd = useCallback(() => {
-    setActiveStroke((current) => {
-      if (current.length > 0) {
-        setUserStrokes((prev) => [...prev, current]);
-      }
-      return [];
-    });
+    const finished = activeStrokeRef.current;
+    activeStrokeRef.current = [];
+    setActiveStroke([]);
+    if (finished.length > 0) {
+      setUserStrokes((prev) => [...prev, finished]);
+    }
     setIsActiveOnGlyph(true);
   }, []);
 

@@ -10,6 +10,7 @@ interface LessonSummaryViewProps {
   isRemediationMode: boolean;
   isRefreshMode: boolean;
   isSpeakingCatchUpMode?: boolean;
+  isWriteTrainingMode?: boolean;
   examKey?: string;
   accuracy: number;
   sessionXp: number;
@@ -25,6 +26,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   isRemediationMode,
   isRefreshMode,
   isSpeakingCatchUpMode = false,
+  isWriteTrainingMode = false,
   examKey,
   accuracy,
   sessionXp,
@@ -49,20 +51,24 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
         <Text style={[styles.completeTitle, { color: theme.textPrimary }]}>
           {isSpeakingCatchUpMode
             ? "Uitspraak bijgewerkt!"
-            : isRemediationMode
-              ? "Fouten geoefend!"
-              : isRefreshMode
-                ? "Opfrisronde voltooid!"
-                : "Ronde voltooid!"}
+            : isWriteTrainingMode
+              ? "Schrijftraining voltooid!"
+              : isRemediationMode
+                ? "Fouten geoefend!"
+                : isRefreshMode
+                  ? "Opfrisronde voltooid!"
+                  : "Ronde voltooid!"}
         </Text>
         <Text style={[styles.completeSub, { color: theme.textSecondary }]}>
           {isSpeakingCatchUpMode
             ? "Je hebt je bewaarde en gepinde woorden hardop geoefend."
-            : isRemediationMode
-              ? "Je toets is weer vrijgespeeld."
-              : isRefreshMode
-                ? `${roundData.lesson.titleNl} (snel opfrissen)`
-                : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
+            : isWriteTrainingMode
+              ? `${roundData.lesson.titleNl} (Serto schrijven)`
+              : isRemediationMode
+                ? "Je toets is weer vrijgespeeld."
+                : isRefreshMode
+                  ? `${roundData.lesson.titleNl} (snel opfrissen)`
+                  : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
         </Text>
 
         <View style={styles.summaryRow}>
@@ -147,7 +153,11 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
             >
               <Text style={styles.primaryBtnText}>
-                {isRefreshMode ? "Nog een keer opfrissen" : "Volgende ronde"}
+                {isWriteTrainingMode
+                  ? "Nog een keer schrijven"
+                  : isRefreshMode
+                    ? "Nog een keer opfrissen"
+                    : "Volgende ronde"}
               </Text>
               <ArrowRight size={18} color="#FFFFFF" />
             </Pressable>

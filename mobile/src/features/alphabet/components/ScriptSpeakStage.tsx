@@ -297,13 +297,28 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
               styles.quietDoneBtn,
               {
                 backgroundColor:
-                  silentCheck && selectedCheckId === null ? theme.border : theme.primary,
+                  silentCheck && selectedCheckId === null ? theme.surfaceElevated : theme.primary,
+                borderWidth: silentCheck && selectedCheckId === null ? 1 : 0,
+                borderColor: theme.border,
                 opacity: pressed ? 0.86 : 1,
               },
             ]}
           >
-            <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
-            <Text style={styles.quietDoneText}>Bewaar voor later</Text>
+            <Check
+              size={17}
+              color={silentCheck && selectedCheckId === null ? theme.textSecondary : "#FFFFFF"}
+              strokeWidth={2.8}
+            />
+            <Text
+              style={[
+                styles.quietDoneText,
+                {
+                  color: silentCheck && selectedCheckId === null ? theme.textSecondary : "#FFFFFF",
+                },
+              ]}
+            >
+              Bewaar voor later
+            </Text>
           </Pressable>
 
           <Pressable

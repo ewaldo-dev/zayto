@@ -167,9 +167,10 @@ export function useLessonController(
       });
       setSteps(writeSteps);
     } else if (isRefreshMode && data) {
+      const { writingMutedForSession: currentWritingMuted } = useAppStore.getState();
       const refreshData = lessonRepository.getRefreshWords(id, 8);
       const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
-      const session = new RefreshQuizSession(refreshData.words, pool, writingMutedForSession);
+      const session = new RefreshQuizSession(refreshData.words, pool, currentWritingMuted);
       setRoundData({
         ...data,
         batchWords: refreshData.words,
@@ -177,8 +178,13 @@ export function useLessonController(
       });
       setSteps(session.getSteps());
     } else if (data && data.batchWords.length > 0) {
+      const {
+        reviewSilentMode: currentSilentMode,
+        writingMutedForSession: currentWritingMuted,
+        scriptSpeakingMode: currentSpeakingMode,
+      } = useAppStore.getState();
       const effectiveWordSpeakingMode: SpeakingMode =
-        reviewSilentMode || scriptSpeakingMode === "silent" ? "silent" : "focus";
+        currentSilentMode || currentSpeakingMode === "silent" ? "silent" : "focus";
       const speakingStates = speakingProgressRepository.getStatesByIds(
         data.batchWords.map((w) => w.id)
       );
@@ -187,7 +193,7 @@ export function useLessonController(
         data.distractorPool,
         data.dialogueSentences,
         { mode: effectiveWordSpeakingMode, states: speakingStates },
-        writingMutedForSession
+        currentWritingMuted
       );
       setRoundData(data);
       setSteps(session.getSteps());
@@ -213,21 +219,17 @@ export function useLessonController(
     setIsCompleted(false);
     stepStartRef.current = Date.now();
     setLoading(false);
-  }, [
-    id,
-    isRefreshMode,
-    isRemediationMode,
-    isSpeakingCatchUpMode,
-    isWriteTrainingMode,
-    examKey,
-    reviewSilentMode,
-    writingMutedForSession,
-    scriptSpeakingMode,
-  ]);
+  }, [id, isRefreshMode, isRemediationMode, isSpeakingCatchUpMode, isWriteTrainingMode, examKey]);
 
   useEffect(() => {
     loadRound();
   }, [loadRound]);
+
+  useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
 
   const currentStep = steps[currentIdx] ?? null;
 
@@ -235,18 +237,23 @@ export function useLessonController(
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
     setLatinHintRevealed(false);
+    const isSilent = useAppStore.getState().reviewSilentMode;
 
     if (currentStep.type === "intro") {
       setShowIntroLatin(false);
-      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      if (!isSilent) {
+        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      }
       const timer = setTimeout(() => setShowIntroLatin(true), 1500);
       return () => clearTimeout(timer);
     }
 
-    if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
-      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
-    } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
-      suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
+    if (!isSilent) {
+      if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
+        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
+        suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
+      }
     }
   }, [currentStep?.stepKey, isCompleted]);
 
@@ -278,7 +285,9 @@ export function useLessonController(
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
 
-    handlePlayAudio(1.0);
+    if (!useAppStore.getState().reviewSilentMode) {
+      handlePlayAudio(1.0);
+    }
 
     if (currentStep.type !== "dialogue_listen") {
       try {

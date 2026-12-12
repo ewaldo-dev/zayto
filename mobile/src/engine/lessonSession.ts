@@ -326,7 +326,8 @@ export function buildWordWritingSteps(
   chapterWords: readonly WordRow[],
   maxCount = 5
 ): LessonStep[] {
-  const writable = shuffle(chapterWords.filter(isWordWritable)).slice(0, maxCount);
+  const clampedCount = Math.max(0, maxCount);
+  const writable = shuffle(chapterWords.filter(isWordWritable)).slice(0, clampedCount);
   if (writable.length === 0) return [];
 
   const stageSchedule: WritingStage[] =
@@ -343,7 +344,7 @@ export function buildWordWritingSteps(
     options: [],
     skillPillar: "grammar_roots" as const,
     repetitions: 1,
-    writingStage: stageSchedule[idx] ?? "faded",
+    writingStage: stageSchedule[idx] ?? "freehand",
   }));
 }
 

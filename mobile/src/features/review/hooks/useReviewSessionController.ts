@@ -63,6 +63,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const currentStep = steps[currentIdx] ?? null;
 
   useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
     if (!silentMode && (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl")) {

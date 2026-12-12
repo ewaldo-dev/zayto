@@ -95,7 +95,6 @@ export function useScriptLessonController({
     return [...letters.map((l) => l.id), ...suraytVowelIds];
   }, [letters, vowels]);
 
-  const [runSeed, setRunSeed] = useState(0);
   const buildDeckForParams = useCallback(
     (overrideSilentMode: boolean) => {
       const speakingStates = scriptSpeakingRepository.getAllStates();
@@ -124,12 +123,16 @@ export function useScriptLessonController({
           totalQuizQuestions: questions.length,
         };
       }
+      const {
+        scriptSpeakingMode: currentSpeakingMode,
+        writingMutedForSession: currentWritingMuted,
+      } = useAppStore.getState();
       return id
         ? buildScriptLessonDeck(id, letters, vowels, {
             silentMode: overrideSilentMode,
-            speakingMode,
+            speakingMode: currentSpeakingMode,
             speakingStates,
-            writingMuted: writingMutedForSession,
+            writingMuted: currentWritingMuted,
             anchorWords,
           })
         : null;
@@ -142,19 +145,19 @@ export function useScriptLessonController({
       examKey,
       letters,
       vowels,
-      speakingMode,
-      writingMutedForSession,
       anchorWords,
     ]
   );
 
-  const deck = useMemo(() => {
-    void runSeed;
-    return buildDeckForParams(silentMode);
-  }, [buildDeckForParams, silentMode, runSeed]);
-
+  const [deck, setDeck] = useState(() => buildDeckForParams(silentMode));
   const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
+
+  useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [joiningIndex, setJoiningIndex] = useState(0);
@@ -479,8 +482,8 @@ export function useScriptLessonController({
   const handleRestart = () => {
     if (!deck) return;
     Haptics.selectionAsync();
-    setRunSeed((prev) => prev + 1);
-    const refreshed = buildDeckForParams(silentMode);
+    const refreshed = buildDeckForParams(useAppStore.getState().reviewSilentMode);
+    setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);
     setStepIndex(0);
     setSelectedId(null);

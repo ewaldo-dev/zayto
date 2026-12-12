@@ -63,4 +63,43 @@ describe("SpeakingProgressRepository", () => {
     expect(vowelState.deferred).toBe(true);
     expect(repo.getCatchUpIds(["vowel"], 5)).toEqual(["vowel_surayt_06"]);
   });
+
+  test("retries legacy migration if an earlier DB call fails", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(appMeta)
+      .values({
+        key: "script_speaking_state_v1",
+        value: JSON.stringify({
+          alpha_02_b: {
+            status: "confident",
+            attempts: 3,
+            confidentCount: 2,
+            pinned: false,
+            deferred: false,
+            lastPracticedAt: 999,
+          },
+        }),
+      })
+      .run();
+
+    let shouldFail = true;
+    const flakyDb = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === "select" && shouldFail) {
+          return () => {
+            throw new Error("Transient DB error");
+          };
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    const repo = new SpeakingProgressRepository(flakyDb as any);
+    expect(() => repo.getItemState("alpha_02_b")).toThrow("Transient DB error");
+
+    shouldFail = false;
+    const migrated = repo.getItemState("alpha_02_b");
+    expect(migrated.status).toBe("confident");
+    expect(migrated.attempts).toBe(3);
+  });
 });

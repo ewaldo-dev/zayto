@@ -66,6 +66,9 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   useEffect(() => {
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     suraytAudio.stop();
+    return () => {
+      suraytAudio.stop();
+    };
   }, [letterId]);
 
   const handleClose = useCallback(() => {

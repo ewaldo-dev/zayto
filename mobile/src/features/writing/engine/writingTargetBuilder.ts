@@ -44,7 +44,7 @@ const MIN_VIEWBOX_HEIGHT = 1.1;
 export function extractWritableWordParts(rawSerto: string): string[] {
   const headword = rawSerto.split(/\s+-\s+|[:\u0706\u0707]/)[0] ?? "";
   const cleaned = cleanSertoDisplay(headword)
-    .replace(/[؟.,!،;:()[\]{}"'«»\-–—\u200C\u200E\u200F]/g, " ")
+    .replace(/[؟.,!،;:()[\]{}"'«»\-–\u2014\u200C\u200E\u200F]/g, " ")
     .trim();
   if (!cleaned) return [];
 
@@ -52,6 +52,19 @@ export function extractWritableWordParts(rawSerto: string): string[] {
     .split(/\s+/)
     .map((token) => token.trim())
     .filter((token) => splitSertoGraphemes(token).length > 0);
+}
+
+/**
+ * Strips Zow'e vowel marks while preserving consonant sound modifiers (Rukokho/Qushoyo/tilde)
+ * and Seyome so unvoweled writing prompts match the canvas.
+ */
+export function stripSertoVowelMarks(serto: string): string {
+  return Array.from(serto)
+    .filter((ch) => {
+      const cp = ch.codePointAt(0);
+      return cp === undefined || SERTO_DIACRITIC_META[cp]?.kind !== "vowel_mark";
+    })
+    .join("");
 }
 
 /**
@@ -270,6 +283,8 @@ export function buildLetterTarget(
     diacritics,
   });
 
+  if (bodyPoints.length === 0) return null;
+
   const codeSignature = [baseCode, ...markCodes].map((cp) => cp.toString(16)).join("_");
   return {
     id: `letter_${codeSignature}_${form}`,
@@ -281,7 +296,7 @@ export function buildLetterTarget(
     expectedChunkCount: 1,
     expectedInkLength: Math.max(fontOutline.expectedInkLength, 0.25),
     diacritics,
-    viewBox: buildPaddedViewBox(outlineBounds, diacritics, "word"),
+    viewBox: buildPaddedViewBox(outlineBounds, diacritics, "letter"),
     baselineY: 0,
   };
 }

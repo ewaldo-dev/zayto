@@ -94,12 +94,12 @@ VOWEL_ANCHOR_PROBES: tuple[tuple[str, int], ...] = (
     ("below", 0x0731),  # Pthoho below
 )
 
-SPECIAL_SHAPED_GLYPHS: tuple[tuple[str, str, str, int], ...] = (
-    ("tatweel", "\u0640", "uni0640", 0x0640),
-    ("lamadh_init_liga", "\u0720\u0710", "uni0720.init.liga", 0x0720),
-    ("lamadh_medi_liga", ZWJ + "\u0720\u0710", "uni0720.medi.liga", 0x0720),
-    ("olaph_fina_liga", "\u0720\u0710", "uni0710.fina.liga", 0x0710),
-    ("olaph_taw_fin2", "\u072c\u0710", "uni0710.fin2", 0x0710),
+SPECIAL_SHAPED_GLYPHS: tuple[tuple[str, str, str, int, ContextualForm], ...] = (
+    ("tatweel", "\u0640", "uni0640", 0x0640, "isolated"),
+    ("lamadh_init_liga", "\u0720\u0710", "uni0720.init.liga", 0x0720, "initial"),
+    ("lamadh_medi_liga", ZWJ + "\u0720\u0710", "uni0720.medi.liga", 0x0720, "medial"),
+    ("olaph_fina_liga", "\u0720\u0710", "uni0710.fina.liga", 0x0710, "final"),
+    ("olaph_taw_fin2", "\u072c\u0710", "uni0710.fin2", 0x0710, "final"),
 )
 
 
@@ -527,6 +527,7 @@ def _extract_special_glyph_outline(
     sample_text: str,
     target_glyph_name: str,
     code_point: int,
+    form: ContextualForm,
 ) -> ExtractedGlyphOutline:
     """Extract an exact outline and body points for a ligature half or Tatweel."""
     upm = float(tt_font["head"].unitsPerEm)
@@ -564,13 +565,20 @@ def _extract_special_glyph_outline(
     body_points, expected_ink_length, _ = _extract_shape_metrics(
         flat_pen.contours, exclude_dot_contour=False
     )
-    vowel_anchors = _extract_vowel_anchors(
-        tt_font, hb_font, code_point, "isolated", adv_units, scale
+    mark_anchors = (
+        _extract_mark_anchors(tt_font, hb_font, code_point, form, adv_units, scale)
+        if code_point != 0x0640
+        else ()
+    )
+    vowel_anchors = (
+        _extract_vowel_anchors(tt_font, hb_font, code_point, form, adv_units, scale)
+        if code_point != 0x0640
+        else ()
     )
 
     return ExtractedGlyphOutline(
         code_point=code_point,
-        form="isolated",
+        form=form,
         svg_path=svg_pen.getCommands(),
         advance_width=_round_num(adv_units * scale),
         min_x=_round_num(bx1),
@@ -579,6 +587,7 @@ def _extract_special_glyph_outline(
         max_y=_round_num(by2),
         body_points=body_points,
         expected_ink_length=expected_ink_length,
+        mark_anchors=mark_anchors,
         vowel_anchors=vowel_anchors,
     )
 
@@ -700,9 +709,9 @@ def extract_all_serto_outlines(
         )
 
     special_outlines: dict[str, ExtractedGlyphOutline] = {}
-    for key, sample_text, glyph_name, cp in SPECIAL_SHAPED_GLYPHS:
+    for key, sample_text, glyph_name, cp, form in SPECIAL_SHAPED_GLYPHS:
         special_outlines[key] = _extract_special_glyph_outline(
-            tt_font, hb_font, sample_text, glyph_name, cp
+            tt_font, hb_font, sample_text, glyph_name, cp, form
         )
 
     tt_font.close()

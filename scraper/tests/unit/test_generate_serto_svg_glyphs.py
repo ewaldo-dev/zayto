@@ -105,3 +105,19 @@ def test_render_typescript_module_contains_lookup_helpers() -> None:
     assert "export function lookupDiacriticOutline" in ts_code
     assert "export function lookupSpecialGlyphOutline" in ts_code
     assert "centerlineStrokes" not in ts_code
+
+
+def test_ligature_outlines_preserve_contextual_forms_and_anchors() -> None:
+    _, _, special = extract_all_serto_outlines(FONT_PATH)
+
+    assert special["tatweel"].form == "isolated"
+    assert special["tatweel"].vowel_anchors == ()
+    assert special["tatweel"].mark_anchors == ()
+
+    assert special["lamadh_init_liga"].form == "initial"
+    assert special["lamadh_medi_liga"].form == "medial"
+    assert special["olaph_fina_liga"].form == "final"
+    assert special["olaph_taw_fin2"].form == "final"
+
+    for key in ("lamadh_init_liga", "lamadh_medi_liga", "olaph_fina_liga", "olaph_taw_fin2"):
+        assert len(special[key].vowel_anchors) > 0, f"Expected vowel anchors for {key}"

@@ -362,21 +362,34 @@ export function evaluateDiacritics(
   const bodyBox = computeBoundingBox(alignedUserBody);
   const bodyMidY = bodyBox.minY + bodyBox.height * 0.5;
 
+  const computeLocalBodyMidY = (anchorX: number): number => {
+    if (target.kind !== "word") return bodyMidY;
+    let localMinY = Infinity;
+    let localMaxY = -Infinity;
+    let count = 0;
+    for (const stroke of alignedUserBody) {
+      for (const pt of stroke) {
+        if (Math.abs(pt.x - anchorX) <= 0.35) {
+          if (pt.y < localMinY) localMinY = pt.y;
+          if (pt.y > localMaxY) localMaxY = pt.y;
+          count += 1;
+        }
+      }
+    }
+    return count >= 2 ? (localMinY + localMaxY) * 0.5 : bodyMidY;
+  };
+
   const userMarks = alignedUserDiacritics.map((s) => {
     const c = strokeCentroid(s);
     return {
       stroke: s,
       centroid: c,
-      side: c.y < bodyMidY ? ("above" as const) : ("below" as const),
       used: false,
     };
   });
 
-  let matchedCount = 0;
-  let wrongSideCount = 0;
-  const matchedRecords: { expected: TargetDiacritic; centroid: StrokePoint }[] = [];
-
-  for (const expected of expectedDiacritics) {
+  const expectedMeta = expectedDiacritics.map((expected) => {
+    const refMidY = computeLocalBodyMidY(expected.anchor.x);
     const isInteriorMark =
       target.kind === "letter" && Math.abs(expected.anchor.y - bodyMidY) < 0.08;
     const isVowelLike = expected.kind === "vowel_mark" || expected.kind === "double_dot";
@@ -387,38 +400,58 @@ export function evaluateDiacritics(
           ? 0.5
           : 0.42
         : 0.32;
+    return { expected, refMidY, isInteriorMark, anchorLimit };
+  });
 
-    let bestIdx = -1;
-    let bestDist = Infinity;
-    for (let i = 0; i < userMarks.length; i += 1) {
-      const u = userMarks[i];
-      if (u.used) continue;
-      if (!isInteriorMark && u.side !== expected.placement) continue;
-      const d = pointDistance(u.centroid, expected.anchor);
-      if (d <= anchorLimit && d < bestDist) {
-        bestDist = d;
-        bestIdx = i;
+  // Global minimum-distance assignment so an earlier diacritic cannot steal a mark
+  // drawn closer to an adjacent diacritic on the same side.
+  const candidates: { expIdx: number; userIdx: number; dist: number }[] = [];
+  for (let expIdx = 0; expIdx < expectedMeta.length; expIdx += 1) {
+    const { expected, refMidY, isInteriorMark, anchorLimit } = expectedMeta[expIdx];
+    for (let userIdx = 0; userIdx < userMarks.length; userIdx += 1) {
+      const u = userMarks[userIdx];
+      const userSide = u.centroid.y < refMidY ? ("above" as const) : ("below" as const);
+      if (!isInteriorMark && userSide !== expected.placement) continue;
+      const dist = pointDistance(u.centroid, expected.anchor);
+      if (dist <= anchorLimit) {
+        candidates.push({ expIdx, userIdx, dist });
       }
     }
+  }
+  candidates.sort((a, b) => a.dist - b.dist);
 
-    if (bestIdx >= 0) {
-      userMarks[bestIdx].used = true;
-      matchedRecords.push({ expected, centroid: userMarks[bestIdx].centroid });
-      matchedCount += 1;
-    } else {
-      const misplacedIdx = userMarks.findIndex(
-        (u) =>
-          !u.used &&
-          matchedRecords.every(
-            (mr) =>
-              pointDistance(u.centroid, mr.centroid) > 0.24 &&
-              pointDistance(u.centroid, mr.expected.anchor) > 0.28
-          )
-      );
-      if (misplacedIdx >= 0) {
-        userMarks[misplacedIdx].used = true;
-        wrongSideCount += 1;
-      }
+  const matchedExpected = new Array<boolean>(expectedDiacritics.length).fill(false);
+  let matchedCount = 0;
+  let wrongSideCount = 0;
+  const matchedRecords: { expected: TargetDiacritic; refMidY: number; centroid: StrokePoint }[] =
+    [];
+
+  for (const cand of candidates) {
+    if (matchedExpected[cand.expIdx] || userMarks[cand.userIdx].used) continue;
+    matchedExpected[cand.expIdx] = true;
+    userMarks[cand.userIdx].used = true;
+    matchedRecords.push({
+      expected: expectedMeta[cand.expIdx].expected,
+      refMidY: expectedMeta[cand.expIdx].refMidY,
+      centroid: userMarks[cand.userIdx].centroid,
+    });
+    matchedCount += 1;
+  }
+
+  for (let expIdx = 0; expIdx < expectedDiacritics.length; expIdx += 1) {
+    if (matchedExpected[expIdx]) continue;
+    const misplacedIdx = userMarks.findIndex(
+      (u) =>
+        !u.used &&
+        matchedRecords.every(
+          (mr) =>
+            pointDistance(u.centroid, mr.centroid) > 0.24 &&
+            pointDistance(u.centroid, mr.expected.anchor) > 0.28
+        )
+    );
+    if (misplacedIdx >= 0) {
+      userMarks[misplacedIdx].used = true;
+      wrongSideCount += 1;
     }
   }
 
@@ -435,8 +468,9 @@ export function evaluateDiacritics(
         mr.expected.kind === "tilde";
       const clusterRadius = isMultiStrokeCapable ? 0.3 : 0.075;
       const anchorRadius = isMultiStrokeCapable ? 0.34 : 0.085;
+      const uSide = u.centroid.y < mr.refMidY ? ("above" as const) : ("below" as const);
       return (
-        u.side === mr.expected.placement &&
+        uSide === mr.expected.placement &&
         (pointDistance(u.centroid, mr.centroid) <= clusterRadius ||
           pointDistance(u.centroid, mr.expected.anchor) <= anchorRadius)
       );

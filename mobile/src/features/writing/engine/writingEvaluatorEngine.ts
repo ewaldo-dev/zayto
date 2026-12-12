@@ -388,9 +388,11 @@ export function evaluateDrawing(
         : "retry";
 
   const feedbackNl =
-    feedbackCode === "shape_off" && target.kind === "word"
+    target.kind === "word" && feedbackCode === "shape_off"
       ? "De vorm wijkt nog iets af. Kijk goed naar het woord en probeer opnieuw."
-      : FEEDBACK_MESSAGES_NL[feedbackCode];
+      : target.kind === "word" && feedbackCode === "unexpected_diacritic"
+        ? "Dit woord heeft hier geen extra punt of teken."
+        : FEEDBACK_MESSAGES_NL[feedbackCode];
 
   return {
     totalScore,

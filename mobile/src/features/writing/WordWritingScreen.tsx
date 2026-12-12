@@ -10,7 +10,11 @@ import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { WritingCanvas } from "./components/WritingCanvas";
-import { buildWordTarget, extractWritableWordParts } from "./engine/writingTargetBuilder";
+import {
+  buildWordTarget,
+  extractWritableWordParts,
+  stripSertoVowelMarks,
+} from "./engine/writingTargetBuilder";
 import { useWritingController, WRITING_STAGES } from "./hooks/useWritingController";
 
 /**
@@ -52,6 +56,7 @@ export default function WordWritingScreen() {
     return buildWordTarget(activePart, { includeVowels });
   }, [activePart, includeVowels]);
 
+  const [isDrawing, setIsDrawing] = useState(false);
   const ctrl = useWritingController(target);
 
   if (!word || !target) {
@@ -155,6 +160,7 @@ export default function WordWritingScreen() {
       </View>
 
       <ScrollView
+        scrollEnabled={!isDrawing}
         contentContainerStyle={styles.body}
         bounces={false}
         showsVerticalScrollIndicator={false}
@@ -167,7 +173,7 @@ export default function WordWritingScreen() {
           ]}
         >
           <Text style={[styles.promptWord, { color: theme.primary }]}>
-            {padSertoText(activePart)}
+            {padSertoText(includeVowels ? activePart : stripSertoVowelMarks(activePart))}
           </Text>
 
           <View style={styles.controlsRow}>
@@ -280,6 +286,7 @@ export default function WordWritingScreen() {
           onStrokeStart={ctrl.handleStrokeStart}
           onStrokeMove={ctrl.handleStrokeMove}
           onStrokeEnd={ctrl.handleStrokeEnd}
+          onDrawingStateChange={setIsDrawing}
         />
 
         {/* Evaluation or stage hint strip */}

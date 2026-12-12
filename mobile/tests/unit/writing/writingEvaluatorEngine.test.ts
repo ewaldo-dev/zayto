@@ -184,5 +184,50 @@ describe("writingEvaluatorEngine", () => {
       expect(res.tier).toBe("retry");
       expect(res.totalScore).toBeLessThan(50);
     });
+
+    it("uses word-appropriate feedback for unexpected diacritics on words", () => {
+      const word = buildWordTarget("ܐܒ", { includeVowels: false })!;
+      // Build a clean nearest-neighbor RTL trace across word body points
+      const remaining = word.bodyPoints.map((p) => ({ x: p.x, y: p.y }));
+      remaining.sort((a, b) => b.x - a.x);
+      const strokes: StrokePoint[][] = [];
+      while (remaining.length > 0) {
+        const stroke: StrokePoint[] = [remaining.shift()!];
+        while (remaining.length > 0) {
+          const last = stroke[stroke.length - 1];
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < remaining.length; i += 1) {
+            const d = Math.hypot(remaining[i].x - last.x, remaining[i].y - last.y);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+          if (bestDist > 0.22) break;
+          stroke.push(remaining.splice(bestIdx, 1)[0]);
+        }
+        strokes.push(stroke);
+      }
+      const strayDot: StrokePoint[] = [{ x: word.bodyBox.minX + 0.1, y: word.bodyBox.minY - 0.35 }];
+      const res = evaluateDrawing([...strokes, strayDot], word, { stage: "guided" });
+      expect(res.feedbackCode).toBe("unexpected_diacritic");
+      expect(res.feedbackNl).toContain("Dit woord");
+    });
+
+    it("classifies a diacritic above a short consonant next to a tall ascender locally", () => {
+      // Olaph (tall ascender) + Rish (baseline consonant with dot above)
+      const word = buildWordTarget("ܐܪ", { includeVowels: false })!;
+      expect(word.diacritics.length).toBe(1);
+      const rishDot = word.diacritics[0];
+      const bodyStroke: StrokePoint[] = word.bodyPoints.map((p) => ({ x: p.x, y: p.y }));
+      const dotStroke: StrokePoint[] = [
+        { x: rishDot.anchor.x, y: rishDot.anchor.y },
+        { x: rishDot.anchor.x + 0.01, y: rishDot.anchor.y },
+      ];
+      const res = evaluateDrawing([bodyStroke, dotStroke], word, { stage: "guided" });
+      expect(res.feedbackCode).not.toBe("diacritic_wrong_side");
+      expect(res.diacriticScore).toBe(100);
+    });
   });
 });

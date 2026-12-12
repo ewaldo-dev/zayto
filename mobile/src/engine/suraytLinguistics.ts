@@ -30,7 +30,7 @@ export function splitSertoGraphemes(serto: string): string[] {
   for (const ch of chars) {
     const code = ch.codePointAt(0) ?? 0;
     // Skip whitespace and punctuation
-    if (/\s/.test(ch) || /[.,;:!?()[\]{}"'«»\-–—]/.test(ch)) {
+    if (/\s/.test(ch) || /[.,;:!?()[\]{}"'«»\-–\u2014]/.test(ch)) {
       continue;
     }
     const isCombining =

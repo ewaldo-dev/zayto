@@ -16,9 +16,13 @@ export function createCanvasTransform(
   canvasHeight: number,
   viewBox: BoundingBox
 ): CanvasTransform {
-  const scale = Math.min(canvasWidth / viewBox.width, canvasHeight / viewBox.height);
-  const offsetX = (canvasWidth - viewBox.width * scale) / 2;
-  const offsetY = (canvasHeight - viewBox.height * scale) / 2;
+  const safeWidth = Math.max(Number.isFinite(viewBox.width) ? viewBox.width : 0, 1e-4);
+  const safeHeight = Math.max(Number.isFinite(viewBox.height) ? viewBox.height : 0, 1e-4);
+  const safeCanvasW = Math.max(Number.isFinite(canvasWidth) ? canvasWidth : 0, 1);
+  const safeCanvasH = Math.max(Number.isFinite(canvasHeight) ? canvasHeight : 0, 1);
+  const scale = Math.max(Math.min(safeCanvasW / safeWidth, safeCanvasH / safeHeight), 1e-4);
+  const offsetX = (safeCanvasW - safeWidth * scale) / 2;
+  const offsetY = (safeCanvasH - safeHeight * scale) / 2;
   return { scale, offsetX, offsetY, viewBox };
 }
 

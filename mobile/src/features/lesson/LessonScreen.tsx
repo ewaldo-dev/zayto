@@ -71,6 +71,7 @@ export default function LessonScreen() {
         isRemediationMode={ctrl.isRemediationMode}
         isRefreshMode={ctrl.isRefreshMode}
         isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
+        isWriteTrainingMode={ctrl.isWriteTrainingMode}
         examKey={examKey}
         accuracy={accuracy}
         sessionXp={ctrl.sessionXp}

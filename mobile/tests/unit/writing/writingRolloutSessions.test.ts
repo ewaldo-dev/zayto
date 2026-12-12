@@ -306,6 +306,12 @@ describe("App-wide writing rollout (70% threshold, alphabet, lessons, SRS)", () 
       // Chapter with 0 writable words
       expect(isWordWritable(UNWRITABLE_WORD)).toBe(false);
       expect(new WordWritingQuizSession([UNWRITABLE_WORD], 5).getSteps()).toHaveLength(0);
+
+      // Negative maxCount clamps to 0; maxCount > 5 stays at freehand instead of regressing
+      expect(new WordWritingQuizSession(WRITABLE_WORDS, -1).getSteps()).toHaveLength(0);
+      const sixSteps = new WordWritingQuizSession(WRITABLE_WORDS, 6).getSteps();
+      expect(sixSteps).toHaveLength(6);
+      expect(sixSteps[5].writingStage).toBe("freehand");
     });
 
     it("rotates progressive word_write in SRS for known words (max 3/round) and supports mute + fallback", () => {

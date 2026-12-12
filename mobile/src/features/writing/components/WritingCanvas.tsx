@@ -1,8 +1,13 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, PanResponder, StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Polygon } from "react-native-svg";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { createCanvasTransform, screenToTarget, targetToScreen } from "../engine/strokeGeometry";
+import {
+  createCanvasTransform,
+  screenToTarget,
+  strokePathLength,
+  targetToScreen,
+} from "../engine/strokeGeometry";
 import { StrokePoint, WritingStage, WritingTarget } from "../model/writingTypes";
 
 interface WritingCanvasProps {
@@ -16,6 +21,7 @@ interface WritingCanvasProps {
   onStrokeStart: (pt: StrokePoint) => void;
   onStrokeMove: (pt: StrokePoint) => void;
   onStrokeEnd: () => void;
+  onDrawingStateChange?: (isDrawing: boolean) => void;
 }
 
 function buildSvgPath(points: readonly StrokePoint[]): string {
@@ -45,12 +51,18 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   onStrokeStart,
   onStrokeMove,
   onStrokeEnd,
+  onDrawingStateChange,
 }) => {
   const theme = useSuryoyeTheme();
   const [size, setSize] = useState({ width: 320, height: 240 });
 
-  const callbacksRef = useRef({ onStrokeStart, onStrokeMove, onStrokeEnd, disabled });
-  callbacksRef.current = { onStrokeStart, onStrokeMove, onStrokeEnd, disabled };
+  const callbacksRef = useRef({
+    onStrokeStart,
+    onStrokeMove,
+    onStrokeEnd,
+    onDrawingStateChange,
+    disabled,
+  });
 
   const transform = useMemo(
     () => createCanvasTransform(size.width, size.height, target.viewBox),
@@ -58,7 +70,20 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   );
 
   const transformRef = useRef(transform);
-  transformRef.current = transform;
+
+  useEffect(() => {
+    callbacksRef.current = {
+      onStrokeStart,
+      onStrokeMove,
+      onStrokeEnd,
+      onDrawingStateChange,
+      disabled,
+    };
+  }, [onStrokeStart, onStrokeMove, onStrokeEnd, onDrawingStateChange, disabled]);
+
+  useEffect(() => {
+    transformRef.current = transform;
+  }, [transform]);
 
   const toScreen = (pt: StrokePoint): StrokePoint => targetToScreen(pt, transform);
 
@@ -70,6 +95,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (evt) => {
           if (callbacksRef.current.disabled) return;
+          callbacksRef.current.onDrawingStateChange?.(true);
           const { locationX, locationY } = evt.nativeEvent;
           callbacksRef.current.onStrokeStart(
             screenToTarget({ x: locationX, y: locationY }, transformRef.current)
@@ -77,15 +103,18 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         },
         onPanResponderMove: (evt) => {
           if (callbacksRef.current.disabled) return;
+          if (evt.nativeEvent.touches && evt.nativeEvent.touches.length > 1) return;
           const { locationX, locationY } = evt.nativeEvent;
           callbacksRef.current.onStrokeMove(
             screenToTarget({ x: locationX, y: locationY }, transformRef.current)
           );
         },
         onPanResponderRelease: () => {
+          callbacksRef.current.onDrawingStateChange?.(false);
           callbacksRef.current.onStrokeEnd();
         },
         onPanResponderTerminate: () => {
+          callbacksRef.current.onDrawingStateChange?.(false);
           callbacksRef.current.onStrokeEnd();
         },
       }),
@@ -205,8 +234,10 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         )}
 
         {/* Committed user strokes */}
-        {userStrokes.map((stroke, idx) =>
-          stroke.length <= 2 ? (
+        {userStrokes.map((stroke, idx) => {
+          if (stroke.length === 0) return null;
+          const isDot = stroke.length === 1 || strokePathLength(stroke) < 0.025;
+          return isDot ? (
             <Circle
               key={`u_dot_${idx}`}
               cx={toScreen(stroke[0]).x}
@@ -224,8 +255,8 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               strokeLinejoin="round"
               fill="none"
             />
-          )
-        )}
+          );
+        })}
 
         {/* Currently active stroke */}
         {activeStroke.length > 0 && (

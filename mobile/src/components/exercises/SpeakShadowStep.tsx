@@ -170,13 +170,28 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
               styles.quietDoneBtn,
               {
                 backgroundColor:
-                  hasSilentQuiz && selectedOptId === null ? theme.border : theme.primary,
+                  hasSilentQuiz && selectedOptId === null ? theme.surfaceElevated : theme.primary,
+                borderWidth: hasSilentQuiz && selectedOptId === null ? 1 : 0,
+                borderColor: theme.border,
                 opacity: pressed ? 0.86 : 1,
               },
             ]}
           >
-            <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
-            <Text style={styles.quietDoneText}>Bewaar voor later</Text>
+            <Check
+              size={17}
+              color={hasSilentQuiz && selectedOptId === null ? theme.textSecondary : "#FFFFFF"}
+              strokeWidth={2.8}
+            />
+            <Text
+              style={[
+                styles.quietDoneText,
+                {
+                  color: hasSilentQuiz && selectedOptId === null ? theme.textSecondary : "#FFFFFF",
+                },
+              ]}
+            >
+              Bewaar voor later
+            </Text>
           </Pressable>
 
           <Pressable

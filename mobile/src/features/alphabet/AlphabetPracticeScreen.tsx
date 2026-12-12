@@ -52,23 +52,26 @@ export default function AlphabetPracticeScreen() {
   const letters = useMemo(() => alphabetRepository.getAllLetters("syriac"), []);
   const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
 
-  const [roundSeed, setRoundSeed] = useState(0);
+  const [questions, setQuestions] = useState<AlphabetQuizQuestion[]>(() =>
+    buildAlphabetQuiz(letters, vowels, {
+      count: quizFocus === "write" ? 8 : ROUND_SIZE,
+      silentMode,
+      focus: quizFocus,
+      includeWriting: !isPlacementMode && !writingMuted,
+    })
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
 
-  const questions = useMemo<AlphabetQuizQuestion[]>(() => {
-    void roundSeed;
-    return buildAlphabetQuiz(letters, vowels, {
-      count: quizFocus === "write" ? 8 : ROUND_SIZE,
-      silentMode,
-      focus: quizFocus,
-      includeWriting: !isPlacementMode && !writingMuted,
-    });
-  }, [letters, vowels, silentMode, quizFocus, isPlacementMode, writingMuted, roundSeed]);
-
   const current = questions[currentIndex] ?? null;
+
+  useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (!current || isFinished || silentMode) return;
@@ -120,14 +123,51 @@ export default function AlphabetPracticeScreen() {
     handleNext(nextCorrect);
   };
 
+  const replaceRemainingQuestions = (
+    predicate: (q: AlphabetQuizQuestion) => boolean,
+    fromIndex: number,
+    nextSilent: boolean,
+    nextWritingMuted: boolean
+  ) => {
+    setQuestions((prev) => {
+      const toReplaceCount = prev.slice(fromIndex).filter(predicate).length;
+      if (toReplaceCount === 0) return prev;
+      const fallbackFocus = quizFocus === "write" && nextWritingMuted ? "letters" : quizFocus;
+      const replacements = buildAlphabetQuiz(letters, vowels, {
+        count: Math.max(toReplaceCount * 2, ROUND_SIZE),
+        silentMode: nextSilent,
+        focus: fallbackFocus,
+        includeWriting: !isPlacementMode && !nextWritingMuted,
+      }).filter((q) => !predicate(q));
+      let repIdx = 0;
+      return prev.map((q, idx) => {
+        if (idx < fromIndex || !predicate(q)) return q;
+        const replacement = replacements[repIdx];
+        if (!replacement) return q;
+        repIdx += 1;
+        return { ...replacement, id: `${replacement.id}_sub_${idx}` };
+      });
+    });
+  };
+
   const handleSkipWriting = () => {
     setWritingMuted(true);
     setSelectedId(null);
+    replaceRemainingQuestions((q) => q.type === "write_letter", currentIndex, silentMode, true);
   };
 
   const handleRestart = () => {
     Haptics.selectionAsync();
-    setRoundSeed((prev) => prev + 1);
+    const { reviewSilentMode: nextSilent, writingMutedForSession: nextWritingMuted } =
+      useAppStore.getState();
+    setQuestions(
+      buildAlphabetQuiz(letters, vowels, {
+        count: quizFocus === "write" ? 8 : ROUND_SIZE,
+        silentMode: nextSilent,
+        focus: quizFocus,
+        includeWriting: !isPlacementMode && !nextWritingMuted,
+      })
+    );
     setCurrentIndex(0);
     setSelectedId(null);
     setCorrectCount(0);
@@ -136,7 +176,13 @@ export default function AlphabetPracticeScreen() {
 
   const toggleSilent = () => {
     Haptics.selectionAsync();
-    setSilentMode(!silentMode);
+    const nextSilent = !silentMode;
+    setSilentMode(nextSilent);
+    if (nextSilent) {
+      suraytAudio.stop();
+      const fromIndex = selectedId === null ? currentIndex : currentIndex + 1;
+      replaceRemainingQuestions((q) => q.type === "audio_to_serto", fromIndex, true, writingMuted);
+    }
   };
 
   if (questions.length === 0) {

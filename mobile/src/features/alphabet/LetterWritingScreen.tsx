@@ -59,6 +59,7 @@ export default function LetterWritingScreen() {
     return buildLetterTarget(letter.sertoIsolated, { form: activeForm });
   }, [activeForm, letter]);
 
+  const [isDrawing, setIsDrawing] = useState(false);
   const ctrl = useWritingController(target);
   const audioTarget = letter ? getCardAudioTarget(letter) : null;
   const soundSummary = letter ? getLetterSoundSummaryNl(letter) : "";
@@ -141,6 +142,7 @@ export default function LetterWritingScreen() {
       </View>
 
       <ScrollView
+        scrollEnabled={!isDrawing}
         contentContainerStyle={styles.body}
         bounces={false}
         showsVerticalScrollIndicator={false}
@@ -237,6 +239,7 @@ export default function LetterWritingScreen() {
           onStrokeStart={ctrl.handleStrokeStart}
           onStrokeMove={ctrl.handleStrokeMove}
           onStrokeEnd={ctrl.handleStrokeEnd}
+          onDrawingStateChange={setIsDrawing}
         />
 
         {/* Evaluation or stage hint strip */}

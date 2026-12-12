@@ -59,4 +59,13 @@ describe("strokeGeometry", () => {
       height: 6,
     });
   });
+
+  it("clamps degenerate viewBox and canvas dimensions so screenToTarget stays finite", () => {
+    const transform = createCanvasTransform(0, 0, { minX: 0, minY: 0, width: 0, height: 0 });
+    const pt = screenToTarget({ x: 50, y: 50 }, transform);
+    expect(Number.isFinite(transform.scale)).toBe(true);
+    expect(transform.scale).toBeGreaterThan(0);
+    expect(Number.isFinite(pt.x)).toBe(true);
+    expect(Number.isFinite(pt.y)).toBe(true);
+  });
 });

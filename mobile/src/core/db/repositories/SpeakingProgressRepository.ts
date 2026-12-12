@@ -69,14 +69,16 @@ export class SpeakingProgressRepository extends BaseRepository {
 
   private ensureLegacyMigrated(): void {
     if (this.legacyChecked) return;
-    this.legacyChecked = true;
 
     const alreadyMigrated = this.db
       .select({ value: appMeta.value })
       .from(appMeta)
       .where(eq(appMeta.key, LEGACY_MIGRATED_META_KEY))
       .get();
-    if (alreadyMigrated) return;
+    if (alreadyMigrated) {
+      this.legacyChecked = true;
+      return;
+    }
 
     const legacyRow = this.db
       .select({ value: appMeta.value })
@@ -94,11 +96,18 @@ export class SpeakingProgressRepository extends BaseRepository {
               raw.status === "confident" || raw.status === "needs_practice"
                 ? raw.status
                 : "unspoken";
-            const attempts = typeof raw.attempts === "number" ? Math.max(0, raw.attempts) : 0;
+            const attempts =
+              typeof raw.attempts === "number" && Number.isFinite(raw.attempts)
+                ? Math.max(0, raw.attempts)
+                : 0;
             const confidentCount =
-              typeof raw.confidentCount === "number" ? Math.max(0, raw.confidentCount) : 0;
+              typeof raw.confidentCount === "number" && Number.isFinite(raw.confidentCount)
+                ? Math.max(0, raw.confidentCount)
+                : 0;
             const lastPracticedAt =
-              typeof raw.lastPracticedAt === "number" ? raw.lastPracticedAt : null;
+              typeof raw.lastPracticedAt === "number" && Number.isFinite(raw.lastPracticedAt)
+                ? raw.lastPracticedAt
+                : null;
 
             this.db
               .insert(speakingProgress)
@@ -129,19 +138,24 @@ export class SpeakingProgressRepository extends BaseRepository {
         set: { value: "1" },
       })
       .run();
+    this.legacyChecked = true;
   }
 
   public getStatesByIds(itemIds: readonly string[]): Record<string, SpeakingItemRecord> {
     this.ensureLegacyMigrated();
     if (itemIds.length === 0) return {};
-    const rows = this.db
-      .select()
-      .from(speakingProgress)
-      .where(inArray(speakingProgress.itemId, [...itemIds]))
-      .all();
     const out: Record<string, SpeakingItemRecord> = {};
-    for (const row of rows) {
-      out[row.itemId] = mapRowToRecord(row);
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < itemIds.length; i += CHUNK_SIZE) {
+      const slice = itemIds.slice(i, i + CHUNK_SIZE);
+      const rows = this.db
+        .select()
+        .from(speakingProgress)
+        .where(inArray(speakingProgress.itemId, slice))
+        .all();
+      for (const row of rows) {
+        out[row.itemId] = mapRowToRecord(row);
+      }
     }
     return out;
   }
@@ -206,11 +220,10 @@ export class SpeakingProgressRepository extends BaseRepository {
     return nextPinned;
   }
 
-  public getSummary(
+  private summarizeStates(
     allItemIds: readonly string[],
-    kinds?: readonly SpeakingItemKind[]
+    states: Record<string, SpeakingItemRecord>
   ): SpeakingSummary {
-    const states = kinds ? this.getStatesByKinds(kinds) : this.getStatesByIds(allItemIds);
     let spokenCount = 0;
     let confidentCount = 0;
     let needsPracticeCount = 0;
@@ -244,9 +257,17 @@ export class SpeakingProgressRepository extends BaseRepository {
     };
   }
 
+  public getSummary(
+    allItemIds: readonly string[],
+    kinds?: readonly SpeakingItemKind[]
+  ): SpeakingSummary {
+    const states = kinds ? this.getStatesByKinds(kinds) : this.getStatesByIds(allItemIds);
+    return this.summarizeStates(allItemIds, states);
+  }
+
   public getTrackedSummaryByKinds(kinds: readonly SpeakingItemKind[]): SpeakingSummary {
     const states = this.getStatesByKinds(kinds);
-    return this.getSummary(Object.keys(states), kinds);
+    return this.summarizeStates(Object.keys(states), states);
   }
 
   public getCatchUpIds(kinds: readonly SpeakingItemKind[], limit = 6): string[] {
