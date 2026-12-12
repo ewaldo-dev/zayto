@@ -2,13 +2,16 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Eye, Volume2, VolumeX, X } from "lucide-react-native";
+import { Eye, PenOff, Volume2, VolumeX, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { suraytAudio } from "../../engine/audio";
+import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
+import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
@@ -80,6 +83,8 @@ export default function ReviewSessionScreen() {
           : "Lees het Serto en kies de vertaling";
       case "serto_tile_build":
         return "Bouw het woord in Serto";
+      case "word_write":
+        return "Schrijf het woord in Serto";
       case "nl_to_surayt_type":
         return "Typ het Surayt-woord (fonetisch)";
       default:
@@ -115,6 +120,16 @@ export default function ReviewSessionScreen() {
           </View>
 
           <View style={styles.topRightMeta}>
+            {ctrl.writingMutedForSession && (
+              <Pressable
+                onPress={ctrl.handleUnmuteWritingSession}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Schrijven weer aanzetten"
+              >
+                <PenOff size={14} color={theme.textMuted} />
+              </Pressable>
+            )}
             {silentMode && <VolumeX size={14} color={theme.textMuted} />}
             <Text style={[styles.counter, { color: theme.textMuted }]}>
               {ctrl.currentIdx + 1}/{ctrl.steps.length}
@@ -142,6 +157,31 @@ export default function ReviewSessionScreen() {
               onSubmit={ctrl.handleTileSubmit}
             />
           )}
+
+          {currentStep.type === "word_write" &&
+            (() => {
+              const part =
+                extractWritableWordParts(currentStep.word.suraytSerto)[0] ??
+                currentStep.word.suraytSerto;
+              const writeTarget = buildWordTarget(part, { includeVowels: false });
+              if (!writeTarget) return null;
+              return (
+                <WritingExerciseStep
+                  key={currentStep.stepKey}
+                  target={writeTarget}
+                  stage={currentStep.writingStage ?? "guided"}
+                  promptTitleNl={currentStep.word.translationNl}
+                  promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
+                  audioItemId={currentStep.word.id}
+                  audioUrl={currentStep.word.audioUrl}
+                  audioAltUrl={currentStep.word.audioAltUrl}
+                  silentMode={silentMode}
+                  disabled={ctrl.isAnswered}
+                  onComplete={ctrl.handleWritingComplete}
+                  onSkipWritingSession={ctrl.handleSkipWritingSession}
+                />
+              );
+            })()}
 
           {currentStep.type === "nl_to_surayt_type" && (
             <PhoneticTypeInput

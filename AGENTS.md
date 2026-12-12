@@ -61,3 +61,28 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -v
 - Scraper tests must always use isolated `tmp_path` or `:memory:` SQLite fixtures and must **never** mutate `mobile/assets/database/surayt.db`.
 - Keep documentation high-signal (diagram-heavy + ADRs in `docs/`); update `docs/decisions.md` whenever making a significant architectural decision.
 - **Visual Device Verification (UI / Layout / Typography Changes):** When modifying screens, Serto typography, keyboard handling, or responsive layouts, run the Android visual verification harness (`cd mobile && npm run verify:devices -- --headless`, or `npm run verify:android`) and inspect the resulting PNG screenshots and `report.json` in `.verify/latest/` across Android Phone and Android Tablet. Check iOS layouts manually on a physical iPhone.
+
+## 7. Simplicity & Minimal Code
+Prefer the smallest, clearest implementation that fully delivers the feature:
+- **Minimize code, not clarity:** Achieve the requirement with as little code, state, and abstraction as possible, never at the expense of readability. Do not use clever one-liners, cryptic names, or dense chaining just to shrink line count.
+- **Replace instead of bolting on:** Replacing, simplifying, or deleting existing code is encouraged over layering new logic on top of old code. Remove dead code left behind (except unused `scraper/` Python scripts, which must be moved to `scraper/archive/` per Section 2).
+- **No speculative abstractions:** Do not add extra wrappers, config flags, or helper layers for hypothetical future use cases. Solve the current requirement directly.
+
+## 8. UI & UX Design Rules
+Apply these principles whenever building or modifying screens, components, or user flows:
+- **Familiar patterns first (Jakob's Law):** Use standard, recognizable navigation and interaction patterns (conventional tab bars, headers, and back gestures). Do not invent custom navigation metaphors when a platform standard exists.
+- **One primary action per screen (Hick's Law):** Minimize choices on each view. Give each screen one clear primary CTA and demote or remove competing actions.
+- **Effortless reach & targets (Fitts's Law):** Make primary interactive targets generously sized and easy to reach. Place the primary CTA in the bottom thumb zone on phones and tablets (and close to the current focus on web).
+- **Highlight only what matters (Von Restorff Effect):** Keep the base interface calm and neutral using `SuryoyePalette` so the primary CTA stands out with a single, distinct accent color. Avoid competing colors or badges on secondary elements.
+- **Instant feedback under 400ms (Doherty Threshold):** Never leave the user staring at a blank screen or dead tap. Trigger immediate visual feedback on interaction via optimistic UI updates, skeleton loaders, or instant state transitions.
+- **Chunk complex inputs (Miller's Law):** Never render long walls of form fields. Split multi-field inputs into short, progressive steps with only a few grouped fields per step.
+- **Build momentum early (Goal-Gradient Effect):** In onboarding and multi-step flows, show clear progress and start the user with visible momentum (e.g., marking an initial completed step so the progress bar starts partially filled).
+- **Polish is functional (Aesthetic-Usability Effect):** Do not ship unstyled or cramped layouts. Maintain consistent spacing, clear typographic hierarchy, strong contrast, and cohesive `SuryoyePalette` styling.
+- **End flows on a high note (Peak-End Rule):** Make key completion moments (onboarding, review sessions, passed chapter exams) feel rewarding with a clear, positive confirmation state using `lucide-react-native` icons or `LevelBadge` (never emojis), not a bare "OK" dialog.
+
+## 9. Performance & Optimization Protocol
+Apply these rules whenever asked to optimize code, reduce latency, or hit an aggressive performance target:
+- **Benchmark first, benchmark after:** Before changing any code, measure and record baseline execution time (and memory if relevant) on a realistic workload. Re-run the exact same benchmark after every change and report the before/after speedup factor.
+- **Never touch the tests:** Do not modify, weaken, mock out, or skip existing tests to make optimizations pass. All existing tests must pass unchanged.
+- **Prove the lower bound before giving up:** Never claim a target (e.g., 10x to 100x speedup) is impossible based on intuition. If you believe you hit a ceiling, calculate or empirically prove the hard theoretical floor (I/O throughput, SQLite query floor, memory bandwidth, or minimum bytes that must be read).
+- **Eliminate work before micro-optimizing:** If a proof shows the current approach cannot hit the target, question the design itself. Skip unnecessary parsing, allocations, or abstractions rather than tuning the existing loop.

@@ -5,12 +5,17 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  MicOff,
+  PenOff,
   Volume2,
   VolumeX,
   XCircle,
 } from "lucide-react-native";
+import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
+import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
 import { ScriptLessonQuizStage } from "./components/ScriptLessonQuizStage";
@@ -39,6 +44,10 @@ export default function ScriptLessonScreen() {
     examKey,
     skipBriefing: skipBriefing === "1",
   });
+
+  const progressPct = ctrl.showBriefing
+    ? 0
+    : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
 
   const handleExit = () => {
     if (router.canGoBack()) {
@@ -80,9 +89,15 @@ export default function ScriptLessonScreen() {
           summaryMeta={ctrl.summaryMeta}
           isRemediationMode={ctrl.isRemediationMode}
           isWeakMode={ctrl.isWeakMode}
+          isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
           nextScriptLesson={ctrl.nextScriptLesson}
           onStartPhaseExam={() => router.replace("/alphabet/exam?mode=phase" as any)}
           onOpenNextLesson={(nextId) => router.replace(`/alphabet/lesson/${nextId}` as any)}
+          onPracticeDeferred={() =>
+            router.replace(
+              "/alphabet/lesson/script_01_letters_a?mode=speaking&skipBriefing=1" as any
+            )
+          }
           onRestart={ctrl.handleRestart}
           onBack={handleExit}
         />
@@ -90,33 +105,50 @@ export default function ScriptLessonScreen() {
     );
   }
 
-  const progressPct = ctrl.showBriefing
-    ? 0
-    : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
-
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      {/* 1. Minimal 3-Element Tunnel-Vision Top Bar: Back + Smooth Progress Bar + Neutral Mute */}
+      {/* 1. Calm 3-Element Tunnel-Vision Top Bar: Back + Smooth Animated Bar + Neutral Mute */}
       <View style={styles.topBar}>
         <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
 
-        <View
-          style={[styles.progressTrack, { backgroundColor: theme.border }]}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: 100, now: progressPct }}
-        >
-          <View
+        <SmoothProgressBar progressPct={progressPct} />
+
+        {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
+          <Pressable
+            onPress={ctrl.handleUnmuteSpeakingSession}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Spreken weer aanzetten"
             style={[
-              styles.progressFill,
-              { backgroundColor: theme.primary, width: `${progressPct}%` },
+              styles.mutePill,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
-          />
-        </View>
+          >
+            <MicOff size={14} color={theme.textMuted} />
+            <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Spreken uit</Text>
+          </Pressable>
+        )}
+
+        {!ctrl.showBriefing && ctrl.writingMutedForSession && (
+          <Pressable
+            onPress={ctrl.handleUnmuteWritingSession}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Schrijven weer aanzetten"
+            style={[
+              styles.mutePill,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <PenOff size={14} color={theme.textMuted} />
+            <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Schrijven uit</Text>
+          </Pressable>
+        )}
 
         <Pressable
           onPress={ctrl.toggleSilent}
@@ -154,10 +186,12 @@ export default function ScriptLessonScreen() {
           lesson={ctrl.deck.lesson}
           introCards={ctrl.deck.introCards}
           autoPlayAudio={ctrl.autoPlayAudio}
-          speakingEnabled={ctrl.speakingEnabled}
+          speakingMode={ctrl.speakingMode}
+          speakStepCount={ctrl.deck.speakPrompts.length}
+          totalTargetCount={ctrl.deck.introCards.length}
           hasSpeakingSupport={ctrl.hasSpeakingSupport}
           onToggleAutoPlay={ctrl.toggleAutoPlay}
-          onToggleSpeakingEnabled={ctrl.toggleSpeakingEnabled}
+          onSelectSpeakingMode={ctrl.selectSpeakingMode}
           onStart={ctrl.handleStartFromBriefing}
         />
       ) : (
@@ -183,16 +217,43 @@ export default function ScriptLessonScreen() {
               />
             ) : ctrl.activeStep?.kind === "speak" ? (
               <ScriptSpeakStage
+                key={ctrl.activeStep.prompt.id}
                 prompt={ctrl.activeStep.prompt}
                 silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
+                silentCheck={ctrl.activeSilentCheck}
+                spokenCountThisRun={ctrl.spokenCountThisRun}
                 onComplete={ctrl.handleCompleteSpeakStep}
                 onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
+                onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
               />
+            ) : ctrl.activeStep?.kind === "write" ? (
+              (() => {
+                const writePrompt = ctrl.activeStep.prompt;
+                const writeTarget = buildLetterTarget(writePrompt.sertoGlyph, {
+                  form: writePrompt.contextualForm,
+                });
+                if (!writeTarget) return null;
+                return (
+                  <WritingExerciseStep
+                    key={writePrompt.id}
+                    target={writeTarget}
+                    stage={writePrompt.stage}
+                    promptTitleNl={writePrompt.titleNl}
+                    promptSubtitleNl={writePrompt.subtitleNl}
+                    audioItemId={writePrompt.itemId}
+                    audioUrl={writePrompt.audioUrl}
+                    audioAltUrl={writePrompt.audioAltUrl}
+                    silentMode={ctrl.silentMode}
+                    onComplete={ctrl.handleCompleteWriteStep}
+                    onSkipWritingSession={ctrl.handleSkipWritingSession}
+                  />
+                );
+              })()
             ) : null}
           </ScrollView>
 
           {/* 3. Fixed Bottom Action Dock */}
-          {ctrl.activeStep?.kind !== "speak" && (
+          {ctrl.activeStep?.kind !== "speak" && ctrl.activeStep?.kind !== "write" && (
             <View style={[styles.bottomDock, { borderTopColor: theme.border }]}>
               {ctrl.activeStep?.kind === "intro" ? (
                 <View style={styles.introDockRow}>
@@ -297,16 +358,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 14,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 7,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 999,
   },
   mutePill: {
     flexDirection: "row",

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ScriptSpeakingMode } from "../core/db/repositories";
 import { LevelUpEvent } from "../engine/levels";
 
 export type ScriptDisplayMode = "dual" | "serto_only" | "latin_only";
@@ -16,8 +17,10 @@ interface AppState {
   scriptMode: ScriptDisplayMode;
   themeMode: ThemeMode;
   reviewSilentMode: boolean;
+  writingMutedForSession: boolean;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingEnabled: boolean;
+  scriptSpeakingMode: ScriptSpeakingMode;
 
   // Persistent stats (always synchronized from SQLite daily_activity)
   totalXp: number;
@@ -33,8 +36,10 @@ interface AppState {
 
   // Actions
   setReviewSilentMode: (silent: boolean) => void;
+  setWritingMutedForSession: (muted: boolean) => void;
   setScriptAutoPlayAudio: (enabled: boolean) => void;
   setScriptSpeakingEnabled: (enabled: boolean) => void;
+  setScriptSpeakingMode: (mode: ScriptSpeakingMode) => void;
   hydrateStatsFromDb: (stats: SyncedUserStats) => void;
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
@@ -45,8 +50,10 @@ export const useAppStore = create<AppState>((set) => ({
   scriptMode: "dual",
   themeMode: "light",
   reviewSilentMode: false,
+  writingMutedForSession: false,
   scriptAutoPlayAudio: false,
   scriptSpeakingEnabled: true,
+  scriptSpeakingMode: "all",
 
   totalXp: 0,
   todayXp: 0,
@@ -59,8 +66,22 @@ export const useAppStore = create<AppState>((set) => ({
   showLevelUpModal: false,
 
   setReviewSilentMode: (silent) => set({ reviewSilentMode: silent }),
+  setWritingMutedForSession: (muted) => set({ writingMutedForSession: muted }),
   setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
-  setScriptSpeakingEnabled: (enabled) => set({ scriptSpeakingEnabled: enabled }),
+  setScriptSpeakingEnabled: (enabled) =>
+    set((state) => ({
+      scriptSpeakingEnabled: enabled,
+      scriptSpeakingMode: enabled
+        ? state.scriptSpeakingMode === "focus"
+          ? "focus"
+          : "all"
+        : "silent",
+    })),
+  setScriptSpeakingMode: (mode) =>
+    set({
+      scriptSpeakingMode: mode,
+      scriptSpeakingEnabled: mode !== "silent",
+    }),
 
   hydrateStatsFromDb: (stats) =>
     set({

@@ -1,9 +1,17 @@
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
+import { SertoContextualForm } from "../../../engine/suraytLinguistics";
+import { buildLetterTarget } from "../../writing/engine/writingTargetBuilder";
+import { WritingStage } from "../../writing/model/writingTypes";
 import { buildLetterJoiningForms } from "../model/letterJoiningModel";
 import { getDutchLetterName } from "./scriptLetterMeta";
 
 export type AlphabetQuestionType =
-  "audio_to_serto" | "serto_to_latin" | "latin_to_serto" | "joining_to_letter" | "vowel_to_sound";
+  | "audio_to_serto"
+  | "serto_to_latin"
+  | "latin_to_serto"
+  | "joining_to_letter"
+  | "vowel_to_sound"
+  | "write_letter";
 
 const SYRIAC_COMBINING_MARK_RE = /^[\u0730-\u074A]+$/;
 
@@ -63,14 +71,18 @@ export interface AlphabetQuizQuestion {
   options: AlphabetQuizOption[];
   correctOptionId: string;
   explanationNl: string;
+  writeGlyph?: string;
+  writeForm?: SertoContextualForm;
+  writeStage?: WritingStage;
 }
 
-export type AlphabetQuizFocus = "all" | "letters" | "vowels";
+export type AlphabetQuizFocus = "all" | "letters" | "vowels" | "write";
 
 export interface BuildAlphabetQuizOptions {
   count?: number;
   silentMode?: boolean;
   focus?: AlphabetQuizFocus;
+  includeWriting?: boolean;
   rng?: () => number;
 }
 
@@ -327,16 +339,71 @@ export function buildVowelToSoundQuestion(
   };
 }
 
+export function buildWriteLetterQuestion(
+  target: AlphabetLetterItem,
+  idx: number,
+  stage: WritingStage = "faded"
+): AlphabetQuizQuestion | null {
+  const glyph = target.sertoIsolated.trim();
+  if (!glyph || !buildLetterTarget(glyph)) return null;
+  const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
+  return {
+    id: `aq_write_${idx}_${target.id}`,
+    type: "write_letter",
+    promptTitleNl: `Schrijf: ${displayName}`,
+    promptSerto: glyph,
+    promptSubtitleNl: `Klank: ${target.latinChar}`,
+    audioUrl: target.audioUrl ?? null,
+    audioAltUrl: target.audioAltUrl ?? null,
+    options: [],
+    correctOptionId: target.id,
+    explanationNl: `${displayName} (${target.latinChar}) geschreven in Serto.`,
+    writeGlyph: glyph,
+    writeForm: "isolated",
+    writeStage: stage,
+  };
+}
+
+export function buildWriteVowelQuestion(
+  target: AlphabetVowelItem,
+  idx: number,
+  stage: WritingStage = "guided"
+): AlphabetQuizQuestion | null {
+  const carrier = formatVowelCarrierSerto(target.symbolSerto);
+  if (!carrier || !buildLetterTarget(carrier)) return null;
+  return {
+    id: `aq_write_vowel_${idx}_${target.id}`,
+    type: "write_letter",
+    promptTitleNl: `Schrijf: ${target.nameLat}`,
+    promptSerto: carrier,
+    promptSubtitleNl: `Klank: ${formatVowelQuizLabel(target)}`,
+    audioUrl: target.audioUrl ?? null,
+    audioAltUrl: target.audioAltUrl ?? null,
+    options: [],
+    correctOptionId: target.id,
+    explanationNl: `${target.nameLat} klinkt als "${formatVowelQuizLabel(target)}".`,
+    writeGlyph: carrier,
+    writeForm: "isolated",
+    writeStage: stage,
+  };
+}
+
 /**
  * Generates a balanced, mixed-modality Surayt alphabet practice round.
- * Respects silentMode by omitting listening-only prompts when muted.
+ * Respects silentMode and optionally mixes in writing prompts (never in placement mode).
  */
 export function buildAlphabetQuiz(
   letters: readonly AlphabetLetterItem[],
   vowels: readonly AlphabetVowelItem[],
   options: BuildAlphabetQuizOptions = {}
 ): AlphabetQuizQuestion[] {
-  const { count = 10, silentMode = false, focus = "all", rng = Math.random } = options;
+  const {
+    count = 10,
+    silentMode = false,
+    focus = "all",
+    includeWriting = false,
+    rng = Math.random,
+  } = options;
   if (letters.length < 4) return [];
 
   const shuffledLetters = shuffleWithRng(letters, rng);
@@ -353,6 +420,20 @@ export function buildAlphabetQuiz(
       : vowels.filter((v) => Boolean(v.symbolSerto && v.latinValue)),
     rng
   );
+
+  if (focus === "write") {
+    const stages: WritingStage[] = ["guided", "guided", "faded", "faded", "faded", "freehand"];
+    const out: AlphabetQuizQuestion[] = [];
+    for (let i = 0; i < shuffledLetters.length && out.length < count; i += 1) {
+      const q = buildWriteLetterQuestion(
+        shuffledLetters[i],
+        out.length,
+        stages[out.length % stages.length]
+      );
+      if (q) out.push(q);
+    }
+    return out;
+  }
 
   const questions: AlphabetQuizQuestion[] = [];
   let letterIdx = 0;
@@ -372,7 +453,28 @@ export function buildAlphabetQuiz(
       : ["audio_to_serto", "serto_to_latin", "joining_to_letter", "vowel_to_sound"];
   }
 
+  const writeSlots =
+    includeWriting && count >= 6 ? new Set([3, Math.min(7, count - 1)]) : new Set<number>();
+
   for (let step = 0; step < count * 3 && questions.length < count; step++) {
+    const qIdx = questions.length;
+    if (writeSlots.has(qIdx)) {
+      let wq: AlphabetQuizQuestion | null = null;
+      if (focus === "vowels" && symbolVowels.length > 0) {
+        const vowel = symbolVowels[vowelIdx % symbolVowels.length];
+        vowelIdx += 1;
+        wq = buildWriteVowelQuestion(vowel, qIdx, "guided");
+      } else {
+        const letter = shuffledLetters[letterIdx % shuffledLetters.length];
+        letterIdx += 1;
+        wq = buildWriteLetterQuestion(letter, qIdx, qIdx === 3 ? "faded" : "freehand");
+      }
+      if (wq) {
+        questions.push(wq);
+        continue;
+      }
+    }
+
     const desiredType = pattern[step % pattern.length];
     const letter = shuffledLetters[letterIdx % shuffledLetters.length];
     let q: AlphabetQuizQuestion | null = null;

@@ -177,11 +177,14 @@ describe("scriptCurriculum", () => {
       });
       expect(deck).not.toBeNull();
       expect(getMaxConsecutiveIntros(deck!.steps)).toBeLessThanOrEqual(3);
-      expect(deck!.totalQuizQuestions).toBe(deck!.questions.length);
+      expect(deck!.totalQuizQuestions).toBe(deck!.questions.length + deck!.writePrompts.length);
       expect(deck!.steps.length).toBe(
-        deck!.introCards.length + deck!.questions.length + deck!.speakPrompts.length
+        deck!.introCards.length +
+          deck!.questions.length +
+          deck!.speakPrompts.length +
+          deck!.writePrompts.length
       );
-      expect(deck!.speakPrompts.length).toBeLessThanOrEqual(2);
+      expect(deck!.speakPrompts.length).toBeLessThanOrEqual(3);
     }
   });
 

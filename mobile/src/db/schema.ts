@@ -288,6 +288,29 @@ export const studyMilestones = sqliteTable("study_milestones", {
   completedAt: integer("completed_at").notNull(),
 });
 
+export type SpeakingItemKind = "letter" | "vowel" | "word" | "sentence";
+export type SpeakingStatus = "unspoken" | "needs_practice" | "confident";
+export type SpeakingOutcome = "confident" | "needs_practice";
+export type SpeakingMode = "silent" | "focus" | "all";
+
+export const speakingProgress = sqliteTable(
+  "speaking_progress",
+  {
+    itemId: text("item_id").primaryKey().notNull(),
+    itemKind: text("item_kind").$type<SpeakingItemKind>().notNull(),
+    status: text("status").$type<SpeakingStatus>().notNull().default("unspoken"),
+    attempts: integer("attempts").notNull().default(0),
+    confidentCount: integer("confident_count").notNull().default(0),
+    pinned: integer("pinned").notNull().default(0),
+    deferred: integer("deferred").notNull().default(0),
+    lastPracticedAt: integer("last_practiced_at"),
+  },
+  (table) => ({
+    kindIdx: index("idx_speaking_kind").on(table.itemKind),
+    deferredIdx: index("idx_speaking_deferred").on(table.itemKind, table.deferred),
+  })
+);
+
 export type LessonRow = typeof lessons.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type LessonWordRow = typeof lessonWords.$inferSelect;
@@ -303,3 +326,4 @@ export type SrsCardRow = typeof srsCards.$inferSelect;
 export type ExamResultDbRow = typeof examResults.$inferSelect;
 export type ExamSessionDbRow = typeof examSessions.$inferSelect;
 export type StudyMilestoneRow = typeof studyMilestones.$inferSelect;
+export type SpeakingProgressRow = typeof speakingProgress.$inferSelect;

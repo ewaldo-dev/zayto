@@ -4,10 +4,20 @@ import {
   examRepository,
   lessonRepository,
   LessonRoundData,
+  SpeakingMode,
+  speakingProgressRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import { WordRow } from "../../../db/schema";
-import { buildOptionsForWord, LessonStep } from "../../../engine/lessonSession";
+import {
+  buildOptionsForWord,
+  convertWordWriteStepToFallback,
+  LessonStep,
+} from "../../../engine/lessonSession";
+import {
+  resolveSpeakingOutcomeXp,
+  SpeakingCompletionOutcome,
+} from "../../../engine/speakingEngine";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
 import {
@@ -17,10 +27,13 @@ import {
   recordSpeakingPractice,
 } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import {
   LessonQuizSession,
   RefreshQuizSession,
   RemediationQuizSession,
+  SpeakingCatchUpQuizSession,
+  WordWritingQuizSession,
 } from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
@@ -32,6 +45,14 @@ export function useLessonController(
 ) {
   const isRefreshMode = mode === "refresh";
   const isRemediationMode = mode === "remediation" && Boolean(examKey);
+  const isSpeakingCatchUpMode = mode === "speaking";
+  const isWriteTrainingMode = mode === "write";
+
+  const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
+  const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
+  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
+  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
+  const scriptSpeakingMode = useAppStore((s) => s.scriptSpeakingMode);
 
   const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
   const [steps, setSteps] = useState<LessonStep[]>([]);
@@ -50,13 +71,70 @@ export function useLessonController(
   const [totalQuizAttempts, setTotalQuizAttempts] = useState(0);
   const [correctQuizAttempts, setCorrectQuizAttempts] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
+  const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
+  const [deferredCountThisRun, setDeferredCountThisRun] = useState(0);
+  const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
 
   const stepStartRef = useRef<number>(0);
 
   const loadRound = useCallback(async () => {
-    if (!id) return;
     setLoading(true);
+
+    if (isSpeakingCatchUpMode) {
+      const catchUpIds = speakingProgressRepository.getCatchUpIds(["word"], 6);
+      const targetWords = catchUpIds.length > 0 ? wordRepository.getByIds(catchUpIds) : [];
+      const fallbackLesson = lessonRepository.getAllWithProgress()[0];
+      const pool = fallbackLesson
+        ? (lessonRepository.getRoundData(fallbackLesson.id, 12)?.distractorPool ?? targetWords)
+        : targetWords;
+      const session = new SpeakingCatchUpQuizSession(targetWords, pool);
+      const synthLesson = fallbackLesson ?? {
+        id: "word_speaking_catchup",
+        slug: "word_speaking_catchup",
+        titleNl: "Uitspraak bijwerken",
+        titleSuraytLat: "Surayt",
+        titleSuraytSerto: "",
+        locationTheme: "woorden",
+        cefrLevel: "A1",
+        orderIndex: 0,
+        coursePart: 1,
+        sourceSection: "",
+        descriptionNl: "Oefen je bewaarde en gepinde woorden hardop.",
+      };
+      setRoundData({
+        lesson: { ...synthLesson, titleNl: "Uitspraak bijwerken" },
+        batchWords: targetWords,
+        distractorPool: pool,
+        dialogueSentences: [],
+        roundNumber: 1,
+        totalRounds: 1,
+        totalLessonWords: targetWords.length,
+        learnedLessonWords: 0,
+      });
+      setSteps(session.getSteps());
+      setCurrentIdx(0);
+      setSelectedOptionId(null);
+      setIsAnswered(false);
+      setIsLastCorrect(null);
+      setFeedbackNote(null);
+      setLastEarnedXp(0);
+      setTotalQuizAttempts(0);
+      setCorrectQuizAttempts(0);
+      setSessionXp(0);
+      setSpokenCountThisRun(0);
+      setDeferredCountThisRun(0);
+      setSessionSpeakingMuted(false);
+      setIsCompleted(false);
+      stepStartRef.current = Date.now();
+      setLoading(false);
+      return;
+    }
+
+    if (!id) {
+      setLoading(false);
+      return;
+    }
     const data = lessonRepository.getRoundData(id, 4);
 
     if (isRemediationMode && examKey && data) {
@@ -79,10 +157,20 @@ export function useLessonController(
       const session = new RemediationQuizSession(targetSlice, pool);
       setRoundData({ ...data, batchWords: targetSlice, distractorPool: pool });
       setSteps(session.getSteps());
+    } else if (isWriteTrainingMode && data) {
+      const chapterWords = wordRepository.getForLesson(id);
+      const session = new WordWritingQuizSession(chapterWords, 5);
+      const writeSteps = session.getSteps();
+      setRoundData({
+        ...data,
+        batchWords: writeSteps.map((s) => s.word),
+      });
+      setSteps(writeSteps);
     } else if (isRefreshMode && data) {
+      const { writingMutedForSession: currentWritingMuted } = useAppStore.getState();
       const refreshData = lessonRepository.getRefreshWords(id, 8);
       const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
-      const session = new RefreshQuizSession(refreshData.words, pool);
+      const session = new RefreshQuizSession(refreshData.words, pool, currentWritingMuted);
       setRoundData({
         ...data,
         batchWords: refreshData.words,
@@ -90,10 +178,22 @@ export function useLessonController(
       });
       setSteps(session.getSteps());
     } else if (data && data.batchWords.length > 0) {
+      const {
+        reviewSilentMode: currentSilentMode,
+        writingMutedForSession: currentWritingMuted,
+        scriptSpeakingMode: currentSpeakingMode,
+      } = useAppStore.getState();
+      const effectiveWordSpeakingMode: SpeakingMode =
+        currentSilentMode || currentSpeakingMode === "silent" ? "silent" : "focus";
+      const speakingStates = speakingProgressRepository.getStatesByIds(
+        data.batchWords.map((w) => w.id)
+      );
       const session = new LessonQuizSession(
         data.batchWords,
         data.distractorPool,
-        data.dialogueSentences
+        data.dialogueSentences,
+        { mode: effectiveWordSpeakingMode, states: speakingStates },
+        currentWritingMuted
       );
       setRoundData(data);
       setSteps(session.getSteps());
@@ -113,14 +213,23 @@ export function useLessonController(
     setTotalQuizAttempts(0);
     setCorrectQuizAttempts(0);
     setSessionXp(0);
+    setSpokenCountThisRun(0);
+    setDeferredCountThisRun(0);
+    setSessionSpeakingMuted(false);
     setIsCompleted(false);
     stepStartRef.current = Date.now();
     setLoading(false);
-  }, [id, isRefreshMode, isRemediationMode, examKey]);
+  }, [id, isRefreshMode, isRemediationMode, isSpeakingCatchUpMode, isWriteTrainingMode, examKey]);
 
   useEffect(() => {
     loadRound();
   }, [loadRound]);
+
+  useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
 
   const currentStep = steps[currentIdx] ?? null;
 
@@ -128,18 +237,23 @@ export function useLessonController(
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
     setLatinHintRevealed(false);
+    const isSilent = useAppStore.getState().reviewSilentMode;
 
     if (currentStep.type === "intro") {
       setShowIntroLatin(false);
-      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      if (!isSilent) {
+        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      }
       const timer = setTimeout(() => setShowIntroLatin(true), 1500);
       return () => clearTimeout(timer);
     }
 
-    if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
-      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
-    } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
-      suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
+    if (!isSilent) {
+      if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
+        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
+        suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
+      }
     }
   }, [currentStep?.stepKey, isCompleted]);
 
@@ -171,7 +285,9 @@ export function useLessonController(
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
 
-    handlePlayAudio(1.0);
+    if (!useAppStore.getState().reviewSilentMode) {
+      handlePlayAudio(1.0);
+    }
 
     if (currentStep.type !== "dialogue_listen") {
       try {
@@ -235,6 +351,23 @@ export function useLessonController(
     await finalizeAnswer(res.isCorrect, note);
   };
 
+  const handleWritingComplete = async (outcome: WritingExerciseOutcome) => {
+    if (isAnswered) return;
+    await finalizeAnswer(outcome.passed, outcome.feedbackNl);
+  };
+
+  const handleSkipWritingSession = () => {
+    setWritingMutedForSession(true);
+    setSteps((prev) =>
+      prev.map((step, idx) => (idx >= currentIdx ? convertWordWriteStepToFallback(step) : step))
+    );
+  };
+
+  const handleUnmuteWritingSession = () => {
+    Haptics.selectionAsync();
+    setWritingMutedForSession(false);
+  };
+
   const handleContinue = async () => {
     Haptics.selectionAsync();
     if (currentIdx + 1 < steps.length) {
@@ -255,40 +388,60 @@ export function useLessonController(
           }
         } catch {}
       }
-      try {
-        await recordLessonCompletion(15);
-        setSessionXp((prev) => prev + 15);
-        useAppStore.getState().triggerPendingLevelUp();
-      } catch {}
+      if (!isSpeakingCatchUpMode) {
+        try {
+          await recordLessonCompletion(15);
+          setSessionXp((prev) => prev + 15);
+          useAppStore.getState().triggerPendingLevelUp();
+        } catch {}
+      }
     }
   };
 
-  const handleSpeakingComplete = async () => {
-    try {
-      const xp = await recordSpeakingPractice();
-      setSessionXp((prev) => prev + xp);
-    } catch {}
+  const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
+    const wordId = currentStep?.word.id;
+    const xp = resolveSpeakingOutcomeXp(outcome);
+
+    if (wordId) {
+      try {
+        if (outcome === "deferred") {
+          speakingProgressRepository.markDeferred(wordId, "word");
+          setDeferredCountThisRun((prev) => prev + 1);
+        } else {
+          speakingProgressRepository.recordOutcome(wordId, "word", outcome);
+          setSpokenCountThisRun((prev) => prev + 1);
+        }
+      } catch (err) {
+        console.warn("Failed to persist word speaking progress:", err);
+      }
+    }
+
+    if (xp > 0) {
+      try {
+        const earned = await recordSpeakingPractice(xp);
+        setSessionXp((prev) => prev + earned);
+      } catch {}
+    }
     await handleContinue();
   };
 
-  const handleSkipSpeakingSession = async () => {
-    const remaining = steps.filter((s, i) => i <= currentIdx || s.type !== "speak_shadow");
-    setSteps(remaining);
-    if (currentIdx + 1 < remaining.length) {
-      setCurrentIdx((prev) => prev + 1);
-      setSelectedOptionId(null);
-      setIsAnswered(false);
-      setIsLastCorrect(null);
-      setFeedbackNote(null);
-      setLastEarnedXp(0);
-    } else {
-      await handleContinue();
+  const handleMuteSpeakingSession = () => {
+    setSessionSpeakingMuted(true);
+  };
+
+  const handleUnmuteSpeakingSession = () => {
+    Haptics.selectionAsync();
+    setSessionSpeakingMuted(false);
+    if (reviewSilentMode) {
+      setReviewSilentMode(false);
     }
   };
 
   return {
     isRefreshMode,
     isRemediationMode,
+    isSpeakingCatchUpMode,
+    isWriteTrainingMode,
     roundData,
     steps,
     currentIdx,
@@ -305,14 +458,23 @@ export function useLessonController(
     totalQuizAttempts,
     correctQuizAttempts,
     sessionXp,
+    spokenCountThisRun,
+    deferredCountThisRun,
+    sessionSpeakingMuted,
+    writingMutedForSession,
+    silentMode: reviewSilentMode,
     isCompleted,
     loadRound,
     handlePlayAudio,
     handleSelectOption,
     handleTileSubmit,
     handleTypingSubmit,
+    handleWritingComplete,
+    handleSkipWritingSession,
+    handleUnmuteWritingSession,
     handleContinue,
     handleSpeakingComplete,
-    handleSkipSpeakingSession,
+    handleMuteSpeakingSession,
+    handleUnmuteSpeakingSession,
   };
 }

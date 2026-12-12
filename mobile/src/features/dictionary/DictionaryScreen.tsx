@@ -60,6 +60,14 @@ export default function DictionaryScreen() {
     ctrl.setAlphabetPickerVisible(true);
   }, [ctrl]);
 
+  const handleOpenWriteWord = useCallback(
+    (word: { id: string }) => {
+      ctrl.handleCloseDetail();
+      router.push({ pathname: "/dictionary/write", params: { wordId: word.id } } as any);
+    },
+    [ctrl, router]
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: DictionaryListItem }) => {
       if (item.type === "quick_links") {
@@ -272,6 +280,7 @@ export default function DictionaryScreen() {
         onClose={ctrl.handleCloseDetail}
         onNavigateBack={ctrl.handleNavigateBackDetail}
         onOpenConjugations={ctrl.handleOpenConjugations}
+        onOpenWrite={handleOpenWriteWord}
         onSelectRelatedWord={ctrl.handleSelectRelatedWord}
       />
 

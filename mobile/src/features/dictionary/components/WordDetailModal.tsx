@@ -18,15 +18,19 @@ import {
   ChevronDown,
   Layers,
   MessageSquareQuote,
+  PenTool,
   Square,
   Volume2,
   X,
 } from "lucide-react-native";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
+import { SpeakingStudioCard } from "../../../components/exercises/SpeakingStudioCard";
 import { suraytAudio } from "../../../engine/audio";
+import { extractWordPhoneticTipNl } from "../../../engine/speakingEngine";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { DEFAULT_WORD_MIN_RECORD_MS, DEFAULT_WORD_NATIVE_MS } from "../../quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import type { WordDetailContext } from "../wordContextGraph";
@@ -43,6 +47,7 @@ interface WordDetailModalProps {
   onClose: () => void;
   onNavigateBack?: () => void;
   onOpenConjugations: (word: WordRow) => void;
+  onOpenWrite?: (word: WordRow) => void;
   onSelectRelatedWord: (wordId: string) => void;
 }
 
@@ -62,6 +67,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onClose,
   onNavigateBack,
   onOpenConjugations,
+  onOpenWrite,
   onSelectRelatedWord,
 }) => {
   const theme = useSuryoyeTheme();
@@ -230,9 +236,51 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <Text style={[styles.heroNl, { color: theme.textPrimary }]}>
                 {word.translationNl}
               </Text>
+              {sertoDisplay.length > 0 && onOpenWrite && (
+                <Pressable
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    suraytAudio.stop();
+                    onOpenWrite(word);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Schrijf ${latinDisplay}`}
+                  style={({ pressed }) => [
+                    styles.writeWordBtn,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.primary,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <PenTool size={14} color={theme.primary} />
+                  <Text style={[styles.writeWordBtnText, { color: theme.primary }]}>
+                    Schrijf dit woord
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
             <WordDetailMetaCard entry={entry} userCefrLevel={userCefrLevel} theme={theme} />
+
+            {(word.audioUrl || word.audioAltUrl) && (
+              <SpeakingStudioCard
+                key={word.id}
+                itemId={word.id}
+                itemKind="word"
+                shadowPrompt={{
+                  id: `studio_word_${word.id}`,
+                  audioUrl: word.audioUrl,
+                  audioAltUrl: word.audioAltUrl,
+                  minRecordMs: DEFAULT_WORD_MIN_RECORD_MS,
+                  nativePlaybackMs: DEFAULT_WORD_NATIVE_MS,
+                }}
+                promptLabelNl={`Spreek "${latinDisplay}" na`}
+                subtitleTagNl={word.translationNl}
+                kinestheticCheckNl={extractWordPhoneticTipNl(word.suraytLat)}
+              />
+            )}
 
             {previousEntry && (
               <View style={styles.inlineStatusRow}>
@@ -430,6 +478,22 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 20,
     marginTop: 2,
+  },
+  writeWordBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    alignSelf: "flex-start",
+  },
+  writeWordBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
   },
   conjugationBtn: {
     flexDirection: "row",

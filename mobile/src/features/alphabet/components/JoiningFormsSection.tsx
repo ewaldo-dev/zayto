@@ -8,11 +8,12 @@ import { LetterJoiningModel } from "../model/alphabetHubModel";
 interface JoiningFormsSectionProps {
   model: LetterJoiningModel;
   compact?: boolean;
+  showIntro?: boolean;
 }
 
 /**
  * Pedagogical RTL joining-form viewer shared by LetterDetailModal and ScriptIntroCardView.
- * - Explains what joining forms are in plain Dutch right under the heading.
+ * - Explains what joining forms are in plain Dutch right under the heading (when showIntro is true).
  * - Displays cards in natural Dutch learning order (1 -> 2 or 1 -> 2 -> 3 -> 4) in a
  *   spacious 2-column grid so labels never truncate on small screens.
  * - Renders every Serto context word as ONE unbroken <Text> run so Android HarfBuzz
@@ -21,6 +22,7 @@ interface JoiningFormsSectionProps {
 export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
   model,
   compact = false,
+  showIntro = true,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -36,7 +38,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
         </View>
       </View>
 
-      {!compact && (
+      {!compact && showIntro && (
         <Text style={[styles.introText, { color: theme.textSecondary }]}>
           {model.introExplanationNl}
         </Text>

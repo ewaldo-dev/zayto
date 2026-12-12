@@ -30,10 +30,13 @@ export interface ShadowRecorderControlProps {
   showSlowOption?: boolean;
   showPrePermissionCard?: boolean;
   kinestheticCheckNl?: string | null;
+  encouragementHintNl?: string | null;
   doneLabelNl?: string;
+  needsPracticeLabelNl?: string;
   cantSpeakLabelNl?: string;
   renderHeader?: (ctx: ShadowHeaderContext) => React.ReactNode;
   onComplete: () => void;
+  onNeedsPractice?: () => void;
   onCantSpeakNow?: () => void;
 }
 
@@ -48,10 +51,13 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   showSlowOption = true,
   showPrePermissionCard = false,
   kinestheticCheckNl = null,
+  encouragementHintNl = null,
   doneLabelNl = "Klinkt goed (+5 XP)",
+  needsPracticeLabelNl = "Bewaar (+3 XP)",
   cantSpeakLabelNl = "Kan nu niet spreken",
   renderHeader,
   onComplete,
+  onNeedsPractice,
   onCantSpeakNow,
 }) => {
   const theme = useSuryoyeTheme();
@@ -206,6 +212,12 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
               : "Houd ingedrukt om in te spreken"}
           </Text>
 
+          {!rec.isRecording && encouragementHintNl && (
+            <Text style={[styles.encouragementText, { color: theme.textSecondary }]}>
+              {encouragementHintNl}
+            </Text>
+          )}
+
           {rec.hintText && (
             <Text style={[styles.hintText, { color: theme.terracotta }]}>{rec.hintText}</Text>
           )}
@@ -218,9 +230,11 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           playbackPhase={rec.playbackPhase}
           kinestheticCheckNl={kinestheticCheckNl}
           doneLabelNl={doneLabelNl}
+          needsPracticeLabelNl={needsPracticeLabelNl}
           onPlayNative={rec.playNativeNormal}
           onReplayComparison={() => rec.playABComparison(rec.recordedUri!)}
           onRetry={rec.resetRecording}
+          onNeedsPractice={onNeedsPractice}
           onComplete={onComplete}
         />
       )}
@@ -318,6 +332,14 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
     textAlign: "center",
+  },
+  encouragementText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: "center",
+    marginTop: 5,
+    paddingHorizontal: 14,
   },
   hintText: {
     fontFamily: SURAYT_FONTS.latinRegular,

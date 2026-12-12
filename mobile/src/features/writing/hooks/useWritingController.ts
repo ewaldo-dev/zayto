@@ -1,0 +1,149 @@
+import { useCallback, useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
+import { evaluateDrawing, isPointNearTarget } from "../engine/writingEvaluatorEngine";
+import {
+  StrokePoint,
+  WritingEvaluationResult,
+  WritingStage,
+  WritingTarget,
+} from "../model/writingTypes";
+
+export const WRITING_STAGES: readonly { key: WritingStage; labelNl: string }[] = [
+  { key: "guided", labelNl: "1. Overtekenen" },
+  { key: "faded", labelNl: "2. Vervagend" },
+  { key: "freehand", labelNl: "3. Vrij" },
+];
+
+/**
+ * Shared state and evaluation controller for Serto writing sessions
+ * (works identically for single letters and connected words).
+ */
+export function useWritingController(
+  target: WritingTarget | null,
+  initialStage: WritingStage = "guided"
+) {
+  const [trackedTargetId, setTrackedTargetId] = useState<string | null>(target?.id ?? null);
+  const [stage, setStage] = useState<WritingStage>(initialStage);
+  const [userStrokes, setUserStrokes] = useState<StrokePoint[][]>([]);
+  const [activeStroke, setActiveStroke] = useState<StrokePoint[]>([]);
+  const [isActiveOnGlyph, setIsActiveOnGlyph] = useState(true);
+  const [evaluation, setEvaluation] = useState<WritingEvaluationResult | null>(null);
+  const [completedStages, setCompletedStages] = useState<Set<WritingStage>>(() => new Set());
+  const activeStrokeRef = useRef<StrokePoint[]>([]);
+
+  const resetCanvas = useCallback(() => {
+    activeStrokeRef.current = [];
+    setUserStrokes([]);
+    setActiveStroke([]);
+    setIsActiveOnGlyph(true);
+    setEvaluation(null);
+  }, []);
+
+  // Reset session state synchronously when switching to a different target
+  const currentTargetId = target?.id ?? null;
+  if (currentTargetId !== trackedTargetId) {
+    activeStrokeRef.current = [];
+    setTrackedTargetId(currentTargetId);
+    setStage(initialStage);
+    setUserStrokes([]);
+    setActiveStroke([]);
+    setIsActiveOnGlyph(true);
+    setEvaluation(null);
+    setCompletedStages(new Set());
+  }
+
+  const selectStage = useCallback(
+    (nextStage: WritingStage) => {
+      Haptics.selectionAsync();
+      setStage(nextStage);
+      resetCanvas();
+    },
+    [resetCanvas]
+  );
+
+  const handleStrokeStart = useCallback(
+    (pt: StrokePoint) => {
+      if (evaluation) {
+        setEvaluation(null);
+      }
+      const nextStroke = [pt];
+      activeStrokeRef.current = nextStroke;
+      setActiveStroke(nextStroke);
+      if (stage === "guided" && target) {
+        setIsActiveOnGlyph(isPointNearTarget(pt, target));
+      }
+    },
+    [evaluation, stage, target]
+  );
+
+  const handleStrokeMove = useCallback(
+    (pt: StrokePoint) => {
+      const nextStroke = [...activeStrokeRef.current, pt];
+      activeStrokeRef.current = nextStroke;
+      setActiveStroke(nextStroke);
+      if (stage === "guided" && target) {
+        setIsActiveOnGlyph(isPointNearTarget(pt, target));
+      }
+    },
+    [stage, target]
+  );
+
+  const handleStrokeEnd = useCallback(() => {
+    const finished = activeStrokeRef.current;
+    activeStrokeRef.current = [];
+    setActiveStroke([]);
+    if (finished.length > 0) {
+      setUserStrokes((prev) => [...prev, finished]);
+    }
+    setIsActiveOnGlyph(true);
+  }, []);
+
+  const checkDrawing = useCallback((): WritingEvaluationResult | null => {
+    if (!target) return null;
+    const allStrokes = activeStroke.length > 0 ? [...userStrokes, activeStroke] : userStrokes;
+    const result = evaluateDrawing(allStrokes, target, { stage });
+    setEvaluation(result);
+
+    if (result.tier === "pass") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCompletedStages((prev) => new Set(prev).add(stage));
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
+    return result;
+  }, [activeStroke, stage, target, userStrokes]);
+
+  const advanceStage = useCallback(() => {
+    Haptics.selectionAsync();
+    if (stage === "guided") {
+      setStage("faded");
+      resetCanvas();
+    } else if (stage === "faded") {
+      setStage("freehand");
+      resetCanvas();
+    } else {
+      resetCanvas();
+    }
+  }, [resetCanvas, stage]);
+
+  const hasInk = userStrokes.length > 0 || activeStroke.length > 0;
+  const canAdvance = evaluation?.tier === "pass" && stage !== "freehand";
+
+  return {
+    stage,
+    completedStages,
+    userStrokes,
+    activeStroke,
+    isActiveOnGlyph,
+    evaluation,
+    hasInk,
+    canAdvance,
+    selectStage,
+    resetCanvas,
+    handleStrokeStart,
+    handleStrokeMove,
+    handleStrokeEnd,
+    checkDrawing,
+    advanceStage,
+  };
+}

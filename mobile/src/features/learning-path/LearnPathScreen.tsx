@@ -16,15 +16,19 @@ import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import {
+  alphabetRepository,
   analyticsRepository,
   examRepository,
   lessonRepository,
   LessonWithProgress,
+  scriptSpeakingRepository,
+  ScriptSpeakingSummary,
   studyContentRepository,
   wordRepository,
 } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
 import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
+import { isWordWritable } from "../../engine/lessonSession";
 import {
   buildCurriculumParts,
   buildLearnPathHeaderSubtitle,
@@ -60,10 +64,21 @@ export default function LearnPathScreen() {
       examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
     )
   );
+  const allScriptItemIds = useMemo(() => {
+    const letters = alphabetRepository.getAllLetters("syriac");
+    const vowels = alphabetRepository
+      .getAllVowels()
+      .filter((v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue));
+    return [...letters.map((l) => l.id), ...vowels.map((v) => v.id)];
+  }, []);
+
   const [scriptMasteryCounts, setScriptMasteryCounts] = useState(() => {
     const m = analyticsRepository.getScriptMasteryBreakdown();
     return { mastered: m.masteredTotal, total: m.totalItems };
   });
+  const [speakingSummary, setSpeakingSummary] = useState<ScriptSpeakingSummary>(() =>
+    scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds)
+  );
   const [selectedScriptLesson, setSelectedScriptLesson] = useState<ScriptLessonStatusItem | null>(
     null
   );
@@ -177,6 +192,14 @@ export default function LearnPathScreen() {
     });
   }, [computeActiveAbsoluteRect]);
 
+  const selectedChapterWritableCount = useMemo(() => {
+    if (!selectedChapter) return 0;
+    return Math.min(
+      5,
+      wordRepository.getForLesson(selectedChapter.id).filter(isWordWritable).length
+    );
+  }, [selectedChapter]);
+
   const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
   const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
 
@@ -205,9 +228,10 @@ export default function LearnPathScreen() {
         mastered: nextMastery.masteredTotal,
         total: nextMastery.totalItems,
       });
+      setSpeakingSummary(scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds));
       setProgress(next);
       setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
-    }, [])
+    }, [allScriptItemIds])
   );
 
   const openLesson = async (lessonId: string, query?: string) => {
@@ -364,10 +388,14 @@ export default function LearnPathScreen() {
           isPhaseExamActive={progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY}
           scriptMasteredCount={scriptMasteryCounts.mastered}
           scriptTotalCount={scriptMasteryCounts.total}
+          speakingSummary={speakingSummary}
           onOpenScriptLesson={handleOpenScriptLesson}
           onOpenCompletedLesson={setSelectedScriptLesson}
           onOpenPhaseExam={handleOpenScriptPhaseExam}
           onOpenRemediation={handleOpenScriptRemediation}
+          onOpenSpeakingCatchUp={() =>
+            router.push("/alphabet/lesson/script_01_letters_a?mode=speaking&skipBriefing=1" as any)
+          }
           onOpenPlacement={handleOpenPlacement}
           onOpenAlphabetReference={() => router.push("/alphabet?tab=letters" as any)}
           onMeasurePartLayout={handleMeasurePartLayout}
@@ -420,6 +448,7 @@ export default function LearnPathScreen() {
         chapter={selectedChapter}
         wordListMode={wordListMode}
         chapterWords={chapterWords}
+        writableWordCount={selectedChapterWritableCount}
         hasStudyNotes={selectedChapter ? lessonIdsWithNotes.has(selectedChapter.id) : false}
         alphabetActionLabel={
           selectedChapter?.orderIndex === 1
@@ -437,6 +466,10 @@ export default function LearnPathScreen() {
         onRefresh={(id) => {
           closeModal();
           router.push(`/lesson/${id}?mode=refresh` as any);
+        }}
+        onStartWriting={(id) => {
+          closeModal();
+          router.push(`/lesson/${id}?mode=write` as any);
         }}
         onRetakeExam={(id) => {
           closeModal();

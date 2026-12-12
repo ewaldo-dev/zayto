@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Check, Mic, RotateCcw, Volume2 } from "lucide-react-native";
+import { ArrowRight, Bookmark, Check, Mic, RotateCcw, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -10,102 +10,178 @@ interface ShadowComparePanelProps {
   playbackPhase: PlaybackPhase;
   kinestheticCheckNl?: string | null;
   doneLabelNl: string;
+  needsPracticeLabelNl?: string;
   onPlayNative: () => void;
   onReplayComparison: () => void;
   onRetry: () => void;
+  onNeedsPractice?: () => void;
   onComplete: () => void;
 }
 
 /**
- * Post-recording A/B comparison bar (Native -> User), 1-line articulation check,
- * and Retry / Done actions for offline shadowing exercises.
+ * Post-recording A/B comparison box (balanced 2-pill row + grouped Re-record pill),
+ * warm listening tip, and balanced single-line evaluation actions.
  */
 export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   playbackPhase,
   kinestheticCheckNl,
   doneLabelNl,
+  needsPracticeLabelNl = "Bewaar (+3 XP)",
   onPlayNative,
   onReplayComparison,
   onRetry,
+  onNeedsPractice,
   onComplete,
 }) => {
   const theme = useSuryoyeTheme();
 
   return (
     <View style={styles.evalStage}>
-      <View style={styles.abCompareRow}>
-        <Pressable
-          onPress={onPlayNative}
-          accessibilityRole="button"
-          accessibilityLabel="Speel alleen native uitspraak af"
-          style={[
-            styles.abPill,
-            {
-              backgroundColor: playbackPhase === "native" ? theme.primary : theme.surface,
-              borderColor: playbackPhase === "native" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Volume2 size={15} color={playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary} />
-          <Text
+      <View
+        style={[
+          styles.compareGroup,
+          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+        ]}
+      >
+        <View style={styles.abCompareRow}>
+          <Pressable
+            onPress={onPlayNative}
+            accessibilityRole="button"
+            accessibilityLabel="Speel alleen native uitspraak af"
             style={[
-              styles.audioPillText,
-              { color: playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
+              styles.abPill,
+              {
+                backgroundColor: playbackPhase === "native" ? theme.primary : theme.surface,
+                borderColor: playbackPhase === "native" ? theme.primary : theme.border,
+              },
             ]}
           >
-            1. Native
-          </Text>
-        </Pressable>
+            <Volume2 size={15} color={playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary} />
+            <Text
+              style={[
+                styles.audioPillText,
+                { color: playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              1. Native
+            </Text>
+          </Pressable>
 
-        <ArrowRight size={14} color={theme.textMuted} />
+          <ArrowRight size={14} color={theme.textMuted} />
 
-        <Pressable
-          onPress={onReplayComparison}
-          accessibilityRole="button"
-          accessibilityLabel="Vergelijk native en jouw stem opnieuw"
-          style={[
-            styles.abPill,
-            {
-              backgroundColor: playbackPhase === "user" ? theme.olive : theme.oliveSoft,
-              borderColor: theme.olive,
-            },
-          ]}
-        >
-          <Mic size={15} color={playbackPhase === "user" ? "#FFFFFF" : theme.olive} />
-          <Text
+          <Pressable
+            onPress={onReplayComparison}
+            accessibilityRole="button"
+            accessibilityLabel="Vergelijk native en jouw stem opnieuw"
             style={[
-              styles.audioPillText,
-              { color: playbackPhase === "user" ? "#FFFFFF" : theme.olive },
+              styles.abPill,
+              {
+                backgroundColor: playbackPhase === "user" ? theme.olive : theme.oliveSoft,
+                borderColor: theme.olive,
+              },
             ]}
           >
-            2. Jouw stem
-          </Text>
-        </Pressable>
+            <Mic size={15} color={playbackPhase === "user" ? "#FFFFFF" : theme.olive} />
+            <Text
+              style={[
+                styles.audioPillText,
+                { color: playbackPhase === "user" ? "#FFFFFF" : theme.olive },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              2. Jouw stem
+            </Text>
+          </Pressable>
+        </View>
+
+        <Text style={[styles.compareHint, { color: theme.textMuted }]}>
+          Tik op Jouw stem om opnieuw te vergelijken
+        </Text>
+
+        {onNeedsPractice && (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              onRetry();
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Opnieuw opnemen"
+            style={({ pressed }) => [
+              styles.reRecordPill,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+                opacity: pressed ? 0.78 : 1,
+              },
+            ]}
+          >
+            <RotateCcw size={13} color={theme.textSecondary} />
+            <Text style={[styles.reRecordText, { color: theme.textSecondary }]}>
+              Opnieuw opnemen
+            </Text>
+          </Pressable>
+        )}
       </View>
-
-      <Text style={[styles.compareHint, { color: theme.textMuted }]}>
-        Tik op Jouw stem om opnieuw te vergelijken
-      </Text>
 
       {kinestheticCheckNl && (
         <Text style={[styles.tipLine, { color: theme.textSecondary }]}>{kinestheticCheckNl}</Text>
       )}
 
       <View style={styles.evalButtonsRow}>
-        <Pressable
-          onPress={onRetry}
-          accessibilityRole="button"
-          style={[
-            styles.retryBtn,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-            },
-          ]}
-        >
-          <RotateCcw size={16} color={theme.textSecondary} />
-          <Text style={[styles.retryText, { color: theme.textPrimary }]}>Nog eens</Text>
-        </Pressable>
+        {onNeedsPractice ? (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              onNeedsPractice();
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.secondaryActionBtn,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.84 : 1,
+              },
+            ]}
+          >
+            <Bookmark size={15} color={theme.textSecondary} />
+            <Text
+              style={[styles.secondaryActionText, { color: theme.textPrimary }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              {needsPracticeLabelNl}
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={onRetry}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.secondaryActionBtn,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.84 : 1,
+              },
+            ]}
+          >
+            <RotateCcw size={15} color={theme.textSecondary} />
+            <Text
+              style={[styles.secondaryActionText, { color: theme.textPrimary }]}
+              numberOfLines={1}
+            >
+              Nog eens
+            </Text>
+          </Pressable>
+        )}
 
         <Pressable
           onPress={() => {
@@ -113,10 +189,20 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             onComplete();
           }}
           accessibilityRole="button"
-          style={[styles.doneBtn, { backgroundColor: theme.olive }]}
+          style={({ pressed }) => [
+            styles.doneBtn,
+            { backgroundColor: theme.olive, opacity: pressed ? 0.88 : 1 },
+          ]}
         >
-          <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
-          <Text style={styles.doneText}>{doneLabelNl}</Text>
+          <Check size={16} color="#FFFFFF" strokeWidth={2.8} />
+          <Text
+            style={styles.doneText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
+            {doneLabelNl}
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -125,27 +211,48 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
 
 const styles = StyleSheet.create({
   evalStage: { width: "100%", alignItems: "center", gap: 14, paddingTop: 4 },
+  compareGroup: {
+    width: "100%",
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    gap: 10,
+  },
   abCompareRow: {
+    width: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
   },
   abPill: {
+    flex: 1,
+    minHeight: 42,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     borderRadius: 999,
     borderWidth: 1.5,
+    overflow: "hidden",
   },
-  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  compareHint: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: -6,
+  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
+  compareHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, textAlign: "center" },
+  reRecordPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
   },
+  reRecordText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   tipLine: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
@@ -153,27 +260,32 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: 10,
   },
-  evalButtonsRow: { flexDirection: "row", width: "100%", gap: 10, marginTop: 4 },
-  retryBtn: {
+  evalButtonsRow: { flexDirection: "row", width: "100%", gap: 10, marginTop: 2 },
+  secondaryActionBtn: {
     flex: 1,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
     borderRadius: 14,
     borderWidth: 1.5,
+    overflow: "hidden",
   },
-  retryText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  secondaryActionText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
   doneBtn: {
-    flex: 1.35,
+    flex: 1.15,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 7,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
     borderRadius: 14,
+    overflow: "hidden",
   },
-  doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, color: "#FFFFFF", flexShrink: 1 },
 });

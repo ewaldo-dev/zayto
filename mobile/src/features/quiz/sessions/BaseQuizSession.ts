@@ -4,13 +4,19 @@ import {
   buildLessonSteps,
   buildOptionsForWord,
   buildReviewStepForCard,
+  buildWordSpeakingCatchUpSteps,
+  buildWordWritingSteps,
+  isWordWritable,
+  LessonSpeakingOptions,
   LessonStep,
   LessonStepType,
 } from "../../../engine/lessonSession";
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 
+const MAX_WRITING_PER_REVIEW_ROUND = 3;
+
 /**
- * Abstract OOP base class for all practice sessions (Lesson, Refresh, Remediation, Review).
+ * Abstract OOP base class for all practice sessions (Lesson, Refresh, Remediation, Review, Writing).
  */
 export abstract class BaseQuizSession<TStep = LessonStep> {
   protected steps: TStep[];
@@ -33,7 +39,12 @@ export abstract class BaseQuizSession<TStep = LessonStep> {
   }
 }
 
-function buildQuizOnlySteps(targetWords: WordRow[], distractorPool: WordRow[]): LessonStep[] {
+function buildQuizOnlySteps(
+  targetWords: WordRow[],
+  distractorPool: WordRow[],
+  maxWritingSteps = 0
+): LessonStep[] {
+  let placedWriting = 0;
   return targetWords.map((word, idx) => {
     const graphemes = splitSertoGraphemes(word.suraytSerto);
     const cycle: LessonStepType[] = [
@@ -42,8 +53,17 @@ function buildQuizOnlySteps(targetWords: WordRow[], distractorPool: WordRow[]): 
       graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",
       "nl_to_surayt_type",
     ];
-    const type = cycle[idx % cycle.length];
-    if (type === "serto_tile_build" || type === "nl_to_surayt_type") {
+    let type = cycle[idx % cycle.length];
+    if (
+      placedWriting < maxWritingSteps &&
+      (type === "serto_tile_build" || type === "nl_to_surayt_type") &&
+      isWordWritable(word)
+    ) {
+      type = "word_write";
+      placedWriting += 1;
+    }
+
+    if (type === "serto_tile_build" || type === "nl_to_surayt_type" || type === "word_write") {
       return {
         stepKey: `quiz_${idx}_${type}_${word.id}`,
         type,
@@ -51,6 +71,7 @@ function buildQuizOnlySteps(targetWords: WordRow[], distractorPool: WordRow[]): 
         options: [],
         skillPillar: "grammar_roots",
         repetitions: 1,
+        writingStage: type === "word_write" ? "faded" : undefined,
       };
     }
     const isAudio = type === "audio_only";
@@ -66,27 +87,59 @@ function buildQuizOnlySteps(targetWords: WordRow[], distractorPool: WordRow[]): 
 }
 
 export class LessonQuizSession extends BaseQuizSession<LessonStep> {
-  constructor(batchWords: WordRow[], distractorPool: WordRow[], dialogueSentences: SentenceRow[]) {
-    super(buildLessonSteps(batchWords, distractorPool, dialogueSentences));
+  constructor(
+    batchWords: WordRow[],
+    distractorPool: WordRow[],
+    dialogueSentences: SentenceRow[],
+    speakingOptions?: LessonSpeakingOptions,
+    writingMuted = false
+  ) {
+    super(
+      buildLessonSteps(batchWords, distractorPool, dialogueSentences, speakingOptions, writingMuted)
+    );
+  }
+}
+
+export class SpeakingCatchUpQuizSession extends BaseQuizSession<LessonStep> {
+  constructor(targetWords: WordRow[], distractorPool: WordRow[]) {
+    super(buildWordSpeakingCatchUpSteps(targetWords, distractorPool));
+  }
+}
+
+export class WordWritingQuizSession extends BaseQuizSession<LessonStep> {
+  constructor(chapterWords: readonly WordRow[], maxCount = 5) {
+    super(buildWordWritingSteps(chapterWords, maxCount));
   }
 }
 
 export class RefreshQuizSession extends BaseQuizSession<LessonStep> {
-  constructor(words: WordRow[], distractorPool: WordRow[]) {
-    super(buildQuizOnlySteps(words, distractorPool));
+  constructor(words: WordRow[], distractorPool: WordRow[], writingMuted = false) {
+    super(buildQuizOnlySteps(words, distractorPool, writingMuted ? 0 : 2));
   }
 }
 
 export class RemediationQuizSession extends BaseQuizSession<LessonStep> {
   constructor(missedWords: WordRow[], distractorPool: WordRow[]) {
-    super(buildQuizOnlySteps(missedWords.slice(0, 5), distractorPool));
+    super(buildQuizOnlySteps(missedWords.slice(0, 5), distractorPool, 0));
   }
 }
 
 export class ReviewQuizSession extends BaseQuizSession<LessonStep> {
-  constructor(dueCards: DueReviewCard[], distractorPool: WordRow[], silentMode = false) {
-    super(
-      dueCards.map((card, idx) => buildReviewStepForCard(card, distractorPool, idx + 1, silentMode))
-    );
+  constructor(
+    dueCards: DueReviewCard[],
+    distractorPool: WordRow[],
+    silentMode = false,
+    writingMuted = false
+  ) {
+    let writingCount = 0;
+    const steps = dueCards.map((card, idx) => {
+      const allowWriting = !writingMuted && writingCount < MAX_WRITING_PER_REVIEW_ROUND;
+      const step = buildReviewStepForCard(card, distractorPool, idx + 1, silentMode, allowWriting);
+      if (step.type === "word_write") {
+        writingCount += 1;
+      }
+      return step;
+    });
+    super(steps);
   }
 }

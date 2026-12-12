@@ -1,0 +1,388 @@
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { PenOff, RotateCcw, Volume2 } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
+import { suraytAudio } from "../../../engine/audio";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { useWritingController } from "../hooks/useWritingController";
+import {
+  WRITING_PASS_THRESHOLD,
+  WritingEvaluationResult,
+  WritingStage,
+  WritingTarget,
+} from "../model/writingTypes";
+import { WritingCanvas } from "./WritingCanvas";
+
+export interface WritingExerciseOutcome {
+  passed: boolean;
+  score: number;
+  feedbackNl: string;
+}
+
+interface WritingExerciseStepProps {
+  target: WritingTarget;
+  stage: WritingStage;
+  promptTitleNl: string;
+  promptSubtitleNl?: string;
+  audioItemId?: string;
+  audioUrl?: string | null;
+  audioAltUrl?: string | null;
+  silentMode?: boolean;
+  disabled?: boolean;
+  onComplete: (outcome: WritingExerciseOutcome) => void;
+  onSkipWritingSession?: () => void;
+}
+
+const STAGE_BADGE_NL: Record<WritingStage, string> = {
+  guided: "Overtekenen",
+  faded: "Vervagend",
+  freehand: "Vrij schrijven",
+};
+
+/**
+ * Shared inline writing exercise step used across ScriptLessonScreen, AlphabetPracticeScreen,
+ * LessonScreen, and ReviewSessionScreen. Uses the central 70% threshold (WRITING_PASS_THRESHOLD)
+ * and offers a clean "Kan nu niet schrijven" escape hatch for learners on the go.
+ */
+export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
+  target,
+  stage,
+  promptTitleNl,
+  promptSubtitleNl,
+  audioItemId,
+  audioUrl,
+  audioAltUrl,
+  silentMode = false,
+  disabled = false,
+  onComplete,
+  onSkipWritingSession,
+}) => {
+  const theme = useSuryoyeTheme();
+  const ctrl = useWritingController(target, stage);
+  const [attempts, setAttempts] = useState(0);
+  const [finalized, setFinalized] = useState(false);
+
+  const isLocked = disabled || finalized;
+  const showSertoHint = stage !== "freehand" || isLocked || ctrl.evaluation !== null;
+  const hasAudio = !silentMode && Boolean(audioUrl || audioAltUrl);
+
+  const handleCheck = () => {
+    if (isLocked || !ctrl.hasInk) return;
+    const result: WritingEvaluationResult | null = ctrl.checkDrawing();
+    if (!result) return;
+    setAttempts((prev) => prev + 1);
+    if (result.tier === "pass") {
+      setFinalized(true);
+      onComplete({
+        passed: true,
+        score: result.totalScore,
+        feedbackNl: `${result.feedbackNl} (${result.totalScore}%)`,
+      });
+    }
+  };
+
+  const handleGiveUp = () => {
+    if (isLocked) return;
+    Haptics.selectionAsync();
+    const score = ctrl.evaluation?.totalScore ?? 0;
+    setFinalized(true);
+    onComplete({
+      passed: false,
+      score,
+      feedbackNl: `Score ${score}% (nodig: ${WRITING_PASS_THRESHOLD}%). Bekijk de juiste vorm hierboven.`,
+    });
+  };
+
+  const scoreTone =
+    ctrl.evaluation?.tier === "pass"
+      ? theme.success
+      : ctrl.evaluation?.tier === "close"
+        ? theme.terracotta
+        : theme.error;
+
+  return (
+    <View style={styles.container}>
+      {/* Compact prompt card */}
+      <View
+        style={[
+          styles.promptCard,
+          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+        ]}
+      >
+        <View style={styles.promptTextCol}>
+          <View style={styles.badgeRow}>
+            <View style={[styles.stagePill, { backgroundColor: theme.primarySoft }]}>
+              <Text style={[styles.stagePillText, { color: theme.primary }]}>
+                {STAGE_BADGE_NL[stage]}
+              </Text>
+            </View>
+          </View>
+          <Text style={[styles.promptTitle, { color: theme.textPrimary }]} numberOfLines={2}>
+            {promptTitleNl}
+          </Text>
+          {Boolean(promptSubtitleNl) && (
+            <Text style={[styles.promptSub, { color: theme.textSecondary }]} numberOfLines={1}>
+              {promptSubtitleNl}
+            </Text>
+          )}
+        </View>
+
+        <View style={styles.promptRight}>
+          {showSertoHint && (
+            <Text style={[styles.promptSerto, { color: theme.primary }]}>
+              {padSertoText(target.displaySerto)}
+            </Text>
+          )}
+          {hasAudio && audioItemId && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                suraytAudio.togglePronunciation(audioItemId, audioUrl ?? null, 1.0, audioAltUrl);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Beluister uitspraak"
+              style={[
+                styles.audioBtn,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Volume2 size={17} color={theme.primary} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      {/* Shared interactive Serto canvas */}
+      <WritingCanvas
+        target={target}
+        stage={ctrl.stage}
+        userStrokes={ctrl.userStrokes}
+        activeStroke={ctrl.activeStroke}
+        isActiveOnGlyph={ctrl.isActiveOnGlyph}
+        showComparisonOverlay={ctrl.evaluation !== null || isLocked}
+        disabled={isLocked}
+        onStrokeStart={ctrl.handleStrokeStart}
+        onStrokeMove={ctrl.handleStrokeMove}
+        onStrokeEnd={ctrl.handleStrokeEnd}
+      />
+
+      {/* Live retry feedback when below 70% */}
+      {ctrl.evaluation && !isLocked && (
+        <View
+          style={[
+            styles.retryBanner,
+            { backgroundColor: theme.surfaceElevated, borderColor: scoreTone },
+          ]}
+        >
+          <View style={[styles.scorePill, { backgroundColor: scoreTone }]}>
+            <Text style={styles.scorePillText}>{ctrl.evaluation.totalScore}%</Text>
+          </View>
+          <Text style={[styles.retryText, { color: theme.textPrimary }]}>
+            {ctrl.evaluation.feedbackNl}
+          </Text>
+        </View>
+      )}
+
+      {/* Action row: Wis + Controleer (and optional Doorgaan after failed attempt) */}
+      {!isLocked && (
+        <View style={styles.actionRow}>
+          <Pressable
+            onPress={ctrl.resetCanvas}
+            disabled={!ctrl.hasInk}
+            accessibilityRole="button"
+            accessibilityLabel="Wissen"
+            style={[
+              styles.secondaryBtn,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: ctrl.hasInk ? 1 : 0.45,
+              },
+            ]}
+          >
+            <RotateCcw size={16} color={theme.textPrimary} />
+            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
+          </Pressable>
+
+          {attempts >= 1 && ctrl.evaluation && ctrl.evaluation.tier !== "pass" && (
+            <Pressable
+              onPress={handleGiveUp}
+              accessibilityRole="button"
+              style={[
+                styles.secondaryBtn,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Text style={[styles.secondaryBtnText, { color: theme.textSecondary }]}>
+                Overslaan
+              </Text>
+            </Pressable>
+          )}
+
+          <Pressable
+            onPress={handleCheck}
+            disabled={!ctrl.hasInk}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.primaryBtn,
+              {
+                backgroundColor: ctrl.hasInk ? theme.primary : theme.archStroke,
+                opacity: pressed ? 0.88 : 1,
+              },
+            ]}
+          >
+            <Text style={styles.primaryBtnText}>Controleer</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* Temporary session skip ("Kan nu niet schrijven") */}
+      {!isLocked && onSkipWritingSession && (
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync();
+            onSkipWritingSession();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={styles.skipLink}
+        >
+          <PenOff size={14} color={theme.textMuted} />
+          <Text style={[styles.skipLinkText, { color: theme.textMuted }]}>
+            Kan nu niet schrijven
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    width: "100%",
+    gap: 10,
+  },
+  promptCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  promptTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    marginBottom: 2,
+  },
+  stagePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  stagePillText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+  },
+  promptTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 17,
+  },
+  promptSub: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+  },
+  promptRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  promptSerto: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 32,
+    lineHeight: 48,
+    paddingHorizontal: 6,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+  },
+  audioBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  retryBanner: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  scorePill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  scorePillText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+    color: "#FFFFFF",
+  },
+  retryText: {
+    flex: 1,
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  secondaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  secondaryBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+  },
+  primaryBtn: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 13,
+    borderRadius: 12,
+  },
+  primaryBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 14,
+    color: "#FFFFFF",
+  },
+  skipLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 6,
+  },
+  skipLinkText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+  },
+});

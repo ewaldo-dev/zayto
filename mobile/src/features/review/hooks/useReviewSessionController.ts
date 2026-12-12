@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import * as Haptics from "expo-haptics";
 import { analyticsRepository, DueReviewCard, wordRepository } from "../../../core/db/repositories";
-import { LessonStep } from "../../../engine/lessonSession";
+import { convertWordWriteStepToFallback, LessonStep } from "../../../engine/lessonSession";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { ReviewQuizSession } from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 
@@ -15,7 +16,11 @@ export type ReviewSessionMode = "due" | "early" | "struggle";
 const REVIEW_BATCH_SIZE = 10;
 const ROUND_COMPLETION_BONUS_XP = 15;
 
-function buildInitialBatch(mode: ReviewSessionMode, silentMode: boolean): LessonStep[] {
+function buildInitialBatch(
+  mode: ReviewSessionMode,
+  silentMode: boolean,
+  writingMuted: boolean
+): LessonStep[] {
   const pool = wordRepository.getDistractorPool(80);
   let cards: DueReviewCard[] = [];
 
@@ -27,11 +32,16 @@ function buildInitialBatch(mode: ReviewSessionMode, silentMode: boolean): Lesson
     cards = analyticsRepository.getDueReviewQueue(REVIEW_BATCH_SIZE);
   }
 
-  return new ReviewQuizSession(cards, pool, silentMode).getSteps();
+  return new ReviewQuizSession(cards, pool, silentMode, writingMuted).getSteps();
 }
 
 export function useReviewSessionController(mode: ReviewSessionMode, silentMode: boolean) {
-  const [steps, setSteps] = useState<LessonStep[]>(() => buildInitialBatch(mode, silentMode));
+  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
+  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
+
+  const [steps, setSteps] = useState<LessonStep[]>(() =>
+    buildInitialBatch(mode, silentMode, writingMutedForSession)
+  );
   const [initialCardCount, setInitialCardCount] = useState<number>(() => steps.length);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
@@ -53,6 +63,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const currentStep = steps[currentIdx] ?? null;
 
   useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
     if (!silentMode && (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl")) {
@@ -61,7 +77,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   }, [currentStep, isCompleted, silentMode]);
 
   const startNewRound = useCallback(() => {
-    const nextSteps = buildInitialBatch(mode, silentMode);
+    const nextSteps = buildInitialBatch(mode, silentMode, writingMutedForSession);
     retriedWordIdsRef.current = new Set();
     setSteps(nextSteps);
     setInitialCardCount(nextSteps.length);
@@ -78,7 +94,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     setSessionXp(0);
     setRemainingDueCount(0);
     stepStartRef.current = Date.now();
-  }, [mode, silentMode]);
+  }, [mode, silentMode, writingMutedForSession]);
 
   const finalizeAnswer = async (isCorrect: boolean, customNote?: string | null) => {
     if (!currentStep || isAnswered) return;
@@ -152,6 +168,23 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     await finalizeAnswer(ok);
   };
 
+  const handleWritingComplete = async (outcome: WritingExerciseOutcome) => {
+    if (isAnswered) return;
+    await finalizeAnswer(outcome.passed, outcome.feedbackNl);
+  };
+
+  const handleSkipWritingSession = () => {
+    setWritingMutedForSession(true);
+    setSteps((prev) =>
+      prev.map((step, idx) => (idx >= currentIdx ? convertWordWriteStepToFallback(step) : step))
+    );
+  };
+
+  const handleUnmuteWritingSession = () => {
+    Haptics.selectionAsync();
+    setWritingMutedForSession(false);
+  };
+
   const handleNext = async () => {
     Haptics.selectionAsync();
     if (currentIdx + 1 < steps.length) {
@@ -202,6 +235,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     lastEarnedXp,
     latinHintRevealed,
     setLatinHintRevealed,
+    writingMutedForSession,
     isCompleted,
     accuracy,
     sessionXp,
@@ -209,6 +243,9 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     handleSelectOption,
     handleTypingSubmit,
     handleTileSubmit,
+    handleWritingComplete,
+    handleSkipWritingSession,
+    handleUnmuteWritingSession,
     handleNext,
     startNewRound,
     confirmExit,

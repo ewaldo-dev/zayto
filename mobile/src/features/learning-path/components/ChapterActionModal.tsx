@@ -1,6 +1,14 @@
 import React from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { BookOpen, BookText, ClipboardCheck, RefreshCw, Volume2, X } from "lucide-react-native";
+import {
+  BookOpen,
+  BookText,
+  ClipboardCheck,
+  PenTool,
+  RefreshCw,
+  Volume2,
+  X,
+} from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { LessonWithProgress } from "../../../core/db/repositories";
@@ -13,11 +21,13 @@ interface ChapterActionModalProps {
   chapter: LessonWithProgress | null;
   wordListMode: boolean;
   chapterWords: WordRow[];
+  writableWordCount?: number;
   hasStudyNotes?: boolean;
   alphabetActionLabel?: string | null;
   alphabetActionSub?: string | null;
   onClose: () => void;
   onRefresh: (lessonId: string) => void;
+  onStartWriting?: (lessonId: string) => void;
   onRetakeExam: (lessonId: string) => void;
   onOpenWordList: () => void;
   onOpenStudyNotes?: (lessonId: string) => void;
@@ -28,11 +38,13 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   chapter,
   wordListMode,
   chapterWords,
+  writableWordCount = 0,
   hasStudyNotes = false,
   alphabetActionLabel = null,
   alphabetActionSub = null,
   onClose,
   onRefresh,
+  onStartWriting,
   onRetakeExam,
   onOpenWordList,
   onOpenStudyNotes,
@@ -96,6 +108,31 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   </Text>
                 </View>
               </Pressable>
+
+              {writableWordCount > 0 && onStartWriting && (
+                <Pressable
+                  onPress={() => onStartWriting(chapter.id)}
+                  style={({ pressed }) => [
+                    styles.sheetAction,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.border,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <PenTool size={20} color={theme.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
+                      Schrijftraining ({writableWordCount}{" "}
+                      {writableWordCount === 1 ? "woord" : "woorden"})
+                    </Text>
+                    <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
+                      Overtekenen, vervagend en vrij schrijven
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
 
               <Pressable
                 onPress={() => onRetakeExam(chapter.id)}
