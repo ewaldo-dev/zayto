@@ -13,12 +13,14 @@ import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { SpeakStepResult } from "../components/ScriptSpeakStage";
 import {
   buildScriptLessonDeck,
   buildScriptRemediationDeck,
   buildScriptSpeakingCatchUpDeck,
   convertAudioStepsForSilentMode,
+  convertWriteStepsForSkipMode,
   getNextScriptLesson,
   SCRIPT_LESSONS,
   SCRIPT_PASS_THRESHOLD_PCT,
@@ -71,6 +73,8 @@ export function useScriptLessonController({
 
   const silentMode = useAppStore((s) => s.reviewSilentMode);
   const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
+  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
+  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
   const autoPlayAudio = useAppStore((s) => s.scriptAutoPlayAudio);
   const setAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
   const speakingMode = useAppStore((s) => s.scriptSpeakingMode);
@@ -116,6 +120,7 @@ export function useScriptLessonController({
           introCards: [],
           questions,
           speakPrompts: [],
+          writePrompts: [],
           totalQuizQuestions: questions.length,
         };
       }
@@ -124,6 +129,7 @@ export function useScriptLessonController({
             silentMode: overrideSilentMode,
             speakingMode,
             speakingStates,
+            writingMuted: writingMutedForSession,
             anchorWords,
           })
         : null;
@@ -137,6 +143,7 @@ export function useScriptLessonController({
       letters,
       vowels,
       speakingMode,
+      writingMutedForSession,
       anchorWords,
     ]
   );
@@ -214,7 +221,7 @@ export function useScriptLessonController({
       }
       return;
     }
-    if (activeStep.kind === "speak") return;
+    if (activeStep.kind === "speak" || activeStep.kind === "write") return;
     if (
       activeStep.question.type === "audio_to_serto" &&
       (activeStep.question.audioUrl || activeStep.question.audioAltUrl)
@@ -416,6 +423,47 @@ export function useScriptLessonController({
     setSelectedId(null);
   };
 
+  const handleCompleteWriteStep = (outcome: WritingExerciseOutcome) => {
+    if (!activeStep || activeStep.kind !== "write") return;
+    const responseTimeMs =
+      stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
+
+    if (!activeStep.isRetry) {
+      recordExerciseAttempt({
+        itemId: activeStep.prompt.itemId,
+        itemType: activeStep.prompt.itemType,
+        skillPillar: "serto_reading",
+        isCorrect: outcome.passed,
+        responseTimeMs,
+        isRetry: false,
+      }).catch(() => {});
+    }
+
+    const nextCorrect =
+      outcome.passed && !activeStep.isRetry ? firstPassCorrect + 1 : firstPassCorrect;
+    if (outcome.passed && !activeStep.isRetry) {
+      setFirstPassCorrect(nextCorrect);
+    }
+
+    if (stepIndex + 1 >= queue.length) {
+      finishLesson(nextCorrect);
+      return;
+    }
+    Haptics.selectionAsync();
+    setStepIndex((prev) => prev + 1);
+    setSelectedId(null);
+  };
+
+  const handleSkipWritingSession = () => {
+    setWritingMutedForSession(true);
+    setQueue((prev) => convertWriteStepsForSkipMode(prev, stepIndex, letters, vowels));
+  };
+
+  const handleUnmuteWritingSession = () => {
+    Haptics.selectionAsync();
+    setWritingMutedForSession(false);
+  };
+
   const handleMuteSpeakingSession = () => {
     setSessionSpeakingMuted(true);
   };
@@ -500,6 +548,7 @@ export function useScriptLessonController({
     summaryMeta,
     spokenCountThisRun,
     silentMode,
+    writingMutedForSession,
     autoPlayAudio,
     speakingMode,
     sessionSpeakingMuted,
@@ -507,15 +556,20 @@ export function useScriptLessonController({
     phaseLabelNl:
       activeStep?.kind === "speak"
         ? "Uitspraak"
-        : activeStep?.kind === "quiz"
-          ? "Oefenen"
-          : "Verkennen",
+        : activeStep?.kind === "write"
+          ? "Schrijven"
+          : activeStep?.kind === "quiz"
+            ? "Oefenen"
+            : "Verkennen",
     handleStartFromBriefing,
     handleSelectJoiningIndex,
     handleStepBack,
     handleAdvance,
     handleSelectOption,
     handleCompleteSpeakStep,
+    handleCompleteWriteStep,
+    handleSkipWritingSession,
+    handleUnmuteWritingSession,
     handleMuteSpeakingSession,
     handleUnmuteSpeakingSession,
     handleRestart,

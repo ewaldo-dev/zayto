@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CheckCircle2,
   MicOff,
+  PenOff,
   Volume2,
   VolumeX,
   XCircle,
@@ -13,6 +14,8 @@ import {
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
+import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
 import { ScriptLessonQuizStage } from "./components/ScriptLessonQuizStage";
@@ -131,6 +134,22 @@ export default function ScriptLessonScreen() {
           </Pressable>
         )}
 
+        {!ctrl.showBriefing && ctrl.writingMutedForSession && (
+          <Pressable
+            onPress={ctrl.handleUnmuteWritingSession}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Schrijven weer aanzetten"
+            style={[
+              styles.mutePill,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <PenOff size={14} color={theme.textMuted} />
+            <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Schrijven uit</Text>
+          </Pressable>
+        )}
+
         <Pressable
           onPress={ctrl.toggleSilent}
           hitSlop={8}
@@ -207,11 +226,34 @@ export default function ScriptLessonScreen() {
                 onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
                 onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
               />
+            ) : ctrl.activeStep?.kind === "write" ? (
+              (() => {
+                const writePrompt = ctrl.activeStep.prompt;
+                const writeTarget = buildLetterTarget(writePrompt.sertoGlyph, {
+                  form: writePrompt.contextualForm,
+                });
+                if (!writeTarget) return null;
+                return (
+                  <WritingExerciseStep
+                    key={writePrompt.id}
+                    target={writeTarget}
+                    stage={writePrompt.stage}
+                    promptTitleNl={writePrompt.titleNl}
+                    promptSubtitleNl={writePrompt.subtitleNl}
+                    audioItemId={writePrompt.itemId}
+                    audioUrl={writePrompt.audioUrl}
+                    audioAltUrl={writePrompt.audioAltUrl}
+                    silentMode={ctrl.silentMode}
+                    onComplete={ctrl.handleCompleteWriteStep}
+                    onSkipWritingSession={ctrl.handleSkipWritingSession}
+                  />
+                );
+              })()
             ) : null}
           </ScrollView>
 
           {/* 3. Fixed Bottom Action Dock */}
-          {ctrl.activeStep?.kind !== "speak" && (
+          {ctrl.activeStep?.kind !== "speak" && ctrl.activeStep?.kind !== "write" && (
             <View style={[styles.bottomDock, { borderTopColor: theme.border }]}>
               {ctrl.activeStep?.kind === "intro" ? (
                 <View style={styles.introDockRow}>

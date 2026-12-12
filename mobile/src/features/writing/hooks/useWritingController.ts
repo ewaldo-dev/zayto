@@ -18,9 +18,12 @@ export const WRITING_STAGES: readonly { key: WritingStage; labelNl: string }[] =
  * Shared state and evaluation controller for Serto writing sessions
  * (works identically for single letters and connected words).
  */
-export function useWritingController(target: WritingTarget | null) {
+export function useWritingController(
+  target: WritingTarget | null,
+  initialStage: WritingStage = "guided"
+) {
   const [trackedTargetId, setTrackedTargetId] = useState<string | null>(target?.id ?? null);
-  const [stage, setStage] = useState<WritingStage>("guided");
+  const [stage, setStage] = useState<WritingStage>(initialStage);
   const [userStrokes, setUserStrokes] = useState<StrokePoint[][]>([]);
   const [activeStroke, setActiveStroke] = useState<StrokePoint[]>([]);
   const [isActiveOnGlyph, setIsActiveOnGlyph] = useState(true);
@@ -38,7 +41,7 @@ export function useWritingController(target: WritingTarget | null) {
   const currentTargetId = target?.id ?? null;
   if (currentTargetId !== trackedTargetId) {
     setTrackedTargetId(currentTargetId);
-    setStage("guided");
+    setStage(initialStage);
     setUserStrokes([]);
     setActiveStroke([]);
     setIsActiveOnGlyph(true);
@@ -88,8 +91,8 @@ export function useWritingController(target: WritingTarget | null) {
     setIsActiveOnGlyph(true);
   }, []);
 
-  const checkDrawing = useCallback(() => {
-    if (!target) return;
+  const checkDrawing = useCallback((): WritingEvaluationResult | null => {
+    if (!target) return null;
     const allStrokes = activeStroke.length > 0 ? [...userStrokes, activeStroke] : userStrokes;
     const result = evaluateDrawing(allStrokes, target, { stage });
     setEvaluation(result);
@@ -100,6 +103,7 @@ export function useWritingController(target: WritingTarget | null) {
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     }
+    return result;
   }, [activeStroke, stage, target, userStrokes]);
 
   const advanceStage = useCallback(() => {

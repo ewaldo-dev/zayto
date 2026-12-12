@@ -170,7 +170,9 @@ describe("scriptPronunciationMeta & deck speaking integration", () => {
     });
     expect(focusDeck).not.toBeNull();
     expect(focusDeck!.speakPrompts).toHaveLength(3);
-    expect(focusDeck!.totalQuizQuestions).toBe(focusDeck!.questions.length);
+    expect(focusDeck!.totalQuizQuestions).toBe(
+      focusDeck!.questions.length + focusDeck!.writePrompts.length
+    );
 
     const firstSpeakIdx = focusDeck!.steps.findIndex((s) => s.kind === "speak");
     const lastQuizIdx = focusDeck!.steps.map((s) => s.kind).lastIndexOf("quiz");

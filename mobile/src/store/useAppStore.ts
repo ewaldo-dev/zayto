@@ -17,6 +17,7 @@ interface AppState {
   scriptMode: ScriptDisplayMode;
   themeMode: ThemeMode;
   reviewSilentMode: boolean;
+  writingMutedForSession: boolean;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingEnabled: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
@@ -35,6 +36,7 @@ interface AppState {
 
   // Actions
   setReviewSilentMode: (silent: boolean) => void;
+  setWritingMutedForSession: (muted: boolean) => void;
   setScriptAutoPlayAudio: (enabled: boolean) => void;
   setScriptSpeakingEnabled: (enabled: boolean) => void;
   setScriptSpeakingMode: (mode: ScriptSpeakingMode) => void;
@@ -48,6 +50,7 @@ export const useAppStore = create<AppState>((set) => ({
   scriptMode: "dual",
   themeMode: "light",
   reviewSilentMode: false,
+  writingMutedForSession: false,
   scriptAutoPlayAudio: false,
   scriptSpeakingEnabled: true,
   scriptSpeakingMode: "all",
@@ -63,6 +66,7 @@ export const useAppStore = create<AppState>((set) => ({
   showLevelUpModal: false,
 
   setReviewSilentMode: (silent) => set({ reviewSilentMode: silent }),
+  setWritingMutedForSession: (muted) => set({ writingMutedForSession: muted }),
   setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
   setScriptSpeakingEnabled: (enabled) =>
     set((state) => ({

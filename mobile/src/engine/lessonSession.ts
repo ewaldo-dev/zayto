@@ -1,6 +1,11 @@
 import { SentenceRow, SkillPillar, WordRow } from "../db/schema";
 import { DueReviewCard, SpeakingItemRecord, SpeakingMode } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
+import {
+  buildWordTarget,
+  extractWritableWordParts,
+} from "../features/writing/engine/writingTargetBuilder";
+import { WritingStage } from "../features/writing/model/writingTypes";
 import { selectSpeakingTargets } from "./speakingEngine";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
 
@@ -12,6 +17,7 @@ export type LessonStepType =
   | "nl_to_surayt"
   | "nl_to_surayt_type"
   | "serto_tile_build"
+  | "word_write"
   | "audio_only"
   | "dialogue_listen";
 
@@ -32,7 +38,37 @@ export interface LessonStep {
   skillPillar: SkillPillar;
   repetitions?: number;
   useUnvocalizedSerto?: boolean;
+  writingStage?: WritingStage;
   isRetry?: boolean;
+}
+
+/**
+ * Returns true when a word's primary Serto headword is 2-8 letters long and builds a
+ * valid WritingTarget without Zow'e vowels (safe for comfortable mobile finger writing).
+ */
+export function isWordWritable(word: Pick<WordRow, "suraytSerto">): boolean {
+  const parts = extractWritableWordParts(word.suraytSerto);
+  const primary = parts[0];
+  if (!primary) return false;
+  const graphemes = splitSertoGraphemes(primary);
+  if (graphemes.length < 2 || graphemes.length > 8) return false;
+  return buildWordTarget(primary, { includeVowels: false }) !== null;
+}
+
+/**
+ * Converts a word_write step into a non-writing fallback (serto_tile_build or phonetic typing)
+ * when the learner taps "Kan nu niet schrijven" mid-session.
+ */
+export function convertWordWriteStepToFallback(step: LessonStep): LessonStep {
+  if (step.type !== "word_write") return step;
+  const graphemes = splitSertoGraphemes(step.word.suraytSerto);
+  const fallbackType: LessonStepType =
+    graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type";
+  return {
+    ...step,
+    type: fallbackType,
+    writingStage: undefined,
+  };
 }
 
 /**
@@ -126,14 +162,15 @@ export function buildLessonSteps(
   batchWords: WordRow[],
   distractorPool: WordRow[],
   dialogueSentences: SentenceRow[] = [],
-  speakingOptions: LessonSpeakingOptions = { mode: "focus", states: {} }
+  speakingOptions: LessonSpeakingOptions = { mode: "focus", states: {} },
+  writingMuted = false
 ): LessonStep[] {
   if (batchWords.length === 0) return [];
 
   const steps: LessonStep[] = [];
   let seq = 0;
 
-  const pushStep = (type: LessonStepType, word: WordRow) => {
+  const pushStep = (type: LessonStepType, word: WordRow, writingStage?: WritingStage) => {
     seq += 1;
     if (type === "intro") {
       steps.push({
@@ -162,7 +199,7 @@ export function buildLessonSteps(
       return;
     }
 
-    if (type === "nl_to_surayt_type" || type === "serto_tile_build") {
+    if (type === "nl_to_surayt_type" || type === "serto_tile_build" || type === "word_write") {
       steps.push({
         stepKey: `step_${seq}_${type}_${word.id}`,
         type,
@@ -170,6 +207,7 @@ export function buildLessonSteps(
         options: [],
         skillPillar: "grammar_roots",
         repetitions: 0,
+        writingStage: type === "word_write" ? (writingStage ?? "guided") : undefined,
       });
       return;
     }
@@ -218,14 +256,18 @@ export function buildLessonSteps(
     for (const w of selectBlockSpeakWords(groupB)) pushStep("speak_shadow", w);
   }
 
-  // Block C: 1 question per word across rotating harder modalities
+  // Block C: 1 question per word across rotating harder modalities (+1 guided word_write replacing 1 production step)
   const mixed = shuffle(batchWords);
+  let placedWriteStep = false;
   mixed.forEach((w, idx) => {
     const graphemes = splitSertoGraphemes(w.suraytSerto);
     if (idx === 0 && w.audioUrl) {
       pushStep("audio_only", w);
     } else if (idx === 1) {
       pushStep("serto_only_to_nl", w);
+    } else if (!writingMuted && !placedWriteStep && isWordWritable(w)) {
+      placedWriteStep = true;
+      pushStep("word_write", w, "guided");
     } else if (idx === 2 && graphemes.length >= 2 && graphemes.length <= 9) {
       pushStep("serto_tile_build", w);
     } else {
@@ -277,19 +319,55 @@ export function buildWordSpeakingCatchUpSteps(
 }
 
 /**
+ * Builds a short, structured chapter writing session (up to 5 writable words, gracefully
+ * adapting when a chapter has fewer than 5 writable words): guided -> faded -> freehand.
+ */
+export function buildWordWritingSteps(
+  chapterWords: readonly WordRow[],
+  maxCount = 5
+): LessonStep[] {
+  const writable = shuffle(chapterWords.filter(isWordWritable)).slice(0, maxCount);
+  if (writable.length === 0) return [];
+
+  const stageSchedule: WritingStage[] =
+    writable.length >= 5
+      ? ["guided", "guided", "faded", "faded", "freehand"]
+      : writable.length >= 3
+        ? ["guided", "faded", "faded", "freehand"]
+        : ["guided", "faded"];
+
+  return writable.map((word, idx) => ({
+    stepKey: `write_${idx + 1}_word_write_${word.id}`,
+    type: "word_write" as const,
+    word,
+    options: [],
+    skillPillar: "grammar_roots" as const,
+    repetitions: 1,
+    writingStage: stageSchedule[idx] ?? "faded",
+  }));
+}
+
+/**
  * SRS Modality Rotation: selects the next unmastered skill channel per review card
- * (Listening -> Pure Serto -> Tile Builder / Typing) with automatic Zow'e fading
- * for review/mastered cards.
+ * (Listening -> Pure Serto -> Tile Builder / Typing / Progressive Word Writing)
+ * with automatic Zow'e fading for review/mastered cards.
  */
 export function buildReviewStepForCard(
   card: DueReviewCard,
   distractorPool: WordRow[],
   seq: number,
-  silentMode = false
+  silentMode = false,
+  allowWriting = false
 ): LessonStep {
   const passed = new Set(card.passedPillars);
   const graphemes = splitSertoGraphemes(card.word.suraytSerto);
   const useUnvocalized = card.status === "review" || card.status === "mastered";
+  const canWriteCard =
+    allowWriting &&
+    (card.repetitions >= 2 || card.status === "review" || card.status === "mastered") &&
+    isWordWritable(card.word);
+  const writingStage: WritingStage =
+    card.status === "mastered" ? "freehand" : card.status === "review" ? "faded" : "guided";
 
   let type: LessonStepType;
   if (card.repetitions === 0 && !passed.has("vocabulary")) {
@@ -299,8 +377,13 @@ export function buildReviewStepForCard(
   } else if (!passed.has("serto_reading")) {
     type = "serto_only_to_nl";
   } else if (!passed.has("grammar_roots")) {
-    type =
-      graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type";
+    type = canWriteCard
+      ? "word_write"
+      : graphemes.length >= 2 && graphemes.length <= 9
+        ? "serto_tile_build"
+        : "nl_to_surayt_type";
+  } else if (canWriteCard && (card.repetitions + seq) % 3 === 0) {
+    type = "word_write";
   } else {
     // All channels already passed once -> rotate based on repetition count
     const cycle: LessonStepType[] = silentMode
@@ -318,7 +401,7 @@ export function buildReviewStepForCard(
     type = cycle[card.repetitions % cycle.length];
   }
 
-  if (type === "serto_tile_build" || type === "nl_to_surayt_type") {
+  if (type === "serto_tile_build" || type === "nl_to_surayt_type" || type === "word_write") {
     return {
       stepKey: `rev_${seq}_${type}_${card.word.id}`,
       type,
@@ -327,6 +410,7 @@ export function buildReviewStepForCard(
       skillPillar: "grammar_roots",
       repetitions: card.repetitions,
       useUnvocalizedSerto: useUnvocalized,
+      writingStage: type === "word_write" ? writingStage : undefined,
     };
   }
 

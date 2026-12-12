@@ -1,4 +1,6 @@
 import { ExamResultRow, ScriptLessonProgressEntry } from "../../../core/db/repositories";
+import { SertoContextualForm } from "../../../engine/suraytLinguistics";
+import { WritingStage } from "../../writing/model/writingTypes";
 import { AlphabetQuizQuestion } from "./alphabetQuiz";
 import { SCRIPT_PHASE_EXAM_KEY } from "./scriptExamEngine";
 import {
@@ -22,6 +24,7 @@ export {
   buildScriptRemediationDeck,
   buildScriptSpeakingCatchUpDeck,
   convertAudioStepsForSilentMode,
+  convertWriteStepsForSkipMode,
 } from "./scriptLessonDeckBuilder";
 
 export type ScriptLessonId =
@@ -244,10 +247,24 @@ export interface ScriptIntroCard {
   audioAltUrl: string | null;
 }
 
+export interface ScriptWritePrompt {
+  id: string;
+  itemId: string;
+  itemType: "letter" | "vowel";
+  sertoGlyph: string;
+  contextualForm: SertoContextualForm;
+  stage: WritingStage;
+  titleNl: string;
+  subtitleNl: string;
+  audioUrl: string | null;
+  audioAltUrl: string | null;
+}
+
 export type ScriptLessonStep =
   | { kind: "intro"; card: ScriptIntroCard }
   | { kind: "quiz"; question: AlphabetQuizQuestion }
-  | { kind: "speak"; prompt: ScriptSpeakPrompt };
+  | { kind: "speak"; prompt: ScriptSpeakPrompt }
+  | { kind: "write"; prompt: ScriptWritePrompt };
 
 export interface ScriptLessonDeck {
   lesson: ScriptLessonDefinition;
@@ -255,6 +272,7 @@ export interface ScriptLessonDeck {
   introCards: ScriptIntroCard[];
   questions: AlphabetQuizQuestion[];
   speakPrompts: ScriptSpeakPrompt[];
+  writePrompts: ScriptWritePrompt[];
   totalQuizQuestions: number;
 }
 

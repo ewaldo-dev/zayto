@@ -3,6 +3,10 @@ export type DiacriticPlacement = "above" | "below";
 export type DiacriticKind = "dot" | "double_dot" | "tilde" | "vowel_mark";
 export type EvaluationTier = "pass" | "close" | "retry";
 
+/** Single source of truth for passing/close accuracy thresholds across all writing exercises. */
+export const WRITING_PASS_THRESHOLD = 70;
+export const WRITING_CLOSE_THRESHOLD = 52;
+
 export interface StrokePoint {
   x: number;
   y: number;

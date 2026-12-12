@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowRight, Eye, MicOff, Volume2, X } from "lucide-react-native";
+import { ArrowRight, Eye, MicOff, PenOff, Volume2, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
@@ -10,6 +10,9 @@ import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput"
 import { SpeakShadowStep } from "../../components/exercises/SpeakShadowStep";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
+import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
@@ -97,6 +100,7 @@ export default function LessonScreen() {
       nl_to_surayt: "Welk Surayt-woord is dit?",
       nl_to_surayt_type: "Typ het Surayt-woord (fonetisch)",
       serto_tile_build: "Bouw het woord in Serto",
+      word_write: "Schrijf het woord in Serto",
       audio_only: "Luister goed en kies de vertaling",
       dialogue_listen: "Dialoog: wat hoor je?",
     };
@@ -130,6 +134,23 @@ export default function LessonScreen() {
               <MicOff size={14} color={theme.textMuted} />
               <Text style={[styles.speakMutedPillText, { color: theme.textMuted }]}>
                 Spreken uit
+              </Text>
+            </Pressable>
+          )}
+          {ctrl.writingMutedForSession && !ctrl.isWriteTrainingMode && (
+            <Pressable
+              onPress={ctrl.handleUnmuteWritingSession}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Schrijven weer aanzetten"
+              style={[
+                styles.speakMutedPill,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+            >
+              <PenOff size={14} color={theme.textMuted} />
+              <Text style={[styles.speakMutedPillText, { color: theme.textMuted }]}>
+                Schrijven uit
               </Text>
             </Pressable>
           )}
@@ -175,6 +196,32 @@ export default function LessonScreen() {
               onSubmit={ctrl.handleTileSubmit}
             />
           )}
+
+          {step?.type === "word_write" &&
+            (() => {
+              const part =
+                extractWritableWordParts(step.word.suraytSerto)[0] ?? step.word.suraytSerto;
+              const writeTarget = buildWordTarget(part, { includeVowels: false });
+              if (!writeTarget) return null;
+              return (
+                <WritingExerciseStep
+                  key={step.stepKey}
+                  target={writeTarget}
+                  stage={step.writingStage ?? "guided"}
+                  promptTitleNl={step.word.translationNl}
+                  promptSubtitleNl={cleanLatinDisplay(step.word.suraytLat)}
+                  audioItemId={step.word.id}
+                  audioUrl={step.word.audioUrl}
+                  audioAltUrl={step.word.audioAltUrl}
+                  silentMode={ctrl.silentMode}
+                  disabled={ctrl.isAnswered}
+                  onComplete={ctrl.handleWritingComplete}
+                  onSkipWritingSession={
+                    ctrl.isWriteTrainingMode ? undefined : ctrl.handleSkipWritingSession
+                  }
+                />
+              );
+            })()}
 
           {step?.type === "nl_to_surayt_type" && (
             <PhoneticTypeInput

@@ -9,7 +9,11 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import { WordRow } from "../../../db/schema";
-import { buildOptionsForWord, LessonStep } from "../../../engine/lessonSession";
+import {
+  buildOptionsForWord,
+  convertWordWriteStepToFallback,
+  LessonStep,
+} from "../../../engine/lessonSession";
 import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
@@ -23,11 +27,13 @@ import {
   recordSpeakingPractice,
 } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import {
   LessonQuizSession,
   RefreshQuizSession,
   RemediationQuizSession,
   SpeakingCatchUpQuizSession,
+  WordWritingQuizSession,
 } from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
@@ -40,9 +46,12 @@ export function useLessonController(
   const isRefreshMode = mode === "refresh";
   const isRemediationMode = mode === "remediation" && Boolean(examKey);
   const isSpeakingCatchUpMode = mode === "speaking";
+  const isWriteTrainingMode = mode === "write";
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
+  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
+  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
   const scriptSpeakingMode = useAppStore((s) => s.scriptSpeakingMode);
 
   const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
@@ -148,10 +157,19 @@ export function useLessonController(
       const session = new RemediationQuizSession(targetSlice, pool);
       setRoundData({ ...data, batchWords: targetSlice, distractorPool: pool });
       setSteps(session.getSteps());
+    } else if (isWriteTrainingMode && data) {
+      const chapterWords = wordRepository.getForLesson(id);
+      const session = new WordWritingQuizSession(chapterWords, 5);
+      const writeSteps = session.getSteps();
+      setRoundData({
+        ...data,
+        batchWords: writeSteps.map((s) => s.word),
+      });
+      setSteps(writeSteps);
     } else if (isRefreshMode && data) {
       const refreshData = lessonRepository.getRefreshWords(id, 8);
       const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
-      const session = new RefreshQuizSession(refreshData.words, pool);
+      const session = new RefreshQuizSession(refreshData.words, pool, writingMutedForSession);
       setRoundData({
         ...data,
         batchWords: refreshData.words,
@@ -168,7 +186,8 @@ export function useLessonController(
         data.batchWords,
         data.distractorPool,
         data.dialogueSentences,
-        { mode: effectiveWordSpeakingMode, states: speakingStates }
+        { mode: effectiveWordSpeakingMode, states: speakingStates },
+        writingMutedForSession
       );
       setRoundData(data);
       setSteps(session.getSteps());
@@ -199,8 +218,10 @@ export function useLessonController(
     isRefreshMode,
     isRemediationMode,
     isSpeakingCatchUpMode,
+    isWriteTrainingMode,
     examKey,
     reviewSilentMode,
+    writingMutedForSession,
     scriptSpeakingMode,
   ]);
 
@@ -321,6 +342,23 @@ export function useLessonController(
     await finalizeAnswer(res.isCorrect, note);
   };
 
+  const handleWritingComplete = async (outcome: WritingExerciseOutcome) => {
+    if (isAnswered) return;
+    await finalizeAnswer(outcome.passed, outcome.feedbackNl);
+  };
+
+  const handleSkipWritingSession = () => {
+    setWritingMutedForSession(true);
+    setSteps((prev) =>
+      prev.map((step, idx) => (idx >= currentIdx ? convertWordWriteStepToFallback(step) : step))
+    );
+  };
+
+  const handleUnmuteWritingSession = () => {
+    Haptics.selectionAsync();
+    setWritingMutedForSession(false);
+  };
+
   const handleContinue = async () => {
     Haptics.selectionAsync();
     if (currentIdx + 1 < steps.length) {
@@ -394,6 +432,7 @@ export function useLessonController(
     isRefreshMode,
     isRemediationMode,
     isSpeakingCatchUpMode,
+    isWriteTrainingMode,
     roundData,
     steps,
     currentIdx,
@@ -413,6 +452,7 @@ export function useLessonController(
     spokenCountThisRun,
     deferredCountThisRun,
     sessionSpeakingMuted,
+    writingMutedForSession,
     silentMode: reviewSilentMode,
     isCompleted,
     loadRound,
@@ -420,6 +460,9 @@ export function useLessonController(
     handleSelectOption,
     handleTileSubmit,
     handleTypingSubmit,
+    handleWritingComplete,
+    handleSkipWritingSession,
+    handleUnmuteWritingSession,
     handleContinue,
     handleSpeakingComplete,
     handleMuteSpeakingSession,

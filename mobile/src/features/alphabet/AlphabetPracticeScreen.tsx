@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
+  PenOff,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -19,6 +20,11 @@ import { recordLessonCompletion } from "../../engine/tracker";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import {
+  WritingExerciseOutcome,
+  WritingExerciseStep,
+} from "../writing/components/WritingExerciseStep";
+import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { AlphabetQuizQuestion, buildAlphabetQuiz } from "./engine/alphabetQuiz";
 import { SCRIPT_PLACEMENT_PASS_PCT } from "./engine/scriptCurriculum";
 
@@ -35,11 +41,13 @@ export default function AlphabetPracticeScreen() {
   const isPlacementMode = mode === "placement";
   const quizFocus = isPlacementMode
     ? "all"
-    : focus === "letters" || focus === "vowels"
+    : focus === "letters" || focus === "vowels" || focus === "write"
       ? focus
       : "all";
   const silentMode = useAppStore((s) => s.reviewSilentMode);
   const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
+  const writingMuted = useAppStore((s) => s.writingMutedForSession);
+  const setWritingMuted = useAppStore((s) => s.setWritingMutedForSession);
 
   const letters = useMemo(() => alphabetRepository.getAllLetters("syriac"), []);
   const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
@@ -53,11 +61,12 @@ export default function AlphabetPracticeScreen() {
   const questions = useMemo<AlphabetQuizQuestion[]>(() => {
     void roundSeed;
     return buildAlphabetQuiz(letters, vowels, {
-      count: ROUND_SIZE,
+      count: quizFocus === "write" ? 8 : ROUND_SIZE,
       silentMode,
       focus: quizFocus,
+      includeWriting: !isPlacementMode && !writingMuted,
     });
-  }, [letters, vowels, silentMode, quizFocus, roundSeed]);
+  }, [letters, vowels, silentMode, quizFocus, isPlacementMode, writingMuted, roundSeed]);
 
   const current = questions[currentIndex] ?? null;
 
@@ -80,10 +89,11 @@ export default function AlphabetPracticeScreen() {
     }
   };
 
-  const handleNext = () => {
+  const handleNext = (overrideCorrectCount?: number) => {
+    const effectiveCorrect = overrideCorrectCount ?? correctCount;
     if (currentIndex + 1 >= questions.length) {
-      const accuracyPct = Math.round((correctCount / questions.length) * 100);
-      const earnedXp = Math.max(5, correctCount * 2);
+      const accuracyPct = Math.round((effectiveCorrect / questions.length) * 100);
+      const earnedXp = Math.max(5, effectiveCorrect * 2);
       setIsFinished(true);
       try {
         studyContentRepository.recordAlphabetQuizScore(accuracyPct);
@@ -99,6 +109,19 @@ export default function AlphabetPracticeScreen() {
       return;
     }
     setCurrentIndex((prev) => prev + 1);
+    setSelectedId(null);
+  };
+
+  const handleWriteComplete = (outcome: WritingExerciseOutcome) => {
+    const nextCorrect = outcome.passed ? correctCount + 1 : correctCount;
+    if (outcome.passed) {
+      setCorrectCount(nextCorrect);
+    }
+    handleNext(nextCorrect);
+  };
+
+  const handleSkipWriting = () => {
+    setWritingMuted(true);
     setSelectedId(null);
   };
 
@@ -314,6 +337,18 @@ export default function AlphabetPracticeScreen() {
         <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
           {currentIndex + 1}/{questions.length}
         </Text>
+        {!isPlacementMode && writingMuted && quizFocus !== "write" && (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              setWritingMuted(false);
+            }}
+            hitSlop={8}
+            accessibilityLabel="Schrijven weer aanzetten"
+          >
+            <PenOff size={18} color={theme.textMuted} />
+          </Pressable>
+        )}
         <Pressable
           onPress={toggleSilent}
           hitSlop={10}
@@ -344,157 +379,188 @@ export default function AlphabetPracticeScreen() {
               </Text>
             </View>
           )}
-          <Text style={[styles.promptTitle, { color: theme.textPrimary }]}>
-            {current.promptTitleNl}
-          </Text>
-          {Boolean(current.promptSubtitleNl) && (
-            <Text style={[styles.promptSub, { color: theme.textSecondary }]}>
-              {current.promptSubtitleNl}
-            </Text>
-          )}
-
-          <View
-            style={[
-              styles.promptCard,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            {Boolean(current.promptSerto) && (
-              <Text style={[styles.promptSerto, { color: theme.textPrimary }]}>
-                {padSertoText(current.promptSerto)}
-              </Text>
-            )}
-
-            {Boolean(current.audioUrl || current.audioAltUrl) && (
-              <View style={styles.audioControls}>
-                <Pressable
-                  onPress={() =>
-                    suraytAudio.playPronunciation(
-                      current.id,
-                      current.audioUrl,
-                      1.0,
-                      current.audioAltUrl
-                    )
-                  }
-                  style={({ pressed }) => [
-                    styles.audioPlayBtn,
-                    { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Volume2 size={20} color="#FFFFFF" />
-                  <Text style={styles.audioPlayText}>Luister</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    suraytAudio.playPronunciation(
-                      current.id,
-                      current.audioUrl,
-                      0.75,
-                      current.audioAltUrl
-                    )
-                  }
-                  style={({ pressed }) => [
-                    styles.audioSlowBtn,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.audioSlowText, { color: theme.textPrimary }]}>0.75x</Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-
-          <View style={styles.optionsGrid}>
-            {current.options.map((opt) => {
-              const isSelected = selectedId === opt.id;
-              const isOptCorrect = opt.id === current.correctOptionId;
-
-              let borderColor = theme.border;
-              let bgColor = theme.surfaceElevated;
-              if (isAnswered && isOptCorrect) {
-                borderColor = theme.success;
-                bgColor = theme.oliveSoft;
-              } else if (isAnswered && isSelected && !isOptCorrect) {
-                borderColor = theme.error;
-                bgColor = theme.primarySoft;
-              }
-
+          {current.type === "write_letter" && current.writeGlyph ? (
+            (() => {
+              const target = buildLetterTarget(current.writeGlyph, {
+                form: current.writeForm ?? "isolated",
+              });
+              if (!target) return null;
               return (
-                <Pressable
-                  key={opt.id}
-                  disabled={isAnswered}
-                  onPress={() => handleSelect(opt.id)}
-                  style={({ pressed }) => [
-                    styles.optionCard,
-                    {
-                      backgroundColor: bgColor,
-                      borderColor,
-                      opacity: pressed && !isAnswered ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      opt.isSerto ? styles.optionSerto : styles.optionLatin,
-                      { color: theme.textPrimary },
-                    ]}
-                  >
-                    {opt.isSerto ? padSertoText(opt.label) : opt.label}
-                  </Text>
-                  {Boolean(opt.sublabel) && (
-                    <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                      {opt.sublabel}
-                    </Text>
-                  )}
-                </Pressable>
+                <WritingExerciseStep
+                  key={current.id}
+                  target={target}
+                  stage={current.writeStage ?? "faded"}
+                  promptTitleNl={current.promptTitleNl}
+                  promptSubtitleNl={current.promptSubtitleNl}
+                  audioItemId={current.id}
+                  audioUrl={current.audioUrl}
+                  audioAltUrl={current.audioAltUrl}
+                  silentMode={silentMode}
+                  onComplete={handleWriteComplete}
+                  onSkipWritingSession={quizFocus === "write" ? undefined : handleSkipWriting}
+                />
               );
-            })}
-          </View>
-
-          {isAnswered && (
-            <View
-              style={[
-                styles.feedbackCard,
-                {
-                  backgroundColor: isCorrect ? theme.oliveSoft : theme.primarySoft,
-                  borderColor: isCorrect ? theme.success : theme.error,
-                },
-              ]}
-            >
-              <View style={styles.feedbackHeader}>
-                {isCorrect ? (
-                  <CheckCircle2 size={18} color={theme.success} />
-                ) : (
-                  <XCircle size={18} color={theme.error} />
-                )}
-                <Text
-                  style={[styles.feedbackTitle, { color: isCorrect ? theme.success : theme.error }]}
-                >
-                  {isCorrect ? "Goed!" : "Nog even oefenen"}
-                </Text>
-              </View>
-              <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
-                {current.explanationNl}
+            })()
+          ) : (
+            <>
+              <Text style={[styles.promptTitle, { color: theme.textPrimary }]}>
+                {current.promptTitleNl}
               </Text>
-              <Pressable
-                onPress={handleNext}
-                style={({ pressed }) => [
-                  styles.nextBtn,
-                  {
-                    backgroundColor: isCorrect ? theme.success : theme.primary,
-                    opacity: pressed ? 0.85 : 1,
-                  },
+              {Boolean(current.promptSubtitleNl) && (
+                <Text style={[styles.promptSub, { color: theme.textSecondary }]}>
+                  {current.promptSubtitleNl}
+                </Text>
+              )}
+
+              <View
+                style={[
+                  styles.promptCard,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
                 ]}
               >
-                <Text style={styles.nextBtnText}>
-                  {currentIndex + 1 >= questions.length ? "Bekijk resultaat" : "Volgende"}
-                </Text>
-              </Pressable>
-            </View>
+                {Boolean(current.promptSerto) && (
+                  <Text style={[styles.promptSerto, { color: theme.textPrimary }]}>
+                    {padSertoText(current.promptSerto)}
+                  </Text>
+                )}
+
+                {Boolean(current.audioUrl || current.audioAltUrl) && (
+                  <View style={styles.audioControls}>
+                    <Pressable
+                      onPress={() =>
+                        suraytAudio.playPronunciation(
+                          current.id,
+                          current.audioUrl,
+                          1.0,
+                          current.audioAltUrl
+                        )
+                      }
+                      style={({ pressed }) => [
+                        styles.audioPlayBtn,
+                        { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
+                      ]}
+                    >
+                      <Volume2 size={20} color="#FFFFFF" />
+                      <Text style={styles.audioPlayText}>Luister</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() =>
+                        suraytAudio.playPronunciation(
+                          current.id,
+                          current.audioUrl,
+                          0.75,
+                          current.audioAltUrl
+                        )
+                      }
+                      style={({ pressed }) => [
+                        styles.audioSlowBtn,
+                        {
+                          backgroundColor: theme.surface,
+                          borderColor: theme.border,
+                          opacity: pressed ? 0.8 : 1,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.audioSlowText, { color: theme.textPrimary }]}>
+                        0.75x
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.optionsGrid}>
+                {current.options.map((opt) => {
+                  const isSelected = selectedId === opt.id;
+                  const isOptCorrect = opt.id === current.correctOptionId;
+
+                  let borderColor = theme.border;
+                  let bgColor = theme.surfaceElevated;
+                  if (isAnswered && isOptCorrect) {
+                    borderColor = theme.success;
+                    bgColor = theme.oliveSoft;
+                  } else if (isAnswered && isSelected && !isOptCorrect) {
+                    borderColor = theme.error;
+                    bgColor = theme.primarySoft;
+                  }
+
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      disabled={isAnswered}
+                      onPress={() => handleSelect(opt.id)}
+                      style={({ pressed }) => [
+                        styles.optionCard,
+                        {
+                          backgroundColor: bgColor,
+                          borderColor,
+                          opacity: pressed && !isAnswered ? 0.8 : 1,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          opt.isSerto ? styles.optionSerto : styles.optionLatin,
+                          { color: theme.textPrimary },
+                        ]}
+                      >
+                        {opt.isSerto ? padSertoText(opt.label) : opt.label}
+                      </Text>
+                      {Boolean(opt.sublabel) && (
+                        <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
+                          {opt.sublabel}
+                        </Text>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {isAnswered && (
+                <View
+                  style={[
+                    styles.feedbackCard,
+                    {
+                      backgroundColor: isCorrect ? theme.oliveSoft : theme.primarySoft,
+                      borderColor: isCorrect ? theme.success : theme.error,
+                    },
+                  ]}
+                >
+                  <View style={styles.feedbackHeader}>
+                    {isCorrect ? (
+                      <CheckCircle2 size={18} color={theme.success} />
+                    ) : (
+                      <XCircle size={18} color={theme.error} />
+                    )}
+                    <Text
+                      style={[
+                        styles.feedbackTitle,
+                        { color: isCorrect ? theme.success : theme.error },
+                      ]}
+                    >
+                      {isCorrect ? "Goed!" : "Nog even oefenen"}
+                    </Text>
+                  </View>
+                  <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
+                    {current.explanationNl}
+                  </Text>
+                  <Pressable
+                    onPress={() => handleNext()}
+                    style={({ pressed }) => [
+                      styles.nextBtn,
+                      {
+                        backgroundColor: isCorrect ? theme.success : theme.primary,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.nextBtnText}>
+                      {currentIndex + 1 >= questions.length ? "Bekijk resultaat" : "Volgende"}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </>
           )}
         </ScrollView>
       )}

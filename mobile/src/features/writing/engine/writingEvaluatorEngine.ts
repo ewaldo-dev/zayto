@@ -1,5 +1,7 @@
 import {
   StrokePoint,
+  WRITING_CLOSE_THRESHOLD,
+  WRITING_PASS_THRESHOLD,
   WritingEvaluationResult,
   WritingFeedbackCode,
   WritingStage,
@@ -19,8 +21,6 @@ import {
   refineAlignedFreehandPartition,
 } from "./writingDiacriticEvaluator";
 
-const PASS_THRESHOLD = 75;
-const CLOSE_THRESHOLD = 55;
 const MAX_SAMPLED_USER_POINTS = 320;
 const MAX_WORD_SAMPLED_USER_POINTS = 720;
 const MIN_FREEHAND_SCALE = 0.65;
@@ -354,7 +354,7 @@ export function evaluateDrawing(
   } else if (diacResult.missing && hasRequiredModifier) {
     totalScore = Math.min(totalScore, 58);
   } else if (diacResult.missing) {
-    totalScore = Math.min(totalScore, 68);
+    totalScore = Math.min(totalScore, 64);
   } else if (shapeResult.isIncomplete) {
     totalScore = Math.min(totalScore, 60);
   }
@@ -376,12 +376,16 @@ export function evaluateDrawing(
     feedbackCode = "too_short";
   } else if (totalScore >= 88) {
     feedbackCode = "excellent";
-  } else if (totalScore >= PASS_THRESHOLD) {
+  } else if (totalScore >= WRITING_PASS_THRESHOLD) {
     feedbackCode = "good";
   }
 
   const tier =
-    totalScore >= PASS_THRESHOLD ? "pass" : totalScore >= CLOSE_THRESHOLD ? "close" : "retry";
+    totalScore >= WRITING_PASS_THRESHOLD
+      ? "pass"
+      : totalScore >= WRITING_CLOSE_THRESHOLD
+        ? "close"
+        : "retry";
 
   const feedbackNl =
     feedbackCode === "shape_off" && target.kind === "word"

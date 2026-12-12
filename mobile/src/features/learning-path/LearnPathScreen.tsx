@@ -28,6 +28,7 @@ import {
 } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
 import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
+import { isWordWritable } from "../../engine/lessonSession";
 import {
   buildCurriculumParts,
   buildLearnPathHeaderSubtitle,
@@ -190,6 +191,14 @@ export default function LearnPathScreen() {
       animated: true,
     });
   }, [computeActiveAbsoluteRect]);
+
+  const selectedChapterWritableCount = useMemo(() => {
+    if (!selectedChapter) return 0;
+    return Math.min(
+      5,
+      wordRepository.getForLesson(selectedChapter.id).filter(isWordWritable).length
+    );
+  }, [selectedChapter]);
 
   const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
   const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
@@ -439,6 +448,7 @@ export default function LearnPathScreen() {
         chapter={selectedChapter}
         wordListMode={wordListMode}
         chapterWords={chapterWords}
+        writableWordCount={selectedChapterWritableCount}
         hasStudyNotes={selectedChapter ? lessonIdsWithNotes.has(selectedChapter.id) : false}
         alphabetActionLabel={
           selectedChapter?.orderIndex === 1
@@ -456,6 +466,10 @@ export default function LearnPathScreen() {
         onRefresh={(id) => {
           closeModal();
           router.push(`/lesson/${id}?mode=refresh` as any);
+        }}
+        onStartWriting={(id) => {
+          closeModal();
+          router.push(`/lesson/${id}?mode=write` as any);
         }}
         onRetakeExam={(id) => {
           closeModal();
