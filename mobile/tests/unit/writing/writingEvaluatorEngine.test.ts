@@ -67,4 +67,122 @@ describe("writingEvaluatorEngine", () => {
     expect(res.tier).toBe("pass");
     expect(res.totalScore).toBeGreaterThanOrEqual(85);
   });
+
+  describe("coloring in thick glyph regions (Rish, Dolath, Shin, Mim)", () => {
+    it("passes neatly coloring in Rish teardrop and dot in 1 stroke or multiple strokes", () => {
+      const rish = buildLetterTarget("ܪ")!;
+
+      // Dense back-and-forth single-stroke fill inside Rish's teardrop + shaded oval dot
+      const rishDenseFill: StrokePoint[] = [
+        { x: -0.22, y: -0.25 },
+        { x: -0.14, y: -0.22 },
+        { x: -0.24, y: -0.16 },
+        { x: -0.11, y: -0.13 },
+        { x: -0.24, y: -0.09 },
+        { x: -0.12, y: -0.05 },
+        { x: -0.22, y: -0.02 },
+        { x: -0.15, y: 0.03 },
+        { x: -0.22, y: 0.09 },
+        { x: -0.16, y: -0.18 },
+        { x: -0.21, y: -0.08 },
+      ];
+      const rishShadedDot: StrokePoint[] = [
+        { x: -0.18, y: -0.45 },
+        { x: -0.15, y: -0.41 },
+        { x: -0.19, y: -0.39 },
+        { x: -0.17, y: -0.44 },
+      ];
+
+      const denseGuided = evaluateDrawing([rishDenseFill, rishShadedDot], rish, {
+        stage: "guided",
+      });
+      const denseFreehand = evaluateDrawing([rishDenseFill, rishShadedDot], rish, {
+        stage: "freehand",
+      });
+      expect(denseGuided.tier).toBe("pass");
+      expect(denseGuided.totalScore).toBeGreaterThanOrEqual(85);
+      expect(denseFreehand.tier).toBe("pass");
+      expect(denseFreehand.totalScore).toBeGreaterThanOrEqual(85);
+
+      // Multi-stroke (3 overlapping strokes) shading inside Rish's bulb + shaded dot
+      const rishMultiStroke: StrokePoint[][] = [
+        [
+          { x: -0.22, y: -0.24 },
+          { x: -0.12, y: -0.14 },
+          { x: -0.16, y: -0.02 },
+          { x: -0.23, y: 0.1 },
+        ],
+        [
+          { x: -0.24, y: -0.17 },
+          { x: -0.16, y: -0.15 },
+          { x: -0.23, y: -0.09 },
+          { x: -0.13, y: -0.07 },
+        ],
+        [
+          { x: -0.2, y: -0.22 },
+          { x: -0.19, y: -0.06 },
+        ],
+        rishShadedDot,
+      ];
+      const multiGuided = evaluateDrawing(rishMultiStroke, rish, { stage: "guided" });
+      expect(multiGuided.tier).toBe("pass");
+      expect(multiGuided.totalScore).toBeGreaterThanOrEqual(85);
+    });
+
+    it("passes neatly coloring in Dolath bulb and Shin thick triangular crown", () => {
+      const dolath = buildLetterTarget("ܕ")!;
+      const dolathFill: StrokePoint[][] = [
+        [
+          { x: -0.22, y: -0.24 },
+          { x: -0.11, y: -0.16 },
+          { x: -0.23, y: -0.12 },
+          { x: -0.12, y: -0.05 },
+          { x: -0.21, y: 0.02 },
+          { x: -0.23, y: 0.1 },
+        ],
+        [
+          { x: -0.2, y: 0.24 },
+          { x: -0.17, y: 0.27 },
+          { x: -0.2, y: 0.28 },
+        ],
+      ];
+      expect(evaluateDrawing(dolathFill, dolath, { stage: "guided" }).tier).toBe("pass");
+      expect(evaluateDrawing(dolathFill, dolath, { stage: "freehand" }).tier).toBe("pass");
+
+      const shin = buildLetterTarget("ܫ")!;
+      const shinFilledCrown: StrokePoint[][] = [
+        [
+          { x: -0.09, y: -0.05 },
+          { x: -0.24, y: -0.14 },
+          { x: -0.36, y: -0.25 },
+          { x: -0.32, y: -0.12 },
+          { x: -0.42, y: -0.2 },
+          { x: -0.4, y: -0.08 },
+          { x: -0.46, y: -0.08 },
+          { x: -0.62, y: -0.06 },
+          { x: -0.71, y: -0.19 },
+        ],
+      ];
+      expect(evaluateDrawing(shinFilledCrown, shin, { stage: "guided" }).tier).toBe("pass");
+      expect(evaluateDrawing(shinFilledCrown, shin, { stage: "freehand" }).tier).toBe("pass");
+    });
+
+    it("still rejects messy scribbling that spills outside Rish", () => {
+      const rish = buildLetterTarget("ܪ")!;
+      const outsideScribble: StrokePoint[][] = [
+        [
+          { x: -0.55, y: -0.4 },
+          { x: 0.25, y: -0.35 },
+          { x: -0.55, y: -0.1 },
+          { x: 0.25, y: 0.05 },
+          { x: -0.55, y: 0.25 },
+          { x: 0.25, y: 0.3 },
+        ],
+        [{ x: -0.17, y: -0.42 }],
+      ];
+      const res = evaluateDrawing(outsideScribble, rish, { stage: "guided" });
+      expect(res.tier).toBe("retry");
+      expect(res.totalScore).toBeLessThan(50);
+    });
+  });
 });

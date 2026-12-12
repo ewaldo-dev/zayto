@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { LayoutChangeEvent, PanResponder, StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Polygon } from "react-native-svg";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -12,7 +12,6 @@ interface WritingCanvasProps {
   activeStroke: readonly StrokePoint[];
   isActiveOnGlyph: boolean;
   showComparisonOverlay: boolean;
-  hintFlashId: number;
   disabled?: boolean;
   onStrokeStart: (pt: StrokePoint) => void;
   onStrokeMove: (pt: StrokePoint) => void;
@@ -42,7 +41,6 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   activeStroke,
   isActiveOnGlyph,
   showComparisonOverlay,
-  hintFlashId,
   disabled = false,
   onStrokeStart,
   onStrokeMove,
@@ -50,7 +48,6 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const [size, setSize] = useState({ width: 320, height: 240 });
-  const [showHintFlash, setShowHintFlash] = useState(false);
 
   const callbacksRef = useRef({ onStrokeStart, onStrokeMove, onStrokeEnd, disabled });
   callbacksRef.current = { onStrokeStart, onStrokeMove, onStrokeEnd, disabled };
@@ -64,14 +61,6 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   transformRef.current = transform;
 
   const toScreen = (pt: StrokePoint): StrokePoint => targetToScreen(pt, transform);
-
-  // Brief visual highlight of the exact Serto outline when the user taps "Voorbeeld"
-  useEffect(() => {
-    if (hintFlashId === 0) return;
-    setShowHintFlash(true);
-    const timer = setTimeout(() => setShowHintFlash(false), 1400);
-    return () => clearTimeout(timer);
-  }, [hintFlashId]);
 
   const panResponder = useMemo(
     () =>
@@ -115,19 +104,16 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const lowerGuideY = toScreen({ x: 0, y: 0.28 }).y;
 
   const hasUserInk = userStrokes.length > 0 || activeStroke.length > 0;
-  const ghostOpacity = showHintFlash
-    ? 0.42
-    : showComparisonOverlay
-      ? 0.28
-      : stage === "guided"
-        ? 0.22
-        : stage === "faded"
-          ? hasUserInk
-            ? 0.06
-            : 0.2
-          : 0;
+  const ghostOpacity = showComparisonOverlay
+    ? 0.28
+    : stage === "guided"
+      ? 0.22
+      : stage === "faded"
+        ? hasUserInk
+          ? 0.06
+          : 0.2
+        : 0;
 
-  const ghostColor = showHintFlash ? theme.saffron : theme.textPrimary;
   const outlineGroupTx = transform.offsetX - transform.viewBox.minX * transform.scale;
   const outlineGroupTy = transform.offsetY - transform.viewBox.minY * transform.scale;
 
@@ -206,7 +192,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
                 key={outline.id}
                 transform={`translate(${outline.offsetX.toFixed(4)}, ${outline.offsetY.toFixed(4)})`}
               >
-                <Path d={outline.d} fill={ghostColor} fillOpacity={ghostOpacity} />
+                <Path d={outline.d} fill={theme.textPrimary} fillOpacity={ghostOpacity} />
               </G>
             ))}
           </G>

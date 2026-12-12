@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Check, Eye, RotateCcw, Volume2 } from "lucide-react-native";
+import { ArrowLeft, Check, RotateCcw, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { alphabetRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
@@ -234,7 +234,6 @@ export default function LetterWritingScreen() {
           activeStroke={ctrl.activeStroke}
           isActiveOnGlyph={ctrl.isActiveOnGlyph}
           showComparisonOverlay={ctrl.evaluation !== null}
-          hintFlashId={ctrl.hintFlashId}
           onStrokeStart={ctrl.handleStrokeStart}
           onStrokeMove={ctrl.handleStrokeMove}
           onStrokeEnd={ctrl.handleStrokeEnd}
@@ -289,19 +288,6 @@ export default function LetterWritingScreen() {
         >
           <RotateCcw size={18} color={theme.textPrimary} />
           <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={ctrl.flashHint}
-          accessibilityRole="button"
-          accessibilityLabel="Toon voorbeeld op het schrijfveld"
-          style={[
-            styles.secondaryBtn,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <Eye size={18} color={theme.textPrimary} />
-          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Voorbeeld</Text>
         </Pressable>
 
         <Pressable

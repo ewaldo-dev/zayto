@@ -25,7 +25,6 @@ export function useWritingController(target: WritingTarget | null) {
   const [activeStroke, setActiveStroke] = useState<StrokePoint[]>([]);
   const [isActiveOnGlyph, setIsActiveOnGlyph] = useState(true);
   const [evaluation, setEvaluation] = useState<WritingEvaluationResult | null>(null);
-  const [hintFlashId, setHintFlashId] = useState(0);
   const [completedStages, setCompletedStages] = useState<Set<WritingStage>>(() => new Set());
 
   const resetCanvas = useCallback(() => {
@@ -55,11 +54,6 @@ export function useWritingController(target: WritingTarget | null) {
     },
     [resetCanvas]
   );
-
-  const flashHint = useCallback(() => {
-    Haptics.selectionAsync();
-    setHintFlashId((prev) => prev + 1);
-  }, []);
 
   const handleStrokeStart = useCallback(
     (pt: StrokePoint) => {
@@ -131,11 +125,9 @@ export function useWritingController(target: WritingTarget | null) {
     activeStroke,
     isActiveOnGlyph,
     evaluation,
-    hintFlashId,
     hasInk,
     canAdvance,
     selectStage,
-    flashHint,
     resetCanvas,
     handleStrokeStart,
     handleStrokeMove,

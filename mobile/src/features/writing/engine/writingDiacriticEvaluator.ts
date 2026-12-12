@@ -127,10 +127,22 @@ function isDetachedMarkStroke(
   return false;
 }
 
+function minDistanceBetweenStrokes(
+  strokeA: readonly StrokePoint[],
+  strokesB: readonly (readonly StrokePoint[])[]
+): number {
+  let best = Infinity;
+  for (const p of strokeA) {
+    const d = minDistanceToStrokes(p, strokesB);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 /**
  * Separates consonant body strokes from diacritic strokes (dots, tildes, Zow'e).
- * When 0 diacritics are expected, all strokes stay in body so stray marks hurt Precision
- * and are inspected post-alignment for unexpected detached diacritics.
+ * Strokes that touch or overlap the primary body (e.g. multi-stroke coloring inside a thick
+ * letter like Rish or Dolath) always stay in body; detached short/compact marks go to diacritics.
  */
 export function partitionUserStrokes(
   userStrokes: readonly (readonly StrokePoint[])[],
@@ -141,17 +153,36 @@ export function partitionUserStrokes(
     return { body: nonEmpty, diacritics: [] };
   }
 
-  const indexed = nonEmpty.map((stroke, idx) => ({
-    stroke,
-    idx,
-    len: strokePathLength(stroke),
-  }));
+  const indexed = nonEmpty.map((stroke, idx) => {
+    const box = computeBoundingBox([stroke]);
+    return {
+      stroke,
+      idx,
+      len: strokePathLength(stroke),
+      bboxDiag: Math.hypot(box.width, box.height),
+    };
+  });
   const sortedDesc = [...indexed].sort((a, b) => b.len - a.len);
 
   const expectedBodyCount = Math.min(target.expectedChunkCount, nonEmpty.length);
   const bodyIdxSet = new Set<number>();
   for (let i = 0; i < expectedBodyCount; i += 1) {
     bodyIdxSet.add(sortedDesc[i].idx);
+  }
+
+  // Absorb non-dot strokes that touch/overlap the consonant body (multi-stroke shading/fill)
+  let absorbed = true;
+  while (absorbed) {
+    absorbed = false;
+    const currentBody = indexed.filter((item) => bodyIdxSet.has(item.idx)).map((i) => i.stroke);
+    for (const item of indexed) {
+      if (bodyIdxSet.has(item.idx)) continue;
+      if (item.stroke.length <= 3 || item.len <= 0.08) continue;
+      if (minDistanceBetweenStrokes(item.stroke, currentBody) < 0.045) {
+        bodyIdxSet.add(item.idx);
+        absorbed = true;
+      }
+    }
   }
 
   const minBodyLen = sortedDesc[Math.max(0, expectedBodyCount - 1)]?.len ?? 0.2;
@@ -165,7 +196,7 @@ export function partitionUserStrokes(
   for (const item of indexed) {
     if (bodyIdxSet.has(item.idx)) {
       body.push(item.stroke);
-    } else if (item.len <= diacriticThreshold || item.stroke.length <= 3) {
+    } else if (item.len <= diacriticThreshold || item.stroke.length <= 3 || item.bboxDiag <= 0.22) {
       diacritics.push(item.stroke);
     } else {
       body.push(item.stroke);

@@ -31,7 +31,7 @@ const FEEDBACK_MESSAGES_NL: Record<WritingFeedbackCode, string> = {
   missing_diacritic: "Vergeet de punt of het teken niet.",
   diacritic_wrong_side: "Let op de plek van de punt of het teken (boven of onder).",
   unexpected_diacritic: "Deze letter heeft geen extra punt of teken.",
-  shape_off: "De vorm wijkt nog iets af. Bekijk het voorbeeld en probeer opnieuw.",
+  shape_off: "De vorm wijkt nog iets af. Kijk goed naar de letter en probeer opnieuw.",
   too_short: "Teken de volledige vorm voordat je controleert.",
 };
 
@@ -239,7 +239,8 @@ function evaluateShapeOverlap(
     score *= Math.max(0.55, 1.38 / aspectRatioDiff);
   }
 
-  // 4. Ink length ratio check: rejects half-letters and back-and-forth scribbling
+  // 4. Ink length ratio check: rejects half-letters and out-of-bounds scribbling while
+  //    allowing neat coloring/filling inside thick glyph areas (Rish, Dolath, Shin, Mim).
   const userLen = sampledUser.reduce((acc, s) => acc + strokePathLength(smoothStroke(s)), 0);
   const inkRatio = userLen / Math.max(target.expectedInkLength, 0.25);
   const maxInkRatio = target.expectedInkLength < 0.55 ? 1.95 : 1.55;
@@ -251,15 +252,28 @@ function evaluateShapeOverlap(
       isIncomplete = true;
     }
   } else if (inkRatio > maxInkRatio) {
-    score *= Math.max(0.2, maxInkRatio / inkRatio);
+    const spillFactor = Math.max(0, Math.min(1, (0.9 - precision) / 0.25));
+    if (spillFactor > 0) {
+      const rawPenalty = Math.max(0.2, maxInkRatio / inkRatio);
+      score *= 1 - spillFactor * (1 - rawPenalty);
+    }
   }
 
-  // 5. Extra disconnected strokes penalty (e.g. 3-stroke smiley on 1-stroke Olaf)
+  // 5. Extra disconnected strokes penalty: ignore extra strokes that stay cleanly inside the
+  //    glyph mask (multi-stroke shading), while penalizing off-glyph strokes (e.g. smiley eyes).
+  const offGlyphStrokeCount = sampledUser.filter((stroke) => {
+    if (stroke.length === 0) return false;
+    const avgClearance =
+      stroke.reduce((acc, p) => acc + distanceToFilledBody(p, target.bodyPoints), 0) /
+      stroke.length;
+    return avgClearance > tau * 0.85;
+  }).length;
   const extraStrokes = Math.max(0, alignedUserBody.length - target.expectedChunkCount);
-  if (extraStrokes === 1) {
+  const penalizedExtraStrokes = Math.min(extraStrokes, offGlyphStrokeCount);
+  if (penalizedExtraStrokes === 1) {
     score *= 0.95;
-  } else if (extraStrokes >= 2) {
-    score *= Math.max(0.4, 1 - 0.24 * (extraStrokes - 1));
+  } else if (penalizedExtraStrokes >= 2) {
+    score *= Math.max(0.4, 1 - 0.24 * (penalizedExtraStrokes - 1));
   }
 
   // 6. Simple global RTL check on words and wide single letters
