@@ -77,6 +77,7 @@ SERTO_DIACRITICS: tuple[tuple[int, str], ...] = (
     (0x0734, "Zqofo below"),
     (0x0736, "Rboso above"),
     (0x0737, "Rboso below"),
+    (0x0739, "Dotted Zlama below"),
     (0x073A, "Hboso above"),
     (0x073B, "Hboso below"),
     (0x073C, "Dot below"),
@@ -86,6 +87,19 @@ SERTO_DIACRITICS: tuple[tuple[int, str], ...] = (
     (0x0742, "Rukokho below"),
     (0x0308, "Seyome"),
     (0x0330, "Tilde below"),
+)
+
+VOWEL_ANCHOR_PROBES: tuple[tuple[str, int], ...] = (
+    ("above", 0x0730),  # Pthoho above
+    ("below", 0x0731),  # Pthoho below
+)
+
+SPECIAL_SHAPED_GLYPHS: tuple[tuple[str, str, str, int], ...] = (
+    ("tatweel", "\u0640", "uni0640", 0x0640),
+    ("lamadh_init_liga", "\u0720\u0710", "uni0720.init.liga", 0x0720),
+    ("lamadh_medi_liga", ZWJ + "\u0720\u0710", "uni0720.medi.liga", 0x0720),
+    ("olaph_fina_liga", "\u0720\u0710", "uni0710.fina.liga", 0x0710),
+    ("olaph_taw_fin2", "\u072c\u0710", "uni0710.fin2", 0x0710),
 )
 
 
@@ -103,6 +117,7 @@ class ExtractedGlyphOutline:
     expected_ink_length: float = 0.0
     dot_center: tuple[float, float] | None = None
     mark_anchors: tuple[tuple[int, float, float], ...] = ()
+    vowel_anchors: tuple[tuple[str, float, float], ...] = ()
 
 
 class _FlattenContoursPen(BasePen):
@@ -458,6 +473,116 @@ def _extract_mark_anchors(
     return tuple(anchors)
 
 
+def _extract_vowel_anchors(
+    tt_font: TTFont,
+    hb_font: hb.Font,
+    code_point: int,
+    form: ContextualForm,
+    adv_units: int,
+    scale: float,
+) -> tuple[tuple[str, float, float], ...]:
+    """Extract representative above/below HarfBuzz GPOS vowel centers for a consonant form."""
+    glyph_set = tt_font.getGlyphSet()
+    cmap = tt_font.getBestCmap()
+    anchors: list[tuple[str, float, float]] = []
+
+    for side, mark_code in VOWEL_ANCHOR_PROBES:
+        mark_glyph_name = cmap.get(mark_code)
+        if not mark_glyph_name:
+            continue
+        text, target_cluster = _format_contextual_text(chr(code_point) + chr(mark_code), form)
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.direction = "rtl"
+        buf.script = "Syrc"
+        buf.guess_segment_properties()
+        hb.shape(hb_font, buf)
+
+        mark_pos = None
+        for info, pos in zip(buf.glyph_infos, buf.glyph_positions, strict=True):
+            if (
+                info.cluster == target_cluster
+                and tt_font.getGlyphName(info.codepoint) == mark_glyph_name
+            ):
+                mark_pos = pos
+                break
+        if mark_pos is None:
+            continue
+
+        bounds_pen = BoundsPen(glyph_set)
+        glyph_set[mark_glyph_name].draw(bounds_pen)
+        if bounds_pen.bounds is None:
+            continue
+        mx1, my1, mx2, my2 = bounds_pen.bounds
+        cx = (mx1 + mx2) / 2.0 + mark_pos.x_offset
+        cy = (my1 + my2) / 2.0 + mark_pos.y_offset
+        anchors.append((side, _round_num((cx - adv_units) * scale), _round_num(-cy * scale)))
+
+    return tuple(anchors)
+
+
+def _extract_special_glyph_outline(
+    tt_font: TTFont,
+    hb_font: hb.Font,
+    sample_text: str,
+    target_glyph_name: str,
+    code_point: int,
+) -> ExtractedGlyphOutline:
+    """Extract an exact outline and body points for a ligature half or Tatweel."""
+    upm = float(tt_font["head"].unitsPerEm)
+    scale = 1.0 / upm
+    buf = hb.Buffer()
+    buf.add_str(sample_text)
+    buf.direction = "rtl"
+    buf.script = "Syrc"
+    buf.guess_segment_properties()
+    hb.shape(hb_font, buf)
+
+    adv_units = 0
+    found = False
+    for info, pos in zip(buf.glyph_infos, buf.glyph_positions, strict=True):
+        if tt_font.getGlyphName(info.codepoint) == target_glyph_name:
+            adv_units = pos.x_advance
+            found = True
+            break
+    if not found:
+        raise ValueError(f"Expected shaped glyph {target_glyph_name} in {sample_text!r}")
+
+    glyph_set = tt_font.getGlyphSet()
+    glyph = glyph_set[target_glyph_name]
+    transform = Transform(scale, 0, 0, -scale, -adv_units * scale, 0.0)
+
+    svg_pen = SVGPathPen(glyph_set, ntos=lambda v: f"{v:.3f}".rstrip("0").rstrip("."))
+    glyph.draw(TransformPen(svg_pen, transform))
+
+    bounds_pen = BoundsPen(glyph_set)
+    glyph.draw(TransformPen(bounds_pen, transform))
+    bx1, by1, bx2, by2 = bounds_pen.bounds
+
+    flat_pen = _FlattenContoursPen(glyph_set)
+    glyph.draw(TransformPen(flat_pen, transform))
+    body_points, expected_ink_length, _ = _extract_shape_metrics(
+        flat_pen.contours, exclude_dot_contour=False
+    )
+    vowel_anchors = _extract_vowel_anchors(
+        tt_font, hb_font, code_point, "isolated", adv_units, scale
+    )
+
+    return ExtractedGlyphOutline(
+        code_point=code_point,
+        form="isolated",
+        svg_path=svg_pen.getCommands(),
+        advance_width=_round_num(adv_units * scale),
+        min_x=_round_num(bx1),
+        min_y=_round_num(by1),
+        max_x=_round_num(bx2),
+        max_y=_round_num(by2),
+        body_points=body_points,
+        expected_ink_length=expected_ink_length,
+        vowel_anchors=vowel_anchors,
+    )
+
+
 def extract_glyph_outline(
     tt_font: TTFont,
     hb_font: hb.Font,
@@ -516,6 +641,7 @@ def extract_glyph_outline(
     expected_ink_length = 0.0
     dot_center: tuple[float, float] | None = None
     mark_anchors: tuple[tuple[int, float, float], ...] = ()
+    vowel_anchors: tuple[tuple[str, float, float], ...] = ()
 
     if not is_diacritic:
         flat_pen = _FlattenContoursPen(glyph_set)
@@ -525,6 +651,7 @@ def extract_glyph_outline(
             exclude_dot_contour=code_point in (0x0714, 0x0715, 0x072A),
         )
         mark_anchors = _extract_mark_anchors(tt_font, hb_font, code_point, form, adv_units, scale)
+        vowel_anchors = _extract_vowel_anchors(tt_font, hb_font, code_point, form, adv_units, scale)
 
     return ExtractedGlyphOutline(
         code_point=code_point,
@@ -539,13 +666,18 @@ def extract_glyph_outline(
         expected_ink_length=expected_ink_length,
         dot_center=dot_center,
         mark_anchors=mark_anchors,
+        vowel_anchors=vowel_anchors,
     )
 
 
 def extract_all_serto_outlines(
     font_path: Path,
-) -> tuple[list[ExtractedGlyphOutline], list[ExtractedGlyphOutline]]:
-    """Extract all 76 consonant contextual outlines + body points and 15 diacritics."""
+) -> tuple[
+    list[ExtractedGlyphOutline],
+    list[ExtractedGlyphOutline],
+    dict[str, ExtractedGlyphOutline],
+]:
+    """Extract all 76 consonant forms, 16 diacritics, and 5 ligature/Tatweel special glyphs."""
     font_bytes = font_path.read_bytes()
     hb_face = hb.Face(font_bytes)
     hb_font = hb.Font(hb_face)
@@ -567,14 +699,21 @@ def extract_all_serto_outlines(
             extract_glyph_outline(tt_font, hb_font, code_point, "isolated", is_diacritic=True)
         )
 
+    special_outlines: dict[str, ExtractedGlyphOutline] = {}
+    for key, sample_text, glyph_name, cp in SPECIAL_SHAPED_GLYPHS:
+        special_outlines[key] = _extract_special_glyph_outline(
+            tt_font, hb_font, sample_text, glyph_name, cp
+        )
+
     tt_font.close()
-    return consonant_outlines, diacritic_outlines
+    return consonant_outlines, diacritic_outlines, special_outlines
 
 
 def build_outline_payload(
     consonants: list[ExtractedGlyphOutline],
     diacritics: list[ExtractedGlyphOutline],
-) -> dict[str, list[dict[str, object]]]:
+    special_glyphs: dict[str, ExtractedGlyphOutline],
+) -> dict[str, object]:
     """Build compact JSON payload for sertoFontOutlines.json."""
 
     def serialize(g: ExtractedGlyphOutline) -> dict[str, object]:
@@ -594,11 +733,14 @@ def build_outline_payload(
             entry["dotCenter"] = {"x": g.dot_center[0], "y": g.dot_center[1]}
         if g.mark_anchors:
             entry["markAnchors"] = {str(cp): {"x": x, "y": y} for cp, x, y in g.mark_anchors}
+        if g.vowel_anchors:
+            entry["vowelAnchors"] = {side: {"x": x, "y": y} for side, x, y in g.vowel_anchors}
         return entry
 
     return {
         "consonants": [serialize(g) for g in consonants],
         "diacritics": [serialize(d) for d in diacritics],
+        "specialGlyphs": {key: serialize(g) for key, g in special_glyphs.items()},
     }
 
 
@@ -619,6 +761,13 @@ def render_typescript_module(
             'import rawOutlines from "./sertoFontOutlines.json";',
             'import { BodyCoveragePoint, StrokePoint } from "./writingTypes";',
             "",
+            "export type SpecialGlyphKey =",
+            '  | "tatweel"',
+            '  | "lamadh_init_liga"',
+            '  | "lamadh_medi_liga"',
+            '  | "olaph_fina_liga"',
+            '  | "olaph_taw_fin2";',
+            "",
             "export interface FontGlyphOutline {",
             "  codePoint: number;",
             "  form: SertoContextualForm;",
@@ -632,11 +781,13 @@ def render_typescript_module(
             "  expectedInkLength: number;",
             "  dotCenter?: StrokePoint;",
             "  markAnchors?: Readonly<Record<string, StrokePoint>>;",
+            '  vowelAnchors?: Readonly<Partial<Record<"above" | "below", StrokePoint>>>;',
             "}",
             "",
             "interface RawOutlinePayload {",
             "  consonants: FontGlyphOutline[];",
             "  diacritics: FontGlyphOutline[];",
+            "  specialGlyphs: Readonly<Record<SpecialGlyphKey, FontGlyphOutline>>;",
             "}",
             "",
             "const payload = rawOutlines as RawOutlinePayload;",
@@ -659,14 +810,16 @@ def render_typescript_module(
             "  form: SertoContextualForm",
             "): FontGlyphOutline | null {",
             "  return (",
-            "    OUTLINE_MAP.get(`${codePoint}:${form}`) ??",
-            "    OUTLINE_MAP.get(`${codePoint}:isolated`) ??",
-            "    null",
+            "    OUTLINE_MAP.get(`${codePoint}:${form}`) ?? OUTLINE_MAP.get(`${codePoint}:isolated`) ?? null",
             "  );",
             "}",
             "",
             "export function lookupDiacriticOutline(codePoint: number): FontGlyphOutline | null {",
             "  return DIACRITIC_OUTLINE_MAP.get(codePoint) ?? null;",
+            "}",
+            "",
+            "export function lookupSpecialGlyphOutline(key: SpecialGlyphKey): FontGlyphOutline | null {",
+            "  return payload.specialGlyphs[key] ?? null;",
             "}",
             "",
         ]
@@ -680,8 +833,8 @@ def main() -> None:
     json_path = model_dir / "sertoFontOutlines.json"
     ts_path = model_dir / "sertoFontOutlines.ts"
 
-    consonants, diacritics = extract_all_serto_outlines(font_path)
-    payload = build_outline_payload(consonants, diacritics)
+    consonants, diacritics, special_glyphs = extract_all_serto_outlines(font_path)
+    payload = build_outline_payload(consonants, diacritics, special_glyphs)
     json_path.write_text(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
@@ -689,7 +842,8 @@ def main() -> None:
     ts_path.write_text(render_typescript_module(consonants, diacritics), encoding="utf-8")
     print(
         f"Generated {json_path.relative_to(repo_root)} and {ts_path.relative_to(repo_root)} "
-        f"({len(consonants)} consonant forms, {len(diacritics)} diacritics)."
+        f"({len(consonants)} consonant forms, {len(diacritics)} diacritics, "
+        f"{len(special_glyphs)} special glyphs)."
     )
 
 

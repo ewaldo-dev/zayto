@@ -14,12 +14,24 @@ FONT_PATH = REPO_ROOT / "mobile" / "assets" / "fonts" / "NotoSansSyriacWestern-R
 
 
 def test_extract_all_serto_outlines_covers_all_forms_with_body_points() -> None:
-    consonants, diacritics = extract_all_serto_outlines(FONT_PATH)
+    consonants, diacritics, special_glyphs = extract_all_serto_outlines(FONT_PATH)
 
     # 8 right-join-only x 2 forms (16) + 15 dual-joining x 4 forms (60) = 76
     assert len(consonants) == 76
     assert len(diacritics) == len(SERTO_DIACRITICS)
-    assert len(diacritics) == 15
+    assert len(diacritics) == 16
+    assert len(special_glyphs) == 5
+    assert set(special_glyphs.keys()) == {
+        "tatweel",
+        "lamadh_init_liga",
+        "lamadh_medi_liga",
+        "olaph_fina_liga",
+        "olaph_taw_fin2",
+    }
+    for sg in special_glyphs.values():
+        assert sg.svg_path.startswith("M")
+        assert sg.advance_width > 0
+        assert len(sg.body_points) >= 6
     assert len({g.code_point for g in consonants}) == len(SERTO_CONSONANTS)
 
     for glyph in consonants:
@@ -46,7 +58,7 @@ def test_extract_all_serto_outlines_covers_all_forms_with_body_points() -> None:
 
 
 def test_dolath_rish_and_gomal_j_dot_centers() -> None:
-    consonants, _ = extract_all_serto_outlines(FONT_PATH)
+    consonants, _, _ = extract_all_serto_outlines(FONT_PATH)
     by_key = {(g.code_point, g.form): g for g in consonants}
 
     dolath_iso = by_key[(0x0715, "isolated")]
@@ -64,7 +76,7 @@ def test_dolath_rish_and_gomal_j_dot_centers() -> None:
 
 
 def test_variant_mark_anchors_track_contextual_forms() -> None:
-    consonants, _ = extract_all_serto_outlines(FONT_PATH)
+    consonants, _, _ = extract_all_serto_outlines(FONT_PATH)
     by_key = {(g.code_point, g.form): g for g in consonants}
 
     beth_iso = dict((cp, (x, y)) for cp, x, y in by_key[(0x0712, "isolated")].mark_anchors)
@@ -85,10 +97,11 @@ def test_variant_mark_anchors_track_contextual_forms() -> None:
 
 
 def test_render_typescript_module_contains_lookup_helpers() -> None:
-    consonants, diacritics = extract_all_serto_outlines(FONT_PATH)
+    consonants, diacritics, _ = extract_all_serto_outlines(FONT_PATH)
     ts_code = render_typescript_module(consonants, diacritics)
 
     assert "export const SERTO_FONT_OUTLINES" in ts_code
     assert "export function lookupFontOutline" in ts_code
     assert "export function lookupDiacriticOutline" in ts_code
+    assert "export function lookupSpecialGlyphOutline" in ts_code
     assert "centerlineStrokes" not in ts_code

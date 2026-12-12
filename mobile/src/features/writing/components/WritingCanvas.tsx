@@ -120,6 +120,11 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const activeStrokeColor =
     stage === "guided" ? (isActiveOnGlyph ? theme.success : theme.terracotta) : theme.primary;
 
+  // Scale pen thickness smoothly so 7-10 letter words stay crisp and never turn into thick blobs
+  const penWidth = Math.max(3.6, Math.min(7.5, transform.scale * 0.042));
+  const activePenWidth = penWidth + 0.5;
+  const dotRadius = Math.max(3.2, Math.min(6, penWidth * 0.8));
+
   // Subtle RTL direction indicator on the right edge of the baseline
   const rtlArrowRightX = size.width - 22;
   const rtlArrowLeftX = size.width - 42;
@@ -128,6 +133,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     <View
       style={[
         styles.container,
+        target.kind === "word" && styles.wordContainer,
         { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
       ]}
       onLayout={handleLayout}
@@ -205,7 +211,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               key={`u_dot_${idx}`}
               cx={toScreen(stroke[0]).x}
               cy={toScreen(stroke[0]).y}
-              r={6}
+              r={dotRadius}
               fill={theme.primary}
             />
           ) : (
@@ -213,7 +219,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               key={`u_s_${idx}`}
               d={buildSvgPath(stroke.map(toScreen))}
               stroke={theme.primary}
-              strokeWidth={7.5}
+              strokeWidth={penWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
               fill="none"
@@ -226,7 +232,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           <Path
             d={buildSvgPath(activeStroke.map(toScreen))}
             stroke={activeStrokeColor}
-            strokeWidth={8}
+            strokeWidth={activePenWidth}
             strokeLinecap="round"
             strokeLinejoin="round"
             fill="none"
@@ -244,5 +250,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1.5,
     overflow: "hidden",
+  },
+  wordContainer: {
+    height: 255,
   },
 });

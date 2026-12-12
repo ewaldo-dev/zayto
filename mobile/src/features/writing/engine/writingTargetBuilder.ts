@@ -1,5 +1,6 @@
 import {
   canSertoJoinLeft,
+  cleanSertoDisplay,
   resolveSertoContextualForm,
   SertoContextualForm,
   splitSertoGraphemes,
@@ -9,8 +10,13 @@ import {
   FontGlyphOutline,
   lookupDiacriticOutline,
   lookupFontOutline,
+  lookupSpecialGlyphOutline,
 } from "../model/sertoFontOutlines";
-import { INHERENT_CONSONANT_DOTS, SERTO_DIACRITIC_META } from "../model/sertoWritingMeta";
+import {
+  INHERENT_CONSONANT_DOTS,
+  normalizeDiacriticOutlineCode,
+  SERTO_DIACRITIC_META,
+} from "../model/sertoWritingMeta";
 import {
   BodyCoveragePoint,
   BoundingBox,
@@ -23,10 +29,30 @@ import { computeBoundingBox } from "./strokeGeometry";
 
 const ZWJ = "\u200D";
 const UNJOINED_CHUNK_GAP = 0.08;
+const WORD_SPACE_GAP = 0.36;
 const VIEWBOX_PADDING_X = 0.22;
 const VIEWBOX_PADDING_Y = 0.24;
+const WORD_VIEWBOX_PADDING_X = 0.14;
+const WORD_VIEWBOX_PADDING_Y = 0.17;
 const MIN_VIEWBOX_WIDTH = 1.05;
 const MIN_VIEWBOX_HEIGHT = 1.1;
+
+/**
+ * Extracts clean, writable Serto word tokens from any raw surayt.db entry (stripping
+ * glosses/example sentences after " - ", ":", "܆", "܇", parenthetical notes, and punctuation).
+ */
+export function extractWritableWordParts(rawSerto: string): string[] {
+  const headword = rawSerto.split(/\s+-\s+|[:\u0706\u0707]/)[0] ?? "";
+  const cleaned = cleanSertoDisplay(headword)
+    .replace(/[؟.,!،;:()[\]{}"'«»\-–—\u200C\u200E\u200F]/g, " ")
+    .trim();
+  if (!cleaned) return [];
+
+  return cleaned
+    .split(/\s+/)
+    .map((token) => token.trim())
+    .filter((token) => splitSertoGraphemes(token).length > 0);
+}
 
 /**
  * Clamps invalid contextual forms for right-join-only Serto letters to their authentic
@@ -60,7 +86,8 @@ function formatContextualLetterDisplay(grapheme: string, form: SertoContextualFo
 
 function buildPaddedViewBox(
   outlineBounds: readonly BoundingBox[],
-  diacritics: readonly TargetDiacritic[]
+  diacritics: readonly TargetDiacritic[],
+  kind: "letter" | "word" = "letter"
 ): BoundingBox {
   const allPoints: StrokePoint[] = [
     ...outlineBounds.flatMap((b) => [
@@ -72,8 +99,10 @@ function buildPaddedViewBox(
     { x: 0, y: 0.28 },
   ];
   const raw = computeBoundingBox([allPoints]);
-  const targetWidth = Math.max(raw.width + VIEWBOX_PADDING_X * 2, MIN_VIEWBOX_WIDTH);
-  const targetHeight = Math.max(raw.height + VIEWBOX_PADDING_Y * 2, MIN_VIEWBOX_HEIGHT);
+  const padX = kind === "word" ? WORD_VIEWBOX_PADDING_X : VIEWBOX_PADDING_X;
+  const padY = kind === "word" ? WORD_VIEWBOX_PADDING_Y : VIEWBOX_PADDING_Y;
+  const targetWidth = Math.max(raw.width + padX * 2, MIN_VIEWBOX_WIDTH);
+  const targetHeight = Math.max(raw.height + padY * 2, MIN_VIEWBOX_HEIGHT);
   const cx = raw.minX + raw.width / 2;
   const cy = raw.minY + raw.height / 2;
 
@@ -139,14 +168,18 @@ function appendGraphemeMarks(params: AppendGraphemeMarksParams): void {
     if (!markMeta) continue;
     if (!includeVowels && !markMeta.isConsonantModifier) continue;
 
-    const gposAnchor = fontOutline.markAnchors?.[String(markCode)];
+    const outlineCode = normalizeDiacriticOutlineCode(markCode);
+    const gposAnchor = markMeta.isConsonantModifier
+      ? (fontOutline.markAnchors?.[String(outlineCode)] ??
+        fontOutline.vowelAnchors?.[markMeta.placement])
+      : fontOutline.vowelAnchors?.[markMeta.placement];
     const anchor: StrokePoint = gposAnchor
       ? { x: gposAnchor.x + offsetX, y: gposAnchor.y }
       : markMeta.placement === "above"
         ? topFallback
         : bottomFallback;
 
-    const markOutline = lookupDiacriticOutline(markCode);
+    const markOutline = lookupDiacriticOutline(outlineCode);
     if (markOutline && markOutline.svgPath) {
       outlinePaths.push({
         id: `${idPrefix}_mark_outline_${mIdx}`,
@@ -248,7 +281,7 @@ export function buildLetterTarget(
     expectedChunkCount: 1,
     expectedInkLength: Math.max(fontOutline.expectedInkLength, 0.25),
     diacritics,
-    viewBox: buildPaddedViewBox(outlineBounds, diacritics),
+    viewBox: buildPaddedViewBox(outlineBounds, diacritics, "word"),
     baselineY: 0,
   };
 }
@@ -259,16 +292,49 @@ export interface BuildWordTargetOptions {
 }
 
 /**
- * Composes a multi-letter Serto word into a unified WritingTarget directly from
- * NotoSansSyriacWestern-Regular.ttf outlines, respecting SYRIAC_RIGHT_JOIN_ONLY.
+ * Resolves the exact font outline for a consonant inside a word, including authentic
+ * Syriac Lamadh+Olaph (ܠܐ) and Taw+Olaph (ܬܐ) contextual ligatures.
+ */
+function resolveWordGlyphOutline(
+  graphemes: readonly string[],
+  index: number,
+  baseCode: number,
+  joinsFromPrev: boolean
+): { outline: FontGlyphOutline | null; isTawOlaphLigature: boolean } {
+  const prevBase = index > 0 ? graphemes[index - 1]?.codePointAt(0) : undefined;
+  const nextBase = index < graphemes.length - 1 ? graphemes[index + 1]?.codePointAt(0) : undefined;
+
+  if (baseCode === 0x0720 && nextBase === 0x0710) {
+    const liga = lookupSpecialGlyphOutline(joinsFromPrev ? "lamadh_medi_liga" : "lamadh_init_liga");
+    if (liga) return { outline: liga, isTawOlaphLigature: false };
+  }
+  if (baseCode === 0x0710 && prevBase === 0x0720) {
+    const liga = lookupSpecialGlyphOutline("olaph_fina_liga");
+    if (liga) return { outline: liga, isTawOlaphLigature: false };
+  }
+  if (baseCode === 0x0710 && prevBase === 0x072c) {
+    const liga = lookupSpecialGlyphOutline("olaph_taw_fin2");
+    if (liga) return { outline: liga, isTawOlaphLigature: true };
+  }
+
+  const form = normalizeContextualFormForCodePoint(
+    baseCode,
+    resolveSertoContextualForm(graphemes, index)
+  );
+  return { outline: lookupFontOutline(baseCode, form), isTawOlaphLigature: false };
+}
+
+/**
+ * Composes any Serto word (or short phrase) into a unified WritingTarget directly from
+ * NotoSansSyriacWestern-Regular.ttf outlines, ligatures, and GPOS anchors at runtime.
  */
 export function buildWordTarget(
   sertoWord: string,
   options: BuildWordTargetOptions = {}
 ): WritingTarget | null {
   const includeVowels = options.includeVowels ?? true;
-  const graphemes = splitSertoGraphemes(sertoWord);
-  if (graphemes.length === 0) return null;
+  const tokens = extractWritableWordParts(sertoWord);
+  if (tokens.length === 0) return null;
 
   const outlinePaths: PositionedSvgOutline[] = [];
   const outlineBounds: BoundingBox[] = [];
@@ -278,69 +344,81 @@ export function buildWordTarget(
   let cursorX = 0;
   let expectedChunkCount = 0;
   let expectedInkLength = 0;
+  let globalIdx = 0;
 
-  for (let i = 0; i < graphemes.length; i += 1) {
-    const grapheme = graphemes[i];
-    const chars = Array.from(grapheme);
-    const baseCode = chars[0]?.codePointAt(0);
-    if (!baseCode) continue;
-
-    const markCodes = chars
-      .slice(1)
-      .map((ch) => ch.codePointAt(0))
-      .filter((cp): cp is number => typeof cp === "number");
-
-    const form = normalizeContextualFormForCodePoint(
-      baseCode,
-      resolveSertoContextualForm(graphemes, i)
-    );
-    const fontOutline = lookupFontOutline(baseCode, form);
-    if (!fontOutline || !fontOutline.svgPath) continue;
-
-    const joinsFromPrev = i > 0 && canSertoJoinLeft(graphemes[i - 1]);
-    if (i === 0 || !joinsFromPrev) {
-      expectedChunkCount += 1;
+  for (let tIdx = 0; tIdx < tokens.length; tIdx += 1) {
+    if (tIdx > 0) {
+      cursorX -= WORD_SPACE_GAP;
     }
-    const offsetX = i > 0 && !joinsFromPrev ? cursorX - UNJOINED_CHUNK_GAP : cursorX;
+    const graphemes = splitSertoGraphemes(tokens[tIdx]);
 
-    outlinePaths.push({
-      id: `w_outline_${i}_${baseCode.toString(16)}`,
-      d: fontOutline.svgPath,
-      offsetX,
-      offsetY: 0,
-    });
-    outlineBounds.push({
-      minX: fontOutline.minX + offsetX,
-      minY: fontOutline.minY,
-      width: Math.max(fontOutline.maxX - fontOutline.minX, 0.05),
-      height: Math.max(fontOutline.maxY - fontOutline.minY, 0.05),
-    });
+    for (let i = 0; i < graphemes.length; i += 1) {
+      const grapheme = graphemes[i];
+      const chars = Array.from(grapheme);
+      const baseCode = chars[0]?.codePointAt(0);
+      if (!baseCode) continue;
 
-    for (const bp of fontOutline.bodyPoints) {
-      bodyPoints.push({ x: bp.x + offsetX, y: bp.y, r: bp.r });
+      const markCodes = chars
+        .slice(1)
+        .map((ch) => ch.codePointAt(0))
+        .filter((cp): cp is number => typeof cp === "number");
+
+      const joinsFromPrev = i > 0 && canSertoJoinLeft(graphemes[i - 1]);
+      const { outline: fontOutline, isTawOlaphLigature } = resolveWordGlyphOutline(
+        graphemes,
+        i,
+        baseCode,
+        joinsFromPrev
+      );
+      if (!fontOutline || !fontOutline.svgPath) continue;
+
+      if (i === 0 || !joinsFromPrev) {
+        expectedChunkCount += 1;
+      }
+      const needsGap = i > 0 && !joinsFromPrev && !isTawOlaphLigature;
+      const offsetX = needsGap ? cursorX - UNJOINED_CHUNK_GAP : cursorX;
+
+      outlinePaths.push({
+        id: `w_outline_${globalIdx}_${baseCode.toString(16)}`,
+        d: fontOutline.svgPath,
+        offsetX,
+        offsetY: 0,
+      });
+      outlineBounds.push({
+        minX: fontOutline.minX + offsetX,
+        minY: fontOutline.minY,
+        width: Math.max(fontOutline.maxX - fontOutline.minX, 0.05),
+        height: Math.max(fontOutline.maxY - fontOutline.minY, 0.05),
+      });
+
+      for (const bp of fontOutline.bodyPoints) {
+        bodyPoints.push({ x: bp.x + offsetX, y: bp.y, r: bp.r });
+      }
+      expectedInkLength += fontOutline.expectedInkLength;
+
+      appendGraphemeMarks({
+        baseCode,
+        markCodes,
+        fontOutline,
+        offsetX,
+        idPrefix: `w_${globalIdx}`,
+        includeVowels,
+        outlinePaths,
+        outlineBounds,
+        diacritics,
+      });
+
+      cursorX = offsetX - fontOutline.advanceWidth;
+      globalIdx += 1;
     }
-    expectedInkLength += fontOutline.expectedInkLength;
-
-    appendGraphemeMarks({
-      baseCode,
-      markCodes,
-      fontOutline,
-      offsetX,
-      idPrefix: `w_${i}`,
-      includeVowels,
-      outlinePaths,
-      outlineBounds,
-      diacritics,
-    });
-
-    cursorX = offsetX - fontOutline.advanceWidth;
   }
 
   if (bodyPoints.length === 0) return null;
 
+  const displaySerto = tokens.join(" ");
   return {
-    id: `word_${sertoWord.trim()}`,
-    displaySerto: sertoWord.trim(),
+    id: `word_${displaySerto}_${includeVowels ? "v1" : "v0"}`,
+    displaySerto,
     kind: "word",
     outlinePaths,
     bodyPoints,
@@ -348,7 +426,7 @@ export function buildWordTarget(
     expectedChunkCount: Math.max(1, expectedChunkCount),
     expectedInkLength: Math.max(expectedInkLength, 0.35),
     diacritics,
-    viewBox: buildPaddedViewBox(outlineBounds, diacritics),
+    viewBox: buildPaddedViewBox(outlineBounds, diacritics, "word"),
     baselineY: 0,
   };
 }

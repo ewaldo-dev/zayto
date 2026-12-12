@@ -16,13 +16,17 @@ import {
   distanceToFilledBody,
   evaluateDiacritics,
   partitionUserStrokes,
+  refineAlignedFreehandPartition,
 } from "./writingDiacriticEvaluator";
 
 const PASS_THRESHOLD = 75;
 const CLOSE_THRESHOLD = 55;
 const MAX_SAMPLED_USER_POINTS = 320;
+const MAX_WORD_SAMPLED_USER_POINTS = 720;
 const MIN_FREEHAND_SCALE = 0.65;
 const MAX_FREEHAND_SCALE = 1.38;
+const MIN_WORD_FREEHAND_SCALE = 0.55;
+const MAX_WORD_FREEHAND_SCALE = 1.5;
 
 const FEEDBACK_MESSAGES_NL: Record<WritingFeedbackCode, string> = {
   excellent: "Uitstekend geschreven!",
@@ -49,7 +53,8 @@ export function isPointNearTarget(pt: StrokePoint, target: WritingTarget): boole
   if (distanceToFilledBody(pt, target.bodyPoints) <= tolerance) {
     return true;
   }
-  return target.diacritics.some((d) => pointDistance(pt, d.anchor) <= tolerance * 1.2);
+  const diacriticRadius = Math.max(tolerance * 1.6, 0.22);
+  return target.diacritics.some((d) => pointDistance(pt, d.anchor) <= diacriticRadius);
 }
 
 function bboxCenter(strokes: readonly (readonly StrokePoint[])[]): StrokePoint {
@@ -136,7 +141,9 @@ function alignUserToTarget(
 
   const uBox = computeBoundingBox(userBody);
   const uDiag = Math.max(Math.hypot(uBox.width, uBox.height), 1e-4);
-  const uniformScale = Math.max(MIN_FREEHAND_SCALE, Math.min(MAX_FREEHAND_SCALE, refDiag / uDiag));
+  const minScale = target.kind === "word" ? MIN_WORD_FREEHAND_SCALE : MIN_FREEHAND_SCALE;
+  const maxScale = target.kind === "word" ? MAX_WORD_FREEHAND_SCALE : MAX_FREEHAND_SCALE;
+  const uniformScale = Math.max(minScale, Math.min(maxScale, refDiag / uDiag));
   const uCenter = bboxCenter(userBody);
 
   const transform = (s: readonly StrokePoint[]) =>
@@ -193,19 +200,27 @@ function evaluateShapeOverlap(
 
   const refBox = target.bodyBox;
   const refDiag = Math.max(Math.hypot(refBox.width, refBox.height), 0.35);
-  const spacing = Math.max(0.018, refDiag / 28);
+  const spacing = Math.min(0.032, Math.max(0.018, refDiag / 28));
+  const maxSamplePoints = Math.min(
+    MAX_WORD_SAMPLED_USER_POINTS,
+    Math.max(MAX_SAMPLED_USER_POINTS, Math.round(target.expectedInkLength * 45))
+  );
 
-  const sampledUser = sampleStrokesBySpacing(alignedUserBody, spacing, MAX_SAMPLED_USER_POINTS);
+  const sampledUser = sampleStrokesBySpacing(alignedUserBody, spacing, maxSamplePoints);
   const userCloud = sampledUser.flat();
   if (userCloud.length === 0) {
     return { score: 0, wrongDirection: false, isIncomplete: true };
   }
 
-  // Tolerance radius: fingertip floor for compact glyphs, capped at single-letter scale for words
+  // Tolerance radius: fingertip floor for compact glyphs, gently relaxed on wide multi-letter words
+  const wideWordBonus =
+    target.kind === "word" && refBox.width > 2.2
+      ? Math.min(0.022, (refBox.width - 2.2) * 0.008)
+      : 0;
   const tau =
     stage === "guided"
-      ? Math.min(0.112, Math.max(0.072, refDiag * 0.108))
-      : Math.min(0.115, Math.max(0.072, refDiag * 0.11));
+      ? Math.min(0.112 + wideWordBonus, Math.max(0.072, refDiag * 0.108))
+      : Math.min(0.115 + wideWordBonus, Math.max(0.072, refDiag * 0.11));
 
   // 1. Recall (Reference Body -> User): thick filled areas expand tolerance by excess thickness
   let recallSum = 0;
@@ -314,8 +329,12 @@ export function evaluateDrawing(
     };
   }
 
-  const { body, diacritics } = partitionUserStrokes(userStrokes, target);
-  const aligned = alignUserToTarget(body, diacritics, target, stage);
+  const { body, diacritics } = partitionUserStrokes(userStrokes, target, stage);
+  const rawAligned = alignUserToTarget(body, diacritics, target, stage);
+  const aligned =
+    stage === "freehand"
+      ? refineAlignedFreehandPartition(rawAligned.body, rawAligned.diacritics, target)
+      : rawAligned;
   const shapeResult = evaluateShapeOverlap(aligned.body, target, stage);
   const diacResult = evaluateDiacritics(aligned.body, aligned.diacritics, target);
 
@@ -334,6 +353,8 @@ export function evaluateDrawing(
     totalScore = Math.min(totalScore, 54);
   } else if (diacResult.missing && hasRequiredModifier) {
     totalScore = Math.min(totalScore, 58);
+  } else if (diacResult.missing) {
+    totalScore = Math.min(totalScore, 68);
   } else if (shapeResult.isIncomplete) {
     totalScore = Math.min(totalScore, 60);
   }
@@ -362,12 +383,17 @@ export function evaluateDrawing(
   const tier =
     totalScore >= PASS_THRESHOLD ? "pass" : totalScore >= CLOSE_THRESHOLD ? "close" : "retry";
 
+  const feedbackNl =
+    feedbackCode === "shape_off" && target.kind === "word"
+      ? "De vorm wijkt nog iets af. Kijk goed naar het woord en probeer opnieuw."
+      : FEEDBACK_MESSAGES_NL[feedbackCode];
+
   return {
     totalScore,
     shapeScore: shapeResult.score,
     diacriticScore: diacResult.score,
     tier,
     feedbackCode,
-    feedbackNl: FEEDBACK_MESSAGES_NL[feedbackCode],
+    feedbackNl,
   };
 }

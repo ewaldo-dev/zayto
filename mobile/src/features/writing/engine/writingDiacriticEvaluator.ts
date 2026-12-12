@@ -2,6 +2,7 @@ import {
   BodyCoveragePoint,
   StrokePoint,
   TargetDiacritic,
+  WritingStage,
   WritingTarget,
 } from "../model/writingTypes";
 import { computeBoundingBox, pointDistance, strokePathLength } from "./strokeGeometry";
@@ -79,6 +80,18 @@ function minDistanceToStrokes(
   return best;
 }
 
+function minDistanceBetweenStrokes(
+  strokeA: readonly StrokePoint[],
+  strokesB: readonly (readonly StrokePoint[])[]
+): number {
+  let best = Infinity;
+  for (const p of strokeA) {
+    const d = minDistanceToStrokes(p, strokesB);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 function strokeSeparationFromPrimary(
   stroke: readonly StrokePoint[],
   primaryStrokes: readonly (readonly StrokePoint[])[]
@@ -94,6 +107,18 @@ function strokeSeparationFromPrimary(
     if (d < min) min = d;
   }
   return { avg: sum / stroke.length, min };
+}
+
+function nearestDiacriticDistance(
+  centroid: StrokePoint,
+  diacritics: readonly TargetDiacritic[]
+): number {
+  let best = Infinity;
+  for (const d of diacritics) {
+    const dist = pointDistance(centroid, d.anchor);
+    if (dist < best) best = dist;
+  }
+  return best;
 }
 
 /**
@@ -127,30 +152,68 @@ function isDetachedMarkStroke(
   return false;
 }
 
-function minDistanceBetweenStrokes(
-  strokeA: readonly StrokePoint[],
-  strokesB: readonly (readonly StrokePoint[])[]
-): number {
-  let best = Infinity;
-  for (const p of strokeA) {
-    const d = minDistanceToStrokes(p, strokesB);
-    if (d < best) best = d;
+/**
+ * Geometric stroke classifier for target-space strokes (guided / faded, and post-alignment
+ * freehand refinement). Accurately separates Zow'e vowels (even generous fingertip triangles or
+ * 2-stroke marks like Dotted Zlama and Seyome) from multi-stroke consonant chunks.
+ */
+function isTargetSpaceDiacriticStroke(
+  stroke: readonly StrokePoint[],
+  target: WritingTarget
+): boolean {
+  if (target.diacritics.length === 0 || stroke.length === 0) return false;
+  const box = computeBoundingBox([stroke]);
+  const diag = Math.hypot(box.width, box.height);
+  if (diag > 0.65) return false;
+
+  const centroid = strokeCentroid(stroke);
+  const { avg: bodyDist } = strokeClearanceStats(stroke, target.bodyPoints);
+  const diacDist = nearestDiacriticDistance(centroid, target.diacritics);
+
+  const maxAnchorRadius = target.kind === "word" ? 0.48 : 0.38;
+  if (diacDist <= maxAnchorRadius && bodyDist >= 0.075 && diacDist <= bodyDist * 1.35) {
+    return true;
   }
-  return best;
+  if ((stroke.length <= 3 || diag <= 0.22) && bodyDist >= 0.08) {
+    return true;
+  }
+  return false;
 }
 
 /**
  * Separates consonant body strokes from diacritic strokes (dots, tildes, Zow'e).
- * Strokes that touch or overlap the primary body (e.g. multi-stroke coloring inside a thick
- * letter like Rish or Dolath) always stay in body; detached short/compact marks go to diacritics.
+ * - In guided/faded modes: uses exact target-space geometry against bodyPoints vs diacritic anchors.
+ * - In freehand mode: uses length, body-contact absorption, and compact bounding-box heuristics.
  */
 export function partitionUserStrokes(
   userStrokes: readonly (readonly StrokePoint[])[],
-  target: WritingTarget
+  target: WritingTarget,
+  stage: WritingStage = "freehand"
 ): PartitionedUserStrokes {
   const nonEmpty = userStrokes.filter((s) => s.length > 0).map((s) => s.map((p) => ({ ...p })));
   if (target.diacritics.length === 0 || nonEmpty.length <= 1) {
     return { body: nonEmpty, diacritics: [] };
+  }
+
+  if (stage === "guided" || stage === "faded") {
+    const body: StrokePoint[][] = [];
+    const diacritics: StrokePoint[][] = [];
+    for (const stroke of nonEmpty) {
+      if (isTargetSpaceDiacriticStroke(stroke, target)) {
+        diacritics.push(stroke);
+      } else {
+        body.push(stroke);
+      }
+    }
+    if (body.length > 0) {
+      return { body, diacritics };
+    }
+    const ranked = [...nonEmpty].sort(
+      (a, b) =>
+        strokeClearanceStats(a, target.bodyPoints).avg -
+        strokeClearanceStats(b, target.bodyPoints).avg
+    );
+    return { body: [ranked[0]], diacritics: ranked.slice(1) };
   }
 
   const indexed = nonEmpty.map((stroke, idx) => {
@@ -186,23 +249,64 @@ export function partitionUserStrokes(
   }
 
   const minBodyLen = sortedDesc[Math.max(0, expectedBodyCount - 1)]?.len ?? 0.2;
-  const hasTilde = target.diacritics.some((d) => d.kind === "tilde");
-  const diacriticThreshold = hasTilde
-    ? Math.max(0.28, minBodyLen * 0.92)
+  const hasTildeOrVowel = target.diacritics.some(
+    (d) => d.kind === "tilde" || d.kind === "vowel_mark" || d.kind === "double_dot"
+  );
+  const diacriticThreshold = hasTildeOrVowel
+    ? Math.max(0.32, minBodyLen * 0.92)
     : Math.max(0.22, minBodyLen * 0.85);
+  const compactDiagLimit = target.kind === "word" ? 0.38 : 0.22;
 
   const body: StrokePoint[][] = [];
   const diacritics: StrokePoint[][] = [];
   for (const item of indexed) {
     if (bodyIdxSet.has(item.idx)) {
       body.push(item.stroke);
-    } else if (item.len <= diacriticThreshold || item.stroke.length <= 3 || item.bboxDiag <= 0.22) {
+    } else if (
+      item.len <= diacriticThreshold ||
+      item.stroke.length <= 3 ||
+      item.bboxDiag <= compactDiagLimit
+    ) {
       diacritics.push(item.stroke);
     } else {
       body.push(item.stroke);
     }
   }
   return { body, diacritics };
+}
+
+/**
+ * Post-alignment refinement for freehand mode: moves any detached small stroke that landed
+ * squarely on a target diacritic anchor (such as a generous fingertip Pthoho triangle) out of
+ * body into diacritics so it does not distort body shape scoring.
+ */
+export function refineAlignedFreehandPartition(
+  alignedBody: readonly (readonly StrokePoint[])[],
+  alignedDiacritics: readonly (readonly StrokePoint[])[],
+  target: WritingTarget
+): PartitionedUserStrokes {
+  if (target.diacritics.length === 0 || alignedBody.length <= 1) {
+    return {
+      body: alignedBody.map((s) => [...s]),
+      diacritics: alignedDiacritics.map((s) => [...s]),
+    };
+  }
+  const nextBody: StrokePoint[][] = [];
+  const nextDiacritics: StrokePoint[][] = alignedDiacritics.map((s) => [...s]);
+  for (const stroke of alignedBody) {
+    if (isTargetSpaceDiacriticStroke(stroke, target)) {
+      nextDiacritics.push([...stroke]);
+    } else {
+      nextBody.push([...stroke]);
+    }
+  }
+  if (nextBody.length === 0) {
+    return {
+      body: alignedBody.map((s) => [...s]),
+      diacritics: alignedDiacritics.map((s) => [...s]),
+    };
+  }
+  return { body: nextBody, diacritics: nextDiacritics };
 }
 
 /**
@@ -237,8 +341,9 @@ export function hasUnexpectedDetachedMarkInBody(
 }
 
 /**
- * Evaluates expected diacritics (dots, tildes, Zow'e) with anchor proximity + above/below
- * checks, and flags extra detached marks (e.g. drawing Doladh-soft on plain Dolath).
+ * Evaluates expected diacritics (dots, tildes, Zow'e) with generous mobile fingertip anchor
+ * tolerance, multi-stroke vowel mark absorption (e.g. 2-dash Dotted Zlama, Seyome, 2-stroke
+ * Pthoho), above/below validation, and extra detached mark detection for base-vs-variant contrast.
  */
 export function evaluateDiacritics(
   alignedUserBody: readonly (readonly StrokePoint[])[],
@@ -256,7 +361,6 @@ export function evaluateDiacritics(
 
   const bodyBox = computeBoundingBox(alignedUserBody);
   const bodyMidY = bodyBox.minY + bodyBox.height * 0.5;
-  const maxAnchorDist = target.kind === "word" ? 0.44 : 0.32;
 
   const userMarks = alignedUserDiacritics.map((s) => {
     const c = strokeCentroid(s);
@@ -270,11 +374,19 @@ export function evaluateDiacritics(
 
   let matchedCount = 0;
   let wrongSideCount = 0;
-  const matchedCentroids: StrokePoint[] = [];
+  const matchedRecords: { expected: TargetDiacritic; centroid: StrokePoint }[] = [];
 
   for (const expected of expectedDiacritics) {
-    const isInteriorMark = Math.abs(expected.anchor.y - bodyMidY) < 0.08;
-    const anchorLimit = isInteriorMark ? 0.25 : maxAnchorDist;
+    const isInteriorMark =
+      target.kind === "letter" && Math.abs(expected.anchor.y - bodyMidY) < 0.08;
+    const isVowelLike = expected.kind === "vowel_mark" || expected.kind === "double_dot";
+    const anchorLimit = isInteriorMark
+      ? 0.25
+      : target.kind === "word"
+        ? isVowelLike
+          ? 0.5
+          : 0.42
+        : 0.32;
 
     let bestIdx = -1;
     let bestDist = Infinity;
@@ -291,10 +403,18 @@ export function evaluateDiacritics(
 
     if (bestIdx >= 0) {
       userMarks[bestIdx].used = true;
-      matchedCentroids.push(userMarks[bestIdx].centroid);
+      matchedRecords.push({ expected, centroid: userMarks[bestIdx].centroid });
       matchedCount += 1;
     } else {
-      const misplacedIdx = userMarks.findIndex((u) => !u.used);
+      const misplacedIdx = userMarks.findIndex(
+        (u) =>
+          !u.used &&
+          matchedRecords.every(
+            (mr) =>
+              pointDistance(u.centroid, mr.centroid) > 0.24 &&
+              pointDistance(u.centroid, mr.expected.anchor) > 0.28
+          )
+      );
       if (misplacedIdx >= 0) {
         userMarks[misplacedIdx].used = true;
         wrongSideCount += 1;
@@ -302,13 +422,32 @@ export function evaluateDiacritics(
     }
   }
 
-  // Flag any leftover detached mark that is not a duplicate tap on an already matched mark
-  const unexpected = userMarks.some(
-    (u) =>
-      !u.used &&
-      isDetachedMarkStroke(u.stroke, target.bodyPoints) &&
-      matchedCentroids.every((mc) => pointDistance(u.centroid, mc) > 0.075)
-  );
+  // Absorb companion strokes belonging to multi-stroke Zow'e vowels (e.g. 2 dashes of ܹ or ̈)
+  // or repeated taps on the same mark, while keeping strict base-vs-variant separation on letters.
+  const unexpected = userMarks.some((u) => {
+    if (u.used) return false;
+    if (!isDetachedMarkStroke(u.stroke, target.bodyPoints)) return false;
+
+    const belongsToMatchedMark = matchedRecords.some((mr) => {
+      const isMultiStrokeCapable =
+        mr.expected.kind === "vowel_mark" ||
+        mr.expected.kind === "double_dot" ||
+        mr.expected.kind === "tilde";
+      const clusterRadius = isMultiStrokeCapable ? 0.3 : 0.075;
+      const anchorRadius = isMultiStrokeCapable ? 0.34 : 0.085;
+      return (
+        u.side === mr.expected.placement &&
+        (pointDistance(u.centroid, mr.centroid) <= clusterRadius ||
+          pointDistance(u.centroid, mr.expected.anchor) <= anchorRadius)
+      );
+    });
+    if (belongsToMatchedMark) return false;
+
+    if (target.kind === "word" && expectedDiacritics.some((d) => d.kind === "vowel_mark")) {
+      return expectedDiacritics.every((d) => pointDistance(u.centroid, d.anchor) > 0.42);
+    }
+    return true;
+  });
 
   const ratio = matchedCount / expectedDiacritics.length;
   return {

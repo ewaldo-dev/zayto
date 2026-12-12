@@ -7,6 +7,9 @@ import { SertoContextualForm } from "../../../engine/suraytLinguistics";
 import rawOutlines from "./sertoFontOutlines.json";
 import { BodyCoveragePoint, StrokePoint } from "./writingTypes";
 
+export type SpecialGlyphKey =
+  "tatweel" | "lamadh_init_liga" | "lamadh_medi_liga" | "olaph_fina_liga" | "olaph_taw_fin2";
+
 export interface FontGlyphOutline {
   codePoint: number;
   form: SertoContextualForm;
@@ -20,11 +23,13 @@ export interface FontGlyphOutline {
   expectedInkLength: number;
   dotCenter?: StrokePoint;
   markAnchors?: Readonly<Record<string, StrokePoint>>;
+  vowelAnchors?: Readonly<Partial<Record<"above" | "below", StrokePoint>>>;
 }
 
 interface RawOutlinePayload {
   consonants: FontGlyphOutline[];
   diacritics: FontGlyphOutline[];
+  specialGlyphs: Readonly<Record<SpecialGlyphKey, FontGlyphOutline>>;
 }
 
 const payload = rawOutlines as RawOutlinePayload;
@@ -53,4 +58,8 @@ export function lookupFontOutline(
 
 export function lookupDiacriticOutline(codePoint: number): FontGlyphOutline | null {
   return DIACRITIC_OUTLINE_MAP.get(codePoint) ?? null;
+}
+
+export function lookupSpecialGlyphOutline(key: SpecialGlyphKey): FontGlyphOutline | null {
+  return payload.specialGlyphs[key] ?? null;
 }
