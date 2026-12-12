@@ -1,6 +1,6 @@
 export type WritingStage = "guided" | "faded" | "freehand";
 export type DiacriticPlacement = "above" | "below";
-export type DiacriticKind = "dot" | "double_dot" | "vowel_mark";
+export type DiacriticKind = "dot" | "double_dot" | "tilde" | "vowel_mark";
 export type EvaluationTier = "pass" | "close" | "retry";
 
 export interface StrokePoint {
@@ -66,6 +66,7 @@ export type WritingFeedbackCode =
   | "wrong_direction"
   | "missing_diacritic"
   | "diacritic_wrong_side"
+  | "unexpected_diacritic"
   | "shape_off"
   | "too_short";
 

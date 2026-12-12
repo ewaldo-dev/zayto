@@ -3,8 +3,13 @@ import {
   resolveSertoContextualForm,
   SertoContextualForm,
   splitSertoGraphemes,
+  SYRIAC_RIGHT_JOIN_ONLY,
 } from "../../../engine/suraytLinguistics";
-import { lookupDiacriticOutline, lookupFontOutline } from "../model/sertoFontOutlines";
+import {
+  FontGlyphOutline,
+  lookupDiacriticOutline,
+  lookupFontOutline,
+} from "../model/sertoFontOutlines";
 import { INHERENT_CONSONANT_DOTS, SERTO_DIACRITIC_META } from "../model/sertoWritingMeta";
 import {
   BodyCoveragePoint,
@@ -23,17 +28,33 @@ const VIEWBOX_PADDING_Y = 0.24;
 const MIN_VIEWBOX_WIDTH = 1.05;
 const MIN_VIEWBOX_HEIGHT = 1.1;
 
-function formatContextualLetterDisplay(char: string, form: SertoContextualForm): string {
+/**
+ * Clamps invalid contextual forms for right-join-only Serto letters to their authentic
+ * orthographic equivalents (initial -> isolated, medial -> final).
+ */
+export function normalizeContextualFormForCodePoint(
+  codePoint: number,
+  form: SertoContextualForm
+): SertoContextualForm {
+  if (!SYRIAC_RIGHT_JOIN_ONLY.has(codePoint)) {
+    return form;
+  }
+  if (form === "initial") return "isolated";
+  if (form === "medial") return "final";
+  return form;
+}
+
+function formatContextualLetterDisplay(grapheme: string, form: SertoContextualForm): string {
   switch (form) {
     case "initial":
-      return `${char}${ZWJ}`;
+      return `${grapheme}${ZWJ}`;
     case "medial":
-      return `${ZWJ}${char}${ZWJ}`;
+      return `${ZWJ}${grapheme}${ZWJ}`;
     case "final":
-      return `${ZWJ}${char}`;
+      return `${ZWJ}${grapheme}`;
     case "isolated":
     default:
-      return char;
+      return grapheme;
   }
 }
 
@@ -64,23 +85,118 @@ function buildPaddedViewBox(
   };
 }
 
+interface AppendGraphemeMarksParams {
+  baseCode: number;
+  markCodes: readonly number[];
+  fontOutline: FontGlyphOutline;
+  offsetX: number;
+  idPrefix: string;
+  includeVowels: boolean;
+  outlinePaths: PositionedSvgOutline[];
+  outlineBounds: BoundingBox[];
+  diacritics: TargetDiacritic[];
+}
+
+/**
+ * Shared mark assembler used by both buildLetterTarget and buildWordTarget so consonant
+ * modifiers (dots, tildes, inherent dots) and vowels share identical GPOS placement.
+ */
+function appendGraphemeMarks(params: AppendGraphemeMarksParams): void {
+  const {
+    baseCode,
+    markCodes,
+    fontOutline,
+    offsetX,
+    idPrefix,
+    includeVowels,
+    outlinePaths,
+    outlineBounds,
+    diacritics,
+  } = params;
+
+  const glyphMidX = (fontOutline.minX + fontOutline.maxX) / 2 + offsetX;
+  const topFallback: StrokePoint = { x: glyphMidX, y: Math.min(fontOutline.minY - 0.16, -0.52) };
+  const bottomFallback: StrokePoint = { x: glyphMidX, y: Math.max(fontOutline.maxY + 0.14, 0.24) };
+
+  const inherentDot = INHERENT_CONSONANT_DOTS[baseCode];
+  if (inherentDot) {
+    const anchor = fontOutline.dotCenter
+      ? { x: fontOutline.dotCenter.x + offsetX, y: fontOutline.dotCenter.y }
+      : inherentDot === "above"
+        ? topFallback
+        : bottomFallback;
+    diacritics.push({
+      id: `${idPrefix}_dot_0`,
+      placement: inherentDot,
+      kind: "dot",
+      anchor,
+    });
+  }
+
+  for (let mIdx = 0; mIdx < markCodes.length; mIdx += 1) {
+    const markCode = markCodes[mIdx];
+    const markMeta = SERTO_DIACRITIC_META[markCode];
+    if (!markMeta) continue;
+    if (!includeVowels && !markMeta.isConsonantModifier) continue;
+
+    const gposAnchor = fontOutline.markAnchors?.[String(markCode)];
+    const anchor: StrokePoint = gposAnchor
+      ? { x: gposAnchor.x + offsetX, y: gposAnchor.y }
+      : markMeta.placement === "above"
+        ? topFallback
+        : bottomFallback;
+
+    const markOutline = lookupDiacriticOutline(markCode);
+    if (markOutline && markOutline.svgPath) {
+      outlinePaths.push({
+        id: `${idPrefix}_mark_outline_${mIdx}`,
+        d: markOutline.svgPath,
+        offsetX: anchor.x,
+        offsetY: anchor.y,
+      });
+      outlineBounds.push({
+        minX: markOutline.minX + anchor.x,
+        minY: markOutline.minY + anchor.y,
+        width: Math.max(markOutline.maxX - markOutline.minX, 0.04),
+        height: Math.max(markOutline.maxY - markOutline.minY, 0.04),
+      });
+    }
+
+    diacritics.push({
+      id: `${idPrefix}_mark_${mIdx}`,
+      placement: markMeta.placement,
+      kind: markMeta.kind,
+      anchor,
+    });
+  }
+}
+
 export interface BuildLetterTargetOptions {
   form?: SertoContextualForm;
 }
 
 /**
- * Builds a stroke-order-free WritingTarget for a single Serto consonant directly
- * from NotoSansSyriacWestern-Regular.ttf outlines and interior body points.
+ * Builds a stroke-order-free WritingTarget for a single Serto consonant (base or sound variant)
+ * directly from NotoSansSyriacWestern-Regular.ttf outlines, body points, and GPOS mark anchors.
  */
 export function buildLetterTarget(
   letterChar: string,
   options: BuildLetterTargetOptions = {}
 ): WritingTarget | null {
-  const trimmed = letterChar.trim();
-  const baseCode = trimmed.codePointAt(0);
+  const graphemes = splitSertoGraphemes(letterChar.trim());
+  const grapheme = graphemes[0];
+  if (!grapheme) return null;
+
+  const chars = Array.from(grapheme);
+  const baseCode = chars[0]?.codePointAt(0);
   if (!baseCode) return null;
 
-  const form = options.form ?? "isolated";
+  const markCodes = chars
+    .slice(1)
+    .map((ch) => ch.codePointAt(0))
+    .filter((cp): cp is number => typeof cp === "number");
+
+  const form = normalizeContextualFormForCodePoint(baseCode, options.form ?? "isolated");
   const fontOutline = lookupFontOutline(baseCode, form);
   if (!fontOutline || !fontOutline.svgPath) return null;
 
@@ -109,24 +225,22 @@ export function buildLetterTarget(
   const bodyBox = computeBoundingBox([bodyPoints]);
 
   const diacritics: TargetDiacritic[] = [];
-  const inherentDot = INHERENT_CONSONANT_DOTS[baseCode];
-  if (inherentDot) {
-    const midX = (fontOutline.minX + fontOutline.maxX) / 2;
-    const anchor: StrokePoint = fontOutline.dotCenter
-      ? { ...fontOutline.dotCenter }
-      : { x: midX, y: inherentDot === "above" ? fontOutline.minY - 0.14 : fontOutline.maxY + 0.14 };
-    diacritics.push({
-      id: "letter_dot_0",
-      placement: inherentDot,
-      kind: "dot",
-      anchor,
-    });
-  }
+  appendGraphemeMarks({
+    baseCode,
+    markCodes,
+    fontOutline,
+    offsetX: 0,
+    idPrefix: "letter",
+    includeVowels: true,
+    outlinePaths,
+    outlineBounds,
+    diacritics,
+  });
 
-  const baseChar = String.fromCodePoint(baseCode);
+  const codeSignature = [baseCode, ...markCodes].map((cp) => cp.toString(16)).join("_");
   return {
-    id: `letter_${baseCode.toString(16)}_${form}`,
-    displaySerto: formatContextualLetterDisplay(baseChar, form),
+    id: `letter_${codeSignature}_${form}`,
+    displaySerto: formatContextualLetterDisplay(grapheme, form),
     kind: "letter",
     outlinePaths,
     bodyPoints,
@@ -171,7 +285,15 @@ export function buildWordTarget(
     const baseCode = chars[0]?.codePointAt(0);
     if (!baseCode) continue;
 
-    const form = resolveSertoContextualForm(graphemes, i);
+    const markCodes = chars
+      .slice(1)
+      .map((ch) => ch.codePointAt(0))
+      .filter((cp): cp is number => typeof cp === "number");
+
+    const form = normalizeContextualFormForCodePoint(
+      baseCode,
+      resolveSertoContextualForm(graphemes, i)
+    );
     const fontOutline = lookupFontOutline(baseCode, form);
     if (!fontOutline || !fontOutline.svgPath) continue;
 
@@ -199,49 +321,17 @@ export function buildWordTarget(
     }
     expectedInkLength += fontOutline.expectedInkLength;
 
-    const glyphMidX = (fontOutline.minX + fontOutline.maxX) / 2 + offsetX;
-    const topAnchor: StrokePoint = { x: glyphMidX, y: Math.min(fontOutline.minY - 0.16, -0.52) };
-    const bottomAnchor: StrokePoint = { x: glyphMidX, y: Math.max(fontOutline.maxY + 0.14, 0.24) };
-
-    const inherentDot = INHERENT_CONSONANT_DOTS[baseCode];
-    if (inherentDot) {
-      const anchor = fontOutline.dotCenter
-        ? { x: fontOutline.dotCenter.x + offsetX, y: fontOutline.dotCenter.y }
-        : inherentDot === "above"
-          ? topAnchor
-          : bottomAnchor;
-      diacritics.push({
-        id: `w_${i}_dot_0`,
-        placement: inherentDot,
-        kind: "dot",
-        anchor,
-      });
-    }
-
-    if (includeVowels && chars.length > 1) {
-      for (let cIdx = 1; cIdx < chars.length; cIdx += 1) {
-        const markCode = chars[cIdx].codePointAt(0);
-        if (!markCode) continue;
-        const markMeta = SERTO_DIACRITIC_META[markCode];
-        if (!markMeta) continue;
-        const anchor = markMeta.placement === "above" ? topAnchor : bottomAnchor;
-        const markOutline = lookupDiacriticOutline(markCode);
-        if (markOutline && markOutline.svgPath) {
-          outlinePaths.push({
-            id: `w_mark_outline_${i}_${cIdx}`,
-            d: markOutline.svgPath,
-            offsetX: anchor.x,
-            offsetY: anchor.y,
-          });
-        }
-        diacritics.push({
-          id: `w_${i}_mark_${cIdx}`,
-          placement: markMeta.placement,
-          kind: markMeta.kind,
-          anchor,
-        });
-      }
-    }
+    appendGraphemeMarks({
+      baseCode,
+      markCodes,
+      fontOutline,
+      offsetX,
+      idPrefix: `w_${i}`,
+      includeVowels,
+      outlinePaths,
+      outlineBounds,
+      diacritics,
+    });
 
     cursorX = offsetX - fontOutline.advanceWidth;
   }

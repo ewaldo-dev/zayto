@@ -41,12 +41,23 @@ export default function LetterWritingScreen() {
   }, [letterId]);
 
   const formOptions = letter?.joiningType === "right_only" ? RIGHT_ONLY_FORMS : DUAL_FORMS;
+  const [trackedLetterId, setTrackedLetterId] = useState<string | null>(letter?.id ?? null);
   const [selectedForm, setSelectedForm] = useState<SertoContextualForm>("isolated");
+
+  const currentLetterId = letter?.id ?? null;
+  if (currentLetterId !== trackedLetterId) {
+    setTrackedLetterId(currentLetterId);
+    setSelectedForm("isolated");
+  }
+
+  const activeForm: SertoContextualForm = formOptions.some((o) => o.key === selectedForm)
+    ? selectedForm
+    : "isolated";
 
   const target = useMemo(() => {
     if (!letter) return null;
-    return buildLetterTarget(letter.sertoIsolated, { form: selectedForm });
-  }, [letter, selectedForm]);
+    return buildLetterTarget(letter.sertoIsolated, { form: activeForm });
+  }, [activeForm, letter]);
 
   const ctrl = useWritingController(target);
   const audioTarget = letter ? getCardAudioTarget(letter) : null;
@@ -147,7 +158,7 @@ export default function LetterWritingScreen() {
 
           <View style={styles.formRow}>
             {formOptions.map((opt) => {
-              const isSelected = selectedForm === opt.key;
+              const isSelected = activeForm === opt.key;
               return (
                 <Pressable
                   key={opt.key}

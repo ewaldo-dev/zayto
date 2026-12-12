@@ -19,6 +19,7 @@ export interface FontGlyphOutline {
   bodyPoints: readonly BodyCoveragePoint[];
   expectedInkLength: number;
   dotCenter?: StrokePoint;
+  markAnchors?: Readonly<Record<string, StrokePoint>>;
 }
 
 interface RawOutlinePayload {

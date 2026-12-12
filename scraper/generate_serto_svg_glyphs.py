@@ -46,6 +46,7 @@ SERTO_CONSONANTS: tuple[tuple[int, str], ...] = (
     (0x0710, "Olaph"),
     (0x0712, "Beth"),
     (0x0713, "Gomal"),
+    (0x0714, "Gomal-j"),
     (0x0715, "Dolath"),
     (0x0717, "He"),
     (0x0718, "Waw"),
@@ -67,6 +68,8 @@ SERTO_CONSONANTS: tuple[tuple[int, str], ...] = (
     (0x072C, "Taw"),
 )
 
+CONSONANT_MODIFIER_MARKS: tuple[int, ...] = (0x073C, 0x0741, 0x0742, 0x0330)
+
 SERTO_DIACRITICS: tuple[tuple[int, str], ...] = (
     (0x0730, "Pthoho above"),
     (0x0731, "Pthoho below"),
@@ -76,9 +79,13 @@ SERTO_DIACRITICS: tuple[tuple[int, str], ...] = (
     (0x0737, "Rboso below"),
     (0x073A, "Hboso above"),
     (0x073B, "Hboso below"),
+    (0x073C, "Dot below"),
     (0x073D, "Esoso above"),
     (0x073E, "Esoso below"),
+    (0x0741, "Qushoyo above"),
+    (0x0742, "Rukokho below"),
     (0x0308, "Seyome"),
+    (0x0330, "Tilde below"),
 )
 
 
@@ -95,6 +102,7 @@ class ExtractedGlyphOutline:
     body_points: tuple[tuple[float, float, float], ...] = ()
     expected_ink_length: float = 0.0
     dot_center: tuple[float, float] | None = None
+    mark_anchors: tuple[tuple[int, float, float], ...] = ()
 
 
 class _FlattenContoursPen(BasePen):
@@ -364,25 +372,24 @@ def _extract_shape_metrics(
     return body_points, expected_len, dot_center
 
 
+def _format_contextual_text(seq: str, form: ContextualForm) -> tuple[str, int]:
+    """Wrap a Syriac grapheme sequence with ZWJ markers for contextual HarfBuzz shaping."""
+    if form == "initial":
+        return seq + ZWJ, 0
+    if form == "medial":
+        return ZWJ + seq + ZWJ, 1
+    if form == "final":
+        return ZWJ + seq, 1
+    return seq, 0
+
+
 def _shape_glyph_id(
     hb_font: hb.Font,
     code_point: int,
     form: ContextualForm,
 ) -> tuple[int, int]:
     """Return (glyph_id, x_advance) for a consonant in the requested contextual form."""
-    ch = chr(code_point)
-    if form == "initial":
-        text = ch + ZWJ
-        target_cluster = 0
-    elif form == "medial":
-        text = ZWJ + ch + ZWJ
-        target_cluster = 1
-    elif form == "final":
-        text = ZWJ + ch
-        target_cluster = 1
-    else:
-        text = ch
-        target_cluster = 0
+    text, target_cluster = _format_contextual_text(chr(code_point), form)
 
     buf = hb.Buffer()
     buf.add_str(text)
@@ -400,6 +407,55 @@ def _shape_glyph_id(
             return info.codepoint, pos.x_advance
 
     return buf.glyph_infos[0].codepoint, buf.glyph_positions[0].x_advance
+
+
+def _extract_mark_anchors(
+    tt_font: TTFont,
+    hb_font: hb.Font,
+    code_point: int,
+    form: ContextualForm,
+    adv_units: int,
+    scale: float,
+) -> tuple[tuple[int, float, float], ...]:
+    """Extract exact HarfBuzz GPOS centers for consonant-modifier marks on (code_point, form)."""
+    glyph_set = tt_font.getGlyphSet()
+    cmap = tt_font.getBestCmap()
+    anchors: list[tuple[int, float, float]] = []
+
+    for mark_code in CONSONANT_MODIFIER_MARKS:
+        mark_glyph_name = cmap.get(mark_code)
+        if not mark_glyph_name:
+            continue
+
+        text, target_cluster = _format_contextual_text(chr(code_point) + chr(mark_code), form)
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.direction = "rtl"
+        buf.script = "Syrc"
+        buf.guess_segment_properties()
+        hb.shape(hb_font, buf)
+
+        mark_pos = None
+        for info, pos in zip(buf.glyph_infos, buf.glyph_positions, strict=True):
+            gname = tt_font.getGlyphName(info.codepoint)
+            if info.cluster == target_cluster and gname == mark_glyph_name:
+                mark_pos = pos
+                break
+        if mark_pos is None:
+            continue
+
+        bounds_pen = BoundsPen(glyph_set)
+        glyph_set[mark_glyph_name].draw(bounds_pen)
+        if bounds_pen.bounds is None:
+            continue
+        mx1, my1, mx2, my2 = bounds_pen.bounds
+        cx = (mx1 + mx2) / 2.0 + mark_pos.x_offset
+        cy = (my1 + my2) / 2.0 + mark_pos.y_offset
+        tx = _round_num((cx - adv_units) * scale)
+        ty = _round_num(-cy * scale)
+        anchors.append((mark_code, tx, ty))
+
+    return tuple(anchors)
 
 
 def extract_glyph_outline(
@@ -459,14 +515,16 @@ def extract_glyph_outline(
     body_points: tuple[tuple[float, float, float], ...] = ()
     expected_ink_length = 0.0
     dot_center: tuple[float, float] | None = None
+    mark_anchors: tuple[tuple[int, float, float], ...] = ()
 
     if not is_diacritic:
         flat_pen = _FlattenContoursPen(glyph_set)
         glyph.draw(TransformPen(flat_pen, transform))
         body_points, expected_ink_length, dot_center = _extract_shape_metrics(
             flat_pen.contours,
-            exclude_dot_contour=code_point in (0x0715, 0x072A),
+            exclude_dot_contour=code_point in (0x0714, 0x0715, 0x072A),
         )
+        mark_anchors = _extract_mark_anchors(tt_font, hb_font, code_point, form, adv_units, scale)
 
     return ExtractedGlyphOutline(
         code_point=code_point,
@@ -480,13 +538,14 @@ def extract_glyph_outline(
         body_points=body_points,
         expected_ink_length=expected_ink_length,
         dot_center=dot_center,
+        mark_anchors=mark_anchors,
     )
 
 
 def extract_all_serto_outlines(
     font_path: Path,
 ) -> tuple[list[ExtractedGlyphOutline], list[ExtractedGlyphOutline]]:
-    """Extract all 72 consonant contextual outlines + body points and 11 diacritics."""
+    """Extract all 76 consonant contextual outlines + body points and 15 diacritics."""
     font_bytes = font_path.read_bytes()
     hb_face = hb.Face(font_bytes)
     hb_font = hb.Font(hb_face)
@@ -533,6 +592,8 @@ def build_outline_payload(
         }
         if g.dot_center is not None:
             entry["dotCenter"] = {"x": g.dot_center[0], "y": g.dot_center[1]}
+        if g.mark_anchors:
+            entry["markAnchors"] = {str(cp): {"x": x, "y": y} for cp, x, y in g.mark_anchors}
         return entry
 
     return {
@@ -570,6 +631,7 @@ def render_typescript_module(
             "  bodyPoints: readonly BodyCoveragePoint[];",
             "  expectedInkLength: number;",
             "  dotCenter?: StrokePoint;",
+            "  markAnchors?: Readonly<Record<string, StrokePoint>>;",
             "}",
             "",
             "interface RawOutlinePayload {",

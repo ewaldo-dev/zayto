@@ -1,7 +1,5 @@
 import {
-  BodyCoveragePoint,
   StrokePoint,
-  TargetDiacritic,
   WritingEvaluationResult,
   WritingFeedbackCode,
   WritingStage,
@@ -14,6 +12,11 @@ import {
   smoothStroke,
   strokePathLength,
 } from "./strokeGeometry";
+import {
+  distanceToFilledBody,
+  evaluateDiacritics,
+  partitionUserStrokes,
+} from "./writingDiacriticEvaluator";
 
 const PASS_THRESHOLD = 75;
 const CLOSE_THRESHOLD = 55;
@@ -25,30 +28,15 @@ const FEEDBACK_MESSAGES_NL: Record<WritingFeedbackCode, string> = {
   excellent: "Uitstekend geschreven!",
   good: "Goed gedaan!",
   wrong_direction: "Schrijf van rechts naar links.",
-  missing_diacritic: "Vergeet de punt of het klinkerteken niet.",
-  diacritic_wrong_side: "Let op de plek van de punt of het klinkerteken (boven of onder).",
+  missing_diacritic: "Vergeet de punt of het teken niet.",
+  diacritic_wrong_side: "Let op de plek van de punt of het teken (boven of onder).",
+  unexpected_diacritic: "Deze letter heeft geen extra punt of teken.",
   shape_off: "De vorm wijkt nog iets af. Bekijk het voorbeeld en probeer opnieuw.",
   too_short: "Teken de volledige vorm voordat je controleert.",
 };
 
 export interface EvaluateDrawingOptions {
   stage?: WritingStage;
-}
-
-/**
- * Effective clearance from a point to the filled font body (0 when inside excess thickness).
- * Keeps thin strokes sharp while letting a single finger line pass cleanly through thick
- * triangular or teardrop regions (Shin, Dolath, Rish) without needing to color them in.
- */
-function distanceToFilledBody(pt: StrokePoint, bodyPoints: readonly BodyCoveragePoint[]): number {
-  let best = Infinity;
-  for (let i = 0; i < bodyPoints.length; i += 1) {
-    const bp = bodyPoints[i];
-    const extraThick = Math.max(0, bp.r - 0.042);
-    const d = Math.max(0, Math.hypot(pt.x - bp.x, pt.y - bp.y) - extraThick * 1.15);
-    if (d < best) best = d;
-  }
-  return best;
 }
 
 /**
@@ -62,17 +50,6 @@ export function isPointNearTarget(pt: StrokePoint, target: WritingTarget): boole
     return true;
   }
   return target.diacritics.some((d) => pointDistance(pt, d.anchor) <= tolerance * 1.2);
-}
-
-function strokeCentroid(stroke: readonly StrokePoint[]): StrokePoint {
-  let sx = 0;
-  let sy = 0;
-  for (const p of stroke) {
-    sx += p.x;
-    sy += p.y;
-  }
-  const n = Math.max(stroke.length, 1);
-  return { x: sx / n, y: sy / n };
 }
 
 function bboxCenter(strokes: readonly (readonly StrokePoint[])[]): StrokePoint {
@@ -121,54 +98,6 @@ function nearestPointDistance(pt: StrokePoint, cloud: readonly StrokePoint[]): n
     if (d < best) best = d;
   }
   return best;
-}
-
-interface PartitionedUserStrokes {
-  body: StrokePoint[][];
-  diacritics: StrokePoint[][];
-}
-
-/**
- * Separates consonant body strokes from diacritic strokes (dots / Zow'e).
- * When 0 diacritics are expected, all strokes stay in body so stray marks hurt Precision.
- */
-function partitionUserStrokes(
-  userStrokes: readonly (readonly StrokePoint[])[],
-  target: WritingTarget
-): PartitionedUserStrokes {
-  const nonEmpty = userStrokes.filter((s) => s.length > 0).map((s) => s.map((p) => ({ ...p })));
-  if (target.diacritics.length === 0 || nonEmpty.length <= 1) {
-    return { body: nonEmpty, diacritics: [] };
-  }
-
-  const indexed = nonEmpty.map((stroke, idx) => ({
-    stroke,
-    idx,
-    len: strokePathLength(stroke),
-  }));
-  const sortedDesc = [...indexed].sort((a, b) => b.len - a.len);
-
-  const expectedBodyCount = Math.min(target.expectedChunkCount, nonEmpty.length);
-  const bodyIdxSet = new Set<number>();
-  for (let i = 0; i < expectedBodyCount; i += 1) {
-    bodyIdxSet.add(sortedDesc[i].idx);
-  }
-
-  const minBodyLen = sortedDesc[Math.max(0, expectedBodyCount - 1)]?.len ?? 0.2;
-  const diacriticThreshold = Math.max(0.22, minBodyLen * 0.85);
-
-  const body: StrokePoint[][] = [];
-  const diacritics: StrokePoint[][] = [];
-  for (const item of indexed) {
-    if (bodyIdxSet.has(item.idx)) {
-      body.push(item.stroke);
-    } else if (item.len <= diacriticThreshold || item.stroke.length <= 3) {
-      diacritics.push(item.stroke);
-    } else {
-      body.push(item.stroke);
-    }
-  }
-  return { body, diacritics };
 }
 
 interface AlignedUserInput {
@@ -348,73 +277,9 @@ function evaluateShapeOverlap(
   };
 }
 
-function evaluateDiacritics(
-  alignedUserBody: readonly (readonly StrokePoint[])[],
-  alignedUserDiacritics: readonly (readonly StrokePoint[])[],
-  expectedDiacritics: readonly TargetDiacritic[]
-): { score: number; missing: boolean; wrongSide: boolean } {
-  if (expectedDiacritics.length === 0) {
-    return { score: 100, missing: false, wrongSide: false };
-  }
-  if (alignedUserDiacritics.length === 0) {
-    return { score: 0, missing: true, wrongSide: false };
-  }
-
-  const bodyBox = computeBoundingBox(alignedUserBody);
-  const bodyMidY = bodyBox.minY + bodyBox.height * 0.5;
-  const maxHorizontalTolerance = Math.max(0.42, bodyBox.width * 0.55);
-
-  const userMarks = alignedUserDiacritics.map((s) => {
-    const c = strokeCentroid(s);
-    return {
-      centroid: c,
-      side: c.y < bodyMidY ? ("above" as const) : ("below" as const),
-      used: false,
-    };
-  });
-
-  let matchedCount = 0;
-  let wrongSideCount = 0;
-
-  for (const expected of expectedDiacritics) {
-    let bestIdx = -1;
-    let bestDist = Infinity;
-    for (let i = 0; i < userMarks.length; i += 1) {
-      const u = userMarks[i];
-      if (u.used || u.side !== expected.placement) continue;
-      const dx = Math.abs(u.centroid.x - expected.anchor.x);
-      if (dx <= maxHorizontalTolerance) {
-        const d = pointDistance(u.centroid, expected.anchor);
-        if (d < bestDist) {
-          bestDist = d;
-          bestIdx = i;
-        }
-      }
-    }
-
-    if (bestIdx >= 0) {
-      userMarks[bestIdx].used = true;
-      matchedCount += 1;
-    } else {
-      const otherSideIdx = userMarks.findIndex((u) => !u.used);
-      if (otherSideIdx >= 0) {
-        userMarks[otherSideIdx].used = true;
-        wrongSideCount += 1;
-      }
-    }
-  }
-
-  const ratio = matchedCount / expectedDiacritics.length;
-  return {
-    score: Math.round(ratio * 100),
-    missing: matchedCount + wrongSideCount < expectedDiacritics.length,
-    wrongSide: wrongSideCount > 0,
-  };
-}
-
 /**
  * Evaluates a completed drawing against a WritingTarget using stroke-order-free bidirectional
- * shape overlap, diacritic side matching, and a global RTL check for words and wide letters.
+ * shape overlap, diacritic anchor/side matching, and a global RTL check for words and wide letters.
  */
 export function evaluateDrawing(
   userStrokes: readonly (readonly StrokePoint[])[],
@@ -438,18 +303,22 @@ export function evaluateDrawing(
   const { body, diacritics } = partitionUserStrokes(userStrokes, target);
   const aligned = alignUserToTarget(body, diacritics, target, stage);
   const shapeResult = evaluateShapeOverlap(aligned.body, target, stage);
-  const diacResult = evaluateDiacritics(aligned.body, aligned.diacritics, target.diacritics);
+  const diacResult = evaluateDiacritics(aligned.body, aligned.diacritics, target);
 
   const hasDiacritics = target.diacritics.length > 0;
   let totalScore = hasDiacritics
     ? Math.round(shapeResult.score * 0.75 + diacResult.score * 0.25)
     : shapeResult.score;
 
+  const hasRequiredModifier = target.diacritics.some((d) => d.kind === "dot" || d.kind === "tilde");
+
   if (shapeResult.wrongDirection) {
     totalScore = Math.min(totalScore, 44);
   } else if (diacResult.wrongSide) {
     totalScore = Math.min(totalScore, 48);
-  } else if (diacResult.missing && target.diacritics.some((d) => d.kind === "dot")) {
+  } else if (diacResult.unexpected) {
+    totalScore = Math.min(totalScore, 54);
+  } else if (diacResult.missing && hasRequiredModifier) {
     totalScore = Math.min(totalScore, 58);
   } else if (shapeResult.isIncomplete) {
     totalScore = Math.min(totalScore, 60);
@@ -460,6 +329,12 @@ export function evaluateDrawing(
     feedbackCode = "wrong_direction";
   } else if (diacResult.wrongSide) {
     feedbackCode = "diacritic_wrong_side";
+  } else if (
+    diacResult.unexpected &&
+    shapeResult.score >= 42 &&
+    aligned.body.length <= target.expectedChunkCount + 1
+  ) {
+    feedbackCode = "unexpected_diacritic";
   } else if (diacResult.missing) {
     feedbackCode = "missing_diacritic";
   } else if (shapeResult.isIncomplete) {
