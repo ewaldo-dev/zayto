@@ -18,6 +18,7 @@ import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
+import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
 import {
@@ -52,7 +53,6 @@ export function useLessonController(
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
-  const scriptSpeakingMode = useAppStore((s) => s.scriptSpeakingMode);
 
   const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
   const [steps, setSteps] = useState<LessonStep[]>([]);
@@ -72,7 +72,6 @@ export function useLessonController(
   const [correctQuizAttempts, setCorrectQuizAttempts] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
-  const [deferredCountThisRun, setDeferredCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
 
@@ -123,7 +122,6 @@ export function useLessonController(
       setCorrectQuizAttempts(0);
       setSessionXp(0);
       setSpokenCountThisRun(0);
-      setDeferredCountThisRun(0);
       setSessionSpeakingMuted(false);
       setIsCompleted(false);
       stepStartRef.current = Date.now();
@@ -214,7 +212,6 @@ export function useLessonController(
     setCorrectQuizAttempts(0);
     setSessionXp(0);
     setSpokenCountThisRun(0);
-    setDeferredCountThisRun(0);
     setSessionSpeakingMuted(false);
     setIsCompleted(false);
     stepStartRef.current = Date.now();
@@ -232,15 +229,23 @@ export function useLessonController(
   }, []);
 
   const currentStep = steps[currentIdx] ?? null;
+  const currentStepKey = currentStep?.stepKey ?? null;
+  const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
+
+  if (currentStepKey !== trackedStepKey) {
+    setTrackedStepKey(currentStepKey);
+    setLatinHintRevealed(false);
+    if (currentStep?.type === "intro") {
+      setShowIntroLatin(false);
+    }
+  }
 
   useEffect(() => {
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
-    setLatinHintRevealed(false);
     const isSilent = useAppStore.getState().reviewSilentMode;
 
     if (currentStep.type === "intro") {
-      setShowIntroLatin(false);
       if (!isSilent) {
         suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
       }
@@ -255,7 +260,7 @@ export function useLessonController(
         suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
       }
     }
-  }, [currentStep?.stepKey, isCompleted]);
+  }, [currentStep, isCompleted]);
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;
@@ -270,7 +275,11 @@ export function useLessonController(
     suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, playbackRate);
   };
 
-  const finalizeAnswer = async (isCorrect: boolean, customNote?: string | null) => {
+  const finalizeAnswer = async (
+    isCorrect: boolean,
+    customNote?: string | null,
+    explicitRating?: ReviewRating
+  ) => {
     if (!currentStep || !roundData) return;
 
     const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
@@ -296,6 +305,7 @@ export function useLessonController(
           skillPillar: currentStep.skillPillar,
           isCorrect,
           responseTimeMs,
+          explicitRating,
           isRetry: currentStep.isRetry,
         });
         setLastEarnedXp(result.xpEarned);
@@ -353,7 +363,9 @@ export function useLessonController(
 
   const handleWritingComplete = async (outcome: WritingExerciseOutcome) => {
     if (isAnswered) return;
-    await finalizeAnswer(outcome.passed, outcome.feedbackNl);
+    const explicitRating: ReviewRating | undefined =
+      outcome.passed && outcome.usedHint ? 2 : undefined;
+    await finalizeAnswer(outcome.passed, outcome.feedbackNl, explicitRating);
   };
 
   const handleSkipWritingSession = () => {
@@ -406,7 +418,6 @@ export function useLessonController(
       try {
         if (outcome === "deferred") {
           speakingProgressRepository.markDeferred(wordId, "word");
-          setDeferredCountThisRun((prev) => prev + 1);
         } else {
           speakingProgressRepository.recordOutcome(wordId, "word", outcome);
           setSpokenCountThisRun((prev) => prev + 1);
@@ -459,7 +470,6 @@ export function useLessonController(
     correctQuizAttempts,
     sessionXp,
     spokenCountThisRun,
-    deferredCountThisRun,
     sessionSpeakingMuted,
     writingMutedForSession,
     silentMode: reviewSilentMode,

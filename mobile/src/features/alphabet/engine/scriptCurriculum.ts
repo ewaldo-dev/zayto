@@ -23,6 +23,7 @@ export {
   buildScriptLessonDeck,
   buildScriptRemediationDeck,
   buildScriptSpeakingCatchUpDeck,
+  buildSingleItemWeakDeck,
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
 } from "./scriptLessonDeckBuilder";

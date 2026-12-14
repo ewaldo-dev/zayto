@@ -120,14 +120,12 @@ describe("writingWordsE2E (all surayt.db words, ligatures, short/medium/long sco
         expect(parts.length).toBeGreaterThanOrEqual(1);
 
         for (const part of parts) {
-          const tNoVowels = buildWordTarget(part, { includeVowels: false });
-          const tWithVowels = buildWordTarget(part, { includeVowels: true });
-          expect(tNoVowels).not.toBeNull();
-          expect(tWithVowels).not.toBeNull();
-          expect(tNoVowels!.outlinePaths.length).toBeGreaterThan(0);
-          expect(tNoVowels!.bodyPoints.length).toBeGreaterThanOrEqual(6);
-          expect(Number.isFinite(tNoVowels!.viewBox.width)).toBe(true);
-          expect(tNoVowels!.viewBox.width).toBeGreaterThan(0.5);
+          const target = buildWordTarget(part);
+          expect(target).not.toBeNull();
+          expect(target!.outlinePaths.length).toBeGreaterThan(0);
+          expect(target!.bodyPoints.length).toBeGreaterThanOrEqual(6);
+          expect(Number.isFinite(target!.viewBox.width)).toBe(true);
+          expect(target!.viewBox.width).toBeGreaterThan(0.5);
           testedParts += 1;
         }
       }
@@ -142,15 +140,15 @@ describe("writingWordsE2E (all surayt.db words, ligatures, short/medium/long sco
 
     expect(extractWritableWordParts("ܦܷܫ ܒܷܫܠܳܡܐ")).toEqual(["ܦܷܫ", "ܒܷܫܠܳܡܐ"]);
 
-    // Lamadh+Olaph ligature (ܠܐ) and Taw+Olaph (ܒܰܝܬܐ) and Tatweel (ܪܘܚܰܝـܝܶܗ)
-    const loTarget = buildWordTarget("ܠܳܐ", { includeVowels: false });
-    const baytoTarget = buildWordTarget("ܒܰܝܬܐ", { includeVowels: false });
-    const tatweelTarget = buildWordTarget("ܪܘܚܰܝـܝܶܗ", { includeVowels: false });
+    // Lamadh+Olaph ligature (ܠܳܐ), Taw+Olaph (ܒܰܝܬܐ), and Tatweel (ܪܘܚܰܝـܝܶܗ) with Zow'e
+    const loTarget = buildWordTarget("ܠܳܐ");
+    const baytoTarget = buildWordTarget("ܒܰܝܬܐ");
+    const tatweelTarget = buildWordTarget("ܪܘܚܰܝـܝܶܗ");
 
     expect(loTarget).not.toBeNull();
-    expect(loTarget!.outlinePaths).toHaveLength(2);
+    expect(loTarget!.outlinePaths).toHaveLength(3);
     expect(baytoTarget).not.toBeNull();
-    expect(baytoTarget!.outlinePaths).toHaveLength(4);
+    expect(baytoTarget!.outlinePaths).toHaveLength(5);
     expect(tatweelTarget).not.toBeNull();
     expect(tatweelTarget!.bodyPoints.length).toBeGreaterThan(30);
   });
@@ -167,14 +165,22 @@ describe("writingWordsE2E (all surayt.db words, ligatures, short/medium/long sco
   ];
 
   it.each(lengthCases)(
-    "passes guided + freehand and rejects scribble/LTR/half for $label",
+    "passes guided, copy, and freehand and rejects scribble/LTR/half for vocalized $label",
     ({ word }) => {
-      const target = buildWordTarget(word, { includeVowels: false })!;
+      const target = buildWordTarget(word)!;
       const trace = synthesizeWordTrace(target);
 
       const guided = evalTargetStrokes(trace, target, "guided", { jitterPx: 2 });
       expect(guided.tier).toBe("pass");
       expect(guided.totalScore).toBeGreaterThanOrEqual(80);
+
+      const copy = evalTargetStrokes(trace, target, "copy", {
+        dxPx: 14,
+        dyPx: -6,
+        scale: 0.92,
+        jitterPx: 2,
+      });
+      expect(copy.tier).toBe("pass");
 
       const freehand = evalTargetStrokes(trace, target, "freehand", {
         dxPx: -18,
@@ -206,10 +212,10 @@ describe("writingWordsE2E (all surayt.db words, ligatures, short/medium/long sco
   );
 
   it("rejects drawing the wrong word of similar length", () => {
-    const shlomo = buildWordTarget("ܫܠܳܡܐ", { includeVowels: false })!;
-    const bayto = buildWordTarget("ܒܰܝܬܐ", { includeVowels: false })!;
-    const turcabdinoyo = buildWordTarget("ܛܘܪܥܰܒܕܝܢܳܝܐ", { includeVowels: false })!;
-    const maqeblalle = buildWordTarget("ܡܰܩܷܒܠܰܠܠܶܗ", { includeVowels: false })!;
+    const shlomo = buildWordTarget("ܫܠܳܡܐ")!;
+    const bayto = buildWordTarget("ܒܰܝܬܐ")!;
+    const turcabdinoyo = buildWordTarget("ܛܘܪܥܰܒܕܝܢܳܝܐ")!;
+    const maqeblalle = buildWordTarget("ܡܰܩܷܒܠܰܠܠܶܗ")!;
 
     expect(evalTargetStrokes(synthesizeWordTrace(shlomo), bayto, "guided").tier).not.toBe("pass");
     expect(evalTargetStrokes(synthesizeWordTrace(bayto), shlomo, "guided").tier).not.toBe("pass");
@@ -220,7 +226,7 @@ describe("writingWordsE2E (all surayt.db words, ligatures, short/medium/long sco
 
   describe("mobile finger traces on vocalized words (Zow'e + alternative letters)", () => {
     it("passes realistic mobile finger trace on talavizyon (televisie) with 2-dash Zlama and large fingertip Pthoho", () => {
-      const target = buildWordTarget("ܬܰܠܰܒܹܝܙܝܳܢ", { includeVowels: true })!;
+      const target = buildWordTarget("ܬܰܠܰܒܹܝܙܝܳܢ")!;
       expect(target.diacritics).toHaveLength(4);
 
       // Reproduces a real mobile fingertip trace (including separate Beth arch, generous
@@ -336,7 +342,7 @@ describe("writingWordsE2E (all surayt.db words, ligatures, short/medium/long sco
 
     it("passes slightly shifted fingertip Zow'e + alternative-letter marks and fails when missing", () => {
       // ܦ݁ܳܠܝܣ (polis: Fe-p dot above + Zqofo above + 4 consonants)
-      const polis = buildWordTarget("ܦ݁ܳܠܝܣ", { includeVowels: true })!;
+      const polis = buildWordTarget("ܦ݁ܳܠܝܣ")!;
       const trace = synthesizeWordTrace(polis);
       const bodyCount = trace.length - polis.diacritics.length;
       const bodyStrokes = trace.slice(0, bodyCount);
@@ -367,6 +373,65 @@ describe("writingWordsE2E (all surayt.db words, ligatures, short/medium/long sco
       const missingRes = evalTargetStrokes(bodyStrokes, polis, "guided");
       expect(missingRes.tier).not.toBe("pass");
       expect(missingRes.feedbackCode).toBe("missing_diacritic");
+    });
+
+    it("tolerates horizontal Zow'e drift across long vocalized words on empty canvas (copy/freehand)", () => {
+      const longWords = ["ܬܰܠܰܒܹܝܙܝܳܢ", "ܛܘܪܥܰܒܕܝܢܳܝܐ", "ܡܰܩܷܒܠܰܠܠܶܗ"] as const;
+      for (const word of longWords) {
+        const target = buildWordTarget(word)!;
+        const trace = synthesizeWordTrace(target);
+        const bodyCount = trace.length - target.diacritics.length;
+        const bodyStrokes = trace.slice(0, bodyCount);
+
+        // Simulate realistic horizontal drift on Zow'e marks across a wide empty canvas
+        const driftedMarks: StrokePoint[][] = target.diacritics.map((d, idx) => {
+          const driftX = d.kind === "vowel_mark" ? (idx % 2 === 0 ? 0.24 : -0.24) : 0.08;
+          const driftY = d.placement === "above" ? -0.06 : 0.06;
+          return [
+            { x: d.anchor.x + driftX - 0.05, y: d.anchor.y + driftY },
+            { x: d.anchor.x + driftX + 0.05, y: d.anchor.y + driftY + 0.03 },
+          ];
+        });
+
+        for (const stage of ["copy", "freehand"] as const) {
+          const res = evalTargetStrokes([...bodyStrokes, ...driftedMarks], target, stage, {
+            dxPx: -16,
+            dyPx: 10,
+            scale: 0.9,
+            jitterPx: 3,
+          });
+          expect(res.tier).toBe("pass");
+          expect(res.totalScore).toBeGreaterThanOrEqual(70);
+        }
+      }
+    });
+
+    it("re-aligns cleanly when a generous fingertip Zow'e triangle is longer than a short consonant chunk", () => {
+      // ܒܰܝܬܐ (bayto): Beth+Yudh+Taw chunk + short final Olaph chunk + Pthoho above Beth
+      const bayto = buildWordTarget("ܒܰܝܬܐ")!;
+      const trace = synthesizeWordTrace(bayto);
+      const bodyCount = trace.length - bayto.diacritics.length;
+      const bodyStrokes = trace.slice(0, bodyCount);
+      const pthoho = bayto.diacritics[0];
+
+      // Generous closed fingertip Pthoho triangle with long perimeter (~0.62)
+      const largePthoho: StrokePoint[] = [
+        { x: pthoho.anchor.x - 0.1, y: pthoho.anchor.y + 0.06 },
+        { x: pthoho.anchor.x + 0.1, y: pthoho.anchor.y + 0.06 },
+        { x: pthoho.anchor.x, y: pthoho.anchor.y - 0.14 },
+        { x: pthoho.anchor.x - 0.1, y: pthoho.anchor.y + 0.06 },
+      ];
+
+      for (const stage of ["copy", "freehand"] as const) {
+        const res = evalTargetStrokes([...bodyStrokes, largePthoho], bayto, stage, {
+          dxPx: 20,
+          dyPx: -12,
+          scale: 0.86,
+          jitterPx: 2,
+        });
+        expect(res.tier).toBe("pass");
+        expect(res.totalScore).toBeGreaterThanOrEqual(75);
+      }
     });
   });
 });

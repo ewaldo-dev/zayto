@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,6 +29,14 @@ export default function ReviewSessionScreen() {
   const silentMode = params.silent === "1";
 
   const ctrl = useReviewSessionController(mode, silentMode);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const activeWriteWord = ctrl.currentStep?.type === "word_write" ? ctrl.currentStep.word : null;
+  const activeWriteTarget = useMemo(() => {
+    if (!activeWriteWord) return null;
+    const part =
+      extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
+    return buildWordTarget(part);
+  }, [activeWriteWord]);
   const { keyboardHeightSv } = useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
@@ -144,6 +153,7 @@ export default function ReviewSessionScreen() {
           ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          scrollEnabled={!isDrawing}
         >
           <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>
             {getPromptLabel()}
@@ -158,30 +168,24 @@ export default function ReviewSessionScreen() {
             />
           )}
 
-          {currentStep.type === "word_write" &&
-            (() => {
-              const part =
-                extractWritableWordParts(currentStep.word.suraytSerto)[0] ??
-                currentStep.word.suraytSerto;
-              const writeTarget = buildWordTarget(part, { includeVowels: false });
-              if (!writeTarget) return null;
-              return (
-                <WritingExerciseStep
-                  key={currentStep.stepKey}
-                  target={writeTarget}
-                  stage={currentStep.writingStage ?? "guided"}
-                  promptTitleNl={currentStep.word.translationNl}
-                  promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
-                  audioItemId={currentStep.word.id}
-                  audioUrl={currentStep.word.audioUrl}
-                  audioAltUrl={currentStep.word.audioAltUrl}
-                  silentMode={silentMode}
-                  disabled={ctrl.isAnswered}
-                  onComplete={ctrl.handleWritingComplete}
-                  onSkipWritingSession={ctrl.handleSkipWritingSession}
-                />
-              );
-            })()}
+          {currentStep.type === "word_write" && activeWriteTarget && (
+            <WritingExerciseStep
+              key={currentStep.stepKey}
+              target={activeWriteTarget}
+              stage={currentStep.writingStage ?? "guided"}
+              promptTitleNl={currentStep.word.translationNl}
+              promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
+              hideSubtitleInFreehand
+              audioItemId={currentStep.word.id}
+              audioUrl={currentStep.word.audioUrl}
+              audioAltUrl={currentStep.word.audioAltUrl}
+              silentMode={silentMode}
+              disabled={ctrl.isAnswered}
+              onComplete={ctrl.handleWritingComplete}
+              onSkipWritingSession={ctrl.handleSkipWritingSession}
+              onDrawingStateChange={setIsDrawing}
+            />
+          )}
 
           {currentStep.type === "nl_to_surayt_type" && (
             <PhoneticTypeInput

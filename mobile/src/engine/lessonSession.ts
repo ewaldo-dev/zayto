@@ -44,7 +44,7 @@ export interface LessonStep {
 
 /**
  * Returns true when a word's primary Serto headword is 2-8 letters long and builds a
- * valid WritingTarget without Zow'e vowels (safe for comfortable mobile finger writing).
+ * valid vocalized WritingTarget (safe for comfortable mobile finger writing).
  */
 export function isWordWritable(word: Pick<WordRow, "suraytSerto">): boolean {
   const parts = extractWritableWordParts(word.suraytSerto);
@@ -52,7 +52,7 @@ export function isWordWritable(word: Pick<WordRow, "suraytSerto">): boolean {
   if (!primary) return false;
   const graphemes = splitSertoGraphemes(primary);
   if (graphemes.length < 2 || graphemes.length > 8) return false;
-  return buildWordTarget(primary, { includeVowels: false }) !== null;
+  return buildWordTarget(primary) !== null;
 }
 
 /**
@@ -320,7 +320,7 @@ export function buildWordSpeakingCatchUpSteps(
 
 /**
  * Builds a short, structured chapter writing session (up to 5 writable words, gracefully
- * adapting when a chapter has fewer than 5 writable words): guided -> faded -> freehand.
+ * adapting when a chapter has fewer than 5 writable words): guided -> copy -> freehand.
  */
 export function buildWordWritingSteps(
   chapterWords: readonly WordRow[],
@@ -332,10 +332,10 @@ export function buildWordWritingSteps(
 
   const stageSchedule: WritingStage[] =
     writable.length >= 5
-      ? ["guided", "guided", "faded", "faded", "freehand"]
+      ? ["guided", "guided", "copy", "copy", "freehand"]
       : writable.length >= 3
-        ? ["guided", "faded", "faded", "freehand"]
-        : ["guided", "faded"];
+        ? ["guided", "copy", "copy", "freehand"]
+        : ["guided", "copy"];
 
   return writable.map((word, idx) => ({
     stepKey: `write_${idx + 1}_word_write_${word.id}`,
@@ -368,7 +368,7 @@ export function buildReviewStepForCard(
     (card.repetitions >= 2 || card.status === "review" || card.status === "mastered") &&
     isWordWritable(card.word);
   const writingStage: WritingStage =
-    card.status === "mastered" ? "freehand" : card.status === "review" ? "faded" : "guided";
+    card.status === "mastered" ? "freehand" : card.status === "review" ? "copy" : "guided";
 
   let type: LessonStepType;
   if (card.repetitions === 0 && !passed.has("vocabulary")) {

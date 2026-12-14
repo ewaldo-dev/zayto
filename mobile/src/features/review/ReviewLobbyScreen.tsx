@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -39,17 +39,17 @@ interface ReviewLobbyState {
 function readReviewLobbyState(): ReviewLobbyState {
   const breakdown = analyticsRepository.getVocabularyBreakdown();
   const struggleCount = analyticsRepository.getStruggleWords(10).length;
-  const examResults = examRepository.getAllResults();
+  const scriptExamResult = examRepository.getResult(SCRIPT_PHASE_EXAM_KEY);
   const scriptPhase = resolveScriptPhaseSummary(
     studyContentRepository.getScriptLessonProgress(),
     studyContentRepository.isScriptPhaseSkipped(),
-    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+    scriptExamResult
   );
   const wordSpeakingSummary = speakingProgressRepository.getTrackedSummaryByKinds(["word"]);
   return {
     breakdown,
     struggleCount,
-    isScriptPhasePending: !scriptPhase.isCompleted,
+    isScriptPhasePending: !scriptPhase.isPhaseFullyPassed,
     wordSpeakingSummary,
   };
 }
@@ -62,9 +62,14 @@ export default function ReviewLobbyScreen() {
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
 
   const [state, setState] = useState<ReviewLobbyState>(() => readReviewLobbyState());
+  const hasFocusedOnceRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedOnceRef.current) {
+        hasFocusedOnceRef.current = true;
+        return;
+      }
       try {
         syncUserStatsFromDb();
       } catch {
@@ -139,13 +144,6 @@ export default function ReviewLobbyScreen() {
             </Pressable>
           )}
         </View>
-
-        <SpeakingQueueBanner
-          summary={state.wordSpeakingSummary}
-          unitLabelNl="woorden"
-          showWhenOnlyUnspoken={false}
-          onStartCatchUp={() => router.push("/lesson/catchup?mode=speaking" as any)}
-        />
 
         {dueCount > 0 ? (
           <View
@@ -246,6 +244,13 @@ export default function ReviewLobbyScreen() {
             <ArrowRight size={17} color={theme.textMuted} />
           </Pressable>
         )}
+
+        <SpeakingQueueBanner
+          summary={state.wordSpeakingSummary}
+          unitLabelNl="woorden"
+          showWhenOnlyUnspoken={false}
+          onStartCatchUp={() => router.push("/lesson/catchup?mode=speaking" as any)}
+        />
       </ScrollView>
     </SafeAreaView>
   );

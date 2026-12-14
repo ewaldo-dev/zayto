@@ -40,7 +40,10 @@ export interface StruggleWordItem {
   translationNl: string;
   rootRadicals: string | null;
   audioUrl: string | null;
+  audioAltUrl: string | null;
   lapses: number;
+  totalReviews: number;
+  totalCorrect: number;
   errorRatePercent: number;
   avgResponseMs: number;
 }
@@ -66,6 +69,7 @@ export interface ScriptMasteryItem {
   sound: string;
   nameLat: string;
   status: SrsStatus;
+  isLearned: boolean;
   lapses: number;
   totalReviews: number;
   totalCorrect: number;
@@ -211,7 +215,7 @@ export class AnalyticsRepository extends BaseRepository {
     let msCount = 0;
 
     for (const c of cards) {
-      if (c.status === "new") newCount += 1;
+      if (c.status === "new" || (c.status === "learning" && c.repetitions < 1)) newCount += 1;
       else if (c.status === "learning") learningCount += 1;
       else if (c.status === "review") reviewCount += 1;
       else if (c.status === "mastered") masteredCount += 1;
@@ -244,7 +248,7 @@ export class AnalyticsRepository extends BaseRepository {
       })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(gt(srsCards.totalReviews, 0))
+      .where(and(gt(srsCards.totalReviews, 0), ne(srsCards.status, "new")))
       .all()
       .filter(({ card }) => card.lapses > 0 || card.totalCorrect < card.totalReviews);
 
@@ -263,7 +267,10 @@ export class AnalyticsRepository extends BaseRepository {
       translationNl: word.translationNl,
       rootRadicals: word.rootRadicals,
       audioUrl: word.audioUrl,
+      audioAltUrl: word.audioAltUrl,
       lapses: card.lapses,
+      totalReviews: card.totalReviews,
+      totalCorrect: card.totalCorrect,
       errorRatePercent:
         card.totalReviews > 0
           ? Math.round(((card.totalReviews - card.totalCorrect) / card.totalReviews) * 100)
@@ -272,7 +279,7 @@ export class AnalyticsRepository extends BaseRepository {
     }));
   }
 
-  getYearlyActivityHeatmap(daysCount = 140): HeatmapDayCell[] {
+  getYearlyActivityHeatmap(daysCount = 140, nowDate = new Date()): HeatmapDayCell[] {
     const existingRows = this.db
       .select()
       .from(dailyActivity)
@@ -282,12 +289,14 @@ export class AnalyticsRepository extends BaseRepository {
 
     const activityMap = new Map(existingRows.map((r) => [r.dateIso, r]));
     const result: HeatmapDayCell[] = [];
-    const today = new Date();
+    const today = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
 
     for (let i = daysCount - 1; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const iso = d.toISOString().slice(0, 10);
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const iso = `${year}-${month}-${day}`;
       const entry = activityMap.get(iso);
 
       const reviews = entry?.reviewsCompleted ?? 0;
@@ -344,7 +353,7 @@ export class AnalyticsRepository extends BaseRepository {
 
       const card = cardById.get(letter.id);
       const status: SrsStatus = card?.status ?? "new";
-      const isLearned = Boolean(card && (card.repetitions >= 1 || card.status !== "new"));
+      const isLearned = Boolean(card && card.repetitions >= 1);
       if (isLearned) bucket.learned += 1;
       if (status === "mastered") bucket.mastered += 1;
 
@@ -357,6 +366,7 @@ export class AnalyticsRepository extends BaseRepository {
         sound: letter.latinChar,
         nameLat: letter.nameLat,
         status,
+        isLearned,
         lapses: card?.lapses ?? 0,
         totalReviews,
         totalCorrect,
@@ -369,7 +379,7 @@ export class AnalyticsRepository extends BaseRepository {
       vowelProg.total += 1;
       const card = cardById.get(vowel.id);
       const status: SrsStatus = card?.status ?? "new";
-      const isLearned = Boolean(card && (card.repetitions >= 1 || card.status !== "new"));
+      const isLearned = Boolean(card && card.repetitions >= 1);
       if (isLearned) vowelProg.learned += 1;
       if (status === "mastered") vowelProg.mastered += 1;
 
@@ -382,6 +392,7 @@ export class AnalyticsRepository extends BaseRepository {
         sound: vowel.latinValue,
         nameLat: vowel.nameLat,
         status,
+        isLearned,
         lapses: card?.lapses ?? 0,
         totalReviews,
         totalCorrect,

@@ -1,24 +1,24 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Check, RotateCcw, Volume2 } from "lucide-react-native";
+import { ArrowLeft, Eye, EyeOff, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { wordRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { recordExerciseAttempt } from "../../engine/tracker";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { WritingActionBar } from "./components/WritingActionBar";
 import { WritingCanvas } from "./components/WritingCanvas";
-import {
-  buildWordTarget,
-  extractWritableWordParts,
-  stripSertoVowelMarks,
-} from "./engine/writingTargetBuilder";
-import { useWritingController, WRITING_STAGES } from "./hooks/useWritingController";
+import { WritingFeedbackStrip } from "./components/WritingFeedbackStrip";
+import { WritingStageStepper } from "./components/WritingStageStepper";
+import { buildWordTarget, extractWritableWordParts } from "./engine/writingTargetBuilder";
+import { useWritingController } from "./hooks/useWritingController";
 
 /**
- * Interactive Serto word writing screen (Overtekenen -> Vervagend -> Vrij),
+ * Interactive Serto word writing screen (Overtekenen -> Naschrijven -> Vrij),
  * powered by the same shared writing engine as LetterWritingScreen.
  * Automatically handles any word in surayt.db and splits multi-word phrases into steps.
  */
@@ -39,24 +39,33 @@ export default function WordWritingScreen() {
 
   const [trackedWordId, setTrackedWordId] = useState<string | null>(word?.id ?? null);
   const [partIndex, setPartIndex] = useState(0);
-  const [includeVowels, setIncludeVowels] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [hintRevealed, setHintRevealed] = useState(false);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const recordedWordIdsRef = useRef<Set<string>>(new Set());
+  const attemptStartRef = useRef<number>(0);
 
   const currentWordId = word?.id ?? null;
   if (currentWordId !== trackedWordId) {
     setTrackedWordId(currentWordId);
     setPartIndex(0);
-    setIncludeVowels(false);
+    setIsDrawing(false);
+    setHintRevealed(false);
+    setEarnedXp(0);
   }
+
+  useEffect(() => {
+    attemptStartRef.current = 0;
+  }, [trackedWordId]);
 
   const safePartIndex = Math.min(partIndex, Math.max(0, wordParts.length - 1));
   const activePart = wordParts[safePartIndex] ?? "";
 
   const target = useMemo(() => {
     if (!activePart) return null;
-    return buildWordTarget(activePart, { includeVowels });
-  }, [activePart, includeVowels]);
+    return buildWordTarget(activePart);
+  }, [activePart]);
 
-  const [isDrawing, setIsDrawing] = useState(false);
   const ctrl = useWritingController(target);
 
   if (!word || !target) {
@@ -68,9 +77,9 @@ export default function WordWritingScreen() {
           </Text>
           <Pressable
             onPress={() => router.back()}
-            style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+            style={[styles.fallbackBtn, { backgroundColor: theme.primary }]}
           >
-            <Text style={styles.primaryBtnText}>Terug</Text>
+            <Text style={styles.fallbackBtnText}>Terug</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -82,28 +91,54 @@ export default function WordWritingScreen() {
   const hasNextPart = safePartIndex < wordParts.length - 1;
   const isPartCompleted = ctrl.evaluation?.tier === "pass" && ctrl.stage === "freehand";
 
-  const scoreTone =
-    ctrl.evaluation?.tier === "pass"
-      ? theme.success
-      : ctrl.evaluation?.tier === "close"
-        ? theme.terracotta
-        : theme.error;
+  const showPromptSerto = ctrl.stage !== "freehand" || ctrl.evaluation !== null;
+  const hideLatinHint = ctrl.stage === "freehand" && ctrl.evaluation === null && !hintRevealed;
+
+  const stageHintNl =
+    ctrl.stage === "guided"
+      ? "Teken het woord met klinkers netjes over (rechts naar links)."
+      : ctrl.stage === "copy"
+        ? "Schrijf het woord met klinkers na op het lege veld."
+        : "Schrijf het woord met klinkers uit je hoofd (rechts naar links).";
 
   const handlePrimaryPress = () => {
     if (ctrl.canAdvance) {
+      setHintRevealed(false);
+      setEarnedXp(0);
+      attemptStartRef.current = 0;
       ctrl.advanceStage();
       return;
     }
     if (isPartCompleted) {
       if (hasNextPart) {
         Haptics.selectionAsync();
+        setHintRevealed(false);
+        setEarnedXp(0);
+        attemptStartRef.current = 0;
         setPartIndex((prev) => prev + 1);
       } else {
         router.back();
       }
       return;
     }
-    ctrl.checkDrawing();
+    const result = ctrl.checkDrawing();
+    if (result?.tier === "pass" && ctrl.stage === "freehand" && !hasNextPart) {
+      if (!recordedWordIdsRef.current.has(word.id)) {
+        recordedWordIdsRef.current.add(word.id);
+        const responseTimeMs =
+          attemptStartRef.current > 0 ? Math.max(400, Date.now() - attemptStartRef.current) : 1500;
+        recordExerciseAttempt({
+          itemId: word.id,
+          itemType: "word",
+          skillPillar: "grammar_roots",
+          isCorrect: true,
+          responseTimeMs,
+          explicitRating: hintRevealed ? 2 : 3,
+        })
+          .then((res) => setEarnedXp(res.xpEarned))
+          .catch(() => {});
+      }
+    }
   };
 
   const primaryLabel = ctrl.canAdvance
@@ -133,11 +168,13 @@ export default function WordWritingScreen() {
 
         <View style={styles.headerMeta}>
           <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            Schrijf: {latinDisplay}
+            Schrijf: {hideLatinHint ? word.translationNl : latinDisplay}
           </Text>
-          <Text style={[styles.headerSub, { color: theme.textMuted }]} numberOfLines={1}>
-            {word.translationNl}
-          </Text>
+          {!hideLatinHint && (
+            <Text style={[styles.headerSub, { color: theme.textMuted }]} numberOfLines={1}>
+              {word.translationNl}
+            </Text>
+          )}
         </View>
 
         {hasAudio && (
@@ -165,115 +202,98 @@ export default function WordWritingScreen() {
         bounces={false}
         showsVerticalScrollIndicator={false}
       >
-        {/* Prompt card with active Serto word + optional Zow'e toggle */}
+        {/* Prompt card with active vocalized Serto word (hidden in freehand until checked) */}
         <View
           style={[
             styles.promptCard,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <Text style={[styles.promptWord, { color: theme.primary }]}>
-            {padSertoText(includeVowels ? activePart : stripSertoVowelMarks(activePart))}
-          </Text>
+          {showPromptSerto ? (
+            <Text style={[styles.promptWord, { color: theme.primary }]}>
+              {padSertoText(activePart)}
+            </Text>
+          ) : (
+            <View style={styles.hiddenPromptWrap}>
+              <View style={styles.hiddenPromptRow}>
+                <EyeOff size={18} color={theme.textMuted} />
+                <Text style={[styles.hiddenPromptText, { color: theme.textMuted }]}>
+                  Schrijf uit je hoofd
+                </Text>
+              </View>
+              {hideLatinHint && (
+                <Pressable
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setHintRevealed(true);
+                  }}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="Toon klank"
+                  style={[
+                    styles.hintPill,
+                    { backgroundColor: theme.surface, borderColor: theme.border },
+                  ]}
+                >
+                  <Eye size={13} color={theme.textSecondary} />
+                  <Text style={[styles.hintPillText, { color: theme.textSecondary }]}>
+                    Toon klank
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
 
-          <View style={styles.controlsRow}>
-            {wordParts.length > 1 && (
-              <View style={styles.partRow}>
-                {wordParts.map((part, idx) => {
-                  const isActive = idx === safePartIndex;
-                  return (
-                    <Pressable
-                      key={`${part}_${idx}`}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setPartIndex(idx);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
+          {wordParts.length > 1 && (
+            <View style={styles.partRow}>
+              {wordParts.map((part, idx) => {
+                const isActive = idx === safePartIndex;
+                return (
+                  <Pressable
+                    key={`${part}_${idx}`}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setHintRevealed(false);
+                      setEarnedXp(0);
+                      attemptStartRef.current = Date.now();
+                      setPartIndex(idx);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    style={[
+                      styles.pillBtn,
+                      {
+                        backgroundColor: isActive ? theme.primarySoft : theme.surface,
+                        borderColor: isActive ? theme.primary : theme.border,
+                      },
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.pillBtn,
-                        {
-                          backgroundColor: isActive ? theme.primarySoft : theme.surface,
-                          borderColor: isActive ? theme.primary : theme.border,
-                        },
+                        styles.pillText,
+                        { color: isActive ? theme.primary : theme.textSecondary },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: isActive ? theme.primary : theme.textSecondary },
-                        ]}
-                      >
-                        Woord {idx + 1}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setIncludeVowels((prev) => !prev);
-              }}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: includeVowels }}
-              style={[
-                styles.pillBtn,
-                {
-                  backgroundColor: includeVowels ? theme.primarySoft : theme.surface,
-                  borderColor: includeVowels ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.pillText,
-                  { color: includeVowels ? theme.primary : theme.textSecondary },
-                ]}
-              >
-                {includeVowels ? "Met klinkers" : "Zonder klinkers"}
-              </Text>
-            </Pressable>
-          </View>
+                      Woord {idx + 1}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
         </View>
 
-        {/* 3-stage progression bar */}
-        <View style={styles.stageRow}>
-          {WRITING_STAGES.map((item) => {
-            const isActive = ctrl.stage === item.key;
-            const isDone = ctrl.completedStages.has(item.key);
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => ctrl.selectStage(item.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                style={[
-                  styles.stageChip,
-                  {
-                    backgroundColor: isActive ? theme.primary : theme.surfaceElevated,
-                    borderColor: isActive ? theme.primary : isDone ? theme.success : theme.border,
-                  },
-                ]}
-              >
-                {isDone && !isActive && <Check size={12} color={theme.success} />}
-                <Text
-                  style={[
-                    styles.stageChipText,
-                    {
-                      color: isActive ? "#FFFFFF" : isDone ? theme.success : theme.textSecondary,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.labelNl}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* Connected 3-stage progression bar */}
+        <WritingStageStepper
+          activeStage={ctrl.stage}
+          completedStages={ctrl.completedStages}
+          onSelectStage={(nextStage) => {
+            setHintRevealed(false);
+            setEarnedXp(0);
+            attemptStartRef.current = Date.now();
+            ctrl.selectStage(nextStage);
+          }}
+        />
 
         {/* Shared interactive writing canvas */}
         <WritingCanvas
@@ -283,83 +303,33 @@ export default function WordWritingScreen() {
           activeStroke={ctrl.activeStroke}
           isActiveOnGlyph={ctrl.isActiveOnGlyph}
           showComparisonOverlay={ctrl.evaluation !== null}
-          onStrokeStart={ctrl.handleStrokeStart}
+          missedDiacritics={ctrl.evaluation?.missedDiacritics}
+          onStrokeStart={(pt) => {
+            if (attemptStartRef.current === 0) attemptStartRef.current = Date.now();
+            ctrl.handleStrokeStart(pt);
+          }}
           onStrokeMove={ctrl.handleStrokeMove}
           onStrokeEnd={ctrl.handleStrokeEnd}
           onDrawingStateChange={setIsDrawing}
         />
 
-        {/* Evaluation or stage hint strip */}
-        <View
-          style={[
-            styles.feedbackBox,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: ctrl.evaluation ? scoreTone : theme.border,
-            },
-          ]}
-        >
-          {ctrl.evaluation ? (
-            <View style={styles.feedbackContent}>
-              <View style={[styles.scoreBadge, { backgroundColor: scoreTone }]}>
-                <Text style={styles.scoreBadgeText}>{ctrl.evaluation.totalScore}%</Text>
-              </View>
-              <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
-                {ctrl.evaluation.feedbackNl}
-              </Text>
-            </View>
-          ) : (
-            <Text style={[styles.hintText, { color: theme.textSecondary }]}>
-              {ctrl.stage === "guided"
-                ? "Teken het woord netjes over van rechts naar links."
-                : ctrl.stage === "faded"
-                  ? "De gids vervaagt zodra je begint te schrijven."
-                  : "Schrijf het woord vrij op de basislijn (rechts naar links)."}
-            </Text>
-          )}
-        </View>
+        {/* Borderless idle hint or highlighted evaluation banner */}
+        <WritingFeedbackStrip
+          evaluation={ctrl.evaluation}
+          hintTextNl={stageHintNl}
+          earnedXp={earnedXp}
+        />
       </ScrollView>
 
-      {/* Bottom thumb-zone action bar */}
-      <View style={[styles.bottomBar, { borderTopColor: theme.border }]}>
-        <Pressable
-          onPress={ctrl.resetCanvas}
-          disabled={!ctrl.hasInk}
-          accessibilityRole="button"
-          accessibilityLabel="Wissen"
-          style={[
-            styles.secondaryBtn,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              opacity: ctrl.hasInk ? 1 : 0.45,
-            },
-          ]}
-        >
-          <RotateCcw size={18} color={theme.textPrimary} />
-          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={handlePrimaryPress}
-          disabled={!ctrl.hasInk && !ctrl.canAdvance && !isPartCompleted}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            {
-              backgroundColor:
-                ctrl.hasInk || ctrl.canAdvance || isPartCompleted
-                  ? ctrl.canAdvance || isPartCompleted
-                    ? theme.success
-                    : theme.primary
-                  : theme.archStroke,
-              opacity: pressed ? 0.88 : 1,
-            },
-          ]}
-        >
-          <Text style={styles.primaryBtnText}>{primaryLabel}</Text>
-        </Pressable>
-      </View>
+      {/* Shared bottom thumb-zone action bar */}
+      <WritingActionBar
+        hasInk={ctrl.hasInk}
+        primaryLabel={primaryLabel}
+        primaryDisabled={!ctrl.hasInk && !ctrl.canAdvance && !isPartCompleted}
+        primaryTone={ctrl.canAdvance || isPartCompleted ? "success" : "primary"}
+        onReset={ctrl.resetCanvas}
+        onPrimaryPress={handlePrimaryPress}
+      />
     </SafeAreaView>
   );
 }
@@ -387,9 +357,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   body: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingTop: 12,
-    paddingBottom: 20,
+    paddingBottom: 16,
     gap: 12,
     width: "100%",
     maxWidth: 660,
@@ -412,16 +382,40 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "center",
   },
-  controlsRow: {
+  hiddenPromptWrap: {
+    minHeight: 52,
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
+    gap: 10,
+    flexWrap: "wrap",
+  },
+  hiddenPromptRow: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
+  },
+  hintPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  hintPillText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  hiddenPromptText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 14,
   },
   partRow: {
     flexDirection: "row",
     flexWrap: "wrap",
+    justifyContent: "center",
     gap: 6,
   },
   pillBtn: {
@@ -434,93 +428,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
-  stageRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  stageChip: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  stageChipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
-  feedbackBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    minHeight: 48,
-    justifyContent: "center",
-  },
-  feedbackContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  scoreBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  scoreBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    color: "#FFFFFF",
-  },
-  feedbackText: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  hintText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-  },
-  bottomBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    width: "100%",
-    maxWidth: 660,
-    alignSelf: "center",
-  },
-  secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  secondaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  primaryBtn: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    color: "#FFFFFF",
-  },
   emptyWrap: {
     flex: 1,
     alignItems: "center",
@@ -531,5 +438,15 @@ const styles = StyleSheet.create({
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 15,
+  },
+  fallbackBtn: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  fallbackBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 15,
+    color: "#FFFFFF",
   },
 });

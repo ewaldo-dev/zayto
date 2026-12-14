@@ -82,7 +82,7 @@
 - **Decision:**
   1. Introduced **Fasetoets 1 · Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
   2. Upgraded the placement check to a 24-question diagnostic exam (`/alphabet/exam?mode=placement`, 6 questions per pillar, `>= 80%` total and `>= 67%` per pillar) with partial per-block lesson credit.
-  3. Extended `SrsItemType` non-destructively with `"letter" | "vowel"`, recording per-character attempts via `recordExerciseAttempt()`, isolating `getVocabularyBreakdown()` to `"word"`, and surfacing `ScriptMasteryCard` on the Progress screen.
+  3. Extended `SrsItemType` non-destructively with `"letter" | "vowel"`, recording per-character attempts via `recordExerciseAttempt()`, isolating `getVocabularyBreakdown()` to `"word"`, and surfacing script mastery on the Progress screen (originally `ScriptMasteryCard`, later integrated into `ScriptInkMosaicSection` inside `PassportStageCard`).
   4. Unified `LearnPathScriptPhase` with `S1..S5` badges, round/item metadata (no minute labels), joining forms from Lesson 1, vocalized syllable decoding in Lesson 5, a closing `Fasetoets 1` medal row, `ScriptLessonActionModal`, a permanent post-pass anchor card, and a strict single-active-card invariant across Part 1 and Part 2.
 - **Consequences:** Part 1 is now a true mastery-gated foundation with zero destructive SQLite migrations, honest character-level SRS retention, and visual/structural parity with all subsequent phases.
 

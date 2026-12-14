@@ -55,19 +55,6 @@ export function extractWritableWordParts(rawSerto: string): string[] {
 }
 
 /**
- * Strips Zow'e vowel marks while preserving consonant sound modifiers (Rukokho/Qushoyo/tilde)
- * and Seyome so unvoweled writing prompts match the canvas.
- */
-export function stripSertoVowelMarks(serto: string): string {
-  return Array.from(serto)
-    .filter((ch) => {
-      const cp = ch.codePointAt(0);
-      return cp === undefined || SERTO_DIACRITIC_META[cp]?.kind !== "vowel_mark";
-    })
-    .join("");
-}
-
-/**
  * Clamps invalid contextual forms for right-join-only Serto letters to their authentic
  * orthographic equivalents (initial -> isolated, medial -> final).
  */
@@ -83,8 +70,10 @@ export function normalizeContextualFormForCodePoint(
   return form;
 }
 
-function formatContextualLetterDisplay(grapheme: string, form: SertoContextualForm): string {
-  switch (form) {
+export function formatContextualLetterDisplay(grapheme: string, form: SertoContextualForm): string {
+  const baseCp = grapheme.codePointAt(0);
+  const safeForm = baseCp !== undefined ? normalizeContextualFormForCodePoint(baseCp, form) : form;
+  switch (safeForm) {
     case "initial":
       return `${grapheme}${ZWJ}`;
     case "medial":
@@ -133,7 +122,6 @@ interface AppendGraphemeMarksParams {
   fontOutline: FontGlyphOutline;
   offsetX: number;
   idPrefix: string;
-  includeVowels: boolean;
   outlinePaths: PositionedSvgOutline[];
   outlineBounds: BoundingBox[];
   diacritics: TargetDiacritic[];
@@ -150,7 +138,6 @@ function appendGraphemeMarks(params: AppendGraphemeMarksParams): void {
     fontOutline,
     offsetX,
     idPrefix,
-    includeVowels,
     outlinePaths,
     outlineBounds,
     diacritics,
@@ -179,7 +166,6 @@ function appendGraphemeMarks(params: AppendGraphemeMarksParams): void {
     const markCode = markCodes[mIdx];
     const markMeta = SERTO_DIACRITIC_META[markCode];
     if (!markMeta) continue;
-    if (!includeVowels && !markMeta.isConsonantModifier) continue;
 
     const outlineCode = normalizeDiacriticOutlineCode(markCode);
     const gposAnchor = markMeta.isConsonantModifier
@@ -277,7 +263,6 @@ export function buildLetterTarget(
     fontOutline,
     offsetX: 0,
     idPrefix: "letter",
-    includeVowels: true,
     outlinePaths,
     outlineBounds,
     diacritics,
@@ -299,11 +284,6 @@ export function buildLetterTarget(
     viewBox: buildPaddedViewBox(outlineBounds, diacritics, "letter"),
     baselineY: 0,
   };
-}
-
-export interface BuildWordTargetOptions {
-  /** Include Zow'e vowel marks attached to consonants (defaults to true). */
-  includeVowels?: boolean;
 }
 
 /**
@@ -343,11 +323,7 @@ function resolveWordGlyphOutline(
  * Composes any Serto word (or short phrase) into a unified WritingTarget directly from
  * NotoSansSyriacWestern-Regular.ttf outlines, ligatures, and GPOS anchors at runtime.
  */
-export function buildWordTarget(
-  sertoWord: string,
-  options: BuildWordTargetOptions = {}
-): WritingTarget | null {
-  const includeVowels = options.includeVowels ?? true;
+export function buildWordTarget(sertoWord: string): WritingTarget | null {
   const tokens = extractWritableWordParts(sertoWord);
   if (tokens.length === 0) return null;
 
@@ -417,7 +393,6 @@ export function buildWordTarget(
         fontOutline,
         offsetX,
         idPrefix: `w_${globalIdx}`,
-        includeVowels,
         outlinePaths,
         outlineBounds,
         diacritics,
@@ -432,7 +407,7 @@ export function buildWordTarget(
 
   const displaySerto = tokens.join(" ");
   return {
-    id: `word_${displaySerto}_${includeVowels ? "v1" : "v0"}`,
+    id: `word_${displaySerto}`,
     displaySerto,
     kind: "word",
     outlinePaths,

@@ -1,6 +1,10 @@
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
 import { SertoContextualForm } from "../../../engine/suraytLinguistics";
-import { buildLetterTarget } from "../../writing/engine/writingTargetBuilder";
+import {
+  buildLetterTarget,
+  formatContextualLetterDisplay,
+  normalizeContextualFormForCodePoint,
+} from "../../writing/engine/writingTargetBuilder";
 import { WritingStage } from "../../writing/model/writingTypes";
 import { buildLetterJoiningForms } from "../model/letterJoiningModel";
 import { getDutchLetterName } from "./scriptLetterMeta";
@@ -339,27 +343,57 @@ export function buildVowelToSoundQuestion(
   };
 }
 
+const CONTEXTUAL_FORM_LABEL_NL: Record<SertoContextualForm, string> = {
+  isolated: "losse vorm",
+  initial: "beginvorm",
+  medial: "middenvorm",
+  final: "eindvorm",
+};
+
+function pickContextualWriteForm(
+  target: AlphabetLetterItem,
+  slotIndex: number
+): SertoContextualForm {
+  const baseCp = target.sertoIsolated.trim().codePointAt(0);
+  const isRightOnly =
+    target.joiningType === "right_only" ||
+    (baseCp !== undefined && normalizeContextualFormForCodePoint(baseCp, "initial") === "isolated");
+  const pool: readonly SertoContextualForm[] = isRightOnly
+    ? ["final", "isolated"]
+    : ["initial", "medial", "final"];
+  return pool[slotIndex % pool.length];
+}
+
 export function buildWriteLetterQuestion(
   target: AlphabetLetterItem,
   idx: number,
-  stage: WritingStage = "faded"
+  stage: WritingStage = "copy",
+  form: SertoContextualForm = "isolated"
 ): AlphabetQuizQuestion | null {
   const glyph = target.sertoIsolated.trim();
-  if (!glyph || !buildLetterTarget(glyph)) return null;
+  const baseCp = glyph.codePointAt(0);
+  const safeForm = baseCp !== undefined ? normalizeContextualFormForCodePoint(baseCp, form) : form;
+  if (!glyph || !buildLetterTarget(glyph, { form: safeForm })) return null;
   const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
+  const isContextual = safeForm !== "isolated";
+  const formLabel = CONTEXTUAL_FORM_LABEL_NL[safeForm];
   return {
-    id: `aq_write_${idx}_${target.id}`,
+    id: `aq_write_${idx}_${target.id}_${safeForm}`,
     type: "write_letter",
-    promptTitleNl: `Schrijf: ${displayName}`,
-    promptSerto: glyph,
+    promptTitleNl: isContextual
+      ? `Schrijf: ${displayName} (${formLabel})`
+      : `Schrijf: ${displayName}`,
+    promptSerto: formatContextualLetterDisplay(glyph, safeForm),
     promptSubtitleNl: `Klank: ${target.latinChar}`,
     audioUrl: target.audioUrl ?? null,
     audioAltUrl: target.audioAltUrl ?? null,
     options: [],
     correctOptionId: target.id,
-    explanationNl: `${displayName} (${target.latinChar}) geschreven in Serto.`,
+    explanationNl: isContextual
+      ? `${displayName} (${formLabel}, ${target.latinChar}) geschreven in Serto.`
+      : `${displayName} (${target.latinChar}) geschreven in Serto.`,
     writeGlyph: glyph,
-    writeForm: "isolated",
+    writeForm: safeForm,
     writeStage: stage,
   };
 }
@@ -422,13 +456,17 @@ export function buildAlphabetQuiz(
   );
 
   if (focus === "write") {
-    const stages: WritingStage[] = ["guided", "guided", "faded", "faded", "faded", "freehand"];
+    const stages: WritingStage[] = ["guided", "guided", "copy", "copy", "copy", "freehand"];
     const out: AlphabetQuizQuestion[] = [];
     for (let i = 0; i < shuffledLetters.length && out.length < count; i += 1) {
+      const letter = shuffledLetters[i];
+      const form: SertoContextualForm =
+        out.length < 2 ? "isolated" : pickContextualWriteForm(letter, out.length - 2);
       const q = buildWriteLetterQuestion(
-        shuffledLetters[i],
+        letter,
         out.length,
-        stages[out.length % stages.length]
+        stages[out.length % stages.length],
+        form
       );
       if (q) out.push(q);
     }
@@ -467,7 +505,9 @@ export function buildAlphabetQuiz(
       } else {
         const letter = shuffledLetters[letterIdx % shuffledLetters.length];
         letterIdx += 1;
-        wq = buildWriteLetterQuestion(letter, qIdx, qIdx === 3 ? "faded" : "freehand");
+        const form: SertoContextualForm =
+          qIdx === 3 ? "isolated" : pickContextualWriteForm(letter, qIdx);
+        wq = buildWriteLetterQuestion(letter, qIdx, qIdx === 3 ? "copy" : "freehand", form);
       }
       if (wq) {
         questions.push(wq);

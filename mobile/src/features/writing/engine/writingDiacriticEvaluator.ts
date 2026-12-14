@@ -17,6 +17,7 @@ export interface DiacriticEvalResult {
   missing: boolean;
   wrongSide: boolean;
   unexpected: boolean;
+  missedDiacritics: TargetDiacritic[];
 }
 
 /**
@@ -153,8 +154,8 @@ function isDetachedMarkStroke(
 }
 
 /**
- * Geometric stroke classifier for target-space strokes (guided / faded, and post-alignment
- * freehand refinement). Accurately separates Zow'e vowels (even generous fingertip triangles or
+ * Geometric stroke classifier for target-space strokes (guided, and post-alignment
+ * empty-canvas refinement). Accurately separates Zow'e vowels (even generous fingertip triangles or
  * 2-stroke marks like Dotted Zlama and Seyome) from multi-stroke consonant chunks.
  */
 function isTargetSpaceDiacriticStroke(
@@ -182,8 +183,9 @@ function isTargetSpaceDiacriticStroke(
 
 /**
  * Separates consonant body strokes from diacritic strokes (dots, tildes, Zow'e).
- * - In guided/faded modes: uses exact target-space geometry against bodyPoints vs diacritic anchors.
- * - In freehand mode: uses length, body-contact absorption, and compact bounding-box heuristics.
+ * - In guided mode: uses exact target-space geometry against bodyPoints vs diacritic anchors.
+ * - In copy/freehand modes (empty canvas): uses length, body-contact absorption, and compact
+ *   bounding-box heuristics.
  */
 export function partitionUserStrokes(
   userStrokes: readonly (readonly StrokePoint[])[],
@@ -195,7 +197,7 @@ export function partitionUserStrokes(
     return { body: nonEmpty, diacritics: [] };
   }
 
-  if (stage === "guided" || stage === "faded") {
+  if (stage === "guided") {
     const body: StrokePoint[][] = [];
     const diacritics: StrokePoint[][] = [];
     for (const stroke of nonEmpty) {
@@ -253,8 +255,8 @@ export function partitionUserStrokes(
     (d) => d.kind === "tilde" || d.kind === "vowel_mark" || d.kind === "double_dot"
   );
   const diacriticThreshold = hasTildeOrVowel
-    ? Math.max(0.32, minBodyLen * 0.92)
-    : Math.max(0.22, minBodyLen * 0.85);
+    ? Math.min(0.85, Math.max(0.32, minBodyLen * 0.92))
+    : Math.min(0.55, Math.max(0.22, minBodyLen * 0.85));
   const compactDiagLimit = target.kind === "word" ? 0.38 : 0.22;
 
   const body: StrokePoint[][] = [];
@@ -276,26 +278,31 @@ export function partitionUserStrokes(
 }
 
 /**
- * Post-alignment refinement for freehand mode: moves any detached small stroke that landed
- * squarely on a target diacritic anchor (such as a generous fingertip Pthoho triangle) out of
- * body into diacritics so it does not distort body shape scoring.
+ * Post-alignment refinement for empty-canvas stages (copy/freehand): identifies any detached
+ * small stroke that landed squarely on a target diacritic anchor (such as a generous fingertip
+ * Pthoho triangle) and returns the refined partition along with the body indices moved to
+ * diacritics so the evaluator can re-align the cleaned body strokes without bbox distortion.
  */
 export function refineAlignedFreehandPartition(
   alignedBody: readonly (readonly StrokePoint[])[],
   alignedDiacritics: readonly (readonly StrokePoint[])[],
   target: WritingTarget
-): PartitionedUserStrokes {
+): PartitionedUserStrokes & { movedBodyIndices: number[] } {
   if (target.diacritics.length === 0 || alignedBody.length <= 1) {
     return {
       body: alignedBody.map((s) => [...s]),
       diacritics: alignedDiacritics.map((s) => [...s]),
+      movedBodyIndices: [],
     };
   }
   const nextBody: StrokePoint[][] = [];
   const nextDiacritics: StrokePoint[][] = alignedDiacritics.map((s) => [...s]);
-  for (const stroke of alignedBody) {
+  const movedBodyIndices: number[] = [];
+  for (let i = 0; i < alignedBody.length; i += 1) {
+    const stroke = alignedBody[i];
     if (isTargetSpaceDiacriticStroke(stroke, target)) {
       nextDiacritics.push([...stroke]);
+      movedBodyIndices.push(i);
     } else {
       nextBody.push([...stroke]);
     }
@@ -304,9 +311,10 @@ export function refineAlignedFreehandPartition(
     return {
       body: alignedBody.map((s) => [...s]),
       diacritics: alignedDiacritics.map((s) => [...s]),
+      movedBodyIndices: [],
     };
   }
-  return { body: nextBody, diacritics: nextDiacritics };
+  return { body: nextBody, diacritics: nextDiacritics, movedBodyIndices };
 }
 
 /**
@@ -348,15 +356,28 @@ export function hasUnexpectedDetachedMarkInBody(
 export function evaluateDiacritics(
   alignedUserBody: readonly (readonly StrokePoint[])[],
   alignedUserDiacritics: readonly (readonly StrokePoint[])[],
-  target: WritingTarget
+  target: WritingTarget,
+  stage: WritingStage = "freehand"
 ): DiacriticEvalResult {
   const expectedDiacritics: readonly TargetDiacritic[] = target.diacritics;
   if (expectedDiacritics.length === 0) {
     const unexpected = hasUnexpectedDetachedMarkInBody(alignedUserBody, target);
-    return { score: unexpected ? 0 : 100, missing: false, wrongSide: false, unexpected };
+    return {
+      score: unexpected ? 0 : 100,
+      missing: false,
+      wrongSide: false,
+      unexpected,
+      missedDiacritics: [],
+    };
   }
   if (alignedUserDiacritics.length === 0) {
-    return { score: 0, missing: true, wrongSide: false, unexpected: false };
+    return {
+      score: 0,
+      missing: true,
+      wrongSide: false,
+      unexpected: false,
+      missedDiacritics: [...expectedDiacritics],
+    };
   }
 
   const bodyBox = computeBoundingBox(alignedUserBody);
@@ -393,11 +414,15 @@ export function evaluateDiacritics(
     const isInteriorMark =
       target.kind === "letter" && Math.abs(expected.anchor.y - bodyMidY) < 0.08;
     const isVowelLike = expected.kind === "vowel_mark" || expected.kind === "double_dot";
+    const wideVowelBonus =
+      target.kind === "word" && isVowelLike && stage !== "guided" && target.bodyBox.width > 1.8
+        ? Math.min(0.12, (target.bodyBox.width - 1.8) * 0.04)
+        : 0;
     const anchorLimit = isInteriorMark
       ? 0.25
       : target.kind === "word"
         ? isVowelLike
-          ? 0.5
+          ? 0.5 + wideVowelBonus
           : 0.42
         : 0.32;
     return { expected, refMidY, isInteriorMark, anchorLimit };
@@ -483,11 +508,13 @@ export function evaluateDiacritics(
     return true;
   });
 
+  const missedDiacritics = expectedDiacritics.filter((_, idx) => !matchedExpected[idx]);
   const ratio = matchedCount / expectedDiacritics.length;
   return {
     score: unexpected ? Math.min(Math.round(ratio * 100), 40) : Math.round(ratio * 100),
     missing: matchedCount + wrongSideCount < expectedDiacritics.length,
     wrongSide: wrongSideCount > 0,
     unexpected,
+    missedDiacritics,
   };
 }

@@ -370,9 +370,7 @@ export function buildScriptLessonDeck(
       if (
         !writingMuted &&
         cIdx === 0 &&
-        pushWritePrompt(
-          buildLetterWritePrompt(prevLetter, "isolated", "faded", writePrompts.length)
-        )
+        pushWritePrompt(buildLetterWritePrompt(prevLetter, "isolated", "copy", writePrompts.length))
       ) {
         return;
       }
@@ -589,6 +587,110 @@ export function buildScriptRemediationDeck(
 }
 
 /**
+ * Builds a short, varied 3-step micro-drill for a single weak character:
+ * recognition, listening (or reverse recognition), and guided writing (or joining/reverse).
+ */
+export function buildSingleItemWeakDeck(
+  targetItemId: string,
+  allLetters: readonly AlphabetLetterItem[],
+  allVowels: readonly AlphabetVowelItem[],
+  options: { silentMode?: boolean; writingMuted?: boolean; rng?: () => number } = {}
+): ScriptLessonDeck | null {
+  const { silentMode = false, writingMuted = false, rng = Math.random } = options;
+  const letter = allLetters.find((l) => l.id === targetItemId) ?? null;
+  const vowel = allVowels.find((v) => v.id === targetItemId) ?? null;
+  if (!letter && !vowel) return null;
+
+  const steps: ScriptLessonStep[] = [];
+  const questions: AlphabetQuizQuestion[] = [];
+  const writePrompts: ScriptWritePrompt[] = [];
+
+  const pushQuiz = (q: AlphabetQuizQuestion | null) => {
+    if (!q) return;
+    questions.push(q);
+    steps.push({ kind: "quiz", question: q });
+  };
+
+  const pushWrite = (p: ScriptWritePrompt | null): boolean => {
+    if (!p) return false;
+    writePrompts.push(p);
+    steps.push({ kind: "write", prompt: p });
+    return true;
+  };
+
+  if (letter) {
+    // 1. Visual recognition (Serto -> sound)
+    pushQuiz(buildSertoToLatinQuestion(letter, allLetters, rng, 0));
+
+    // 2. Listening (audio -> Serto) or reverse recognition (sound -> Serto)
+    let usedReverse = false;
+    if (!silentMode && letter.audioKind === "letter_name" && letter.audioUrl) {
+      pushQuiz(buildAudioToSertoQuestion(letter, allLetters, rng, 1));
+    } else {
+      usedReverse = true;
+      pushQuiz(buildLatinToSertoQuestion(letter, allLetters, rng, 1));
+    }
+
+    // 3. Guided writing, or a distinct third recognition modality
+    const wrote =
+      !writingMuted && pushWrite(buildLetterWritePrompt(letter, "isolated", "guided", 2));
+    if (!wrote) {
+      const third =
+        buildJoiningToLetterQuestion(letter, allLetters, rng, 2) ??
+        (!usedReverse ? buildLatinToSertoQuestion(letter, allLetters, rng, 2) : null);
+      pushQuiz(third);
+    }
+
+    return {
+      lesson: {
+        ...SCRIPT_LESSONS[0],
+        titleNl: `Herhalen: ${letter.nameLat}`,
+        dashboardTitleNl: `Herhalen: ${letter.nameLat}`,
+        subtitleNl: "Korte gerichte oefenronde",
+      },
+      steps,
+      introCards: [],
+      questions,
+      speakPrompts: [],
+      writePrompts,
+      totalQuizQuestions: questions.length + writePrompts.length,
+    };
+  }
+
+  // Vowel micro-drill: recognition + guided writing + fresh contrast check
+  const suraytVowels = allVowels.filter(
+    (v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue)
+  );
+  const vowelPool = suraytVowels.length >= 4 ? suraytVowels : allVowels;
+  if (vowel) {
+    pushQuiz(buildVowelToSoundQuestion(vowel, vowelPool, rng, 0));
+    if (!writingMuted) {
+      pushWrite(buildVowelWritePrompt(vowel, "guided", 1));
+    }
+    if (steps.length < 3) {
+      pushQuiz(buildVowelToSoundQuestion(vowel, vowelPool, rng, 2));
+    }
+
+    return {
+      lesson: {
+        ...SCRIPT_LESSONS[0],
+        titleNl: `Herhalen: ${vowel.nameLat}`,
+        dashboardTitleNl: `Herhalen: ${vowel.nameLat}`,
+        subtitleNl: "Korte gerichte oefenronde",
+      },
+      steps,
+      introCards: [],
+      questions,
+      speakPrompts: [],
+      writePrompts,
+      totalQuizQuestions: questions.length + writePrompts.length,
+    };
+  }
+
+  return null;
+}
+
+/**
  * Converts upcoming unanswered audio_to_serto quiz steps into visual serto_to_latin
  * steps when a learner enables silent mode mid-lesson (preserving prior steps).
  */
@@ -637,6 +739,10 @@ export function convertWriteStepsForSkipMode<T extends ScriptLessonStep>(
 ): T[] {
   const letterById = new Map(allLetters.map((l) => [l.id, l]));
   const vowelById = new Map(allVowels.map((v) => [v.id, v]));
+  const suraytVowels = allVowels.filter(
+    (v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue)
+  );
+  const vowelPool = suraytVowels.length >= 4 ? suraytVowels : allVowels;
   const result: T[] = [];
 
   for (let idx = 0; idx < steps.length; idx += 1) {
@@ -650,7 +756,7 @@ export function convertWriteStepsForSkipMode<T extends ScriptLessonStep>(
     if (step.prompt.itemType === "vowel") {
       const vowel = vowelById.get(step.prompt.itemId);
       if (vowel) {
-        replacement = buildVowelToSoundQuestion(vowel, allVowels, rng, idx);
+        replacement = buildVowelToSoundQuestion(vowel, vowelPool, rng, idx);
       }
     } else {
       const letter = letterById.get(step.prompt.itemId);
@@ -664,7 +770,9 @@ export function convertWriteStepsForSkipMode<T extends ScriptLessonStep>(
     }
 
     if (replacement) {
-      result.push({ ...step, kind: "quiz", question: replacement } as unknown as T);
+      const { prompt: _removedPrompt, ...rest } = step;
+      void _removedPrompt;
+      result.push({ ...rest, kind: "quiz", question: replacement } as unknown as T);
     } else {
       result.push(step);
     }

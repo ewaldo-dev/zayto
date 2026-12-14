@@ -19,9 +19,11 @@ import {
   buildScriptLessonDeck,
   buildScriptRemediationDeck,
   buildScriptSpeakingCatchUpDeck,
+  buildSingleItemWeakDeck,
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
   getNextScriptLesson,
+  resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
   SCRIPT_PASS_THRESHOLD_PCT,
   ScriptLessonStep,
@@ -41,9 +43,11 @@ export interface ScriptLessonSummaryMeta {
   accuracyPct: number;
   passed: boolean;
   earnedXp: number;
-  spokenCountThisRun: number;
-  deferredCountThisRun: number;
-  totalSpokenCoverage: {
+  scriptProgress?: {
+    completedLessons: number;
+    totalLessons: number;
+  };
+  spokenCoverage?: {
     spoken: number;
     total: number;
   };
@@ -53,6 +57,7 @@ interface UseScriptLessonControllerParams {
   id?: string;
   mode?: string;
   examKey?: string;
+  itemId?: string;
   skipBriefing?: boolean;
 }
 
@@ -64,6 +69,7 @@ export function useScriptLessonController({
   id,
   mode,
   examKey,
+  itemId,
   skipBriefing = false,
 }: UseScriptLessonControllerParams) {
   const isRemediationMode = mode === "remediation";
@@ -105,7 +111,18 @@ export function useScriptLessonController({
         const targetExamKey = examKey || SCRIPT_PHASE_EXAM_KEY;
         const targetIds = isRemediationMode
           ? (examRepository.getResult(targetExamKey)?.remediationWordIds ?? [])
-          : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
+          : itemId
+            ? [itemId]
+            : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
+
+        if (isWeakMode && targetIds.length === 1) {
+          const singleDeck = buildSingleItemWeakDeck(targetIds[0], letters, vowels, {
+            silentMode: overrideSilentMode,
+            writingMuted: useAppStore.getState().writingMutedForSession,
+          });
+          if (singleDeck) return singleDeck;
+        }
+
         const questions = buildScriptRemediationDeck(targetIds, letters, vowels, {
           silentMode: overrideSilentMode,
           count: 5,
@@ -143,12 +160,15 @@ export function useScriptLessonController({
       isRemediationMode,
       isWeakMode,
       examKey,
+      itemId,
       letters,
       vowels,
       anchorWords,
     ]
   );
 
+  const paramsKey = `${id ?? ""}|${mode ?? ""}|${examKey ?? ""}|${itemId ?? ""}|${skipBriefing ? "1" : "0"}`;
+  const [trackedParamsKey, setTrackedParamsKey] = useState(paramsKey);
   const [deck, setDeck] = useState(() => buildDeckForParams(silentMode));
   const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
@@ -165,21 +185,32 @@ export function useScriptLessonController({
   const [firstPassCorrect, setFirstPassCorrect] = useState(0);
   const [speakBonusXp, setSpeakBonusXp] = useState(0);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
-  const [deferredCountThisRun, setDeferredCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
   const stepStartRef = useRef<number>(0);
+
+  if (paramsKey !== trackedParamsKey) {
+    const freshDeck = buildDeckForParams(silentMode);
+    setTrackedParamsKey(paramsKey);
+    setDeck(freshDeck);
+    setQueue(freshDeck ? [...freshDeck.steps] : []);
+    setShowBriefing(!isTargetedMode && !skipBriefing);
+    setStepIndex(0);
+    setSelectedId(null);
+    setJoiningIndex(0);
+    setVisitedJoiningIndices([0]);
+    setFirstPassCorrect(0);
+    setSpeakBonusXp(0);
+    setSpokenCountThisRun(0);
+    setSessionSpeakingMuted(false);
+    setSummaryMeta(null);
+  }
 
   const activeStep = queue[stepIndex] ?? null;
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
   const nextStep = queue[stepIndex + 1] ?? null;
   const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
   const isJoiningIntro = Boolean(activeStep?.kind === "intro" && activeStep.card.forms);
-  const joiningTotalCount = isJoiningIntro
-    ? activeStep?.kind === "intro" && activeStep.card.joiningType === "right_only"
-      ? 2
-      : 4
-    : 0;
   const prevStepFormCount =
     prevStep?.kind === "intro" && prevStep.card.forms
       ? prevStep.card.joiningType === "right_only"
@@ -238,28 +269,20 @@ export function useScriptLessonController({
     }
   }, [activeStep, summaryMeta, silentMode, autoPlayAudio, showBriefing]);
 
-  const finishLesson = (
-    finalCorrect: number,
-    finalSpeakBonusXp = speakBonusXp,
-    finalSpokenCount = spokenCountThisRun,
-    finalDeferredCount = deferredCountThisRun
-  ) => {
+  const finishLesson = (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck) return;
-    const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
-    const coverage = {
-      spoken: speakingSummary.spokenCount,
-      total: speakingSummary.totalCount,
-    };
 
     if (isSpeakingCatchUpMode) {
+      const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
       const earnedXp = finalSpeakBonusXp > 0 ? Math.max(5, finalSpeakBonusXp) : 0;
       setSummaryMeta({
         accuracyPct: 100,
         passed: true,
         earnedXp,
-        spokenCountThisRun: finalSpokenCount,
-        deferredCountThisRun: finalDeferredCount,
-        totalSpokenCoverage: coverage,
+        spokenCoverage: {
+          spoken: speakingSummary.spokenCount,
+          total: speakingSummary.totalCount,
+        },
       });
       if (earnedXp > 0) {
         recordLessonCompletion(earnedXp).catch((err) => {
@@ -276,6 +299,7 @@ export function useScriptLessonController({
       finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
     );
     let passed = true;
+    let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
     if (isRemediationMode) {
       examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
     } else if (!isWeakMode) {
@@ -285,14 +309,18 @@ export function useScriptLessonController({
         SCRIPT_PASS_THRESHOLD_PCT
       );
       passed = res.passed;
+      const progressMap = studyContentRepository.getScriptLessonProgress();
+      const phaseSummary = resolveScriptPhaseSummary(progressMap, false);
+      scriptProgress = {
+        completedLessons: phaseSummary.completedCount,
+        totalLessons: phaseSummary.totalCount,
+      };
     }
     setSummaryMeta({
       accuracyPct,
       passed,
       earnedXp,
-      spokenCountThisRun: finalSpokenCount,
-      deferredCountThisRun: finalDeferredCount,
-      totalSpokenCoverage: coverage,
+      scriptProgress,
     });
     recordLessonCompletion(earnedXp).catch((err) => {
       console.warn("Failed to record script lesson XP:", err);
@@ -301,13 +329,18 @@ export function useScriptLessonController({
 
   const handleStartFromBriefing = () => {
     Haptics.selectionAsync();
-    if (deck) {
-      setQueue([...deck.steps]);
+    const freshDeck = buildDeckForParams(silentMode);
+    if (freshDeck) {
+      setDeck(freshDeck);
+      setQueue([...freshDeck.steps]);
     }
     setStepIndex(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
+    setFirstPassCorrect(0);
+    setSpeakBonusXp(0);
+    setSpokenCountThisRun(0);
     setShowBriefing(false);
   };
 
@@ -391,7 +424,6 @@ export function useScriptLessonController({
   const handleCompleteSpeakStep = (result: SpeakStepResult) => {
     let xpDelta = 0;
     let spokenDelta = 0;
-    let deferredDelta = 0;
 
     try {
       if (result.outcome === "confident") {
@@ -404,7 +436,6 @@ export function useScriptLessonController({
         spokenDelta = 1;
       } else {
         scriptSpeakingRepository.markDeferred(result.itemId);
-        deferredDelta = 1;
       }
     } catch (err) {
       console.warn("Failed to record speaking state:", err);
@@ -412,13 +443,11 @@ export function useScriptLessonController({
 
     const nextBonus = speakBonusXp + xpDelta;
     const nextSpoken = spokenCountThisRun + spokenDelta;
-    const nextDeferred = deferredCountThisRun + deferredDelta;
     setSpeakBonusXp(nextBonus);
     setSpokenCountThisRun(nextSpoken);
-    setDeferredCountThisRun(nextDeferred);
 
     if (stepIndex + 1 >= queue.length) {
-      finishLesson(firstPassCorrect, nextBonus, nextSpoken, nextDeferred);
+      finishLesson(firstPassCorrect, nextBonus);
       return;
     }
     Haptics.selectionAsync();
@@ -492,7 +521,6 @@ export function useScriptLessonController({
     setFirstPassCorrect(0);
     setSpeakBonusXp(0);
     setSpokenCountThisRun(0);
-    setDeferredCountThisRun(0);
     setSessionSpeakingMuted(false);
     setSummaryMeta(null);
     setShowBriefing(false);
@@ -538,13 +566,10 @@ export function useScriptLessonController({
     stepIndex,
     activeStep,
     activeSilentCheck,
-    nextStep,
     nextScriptLesson,
     canGoBackIntro,
     selectedId,
-    isJoiningIntro,
     joiningIndex,
-    joiningTotalCount,
     visitedJoiningIndices,
     introCtaLabel,
     introCtaIsJoiningStep,
@@ -556,14 +581,6 @@ export function useScriptLessonController({
     speakingMode,
     sessionSpeakingMuted,
     hasSpeakingSupport: Boolean(deck && deck.lesson.mode !== "joining_forms"),
-    phaseLabelNl:
-      activeStep?.kind === "speak"
-        ? "Uitspraak"
-        : activeStep?.kind === "write"
-          ? "Schrijven"
-          : activeStep?.kind === "quiz"
-            ? "Oefenen"
-            : "Verkennen",
     handleStartFromBriefing,
     handleSelectJoiningIndex,
     handleStepBack,

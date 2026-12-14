@@ -44,18 +44,20 @@ describe("writingTargetBuilder", () => {
     );
   });
 
-  it("allows omitting Zow'e vowels while preserving inherent dots and consonant modifiers", () => {
-    const target = buildWordTarget("ܕܰܪ", { includeVowels: false });
+  it("always includes Zow'e vowels alongside inherent dots and consonant modifiers", () => {
+    const target = buildWordTarget("ܕܰܪ");
     expect(target).not.toBeNull();
     expect(target?.expectedChunkCount).toBe(2);
-    expect(target?.diacritics).toHaveLength(2);
-    expect(target?.diacritics.map((d) => d.placement)).toEqual(["below", "above"]);
+    expect(target?.diacritics).toHaveLength(3);
+    expect(target?.diacritics.map((d) => d.kind)).toEqual(["dot", "vowel_mark", "dot"]);
+    expect(target?.diacritics.map((d) => d.placement)).toEqual(["below", "above", "above"]);
 
-    // Word with Fe-p (ܦ݁) + Beth-v (ܒ݂) + Pthoho vowel: consonant modifiers remain when vowels are off
-    const variantWord = buildWordTarget("ܦ݁ܰܒ݂", { includeVowels: false });
+    // Word with Fe-p (ܦ݁) + Pthoho vowel + Beth-v (ܒ݂) keeps both consonant modifiers and vowels
+    const variantWord = buildWordTarget("ܦ݁ܰܒ݂");
     expect(variantWord).not.toBeNull();
-    expect(variantWord?.diacritics).toHaveLength(2);
-    expect(variantWord?.diacritics.map((d) => d.placement)).toEqual(["above", "below"]);
+    expect(variantWord?.diacritics).toHaveLength(3);
+    expect(variantWord?.diacritics.map((d) => d.kind)).toEqual(["dot", "vowel_mark", "dot"]);
+    expect(variantWord?.diacritics.map((d) => d.placement)).toEqual(["above", "above", "below"]);
   });
 
   it("builds all 9 alternative sound-variant letters with outlines, display marks, and diacritics", () => {

@@ -128,7 +128,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                       {writableWordCount === 1 ? "woord" : "woorden"})
                     </Text>
                     <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
-                      Overtekenen, vervagend en vrij schrijven
+                      Overtekenen, naschrijven en vrij schrijven
                     </Text>
                   </View>
                 </Pressable>

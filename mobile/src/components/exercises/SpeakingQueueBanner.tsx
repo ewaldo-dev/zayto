@@ -66,14 +66,14 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
         <Mic size={16} color={theme.primary} />
       </View>
       <View style={styles.copy}>
-        <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1}>
+        <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={2}>
           {headlineNl}
         </Text>
-        <Text style={[styles.sub, { color: theme.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.sub, { color: theme.textSecondary }]} numberOfLines={2}>
           {subtitleNl}
         </Text>
       </View>
-      <ArrowRight size={16} color={theme.primary} />
+      <ArrowRight size={16} color={theme.textMuted} />
     </Pressable>
   );
 };
@@ -85,9 +85,9 @@ const styles = StyleSheet.create({
     gap: 10,
     borderRadius: 14,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 12,
   },
   iconWrap: {
     width: 34,

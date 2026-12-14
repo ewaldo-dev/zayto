@@ -28,15 +28,6 @@ export abstract class BaseQuizSession<TStep = LessonStep> {
   getSteps(): TStep[] {
     return this.steps;
   }
-
-  get totalSteps(): number {
-    return this.steps.length;
-  }
-
-  getProgressPercent(currentIndex: number, isAnswered: boolean): number {
-    if (this.steps.length === 0) return 0;
-    return Math.round(((currentIndex + (isAnswered ? 1 : 0)) / this.steps.length) * 100);
-  }
 }
 
 function buildQuizOnlySteps(
@@ -71,7 +62,7 @@ function buildQuizOnlySteps(
         options: [],
         skillPillar: "grammar_roots",
         repetitions: 1,
-        writingStage: type === "word_write" ? "faded" : undefined,
+        writingStage: type === "word_write" ? "copy" : undefined,
       };
     }
     const isAudio = type === "audio_only";

@@ -9,7 +9,9 @@ export interface HighlightSegment {
 const TOKEN_SPLIT_RE = /([^\s.,;:!?()[\]"'«»܆܇/]+)/g;
 const VARIANT_SPLIT_RE = /[,;܆/]+/;
 const LATIN_COMBINING_RE = /[\u0300-\u036f]/g;
-const SYRIAC_DIACRITICS_RE = /[\u0730-\u074A\u0640\u2009\u200C\u200D]/g;
+const SYRIAC_FORMAT_ONLY_RE = /[\u0640\u2009\u200C\u200D]/g;
+const SYRIAC_VOWEL_RE = /[\u0730-\u074A]/g;
+const SYRIAC_PROCLITIC_PREFIX_RE = /^[ܒܕܠܘ][\u0730-\u074A]*/;
 
 interface IndexedToken {
   raw: string;
@@ -19,9 +21,23 @@ interface IndexedToken {
 
 function normalizeToken(raw: string, mode: "latin" | "serto"): string {
   if (mode === "serto") {
-    return raw.replace(SYRIAC_DIACRITICS_RE, "").trim();
+    return raw.replace(SYRIAC_FORMAT_ONLY_RE, "").trim();
   }
   return raw.normalize("NFD").replace(LATIN_COMBINING_RE, "").toLowerCase().trim();
+}
+
+function tokensMatch(tokenNorm: string, variantNorm: string, mode: "latin" | "serto"): boolean {
+  if (tokenNorm === variantNorm) return true;
+  if (mode === "serto") {
+    const baseLen = variantNorm.replace(SYRIAC_VOWEL_RE, "").length;
+    if (baseLen >= 2) {
+      const stripped = tokenNorm.replace(SYRIAC_PROCLITIC_PREFIX_RE, "");
+      if (stripped !== tokenNorm && stripped === variantNorm) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function extractVariantTokenLists(rawTarget: string, mode: "latin" | "serto"): string[][] {
@@ -73,7 +89,8 @@ function tokenizeParts(
 
 function findMatchedPartRanges(
   tokens: IndexedToken[],
-  variantLists: string[][]
+  variantLists: string[][],
+  mode: "latin" | "serto"
 ): [number, number][] {
   const ranges: [number, number][] = [];
   if (tokens.length === 0 || variantLists.length === 0) return ranges;
@@ -86,7 +103,7 @@ function findMatchedPartRanges(
       if (i + variant.length > tokens.length) continue;
       let allMatch = true;
       for (let j = 0; j < variant.length; j += 1) {
-        if (tokens[i + j].normalized !== variant[j]) {
+        if (!tokensMatch(tokens[i + j].normalized, variant[j], mode)) {
           allMatch = false;
           break;
         }
@@ -152,8 +169,9 @@ export function isMeaningfulExampleSentence(
 
 /**
  * Returns true only when the sentence is a meaningful multi-word example containing
- * the dictionary word (or its plural form) on whole-word boundaries in either Latin
- * transliteration or unvocalized Serto.
+ * the dictionary word (or its plural form) on whole-word boundaries. Uses Latin
+ * transliteration as the primary source of truth (never falling back to unvocalized
+ * Serto skeletons) and only falls back to vocalized Serto when Latin is absent.
  */
 export function sentenceContainsWord(
   sentence: Pick<
@@ -163,31 +181,48 @@ export function sentenceContainsWord(
   word: Pick<WordRow, "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized"> &
     Partial<Pick<WordRow, "pluralLat" | "pluralSerto">>
 ): boolean {
-  if (!isMeaningfulExampleSentence(sentence, word)) {
+  if (!hasValidDutchTranslation(sentence)) {
     return false;
   }
 
-  const latVariants = [
+  const trimmedLat = (sentence.suraytLat ?? "").trim();
+  if (!trimmedLat || NUMBERED_LIST_PREFIX_RE.test(trimmedLat)) {
+    return false;
+  }
+
+  const { tokens: sentenceLatTokens } = tokenizeParts(trimmedLat, "latin");
+  if (sentenceLatTokens.length < 2) {
+    return false;
+  }
+
+  const headwordVariants = [
     ...extractVariantTokenLists(word.suraytLat, "latin"),
     ...extractVariantTokenLists(word.suraytLatSearch, "latin"),
-    ...(word.pluralLat ? extractVariantTokenLists(word.pluralLat, "latin") : []),
   ];
-  if (latVariants.length > 0 && sentence.suraytLat) {
-    const { tokens } = tokenizeParts(sentence.suraytLat, "latin");
-    if (findMatchedPartRanges(tokens, latVariants).length > 0) {
-      return true;
+  const sentenceJoined = sentenceLatTokens.map((t) => t.normalized).join(" ");
+  for (const variant of headwordVariants) {
+    if (variant.join(" ") === sentenceJoined) {
+      return false;
     }
   }
 
-  const sertoTarget = word.suraytSerto || word.suraytSertoUnvocalized;
-  const sertoSource = sentence.suraytSerto || sentence.suraytSertoUnvocalized;
+  const latVariants = word.pluralLat
+    ? [...headwordVariants, ...extractVariantTokenLists(word.pluralLat, "latin")]
+    : headwordVariants;
+  if (latVariants.length > 0) {
+    return findMatchedPartRanges(sentenceLatTokens, latVariants, "latin").length > 0;
+  }
+
+  // Only fall back to vocalized Serto (preserving Zow'e) when Latin is unavailable
+  const sertoTarget = word.suraytSerto;
+  const sertoSource = sentence.suraytSerto;
   const sertoVariants = [
-    ...extractVariantTokenLists(sertoTarget, "serto"),
+    ...(sertoTarget ? extractVariantTokenLists(sertoTarget, "serto") : []),
     ...(word.pluralSerto ? extractVariantTokenLists(word.pluralSerto, "serto") : []),
   ];
   if (sertoVariants.length > 0 && sertoSource) {
     const { tokens } = tokenizeParts(sertoSource, "serto");
-    if (findMatchedPartRanges(tokens, sertoVariants).length > 0) {
+    if (findMatchedPartRanges(tokens, sertoVariants, "serto").length > 0) {
       return true;
     }
   }
@@ -216,7 +251,7 @@ export function splitTextWithHighlight(
   }
 
   const { parts, tokens } = tokenizeParts(text, mode);
-  const ranges = findMatchedPartRanges(tokens, variantLists);
+  const ranges = findMatchedPartRanges(tokens, variantLists, mode);
   if (ranges.length === 0) {
     return [{ text, highlighted: false }];
   }

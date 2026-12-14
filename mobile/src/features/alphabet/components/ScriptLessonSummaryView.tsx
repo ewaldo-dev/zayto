@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Award, Mic, RotateCcw } from "lucide-react-native";
+import { ArrowRight, Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
@@ -15,7 +15,6 @@ interface ScriptLessonSummaryViewProps {
   nextScriptLesson: ScriptLessonDefinition | null;
   onStartPhaseExam: () => void;
   onOpenNextLesson: (lessonId: string) => void;
-  onPracticeDeferred?: () => void;
   onRestart: () => void;
   onBack: () => void;
 }
@@ -29,15 +28,19 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   nextScriptLesson,
   onStartPhaseExam,
   onOpenNextLesson,
-  onPracticeDeferred,
   onRestart,
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
-  const passedThisRun = summaryMeta.accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
-  const { spokenCountThisRun, deferredCountThisRun, totalSpokenCoverage } = summaryMeta;
-  const showSpeakingMeta =
-    spokenCountThisRun > 0 || deferredCountThisRun > 0 || isSpeakingCatchUpMode;
+  const passedThisRun = summaryMeta.passed;
+  const { scriptProgress, spokenCoverage } = summaryMeta;
+  const showScriptProgress =
+    !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);
+  const completedLessons = scriptProgress?.completedLessons ?? 0;
+  const totalLessons = scriptProgress?.totalLessons ?? 0;
+  const progressPct =
+    totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0;
+  const allScriptLessonsDone = totalLessons > 0 && completedLessons >= totalLessons;
 
   return (
     <View style={styles.summaryWrap}>
@@ -62,7 +65,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
       </Text>
       <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
         {isSpeakingCatchUpMode
-          ? `Je hebt nu ${totalSpokenCoverage.spoken} van de ${totalSpokenCoverage.total} schriftklanken hardop geoefend.`
+          ? `Je hebt nu ${spokenCoverage?.spoken ?? 0} van de ${spokenCoverage?.total ?? 0} schriftklanken hardop geoefend.`
           : isRemediationMode
             ? "Fasetoets 1: Het Schrift staat weer open voor een nieuwe poging."
             : isWeakMode
@@ -97,23 +100,38 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         </View>
       </View>
 
-      {showSpeakingMeta && (
+      {showScriptProgress && (
         <View
           style={[
-            styles.speakSummaryCard,
+            styles.progressCard,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <Mic size={16} color={theme.primary} />
-          <View style={styles.speakSummaryCopy}>
-            <Text style={[styles.speakSummaryTitle, { color: theme.textPrimary }]}>
-              Uitspraak: {spokenCountThisRun} tekens gesproken
-              {deferredCountThisRun > 0 ? `, ${deferredCountThisRun} bewaard voor later` : ""}
+          <View style={styles.progressHeader}>
+            <View style={styles.progressLeft}>
+              {allScriptLessonsDone ? (
+                <CheckCircle2 size={15} color={theme.olive} />
+              ) : (
+                <BookOpen size={15} color={theme.olive} />
+              )}
+              <Text style={[styles.progressTitle, { color: theme.textPrimary }]}>
+                Voortgang schrift
+              </Text>
+            </View>
+            <Text style={[styles.progressMeta, { color: theme.textSecondary }]}>
+              {completedLessons} van {totalLessons} lessen
             </Text>
-            <Text style={[styles.speakSummarySub, { color: theme.textSecondary }]}>
-              Totaal in Deel 1: {totalSpokenCoverage.spoken}/{totalSpokenCoverage.total} tekens
-              gesproken
-            </Text>
+          </View>
+          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${Math.max(progressPct, completedLessons > 0 ? 5 : 0)}%`,
+                  backgroundColor: theme.olive,
+                },
+              ]}
+            />
           </View>
         </View>
       )}
@@ -190,24 +208,6 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         </Pressable>
       )}
 
-      {onPracticeDeferred &&
-        !isSpeakingCatchUpMode &&
-        (deferredCountThisRun > 0 || totalSpokenCoverage.spoken < totalSpokenCoverage.total) && (
-          <Pressable
-            onPress={onPracticeDeferred}
-            style={({ pressed }) => [
-              styles.secondaryBtn,
-              { borderColor: theme.primary, opacity: pressed ? 0.8 : 1 },
-            ]}
-          >
-            <Text style={[styles.secondaryBtnText, { color: theme.primary }]}>
-              {deferredCountThisRun > 0
-                ? "Haal openstaande klanken nu in"
-                : "Spreek meer klanken hardop"}
-            </Text>
-          </Pressable>
-        )}
-
       {!isSpeakingCatchUpMode && (
         <Pressable
           onPress={onBack}
@@ -253,20 +253,25 @@ const styles = StyleSheet.create({
   },
   statVal: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 22 },
   statLabel: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
-  speakSummaryCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+  progressCard: {
     width: "100%",
     maxWidth: 320,
     borderRadius: 14,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    padding: 14,
+    marginVertical: 4,
   },
-  speakSummaryCopy: { flex: 1, gap: 2 },
-  speakSummaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  speakSummarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
+  progressHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  progressLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
+  progressTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  progressMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  progressTrack: { height: 7, borderRadius: 999, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 999 },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",

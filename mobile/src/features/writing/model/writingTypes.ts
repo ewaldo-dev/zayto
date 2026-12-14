@@ -1,4 +1,4 @@
-export type WritingStage = "guided" | "faded" | "freehand";
+export type WritingStage = "guided" | "copy" | "freehand";
 export type DiacriticPlacement = "above" | "below";
 export type DiacriticKind = "dot" | "double_dot" | "tilde" | "vowel_mark";
 export type EvaluationTier = "pass" | "close" | "retry";
@@ -74,6 +74,8 @@ export type WritingFeedbackCode =
   | "shape_off"
   | "too_short";
 
+export type MissedBodyRegion = "right" | "middle" | "left";
+
 export interface WritingEvaluationResult {
   totalScore: number;
   shapeScore: number;
@@ -81,4 +83,6 @@ export interface WritingEvaluationResult {
   tier: EvaluationTier;
   feedbackCode: WritingFeedbackCode;
   feedbackNl: string;
+  missedDiacritics?: readonly TargetDiacritic[];
+  missedBodyRegion?: MissedBodyRegion | null;
 }

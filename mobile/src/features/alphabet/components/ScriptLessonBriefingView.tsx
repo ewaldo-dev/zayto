@@ -1,17 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Clock, Layers, Mic, MicOff, Volume2, VolumeX } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
+import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard, ScriptLessonDefinition } from "../engine/scriptCurriculum";
+import { ScriptLessonSettingsSheet } from "./ScriptLessonSettingsSheet";
 
 interface ScriptLessonBriefingViewProps {
   lesson: ScriptLessonDefinition;
   introCards: readonly ScriptIntroCard[];
+  silentMode?: boolean;
   autoPlayAudio: boolean;
   speakingMode: ScriptSpeakingMode;
-  speakStepCount: number;
   totalTargetCount?: number;
   hasSpeakingSupport: boolean;
   onToggleAutoPlay: () => void;
@@ -19,16 +21,32 @@ interface ScriptLessonBriefingViewProps {
   onStart: () => void;
 }
 
+function buildPrefsSummaryNl(
+  silentMode: boolean,
+  autoPlayAudio: boolean,
+  speakingMode: ScriptSpeakingMode,
+  hasSpeakingSupport: boolean
+): string {
+  if (silentMode) return "Stil oefenen staat aan";
+  if (!hasSpeakingSupport) {
+    return autoPlayAudio ? "Geluid speelt automatisch af" : "Geluid bij aantikken";
+  }
+  if (speakingMode === "silent") return "Geluid aan, zonder microfoon";
+  if (speakingMode === "focus") return "Geluid aan, focus op 3 klanken";
+  return autoPlayAudio ? "Geluid en meespreken staan aan" : "Meespreken aan, geluid bij tikken";
+}
+
 /**
- * Calm pre-lesson briefing giving learners clear scope, letter preview, audio control,
- * and a warm speaking-first intensity selector with a quiet escape link underneath.
+ * Calm, single-screen pre-lesson briefing for beginners.
+ * Keeps smart audio/speaking defaults out of the way behind a quiet Aanpassen sheet
+ * so the letter preview and Start les CTA remain the unmistakable focus.
  */
 export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> = ({
   lesson,
   introCards,
+  silentMode = false,
   autoPlayAudio,
   speakingMode,
-  speakStepCount,
   totalTargetCount,
   hasSpeakingSupport,
   onToggleAutoPlay,
@@ -36,15 +54,28 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
   onStart,
 }) => {
   const theme = useSuryoyeTheme();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   const targetCount = totalTargetCount ?? introCards.length;
   const estimatedMinutes =
     speakingMode === "all" && hasSpeakingSupport
       ? lesson.estimatedMinutes + 2
       : lesson.estimatedMinutes;
 
+  const prefsSummaryNl = buildPrefsSummaryNl(
+    silentMode,
+    autoPlayAudio,
+    speakingMode,
+    hasSpeakingSupport
+  );
+
   return (
     <View style={styles.wrapper}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={[styles.kicker, { color: theme.primary }]}>VOOR JE BEGINT</Text>
         <Text style={[styles.title, { color: theme.textPrimary }]}>{lesson.dashboardTitleNl}</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
@@ -99,155 +130,58 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           </View>
         </View>
 
-        <Pressable
-          onPress={onToggleAutoPlay}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: autoPlayAudio }}
-          style={[
-            styles.audioPrefRow,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <View style={[styles.audioIconWrap, { backgroundColor: theme.primarySoft }]}>
-            {autoPlayAudio ? (
-              <Volume2 size={16} color={theme.primary} />
-            ) : (
-              <VolumeX size={16} color={theme.textSecondary} />
-            )}
-          </View>
-          <View style={styles.audioTextWrap}>
-            <Text style={[styles.audioTitle, { color: theme.textPrimary }]}>
-              {autoPlayAudio ? "Geluid speelt automatisch af" : "Geluid alleen wanneer je tikt"}
-            </Text>
-            <Text style={[styles.audioSub, { color: theme.textSecondary }]}>
-              Tik om te wisselen. Je kunt elke letter altijd aantikken om te luisteren.
-            </Text>
-          </View>
-        </Pressable>
-
-        {hasSpeakingSupport && (
-          <View
-            style={[
-              styles.speakModeCard,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+        <View style={styles.prefsRow}>
+          <Text style={[styles.prefsSummary, { color: theme.textMuted }]} numberOfLines={1}>
+            {prefsSummaryNl}
+          </Text>
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              setSettingsOpen(true);
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Lesinstellingen aanpassen"
+            style={({ pressed }) => [
+              styles.adjustBtn,
+              {
+                borderColor: theme.border,
+                backgroundColor: theme.surface,
+                opacity: pressed ? 0.78 : 1,
+              },
             ]}
           >
-            <View style={styles.speakModeHeader}>
-              {speakingMode === "silent" ? (
-                <MicOff size={16} color={theme.textSecondary} />
-              ) : (
-                <Mic size={16} color={theme.primary} />
-              )}
-              <Text style={[styles.audioTitle, { color: theme.textPrimary }]}>
-                {speakingMode === "silent"
-                  ? "Stil oefenen staat aan (zonder microfoon)"
-                  : `Hardop meespreken (${speakStepCount} tekens)`}
-              </Text>
-            </View>
-
-            <Text style={[styles.speakEncouragement, { color: theme.textSecondary }]}>
-              Hardop nazeggen helpt je letters sneller te onthouden. 100% prive op je telefoon.
-            </Text>
-
-            <View style={styles.modeSegmentRow}>
-              <Pressable
-                onPress={() => onSelectSpeakingMode("all")}
-                accessibilityRole="button"
-                accessibilityState={{ selected: speakingMode === "all" }}
-                style={[
-                  styles.modeBtn,
-                  {
-                    backgroundColor: speakingMode === "all" ? theme.primary : theme.surface,
-                    borderColor: speakingMode === "all" ? theme.primary : theme.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.modeBtnTitle,
-                    { color: speakingMode === "all" ? "#FFFFFF" : theme.textPrimary },
-                  ]}
-                  numberOfLines={1}
-                >
-                  Alle tekens
-                </Text>
-                <Text
-                  style={[
-                    styles.modeBtnDesc,
-                    { color: speakingMode === "all" ? "#FFFFFF" : theme.textMuted },
-                  ]}
-                  numberOfLines={1}
-                >
-                  Aanbevolen ({targetCount} tekens)
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => onSelectSpeakingMode("focus")}
-                accessibilityRole="button"
-                accessibilityState={{ selected: speakingMode === "focus" }}
-                style={[
-                  styles.modeBtn,
-                  {
-                    backgroundColor: speakingMode === "focus" ? theme.primary : theme.surface,
-                    borderColor: speakingMode === "focus" ? theme.primary : theme.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.modeBtnTitle,
-                    { color: speakingMode === "focus" ? "#FFFFFF" : theme.textPrimary },
-                  ]}
-                  numberOfLines={1}
-                >
-                  Focus
-                </Text>
-                <Text
-                  style={[
-                    styles.modeBtnDesc,
-                    { color: speakingMode === "focus" ? "#FFFFFF" : theme.textMuted },
-                  ]}
-                  numberOfLines={1}
-                >
-                  3 kernklanken
-                </Text>
-              </Pressable>
-            </View>
-
-            {speakingMode !== "silent" ? (
-              <Pressable
-                onPress={() => onSelectSpeakingMode("silent")}
-                hitSlop={8}
-                accessibilityRole="button"
-                style={styles.silentLinkBtn}
-              >
-                <MicOff size={13} color={theme.textMuted} />
-                <Text style={[styles.silentLinkText, { color: theme.textMuted }]}>
-                  Nu even stil oefenen (zonder microfoon)
-                </Text>
-              </Pressable>
-            ) : (
-              <Text style={[styles.silentActiveHint, { color: theme.textMuted }]}>
-                Kies hierboven Alle tekens of Focus om weer mee te spreken.
-              </Text>
-            )}
-          </View>
-        )}
+            <SlidersHorizontal size={13} color={theme.textSecondary} />
+            <Text style={[styles.adjustBtnText, { color: theme.textSecondary }]}>Aanpassen</Text>
+          </Pressable>
+        </View>
       </ScrollView>
 
       <View style={styles.dock}>
         <Pressable
           onPress={onStart}
+          accessibilityRole="button"
           style={({ pressed }) => [
             styles.startBtn,
             { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
           ]}
         >
-          <Text style={styles.startBtnText}>Ik ben klaar, start les</Text>
+          <Text style={styles.startBtnText}>Start les</Text>
           <ArrowRight size={17} color="#FFFFFF" />
         </Pressable>
       </View>
+
+      <ScriptLessonSettingsSheet
+        visible={settingsOpen}
+        silentMode={silentMode}
+        autoPlayAudio={autoPlayAudio}
+        speakingMode={speakingMode}
+        totalTargetCount={targetCount}
+        hasSpeakingSupport={hasSpeakingSupport}
+        onToggleAutoPlay={onToggleAutoPlay}
+        onSelectSpeakingMode={onSelectSpeakingMode}
+        onClose={() => setSettingsOpen(false)}
+      />
     </View>
   );
 };
@@ -255,11 +189,13 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
 const styles = StyleSheet.create({
   wrapper: { flex: 1 },
   scrollContent: {
-    flexGrow: 1,
-    justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingTop: 14,
+    paddingBottom: 16,
+    width: "100%",
+    maxWidth: 540,
+    alignSelf: "center",
   },
   kicker: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -303,7 +239,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     padding: 14,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   previewHeading: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -330,64 +266,41 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   previewSound: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, marginTop: -2 },
-  audioPrefRow: {
+  prefsRow: {
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
-  },
-  audioIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  audioTextWrap: { flex: 1 },
-  audioTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  audioSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 16, marginTop: 2 },
-  speakModeCard: {
-    width: "100%",
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
-    marginTop: 10,
-    gap: 8,
-  },
-  speakModeHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
-  speakEncouragement: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  modeSegmentRow: { flexDirection: "row", gap: 8 },
-  modeBtn: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    alignItems: "center",
-  },
-  modeBtnTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  modeBtnDesc: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11, marginTop: 2 },
-  silentLinkBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    justifyContent: "space-between",
+    gap: 10,
+    paddingHorizontal: 4,
     paddingVertical: 4,
   },
-  silentLinkText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  silentActiveHint: {
+  prefsSummary: {
+    flex: 1,
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    textAlign: "center",
+    fontSize: 12,
   },
-  dock: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 14 },
+  adjustBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  adjustBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  dock: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 14,
+    width: "100%",
+    maxWidth: 540,
+    alignSelf: "center",
+  },
   startBtn: {
     flexDirection: "row",
     alignItems: "center",

@@ -187,7 +187,7 @@ describe("writingEvaluatorEngine", () => {
 
     it("uses word-appropriate feedback for unexpected diacritics on words", () => {
       // Single-chunk connected word (Beth + Olaph) with no diacritics
-      const word = buildWordTarget("ܒܐ", { includeVowels: false })!;
+      const word = buildWordTarget("ܒܐ")!;
       const remaining = word.bodyPoints.map((p) => ({ x: p.x, y: p.y }));
       remaining.sort((a, b) => b.x - a.x);
       const bodyStroke: StrokePoint[] = [remaining.shift()!];
@@ -212,7 +212,7 @@ describe("writingEvaluatorEngine", () => {
 
     it("classifies a diacritic above a short consonant next to a tall ascender locally", () => {
       // Olaph (tall ascender) + Rish (baseline consonant with dot above)
-      const word = buildWordTarget("ܐܪ", { includeVowels: false })!;
+      const word = buildWordTarget("ܐܪ")!;
       expect(word.diacritics.length).toBe(1);
       const rishDot = word.diacritics[0];
       const bodyStroke: StrokePoint[] = word.bodyPoints.map((p) => ({ x: p.x, y: p.y }));
@@ -223,6 +223,28 @@ describe("writingEvaluatorEngine", () => {
       const res = evaluateDrawing([bodyStroke, dotStroke], word, { stage: "guided" });
       expect(res.feedbackCode).not.toBe("diacritic_wrong_side");
       expect(res.diacriticScore).toBe(100);
+      expect(res.missedDiacritics).toEqual([]);
+    });
+
+    it("returns missedDiacritics and specific Dutch tip when vowel marks are omitted", () => {
+      const word = buildWordTarget("ܫܠܳܡܳܐ")!;
+      expect(word.diacritics.length).toBeGreaterThanOrEqual(2);
+      const bodyStroke: StrokePoint[] = word.bodyPoints.map((p) => ({ x: p.x, y: p.y }));
+      const res = evaluateDrawing([bodyStroke], word, { stage: "guided" });
+      expect(res.feedbackCode).toBe("missing_diacritic");
+      expect(res.missedDiacritics?.length).toBe(word.diacritics.length);
+      expect(res.feedbackNl).toContain("klinkerteken");
+    });
+
+    it("identifies missedBodyRegion when the left end of a word is omitted", () => {
+      const word = buildWordTarget("ܫܠܡܐ")!;
+      const cutoffX = word.bodyBox.minX + word.bodyBox.width * 0.35;
+      const rightAndMiddlePoints = word.bodyPoints
+        .filter((p) => p.x >= cutoffX)
+        .map((p) => ({ x: p.x, y: p.y }));
+      const res = evaluateDrawing([rightAndMiddlePoints], word, { stage: "guided" });
+      expect(res.missedBodyRegion).toBe("left");
+      expect(res.feedbackNl).toContain("einde van het woord");
     });
   });
 });

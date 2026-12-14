@@ -5,6 +5,7 @@ import { analyticsRepository, DueReviewCard, wordRepository } from "../../../cor
 import { convertWordWriteStepToFallback, LessonStep } from "../../../engine/lessonSession";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
+import { ReviewRating } from "../../../engine/srs";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
@@ -59,6 +60,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
 
   const stepStartRef = useRef<number>(0);
   const retriedWordIdsRef = useRef<Set<string>>(new Set());
+  const isFinishingRef = useRef(false);
 
   const currentStep = steps[currentIdx] ?? null;
 
@@ -79,6 +81,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const startNewRound = useCallback(() => {
     const nextSteps = buildInitialBatch(mode, silentMode, writingMutedForSession);
     retriedWordIdsRef.current = new Set();
+    isFinishingRef.current = false;
     setSteps(nextSteps);
     setInitialCardCount(nextSteps.length);
     setCurrentIdx(0);
@@ -96,7 +99,11 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     stepStartRef.current = Date.now();
   }, [mode, silentMode, writingMutedForSession]);
 
-  const finalizeAnswer = async (isCorrect: boolean, customNote?: string | null) => {
+  const finalizeAnswer = async (
+    isCorrect: boolean,
+    customNote?: string | null,
+    explicitRating?: ReviewRating
+  ) => {
     if (!currentStep || isAnswered) return;
     const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
     const isRetry = Boolean(currentStep.isRetry);
@@ -140,6 +147,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
         skillPillar: currentStep.skillPillar,
         isCorrect,
         responseTimeMs,
+        explicitRating,
         isRetry,
         immediateLevelUpModal: false,
       });
@@ -170,7 +178,9 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
 
   const handleWritingComplete = async (outcome: WritingExerciseOutcome) => {
     if (isAnswered) return;
-    await finalizeAnswer(outcome.passed, outcome.feedbackNl);
+    const explicitRating: ReviewRating | undefined =
+      outcome.passed && outcome.usedHint ? 2 : undefined;
+    await finalizeAnswer(outcome.passed, outcome.feedbackNl, explicitRating);
   };
 
   const handleSkipWritingSession = () => {
@@ -197,6 +207,9 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
       setLatinHintRevealed(false);
       return;
     }
+
+    if (isFinishingRef.current) return;
+    isFinishingRef.current = true;
 
     // Complete round cleanly with bonus XP and summary view (never infinite loop)
     try {

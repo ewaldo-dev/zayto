@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowLeft,
-  ArrowRight,
   Award,
   CheckCircle2,
   PenOff,
@@ -26,24 +25,17 @@ import {
 } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { AlphabetQuizQuestion, buildAlphabetQuiz } from "./engine/alphabetQuiz";
-import { SCRIPT_PLACEMENT_PASS_PCT } from "./engine/scriptCurriculum";
 
 const ROUND_SIZE = 10;
 
 /**
  * Interactive 10-question practice round for Surayt letters, joining forms, and Zow'e vowels.
- * Supports `?mode=placement` for learners who already read Serto and want to test out of Part 1.
  */
 export default function AlphabetPracticeScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { mode, focus } = useLocalSearchParams<{ mode?: string; focus?: string }>();
-  const isPlacementMode = mode === "placement";
-  const quizFocus = isPlacementMode
-    ? "all"
-    : focus === "letters" || focus === "vowels" || focus === "write"
-      ? focus
-      : "all";
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const quizFocus = focus === "letters" || focus === "vowels" || focus === "write" ? focus : "all";
   const silentMode = useAppStore((s) => s.reviewSilentMode);
   const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const writingMuted = useAppStore((s) => s.writingMutedForSession);
@@ -57,15 +49,22 @@ export default function AlphabetPracticeScreen() {
       count: quizFocus === "write" ? 8 : ROUND_SIZE,
       silentMode,
       focus: quizFocus,
-      includeWriting: !isPlacementMode && !writingMuted,
+      includeWriting: !writingMuted,
     })
   );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
 
   const current = questions[currentIndex] ?? null;
+  const activeWriteTarget = useMemo(() => {
+    if (current?.type !== "write_letter" || !current.writeGlyph) return null;
+    return buildLetterTarget(current.writeGlyph, {
+      form: current.writeForm ?? "isolated",
+    });
+  }, [current]);
 
   useEffect(() => {
     return () => {
@@ -100,9 +99,6 @@ export default function AlphabetPracticeScreen() {
       setIsFinished(true);
       try {
         studyContentRepository.recordAlphabetQuizScore(accuracyPct);
-        if (isPlacementMode && accuracyPct >= SCRIPT_PLACEMENT_PASS_PCT) {
-          studyContentRepository.setScriptPhaseSkipped(true);
-        }
       } catch (err) {
         console.warn("Failed to record alphabet quiz milestone:", err);
       }
@@ -137,7 +133,7 @@ export default function AlphabetPracticeScreen() {
         count: Math.max(toReplaceCount * 2, ROUND_SIZE),
         silentMode: nextSilent,
         focus: fallbackFocus,
-        includeWriting: !isPlacementMode && !nextWritingMuted,
+        includeWriting: !nextWritingMuted,
       }).filter((q) => !predicate(q));
       let repIdx = 0;
       return prev.map((q, idx) => {
@@ -165,7 +161,7 @@ export default function AlphabetPracticeScreen() {
         count: quizFocus === "write" ? 8 : ROUND_SIZE,
         silentMode: nextSilent,
         focus: quizFocus,
-        includeWriting: !isPlacementMode && !nextWritingMuted,
+        includeWriting: !nextWritingMuted,
       })
     );
     setCurrentIndex(0);
@@ -209,7 +205,6 @@ export default function AlphabetPracticeScreen() {
   if (isFinished) {
     const accuracyPct = Math.round((correctCount / questions.length) * 100);
     const earnedXp = Math.max(5, correctCount * 2);
-    const placementPassed = isPlacementMode && accuracyPct >= SCRIPT_PLACEMENT_PASS_PCT;
 
     return (
       <SafeAreaView
@@ -217,34 +212,14 @@ export default function AlphabetPracticeScreen() {
         edges={["top"]}
       >
         <View style={styles.summaryWrap}>
-          <View
-            style={[
-              styles.awardCircle,
-              {
-                backgroundColor:
-                  isPlacementMode && !placementPassed ? theme.primarySoft : theme.oliveSoft,
-              },
-            ]}
-          >
-            {isPlacementMode && !placementPassed ? (
-              <XCircle size={36} color={theme.primary} />
-            ) : (
-              <Award size={36} color={theme.olive} />
-            )}
+          <View style={[styles.awardCircle, { backgroundColor: theme.oliveSoft }]}>
+            <Award size={36} color={theme.olive} />
           </View>
           <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-            {isPlacementMode
-              ? placementPassed
-                ? "Geslaagd voor de leestest"
-                : "Nog niet helemaal vrijgesteld"
-              : "Alfabetronde voltooid"}
+            Alfabetronde voltooid
           </Text>
           <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
-            {isPlacementMode
-              ? placementPassed
-                ? "Je kunt het Serto-schrift lezen. Deel 1 is afgerond en Deel 2 staat voor je klaar."
-                : `Je scoorde ${accuracyPct}% (${SCRIPT_PLACEMENT_PASS_PCT}% nodig). Deel 1 leert je het schrift stap voor stap in 5 korte lessen.`
-              : "Goed geoefend met letters, verbindingsvormen en klinkers."}
+            Goed geoefend met letters, verbindingsvormen en klinkers.
           </Text>
 
           <View style={styles.statsRow}>
@@ -265,14 +240,7 @@ export default function AlphabetPracticeScreen() {
                 { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
               ]}
             >
-              <Text
-                style={[
-                  styles.statVal,
-                  { color: isPlacementMode && !placementPassed ? theme.primary : theme.olive },
-                ]}
-              >
-                {accuracyPct}%
-              </Text>
+              <Text style={[styles.statVal, { color: theme.olive }]}>{accuracyPct}%</Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Score</Text>
             </View>
             <View
@@ -286,77 +254,32 @@ export default function AlphabetPracticeScreen() {
             </View>
           </View>
 
-          {isPlacementMode ? (
-            placementPassed ? (
-              <Pressable
-                onPress={() => router.replace("/(tabs)" as any)}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                ]}
-              >
-                <Text style={styles.primaryBtnText}>Naar Eerste Woorden</Text>
-                <ArrowRight size={16} color="#FFFFFF" />
-              </Pressable>
-            ) : (
-              <>
-                <Pressable
-                  onPress={() => router.replace("/alphabet/lesson/script_01_letters_a" as any)}
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Text style={styles.primaryBtnText}>Start Deel 1: Het Schrift</Text>
-                  <ArrowRight size={16} color="#FFFFFF" />
-                </Pressable>
-                <Pressable
-                  onPress={handleRestart}
-                  style={({ pressed }) => [
-                    styles.secondaryBtn,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-                    Leestest opnieuw proberen
-                  </Text>
-                </Pressable>
-              </>
-            )
-          ) : (
-            <>
-              <Pressable
-                onPress={handleRestart}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                ]}
-              >
-                <RotateCcw size={16} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>Nog een ronde</Text>
-              </Pressable>
+          <Pressable
+            onPress={handleRestart}
+            style={({ pressed }) => [
+              styles.primaryBtn,
+              { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <RotateCcw size={16} color="#FFFFFF" />
+            <Text style={styles.primaryBtnText}>Nog een ronde</Text>
+          </Pressable>
 
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  {
-                    backgroundColor: theme.surfaceElevated,
-                    borderColor: theme.border,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-                  Terug naar alfabet
-                </Text>
-              </Pressable>
-            </>
-          )}
+          <Pressable
+            onPress={() => router.back()}
+            style={({ pressed }) => [
+              styles.secondaryBtn,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
+              Terug naar alfabet
+            </Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -383,7 +306,7 @@ export default function AlphabetPracticeScreen() {
         <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
           {currentIndex + 1}/{questions.length}
         </Text>
-        {!isPlacementMode && writingMuted && quizFocus !== "write" && (
+        {writingMuted && quizFocus !== "write" && (
           <Pressable
             onPress={() => {
               Haptics.selectionAsync();
@@ -409,44 +332,26 @@ export default function AlphabetPracticeScreen() {
       </View>
 
       {current && (
-        <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-          {isPlacementMode && (
-            <View
-              style={[
-                styles.placementBanner,
-                { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-              ]}
-            >
-              <Text style={[styles.placementKicker, { color: theme.primary }]}>
-                SNELLE LEESTEST (DEEL 1)
-              </Text>
-              <Text style={[styles.placementSub, { color: theme.textSecondary }]}>
-                Haal minstens {SCRIPT_PLACEMENT_PASS_PCT}% om direct door te gaan naar woorden.
-              </Text>
-            </View>
-          )}
-          {current.type === "write_letter" && current.writeGlyph ? (
-            (() => {
-              const target = buildLetterTarget(current.writeGlyph, {
-                form: current.writeForm ?? "isolated",
-              });
-              if (!target) return null;
-              return (
-                <WritingExerciseStep
-                  key={current.id}
-                  target={target}
-                  stage={current.writeStage ?? "faded"}
-                  promptTitleNl={current.promptTitleNl}
-                  promptSubtitleNl={current.promptSubtitleNl}
-                  audioItemId={current.id}
-                  audioUrl={current.audioUrl}
-                  audioAltUrl={current.audioAltUrl}
-                  silentMode={silentMode}
-                  onComplete={handleWriteComplete}
-                  onSkipWritingSession={quizFocus === "write" ? undefined : handleSkipWriting}
-                />
-              );
-            })()
+        <ScrollView
+          contentContainerStyle={styles.body}
+          showsVerticalScrollIndicator={false}
+          scrollEnabled={!isDrawing}
+        >
+          {current.type === "write_letter" && activeWriteTarget ? (
+            <WritingExerciseStep
+              key={current.id}
+              target={activeWriteTarget}
+              stage={current.writeStage ?? "copy"}
+              promptTitleNl={current.promptTitleNl}
+              promptSubtitleNl={current.promptSubtitleNl}
+              audioItemId={current.id}
+              audioUrl={current.audioUrl}
+              audioAltUrl={current.audioAltUrl}
+              silentMode={silentMode}
+              onComplete={handleWriteComplete}
+              onSkipWritingSession={quizFocus === "write" ? undefined : handleSkipWriting}
+              onDrawingStateChange={setIsDrawing}
+            />
           ) : (
             <>
               <Text style={[styles.promptTitle, { color: theme.textPrimary }]}>
@@ -588,7 +493,15 @@ export default function AlphabetPracticeScreen() {
                     </Text>
                   </View>
                   <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
-                    {current.explanationNl}
+                    {current.explanationNl.split(/([\u0700-\u074F\u200D]+)/g).map((part, idx) =>
+                      /[\u0700-\u074F]/.test(part) ? (
+                        <Text key={idx} style={styles.inlineSerto}>
+                          {padSertoText(part)}
+                        </Text>
+                      ) : (
+                        part
+                      )
+                    )}
                   </Text>
                   <Pressable
                     onPress={() => handleNext()}
@@ -641,23 +554,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 10,
     paddingBottom: 36,
-  },
-  placementBanner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 14,
-  },
-  placementKicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 1,
-  },
-  placementSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 2,
   },
   promptTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -768,6 +664,11 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     lineHeight: 20,
+  },
+  inlineSerto: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 20,
+    includeFontPadding: true,
   },
   nextBtn: {
     marginTop: 6,
