@@ -2,10 +2,8 @@ import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, Check, ChevronRight, ChevronUp, Lock } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { ScriptSpeakingSummary } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { ScriptSpeakingQueueBanner } from "../../alphabet/components/ScriptSpeakingQueueBanner";
 import { ActivePathCard } from "./ActivePathCard";
 import { CompletedPartAnchorCard } from "./CompletedPartAnchorCard";
 import {
@@ -24,12 +22,10 @@ interface LearnPathScriptPhaseProps {
   isPhaseExamActive: boolean;
   scriptMasteredCount: number;
   scriptTotalCount: number;
-  speakingSummary?: ScriptSpeakingSummary;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
   onOpenCompletedLesson: (item: ScriptLessonStatusItem) => void;
   onOpenPhaseExam: () => void;
   onOpenRemediation: () => void;
-  onOpenSpeakingCatchUp?: () => void;
   onOpenPlacement: () => void;
   onOpenAlphabetReference: () => void;
   onMeasurePartLayout?: (partNumber: 1, y: number) => void;
@@ -47,12 +43,10 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   isPhaseExamActive,
   scriptMasteredCount,
   scriptTotalCount,
-  speakingSummary,
   onOpenScriptLesson,
   onOpenCompletedLesson,
   onOpenPhaseExam,
   onOpenRemediation,
-  onOpenSpeakingCatchUp,
   onOpenPlacement,
   onOpenAlphabetReference,
   onMeasurePartLayout,
@@ -63,10 +57,6 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   const [manualExpanded, setManualExpanded] = useState(false);
 
   const isExpanded = !isAnchorByDefault || manualExpanded;
-  const hasUrgentSpeakingQueue = Boolean(
-    speakingSummary &&
-    (speakingSummary.deferredIds.length > 0 || speakingSummary.pinnedIds.length > 0)
-  );
 
   if (!isExpanded) {
     const scoreMeta = summary.phaseExamPassed
@@ -74,16 +64,12 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
       : "Vrijgesteld via plaatsingstoets";
     const srsMeta =
       scriptTotalCount > 0 ? `, ${scriptMasteredCount}/${scriptTotalCount} tekens beheerst` : "";
-    const speakMeta =
-      speakingSummary && speakingSummary.totalCount > 0
-        ? `, ${speakingSummary.spokenCount}/${speakingSummary.totalCount} gesproken`
-        : "";
 
     return (
       <View onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}>
         <CompletedPartAnchorCard
           titleNl="Schrift-fundament (Deel 1)"
-          subtitleNl={`${scoreMeta}${srsMeta}${speakMeta}`}
+          subtitleNl={`${scoreMeta}${srsMeta}`}
           onExpand={() => setManualExpanded(true)}
         />
       </View>
@@ -180,12 +166,6 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             </Text>
             <ChevronRight size={15} color={theme.primary} />
           </Pressable>
-        )}
-        {hasUrgentSpeakingQueue && speakingSummary && onOpenSpeakingCatchUp && (
-          <ScriptSpeakingQueueBanner
-            summary={speakingSummary}
-            onStartCatchUp={onOpenSpeakingCatchUp}
-          />
         )}
       </View>
 

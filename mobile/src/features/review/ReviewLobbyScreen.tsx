@@ -140,13 +140,6 @@ export default function ReviewLobbyScreen() {
           )}
         </View>
 
-        <SpeakingQueueBanner
-          summary={state.wordSpeakingSummary}
-          unitLabelNl="woorden"
-          showWhenOnlyUnspoken={false}
-          onStartCatchUp={() => router.push("/lesson/catchup?mode=speaking" as any)}
-        />
-
         {dueCount > 0 ? (
           <View
             style={[styles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}
@@ -246,6 +239,13 @@ export default function ReviewLobbyScreen() {
             <ArrowRight size={17} color={theme.textMuted} />
           </Pressable>
         )}
+
+        <SpeakingQueueBanner
+          summary={state.wordSpeakingSummary}
+          unitLabelNl="woorden"
+          showWhenOnlyUnspoken={false}
+          onStartCatchUp={() => router.push("/lesson/catchup?mode=speaking" as any)}
+        />
       </ScrollView>
     </SafeAreaView>
   );
