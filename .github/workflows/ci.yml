@@ -82,3 +82,53 @@ jobs:
 
       - name: Run pytest suite
         run: .venv/bin/python -m pytest -v
+
+  android-gradle-ci:
+    name: android-gradle-ci
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Setup Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Run Expo Prebuild (Android)
+        working-directory: mobile
+        run: npx expo prebuild --platform android --non-interactive --clean
+
+      - name: Verify Android Gradle plugins and dependency resolution
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2; do
+            EXTRA_FLAGS=""
+            if [ "$attempt" -gt 1 ]; then
+              EXTRA_FLAGS="--refresh-dependencies"
+              echo "Retrying Gradle dependency resolution (attempt $attempt/2 with $EXTRA_FLAGS)..."
+              sleep 10
+            fi
+            if ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon $EXTRA_FLAGS; then
+              exit 0
+            fi
+          done
+          exit 1

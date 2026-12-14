@@ -128,6 +128,8 @@ jobs:
 
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: false
 
       - name: Install mobile dependencies
         working-directory: mobile
@@ -185,14 +187,36 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          for attempt in 1 2 3; do
+            EXTRA_FLAGS=""
+            if [ "$attempt" -gt 1 ]; then
+              EXTRA_FLAGS="--refresh-dependencies"
+              echo "Retrying Gradle build (attempt $attempt/3 with $EXTRA_FLAGS)..."
+              sleep 10
+            fi
+            if ./gradlew assembleRelease bundleRelease --no-daemon $EXTRA_FLAGS; then
+              exit 0
+            fi
+          done
+          exit 1
 
       - name: Build standalone offline Pre-release APK (debug-signed)
         if: steps.meta.outputs.has_keystore == 'false'
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          for attempt in 1 2 3; do
+            EXTRA_FLAGS=""
+            if [ "$attempt" -gt 1 ]; then
+              EXTRA_FLAGS="--refresh-dependencies"
+              echo "Retrying Gradle build (attempt $attempt/3 with $EXTRA_FLAGS)..."
+              sleep 10
+            fi
+            if ./gradlew assembleRelease --no-daemon $EXTRA_FLAGS; then
+              exit 0
+            fi
+          done
+          exit 1
 
       - name: Clean up decoded Android keystore
         if: always()
