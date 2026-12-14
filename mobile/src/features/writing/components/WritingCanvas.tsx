@@ -8,7 +8,7 @@ import {
   strokePathLength,
   targetToScreen,
 } from "../engine/strokeGeometry";
-import { StrokePoint, WritingStage, WritingTarget } from "../model/writingTypes";
+import { StrokePoint, TargetDiacritic, WritingStage, WritingTarget } from "../model/writingTypes";
 
 interface WritingCanvasProps {
   target: WritingTarget;
@@ -17,6 +17,7 @@ interface WritingCanvasProps {
   activeStroke: readonly StrokePoint[];
   isActiveOnGlyph: boolean;
   showComparisonOverlay: boolean;
+  missedDiacritics?: readonly TargetDiacritic[];
   disabled?: boolean;
   onStrokeStart: (pt: StrokePoint) => void;
   onStrokeMove: (pt: StrokePoint) => void;
@@ -47,6 +48,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   activeStroke,
   isActiveOnGlyph,
   showComparisonOverlay,
+  missedDiacritics,
   disabled = false,
   onStrokeStart,
   onStrokeMove,
@@ -223,6 +225,28 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             ))}
           </G>
         )}
+
+        {/* Missed diacritic highlight rings on comparison overlay */}
+        {showComparisonOverlay &&
+          missedDiacritics &&
+          missedDiacritics.length > 0 &&
+          missedDiacritics.map((diac) => {
+            const pt = toScreen(diac.anchor);
+            const ringRadius = Math.max(12, Math.min(20, transform.scale * 0.13));
+            return (
+              <Circle
+                key={`missed_${diac.id}`}
+                cx={pt.x}
+                cy={pt.y}
+                r={ringRadius}
+                fill={theme.terracotta}
+                fillOpacity={0.14}
+                stroke={theme.terracotta}
+                strokeWidth={2}
+                strokeDasharray="4 3"
+              />
+            );
+          })}
 
         {/* Committed user strokes */}
         {userStrokes.map((stroke, idx) => {

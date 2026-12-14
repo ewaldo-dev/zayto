@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { alphabetRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { SertoContextualForm } from "../../engine/suraytLinguistics";
+import { recordExerciseAttempt } from "../../engine/tracker";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { WritingActionBar } from "../writing/components/WritingActionBar";
@@ -66,6 +67,9 @@ export default function LetterWritingScreen() {
   }, [activeForm, letter]);
 
   const [isDrawing, setIsDrawing] = useState(false);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const recordedKeysRef = useRef<Set<string>>(new Set());
+  const attemptStartRef = useRef<number>(0);
   const ctrl = useWritingController(target);
   const audioTarget = letter ? getCardAudioTarget(letter) : null;
   const soundSummary = letter ? getLetterSoundSummaryNl(letter) : "";
@@ -105,11 +109,33 @@ export default function LetterWritingScreen() {
 
   const handlePrimaryPress = () => {
     if (ctrl.canAdvance) {
+      setEarnedXp(0);
+      attemptStartRef.current = 0;
       ctrl.advanceStage();
     } else if (isFinalStagePassed) {
       router.back();
     } else {
-      ctrl.checkDrawing();
+      const result = ctrl.checkDrawing();
+      if (result?.tier === "pass" && ctrl.stage === "freehand") {
+        const recordKey = `${letter.id}:${activeForm}`;
+        if (!recordedKeysRef.current.has(recordKey)) {
+          recordedKeysRef.current.add(recordKey);
+          const responseTimeMs =
+            attemptStartRef.current > 0
+              ? Math.max(400, Date.now() - attemptStartRef.current)
+              : 1500;
+          recordExerciseAttempt({
+            itemId: letter.id,
+            itemType: "letter",
+            skillPillar: "serto_reading",
+            isCorrect: true,
+            responseTimeMs,
+            explicitRating: 3,
+          })
+            .then((res) => setEarnedXp(res.xpEarned))
+            .catch(() => {});
+        }
+      }
     }
   };
 
@@ -179,6 +205,8 @@ export default function LetterWritingScreen() {
                 key={opt.key}
                 onPress={() => {
                   Haptics.selectionAsync();
+                  setEarnedXp(0);
+                  attemptStartRef.current = Date.now();
                   setSelectedForm(opt.key);
                 }}
                 accessibilityRole="radio"
@@ -230,7 +258,11 @@ export default function LetterWritingScreen() {
         <WritingStageStepper
           activeStage={ctrl.stage}
           completedStages={ctrl.completedStages}
-          onSelectStage={ctrl.selectStage}
+          onSelectStage={(nextStage) => {
+            setEarnedXp(0);
+            attemptStartRef.current = Date.now();
+            ctrl.selectStage(nextStage);
+          }}
         />
 
         {/* Main writing canvas */}
@@ -241,14 +273,22 @@ export default function LetterWritingScreen() {
           activeStroke={ctrl.activeStroke}
           isActiveOnGlyph={ctrl.isActiveOnGlyph}
           showComparisonOverlay={ctrl.evaluation !== null}
-          onStrokeStart={ctrl.handleStrokeStart}
+          missedDiacritics={ctrl.evaluation?.missedDiacritics}
+          onStrokeStart={(pt) => {
+            if (attemptStartRef.current === 0) attemptStartRef.current = Date.now();
+            ctrl.handleStrokeStart(pt);
+          }}
           onStrokeMove={ctrl.handleStrokeMove}
           onStrokeEnd={ctrl.handleStrokeEnd}
           onDrawingStateChange={setIsDrawing}
         />
 
         {/* Borderless idle hint or highlighted evaluation banner */}
-        <WritingFeedbackStrip evaluation={ctrl.evaluation} hintTextNl={stageHintNl} />
+        <WritingFeedbackStrip
+          evaluation={ctrl.evaluation}
+          hintTextNl={stageHintNl}
+          earnedXp={earnedXp}
+        />
       </ScrollView>
 
       {/* Shared bottom thumb-zone action bar */}

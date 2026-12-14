@@ -2,6 +2,7 @@ import { AlphabetLetterItem, AlphabetVowelItem } from "../../../src/core/db/repo
 import {
   buildAlphabetQuiz,
   buildJoiningToLetterQuestion,
+  buildWriteLetterQuestion,
 } from "../../../src/features/alphabet/engine/alphabetQuiz";
 
 function makeSampleLetters(): AlphabetLetterItem[] {
@@ -442,6 +443,43 @@ describe("buildAlphabetQuiz", () => {
       expect(q?.promptSerto).not.toContain("\u0640");
       expect(q?.promptSerto?.replace(/\u200D/g, "")).toBe("ܟ");
       expect(q?.options.some((o) => o.sublabel === "b (Bet)")).toBe(true);
+    }
+  });
+
+  test("write_letter supports valid contextual forms and clamps right_only letters", () => {
+    const letters = makeSampleLetters();
+    const olaf = letters[0]; // right_only (ܐ)
+    const bet = letters[1]; // dual (ܒ)
+
+    const betInit = buildWriteLetterQuestion(bet, 0, "copy", "initial");
+    const betMedi = buildWriteLetterQuestion(bet, 1, "copy", "medial");
+    const betFina = buildWriteLetterQuestion(bet, 2, "freehand", "final");
+    expect(betInit?.writeForm).toBe("initial");
+    expect(betInit?.promptTitleNl).toContain("beginvorm");
+    expect(betMedi?.writeForm).toBe("medial");
+    expect(betMedi?.promptTitleNl).toContain("middenvorm");
+    expect(betFina?.writeForm).toBe("final");
+    expect(betFina?.promptTitleNl).toContain("eindvorm");
+
+    // Right-join-only Olaf must clamp initial -> isolated and medial -> final
+    const olafInit = buildWriteLetterQuestion(olaf, 3, "copy", "initial");
+    const olafMedi = buildWriteLetterQuestion(olaf, 4, "copy", "medial");
+    expect(olafInit?.writeForm).toBe("isolated");
+    expect(olafMedi?.writeForm).toBe("final");
+
+    // focus === "write" mixes isolated and valid contextual forms
+    const writeRound = buildAlphabetQuiz(letters, makeSampleVowels(), {
+      count: 6,
+      focus: "write",
+      rng: makeDeterministicRng(29),
+    });
+    expect(writeRound.length).toBeGreaterThanOrEqual(4);
+    expect(writeRound.some((q) => q.writeForm !== "isolated")).toBe(true);
+    for (const q of writeRound) {
+      const src = letters.find((l) => l.id === q.correctOptionId);
+      if (src?.joiningType === "right_only") {
+        expect(q.writeForm === "isolated" || q.writeForm === "final").toBe(true);
+      }
     }
   });
 });

@@ -18,6 +18,7 @@ import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
+import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
 import {
@@ -270,7 +271,11 @@ export function useLessonController(
     suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, playbackRate);
   };
 
-  const finalizeAnswer = async (isCorrect: boolean, customNote?: string | null) => {
+  const finalizeAnswer = async (
+    isCorrect: boolean,
+    customNote?: string | null,
+    explicitRating?: ReviewRating
+  ) => {
     if (!currentStep || !roundData) return;
 
     const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
@@ -296,6 +301,7 @@ export function useLessonController(
           skillPillar: currentStep.skillPillar,
           isCorrect,
           responseTimeMs,
+          explicitRating,
           isRetry: currentStep.isRetry,
         });
         setLastEarnedXp(result.xpEarned);
@@ -353,7 +359,9 @@ export function useLessonController(
 
   const handleWritingComplete = async (outcome: WritingExerciseOutcome) => {
     if (isAnswered) return;
-    await finalizeAnswer(outcome.passed, outcome.feedbackNl);
+    const explicitRating: ReviewRating | undefined =
+      outcome.passed && outcome.usedHint ? 2 : undefined;
+    await finalizeAnswer(outcome.passed, outcome.feedbackNl, explicitRating);
   };
 
   const handleSkipWritingSession = () => {

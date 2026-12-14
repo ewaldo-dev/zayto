@@ -1,5 +1,7 @@
 import {
+  MissedBodyRegion,
   StrokePoint,
+  TargetDiacritic,
   WRITING_CLOSE_THRESHOLD,
   WRITING_PASS_THRESHOLD,
   WritingEvaluationResult,
@@ -188,6 +190,31 @@ interface ShapeEvalResult {
   score: number;
   wrongDirection: boolean;
   isIncomplete: boolean;
+  missedBodyRegion: MissedBodyRegion | null;
+}
+
+function resolveMissedBodyRegion(
+  regionSums: readonly [number, number, number],
+  regionCounts: readonly [number, number, number],
+  overallRecall: number
+): MissedBodyRegion | null {
+  const keys: readonly MissedBodyRegion[] = ["left", "middle", "right"];
+  let weakest: MissedBodyRegion | null = null;
+  let weakestAvg = Infinity;
+
+  for (let i = 0; i < 3; i += 1) {
+    if (regionCounts[i] < 4) continue;
+    const avg = regionSums[i] / regionCounts[i];
+    if (avg < weakestAvg) {
+      weakestAvg = avg;
+      weakest = keys[i];
+    }
+  }
+
+  if (weakest && weakestAvg < 0.65 && overallRecall - weakestAvg >= 0.12) {
+    return weakest;
+  }
+  return null;
 }
 
 function evaluateShapeOverlap(
@@ -196,7 +223,7 @@ function evaluateShapeOverlap(
   stage: WritingStage
 ): ShapeEvalResult {
   if (alignedUserBody.length === 0 || target.bodyPoints.length === 0) {
-    return { score: 0, wrongDirection: false, isIncomplete: true };
+    return { score: 0, wrongDirection: false, isIncomplete: true, missedBodyRegion: null };
   }
 
   const refBox = target.bodyBox;
@@ -210,7 +237,7 @@ function evaluateShapeOverlap(
   const sampledUser = sampleStrokesBySpacing(alignedUserBody, spacing, maxSamplePoints);
   const userCloud = sampledUser.flat();
   if (userCloud.length === 0) {
-    return { score: 0, wrongDirection: false, isIncomplete: true };
+    return { score: 0, wrongDirection: false, isIncomplete: true, missedBodyRegion: null };
   }
 
   // Tolerance radius: fingertip floor for compact glyphs, gently relaxed on wide multi-letter words
@@ -225,13 +252,27 @@ function evaluateShapeOverlap(
 
   // 1. Recall (Reference Body -> User): thick filled areas expand tolerance by excess thickness
   let recallSum = 0;
+  const regionSums: [number, number, number] = [0, 0, 0];
+  const regionCounts: [number, number, number] = [0, 0, 0];
+  const trackRegions = target.kind === "word" && refBox.width > 0.6;
+  const thirdWidth = refBox.width / 3;
+
   for (let i = 0; i < target.bodyPoints.length; i += 1) {
     const bp = target.bodyPoints[i];
     const dist = nearestPointDistance(bp, userCloud);
     const extraThick = Math.max(0, bp.r - 0.042);
-    recallSum += pointCoverage(dist, tau + extraThick * 1.25);
+    const cov = pointCoverage(dist, tau + extraThick * 1.25);
+    recallSum += cov;
+    if (trackRegions) {
+      const idx = bp.x < refBox.minX + thirdWidth ? 0 : bp.x < refBox.minX + thirdWidth * 2 ? 1 : 2;
+      regionSums[idx] += cov;
+      regionCounts[idx] += 1;
+    }
   }
   const recall = recallSum / target.bodyPoints.length;
+  const missedBodyRegion = trackRegions
+    ? resolveMissedBodyRegion(regionSums, regionCounts, recall)
+    : null;
 
   // 2. Precision (User -> Filled Body): penalizes all ink drawn outside the glyph
   let precisionSum = 0;
@@ -304,6 +345,7 @@ function evaluateShapeOverlap(
     score: Math.max(0, Math.min(100, Math.round(score))),
     wrongDirection,
     isIncomplete,
+    missedBodyRegion,
   };
 }
 
@@ -396,12 +438,12 @@ export function evaluateDrawing(
         ? "close"
         : "retry";
 
-  const feedbackNl =
-    target.kind === "word" && feedbackCode === "shape_off"
-      ? "De vorm wijkt nog iets af. Kijk goed naar het woord en probeer opnieuw."
-      : target.kind === "word" && feedbackCode === "unexpected_diacritic"
-        ? "Dit woord heeft hier geen extra punt of teken."
-        : FEEDBACK_MESSAGES_NL[feedbackCode];
+  const feedbackNl = buildSpecificFeedbackNl(
+    feedbackCode,
+    target.kind,
+    diacResult.missedDiacritics,
+    shapeResult.missedBodyRegion
+  );
 
   return {
     totalScore,
@@ -410,5 +452,64 @@ export function evaluateDrawing(
     tier,
     feedbackCode,
     feedbackNl,
+    missedDiacritics: diacResult.missedDiacritics,
+    missedBodyRegion: shapeResult.missedBodyRegion,
   };
+}
+
+function buildSpecificFeedbackNl(
+  feedbackCode: WritingFeedbackCode,
+  kind: "letter" | "word",
+  missedDiacritics: readonly TargetDiacritic[],
+  missedBodyRegion: MissedBodyRegion | null
+): string {
+  const subject = kind === "word" ? "het woord" : "de letter";
+
+  if (feedbackCode === "missing_diacritic" && missedDiacritics.length > 0) {
+    const missedVowels = missedDiacritics.filter((d) => d.kind === "vowel_mark");
+    const missedDots = missedDiacritics.filter((d) => d.kind !== "vowel_mark");
+
+    if (missedVowels.length > 0 && missedDots.length === 0) {
+      if (missedVowels.length > 1) {
+        return `Je mist ${missedVowels.length} klinkertekens (gemarkeerd op het voorbeeld).`;
+      }
+      const side = missedVowels[0].placement === "above" ? "boven" : "onder";
+      return `Je mist een klinkerteken ${side} ${subject}.`;
+    }
+
+    if (missedDots.length > 0 && missedVowels.length === 0) {
+      const side = missedDots[0].placement === "above" ? "boven" : "onder";
+      return `Vergeet de punt ${side} ${subject} niet.`;
+    }
+
+    return "Je mist nog een klinkerteken en een punt (gemarkeerd op het voorbeeld).";
+  }
+
+  if (feedbackCode === "diacritic_wrong_side" && missedDiacritics.length > 0) {
+    const first = missedDiacritics[0];
+    const side = first.placement === "above" ? "boven" : "onder";
+    const label = first.kind === "vowel_mark" ? "het klinkerteken" : "de punt";
+    return `Zet ${label} ${side} ${subject}.`;
+  }
+
+  if (kind === "word" && (feedbackCode === "shape_off" || feedbackCode === "too_short")) {
+    if (missedBodyRegion === "right") {
+      return "Het begin van het woord (rechts) wijkt nog af. Bekijk het voorbeeld en probeer opnieuw.";
+    }
+    if (missedBodyRegion === "middle") {
+      return "Het midden van het woord wijkt nog af. Bekijk het voorbeeld en probeer opnieuw.";
+    }
+    if (missedBodyRegion === "left") {
+      return "Het einde van het woord (links) wijkt nog af. Bekijk het voorbeeld en probeer opnieuw.";
+    }
+    if (feedbackCode === "shape_off") {
+      return "De vorm wijkt nog iets af. Kijk goed naar het woord en probeer opnieuw.";
+    }
+  }
+
+  if (kind === "word" && feedbackCode === "unexpected_diacritic") {
+    return "Dit woord heeft hier geen extra punt of teken.";
+  }
+
+  return FEEDBACK_MESSAGES_NL[feedbackCode];
 }

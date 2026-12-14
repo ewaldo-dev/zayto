@@ -172,6 +172,7 @@ export default function ReviewSessionScreen() {
                   stage={currentStep.writingStage ?? "guided"}
                   promptTitleNl={currentStep.word.translationNl}
                   promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
+                  hideSubtitleInFreehand
                   audioItemId={currentStep.word.id}
                   audioUrl={currentStep.word.audioUrl}
                   audioAltUrl={currentStep.word.audioAltUrl}

@@ -17,6 +17,7 @@ export interface DiacriticEvalResult {
   missing: boolean;
   wrongSide: boolean;
   unexpected: boolean;
+  missedDiacritics: TargetDiacritic[];
 }
 
 /**
@@ -361,10 +362,22 @@ export function evaluateDiacritics(
   const expectedDiacritics: readonly TargetDiacritic[] = target.diacritics;
   if (expectedDiacritics.length === 0) {
     const unexpected = hasUnexpectedDetachedMarkInBody(alignedUserBody, target);
-    return { score: unexpected ? 0 : 100, missing: false, wrongSide: false, unexpected };
+    return {
+      score: unexpected ? 0 : 100,
+      missing: false,
+      wrongSide: false,
+      unexpected,
+      missedDiacritics: [],
+    };
   }
   if (alignedUserDiacritics.length === 0) {
-    return { score: 0, missing: true, wrongSide: false, unexpected: false };
+    return {
+      score: 0,
+      missing: true,
+      wrongSide: false,
+      unexpected: false,
+      missedDiacritics: [...expectedDiacritics],
+    };
   }
 
   const bodyBox = computeBoundingBox(alignedUserBody);
@@ -495,11 +508,13 @@ export function evaluateDiacritics(
     return true;
   });
 
+  const missedDiacritics = expectedDiacritics.filter((_, idx) => !matchedExpected[idx]);
   const ratio = matchedCount / expectedDiacritics.length;
   return {
     score: unexpected ? Math.min(Math.round(ratio * 100), 40) : Math.round(ratio * 100),
     missing: matchedCount + wrongSideCount < expectedDiacritics.length,
     wrongSide: wrongSideCount > 0,
     unexpected,
+    missedDiacritics,
   };
 }

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { PenOff, RotateCcw, Volume2 } from "lucide-react-native";
+import { Eye, PenOff, RotateCcw, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -18,6 +18,7 @@ export interface WritingExerciseOutcome {
   passed: boolean;
   score: number;
   feedbackNl: string;
+  usedHint?: boolean;
 }
 
 interface WritingExerciseStepProps {
@@ -25,6 +26,7 @@ interface WritingExerciseStepProps {
   stage: WritingStage;
   promptTitleNl: string;
   promptSubtitleNl?: string;
+  hideSubtitleInFreehand?: boolean;
   audioItemId?: string;
   audioUrl?: string | null;
   audioAltUrl?: string | null;
@@ -50,6 +52,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   stage,
   promptTitleNl,
   promptSubtitleNl,
+  hideSubtitleInFreehand = false,
   audioItemId,
   audioUrl,
   audioAltUrl,
@@ -62,9 +65,16 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   const ctrl = useWritingController(target, stage);
   const [attempts, setAttempts] = useState(0);
   const [finalized, setFinalized] = useState(false);
+  const [hintRevealed, setHintRevealed] = useState(false);
 
   const isLocked = disabled || finalized;
   const showSertoHint = stage !== "freehand" || isLocked || ctrl.evaluation !== null;
+  const isSubtitleHidden =
+    hideSubtitleInFreehand &&
+    stage === "freehand" &&
+    !isLocked &&
+    ctrl.evaluation === null &&
+    !hintRevealed;
   const hasAudio = !silentMode && Boolean(audioUrl || audioAltUrl);
 
   const handleCheck = () => {
@@ -78,6 +88,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         passed: true,
         score: result.totalScore,
         feedbackNl: `${result.feedbackNl} (${result.totalScore}%)`,
+        usedHint: hintRevealed,
       });
     }
   };
@@ -91,6 +102,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       passed: false,
       score,
       feedbackNl: `Score ${score}% (nodig: ${WRITING_PASS_THRESHOLD}%). Bekijk de juiste vorm hierboven.`,
+      usedHint: hintRevealed,
     });
   };
 
@@ -121,11 +133,26 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           <Text style={[styles.promptTitle, { color: theme.textPrimary }]} numberOfLines={2}>
             {promptTitleNl}
           </Text>
-          {Boolean(promptSubtitleNl) && (
-            <Text style={[styles.promptSub, { color: theme.textSecondary }]} numberOfLines={1}>
-              {promptSubtitleNl}
-            </Text>
-          )}
+          {Boolean(promptSubtitleNl) &&
+            (isSubtitleHidden ? (
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setHintRevealed(true);
+                }}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Toon klank"
+                style={styles.hintToggleBtn}
+              >
+                <Eye size={13} color={theme.textMuted} />
+                <Text style={[styles.hintToggleText, { color: theme.textMuted }]}>Toon klank</Text>
+              </Pressable>
+            ) : (
+              <Text style={[styles.promptSub, { color: theme.textSecondary }]} numberOfLines={1}>
+                {promptSubtitleNl}
+              </Text>
+            ))}
         </View>
 
         <View style={styles.promptRight}>
@@ -162,6 +189,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         activeStroke={ctrl.activeStroke}
         isActiveOnGlyph={ctrl.isActiveOnGlyph}
         showComparisonOverlay={ctrl.evaluation !== null || isLocked}
+        missedDiacritics={ctrl.evaluation?.missedDiacritics}
         disabled={isLocked}
         onStrokeStart={ctrl.handleStrokeStart}
         onStrokeMove={ctrl.handleStrokeMove}
@@ -297,6 +325,17 @@ const styles = StyleSheet.create({
   },
   promptSub: {
     fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+  },
+  hintToggleBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    alignSelf: "flex-start",
+    paddingVertical: 2,
+  },
+  hintToggleText: {
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
   promptRight: {

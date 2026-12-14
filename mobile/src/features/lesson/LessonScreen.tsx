@@ -211,6 +211,7 @@ export default function LessonScreen() {
                   stage={step.writingStage ?? "guided"}
                   promptTitleNl={step.word.translationNl}
                   promptSubtitleNl={cleanLatinDisplay(step.word.suraytLat)}
+                  hideSubtitleInFreehand
                   audioItemId={step.word.id}
                   audioUrl={step.word.audioUrl}
                   audioAltUrl={step.word.audioAltUrl}

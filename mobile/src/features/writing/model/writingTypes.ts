@@ -74,6 +74,8 @@ export type WritingFeedbackCode =
   | "shape_off"
   | "too_short";
 
+export type MissedBodyRegion = "right" | "middle" | "left";
+
 export interface WritingEvaluationResult {
   totalScore: number;
   shapeScore: number;
@@ -81,4 +83,6 @@ export interface WritingEvaluationResult {
   tier: EvaluationTier;
   feedbackCode: WritingFeedbackCode;
   feedbackNl: string;
+  missedDiacritics?: readonly TargetDiacritic[];
+  missedBodyRegion?: MissedBodyRegion | null;
 }

@@ -1,12 +1,13 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, EyeOff, Volume2 } from "lucide-react-native";
+import { ArrowLeft, Eye, EyeOff, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { wordRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { recordExerciseAttempt } from "../../engine/tracker";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { WritingActionBar } from "./components/WritingActionBar";
@@ -54,6 +55,10 @@ export default function WordWritingScreen() {
   }, [activePart]);
 
   const [isDrawing, setIsDrawing] = useState(false);
+  const [hintRevealed, setHintRevealed] = useState(false);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const recordedWordIdsRef = useRef<Set<string>>(new Set());
+  const attemptStartRef = useRef<number>(0);
   const ctrl = useWritingController(target);
 
   if (!word || !target) {
@@ -80,6 +85,7 @@ export default function WordWritingScreen() {
   const isPartCompleted = ctrl.evaluation?.tier === "pass" && ctrl.stage === "freehand";
 
   const showPromptSerto = ctrl.stage !== "freehand" || ctrl.evaluation !== null;
+  const hideLatinHint = ctrl.stage === "freehand" && ctrl.evaluation === null && !hintRevealed;
 
   const stageHintNl =
     ctrl.stage === "guided"
@@ -90,19 +96,42 @@ export default function WordWritingScreen() {
 
   const handlePrimaryPress = () => {
     if (ctrl.canAdvance) {
+      setHintRevealed(false);
+      setEarnedXp(0);
+      attemptStartRef.current = 0;
       ctrl.advanceStage();
       return;
     }
     if (isPartCompleted) {
       if (hasNextPart) {
         Haptics.selectionAsync();
+        setHintRevealed(false);
+        setEarnedXp(0);
+        attemptStartRef.current = 0;
         setPartIndex((prev) => prev + 1);
       } else {
         router.back();
       }
       return;
     }
-    ctrl.checkDrawing();
+    const result = ctrl.checkDrawing();
+    if (result?.tier === "pass" && ctrl.stage === "freehand" && !hasNextPart) {
+      if (!recordedWordIdsRef.current.has(word.id)) {
+        recordedWordIdsRef.current.add(word.id);
+        const responseTimeMs =
+          attemptStartRef.current > 0 ? Math.max(400, Date.now() - attemptStartRef.current) : 1500;
+        recordExerciseAttempt({
+          itemId: word.id,
+          itemType: "word",
+          skillPillar: "grammar_roots",
+          isCorrect: true,
+          responseTimeMs,
+          explicitRating: hintRevealed ? 2 : 3,
+        })
+          .then((res) => setEarnedXp(res.xpEarned))
+          .catch(() => {});
+      }
+    }
   };
 
   const primaryLabel = ctrl.canAdvance
@@ -132,11 +161,13 @@ export default function WordWritingScreen() {
 
         <View style={styles.headerMeta}>
           <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            Schrijf: {latinDisplay}
+            Schrijf: {hideLatinHint ? word.translationNl : latinDisplay}
           </Text>
-          <Text style={[styles.headerSub, { color: theme.textMuted }]} numberOfLines={1}>
-            {word.translationNl}
-          </Text>
+          {!hideLatinHint && (
+            <Text style={[styles.headerSub, { color: theme.textMuted }]} numberOfLines={1}>
+              {word.translationNl}
+            </Text>
+          )}
         </View>
 
         {hasAudio && (
@@ -177,10 +208,32 @@ export default function WordWritingScreen() {
             </Text>
           ) : (
             <View style={styles.hiddenPromptWrap}>
-              <EyeOff size={18} color={theme.textMuted} />
-              <Text style={[styles.hiddenPromptText, { color: theme.textMuted }]}>
-                Schrijf uit je hoofd
-              </Text>
+              <View style={styles.hiddenPromptRow}>
+                <EyeOff size={18} color={theme.textMuted} />
+                <Text style={[styles.hiddenPromptText, { color: theme.textMuted }]}>
+                  Schrijf uit je hoofd
+                </Text>
+              </View>
+              {hideLatinHint && (
+                <Pressable
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setHintRevealed(true);
+                  }}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="Toon klank"
+                  style={[
+                    styles.hintPill,
+                    { backgroundColor: theme.surface, borderColor: theme.border },
+                  ]}
+                >
+                  <Eye size={13} color={theme.textSecondary} />
+                  <Text style={[styles.hintPillText, { color: theme.textSecondary }]}>
+                    Toon klank
+                  </Text>
+                </Pressable>
+              )}
             </View>
           )}
 
@@ -193,6 +246,9 @@ export default function WordWritingScreen() {
                     key={`${part}_${idx}`}
                     onPress={() => {
                       Haptics.selectionAsync();
+                      setHintRevealed(false);
+                      setEarnedXp(0);
+                      attemptStartRef.current = Date.now();
                       setPartIndex(idx);
                     }}
                     accessibilityRole="button"
@@ -224,7 +280,12 @@ export default function WordWritingScreen() {
         <WritingStageStepper
           activeStage={ctrl.stage}
           completedStages={ctrl.completedStages}
-          onSelectStage={ctrl.selectStage}
+          onSelectStage={(nextStage) => {
+            setHintRevealed(false);
+            setEarnedXp(0);
+            attemptStartRef.current = Date.now();
+            ctrl.selectStage(nextStage);
+          }}
         />
 
         {/* Shared interactive writing canvas */}
@@ -235,14 +296,22 @@ export default function WordWritingScreen() {
           activeStroke={ctrl.activeStroke}
           isActiveOnGlyph={ctrl.isActiveOnGlyph}
           showComparisonOverlay={ctrl.evaluation !== null}
-          onStrokeStart={ctrl.handleStrokeStart}
+          missedDiacritics={ctrl.evaluation?.missedDiacritics}
+          onStrokeStart={(pt) => {
+            if (attemptStartRef.current === 0) attemptStartRef.current = Date.now();
+            ctrl.handleStrokeStart(pt);
+          }}
           onStrokeMove={ctrl.handleStrokeMove}
           onStrokeEnd={ctrl.handleStrokeEnd}
           onDrawingStateChange={setIsDrawing}
         />
 
         {/* Borderless idle hint or highlighted evaluation banner */}
-        <WritingFeedbackStrip evaluation={ctrl.evaluation} hintTextNl={stageHintNl} />
+        <WritingFeedbackStrip
+          evaluation={ctrl.evaluation}
+          hintTextNl={stageHintNl}
+          earnedXp={earnedXp}
+        />
       </ScrollView>
 
       {/* Shared bottom thumb-zone action bar */}
@@ -307,11 +376,30 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   hiddenPromptWrap: {
-    height: 52,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 10,
+    flexWrap: "wrap",
+  },
+  hiddenPromptRow: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
+  },
+  hintPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  hintPillText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
   hiddenPromptText: {
     fontFamily: SURAYT_FONTS.latinBold,

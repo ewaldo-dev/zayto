@@ -7,6 +7,7 @@ import { WritingEvaluationResult } from "../model/writingTypes";
 interface WritingFeedbackStripProps {
   evaluation: WritingEvaluationResult | null;
   hintTextNl: string;
+  earnedXp?: number;
 }
 
 /**
@@ -16,6 +17,7 @@ interface WritingFeedbackStripProps {
 export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
   evaluation,
   hintTextNl,
+  earnedXp = 0,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -50,6 +52,11 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
       <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
         {evaluation.feedbackNl}
       </Text>
+      {evaluation.tier === "pass" && earnedXp > 0 && (
+        <View style={[styles.xpBadge, { backgroundColor: theme.goldSoft }]}>
+          <Text style={[styles.xpBadgeText, { color: theme.gold }]}>+{earnedXp} XP</Text>
+        </View>
+      )}
     </View>
   );
 };
@@ -92,5 +99,14 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+  },
+  xpBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  xpBadgeText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
 });
