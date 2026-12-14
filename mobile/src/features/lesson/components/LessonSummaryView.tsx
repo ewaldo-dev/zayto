@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, Mic, Sparkles } from "lucide-react-native";
+import { ArrowRight, Sparkles } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LessonRoundData } from "../../../core/db/repositories";
 
@@ -14,8 +14,6 @@ interface LessonSummaryViewProps {
   examKey?: string;
   accuracy: number;
   sessionXp: number;
-  spokenCountThisRun?: number;
-  deferredCountThisRun?: number;
   onNextRound: () => void;
   onReturnToExam: () => void;
   onBack: () => void;
@@ -30,8 +28,6 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   examKey,
   accuracy,
   sessionXp,
-  spokenCountThisRun = 0,
-  deferredCountThisRun = 0,
   onNextRound,
   onReturnToExam,
   onBack,
@@ -113,22 +109,6 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
             <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>XP</Text>
           </View>
         </View>
-
-        {(spokenCountThisRun > 0 || deferredCountThisRun > 0) && (
-          <View
-            style={[
-              styles.speakNoteRow,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Mic size={15} color={theme.primary} />
-            <Text style={[styles.speakNoteText, { color: theme.textPrimary }]}>
-              Uitspraak: {spokenCountThisRun} {spokenCountThisRun === 1 ? "woord" : "woorden"}{" "}
-              gesproken
-              {deferredCountThisRun > 0 ? `, ${deferredCountThisRun} bewaard voor later` : ""}
-            </Text>
-          </View>
-        )}
 
         <View style={styles.completeActions}>
           {isSpeakingCatchUpMode ? (
@@ -219,18 +199,6 @@ const styles = StyleSheet.create({
   summaryNum: { fontFamily: "NotoSans-Bold", fontSize: 22 },
   summaryLbl: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2 },
   completeActions: { width: "100%", gap: 10 },
-  speakNoteRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    width: "100%",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 14,
-  },
-  speakNoteText: { fontFamily: "NotoSans-Bold", fontSize: 13, flex: 1 },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",

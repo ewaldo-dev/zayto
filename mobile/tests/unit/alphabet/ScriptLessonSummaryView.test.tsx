@@ -1,0 +1,150 @@
+import { fireEvent, render } from "@testing-library/react-native";
+import { ScriptLessonSummaryView } from "../../../src/features/alphabet/components/ScriptLessonSummaryView";
+import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
+
+jest.mock("lucide-react-native", () => ({
+  ArrowRight: () => null,
+  Award: () => null,
+  BookOpen: () => null,
+  CheckCircle2: () => null,
+  RotateCcw: () => null,
+}));
+
+describe("ScriptLessonSummaryView", () => {
+  test("renders holistic script progress and two balanced buttons on normal lesson pass", async () => {
+    const onOpenNextLesson = jest.fn();
+    const onBack = jest.fn();
+    const nextLesson = SCRIPT_LESSONS[1];
+
+    const { getByText, queryByText } = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 100,
+          passed: true,
+          earnedXp: 72,
+          scriptProgress: { completedLessons: 1, totalLessons: 6 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        nextScriptLesson={nextLesson}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={onOpenNextLesson}
+        onRestart={jest.fn()}
+        onBack={onBack}
+      />
+    );
+
+    expect(getByText("Schriftles behaald")).toBeTruthy();
+    expect(getByText("100%")).toBeTruthy();
+    expect(getByText("+72")).toBeTruthy();
+    expect(getByText("Voortgang schrift")).toBeTruthy();
+    expect(getByText("1 van 6 lessen")).toBeTruthy();
+    expect(getByText(`Volgende: ${nextLesson.dashboardTitleNl}`)).toBeTruthy();
+    expect(getByText("Terug naar Leerpad")).toBeTruthy();
+
+    expect(queryByText(/Uitspraak:/i)).toBeNull();
+    expect(queryByText(/Spreek meer klanken hardop/i)).toBeNull();
+    expect(queryByText(/Haal openstaande klanken nu in/i)).toBeNull();
+
+    await fireEvent.press(getByText(`Volgende: ${nextLesson.dashboardTitleNl}`));
+    expect(onOpenNextLesson).toHaveBeenCalledWith(nextLesson.id);
+
+    await fireEvent.press(getByText("Terug naar Leerpad"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test("renders phase exam CTA when final script lesson is passed", async () => {
+    const onStartPhaseExam = jest.fn();
+    const lastLesson = SCRIPT_LESSONS[SCRIPT_LESSONS.length - 1];
+
+    const { getByText } = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={lastLesson.dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 92,
+          passed: true,
+          earnedXp: 64,
+          scriptProgress: { completedLessons: 6, totalLessons: 6 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        nextScriptLesson={null}
+        onStartPhaseExam={onStartPhaseExam}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+
+    expect(getByText("6 van 6 lessen")).toBeTruthy();
+    expect(getByText("Start Fasetoets 1: Het Schrift")).toBeTruthy();
+    expect(getByText("Terug naar Leerpad")).toBeTruthy();
+
+    await fireEvent.press(getByText("Start Fasetoets 1: Het Schrift"));
+    expect(onStartPhaseExam).toHaveBeenCalledTimes(1);
+  });
+
+  test("renders retry CTA when script lesson score is below pass threshold", async () => {
+    const onRestart = jest.fn();
+
+    const { getByText } = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 60,
+          passed: false,
+          earnedXp: 25,
+          scriptProgress: { completedLessons: 0, totalLessons: 6 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        nextScriptLesson={SCRIPT_LESSONS[1]}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={onRestart}
+        onBack={jest.fn()}
+      />
+    );
+
+    expect(getByText("Bijna behaald")).toBeTruthy();
+    expect(getByText("0 van 6 lessen")).toBeTruthy();
+    expect(getByText("Opnieuw proberen")).toBeTruthy();
+
+    await fireEvent.press(getByText("Opnieuw proberen"));
+    expect(onRestart).toHaveBeenCalledTimes(1);
+  });
+
+  test("renders dedicated speaking catch-up summary without script progress bar", async () => {
+    const onBack = jest.fn();
+
+    const { getByText, queryByText } = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 100,
+          passed: true,
+          earnedXp: 20,
+          spokenCoverage: { spoken: 14, total: 38 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        isSpeakingCatchUpMode
+        nextScriptLesson={null}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={onBack}
+      />
+    );
+
+    expect(getByText("Uitspraak bijgewerkt")).toBeTruthy();
+    expect(getByText("Je hebt nu 14 van de 38 schriftklanken hardop geoefend.")).toBeTruthy();
+    expect(getByText("Klaar")).toBeTruthy();
+    expect(queryByText("Voortgang schrift")).toBeNull();
+    expect(queryByText("Terug naar Leerpad")).toBeNull();
+
+    await fireEvent.press(getByText("Klaar"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});

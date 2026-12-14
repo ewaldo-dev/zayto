@@ -75,8 +75,6 @@ export default function LessonScreen() {
         examKey={examKey}
         accuracy={accuracy}
         sessionXp={ctrl.sessionXp}
-        spokenCountThisRun={ctrl.spokenCountThisRun}
-        deferredCountThisRun={ctrl.deferredCountThisRun}
         onNextRound={ctrl.loadRound}
         onReturnToExam={() => router.replace(`/exam/${encodeURIComponent(examKey || "")}` as any)}
         onBack={() => router.back()}

@@ -73,7 +73,6 @@ export function useLessonController(
   const [correctQuizAttempts, setCorrectQuizAttempts] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
-  const [deferredCountThisRun, setDeferredCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
 
@@ -124,7 +123,6 @@ export function useLessonController(
       setCorrectQuizAttempts(0);
       setSessionXp(0);
       setSpokenCountThisRun(0);
-      setDeferredCountThisRun(0);
       setSessionSpeakingMuted(false);
       setIsCompleted(false);
       stepStartRef.current = Date.now();
@@ -215,7 +213,6 @@ export function useLessonController(
     setCorrectQuizAttempts(0);
     setSessionXp(0);
     setSpokenCountThisRun(0);
-    setDeferredCountThisRun(0);
     setSessionSpeakingMuted(false);
     setIsCompleted(false);
     stepStartRef.current = Date.now();
@@ -414,7 +411,6 @@ export function useLessonController(
       try {
         if (outcome === "deferred") {
           speakingProgressRepository.markDeferred(wordId, "word");
-          setDeferredCountThisRun((prev) => prev + 1);
         } else {
           speakingProgressRepository.recordOutcome(wordId, "word", outcome);
           setSpokenCountThisRun((prev) => prev + 1);
@@ -467,7 +463,6 @@ export function useLessonController(
     correctQuizAttempts,
     sessionXp,
     spokenCountThisRun,
-    deferredCountThisRun,
     sessionSpeakingMuted,
     writingMutedForSession,
     silentMode: reviewSilentMode,

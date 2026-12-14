@@ -93,11 +93,6 @@ export default function ScriptLessonScreen() {
           nextScriptLesson={ctrl.nextScriptLesson}
           onStartPhaseExam={() => router.replace("/alphabet/exam?mode=phase" as any)}
           onOpenNextLesson={(nextId) => router.replace(`/alphabet/lesson/${nextId}` as any)}
-          onPracticeDeferred={() =>
-            router.replace(
-              "/alphabet/lesson/script_01_letters_a?mode=speaking&skipBriefing=1" as any
-            )
-          }
           onRestart={ctrl.handleRestart}
           onBack={handleExit}
         />
