@@ -31,10 +31,11 @@ import { useScriptLessonController } from "./hooks/useScriptLessonController";
 export default function ScriptLessonScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { id, mode, examKey, skipBriefing } = useLocalSearchParams<{
+  const { id, mode, examKey, itemId, skipBriefing } = useLocalSearchParams<{
     id: string;
     mode?: string;
     examKey?: string;
+    itemId?: string;
     skipBriefing?: string;
   }>();
 
@@ -42,6 +43,7 @@ export default function ScriptLessonScreen() {
     id,
     mode,
     examKey,
+    itemId,
     skipBriefing: skipBriefing === "1",
   });
 

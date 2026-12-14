@@ -19,6 +19,7 @@ import {
   buildScriptLessonDeck,
   buildScriptRemediationDeck,
   buildScriptSpeakingCatchUpDeck,
+  buildSingleItemWeakDeck,
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
   getNextScriptLesson,
@@ -56,6 +57,7 @@ interface UseScriptLessonControllerParams {
   id?: string;
   mode?: string;
   examKey?: string;
+  itemId?: string;
   skipBriefing?: boolean;
 }
 
@@ -67,6 +69,7 @@ export function useScriptLessonController({
   id,
   mode,
   examKey,
+  itemId,
   skipBriefing = false,
 }: UseScriptLessonControllerParams) {
   const isRemediationMode = mode === "remediation";
@@ -108,7 +111,18 @@ export function useScriptLessonController({
         const targetExamKey = examKey || SCRIPT_PHASE_EXAM_KEY;
         const targetIds = isRemediationMode
           ? (examRepository.getResult(targetExamKey)?.remediationWordIds ?? [])
-          : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
+          : itemId
+            ? [itemId]
+            : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
+
+        if (isWeakMode && targetIds.length === 1) {
+          const singleDeck = buildSingleItemWeakDeck(targetIds[0], letters, vowels, {
+            silentMode: overrideSilentMode,
+            writingMuted: useAppStore.getState().writingMutedForSession,
+          });
+          if (singleDeck) return singleDeck;
+        }
+
         const questions = buildScriptRemediationDeck(targetIds, letters, vowels, {
           silentMode: overrideSilentMode,
           count: 5,
@@ -146,6 +160,7 @@ export function useScriptLessonController({
       isRemediationMode,
       isWeakMode,
       examKey,
+      itemId,
       letters,
       vowels,
       anchorWords,

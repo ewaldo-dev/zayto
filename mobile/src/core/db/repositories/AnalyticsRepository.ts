@@ -272,7 +272,7 @@ export class AnalyticsRepository extends BaseRepository {
     }));
   }
 
-  getYearlyActivityHeatmap(daysCount = 140): HeatmapDayCell[] {
+  getYearlyActivityHeatmap(daysCount = 140, nowDate = new Date()): HeatmapDayCell[] {
     const existingRows = this.db
       .select()
       .from(dailyActivity)
@@ -282,12 +282,14 @@ export class AnalyticsRepository extends BaseRepository {
 
     const activityMap = new Map(existingRows.map((r) => [r.dateIso, r]));
     const result: HeatmapDayCell[] = [];
-    const today = new Date();
+    const today = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
 
     for (let i = daysCount - 1; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const iso = d.toISOString().slice(0, 10);
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const iso = `${year}-${month}-${day}`;
       const entry = activityMap.get(iso);
 
       const reviews = entry?.reviewsCompleted ?? 0;

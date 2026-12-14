@@ -1,0 +1,249 @@
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Svg, { Circle, Ellipse, Path } from "react-native-svg";
+import * as Haptics from "expo-haptics";
+import { HeatmapDayCell } from "../../../core/db/repositories";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
+import {
+  formatStudyMinutes,
+  getFullDayLabelNl,
+  getShortDayLabelNl,
+  WeekActivitySummary,
+} from "../model/statsModel";
+
+interface OliveBranchWeekCardProps {
+  cells: readonly HeatmapDayCell[];
+  summary: WeekActivitySummary;
+  selectedIndex: number;
+  onSelectDay: (index: number) => void;
+}
+
+const NODE_SIZE = 40;
+
+interface OliveNodeSvgProps {
+  intensity: 0 | 1 | 2 | 3 | 4;
+  isSelected: boolean;
+  isToday: boolean;
+}
+
+const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isToday }) => {
+  const theme = useSuryoyeTheme();
+  const stemColor = theme.archStroke;
+
+  return (
+    <Svg width={NODE_SIZE} height={NODE_SIZE} viewBox="0 0 40 40">
+      {/* Subtle selection ring */}
+      {isSelected && (
+        <Circle
+          cx={20}
+          cy={20}
+          r={18}
+          fill={theme.surface}
+          stroke={isToday ? theme.primary : theme.olive}
+          strokeWidth={1.6}
+        />
+      )}
+
+      {/* Horizontal branch segment passing through node */}
+      <Path d="M0 24 Q20 21 40 24" stroke={stemColor} strokeWidth={2} fill="none" />
+
+      {/* Intensity 0: Dormant bud */}
+      {intensity === 0 && (
+        <Circle
+          cx={20}
+          cy={22}
+          r={4}
+          fill={theme.surfaceElevated}
+          stroke={theme.archStroke}
+          strokeWidth={1.5}
+        />
+      )}
+
+      {/* Intensity 1: Young sprout */}
+      {intensity === 1 && (
+        <>
+          <Path d="M20 22 L20 14" stroke={theme.olive} strokeWidth={1.8} strokeLinecap="round" />
+          <Ellipse
+            cx={23}
+            cy={13}
+            rx={4.5}
+            ry={2.6}
+            transform="rotate(-28 23 13)"
+            fill={theme.saffron}
+          />
+        </>
+      )}
+
+      {/* Intensity 2: Single olive leaf */}
+      {intensity === 2 && (
+        <>
+          <Path d="M20 22 L20 12" stroke={theme.olive} strokeWidth={1.8} strokeLinecap="round" />
+          <Path
+            d="M20 18 C14 13, 14 7, 20 5 C26 7, 26 13, 20 18 Z"
+            fill={theme.olive}
+            opacity={0.85}
+          />
+        </>
+      )}
+
+      {/* Intensity 3: Full twin olive leaves */}
+      {intensity === 3 && (
+        <>
+          <Path d="M20 22 L20 11" stroke={theme.olive} strokeWidth={1.8} strokeLinecap="round" />
+          <Path d="M20 19 C11 17, 9 11, 13 7 C18 9, 20 14, 20 19 Z" fill={theme.olive} />
+          <Path d="M20 19 C29 17, 31 11, 27 7 C22 9, 20 14, 20 19 Z" fill={theme.olive} />
+        </>
+      )}
+
+      {/* Intensity 4: Full leaves + crimson/gold olive fruit */}
+      {intensity === 4 && (
+        <>
+          <Path d="M20 22 L20 10" stroke={theme.olive} strokeWidth={2} strokeLinecap="round" />
+          <Path d="M20 19 C10 17, 8 11, 12 7 C17 9, 20 14, 20 19 Z" fill={theme.olive} />
+          <Path d="M20 19 C30 17, 32 11, 28 7 C23 9, 20 14, 20 19 Z" fill={theme.olive} />
+          <Ellipse cx={20} cy={13} rx={4.2} ry={5.4} fill={theme.primary} />
+          <Circle cx={18.7} cy={11.2} r={1.2} fill={theme.gold} />
+        </>
+      )}
+    </Svg>
+  );
+};
+
+export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
+  cells,
+  summary,
+  selectedIndex,
+  onSelectDay,
+}) => {
+  const theme = useSuryoyeTheme();
+  const selectedCell = cells[selectedIndex] ?? null;
+
+  const headerMeta =
+    summary.totalXp > 0
+      ? `${summary.totalXp} XP (${formatStudyMinutes(summary.totalStudySeconds)})`
+      : `${summary.activeDays}/7 dagen`;
+
+  const selectedDayTitle = selectedCell ? getFullDayLabelNl(selectedCell.dateIso) : "";
+  const selectedIsToday = selectedIndex === cells.length - 1;
+
+  return (
+    <View
+      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+    >
+      <View style={styles.cardHeader}>
+        <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Deze week</Text>
+        <Text style={[styles.cardMeta, { color: theme.olive }]}>{headerMeta}</Text>
+      </View>
+
+      <View style={styles.branchRow}>
+        {cells.map((cell, idx) => {
+          const isToday = idx === cells.length - 1;
+          const isSelected = idx === selectedIndex;
+          return (
+            <Pressable
+              key={cell.dateIso}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onSelectDay(idx);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${getFullDayLabelNl(cell.dateIso)}, ${cell.xpEarned} XP`}
+              style={styles.dayCol}
+            >
+              <OliveNodeSvg intensity={cell.intensity} isSelected={isSelected} isToday={isToday} />
+              <Text
+                style={[
+                  styles.dayLabel,
+                  {
+                    color: isSelected
+                      ? theme.primary
+                      : isToday
+                        ? theme.textPrimary
+                        : theme.textMuted,
+                    fontFamily:
+                      isSelected || isToday ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
+                  },
+                ]}
+              >
+                {getShortDayLabelNl(cell.dateIso)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {selectedCell && (
+        <View style={[styles.detailBar, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.detailDay, { color: theme.textPrimary }]}>
+            {selectedIsToday ? `${selectedDayTitle} (vandaag)` : selectedDayTitle}
+          </Text>
+          {selectedCell.intensity > 0 ? (
+            <Text style={[styles.detailStats, { color: theme.textSecondary }]}>
+              {selectedCell.xpEarned} XP, {selectedCell.reviewsCompleted} vragen,{" "}
+              {formatStudyMinutes(selectedCell.studySeconds)}
+            </Text>
+          ) : (
+            <Text style={[styles.detailStats, { color: theme.textMuted }]}>Rustdag</Text>
+          )}
+        </View>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 14,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  cardTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 16,
+  },
+  cardMeta: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  branchRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  dayCol: {
+    flex: 1,
+    alignItems: "center",
+    gap: 4,
+  },
+  dayLabel: {
+    fontSize: 11,
+  },
+  detailBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 8,
+  },
+  detailDay: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  detailStats: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    flexShrink: 1,
+    textAlign: "right",
+  },
+});

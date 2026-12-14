@@ -10,17 +10,23 @@ import { DualScriptText } from "../../../components/typography/DualScriptText";
 interface StruggleWordsCardProps {
   struggleWords: StruggleWordItem[];
   onPracticeStruggles: () => void;
+  embedded?: boolean;
 }
 
 export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
   struggleWords,
   onPracticeStruggles,
+  embedded = false,
 }) => {
   const theme = useSuryoyeTheme();
 
   return (
     <View
-      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+      style={
+        embedded
+          ? styles.embeddedWrap
+          : [styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]
+      }
     >
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Moeilijke woorden</Text>
@@ -98,10 +104,13 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
-    padding: 18,
+    padding: 16,
     marginBottom: 14,
+  },
+  embeddedWrap: {
+    paddingTop: 0,
   },
   cardHeader: {
     flexDirection: "row",
