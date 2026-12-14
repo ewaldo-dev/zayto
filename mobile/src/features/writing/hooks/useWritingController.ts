@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { evaluateDrawing, isPointNearTarget } from "../engine/writingEvaluatorEngine";
 import {
@@ -17,6 +17,8 @@ export const WRITING_STAGES: readonly {
   { key: "copy", stepNumber: 2, labelNl: "Naschrijven" },
   { key: "freehand", stepNumber: 3, labelNl: "Vrij" },
 ];
+
+const MIN_STROKE_DELTA_SQ = 0.012 * 0.012;
 
 /**
  * Shared state and evaluation controller for Serto writing sessions
@@ -46,7 +48,6 @@ export function useWritingController(
   // Reset session state synchronously when switching to a different target
   const currentTargetId = target?.id ?? null;
   if (currentTargetId !== trackedTargetId) {
-    activeStrokeRef.current = [];
     setTrackedTargetId(currentTargetId);
     setStage(initialStage);
     setUserStrokes([]);
@@ -55,6 +56,10 @@ export function useWritingController(
     setEvaluation(null);
     setCompletedStages(new Set());
   }
+
+  useEffect(() => {
+    activeStrokeRef.current = [];
+  }, [trackedTargetId]);
 
   const selectStage = useCallback(
     (nextStage: WritingStage) => {
@@ -82,7 +87,16 @@ export function useWritingController(
 
   const handleStrokeMove = useCallback(
     (pt: StrokePoint) => {
-      const nextStroke = [...activeStrokeRef.current, pt];
+      const current = activeStrokeRef.current;
+      const last = current[current.length - 1];
+      if (last) {
+        const dx = pt.x - last.x;
+        const dy = pt.y - last.y;
+        if (dx * dx + dy * dy < MIN_STROKE_DELTA_SQ) {
+          return;
+        }
+      }
+      const nextStroke = [...current, pt];
       activeStrokeRef.current = nextStroke;
       setActiveStroke(nextStroke);
       if (stage === "guided" && target) {

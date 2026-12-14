@@ -218,8 +218,8 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
             </View>
           </View>
 
-          {/* Vocabulary mastery overview (only in active Part 2+ phase) */}
-          {isActive && (
+          {/* Vocabulary mastery overview (active Part 2+ phase, or final phase when all completed) */}
+          {stage.showVocabOverview && (
             <View
               style={[styles.sectionBlock, styles.vocabDivider, { borderTopColor: theme.border }]}
             >
@@ -283,8 +283,8 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
             </View>
           )}
 
-          {/* Struggle words embedded inside the active Part 2+ stage */}
-          {isActive && struggleWords.length > 0 && (
+          {/* Struggle words embedded inside the active/final Part 2+ stage */}
+          {stage.showVocabOverview && struggleWords.length > 0 && (
             <View style={[styles.vocabDivider, { borderTopColor: theme.border }]}>
               <StruggleWordsCard
                 struggleWords={struggleWords}

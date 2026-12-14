@@ -60,6 +60,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
 
   const stepStartRef = useRef<number>(0);
   const retriedWordIdsRef = useRef<Set<string>>(new Set());
+  const isFinishingRef = useRef(false);
 
   const currentStep = steps[currentIdx] ?? null;
 
@@ -80,6 +81,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const startNewRound = useCallback(() => {
     const nextSteps = buildInitialBatch(mode, silentMode, writingMutedForSession);
     retriedWordIdsRef.current = new Set();
+    isFinishingRef.current = false;
     setSteps(nextSteps);
     setInitialCardCount(nextSteps.length);
     setCurrentIdx(0);
@@ -205,6 +207,9 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
       setLatinHintRevealed(false);
       return;
     }
+
+    if (isFinishingRef.current) return;
+    isFinishingRef.current = true;
 
     // Complete round cleanly with bonus XP and summary view (never infinite loop)
     try {

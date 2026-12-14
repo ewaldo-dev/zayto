@@ -85,6 +85,7 @@ describe("buildSingleItemWeakDeck", () => {
 
     expect(deck).not.toBeNull();
     expect(deck!.steps).toHaveLength(3);
+    expect(deck!.totalQuizQuestions).toBe(3);
     expect(deck!.steps[0].kind).toBe("quiz");
     expect(deck!.steps[1].kind).toBe("quiz");
     expect(deck!.steps[2].kind).toBe("write");
@@ -121,5 +122,6 @@ describe("buildSingleItemWeakDeck", () => {
     expect(deck).not.toBeNull();
     expect(deck!.steps.length).toBeGreaterThanOrEqual(2);
     expect(deck!.steps.length).toBeLessThanOrEqual(3);
+    expect(deck!.totalQuizQuestions).toBe(deck!.questions.length + deck!.writePrompts.length);
   });
 });

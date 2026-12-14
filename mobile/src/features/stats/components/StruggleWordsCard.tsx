@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Play, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { StruggleWordItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
@@ -49,6 +50,8 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
               await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onPracticeStruggles();
             }}
+            accessibilityRole="button"
+            accessibilityLabel="Oefen moeilijke woorden"
             style={({ pressed }) => [
               styles.practiceBtn,
               { backgroundColor: theme.primary, opacity: pressed ? 0.9 : 1 },
@@ -78,22 +81,26 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 
               <View style={[styles.missPill, { backgroundColor: theme.primarySoft }]}>
                 <Text style={[styles.missText, { color: theme.primary }]}>
-                  {Math.max(1, item.lapses)}x fout
+                  {Math.max(1, item.lapses, item.totalReviews - item.totalCorrect)}x fout
                 </Text>
               </View>
 
-              <Pressable
-                onPress={async () => {
-                  await Haptics.selectionAsync();
-                  suraytAudio.playPronunciation(item.id, item.audioUrl);
-                }}
-                style={[
-                  styles.audioBtn,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}
-              >
-                <Volume2 size={16} color={theme.primary} />
-              </Pressable>
+              {(item.audioUrl || item.audioAltUrl) && (
+                <Pressable
+                  onPress={async () => {
+                    await Haptics.selectionAsync();
+                    suraytAudio.playPronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Beluister uitspraak van ${item.suraytLat}`}
+                  style={[
+                    styles.audioBtn,
+                    { backgroundColor: theme.surface, borderColor: theme.border },
+                  ]}
+                >
+                  <Volume2 size={16} color={theme.primary} />
+                </Pressable>
+              )}
             </View>
           ))}
         </View>
@@ -118,9 +125,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
   },
-  cardTitle: { fontFamily: "NotoSans-Bold", fontSize: 16 },
-  cardMeta: { fontFamily: "NotoSans-Bold", fontSize: 12 },
-  emptyText: { fontFamily: "NotoSans-Regular", fontSize: 13, lineHeight: 20 },
+  cardTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16 },
+  cardMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 20 },
   practiceBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -130,16 +137,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 12,
   },
-  practiceBtnText: { fontFamily: "NotoSans-Bold", fontSize: 14, color: "#FFFFFF" },
+  practiceBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
   wordRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 10,
     gap: 8,
   },
-  wordTrans: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 2 },
+  wordTrans: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
   missPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  missText: { fontFamily: "NotoSans-Bold", fontSize: 11 },
+  missText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   audioBtn: {
     width: 36,
     height: 36,

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -39,12 +39,24 @@ export default function WordWritingScreen() {
 
   const [trackedWordId, setTrackedWordId] = useState<string | null>(word?.id ?? null);
   const [partIndex, setPartIndex] = useState(0);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [hintRevealed, setHintRevealed] = useState(false);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const recordedWordIdsRef = useRef<Set<string>>(new Set());
+  const attemptStartRef = useRef<number>(0);
 
   const currentWordId = word?.id ?? null;
   if (currentWordId !== trackedWordId) {
     setTrackedWordId(currentWordId);
     setPartIndex(0);
+    setIsDrawing(false);
+    setHintRevealed(false);
+    setEarnedXp(0);
   }
+
+  useEffect(() => {
+    attemptStartRef.current = 0;
+  }, [trackedWordId]);
 
   const safePartIndex = Math.min(partIndex, Math.max(0, wordParts.length - 1));
   const activePart = wordParts[safePartIndex] ?? "";
@@ -54,11 +66,6 @@ export default function WordWritingScreen() {
     return buildWordTarget(activePart);
   }, [activePart]);
 
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [hintRevealed, setHintRevealed] = useState(false);
-  const [earnedXp, setEarnedXp] = useState(0);
-  const recordedWordIdsRef = useRef<Set<string>>(new Set());
-  const attemptStartRef = useRef<number>(0);
   const ctrl = useWritingController(target);
 
   if (!word || !target) {

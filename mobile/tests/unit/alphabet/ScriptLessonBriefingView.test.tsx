@@ -66,7 +66,6 @@ describe("ScriptLessonBriefingView", () => {
         introCards={SAMPLE_CARDS}
         autoPlayAudio
         speakingMode="all"
-        speakStepCount={7}
         totalTargetCount={7}
         hasSpeakingSupport
         onToggleAutoPlay={jest.fn()}
@@ -99,7 +98,6 @@ describe("ScriptLessonBriefingView", () => {
         introCards={SAMPLE_CARDS}
         autoPlayAudio
         speakingMode="all"
-        speakStepCount={7}
         totalTargetCount={7}
         hasSpeakingSupport
         onToggleAutoPlay={onToggleAutoPlay}
@@ -133,7 +131,6 @@ describe("ScriptLessonBriefingView", () => {
         silentMode={false}
         autoPlayAudio
         speakingMode="focus"
-        speakStepCount={3}
         totalTargetCount={7}
         hasSpeakingSupport
         onToggleAutoPlay={jest.fn()}
@@ -151,7 +148,6 @@ describe("ScriptLessonBriefingView", () => {
         silentMode
         autoPlayAudio
         speakingMode="focus"
-        speakStepCount={3}
         totalTargetCount={7}
         hasSpeakingSupport
         onToggleAutoPlay={jest.fn()}

@@ -143,18 +143,20 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
             </Pressable>
           )}
 
-          <Pressable
-            onPress={onBack}
-            style={[
-              styles.secondaryBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Terug</Text>
-          </Pressable>
+          {!isSpeakingCatchUpMode && (
+            <Pressable
+              onPress={onBack}
+              style={[
+                styles.secondaryBtn,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                },
+              ]}
+            >
+              <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Terug</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </SafeAreaView>

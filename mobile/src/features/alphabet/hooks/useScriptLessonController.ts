@@ -167,6 +167,8 @@ export function useScriptLessonController({
     ]
   );
 
+  const paramsKey = `${id ?? ""}|${mode ?? ""}|${examKey ?? ""}|${itemId ?? ""}|${skipBriefing ? "1" : "0"}`;
+  const [trackedParamsKey, setTrackedParamsKey] = useState(paramsKey);
   const [deck, setDeck] = useState(() => buildDeckForParams(silentMode));
   const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
@@ -187,16 +189,28 @@ export function useScriptLessonController({
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
   const stepStartRef = useRef<number>(0);
 
+  if (paramsKey !== trackedParamsKey) {
+    const freshDeck = buildDeckForParams(silentMode);
+    setTrackedParamsKey(paramsKey);
+    setDeck(freshDeck);
+    setQueue(freshDeck ? [...freshDeck.steps] : []);
+    setShowBriefing(!isTargetedMode && !skipBriefing);
+    setStepIndex(0);
+    setSelectedId(null);
+    setJoiningIndex(0);
+    setVisitedJoiningIndices([0]);
+    setFirstPassCorrect(0);
+    setSpeakBonusXp(0);
+    setSpokenCountThisRun(0);
+    setSessionSpeakingMuted(false);
+    setSummaryMeta(null);
+  }
+
   const activeStep = queue[stepIndex] ?? null;
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
   const nextStep = queue[stepIndex + 1] ?? null;
   const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
   const isJoiningIntro = Boolean(activeStep?.kind === "intro" && activeStep.card.forms);
-  const joiningTotalCount = isJoiningIntro
-    ? activeStep?.kind === "intro" && activeStep.card.joiningType === "right_only"
-      ? 2
-      : 4
-    : 0;
   const prevStepFormCount =
     prevStep?.kind === "intro" && prevStep.card.forms
       ? prevStep.card.joiningType === "right_only"
@@ -315,13 +329,18 @@ export function useScriptLessonController({
 
   const handleStartFromBriefing = () => {
     Haptics.selectionAsync();
-    if (deck) {
-      setQueue([...deck.steps]);
+    const freshDeck = buildDeckForParams(silentMode);
+    if (freshDeck) {
+      setDeck(freshDeck);
+      setQueue([...freshDeck.steps]);
     }
     setStepIndex(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
+    setFirstPassCorrect(0);
+    setSpeakBonusXp(0);
+    setSpokenCountThisRun(0);
     setShowBriefing(false);
   };
 
@@ -547,13 +566,10 @@ export function useScriptLessonController({
     stepIndex,
     activeStep,
     activeSilentCheck,
-    nextStep,
     nextScriptLesson,
     canGoBackIntro,
     selectedId,
-    isJoiningIntro,
     joiningIndex,
-    joiningTotalCount,
     visitedJoiningIndices,
     introCtaLabel,
     introCtaIsJoiningStep,
@@ -565,14 +581,6 @@ export function useScriptLessonController({
     speakingMode,
     sessionSpeakingMuted,
     hasSpeakingSupport: Boolean(deck && deck.lesson.mode !== "joining_forms"),
-    phaseLabelNl:
-      activeStep?.kind === "speak"
-        ? "Uitspraak"
-        : activeStep?.kind === "write"
-          ? "Schrijven"
-          : activeStep?.kind === "quiz"
-            ? "Oefenen"
-            : "Verkennen",
     handleStartFromBriefing,
     handleSelectJoiningIndex,
     handleStepBack,

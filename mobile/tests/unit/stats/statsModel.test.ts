@@ -27,6 +27,7 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
     sound: "ž",
     nameLat: "Zayn",
     status: "learning" as const,
+    isLearned: true,
     lapses: 2,
     totalReviews: 4,
     totalCorrect: 2,
@@ -48,6 +49,7 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
         sound: "a",
         nameLat: "Olaf",
         status: "mastered",
+        isLearned: true,
         lapses: 0,
         totalReviews: 8,
         totalCorrect: 8,
@@ -61,6 +63,7 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
         sound: "a",
         nameLat: "Pthoho",
         status: "new",
+        isLearned: false,
         lapses: 0,
         totalReviews: 0,
         totalCorrect: 0,
@@ -152,8 +155,6 @@ describe("statsModel", () => {
     const mastery = makeScriptMastery();
     const part1Kpi = resolvePhaseAwareLearnedKpi(makeProgress(true), mastery, makeBreakdown());
     expect(part1Kpi).toEqual({
-      valueLabel: "20/38",
-      captionNl: "Tekens geleerd",
       shortLabelNl: "20/38 tekens",
     });
 
@@ -163,8 +164,6 @@ describe("statsModel", () => {
       makeBreakdown({ learningCount: 5, reviewCount: 3, masteredCount: 2, total: 10 })
     );
     expect(part2Kpi).toEqual({
-      valueLabel: "10",
-      captionNl: "Woorden geleerd",
       shortLabelNl: "10 woorden",
     });
   });
@@ -206,6 +205,22 @@ describe("statsModel", () => {
     expect(part2Stages[0].stampLabelNl).toBe("92%");
     expect(part2Stages[1].status).toBe("active");
     expect(part2Stages[1].defaultExpanded).toBe(true);
+    expect(part2Stages[1].showVocabOverview).toBe(true);
+
+    // When all CEFR phases are completed, keep vocabulary overview visible on the final phase
+    const completedProgress = makeProgress(false);
+    completedProgress.phases[0].phaseExamPassed = true;
+    completedProgress.phases[0].phaseExamBestScore = 95;
+    completedProgress.currentPhase = null;
+    const allDoneStages = buildPassportStages(
+      completedProgress,
+      makeScriptPhase(true),
+      mastery,
+      examResults
+    );
+    expect(allDoneStages[1].status).toBe("completed");
+    expect(allDoneStages[1].showVocabOverview).toBe(true);
+    expect(allDoneStages[1].defaultExpanded).toBe(true);
   });
 
   test("builds jargon-free ink mosaic groups and marks weak attention items", () => {
@@ -237,7 +252,6 @@ describe("statsModel", () => {
     const summary = summarizeWeekActivity(cells);
     expect(summary).toEqual({
       totalXp: 244,
-      totalReviews: 30,
       totalStudySeconds: 480,
       activeDays: 2,
       defaultSelectedIndex: 2,

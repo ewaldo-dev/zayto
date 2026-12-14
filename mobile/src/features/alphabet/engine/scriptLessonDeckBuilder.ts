@@ -653,7 +653,7 @@ export function buildSingleItemWeakDeck(
       questions,
       speakPrompts: [],
       writePrompts,
-      totalQuizQuestions: questions.length,
+      totalQuizQuestions: questions.length + writePrompts.length,
     };
   }
 
@@ -683,7 +683,7 @@ export function buildSingleItemWeakDeck(
       questions,
       speakPrompts: [],
       writePrompts,
-      totalQuizQuestions: questions.length,
+      totalQuizQuestions: questions.length + writePrompts.length,
     };
   }
 
@@ -739,6 +739,10 @@ export function convertWriteStepsForSkipMode<T extends ScriptLessonStep>(
 ): T[] {
   const letterById = new Map(allLetters.map((l) => [l.id, l]));
   const vowelById = new Map(allVowels.map((v) => [v.id, v]));
+  const suraytVowels = allVowels.filter(
+    (v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue)
+  );
+  const vowelPool = suraytVowels.length >= 4 ? suraytVowels : allVowels;
   const result: T[] = [];
 
   for (let idx = 0; idx < steps.length; idx += 1) {
@@ -752,7 +756,7 @@ export function convertWriteStepsForSkipMode<T extends ScriptLessonStep>(
     if (step.prompt.itemType === "vowel") {
       const vowel = vowelById.get(step.prompt.itemId);
       if (vowel) {
-        replacement = buildVowelToSoundQuestion(vowel, allVowels, rng, idx);
+        replacement = buildVowelToSoundQuestion(vowel, vowelPool, rng, idx);
       }
     } else {
       const letter = letterById.get(step.prompt.itemId);
@@ -766,7 +770,9 @@ export function convertWriteStepsForSkipMode<T extends ScriptLessonStep>(
     }
 
     if (replacement) {
-      result.push({ ...step, kind: "quiz", question: replacement } as unknown as T);
+      const { prompt: _removedPrompt, ...rest } = step;
+      void _removedPrompt;
+      result.push({ ...rest, kind: "quiz", question: replacement } as unknown as T);
     } else {
       result.push(step);
     }

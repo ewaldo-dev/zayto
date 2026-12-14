@@ -275,9 +275,13 @@ function evaluateShapeOverlap(
     : null;
 
   // 2. Precision (User -> Filled Body): penalizes all ink drawn outside the glyph
+  //    Cache per-point distances so step 5 can reuse them without a second O(N * M) scan.
+  const userPointDistances = new Float64Array(userCloud.length);
   let precisionSum = 0;
   for (let i = 0; i < userCloud.length; i += 1) {
-    precisionSum += pointCoverage(distanceToFilledBody(userCloud[i], target.bodyPoints), tau);
+    const dist = distanceToFilledBody(userCloud[i], target.bodyPoints);
+    userPointDistances[i] = dist;
+    precisionSum += pointCoverage(dist, tau);
   }
   const precision = precisionSum / userCloud.length;
 
@@ -318,13 +322,20 @@ function evaluateShapeOverlap(
 
   // 5. Extra disconnected strokes penalty: ignore extra strokes that stay cleanly inside the
   //    glyph mask (multi-stroke shading), while penalizing off-glyph strokes (e.g. smiley eyes).
-  const offGlyphStrokeCount = sampledUser.filter((stroke) => {
-    if (stroke.length === 0) return false;
-    const avgClearance =
-      stroke.reduce((acc, p) => acc + distanceToFilledBody(p, target.bodyPoints), 0) /
-      stroke.length;
-    return avgClearance > tau * 0.85;
-  }).length;
+  let offGlyphStrokeCount = 0;
+  let offset = 0;
+  for (let s = 0; s < sampledUser.length; s += 1) {
+    const len = sampledUser[s].length;
+    if (len === 0) continue;
+    let distSum = 0;
+    for (let i = 0; i < len; i += 1) {
+      distSum += userPointDistances[offset + i];
+    }
+    offset += len;
+    if (distSum / len > tau * 0.85) {
+      offGlyphStrokeCount += 1;
+    }
+  }
   const extraStrokes = Math.max(0, alignedUserBody.length - target.expectedChunkCount);
   const penalizedExtraStrokes = Math.min(extraStrokes, offGlyphStrokeCount);
   if (penalizedExtraStrokes === 1) {

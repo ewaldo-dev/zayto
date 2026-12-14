@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,7 +14,7 @@ import {
 } from "lucide-react-native";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { SURAYT_FONTS, padSertoText } from "../../theme/typography";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
@@ -46,6 +47,15 @@ export default function ScriptLessonScreen() {
     itemId,
     skipBriefing: skipBriefing === "1",
   });
+  const [isDrawing, setIsDrawing] = useState(false);
+
+  const activeWritePrompt = ctrl.activeStep?.kind === "write" ? ctrl.activeStep.prompt : null;
+  const activeWriteTarget = useMemo(() => {
+    if (!activeWritePrompt) return null;
+    return buildLetterTarget(activeWritePrompt.sertoGlyph, {
+      form: activeWritePrompt.contextualForm,
+    });
+  }, [activeWritePrompt]);
 
   const progressPct = ctrl.showBriefing
     ? 0
@@ -185,7 +195,6 @@ export default function ScriptLessonScreen() {
           silentMode={ctrl.silentMode}
           autoPlayAudio={ctrl.autoPlayAudio}
           speakingMode={ctrl.speakingMode}
-          speakStepCount={ctrl.deck.speakPrompts.length}
           totalTargetCount={ctrl.deck.introCards.length}
           hasSpeakingSupport={ctrl.hasSpeakingSupport}
           onToggleAutoPlay={ctrl.toggleAutoPlay}
@@ -198,6 +207,7 @@ export default function ScriptLessonScreen() {
             style={styles.stageScroll}
             contentContainerStyle={styles.stageContent}
             showsVerticalScrollIndicator={false}
+            scrollEnabled={!isDrawing}
           >
             {ctrl.activeStep?.kind === "intro" ? (
               <ScriptIntroCardView
@@ -224,29 +234,21 @@ export default function ScriptLessonScreen() {
                 onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
                 onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
               />
-            ) : ctrl.activeStep?.kind === "write" ? (
-              (() => {
-                const writePrompt = ctrl.activeStep.prompt;
-                const writeTarget = buildLetterTarget(writePrompt.sertoGlyph, {
-                  form: writePrompt.contextualForm,
-                });
-                if (!writeTarget) return null;
-                return (
-                  <WritingExerciseStep
-                    key={writePrompt.id}
-                    target={writeTarget}
-                    stage={writePrompt.stage}
-                    promptTitleNl={writePrompt.titleNl}
-                    promptSubtitleNl={writePrompt.subtitleNl}
-                    audioItemId={writePrompt.itemId}
-                    audioUrl={writePrompt.audioUrl}
-                    audioAltUrl={writePrompt.audioAltUrl}
-                    silentMode={ctrl.silentMode}
-                    onComplete={ctrl.handleCompleteWriteStep}
-                    onSkipWritingSession={ctrl.handleSkipWritingSession}
-                  />
-                );
-              })()
+            ) : activeWritePrompt && activeWriteTarget ? (
+              <WritingExerciseStep
+                key={activeWritePrompt.id}
+                target={activeWriteTarget}
+                stage={activeWritePrompt.stage}
+                promptTitleNl={activeWritePrompt.titleNl}
+                promptSubtitleNl={activeWritePrompt.subtitleNl}
+                audioItemId={activeWritePrompt.itemId}
+                audioUrl={activeWritePrompt.audioUrl}
+                audioAltUrl={activeWritePrompt.audioAltUrl}
+                silentMode={ctrl.silentMode}
+                onComplete={ctrl.handleCompleteWriteStep}
+                onSkipWritingSession={ctrl.handleSkipWritingSession}
+                onDrawingStateChange={setIsDrawing}
+              />
             ) : null}
           </ScrollView>
 
@@ -310,7 +312,17 @@ export default function ScriptLessonScreen() {
                           style={[styles.feedbackLine, { color: theme.textPrimary }]}
                           numberOfLines={2}
                         >
-                          {quizQuestion.explanationNl}
+                          {quizQuestion.explanationNl
+                            .split(/([\u0700-\u074F\u200D]+)/g)
+                            .map((part, idx) =>
+                              /[\u0700-\u074F]/.test(part) ? (
+                                <Text key={idx} style={styles.inlineSerto}>
+                                  {padSertoText(part)}
+                                </Text>
+                              ) : (
+                                part
+                              )
+                            )}
                         </Text>
                       </View>
                       <Pressable
@@ -422,6 +434,11 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 18,
+  },
+  inlineSerto: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 19,
+    includeFontPadding: true,
   },
   dockHintWrap: { height: 48, alignItems: "center", justifyContent: "center" },
   dockHintText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },

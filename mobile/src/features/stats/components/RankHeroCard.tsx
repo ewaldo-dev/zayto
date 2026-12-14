@@ -44,7 +44,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
   const streakLabel =
     longestStreak > currentStreak
       ? `${currentStreak}d (max ${longestStreak}d)`
-      : `${currentStreak}d streak`;
+      : `${currentStreak}d reeks`;
 
   return (
     <View
@@ -115,13 +115,13 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
             </Text>
             <View style={[styles.levelPill, { backgroundColor: theme.oliveSoft }]}>
               <Text style={[styles.levelPillText, { color: theme.olive }]}>
-                Lvl {levelProgress.level}
+                Niveau {levelProgress.level}
               </Text>
             </View>
           </View>
 
           <Text style={[styles.xpPrimary, { color: theme.textSecondary }]}>
-            Nog {levelProgress.xpRemaining} XP tot Level {levelProgress.level + 1}
+            Nog {levelProgress.xpRemaining} XP tot niveau {levelProgress.level + 1}
           </Text>
 
           <View style={styles.dailyRow}>

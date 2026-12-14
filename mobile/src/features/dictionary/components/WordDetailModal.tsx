@@ -65,9 +65,14 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const [scrollOffsetY, setScrollOffsetY] = useState(0);
 
   const wordId = entry?.word.id ?? null;
+  const [trackedWordId, setTrackedWordId] = useState<string | null>(wordId);
+
+  if (wordId !== trackedWordId) {
+    setTrackedWordId(wordId);
+    setScrollOffsetY(0);
+  }
 
   useEffect(() => {
-    setScrollOffsetY(0);
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     suraytAudio.stop();
     return () => {
@@ -235,7 +240,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               onOpenWrite={onOpenWrite}
             />
 
-            {previousEntry && (
+            {previousEntry && onNavigateBack && (
               <View style={styles.inlineStatusRow}>
                 <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
                   <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>

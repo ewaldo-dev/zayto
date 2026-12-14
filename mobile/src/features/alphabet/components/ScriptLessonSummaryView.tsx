@@ -32,7 +32,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
-  const passedThisRun = summaryMeta.accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
+  const passedThisRun = summaryMeta.passed;
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
     !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);

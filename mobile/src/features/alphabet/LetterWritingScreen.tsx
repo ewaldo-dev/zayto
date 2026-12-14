@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -50,12 +50,22 @@ export default function LetterWritingScreen() {
   const formOptions = letter?.joiningType === "right_only" ? RIGHT_ONLY_FORMS : DUAL_FORMS;
   const [trackedLetterId, setTrackedLetterId] = useState<string | null>(letter?.id ?? null);
   const [selectedForm, setSelectedForm] = useState<SertoContextualForm>("isolated");
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const recordedKeysRef = useRef<Set<string>>(new Set());
+  const attemptStartRef = useRef<number>(0);
 
   const currentLetterId = letter?.id ?? null;
   if (currentLetterId !== trackedLetterId) {
     setTrackedLetterId(currentLetterId);
     setSelectedForm("isolated");
+    setIsDrawing(false);
+    setEarnedXp(0);
   }
+
+  useEffect(() => {
+    attemptStartRef.current = 0;
+  }, [trackedLetterId]);
 
   const activeForm: SertoContextualForm = formOptions.some((o) => o.key === selectedForm)
     ? selectedForm
@@ -66,10 +76,6 @@ export default function LetterWritingScreen() {
     return buildLetterTarget(letter.sertoIsolated, { form: activeForm });
   }, [activeForm, letter]);
 
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [earnedXp, setEarnedXp] = useState(0);
-  const recordedKeysRef = useRef<Set<string>>(new Set());
-  const attemptStartRef = useRef<number>(0);
   const ctrl = useWritingController(target);
   const audioTarget = letter ? getCardAudioTarget(letter) : null;
   const soundSummary = letter ? getLetterSoundSummaryNl(letter) : "";

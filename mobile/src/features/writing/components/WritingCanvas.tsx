@@ -89,46 +89,67 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
   const toScreen = (pt: StrokePoint): StrokePoint => targetToScreen(pt, transform);
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => !callbacksRef.current.disabled,
-        onMoveShouldSetPanResponder: () => !callbacksRef.current.disabled,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (evt) => {
-          if (callbacksRef.current.disabled) return;
-          callbacksRef.current.onDrawingStateChange?.(true);
-          const { locationX, locationY } = evt.nativeEvent;
-          callbacksRef.current.onStrokeStart(
-            screenToTarget({ x: locationX, y: locationY }, transformRef.current)
-          );
-        },
-        onPanResponderMove: (evt) => {
-          if (callbacksRef.current.disabled) return;
-          if (evt.nativeEvent.touches && evt.nativeEvent.touches.length > 1) return;
-          const { locationX, locationY } = evt.nativeEvent;
-          callbacksRef.current.onStrokeMove(
-            screenToTarget({ x: locationX, y: locationY }, transformRef.current)
-          );
-        },
-        onPanResponderRelease: () => {
-          callbacksRef.current.onDrawingStateChange?.(false);
-          callbacksRef.current.onStrokeEnd();
-        },
-        onPanResponderTerminate: () => {
-          callbacksRef.current.onDrawingStateChange?.(false);
-          callbacksRef.current.onStrokeEnd();
-        },
-      }),
-    []
-  );
+  const [panHandlers, setPanHandlers] = useState<
+    Partial<ReturnType<typeof PanResponder.create>["panHandlers"]>
+  >({});
+
+  useEffect(() => {
+    const responder = PanResponder.create({
+      onStartShouldSetPanResponder: () => !callbacksRef.current.disabled,
+      onMoveShouldSetPanResponder: () => !callbacksRef.current.disabled,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (evt) => {
+        if (callbacksRef.current.disabled) return;
+        callbacksRef.current.onDrawingStateChange?.(true);
+        const { locationX, locationY } = evt.nativeEvent;
+        callbacksRef.current.onStrokeStart(
+          screenToTarget({ x: locationX, y: locationY }, transformRef.current)
+        );
+      },
+      onPanResponderMove: (evt) => {
+        if (callbacksRef.current.disabled) return;
+        if (evt.nativeEvent.touches && evt.nativeEvent.touches.length > 1) return;
+        const { locationX, locationY } = evt.nativeEvent;
+        callbacksRef.current.onStrokeMove(
+          screenToTarget({ x: locationX, y: locationY }, transformRef.current)
+        );
+      },
+      onPanResponderRelease: () => {
+        callbacksRef.current.onDrawingStateChange?.(false);
+        callbacksRef.current.onStrokeEnd();
+      },
+      onPanResponderTerminate: () => {
+        callbacksRef.current.onDrawingStateChange?.(false);
+        callbacksRef.current.onStrokeEnd();
+      },
+    });
+    setPanHandlers(responder.panHandlers);
+  }, []);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (width > 20 && height > 20) {
-      setSize({ width, height });
+      setSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height }
+      );
     }
   };
+
+  const committedStrokeShapes = useMemo(() => {
+    return userStrokes.map((stroke, idx) => {
+      if (stroke.length === 0) return null;
+      const isDot = stroke.length === 1 || strokePathLength(stroke) < 0.025;
+      if (isDot) {
+        const pt = targetToScreen(stroke[0], transform);
+        return { kind: "dot" as const, key: `u_dot_${idx}`, cx: pt.x, cy: pt.y };
+      }
+      return {
+        kind: "path" as const,
+        key: `u_s_${idx}`,
+        d: buildSvgPath(stroke.map((pt) => targetToScreen(pt, transform))),
+      };
+    });
+  }, [transform, userStrokes]);
 
   const baselineScreenY = toScreen({ x: 0, y: target.baselineY }).y;
   const upperGuideY = toScreen({ x: 0, y: -0.44 }).y;
@@ -159,7 +180,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
       ]}
       onLayout={handleLayout}
-      {...panResponder.panHandlers}
+      {...panHandlers}
       accessibilityLabel="Schrijfveld voor Serto"
     >
       <Svg width={size.width} height={size.height} pointerEvents="none">
@@ -249,21 +270,20 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           })}
 
         {/* Committed user strokes */}
-        {userStrokes.map((stroke, idx) => {
-          if (stroke.length === 0) return null;
-          const isDot = stroke.length === 1 || strokePathLength(stroke) < 0.025;
-          return isDot ? (
+        {committedStrokeShapes.map((shape) => {
+          if (!shape) return null;
+          return shape.kind === "dot" ? (
             <Circle
-              key={`u_dot_${idx}`}
-              cx={toScreen(stroke[0]).x}
-              cy={toScreen(stroke[0]).y}
+              key={shape.key}
+              cx={shape.cx}
+              cy={shape.cy}
               r={dotRadius}
               fill={theme.primary}
             />
           ) : (
             <Path
-              key={`u_s_${idx}`}
-              d={buildSvgPath(stroke.map(toScreen))}
+              key={shape.key}
+              d={shape.d}
               stroke={theme.primary}
               strokeWidth={penWidth}
               strokeLinecap="round"

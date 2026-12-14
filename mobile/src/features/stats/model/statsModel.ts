@@ -35,14 +35,11 @@ export interface InkMosaicGroup {
 }
 
 export interface PhaseAwareLearnedKpi {
-  valueLabel: string;
-  captionNl: string;
   shortLabelNl: string;
 }
 
 export interface WeekActivitySummary {
   totalXp: number;
-  totalReviews: number;
   totalStudySeconds: number;
   activeDays: number;
   defaultSelectedIndex: number;
@@ -57,7 +54,7 @@ export interface PassportStageItem {
   cefrLabel: string;
   status: PassportStageStatus;
   defaultExpanded: boolean;
-  stampScorePct: number | null;
+  showVocabOverview: boolean;
   stampLabelNl: string | null;
   summaryMetaNl: string;
   scriptLessonsDone?: number;
@@ -105,20 +102,17 @@ export function formatStudyMinutes(seconds: number): string {
 
 export function summarizeWeekActivity(cells: readonly HeatmapDayCell[]): WeekActivitySummary {
   let totalXp = 0;
-  let totalReviews = 0;
   let totalStudySeconds = 0;
   let activeDays = 0;
 
   for (const c of cells) {
     totalXp += c.xpEarned;
-    totalReviews += c.reviewsCompleted;
     totalStudySeconds += c.studySeconds;
     if (c.intensity > 0) activeDays += 1;
   }
 
   return {
     totalXp,
-    totalReviews,
     totalStudySeconds,
     activeDays,
     defaultSelectedIndex: Math.max(0, cells.length - 1),
@@ -133,23 +127,19 @@ export function resolvePhaseAwareLearnedKpi(
   if (progress.isScriptGateActive) {
     const valueLabel = `${scriptMastery.learnedTotal}/${scriptMastery.totalItems}`;
     return {
-      valueLabel,
-      captionNl: "Tekens geleerd",
       shortLabelNl: `${valueLabel} tekens`,
     };
   }
   const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const wordNoun = learnedWords === 1 ? "woord" : "woorden";
   return {
-    valueLabel: String(learnedWords),
-    captionNl: learnedWords === 1 ? "Woord geleerd" : "Woorden geleerd",
     shortLabelNl: `${learnedWords} ${wordNoun}`,
   };
 }
 
 function resolveInkState(item: ScriptMasteryItem): InkDotState {
   if (item.status === "mastered") return "mastered";
-  if (item.status !== "new" || item.totalReviews > 0) return "learning";
+  if (item.isLearned) return "learning";
   return "new";
 }
 
@@ -233,7 +223,7 @@ export function buildPassportStages(
     cefrLabel: "Pre-A1",
     status: scriptStatus,
     defaultExpanded: scriptStatus === "active",
-    stampScorePct: scriptStampScore,
+    showVocabOverview: false,
     stampLabelNl: scriptStampLabel,
     summaryMetaNl: `${scriptMastery.learnedTotal}/${scriptMastery.totalItems} tekens`,
     scriptLessonsDone: scriptPhase.completedCount,
@@ -243,8 +233,12 @@ export function buildPassportStages(
   const activePhaseId = !progress.isScriptGateActive
     ? (progress.currentPhase?.phase.id ?? null)
     : null;
+  const allCefrCompleted =
+    !progress.isScriptGateActive &&
+    progress.phases.length > 0 &&
+    progress.phases.every((p) => p.phaseExamPassed);
 
-  for (const phaseSummary of progress.phases) {
+  progress.phases.forEach((phaseSummary, idx) => {
     const displayNum = getDisplayPhaseNumber(phaseSummary.phase.id);
     const isCompleted = phaseSummary.phaseExamPassed;
     const isActive = !isCompleted && activePhaseId === phaseSummary.phase.id;
@@ -253,6 +247,8 @@ export function buildPassportStages(
       : isActive
         ? "active"
         : "upcoming";
+    const isLastCompletedFallback = allCefrCompleted && idx === progress.phases.length - 1;
+    const showVocabOverview = isActive || isLastCompletedFallback;
 
     stages.push({
       key: `stage_phase_${phaseSummary.phase.id}`,
@@ -260,8 +256,8 @@ export function buildPassportStages(
       titleNl: `Fase ${displayNum}: ${phaseSummary.phase.title}`,
       cefrLabel: phaseSummary.phase.cefrLabel,
       status,
-      defaultExpanded: status === "active",
-      stampScorePct: isCompleted ? phaseSummary.phaseExamBestScore : null,
+      defaultExpanded: showVocabOverview,
+      showVocabOverview,
       stampLabelNl: isCompleted
         ? phaseSummary.phaseExamBestScore !== null
           ? `${phaseSummary.phaseExamBestScore}%`
@@ -270,7 +266,7 @@ export function buildPassportStages(
       summaryMetaNl: `${phaseSummary.passedChapters}/${phaseSummary.totalChapters} hoofdstukken`,
       phaseSummary,
     });
-  }
+  });
 
   return stages;
 }

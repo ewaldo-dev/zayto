@@ -140,6 +140,38 @@ function isMultiWordEntry(word: WordRow): boolean {
   return extractPrimaryLatinTokens(word.suraytLat).length >= 2;
 }
 
+interface IndexedCatalogEntry {
+  entry: DictionaryWordEntry;
+  isMultiWord: boolean;
+  normalizedLatinTokens: string[];
+  contentTokens: string[];
+  singleWordKeys: Set<string>;
+  sertoTokens: Set<string> | null;
+  sertoSingleKeys: Set<string> | null;
+}
+
+const catalogIndexCache = new WeakMap<DictionaryWordEntry[], IndexedCatalogEntry[]>();
+
+function getIndexedCatalog(catalog: DictionaryWordEntry[]): IndexedCatalogEntry[] {
+  const cached = catalogIndexCache.get(catalog);
+  if (cached) return cached;
+
+  const indexed = catalog.map((entry): IndexedCatalogEntry => {
+    const isMultiWord = isMultiWordEntry(entry.word);
+    return {
+      entry,
+      isMultiWord,
+      normalizedLatinTokens: isMultiWord ? extractNormalizedLatinTokens(entry.word.suraytLat) : [],
+      contentTokens: extractContentTokens(entry.word.suraytLat),
+      singleWordKeys: isMultiWord ? new Set() : extractSingleWordKeys(entry.word),
+      sertoTokens: null,
+      sertoSingleKeys: null,
+    };
+  });
+  catalogIndexCache.set(catalog, indexed);
+  return indexed;
+}
+
 /**
  * Finds multi-word dictionary expressions that contain the target base word
  * (or its plural form) on whole-word boundaries (e.g., "adno" -> "nqoro di adno").
@@ -155,13 +187,15 @@ export function findExpressionsContainingWord(
     return [];
   }
 
+  const indexed = getIndexedCatalog(catalog);
   const matches: DictionaryWordEntry[] = [];
-  for (let i = 0; i < catalog.length; i += 1) {
-    const entry = catalog[i];
+  for (let i = 0; i < indexed.length; i += 1) {
+    const item = indexed[i];
+    const { entry } = item;
     if (entry.word.id === word.id) continue;
-    if (!isMultiWordEntry(entry.word)) continue;
+    if (!item.isMultiWord) continue;
 
-    const candTokens = extractNormalizedLatinTokens(entry.word.suraytLat);
+    const candTokens = item.normalizedLatinTokens;
     let matched = false;
     if (targetKeys.size > 0 && candTokens.length > 0) {
       for (let j = 0; j < candTokens.length; j += 1) {
@@ -172,9 +206,11 @@ export function findExpressionsContainingWord(
       }
     } else if (targetSertoKeys.size > 0) {
       // Only fall back to vocalized Serto when Latin tokens are unavailable
-      const candSertoTokens = extractSertoTokens(entry.word.suraytSerto);
+      if (!item.sertoTokens) {
+        item.sertoTokens = extractSertoTokens(entry.word.suraytSerto);
+      }
       for (const sKey of targetSertoKeys) {
-        if (candSertoTokens.has(sKey)) {
+        if (item.sertoTokens.has(sKey)) {
           matched = true;
           break;
         }
@@ -214,15 +250,17 @@ export function findComponentWords(
     return [];
   }
 
+  const indexed = getIndexedCatalog(catalog);
   const components: DictionaryWordEntry[] = [];
   const seenIds = new Set<string>([word.id]);
 
-  for (let i = 0; i < catalog.length; i += 1) {
-    const entry = catalog[i];
+  for (let i = 0; i < indexed.length; i += 1) {
+    const item = indexed[i];
+    const { entry } = item;
     if (seenIds.has(entry.word.id)) continue;
-    if (isMultiWordEntry(entry.word)) continue;
+    if (item.isMultiWord) continue;
 
-    const candKeys = extractSingleWordKeys(entry.word);
+    const candKeys = item.singleWordKeys;
     let matched = false;
     if (exprTokens.size > 0 && candKeys.size > 0) {
       for (const key of candKeys) {
@@ -233,8 +271,10 @@ export function findComponentWords(
       }
     } else if (exprSertoTokens.size > 0) {
       // Only fall back to vocalized Serto when Latin tokens are unavailable
-      const candSertoKeys = extractSertoSingleKeys(entry.word);
-      for (const sKey of candSertoKeys) {
+      if (!item.sertoSingleKeys) {
+        item.sertoSingleKeys = extractSertoSingleKeys(entry.word);
+      }
+      for (const sKey of item.sertoSingleKeys) {
         if (exprSertoTokens.has(sKey)) {
           matched = true;
           break;
@@ -267,18 +307,21 @@ export function findLexicallyRelatedWords(
   const targetTokenSet = new Set(targetContentTokens.filter((t) => t.length >= 3));
   const primaryWord = targetContentTokens[0] ?? "";
   const stemPrefix = primaryWord.length >= 4 ? primaryWord.slice(0, 4) : "";
+  const targetIsMultiWord = isMultiWordEntry(word);
 
   if (targetTokenSet.size === 0 && !stemPrefix) {
     return [];
   }
 
+  const indexed = getIndexedCatalog(catalog);
   const scored: { entry: DictionaryWordEntry; score: number }[] = [];
 
-  for (let i = 0; i < catalog.length; i += 1) {
-    const entry = catalog[i];
+  for (let i = 0; i < indexed.length; i += 1) {
+    const item = indexed[i];
+    const { entry } = item;
     if (entry.word.id === word.id || excludeIds.has(entry.word.id)) continue;
 
-    const candTokens = extractContentTokens(entry.word.suraytLat);
+    const candTokens = item.contentTokens;
     let score = 0;
 
     // Shared meaningful content token (e.g., "nqoro" in "nqoro du carso" & "nqoro du riso")
@@ -289,7 +332,7 @@ export function findLexicallyRelatedWords(
     }
 
     // Shared 4-char primary stem for single-word morphological relatives (e.g., katab / kotaw)
-    if (score === 0 && stemPrefix && !isMultiWordEntry(word) && !isMultiWordEntry(entry.word)) {
+    if (score === 0 && stemPrefix && !targetIsMultiWord && !item.isMultiWord) {
       const candPrimary = candTokens[0] ?? "";
       if (candPrimary.length >= 4 && candPrimary.startsWith(stemPrefix)) {
         score += 5;

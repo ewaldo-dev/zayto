@@ -181,20 +181,36 @@ export function sentenceContainsWord(
   word: Pick<WordRow, "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized"> &
     Partial<Pick<WordRow, "pluralLat" | "pluralSerto">>
 ): boolean {
-  if (!isMeaningfulExampleSentence(sentence, word)) {
+  if (!hasValidDutchTranslation(sentence)) {
     return false;
   }
 
-  const latVariants = [
+  const trimmedLat = (sentence.suraytLat ?? "").trim();
+  if (!trimmedLat || NUMBERED_LIST_PREFIX_RE.test(trimmedLat)) {
+    return false;
+  }
+
+  const { tokens: sentenceLatTokens } = tokenizeParts(trimmedLat, "latin");
+  if (sentenceLatTokens.length < 2) {
+    return false;
+  }
+
+  const headwordVariants = [
     ...extractVariantTokenLists(word.suraytLat, "latin"),
     ...extractVariantTokenLists(word.suraytLatSearch, "latin"),
-    ...(word.pluralLat ? extractVariantTokenLists(word.pluralLat, "latin") : []),
   ];
-  if (latVariants.length > 0 && sentence.suraytLat) {
-    const { tokens } = tokenizeParts(sentence.suraytLat, "latin");
-    if (tokens.length > 0) {
-      return findMatchedPartRanges(tokens, latVariants, "latin").length > 0;
+  const sentenceJoined = sentenceLatTokens.map((t) => t.normalized).join(" ");
+  for (const variant of headwordVariants) {
+    if (variant.join(" ") === sentenceJoined) {
+      return false;
     }
+  }
+
+  const latVariants = word.pluralLat
+    ? [...headwordVariants, ...extractVariantTokenLists(word.pluralLat, "latin")]
+    : headwordVariants;
+  if (latVariants.length > 0) {
+    return findMatchedPartRanges(sentenceLatTokens, latVariants, "latin").length > 0;
   }
 
   // Only fall back to vocalized Serto (preserving Zow'e) when Latin is unavailable

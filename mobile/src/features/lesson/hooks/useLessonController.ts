@@ -53,7 +53,6 @@ export function useLessonController(
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
-  const scriptSpeakingMode = useAppStore((s) => s.scriptSpeakingMode);
 
   const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
   const [steps, setSteps] = useState<LessonStep[]>([]);
@@ -230,15 +229,23 @@ export function useLessonController(
   }, []);
 
   const currentStep = steps[currentIdx] ?? null;
+  const currentStepKey = currentStep?.stepKey ?? null;
+  const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
+
+  if (currentStepKey !== trackedStepKey) {
+    setTrackedStepKey(currentStepKey);
+    setLatinHintRevealed(false);
+    if (currentStep?.type === "intro") {
+      setShowIntroLatin(false);
+    }
+  }
 
   useEffect(() => {
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
-    setLatinHintRevealed(false);
     const isSilent = useAppStore.getState().reviewSilentMode;
 
     if (currentStep.type === "intro") {
-      setShowIntroLatin(false);
       if (!isSilent) {
         suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
       }
@@ -253,7 +260,7 @@ export function useLessonController(
         suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
       }
     }
-  }, [currentStep?.stepKey, isCompleted]);
+  }, [currentStep, isCompleted]);
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;

@@ -178,13 +178,15 @@ export default function LearnPathScreen() {
     });
   }, [computeActiveAbsoluteRect]);
 
-  const selectedChapterWritableCount = useMemo(() => {
-    if (!selectedChapter) return 0;
-    return Math.min(
-      5,
-      wordRepository.getForLesson(selectedChapter.id).filter(isWordWritable).length
-    );
+  const selectedChapterWords = useMemo(() => {
+    if (!selectedChapter) return [];
+    return wordRepository.getForLesson(selectedChapter.id);
   }, [selectedChapter]);
+
+  const selectedChapterWritableCount = useMemo(
+    () => Math.min(5, selectedChapterWords.filter(isWordWritable).length),
+    [selectedChapterWords]
+  );
 
   const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
   const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
@@ -200,8 +202,14 @@ export default function LearnPathScreen() {
     return ids;
   }, [allGrammar, allCulture]);
 
+  const hasFocusedOnceRef = useRef(false);
+
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedOnceRef.current) {
+        hasFocusedOnceRef.current = true;
+        return;
+      }
       const nextScriptSummary = resolveScriptPhaseSummary(
         studyContentRepository.getScriptLessonProgress(),
         studyContentRepository.isScriptPhaseSkipped(),
@@ -459,7 +467,7 @@ export default function LearnPathScreen() {
         onOpenWordList={() => {
           if (!selectedChapter) return;
           Haptics.selectionAsync();
-          setChapterWords(wordRepository.getForLesson(selectedChapter.id));
+          setChapterWords(selectedChapterWords);
           setWordListMode(true);
         }}
         onOpenStudyNotes={(id) => {

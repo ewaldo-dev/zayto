@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
   analyticsRepository,
@@ -82,9 +82,14 @@ export function useStatsController() {
   const [snapshot, setSnapshot] = useState<StatsSnapshot>(() => readStatsSnapshot());
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
   const [toggledStageMap, setToggledStageMap] = useState<Record<string, boolean>>({});
+  const hasFocusedOnceRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasFocusedOnceRef.current) {
+        hasFocusedOnceRef.current = true;
+        return;
+      }
       try {
         syncUserStatsFromDb();
       } catch {

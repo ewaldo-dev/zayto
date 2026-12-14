@@ -104,7 +104,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
         <Text style={[styles.subInfo, { color: theme.textSecondary }]}>
           {lessonsTotal && lessonsTotal > 0
             ? `${lessonsDone ?? 0}/${lessonsTotal} schriftlessen afgerond`
-            : "Overzicht van alle 38 tekens"}
+            : `Overzicht van alle ${mastery.totalItems} tekens`}
         </Text>
         <Pressable
           onPress={onOpenAlphabet}
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   weakSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 22,
-    lineHeight: 32,
+    lineHeight: 34,
     paddingHorizontal: 4,
     includeFontPadding: true,
     writingDirection: "rtl",

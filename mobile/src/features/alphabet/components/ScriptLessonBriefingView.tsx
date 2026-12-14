@@ -14,7 +14,6 @@ interface ScriptLessonBriefingViewProps {
   silentMode?: boolean;
   autoPlayAudio: boolean;
   speakingMode: ScriptSpeakingMode;
-  speakStepCount: number;
   totalTargetCount?: number;
   hasSpeakingSupport: boolean;
   onToggleAutoPlay: () => void;

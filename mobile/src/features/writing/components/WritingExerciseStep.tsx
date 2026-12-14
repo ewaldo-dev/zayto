@@ -34,6 +34,7 @@ interface WritingExerciseStepProps {
   disabled?: boolean;
   onComplete: (outcome: WritingExerciseOutcome) => void;
   onSkipWritingSession?: () => void;
+  onDrawingStateChange?: (drawing: boolean) => void;
 }
 
 const STAGE_BADGE_NL: Record<WritingStage, string> = {
@@ -60,6 +61,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   disabled = false,
   onComplete,
   onSkipWritingSession,
+  onDrawingStateChange,
 }) => {
   const theme = useSuryoyeTheme();
   const ctrl = useWritingController(target, stage);
@@ -194,6 +196,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         onStrokeStart={ctrl.handleStrokeStart}
         onStrokeMove={ctrl.handleStrokeMove}
         onStrokeEnd={ctrl.handleStrokeEnd}
+        onDrawingStateChange={onDrawingStateChange}
       />
 
       {/* Live retry feedback when below 70% */}
