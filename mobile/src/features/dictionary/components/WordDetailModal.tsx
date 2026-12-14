@@ -11,33 +11,19 @@ import {
   View,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import {
-  ArrowLeft,
-  BookOpen,
-  BookText,
-  ChevronDown,
-  Layers,
-  MessageSquareQuote,
-  PenTool,
-  Square,
-  Volume2,
-  X,
-} from "lucide-react-native";
+import { ArrowLeft, BookText, ChevronDown, Layers, Square, Volume2, X } from "lucide-react-native";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
-import { SpeakingStudioCard } from "../../../components/exercises/SpeakingStudioCard";
 import { suraytAudio } from "../../../engine/audio";
-import { extractWordPhoneticTipNl } from "../../../engine/speakingEngine";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
-import { DEFAULT_WORD_MIN_RECORD_MS, DEFAULT_WORD_NATIVE_MS } from "../../quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import type { WordDetailContext } from "../wordContextGraph";
 import { WordDetailChipSection } from "./WordDetailChipSection";
-import { WordDetailExpressionCard } from "./WordDetailExpressionCard";
-import { WordDetailMetaCard } from "./WordDetailMetaCard";
-import { WordDetailSentenceCard } from "./WordDetailSentenceCard";
+import { WordDetailExamplesCard } from "./WordDetailExamplesCard";
+import { WordDetailMetaStrip } from "./WordDetailMetaStrip";
+import { WordDetailPracticeBar } from "./WordDetailPracticeBar";
 
 interface WordDetailModalProps {
   entry: DictionaryWordEntry | null;
@@ -236,51 +222,18 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <Text style={[styles.heroNl, { color: theme.textPrimary }]}>
                 {word.translationNl}
               </Text>
-              {sertoDisplay.length > 0 && onOpenWrite && (
-                <Pressable
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    suraytAudio.stop();
-                    onOpenWrite(word);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Schrijf ${latinDisplay}`}
-                  style={({ pressed }) => [
-                    styles.writeWordBtn,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.primary,
-                      opacity: pressed ? 0.85 : 1,
-                    },
-                  ]}
-                >
-                  <PenTool size={14} color={theme.primary} />
-                  <Text style={[styles.writeWordBtnText, { color: theme.primary }]}>
-                    Schrijf dit woord
-                  </Text>
-                </Pressable>
-              )}
             </View>
 
-            <WordDetailMetaCard entry={entry} userCefrLevel={userCefrLevel} theme={theme} />
+            <WordDetailMetaStrip entry={entry} userCefrLevel={userCefrLevel} theme={theme} />
 
-            {(word.audioUrl || word.audioAltUrl) && (
-              <SpeakingStudioCard
-                key={word.id}
-                itemId={word.id}
-                itemKind="word"
-                shadowPrompt={{
-                  id: `studio_word_${word.id}`,
-                  audioUrl: word.audioUrl,
-                  audioAltUrl: word.audioAltUrl,
-                  minRecordMs: DEFAULT_WORD_MIN_RECORD_MS,
-                  nativePlaybackMs: DEFAULT_WORD_NATIVE_MS,
-                }}
-                promptLabelNl={`Spreek "${latinDisplay}" na`}
-                subtitleTagNl={word.translationNl}
-                kinestheticCheckNl={extractWordPhoneticTipNl(word.suraytLat)}
-              />
-            )}
+            <WordDetailPracticeBar
+              key={`practice_${word.id}`}
+              word={word}
+              latinDisplay={latinDisplay}
+              hasSerto={sertoDisplay.length > 0}
+              theme={theme}
+              onOpenWrite={onOpenWrite}
+            />
 
             {previousEntry && (
               <View style={styles.inlineStatusRow}>
@@ -328,45 +281,16 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               />
             )}
 
-            {context && context.expressions.length > 0 && (
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionTitleRow}>
-                  <MessageSquareQuote size={14} color={theme.primary} />
-                  <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-                    In uitdrukkingen
-                  </Text>
-                </View>
-                {context.expressions.map((exprEntry) => (
-                  <WordDetailExpressionCard
-                    key={exprEntry.word.id}
-                    expressionEntry={exprEntry}
-                    targetWord={word}
-                    theme={theme}
-                    audioState={audioState}
-                    onPress={onSelectRelatedWord}
-                  />
-                ))}
-              </View>
-            )}
-
-            {context && context.exampleSentences.length > 0 && (
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionTitleRow}>
-                  <BookOpen size={14} color={theme.primary} />
-                  <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-                    Voorbeeldzinnen
-                  </Text>
-                </View>
-                {context.exampleSentences.map((sentence) => (
-                  <WordDetailSentenceCard
-                    key={sentence.id}
-                    sentence={sentence}
-                    word={word}
-                    theme={theme}
-                    audioState={audioState}
-                  />
-                ))}
-              </View>
+            {context && (
+              <WordDetailExamplesCard
+                key={`examples_${word.id}`}
+                targetWord={word}
+                expressions={context.expressions}
+                sentences={context.exampleSentences}
+                theme={theme}
+                audioState={audioState}
+                onSelectExpression={onSelectRelatedWord}
+              />
             )}
 
             {context && (
@@ -479,22 +403,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     marginTop: 2,
   },
-  writeWordBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    marginTop: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignSelf: "flex-start",
-  },
-  writeWordBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
   conjugationBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -506,18 +414,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   conjugationBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  sectionBlock: {
-    gap: 8,
-  },
-  sectionTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  sectionTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },

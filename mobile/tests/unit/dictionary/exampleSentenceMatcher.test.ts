@@ -91,11 +91,86 @@ describe("exampleSentenceMatcher", () => {
       { text: ", aydarbo hat?", highlighted: false },
     ]);
 
-    const sertoSegments = splitTextWithHighlight("ܐܽܘ ܐܰܠܡܳܢܳܝܳܐ ܛܳܒܳܐ ܝܳܐ.", "ܐܠܡܢܝܐ", "serto");
+    const sertoSegments = splitTextWithHighlight("ܐܽܘ ܐܰܠܡܳܢܳܝܳܐ ܛܳܒܳܐ ܝܳܐ.", "ܐܰܠܡܳܢܳܝܳܐ", "serto");
     expect(sertoSegments).toEqual([
       { text: "ܐܽܘ ", highlighted: false },
       { text: "ܐܰܠܡܳܢܳܝܳܐ", highlighted: true },
       { text: " ܛܳܒܳܐ ܝܳܐ.", highlighted: false },
+    ]);
+  });
+
+  test("rejects unvocalized consonant-skeleton collisions (dahwo vs d howe, ktowo vs ketwa)", () => {
+    const dahwo = {
+      suraytLat: "dahwo",
+      suraytLatSearch: "dahwo",
+      suraytSerto: "ܕܰܗܘܐ",
+      suraytSertoUnvocalized: "ܕܗܘܐ",
+    };
+
+    expect(
+      sentenceContainsWord(
+        {
+          suraytLat: "Meqëm d howe u Aday malfono b madrašto Holandayto.",
+          suraytSerto: "ܡܶܩܷܡ ܕܗܳܘܶܐ ܐܘ ܐܰܕܰܝ ܡܰܠܦܳܢܐ ܒܡܰܕܪܰܫܬܐ ܗܳܠܰܢܕܰܝܬܐ.",
+          suraytSertoUnvocalized: "ܡܩܡ ܕܗܘܐ ܐܘ ܐܕܝ ܡܠܦܢܐ ܒܡܕܪܫܬܐ ܗܠܢܕܝܬܐ",
+          translationNl: "Voordat Aday leraar werd op een Nederlandse school.",
+        },
+        dahwo
+      )
+    ).toBe(false);
+
+    // Vocalized Serto highlight must NOT highlight "d howe" for "dahwo"
+    expect(splitTextWithHighlight("ܕܗܳܘܶܐ", "ܕܰܗܘܐ", "serto")).toEqual([
+      { text: "ܕܗܳܘܶܐ", highlighted: false },
+    ]);
+
+    // Real match on "dukano du dahwo" works in both Latin and vocalized Serto
+    expect(
+      sentenceContainsWord(
+        {
+          suraytLat: "dukano du dahwo",
+          suraytSerto: "ܕܘܟܰܢܐ ܕܘ ܕܰܗܘܐ",
+          suraytSertoUnvocalized: "ܕܘܟܢܐ ܕܘ ܕܗܘܐ",
+          translationNl: "juwelierszaak",
+        },
+        dahwo
+      )
+    ).toBe(true);
+    expect(splitTextWithHighlight("ܕܘܟܰܢܐ ܕܘ ܕܰܗܘܐ", "ܕܰܗܘܐ", "serto")).toEqual([
+      { text: "ܕܘܟܰܢܐ ܕܘ ", highlighted: false },
+      { text: "ܕܰܗܘܐ", highlighted: true },
+    ]);
+
+    // ktowo ("boek") must NOT match ketwa ("er was")
+    expect(
+      sentenceContainsWord(
+        {
+          suraytLat: "Cal i ṭëbliṯo ste këtwa iqarṯo Holandayto.",
+          suraytSerto: "ܥܰܠ ܐܝ ܛܷܒܠܝܬ݂ܐ ܣܬܶܐ ܟܷܬܘܰܐ ܐܝܩܰܪܬ݂ܐ ܗܳܠܰܢܕܰܝܬܐ.",
+          suraytSertoUnvocalized: "ܥܠ ܐܝ ܛܒܠܝܬܐ ܣܬܐ ܟܬܘܐ ܐܝܩܪܬܐ ܗܠܢܕܝܬܐ",
+          translationNl: "Aan de tafel was ook een Nederlandse familie.",
+        },
+        {
+          suraytLat: "kṯowo",
+          suraytLatSearch: "ktowo",
+          suraytSerto: "ܟܬܳܘܐ",
+          suraytSertoUnvocalized: "ܟܬܘܐ",
+        }
+      )
+    ).toBe(false);
+  });
+
+  test("highlights vocalized Serto tokens with attached proclitic prefixes (b-, d-, l-, w-)", () => {
+    expect(splitTextWithHighlight("ܟܳܝܷܬܘܝ ܒܒܰܝܬܐ ܒܐܰܡܣܬܷܪܕܰܡ.", "ܒܰܝܬܐ", "serto")).toEqual([
+      { text: "ܟܳܝܷܬܘܝ ", highlighted: false },
+      { text: "ܒܒܰܝܬܐ", highlighted: true },
+      { text: " ܒܐܰܡܣܬܷܪܕܰܡ.", highlighted: false },
+    ]);
+
+    expect(splitTextWithHighlight("ܥܰܠ ܬܷܥܡܝܪܐ ܕܒܰܝܬܐ.", "ܒܰܝܬܐ", "serto")).toEqual([
+      { text: "ܥܰܠ ܬܷܥܡܝܪܐ ", highlighted: false },
+      { text: "ܕܒܰܝܬܐ", highlighted: true },
+      { text: ".", highlighted: false },
     ]);
   });
 

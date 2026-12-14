@@ -155,4 +155,54 @@ describe("wordContextGraph", () => {
     expect(relatedIds).not.toContain("w_bloed");
     expect(relatedIds).not.toContain("w_vanochtend");
   });
+
+  test("matches dahwo to dukano du dahwo but never to d howe or other consonant-skeleton collisions", () => {
+    const dahwo = makeEntry("w_dahwo", {
+      suraytLat: "dahwo",
+      suraytLatSearch: "dahwo",
+      suraytSerto: "ܕܰܗܘܐ",
+      suraytSertoUnvocalized: "ܕܗܘܐ",
+      translationNl: "goud",
+    });
+    const dHowe = makeEntry("w_dhowe", {
+      suraytLat: "d howe",
+      suraytLatSearch: "d howe",
+      suraytSerto: "ܕܗܳܘܶܐ",
+      suraytSertoUnvocalized: "ܕܗܘܐ",
+      translationNl: "(dat) hij wordt",
+    });
+    const jeweler = makeEntry("w_dukano_dahwo", {
+      suraytLat: "dukano du dahwo",
+      suraytLatSearch: "dukano du dahwo",
+      suraytSerto: "ܕܘܟܰܢܐ ܕܘ ܕܰܗܘܐ",
+      suraytSertoUnvocalized: "ܕܘܟܢܐ ܕܘ ܕܗܘܐ",
+      translationNl: "juwelierszaak",
+    });
+    const hoto = makeEntry("w_hoto", {
+      suraytLat: "ḥoṯo",
+      suraytLatSearch: "hoto",
+      suraytSerto: "ܚܳܬ݂ܐ",
+      suraytSertoUnvocalized: "ܚܬܐ",
+      translationNl: "zus",
+    });
+    const hatoExpr = makeEntry("w_hato_expr", {
+      suraytLat: "bayto ḥaṯo",
+      suraytLatSearch: "bayto hato",
+      suraytSerto: "ܒܰܝܬܐ ܚܰܬ݂ܐ",
+      suraytSertoUnvocalized: "ܒܝܬܐ ܚܬܐ",
+      translationNl: "nieuw huis",
+    });
+
+    const collisionCatalog = [dahwo, dHowe, jeweler, hoto, hatoExpr];
+
+    const dahwoCtx = buildWordDetailContext(dahwo.word, collisionCatalog, []);
+    expect(dahwoCtx.expressions.map((e) => e.word.id)).toEqual(["w_dukano_dahwo"]);
+    expect(dahwoCtx.expressions.map((e) => e.word.id)).not.toContain("w_dhowe");
+
+    const dHoweCtx = buildWordDetailContext(dHowe.word, collisionCatalog, []);
+    expect(dHoweCtx.componentWords.map((c) => c.word.id)).not.toContain("w_dahwo");
+
+    const hotoCtx = buildWordDetailContext(hoto.word, collisionCatalog, []);
+    expect(hotoCtx.expressions).toEqual([]);
+  });
 });

@@ -1,7 +1,7 @@
 import type { DictionaryWordEntry } from "../../core/db/repositories/WordRepository";
 import type { SentenceRow, WordRow } from "../../db/schema";
-import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
-import { normalizeSearchText, normalizeSertoSearch } from "./dictionarySearch";
+import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
+import { normalizeSearchText } from "./dictionarySearch";
 import { sentenceContainsWord } from "./exampleSentenceMatcher";
 
 export interface BuiltWordContext {
@@ -101,10 +101,17 @@ function extractSingleWordKeys(word: WordRow): Set<string> {
   return keys;
 }
 
+const SERTO_FORMAT_ONLY_RE = /[\u0640\u2009\u200C\u200D]/g;
+
+function normalizeVocalizedSerto(raw?: string | null): string {
+  if (!raw) return "";
+  return cleanSertoDisplay(raw).replace(SERTO_FORMAT_ONLY_RE, "").trim();
+}
+
 function extractSertoSingleKeys(word: WordRow): Set<string> {
   const keys = new Set<string>();
   const addSerto = (raw?: string | null) => {
-    const norm = normalizeSertoSearch(raw);
+    const norm = normalizeVocalizedSerto(raw);
     if (!norm) return;
     for (const part of norm.split(/[,;܆/،]+/)) {
       const trimmed = part.trim();
@@ -113,13 +120,13 @@ function extractSertoSingleKeys(word: WordRow): Set<string> {
       }
     }
   };
-  addSerto(word.suraytSertoUnvocalized || word.suraytSerto);
+  addSerto(word.suraytSerto);
   addSerto(word.pluralSerto);
   return keys;
 }
 
 function extractSertoTokens(raw?: string | null): Set<string> {
-  const norm = normalizeSertoSearch(raw);
+  const norm = normalizeVocalizedSerto(raw);
   if (!norm) return new Set();
   return new Set(
     norm
@@ -156,17 +163,16 @@ export function findExpressionsContainingWord(
 
     const candTokens = extractNormalizedLatinTokens(entry.word.suraytLat);
     let matched = false;
-    for (let j = 0; j < candTokens.length; j += 1) {
-      if (targetKeys.has(candTokens[j])) {
-        matched = true;
-        break;
+    if (targetKeys.size > 0 && candTokens.length > 0) {
+      for (let j = 0; j < candTokens.length; j += 1) {
+        if (targetKeys.has(candTokens[j])) {
+          matched = true;
+          break;
+        }
       }
-    }
-
-    if (!matched && targetSertoKeys.size > 0) {
-      const candSertoTokens = extractSertoTokens(
-        entry.word.suraytSertoUnvocalized || entry.word.suraytSerto
-      );
+    } else if (targetSertoKeys.size > 0) {
+      // Only fall back to vocalized Serto when Latin tokens are unavailable
+      const candSertoTokens = extractSertoTokens(entry.word.suraytSerto);
       for (const sKey of targetSertoKeys) {
         if (candSertoTokens.has(sKey)) {
           matched = true;
@@ -203,7 +209,7 @@ export function findComponentWords(
   }
 
   const exprTokens = new Set(extractContentTokens(word.suraytLat));
-  const exprSertoTokens = extractSertoTokens(word.suraytSertoUnvocalized || word.suraytSerto);
+  const exprSertoTokens = extractSertoTokens(word.suraytSerto);
   if (exprTokens.size === 0 && exprSertoTokens.size === 0) {
     return [];
   }
@@ -218,14 +224,15 @@ export function findComponentWords(
 
     const candKeys = extractSingleWordKeys(entry.word);
     let matched = false;
-    for (const key of candKeys) {
-      if (exprTokens.has(key)) {
-        matched = true;
-        break;
+    if (exprTokens.size > 0 && candKeys.size > 0) {
+      for (const key of candKeys) {
+        if (exprTokens.has(key)) {
+          matched = true;
+          break;
+        }
       }
-    }
-
-    if (!matched && exprSertoTokens.size > 0) {
+    } else if (exprSertoTokens.size > 0) {
+      // Only fall back to vocalized Serto when Latin tokens are unavailable
       const candSertoKeys = extractSertoSingleKeys(entry.word);
       for (const sKey of candSertoKeys) {
         if (exprSertoTokens.has(sKey)) {
