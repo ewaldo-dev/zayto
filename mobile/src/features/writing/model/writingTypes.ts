@@ -1,4 +1,4 @@
-export type WritingStage = "guided" | "faded" | "freehand";
+export type WritingStage = "guided" | "copy" | "freehand";
 export type DiacriticPlacement = "above" | "below";
 export type DiacriticKind = "dot" | "double_dot" | "tilde" | "vowel_mark";
 export type EvaluationTier = "pass" | "close" | "retry";

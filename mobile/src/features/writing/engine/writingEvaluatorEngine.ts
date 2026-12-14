@@ -112,8 +112,9 @@ interface AlignedUserInput {
 
 /**
  * Stage-aware alignment:
- * - guided / faded: anchored directly to canvas target position (only tiny fingertip micro-shift).
- * - freehand: centroid translation + bounded uniform diagonal scaling preserving aspect ratio.
+ * - guided: anchored directly to canvas target position (only tiny fingertip micro-shift).
+ * - copy / freehand (empty canvas): centroid translation + bounded uniform diagonal scaling
+ *   preserving aspect ratio.
  */
 function alignUserToTarget(
   userBody: readonly (readonly StrokePoint[])[],
@@ -125,7 +126,7 @@ function alignUserToTarget(
   const refDiag = Math.max(Math.hypot(refBox.width, refBox.height), 0.35);
   const rCenter = { x: refBox.minX + refBox.width / 2, y: refBox.minY + refBox.height / 2 };
 
-  if (stage === "guided" || stage === "faded") {
+  if (stage === "guided") {
     const uCenter = bboxCenter(userBody);
     const dx = rCenter.x - uCenter.x;
     const dy = rCenter.y - uCenter.y;
@@ -331,12 +332,20 @@ export function evaluateDrawing(
 
   const { body, diacritics } = partitionUserStrokes(userStrokes, target, stage);
   const rawAligned = alignUserToTarget(body, diacritics, target, stage);
-  const aligned =
-    stage === "freehand"
-      ? refineAlignedFreehandPartition(rawAligned.body, rawAligned.diacritics, target)
-      : rawAligned;
+  let aligned: AlignedUserInput = rawAligned;
+  if (stage !== "guided") {
+    const refined = refineAlignedFreehandPartition(rawAligned.body, rawAligned.diacritics, target);
+    if (refined.movedBodyIndices.length > 0) {
+      const movedSet = new Set(refined.movedBodyIndices);
+      const cleanedBody = body.filter((_, idx) => !movedSet.has(idx));
+      const cleanedDiacritics = [...diacritics, ...body.filter((_, idx) => movedSet.has(idx))];
+      aligned = alignUserToTarget(cleanedBody, cleanedDiacritics, target, stage);
+    } else {
+      aligned = refined;
+    }
+  }
   const shapeResult = evaluateShapeOverlap(aligned.body, target, stage);
-  const diacResult = evaluateDiacritics(aligned.body, aligned.diacritics, target);
+  const diacResult = evaluateDiacritics(aligned.body, aligned.diacritics, target, stage);
 
   const hasDiacritics = target.diacritics.length > 0;
   let totalScore = hasDiacritics

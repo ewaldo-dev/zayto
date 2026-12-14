@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Volume2 } from "lucide-react-native";
+import { ArrowLeft, EyeOff, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { wordRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
@@ -13,15 +13,11 @@ import { WritingActionBar } from "./components/WritingActionBar";
 import { WritingCanvas } from "./components/WritingCanvas";
 import { WritingFeedbackStrip } from "./components/WritingFeedbackStrip";
 import { WritingStageStepper } from "./components/WritingStageStepper";
-import {
-  buildWordTarget,
-  extractWritableWordParts,
-  stripSertoVowelMarks,
-} from "./engine/writingTargetBuilder";
+import { buildWordTarget, extractWritableWordParts } from "./engine/writingTargetBuilder";
 import { useWritingController } from "./hooks/useWritingController";
 
 /**
- * Interactive Serto word writing screen (Overtekenen -> Vervagend -> Vrij),
+ * Interactive Serto word writing screen (Overtekenen -> Naschrijven -> Vrij),
  * powered by the same shared writing engine as LetterWritingScreen.
  * Automatically handles any word in surayt.db and splits multi-word phrases into steps.
  */
@@ -42,13 +38,11 @@ export default function WordWritingScreen() {
 
   const [trackedWordId, setTrackedWordId] = useState<string | null>(word?.id ?? null);
   const [partIndex, setPartIndex] = useState(0);
-  const [includeVowels, setIncludeVowels] = useState(false);
 
   const currentWordId = word?.id ?? null;
   if (currentWordId !== trackedWordId) {
     setTrackedWordId(currentWordId);
     setPartIndex(0);
-    setIncludeVowels(false);
   }
 
   const safePartIndex = Math.min(partIndex, Math.max(0, wordParts.length - 1));
@@ -56,8 +50,8 @@ export default function WordWritingScreen() {
 
   const target = useMemo(() => {
     if (!activePart) return null;
-    return buildWordTarget(activePart, { includeVowels });
-  }, [activePart, includeVowels]);
+    return buildWordTarget(activePart);
+  }, [activePart]);
 
   const [isDrawing, setIsDrawing] = useState(false);
   const ctrl = useWritingController(target);
@@ -85,12 +79,14 @@ export default function WordWritingScreen() {
   const hasNextPart = safePartIndex < wordParts.length - 1;
   const isPartCompleted = ctrl.evaluation?.tier === "pass" && ctrl.stage === "freehand";
 
+  const showPromptSerto = ctrl.stage !== "freehand" || ctrl.evaluation !== null;
+
   const stageHintNl =
     ctrl.stage === "guided"
-      ? "Teken het woord netjes over van rechts naar links."
-      : ctrl.stage === "faded"
-        ? "De gids vervaagt zodra je begint te schrijven."
-        : "Schrijf het woord vrij op de basislijn (rechts naar links).";
+      ? "Teken het woord met klinkers netjes over (rechts naar links)."
+      : ctrl.stage === "copy"
+        ? "Schrijf het woord met klinkers na op het lege veld."
+        : "Schrijf het woord met klinkers uit je hoofd (rechts naar links).";
 
   const handlePrimaryPress = () => {
     if (ctrl.canAdvance) {
@@ -168,78 +164,60 @@ export default function WordWritingScreen() {
         bounces={false}
         showsVerticalScrollIndicator={false}
       >
-        {/* Prompt card with active Serto word + optional Zow'e toggle */}
+        {/* Prompt card with active vocalized Serto word (hidden in freehand until checked) */}
         <View
           style={[
             styles.promptCard,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <Text style={[styles.promptWord, { color: theme.primary }]}>
-            {padSertoText(includeVowels ? activePart : stripSertoVowelMarks(activePart))}
-          </Text>
+          {showPromptSerto ? (
+            <Text style={[styles.promptWord, { color: theme.primary }]}>
+              {padSertoText(activePart)}
+            </Text>
+          ) : (
+            <View style={styles.hiddenPromptWrap}>
+              <EyeOff size={18} color={theme.textMuted} />
+              <Text style={[styles.hiddenPromptText, { color: theme.textMuted }]}>
+                Schrijf uit je hoofd
+              </Text>
+            </View>
+          )}
 
-          <View style={styles.controlsRow}>
-            {wordParts.length > 1 && (
-              <View style={styles.partRow}>
-                {wordParts.map((part, idx) => {
-                  const isActive = idx === safePartIndex;
-                  return (
-                    <Pressable
-                      key={`${part}_${idx}`}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setPartIndex(idx);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
+          {wordParts.length > 1 && (
+            <View style={styles.partRow}>
+              {wordParts.map((part, idx) => {
+                const isActive = idx === safePartIndex;
+                return (
+                  <Pressable
+                    key={`${part}_${idx}`}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setPartIndex(idx);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    style={[
+                      styles.pillBtn,
+                      {
+                        backgroundColor: isActive ? theme.primarySoft : theme.surface,
+                        borderColor: isActive ? theme.primary : theme.border,
+                      },
+                    ]}
+                  >
+                    <Text
                       style={[
-                        styles.pillBtn,
-                        {
-                          backgroundColor: isActive ? theme.primarySoft : theme.surface,
-                          borderColor: isActive ? theme.primary : theme.border,
-                        },
+                        styles.pillText,
+                        { color: isActive ? theme.primary : theme.textSecondary },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: isActive ? theme.primary : theme.textSecondary },
-                        ]}
-                      >
-                        Woord {idx + 1}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setIncludeVowels((prev) => !prev);
-              }}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: includeVowels }}
-              style={[
-                styles.pillBtn,
-                {
-                  backgroundColor: includeVowels ? theme.primarySoft : theme.surface,
-                  borderColor: includeVowels ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.pillText,
-                  { color: includeVowels ? theme.primary : theme.textSecondary },
-                ]}
-              >
-                {includeVowels ? "Met klinkers" : "Zonder klinkers"}
-              </Text>
-            </Pressable>
-          </View>
+                      Woord {idx + 1}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
         </View>
 
         {/* Connected 3-stage progression bar */}
@@ -328,16 +306,21 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "center",
   },
-  controlsRow: {
+  hiddenPromptWrap: {
+    height: 52,
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
+  hiddenPromptText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 14,
+  },
   partRow: {
     flexDirection: "row",
     flexWrap: "wrap",
+    justifyContent: "center",
     gap: 6,
   },
   pillBtn: {

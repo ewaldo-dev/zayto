@@ -71,7 +71,7 @@ function buildQuizOnlySteps(
         options: [],
         skillPillar: "grammar_roots",
         repetitions: 1,
-        writingStage: type === "word_write" ? "faded" : undefined,
+        writingStage: type === "word_write" ? "copy" : undefined,
       };
     }
     const isAudio = type === "audio_only";

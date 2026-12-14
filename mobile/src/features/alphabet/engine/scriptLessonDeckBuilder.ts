@@ -370,9 +370,7 @@ export function buildScriptLessonDeck(
       if (
         !writingMuted &&
         cIdx === 0 &&
-        pushWritePrompt(
-          buildLetterWritePrompt(prevLetter, "isolated", "faded", writePrompts.length)
-        )
+        pushWritePrompt(buildLetterWritePrompt(prevLetter, "isolated", "copy", writePrompts.length))
       ) {
         return;
       }

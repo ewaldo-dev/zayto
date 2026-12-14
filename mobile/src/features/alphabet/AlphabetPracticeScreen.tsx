@@ -435,7 +435,7 @@ export default function AlphabetPracticeScreen() {
                 <WritingExerciseStep
                   key={current.id}
                   target={target}
-                  stage={current.writeStage ?? "faded"}
+                  stage={current.writeStage ?? "copy"}
                   promptTitleNl={current.promptTitleNl}
                   promptSubtitleNl={current.promptSubtitleNl}
                   audioItemId={current.id}

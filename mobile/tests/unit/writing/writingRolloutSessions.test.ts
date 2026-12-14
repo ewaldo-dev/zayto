@@ -281,7 +281,7 @@ describe("App-wide writing rollout (70% threshold, alphabet, lessons, SRS)", () 
       expect(refresh.getSteps()).toHaveLength(8);
       const refreshWrites = refresh.getSteps().filter((s) => s.type === "word_write");
       expect(refreshWrites).toHaveLength(2);
-      expect(refreshWrites.every((s) => s.writingStage === "faded")).toBe(true);
+      expect(refreshWrites.every((s) => s.writingStage === "copy")).toBe(true);
     });
 
     it("handles >= 5, < 5, and 0 writable words gracefully in WordWritingQuizSession", () => {
@@ -290,8 +290,8 @@ describe("App-wide writing rollout (70% threshold, alphabet, lessons, SRS)", () 
       expect(full.map((s) => s.writingStage)).toEqual([
         "guided",
         "guided",
-        "faded",
-        "faded",
+        "copy",
+        "copy",
         "freehand",
       ]);
 
@@ -301,7 +301,7 @@ describe("App-wide writing rollout (70% threshold, alphabet, lessons, SRS)", () 
         5
       ).getSteps();
       expect(small).toHaveLength(3);
-      expect(small.map((s) => s.writingStage)).toEqual(["guided", "faded", "faded"]);
+      expect(small.map((s) => s.writingStage)).toEqual(["guided", "copy", "copy"]);
 
       // Chapter with 0 writable words
       expect(isWordWritable(UNWRITABLE_WORD)).toBe(false);
@@ -318,7 +318,7 @@ describe("App-wide writing rollout (70% threshold, alphabet, lessons, SRS)", () 
       const cards: DueReviewCard[] = [
         // Brand new card (repetitions 0) -> must NOT get word_write
         makeDueCard(WRITABLE_WORDS[0], "new", 0, []),
-        // Known cards eligible for guided / faded / freehand writing
+        // Known cards eligible for guided / copy / freehand writing
         makeDueCard(WRITABLE_WORDS[1], "learning", 2, ["vocabulary", "listening", "serto_reading"]),
         makeDueCard(WRITABLE_WORDS[2], "review", 3, ["vocabulary", "listening", "serto_reading"]),
         makeDueCard(WRITABLE_WORDS[3], "mastered", 6, ["vocabulary", "listening", "serto_reading"]),
@@ -333,7 +333,7 @@ describe("App-wide writing rollout (70% threshold, alphabet, lessons, SRS)", () 
       const writeSteps = steps.filter((s) => s.type === "word_write");
       expect(writeSteps.length).toBe(3); // Capped at MAX_WRITING_PER_REVIEW_ROUND
       expect(writeSteps[0].writingStage).toBe("guided");
-      expect(writeSteps[1].writingStage).toBe("faded");
+      expect(writeSteps[1].writingStage).toBe("copy");
       expect(writeSteps[2].writingStage).toBe("freehand");
 
       // Muted session produces 0 word_write steps

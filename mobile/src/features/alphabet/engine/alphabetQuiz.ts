@@ -342,7 +342,7 @@ export function buildVowelToSoundQuestion(
 export function buildWriteLetterQuestion(
   target: AlphabetLetterItem,
   idx: number,
-  stage: WritingStage = "faded"
+  stage: WritingStage = "copy"
 ): AlphabetQuizQuestion | null {
   const glyph = target.sertoIsolated.trim();
   if (!glyph || !buildLetterTarget(glyph)) return null;
@@ -422,7 +422,7 @@ export function buildAlphabetQuiz(
   );
 
   if (focus === "write") {
-    const stages: WritingStage[] = ["guided", "guided", "faded", "faded", "faded", "freehand"];
+    const stages: WritingStage[] = ["guided", "guided", "copy", "copy", "copy", "freehand"];
     const out: AlphabetQuizQuestion[] = [];
     for (let i = 0; i < shuffledLetters.length && out.length < count; i += 1) {
       const q = buildWriteLetterQuestion(
@@ -467,7 +467,7 @@ export function buildAlphabetQuiz(
       } else {
         const letter = shuffledLetters[letterIdx % shuffledLetters.length];
         letterIdx += 1;
-        wq = buildWriteLetterQuestion(letter, qIdx, qIdx === 3 ? "faded" : "freehand");
+        wq = buildWriteLetterQuestion(letter, qIdx, qIdx === 3 ? "copy" : "freehand");
       }
       if (wq) {
         questions.push(wq);

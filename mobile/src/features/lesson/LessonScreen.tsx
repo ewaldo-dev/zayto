@@ -202,7 +202,7 @@ export default function LessonScreen() {
             (() => {
               const part =
                 extractWritableWordParts(step.word.suraytSerto)[0] ?? step.word.suraytSerto;
-              const writeTarget = buildWordTarget(part, { includeVowels: false });
+              const writeTarget = buildWordTarget(part);
               if (!writeTarget) return null;
               return (
                 <WritingExerciseStep

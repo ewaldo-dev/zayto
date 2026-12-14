@@ -13,7 +13,7 @@ interface WritingStageStepperProps {
 }
 
 /**
- * Connected 3-step horizontal progression bar (Overtekenen -> Vervagend -> Vrij).
+ * Connected 3-step horizontal progression bar (Overtekenen -> Naschrijven -> Vrij).
  * Replaces narrow inline pills so labels never truncate on compact phone widths.
  */
 export const WritingStageStepper: React.FC<WritingStageStepperProps> = ({

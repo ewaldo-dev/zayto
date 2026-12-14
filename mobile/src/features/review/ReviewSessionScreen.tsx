@@ -163,7 +163,7 @@ export default function ReviewSessionScreen() {
               const part =
                 extractWritableWordParts(currentStep.word.suraytSerto)[0] ??
                 currentStep.word.suraytSerto;
-              const writeTarget = buildWordTarget(part, { includeVowels: false });
+              const writeTarget = buildWordTarget(part);
               if (!writeTarget) return null;
               return (
                 <WritingExerciseStep

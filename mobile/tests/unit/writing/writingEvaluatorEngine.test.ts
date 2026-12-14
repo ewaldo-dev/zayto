@@ -187,7 +187,7 @@ describe("writingEvaluatorEngine", () => {
 
     it("uses word-appropriate feedback for unexpected diacritics on words", () => {
       // Single-chunk connected word (Beth + Olaph) with no diacritics
-      const word = buildWordTarget("ܒܐ", { includeVowels: false })!;
+      const word = buildWordTarget("ܒܐ")!;
       const remaining = word.bodyPoints.map((p) => ({ x: p.x, y: p.y }));
       remaining.sort((a, b) => b.x - a.x);
       const bodyStroke: StrokePoint[] = [remaining.shift()!];
@@ -212,7 +212,7 @@ describe("writingEvaluatorEngine", () => {
 
     it("classifies a diacritic above a short consonant next to a tall ascender locally", () => {
       // Olaph (tall ascender) + Rish (baseline consonant with dot above)
-      const word = buildWordTarget("ܐܪ", { includeVowels: false })!;
+      const word = buildWordTarget("ܐܪ")!;
       expect(word.diacritics.length).toBe(1);
       const rishDot = word.diacritics[0];
       const bodyStroke: StrokePoint[] = word.bodyPoints.map((p) => ({ x: p.x, y: p.y }));

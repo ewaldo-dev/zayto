@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Volume2 } from "lucide-react-native";
+import { ArrowLeft, EyeOff, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { alphabetRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
@@ -33,7 +33,7 @@ const RIGHT_ONLY_FORMS: readonly { key: SertoContextualForm; labelNl: string }[]
 ];
 
 /**
- * Interactive Serto letter writing screen (Overtekenen -> Vervagend -> Vrij),
+ * Interactive Serto letter writing screen (Overtekenen -> Naschrijven -> Vrij),
  * launched from LetterDetailModal and powered by the shared writing engine.
  */
 export default function LetterWritingScreen() {
@@ -89,12 +89,13 @@ export default function LetterWritingScreen() {
   }
 
   const isFinalStagePassed = ctrl.evaluation?.tier === "pass" && ctrl.stage === "freehand";
+  const hideFormPreview = ctrl.stage === "freehand" && ctrl.evaluation === null;
   const stageHintNl =
     ctrl.stage === "guided"
       ? "Teken de letter netjes over van rechts naar links."
-      : ctrl.stage === "faded"
-        ? "De gids vervaagt zodra je begint te schrijven."
-        : "Schrijf de letter vrij op de basislijn (rechts naar links).";
+      : ctrl.stage === "copy"
+        ? "Schrijf de letter na op het lege veld."
+        : "Schrijf de letter uit je hoofd op de basislijn (rechts naar links).";
 
   const primaryLabel = ctrl.canAdvance
     ? "Volgende stap"
@@ -193,15 +194,21 @@ export default function LetterWritingScreen() {
                   },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.formTileGlyph,
-                    { color: isSelected ? theme.primary : theme.textPrimary },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {padSertoText(previewGlyph)}
-                </Text>
+                {hideFormPreview ? (
+                  <View style={styles.formTileHiddenGlyph}>
+                    <EyeOff size={18} color={isSelected ? theme.primary : theme.textMuted} />
+                  </View>
+                ) : (
+                  <Text
+                    style={[
+                      styles.formTileGlyph,
+                      { color: isSelected ? theme.primary : theme.textPrimary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {padSertoText(previewGlyph)}
+                  </Text>
+                )}
                 <Text
                   style={[
                     styles.formTileLabel,
@@ -307,6 +314,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     includeFontPadding: true,
     textAlign: "center",
+  },
+  formTileHiddenGlyph: {
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   formTileLabel: {
     fontSize: 11,

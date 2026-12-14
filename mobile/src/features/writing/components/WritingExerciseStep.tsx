@@ -36,8 +36,8 @@ interface WritingExerciseStepProps {
 
 const STAGE_BADGE_NL: Record<WritingStage, string> = {
   guided: "Overtekenen",
-  faded: "Vervagend",
-  freehand: "Vrij schrijven",
+  copy: "Naschrijven",
+  freehand: "Vrij",
 };
 
 /**

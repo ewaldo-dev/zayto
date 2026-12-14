@@ -14,7 +14,7 @@ export const WRITING_STAGES: readonly {
   labelNl: string;
 }[] = [
   { key: "guided", stepNumber: 1, labelNl: "Overtekenen" },
-  { key: "faded", stepNumber: 2, labelNl: "Vervagend" },
+  { key: "copy", stepNumber: 2, labelNl: "Naschrijven" },
   { key: "freehand", stepNumber: 3, labelNl: "Vrij" },
 ];
 
@@ -120,9 +120,9 @@ export function useWritingController(
   const advanceStage = useCallback(() => {
     Haptics.selectionAsync();
     if (stage === "guided") {
-      setStage("faded");
+      setStage("copy");
       resetCanvas();
-    } else if (stage === "faded") {
+    } else if (stage === "copy") {
       setStage("freehand");
       resetCanvas();
     } else {

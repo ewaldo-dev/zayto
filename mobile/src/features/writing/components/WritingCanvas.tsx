@@ -132,16 +132,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const upperGuideY = toScreen({ x: 0, y: -0.44 }).y;
   const lowerGuideY = toScreen({ x: 0, y: 0.28 }).y;
 
-  const hasUserInk = userStrokes.length > 0 || activeStroke.length > 0;
-  const ghostOpacity = showComparisonOverlay
-    ? 0.28
-    : stage === "guided"
-      ? 0.22
-      : stage === "faded"
-        ? hasUserInk
-          ? 0.06
-          : 0.2
-        : 0;
+  const ghostOpacity = showComparisonOverlay ? 0.28 : stage === "guided" ? 0.22 : 0;
 
   const outlineGroupTx = transform.offsetX - transform.viewBox.minX * transform.scale;
   const outlineGroupTy = transform.offsetY - transform.viewBox.minY * transform.scale;

@@ -17,7 +17,7 @@ describe("WritingStageStepper", () => {
     );
 
     expect(getByText("Overtekenen")).toBeTruthy();
-    expect(getByText("Vervagend")).toBeTruthy();
+    expect(getByText("Naschrijven")).toBeTruthy();
     expect(getByText("Vrij")).toBeTruthy();
     expect(queryByText("1. Overtekenen")).toBeNull();
   });
@@ -32,8 +32,8 @@ describe("WritingStageStepper", () => {
       />
     );
 
-    await fireEvent.press(getByText("Vervagend"));
-    expect(onSelectStage).toHaveBeenCalledWith("faded");
+    await fireEvent.press(getByText("Naschrijven"));
+    expect(onSelectStage).toHaveBeenCalledWith("copy");
 
     await fireEvent.press(getByText("Vrij"));
     expect(onSelectStage).toHaveBeenCalledWith("freehand");
@@ -42,14 +42,14 @@ describe("WritingStageStepper", () => {
   test("marks completed stage accessibility label and replaces its step number", async () => {
     const { getByRole, queryByText } = await render(
       <WritingStageStepper
-        activeStage="faded"
+        activeStage="copy"
         completedStages={new Set<WritingStage>(["guided"])}
         onSelectStage={jest.fn()}
       />
     );
 
     expect(getByRole("tab", { name: "Stap 1: Overtekenen (voltooid)" })).toBeTruthy();
-    expect(getByRole("tab", { name: "Stap 2: Vervagend", selected: true })).toBeTruthy();
+    expect(getByRole("tab", { name: "Stap 2: Naschrijven", selected: true })).toBeTruthy();
     expect(queryByText("1")).toBeNull();
     expect(queryByText("2")).toBeTruthy();
     expect(queryByText("3")).toBeTruthy();
