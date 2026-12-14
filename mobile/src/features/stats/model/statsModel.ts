@@ -37,6 +37,7 @@ export interface InkMosaicGroup {
 export interface PhaseAwareLearnedKpi {
   valueLabel: string;
   captionNl: string;
+  shortLabelNl: string;
 }
 
 export interface WeekActivitySummary {
@@ -130,15 +131,19 @@ export function resolvePhaseAwareLearnedKpi(
   breakdown: VocabularyBreakdown
 ): PhaseAwareLearnedKpi {
   if (progress.isScriptGateActive) {
+    const valueLabel = `${scriptMastery.learnedTotal}/${scriptMastery.totalItems}`;
     return {
-      valueLabel: `${scriptMastery.learnedTotal}/${scriptMastery.totalItems}`,
+      valueLabel,
       captionNl: "Tekens geleerd",
+      shortLabelNl: `${valueLabel} tekens`,
     };
   }
   const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+  const wordNoun = learnedWords === 1 ? "woord" : "woorden";
   return {
     valueLabel: String(learnedWords),
     captionNl: learnedWords === 1 ? "Woord geleerd" : "Woorden geleerd",
+    shortLabelNl: `${learnedWords} ${wordNoun}`,
   };
 }
 

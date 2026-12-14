@@ -29,7 +29,6 @@ interface OliveNodeSvgProps {
 
 const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isToday }) => {
   const theme = useSuryoyeTheme();
-  const stemColor = theme.archStroke;
 
   return (
     <Svg width={NODE_SIZE} height={NODE_SIZE} viewBox="0 0 40 40">
@@ -44,9 +43,6 @@ const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isTo
           strokeWidth={1.6}
         />
       )}
-
-      {/* Horizontal branch segment passing through node */}
-      <Path d="M0 24 Q20 21 40 24" stroke={stemColor} strokeWidth={2} fill="none" />
 
       {/* Intensity 0: Dormant bud */}
       {intensity === 0 && (
@@ -136,41 +132,60 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
         <Text style={[styles.cardMeta, { color: theme.olive }]}>{headerMeta}</Text>
       </View>
 
-      <View style={styles.branchRow}>
-        {cells.map((cell, idx) => {
-          const isToday = idx === cells.length - 1;
-          const isSelected = idx === selectedIndex;
-          return (
-            <Pressable
-              key={cell.dateIso}
-              onPress={() => {
-                Haptics.selectionAsync();
-                onSelectDay(idx);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`${getFullDayLabelNl(cell.dateIso)}, ${cell.xpEarned} XP`}
-              style={styles.dayCol}
-            >
-              <OliveNodeSvg intensity={cell.intensity} isSelected={isSelected} isToday={isToday} />
-              <Text
-                style={[
-                  styles.dayLabel,
-                  {
-                    color: isSelected
-                      ? theme.primary
-                      : isToday
-                        ? theme.textPrimary
-                        : theme.textMuted,
-                    fontFamily:
-                      isSelected || isToday ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
-                  },
-                ]}
+      <View style={styles.branchContainer}>
+        {/* Continuous flowing olive branch behind all 7 day nodes */}
+        <View style={styles.branchStemLayer} pointerEvents="none">
+          <Svg width="100%" height={NODE_SIZE} viewBox="0 0 320 40" preserveAspectRatio="none">
+            <Path
+              d="M14 23 C80 20, 140 26, 200 22 C250 19, 285 24, 306 22"
+              stroke={theme.archStroke}
+              strokeWidth={2}
+              strokeLinecap="round"
+              fill="none"
+            />
+          </Svg>
+        </View>
+
+        <View style={styles.branchRow}>
+          {cells.map((cell, idx) => {
+            const isToday = idx === cells.length - 1;
+            const isSelected = idx === selectedIndex;
+            return (
+              <Pressable
+                key={cell.dateIso}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  onSelectDay(idx);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`${getFullDayLabelNl(cell.dateIso)}, ${cell.xpEarned} XP`}
+                style={styles.dayCol}
               >
-                {getShortDayLabelNl(cell.dateIso)}
-              </Text>
-            </Pressable>
-          );
-        })}
+                <OliveNodeSvg
+                  intensity={cell.intensity}
+                  isSelected={isSelected}
+                  isToday={isToday}
+                />
+                <Text
+                  style={[
+                    styles.dayLabel,
+                    {
+                      color: isSelected
+                        ? theme.primary
+                        : isToday
+                          ? theme.textPrimary
+                          : theme.textMuted,
+                      fontFamily:
+                        isSelected || isToday ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
+                    },
+                  ]}
+                >
+                  {getShortDayLabelNl(cell.dateIso)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {selectedCell && (
@@ -213,11 +228,21 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
+  branchContainer: {
+    position: "relative",
+    marginBottom: 12,
+  },
+  branchStemLayer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: NODE_SIZE,
+  },
   branchRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
   },
   dayCol: {
     flex: 1,

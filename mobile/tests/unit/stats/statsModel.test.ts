@@ -151,14 +151,22 @@ describe("statsModel", () => {
   test("resolves phase-aware learned KPI (script items in Part 1, words in Part 2+)", () => {
     const mastery = makeScriptMastery();
     const part1Kpi = resolvePhaseAwareLearnedKpi(makeProgress(true), mastery, makeBreakdown());
-    expect(part1Kpi).toEqual({ valueLabel: "20/38", captionNl: "Tekens geleerd" });
+    expect(part1Kpi).toEqual({
+      valueLabel: "20/38",
+      captionNl: "Tekens geleerd",
+      shortLabelNl: "20/38 tekens",
+    });
 
     const part2Kpi = resolvePhaseAwareLearnedKpi(
       makeProgress(false),
       mastery,
       makeBreakdown({ learningCount: 5, reviewCount: 3, masteredCount: 2, total: 10 })
     );
-    expect(part2Kpi).toEqual({ valueLabel: "10", captionNl: "Woorden geleerd" });
+    expect(part2Kpi).toEqual({
+      valueLabel: "10",
+      captionNl: "Woorden geleerd",
+      shortLabelNl: "10 woorden",
+    });
   });
 
   test("builds passport stages with only active phase expanded and completed Part 1 stamped", () => {

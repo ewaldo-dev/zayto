@@ -53,32 +53,29 @@ const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = ({ group }) => {
         </Text>
       </View>
 
-      <Svg
-        width="100%"
-        height={rows === 1 ? 18 : 36}
-        viewBox={`0 0 ${VIEW_W} ${viewH}`}
-        preserveAspectRatio="xMinYMid meet"
-      >
-        {group.items.map((item, idx) => {
-          const col = idx % COLS;
-          const row = Math.floor(idx / COLS);
-          const x = PAD + col * (STONE_W + GAP_X);
-          const y = PAD + row * (STONE_H + GAP_Y);
-          return (
-            <Rect
-              key={item.id}
-              x={x}
-              y={y}
-              width={STONE_W}
-              height={STONE_H}
-              rx={4}
-              fill={getStoneFill(item)}
-              stroke={getStoneStroke(item)}
-              strokeWidth={item.needsAttention ? 2 : 1}
-            />
-          );
-        })}
-      </Svg>
+      <View style={{ width: "100%", aspectRatio: VIEW_W / viewH }}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${VIEW_W} ${viewH}`}>
+          {group.items.map((item, idx) => {
+            const col = idx % COLS;
+            const row = Math.floor(idx / COLS);
+            const x = PAD + col * (STONE_W + GAP_X);
+            const y = PAD + row * (STONE_H + GAP_Y);
+            return (
+              <Rect
+                key={item.id}
+                x={x}
+                y={y}
+                width={STONE_W}
+                height={STONE_H}
+                rx={4}
+                fill={getStoneFill(item)}
+                stroke={getStoneStroke(item)}
+                strokeWidth={item.needsAttention ? 2 : 1}
+              />
+            );
+          })}
+        </Svg>
+      </View>
     </View>
   );
 };

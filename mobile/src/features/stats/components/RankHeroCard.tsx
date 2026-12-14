@@ -62,19 +62,21 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
               strokeWidth={4.5}
               fill="none"
             />
-            <Circle
-              cx={CENTER}
-              cy={CENTER}
-              r={OUTER_R}
-              stroke={theme.olive}
-              strokeWidth={4.5}
-              strokeLinecap="round"
-              strokeDasharray={`${OUTER_CIRCUMFERENCE} ${OUTER_CIRCUMFERENCE}`}
-              strokeDashoffset={outerDashOffset}
-              rotation={-90}
-              origin={`${CENTER}, ${CENTER}`}
-              fill="none"
-            />
+            {levelPct > 0 && (
+              <Circle
+                cx={CENTER}
+                cy={CENTER}
+                r={OUTER_R}
+                stroke={theme.olive}
+                strokeWidth={4.5}
+                strokeLinecap="round"
+                strokeDasharray={`${OUTER_CIRCUMFERENCE} ${OUTER_CIRCUMFERENCE}`}
+                strokeDashoffset={outerDashOffset}
+                rotation={-90}
+                origin={`${CENTER}, ${CENTER}`}
+                fill="none"
+              />
+            )}
 
             {/* Inner annual ring: today's XP goal */}
             <Circle
@@ -85,19 +87,21 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
               strokeWidth={3.5}
               fill="none"
             />
-            <Circle
-              cx={CENTER}
-              cy={CENTER}
-              r={INNER_R}
-              stroke={dailyGoalReached ? theme.primary : theme.saffron}
-              strokeWidth={3.5}
-              strokeLinecap="round"
-              strokeDasharray={`${INNER_CIRCUMFERENCE} ${INNER_CIRCUMFERENCE}`}
-              strokeDashoffset={innerDashOffset}
-              rotation={-90}
-              origin={`${CENTER}, ${CENTER}`}
-              fill="none"
-            />
+            {dailyPct > 0 && (
+              <Circle
+                cx={CENTER}
+                cy={CENTER}
+                r={INNER_R}
+                stroke={dailyGoalReached ? theme.primary : theme.saffron}
+                strokeWidth={3.5}
+                strokeLinecap="round"
+                strokeDasharray={`${INNER_CIRCUMFERENCE} ${INNER_CIRCUMFERENCE}`}
+                strokeDashoffset={innerDashOffset}
+                rotation={-90}
+                origin={`${CENTER}, ${CENTER}`}
+                fill="none"
+              />
+            )}
           </Svg>
           <View style={styles.badgeCenter}>
             <LevelBadge tier={levelProgress.tier} size={52} />
@@ -140,7 +144,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
         <View style={[styles.statPill, { backgroundColor: theme.surface }]}>
           <BookCheck size={15} color={theme.olive} />
           <Text style={[styles.statPillValue, { color: theme.textPrimary }]} numberOfLines={1}>
-            {learnedKpi.valueLabel} {learnedKpi.captionNl.toLowerCase()}
+            {learnedKpi.shortLabelNl}
           </Text>
         </View>
       </View>
