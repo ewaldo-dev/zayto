@@ -8,10 +8,14 @@ import {
   WritingTarget,
 } from "../model/writingTypes";
 
-export const WRITING_STAGES: readonly { key: WritingStage; labelNl: string }[] = [
-  { key: "guided", labelNl: "1. Overtekenen" },
-  { key: "faded", labelNl: "2. Vervagend" },
-  { key: "freehand", labelNl: "3. Vrij" },
+export const WRITING_STAGES: readonly {
+  key: WritingStage;
+  stepNumber: number;
+  labelNl: string;
+}[] = [
+  { key: "guided", stepNumber: 1, labelNl: "Overtekenen" },
+  { key: "faded", stepNumber: 2, labelNl: "Vervagend" },
+  { key: "freehand", stepNumber: 3, labelNl: "Vrij" },
 ];
 
 /**

@@ -2,20 +2,23 @@ import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Check, RotateCcw, Volume2 } from "lucide-react-native";
+import { ArrowLeft, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { wordRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { WritingActionBar } from "./components/WritingActionBar";
 import { WritingCanvas } from "./components/WritingCanvas";
+import { WritingFeedbackStrip } from "./components/WritingFeedbackStrip";
+import { WritingStageStepper } from "./components/WritingStageStepper";
 import {
   buildWordTarget,
   extractWritableWordParts,
   stripSertoVowelMarks,
 } from "./engine/writingTargetBuilder";
-import { useWritingController, WRITING_STAGES } from "./hooks/useWritingController";
+import { useWritingController } from "./hooks/useWritingController";
 
 /**
  * Interactive Serto word writing screen (Overtekenen -> Vervagend -> Vrij),
@@ -68,9 +71,9 @@ export default function WordWritingScreen() {
           </Text>
           <Pressable
             onPress={() => router.back()}
-            style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+            style={[styles.fallbackBtn, { backgroundColor: theme.primary }]}
           >
-            <Text style={styles.primaryBtnText}>Terug</Text>
+            <Text style={styles.fallbackBtnText}>Terug</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -82,12 +85,12 @@ export default function WordWritingScreen() {
   const hasNextPart = safePartIndex < wordParts.length - 1;
   const isPartCompleted = ctrl.evaluation?.tier === "pass" && ctrl.stage === "freehand";
 
-  const scoreTone =
-    ctrl.evaluation?.tier === "pass"
-      ? theme.success
-      : ctrl.evaluation?.tier === "close"
-        ? theme.terracotta
-        : theme.error;
+  const stageHintNl =
+    ctrl.stage === "guided"
+      ? "Teken het woord netjes over van rechts naar links."
+      : ctrl.stage === "faded"
+        ? "De gids vervaagt zodra je begint te schrijven."
+        : "Schrijf het woord vrij op de basislijn (rechts naar links).";
 
   const handlePrimaryPress = () => {
     if (ctrl.canAdvance) {
@@ -239,41 +242,12 @@ export default function WordWritingScreen() {
           </View>
         </View>
 
-        {/* 3-stage progression bar */}
-        <View style={styles.stageRow}>
-          {WRITING_STAGES.map((item) => {
-            const isActive = ctrl.stage === item.key;
-            const isDone = ctrl.completedStages.has(item.key);
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => ctrl.selectStage(item.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                style={[
-                  styles.stageChip,
-                  {
-                    backgroundColor: isActive ? theme.primary : theme.surfaceElevated,
-                    borderColor: isActive ? theme.primary : isDone ? theme.success : theme.border,
-                  },
-                ]}
-              >
-                {isDone && !isActive && <Check size={12} color={theme.success} />}
-                <Text
-                  style={[
-                    styles.stageChipText,
-                    {
-                      color: isActive ? "#FFFFFF" : isDone ? theme.success : theme.textSecondary,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.labelNl}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* Connected 3-stage progression bar */}
+        <WritingStageStepper
+          activeStage={ctrl.stage}
+          completedStages={ctrl.completedStages}
+          onSelectStage={ctrl.selectStage}
+        />
 
         {/* Shared interactive writing canvas */}
         <WritingCanvas
@@ -289,77 +263,19 @@ export default function WordWritingScreen() {
           onDrawingStateChange={setIsDrawing}
         />
 
-        {/* Evaluation or stage hint strip */}
-        <View
-          style={[
-            styles.feedbackBox,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: ctrl.evaluation ? scoreTone : theme.border,
-            },
-          ]}
-        >
-          {ctrl.evaluation ? (
-            <View style={styles.feedbackContent}>
-              <View style={[styles.scoreBadge, { backgroundColor: scoreTone }]}>
-                <Text style={styles.scoreBadgeText}>{ctrl.evaluation.totalScore}%</Text>
-              </View>
-              <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
-                {ctrl.evaluation.feedbackNl}
-              </Text>
-            </View>
-          ) : (
-            <Text style={[styles.hintText, { color: theme.textSecondary }]}>
-              {ctrl.stage === "guided"
-                ? "Teken het woord netjes over van rechts naar links."
-                : ctrl.stage === "faded"
-                  ? "De gids vervaagt zodra je begint te schrijven."
-                  : "Schrijf het woord vrij op de basislijn (rechts naar links)."}
-            </Text>
-          )}
-        </View>
+        {/* Borderless idle hint or highlighted evaluation banner */}
+        <WritingFeedbackStrip evaluation={ctrl.evaluation} hintTextNl={stageHintNl} />
       </ScrollView>
 
-      {/* Bottom thumb-zone action bar */}
-      <View style={[styles.bottomBar, { borderTopColor: theme.border }]}>
-        <Pressable
-          onPress={ctrl.resetCanvas}
-          disabled={!ctrl.hasInk}
-          accessibilityRole="button"
-          accessibilityLabel="Wissen"
-          style={[
-            styles.secondaryBtn,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              opacity: ctrl.hasInk ? 1 : 0.45,
-            },
-          ]}
-        >
-          <RotateCcw size={18} color={theme.textPrimary} />
-          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={handlePrimaryPress}
-          disabled={!ctrl.hasInk && !ctrl.canAdvance && !isPartCompleted}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            {
-              backgroundColor:
-                ctrl.hasInk || ctrl.canAdvance || isPartCompleted
-                  ? ctrl.canAdvance || isPartCompleted
-                    ? theme.success
-                    : theme.primary
-                  : theme.archStroke,
-              opacity: pressed ? 0.88 : 1,
-            },
-          ]}
-        >
-          <Text style={styles.primaryBtnText}>{primaryLabel}</Text>
-        </Pressable>
-      </View>
+      {/* Shared bottom thumb-zone action bar */}
+      <WritingActionBar
+        hasInk={ctrl.hasInk}
+        primaryLabel={primaryLabel}
+        primaryDisabled={!ctrl.hasInk && !ctrl.canAdvance && !isPartCompleted}
+        primaryTone={ctrl.canAdvance || isPartCompleted ? "success" : "primary"}
+        onReset={ctrl.resetCanvas}
+        onPrimaryPress={handlePrimaryPress}
+      />
     </SafeAreaView>
   );
 }
@@ -387,9 +303,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   body: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingTop: 12,
-    paddingBottom: 20,
+    paddingBottom: 16,
     gap: 12,
     width: "100%",
     maxWidth: 660,
@@ -434,93 +350,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
-  stageRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  stageChip: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  stageChipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
-  feedbackBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    minHeight: 48,
-    justifyContent: "center",
-  },
-  feedbackContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  scoreBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  scoreBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    color: "#FFFFFF",
-  },
-  feedbackText: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  hintText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-  },
-  bottomBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    width: "100%",
-    maxWidth: 660,
-    alignSelf: "center",
-  },
-  secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  secondaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  primaryBtn: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    color: "#FFFFFF",
-  },
   emptyWrap: {
     flex: 1,
     alignItems: "center",
@@ -531,5 +360,15 @@ const styles = StyleSheet.create({
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 15,
+  },
+  fallbackBtn: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  fallbackBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 15,
+    color: "#FFFFFF",
   },
 });

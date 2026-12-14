@@ -83,8 +83,10 @@ export function normalizeContextualFormForCodePoint(
   return form;
 }
 
-function formatContextualLetterDisplay(grapheme: string, form: SertoContextualForm): string {
-  switch (form) {
+export function formatContextualLetterDisplay(grapheme: string, form: SertoContextualForm): string {
+  const baseCp = grapheme.codePointAt(0);
+  const safeForm = baseCp !== undefined ? normalizeContextualFormForCodePoint(baseCp, form) : form;
+  switch (safeForm) {
     case "initial":
       return `${grapheme}${ZWJ}`;
     case "medial":

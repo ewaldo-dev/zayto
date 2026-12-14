@@ -277,12 +277,12 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    height: 270,
+    height: 280,
     borderRadius: 20,
     borderWidth: 1.5,
     overflow: "hidden",
   },
   wordContainer: {
-    height: 255,
+    height: 260,
   },
 });

@@ -185,6 +185,7 @@ export default function ScriptLessonScreen() {
         <ScriptLessonBriefingView
           lesson={ctrl.deck.lesson}
           introCards={ctrl.deck.introCards}
+          silentMode={ctrl.silentMode}
           autoPlayAudio={ctrl.autoPlayAudio}
           speakingMode={ctrl.speakingMode}
           speakStepCount={ctrl.deck.speakPrompts.length}

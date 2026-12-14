@@ -1,0 +1,165 @@
+import { fireEvent, render } from "@testing-library/react-native";
+import { ScriptLessonBriefingView } from "../../../src/features/alphabet/components/ScriptLessonBriefingView";
+import {
+  SCRIPT_LESSONS,
+  ScriptIntroCard,
+} from "../../../src/features/alphabet/engine/scriptCurriculum";
+
+jest.mock("lucide-react-native", () => ({
+  ArrowRight: () => null,
+  Check: () => null,
+  Clock: () => null,
+  Layers: () => null,
+  Mic: () => null,
+  MicOff: () => null,
+  SlidersHorizontal: () => null,
+  Volume2: () => null,
+  VolumeX: () => null,
+  X: () => null,
+}));
+
+jest.mock("expo-haptics", () => ({
+  selectionAsync: jest.fn(),
+}));
+
+const SAMPLE_LESSON = SCRIPT_LESSONS[0];
+
+const SAMPLE_CARDS: ScriptIntroCard[] = [
+  {
+    id: "alpha_01_a",
+    orderSyriac: 1,
+    sertoMain: "ܐ",
+    titleNl: "Olaf",
+    soundDisplay: "a",
+    acrophonicParts: null,
+    focusReminderNl: null,
+    audioUrl: null,
+    audioAltUrl: null,
+    audioLabelNl: null,
+    visualShapeCueNl: null,
+    phoneticMirrorNl: null,
+    contrastHint: null,
+  },
+  {
+    id: "alpha_02_b",
+    orderSyriac: 2,
+    sertoMain: "ܒ",
+    titleNl: "Bet",
+    soundDisplay: "b",
+    acrophonicParts: null,
+    focusReminderNl: null,
+    audioUrl: null,
+    audioAltUrl: null,
+    audioLabelNl: null,
+    visualShapeCueNl: null,
+    phoneticMirrorNl: null,
+    contrastHint: null,
+  },
+];
+
+describe("ScriptLessonBriefingView", () => {
+  test("renders calm single-screen defaults without inline preference cards", async () => {
+    const onStart = jest.fn();
+    const { getByText, queryByText } = await render(
+      <ScriptLessonBriefingView
+        lesson={SAMPLE_LESSON}
+        introCards={SAMPLE_CARDS}
+        autoPlayAudio
+        speakingMode="all"
+        speakStepCount={7}
+        totalTargetCount={7}
+        hasSpeakingSupport
+        onToggleAutoPlay={jest.fn()}
+        onSelectSpeakingMode={jest.fn()}
+        onStart={onStart}
+      />
+    );
+
+    expect(getByText(SAMPLE_LESSON.dashboardTitleNl)).toBeTruthy();
+    expect(getByText("TEKENS IN DEZE LES")).toBeTruthy();
+    expect(getByText("Geluid en meespreken staan aan")).toBeTruthy();
+    expect(getByText("Aanpassen")).toBeTruthy();
+    expect(getByText("Start les")).toBeTruthy();
+
+    // Heavy preference controls stay tucked inside the Aanpassen sheet until opened
+    expect(queryByText("Lesinstellingen")).toBeNull();
+    expect(queryByText("Alle tekens")).toBeNull();
+
+    await fireEvent.press(getByText("Start les"));
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  test("opens settings sheet on Aanpassen and updates audio and speaking modes", async () => {
+    const onToggleAutoPlay = jest.fn();
+    const onSelectSpeakingMode = jest.fn();
+
+    const { getByText } = await render(
+      <ScriptLessonBriefingView
+        lesson={SAMPLE_LESSON}
+        introCards={SAMPLE_CARDS}
+        autoPlayAudio
+        speakingMode="all"
+        speakStepCount={7}
+        totalTargetCount={7}
+        hasSpeakingSupport
+        onToggleAutoPlay={onToggleAutoPlay}
+        onSelectSpeakingMode={onSelectSpeakingMode}
+        onStart={jest.fn()}
+      />
+    );
+
+    await fireEvent.press(getByText("Aanpassen"));
+    expect(getByText("Lesinstellingen")).toBeTruthy();
+    expect(getByText("Geluid speelt automatisch af")).toBeTruthy();
+    expect(getByText("Alle tekens")).toBeTruthy();
+    expect(getByText("Focus")).toBeTruthy();
+    expect(getByText("Stil oefenen")).toBeTruthy();
+
+    await fireEvent.press(getByText("Geluid speelt automatisch af"));
+    expect(onToggleAutoPlay).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(getByText("Focus"));
+    expect(onSelectSpeakingMode).toHaveBeenCalledWith("focus");
+
+    await fireEvent.press(getByText("Stil oefenen"));
+    expect(onSelectSpeakingMode).toHaveBeenCalledWith("silent");
+  });
+
+  test("reflects silentMode and focus speakingMode in the concise status summary", async () => {
+    const { getByText, rerender } = await render(
+      <ScriptLessonBriefingView
+        lesson={SAMPLE_LESSON}
+        introCards={SAMPLE_CARDS}
+        silentMode={false}
+        autoPlayAudio
+        speakingMode="focus"
+        speakStepCount={3}
+        totalTargetCount={7}
+        hasSpeakingSupport
+        onToggleAutoPlay={jest.fn()}
+        onSelectSpeakingMode={jest.fn()}
+        onStart={jest.fn()}
+      />
+    );
+
+    expect(getByText("Geluid aan, focus op 3 klanken")).toBeTruthy();
+
+    await rerender(
+      <ScriptLessonBriefingView
+        lesson={SAMPLE_LESSON}
+        introCards={SAMPLE_CARDS}
+        silentMode
+        autoPlayAudio
+        speakingMode="focus"
+        speakStepCount={3}
+        totalTargetCount={7}
+        hasSpeakingSupport
+        onToggleAutoPlay={jest.fn()}
+        onSelectSpeakingMode={jest.fn()}
+        onStart={jest.fn()}
+      />
+    );
+
+    expect(getByText("Stil oefenen staat aan")).toBeTruthy();
+  });
+});
