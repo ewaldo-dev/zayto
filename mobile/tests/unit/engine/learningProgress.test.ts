@@ -472,14 +472,14 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snap.chapterLocks["lesson_06"].isLocked).toBe(true);
   });
 
-  test("20. 24-chapter course (Part 1 + Part 2) spans 6 phases and keeps Phase 5 locked until Phase Exam 4 passes", () => {
-    const lessons24 = Array.from({ length: 24 }, (_, idx) => {
+  test("20. 31-chapter spiral course spans 7 phases and keeps Phase 5 locked until Phase Exam 4 passes", () => {
+    const lessons31 = Array.from({ length: 31 }, (_, idx) => {
       const orderIndex = idx + 1;
       return makeLesson(orderIndex, {
-        coursePart: orderIndex <= 16 ? 1 : 2,
-        learnedWords: orderIndex <= 16 ? 10 : 0,
+        coursePart: orderIndex <= 23 ? 1 : 2,
+        learnedWords: orderIndex <= 19 ? 10 : 0,
         totalWords: 10,
-        examPassed: orderIndex <= 16,
+        examPassed: orderIndex <= 19,
       });
     });
 
@@ -497,11 +497,11 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
       };
     }
 
-    const beforeSnap = resolveLearningProgress(lessons24, examResultsBeforePhase4, [], 1_000_000);
-    expect(beforeSnap.phases).toHaveLength(6);
-    expect(beforeSnap.totalChaptersCount).toBe(24);
+    const beforeSnap = resolveLearningProgress(lessons31, examResultsBeforePhase4, [], 1_000_000);
+    expect(beforeSnap.phases).toHaveLength(7);
+    expect(beforeSnap.totalChaptersCount).toBe(31);
     expect(beforeSnap.phases[4].isPhaseUnlocked).toBe(false);
-    expect(beforeSnap.chapterLocks["lesson_17"].isLocked).toBe(true);
+    expect(beforeSnap.chapterLocks["lesson_20"].isLocked).toBe(true);
 
     const examResultsAfterPhase4: Record<string, ExamResultRow> = {
       ...examResultsBeforePhase4,
@@ -517,10 +517,10 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
       },
     };
 
-    const afterSnap = resolveLearningProgress(lessons24, examResultsAfterPhase4, [], 1_000_000);
+    const afterSnap = resolveLearningProgress(lessons31, examResultsAfterPhase4, [], 1_000_000);
     expect(afterSnap.phases[4].isPhaseUnlocked).toBe(true);
-    expect(afterSnap.chapterLocks["lesson_17"].isLocked).toBe(false);
-    expect(afterSnap.chapterLocks["lesson_18"].isLocked).toBe(true);
+    expect(afterSnap.chapterLocks["lesson_20"].isLocked).toBe(false);
+    expect(afterSnap.chapterLocks["lesson_21"].isLocked).toBe(true);
   });
 
   test("21. Active Part 1 (Het Schrift) promotes script_lesson as primaryAction and gates upcoming Chapter 1", () => {

@@ -103,7 +103,7 @@ describe("resolveDevExperienceConfig", () => {
     expect(part2Done.scriptPhase.examState).toBe("passed");
     expect(Object.keys(part2Done.chapters)).toHaveLength(16);
     expect(part2Done.chapters[16]).toBe("passed");
-    expect(part2Done.passedPhaseExams).toEqual([1, 2, 3, 4]);
+    expect(part2Done.passedPhaseExams).toEqual([1, 2, 3]);
 
     const almostDone = resolveDevExperienceConfig({ enabled: true, preset: "almost_done" }, {});
     expect(almostDone.totalXp).toBe(totalXpForLevel(15));

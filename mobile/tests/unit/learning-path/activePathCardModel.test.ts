@@ -24,7 +24,7 @@ describe("activePathCardModel", () => {
 
     expect(model.tone).toBe("primary");
     expect(model.kickerNl).toBe("HOOFDSTUK 13: TOETS");
-    expect(model.titleNl).toBe("Vrije Tijd");
+    expect(model.titleNl).toBe("Bellen & Gezondheid");
     expect(model.subtitleNl).toBe("12 vragen, bewijs je beheersing");
     expect(model.metaNl).toBeUndefined();
     expect(model.progressPercent).toBeUndefined();
@@ -47,7 +47,7 @@ describe("activePathCardModel", () => {
 
     expect(model.tone).toBe("terracotta");
     expect(model.kickerNl).toBe("HOOFDSTUK 18: FOUTEN OEFENEN");
-    expect(model.titleNl).toBe("Klimaat & Water");
+    expect(model.titleNl).toBe("Op Bezoek op het Dorp");
     expect(model.subtitleNl).toBe("5 fouten oefenen voor herkansing");
     expect(model.accessibilityActionNl).toBe("Oefen fouten");
   });
@@ -68,7 +68,7 @@ describe("activePathCardModel", () => {
 
     expect(model.tone).toBe("primary");
     expect(model.kickerNl).toBeUndefined();
-    expect(model.titleNl).toBe("Begroeten");
+    expect(model.titleNl).toBe("Hallo & Bedankt");
     expect(model.sertoText).toBe("ܐܳܠܰܦܒܶܝܬ ܐ");
     expect(model.latinSubtitleNl).toBe("(Olafbet I)");
     expect(model.metaNl).toBe("Ronde 3/5 (8/17)");
@@ -104,7 +104,7 @@ describe("activePathCardModel", () => {
     });
     expect(regular.tone).toBe("saffron");
     expect(regular.kickerNl).toBe("FASETOETS 5");
-    expect(regular.titleNl).toBe("Rijke Gesprekken");
+    expect(regular.titleNl).toBe("Cultuur & Dorpsleven");
     expect(regular.accessibilityActionNl).toBe("Start fasetoets");
 
     const scriptRemediation = buildPhaseExamActiveCardModel({

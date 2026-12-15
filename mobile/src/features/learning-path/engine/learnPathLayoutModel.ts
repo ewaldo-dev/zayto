@@ -18,7 +18,7 @@ const CURRICULUM_PARTS: readonly CurriculumPartDefinition[] = [
     shortLabelNl: "Basis",
     headerNl: "DEEL 2: BASISCURSUS",
     cefrLabel: "A1-B1",
-    phaseIds: [1, 2, 3, 4],
+    phaseIds: [1, 2, 3, 4, 5],
   },
   {
     partNumber: 3,
@@ -26,7 +26,7 @@ const CURRICULUM_PARTS: readonly CurriculumPartDefinition[] = [
     shortLabelNl: "Verdieping",
     headerNl: "DEEL 3: VERDIEPING",
     cefrLabel: "B1-B2",
-    phaseIds: [5, 6],
+    phaseIds: [6, 7],
   },
 ];
 

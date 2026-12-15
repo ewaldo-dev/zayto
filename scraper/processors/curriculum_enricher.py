@@ -31,6 +31,12 @@ SCRAPER_DIR = Path(__file__).resolve().parent.parent
 if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
+from data.spiral_curriculum_data import (  # noqa: E402
+    H6_CONSTRUCTION_SEARCH_KEYS,
+    SPIRAL_EXTRA_LESSONS,
+    SPIRAL_LESSON_ORDER,
+    SPIRAL_SPLIT_GROUPS,
+)
 from processors.db_builder import MOBILE_DB_PATH, SuraytDatabaseBuilder  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.extractors.course_extractors import make_sentence_id  # noqa: E402
@@ -39,7 +45,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "13"
+NEW_CONTENT_VERSION = "14"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 # Maps textbook chapter number (1..24) -> stable lesson_id
@@ -280,9 +286,49 @@ def enrich_surayt_database(
             "tier3_words": 0,
         }
 
-        # 1. Reorder lessons to family-first communicative curriculum
+        # 1. Upsert spiral extra lessons and reorder all lessons (1..31)
         existing_lessons = {r[0] for r in cur.execute("SELECT id FROM lessons").fetchall()}
-        for lid, (new_order, new_title, new_desc) in FAMILY_FIRST_LESSON_ORDER.items():
+        for extra in SPIRAL_EXTRA_LESSONS:
+            # Only insert spiral extra lessons when their parent chapter exists in this DB
+            parent_prefix = str(extra["id"]).split("_")[1][:2]
+            if not any(lid.startswith(f"lesson_{parent_prefix}_") for lid in existing_lessons):
+                continue
+            cur.execute(
+                """
+                INSERT INTO lessons (
+                    id, slug, title_nl, title_surayt_lat, title_surayt_serto,
+                    location_theme, cefr_level, order_index, course_part,
+                    source_section, description_nl
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    slug = excluded.slug,
+                    title_nl = excluded.title_nl,
+                    title_surayt_lat = excluded.title_surayt_lat,
+                    title_surayt_serto = excluded.title_surayt_serto,
+                    location_theme = excluded.location_theme,
+                    cefr_level = excluded.cefr_level,
+                    order_index = excluded.order_index,
+                    course_part = excluded.course_part,
+                    source_section = excluded.source_section,
+                    description_nl = excluded.description_nl
+                """,
+                (
+                    extra["id"],
+                    extra["slug"],
+                    extra["title_nl"],
+                    extra["title_surayt_lat"],
+                    extra["title_surayt_serto"],
+                    extra["location_theme"],
+                    extra["cefr_level"],
+                    extra["order_index"],
+                    extra["course_part"],
+                    extra["source_section"],
+                    extra["description_nl"],
+                ),
+            )
+            existing_lessons.add(str(extra["id"]))
+
+        for lid, (new_order, new_title, new_desc) in SPIRAL_LESSON_ORDER.items():
             if lid not in existing_lessons:
                 continue
             cur.execute(
@@ -558,6 +604,86 @@ def enrich_surayt_database(
             )
             if cur.rowcount > 0:
                 stats["metadata_upgraded"] += 1
+
+        # 7. Idempotently partition big starter chapters into spiral lessons (zero lost words)
+        for parent_id, targets in SPIRAL_SPLIT_GROUPS:
+            if parent_id not in existing_lessons:
+                continue
+            active_targets = [t for t in targets if t[0] in existing_lessons]
+            if len(active_targets) <= 1:
+                continue
+            group_ids = [t[0] for t in active_targets]
+            pool_rows: list[tuple[object, ...]] = []
+            for gid in group_ids:
+                pool_rows.extend(
+                    cur.execute(
+                        """
+                        SELECT
+                            lw.word_id, lw.source_section, lw.context_translation_nl, lw.order_index,
+                            w.priority_tier, w.surayt_lat, w.surayt_lat_search
+                        FROM lesson_words lw
+                        JOIN words w ON w.id = lw.word_id
+                        WHERE lw.lesson_id = ?
+                        """,
+                        (gid,),
+                    ).fetchall()
+                )
+            if not pool_rows:
+                continue
+
+            by_wid: dict[str, tuple[object, ...]] = {}
+            for r in pool_rows:
+                wid = str(r[0])
+                if wid not in by_wid or int(r[3]) < int(by_wid[wid][3]):
+                    by_wid[wid] = r
+
+            remaining = list(by_wid.values())
+            for gid in group_ids:
+                cur.execute("DELETE FROM lesson_words WHERE lesson_id = ?", (gid,))
+
+            for target_lid, max_count, prefer_phrases in active_targets:
+                if max_count is None:
+                    chosen = list(remaining)
+                    remaining = []
+                else:
+
+                    def _sort_key(
+                        row: tuple[object, ...],
+                        _parent: str = parent_id,
+                        _prefer_phrases: bool = prefer_phrases,
+                    ) -> tuple[int, int, int, int, str]:
+                        lat = str(row[5] or "")
+                        search = str(row[6] or "").strip().lower()
+                        is_multi = 1 if len(lat.split()) > 1 else 0
+                        is_h6_const = (
+                            1
+                            if _parent == "lesson_06_bayto"
+                            and search in H6_CONSTRUCTION_SEARCH_KEYS
+                            else 0
+                        )
+                        if _prefer_phrases:
+                            return (
+                                0 if is_multi else 1,
+                                int(row[4]),
+                                int(row[3]),
+                                is_h6_const,
+                                str(row[0]),
+                            )
+                        return (is_h6_const, is_multi, int(row[4]), int(row[3]), str(row[0]))
+
+                    remaining.sort(key=_sort_key)
+                    chosen = remaining[:max_count]
+                    remaining = remaining[max_count:]
+
+                for seq_idx, r in enumerate(chosen, start=1):
+                    cur.execute(
+                        """
+                        INSERT OR REPLACE INTO lesson_words
+                            (lesson_id, word_id, source_section, context_translation_nl, order_index)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (target_lid, r[0], r[1], r[2], seq_idx),
+                    )
 
         # Bump content_version so existing mobile clients sync non-destructively
         cur.execute(
