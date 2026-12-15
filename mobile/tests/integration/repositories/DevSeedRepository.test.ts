@@ -232,20 +232,22 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       return { examResults, scriptSummary, progress, breakdown };
     };
 
-    // 1. beginner: 2/6 script lessons, 15 base letters learned, spoken Chapter 1 unlocked from Day 1
+    // 1. beginner: 2/6 script lessons, 15 base letters learned, Part 2 locked
     const beginner = resolveDevExperienceConfig({ enabled: true, preset: "beginner" }, {});
     devRepo.applyProfile(beginner, computeProfileFingerprint(beginner));
     const beginnerState = inspectState();
     expect(beginnerState.scriptSummary.completedCount).toBe(2);
     expect(beginnerState.scriptSummary.phaseExamPassed).toBe(false);
-    expect(beginnerState.progress.isScriptGateActive).toBe(false);
-    expect(beginnerState.progress.chapterLocks["lesson_01"]?.isLocked).toBe(false);
-    expect(beginnerState.progress.primaryAction?.kind).toBe("lesson");
+    expect(beginnerState.progress.isScriptGateActive).toBe(true);
+    expect(beginnerState.progress.chapterLocks["lesson_01"]?.reason).toBe(
+      "script_phase_incomplete"
+    );
+    expect(beginnerState.progress.primaryAction?.kind).toBe("script_lesson");
     expect(beginnerState.breakdown.baseLetters.learned).toBe(15);
     expect(beginnerState.breakdown.variants.learned).toBe(0);
     expect(beginnerState.breakdown.vowels.learned).toBe(0);
 
-    // 2. script_exam_ready: 6/6 lessons done, Fasetoets 1 ready on parallel script track
+    // 2. script_exam_ready: 6/6 lessons done, Fasetoets 1 ready, Chapter 1 still gated
     const examReady = resolveDevExperienceConfig(
       { enabled: true, preset: "script_exam_ready" },
       {}
@@ -254,8 +256,8 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     const readyState = inspectState();
     expect(readyState.scriptSummary.completedCount).toBe(6);
     expect(readyState.scriptSummary.isPhaseExamReady).toBe(true);
-    expect(readyState.progress.isScriptGateActive).toBe(false);
-    expect(readyState.progress.primaryAction?.kind).toBe("lesson");
+    expect(readyState.progress.isScriptGateActive).toBe(true);
+    expect(readyState.progress.primaryAction?.kind).toBe("script_phase_exam");
     expect(readyState.breakdown.baseLetters.learned).toBe(22);
     expect(readyState.breakdown.variants.learned).toBe(9);
     expect(readyState.breakdown.vowels.learned).toBe(7);
@@ -268,7 +270,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     devRepo.applyProfile(remediation, computeProfileFingerprint(remediation));
     const remediationState = inspectState();
     expect(remediationState.scriptSummary.phaseExamNeedsRemediation).toBe(true);
-    expect(remediationState.progress.primaryAction?.kind).toBe("lesson");
+    expect(remediationState.progress.primaryAction?.kind).toBe("script_phase_exam");
     const phaseScriptRow = remediationState.examResults[SCRIPT_PHASE_EXAM_KEY];
     expect(phaseScriptRow?.examType).toBe("script_phase");
     expect(phaseScriptRow?.remediationWordIds).toHaveLength(5);

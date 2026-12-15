@@ -206,7 +206,7 @@ describe("learnPathLayoutModel", () => {
   });
 
   it("builds concise non-redundant Dutch header subtitles without forbidden punctuation", () => {
-    // Stage 1: Day 1 spoken track unlocked (parallel script track)
+    // Stage 1: Script gate active
     const scriptIncomplete = makeScriptSummary(false);
     const snap1 = resolveLearningProgress(
       makeAll24Lessons(0),
@@ -216,7 +216,7 @@ describe("learnPathLayoutModel", () => {
       scriptIncomplete
     );
     const sub1 = buildLearnPathHeaderSubtitle(snap1, scriptIncomplete);
-    expect(sub1).toBe("0 van 24 hoofdstukken behaald");
+    expect(sub1).toContain("Deel 1:");
     expect(sub1).not.toMatch(FORBIDDEN_UI_CHARS);
 
     // Stage 2: Part 1 passed, in Part 2
