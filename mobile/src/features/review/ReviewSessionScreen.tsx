@@ -37,7 +37,7 @@ export default function ReviewSessionScreen() {
       extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
     return buildWordTarget(part);
   }, [activeWriteWord]);
-  const { keyboardHeightSv, onContainerLayout } = useKeyboardHeight();
+  const { keyboardHeightSv, isKeyboardVisible } = useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
@@ -103,9 +103,8 @@ export default function ReviewSessionScreen() {
 
   return (
     <SafeAreaView
-      onLayout={onContainerLayout}
       style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+      edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
       <Animated.View style={[styles.outer, keyboardLiftStyle]}>
         <View style={styles.topBar}>

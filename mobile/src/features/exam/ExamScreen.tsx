@@ -39,7 +39,7 @@ export default function ExamScreen() {
     onConfirmAbort: ctrl.confirmAbort,
   });
 
-  const { keyboardHeightSv, onContainerLayout } = useKeyboardHeight();
+  const { keyboardHeightSv, isKeyboardVisible } = useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
@@ -175,9 +175,8 @@ export default function ExamScreen() {
 
   return (
     <SafeAreaView
-      onLayout={onContainerLayout}
       style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+      edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
       <Animated.View style={[styles.container, keyboardLiftStyle]}>
         <View style={styles.topBar}>

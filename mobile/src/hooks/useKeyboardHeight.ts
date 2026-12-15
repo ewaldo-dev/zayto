@@ -1,90 +1,53 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Keyboard, KeyboardEvent, LayoutChangeEvent, Platform } from "react-native";
+import { useEffect, useState } from "react";
+import { Keyboard, KeyboardEvent, Platform } from "react-native";
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
 
 /**
- * Computes the extra bottom padding needed above the soft keyboard.
- * On Android, subtracts any actual container height shrink already applied by
- * adjustResize so layouts never double-pad or clip the bottom of typing inputs.
+ * Computes the extra outer bottom padding needed above the soft keyboard.
+ * - On iOS: returns the full keyboard height because iOS never resizes the window.
+ * - On Android: returns 0 because Android adjustResize already shrinks the native
+ *   viewport; adding extra outer paddingBottom causes double-padding and clips inputs.
  */
 export function computeEffectiveKeyboardHeight(
   platformOs: string,
-  rawKeyboardHeight: number,
-  maxContainerHeight: number,
-  currentContainerHeight: number
+  rawKeyboardHeight: number
 ): number {
   const safeRaw = Math.max(0, Math.round(rawKeyboardHeight));
   if (safeRaw === 0) return 0;
-  if (platformOs !== "android") return safeRaw;
-  if (maxContainerHeight <= 0 || currentContainerHeight <= 0) return safeRaw;
-
-  const actualShrink = Math.max(0, Math.round(maxContainerHeight - currentContainerHeight));
-  return Math.max(0, safeRaw - actualShrink);
+  return platformOs === "ios" ? safeRaw : 0;
 }
 
 /**
- * Cross-platform keyboard height hook providing a smooth Reanimated SharedValue,
- * React state, and an onContainerLayout handler for the outer SafeAreaView.
+ * Cross-platform keyboard height hook providing a smooth Reanimated SharedValue
+ * for iOS keyboard lift and live isKeyboardVisible state on both iOS and Android.
  */
 export function useKeyboardHeight() {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const keyboardHeightSv = useSharedValue(0);
 
-  const maxContainerHeightRef = useRef(0);
-  const currentContainerHeightRef = useRef(0);
-  const rawKeyboardHeightRef = useRef(0);
-  const animDurationRef = useRef(150);
-
-  const syncEffectiveHeight = useCallback((durationMs?: number) => {
-    const raw = rawKeyboardHeightRef.current;
-    const effective = computeEffectiveKeyboardHeight(
-      Platform.OS,
-      raw,
-      maxContainerHeightRef.current,
-      currentContainerHeightRef.current
-    );
-    animDurationRef.current = durationMs ?? (Platform.OS === "ios" ? 220 : raw > 0 ? 150 : 140);
-    setIsKeyboardVisible(raw > 0);
-    setKeyboardHeight(effective);
-  }, []);
-
-  useEffect(() => {
-    keyboardHeightSv.value = withTiming(keyboardHeight, {
-      duration: animDurationRef.current,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [keyboardHeight, keyboardHeightSv]);
-
-  const onContainerLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const h = Math.round(event.nativeEvent.layout.height);
-      if (h <= 0) return;
-      currentContainerHeightRef.current = h;
-      if (h > maxContainerHeightRef.current) {
-        maxContainerHeightRef.current = h;
-      }
-      if (rawKeyboardHeightRef.current > 0) {
-        syncEffectiveHeight(120);
-      }
-    },
-    [syncEffectiveHeight]
-  );
-
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
 
     const onShow = (e: KeyboardEvent) => {
-      rawKeyboardHeightRef.current = Math.max(0, Math.round(e.endCoordinates?.height ?? 0));
-      const dur = Platform.OS === "ios" ? Math.min(260, e.duration || 220) : 150;
-      syncEffectiveHeight(dur);
+      const raw = Math.max(0, Math.round(e.endCoordinates?.height ?? 0));
+      const effective = computeEffectiveKeyboardHeight(Platform.OS, raw);
+      setIsKeyboardVisible(raw > 0);
+      setKeyboardHeight(effective);
+      keyboardHeightSv.value = withTiming(effective, {
+        duration: Platform.OS === "ios" ? Math.min(260, e.duration || 220) : 0,
+        easing: Easing.out(Easing.cubic),
+      });
     };
 
     const onHide = (e?: KeyboardEvent) => {
-      rawKeyboardHeightRef.current = 0;
-      const dur = Platform.OS === "ios" ? Math.min(240, e?.duration || 200) : 140;
-      syncEffectiveHeight(dur);
+      setIsKeyboardVisible(false);
+      setKeyboardHeight(0);
+      keyboardHeightSv.value = withTiming(0, {
+        duration: Platform.OS === "ios" ? Math.min(240, e?.duration || 200) : 0,
+        easing: Easing.out(Easing.cubic),
+      });
     };
 
     const showSub = Keyboard.addListener(showEvent, onShow);
@@ -94,12 +57,11 @@ export function useKeyboardHeight() {
       showSub.remove();
       hideSub.remove();
     };
-  }, [syncEffectiveHeight]);
+  }, [keyboardHeightSv]);
 
   return {
     keyboardHeight,
     isKeyboardVisible,
     keyboardHeightSv,
-    onContainerLayout,
   };
 }
