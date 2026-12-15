@@ -23,7 +23,6 @@ import {
 import { SCRIPT_LESSONS } from "../engine/scriptCurriculum";
 
 const PER_QUESTION_TIMEOUT_SEC = 30;
-export const MAX_SCRIPT_AUDIO_PLAYS = 2;
 
 export function useScriptExamController(mode: ScriptExamMode) {
   const isPhaseMode = mode === "phase";
@@ -47,7 +46,6 @@ export function useScriptExamController(mode: ScriptExamMode) {
   const [startedAt, setStartedAt] = useState<number>(() => Date.now());
   const [timeLimitSec, setTimeLimitSec] = useState<number>(300);
   const [remainingSec, setRemainingSec] = useState<number>(300);
-  const [audioPlaysUsed, setAudioPlaysUsed] = useState(0);
   const [warningBanner, setWarningBanner] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<ScriptExamEvaluation | null>(null);
   const [abortReason, setAbortReason] = useState<string | null>(null);
@@ -273,7 +271,6 @@ export function useScriptExamController(mode: ScriptExamMode) {
       } else {
         setCurrentIndex(nextIdx);
         questionStartRef.current = Date.now();
-        setAudioPlaysUsed(0);
         persistProgress(
           s.questions,
           nextAnswers,
@@ -301,7 +298,6 @@ export function useScriptExamController(mode: ScriptExamMode) {
       updated[s.currentIndex] = replacement;
       setQuestions(updated);
       questionStartRef.current = Date.now();
-      setAudioPlaysUsed(0);
       setWarningBanner(reasonBanner);
 
       persistProgress(
@@ -393,14 +389,12 @@ export function useScriptExamController(mode: ScriptExamMode) {
         1.0,
         currentQuestion.audioAltUrl
       );
-      setAudioPlaysUsed(1);
     }
   }, [isRunning, currentQuestion, silentMode]);
 
   const playQuestionAudio = useCallback(() => {
     if (!currentQuestion) return;
     if (!currentQuestion.audioUrl && !currentQuestion.audioAltUrl) return;
-    setAudioPlaysUsed((prev) => prev + 1);
     suraytAudio.playPronunciation(
       currentQuestion.id,
       currentQuestion.audioUrl,
@@ -418,7 +412,6 @@ export function useScriptExamController(mode: ScriptExamMode) {
     currentQuestion,
     currentIndex,
     remainingSec,
-    audioPlaysUsed,
     warningBanner,
     evaluation,
     abortReason,

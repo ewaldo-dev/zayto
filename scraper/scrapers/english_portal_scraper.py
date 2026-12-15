@@ -16,7 +16,6 @@ import logging
 import re
 import sqlite3
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,25 +30,33 @@ if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
 from core.url_security import (  # noqa: E402
-    ALLOWED_SURAYT_HOSTS,
-    MAX_AUDIO_BYTES,
     MAX_HTML_BYTES,
-    MAX_REDIRECTS,
-    is_valid_mp3_bytes,
-    resolve_contained_path,
-    safe_cache_filename,
     safe_get_bytes,
     validate_surayt_url,
 )
-from processors.audio_verifier import analyze_mp3_file  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.dom_helpers import BASE_URL  # noqa: E402
+from scrapers.english_portal_audio import (  # noqa: E402
+    VALID_AUDIO_CONTENT_TYPES,
+    classify_item_audio,
+    is_valid_audio_content_type,
+    probe_and_fetch_mp3,
+    validate_all_audio_urls,
+)
 from scrapers.extractors.english_portal_extractors import (  # noqa: E402
     extract_en_chapter_vocab,
     extract_en_dialogue_page,
     extract_en_exercise_dialogues_and_phrases,
     extract_en_glossary_5_1,
 )
+
+__all__ = [
+    "VALID_AUDIO_CONTENT_TYPES",
+    "classify_item_audio",
+    "is_valid_audio_content_type",
+    "probe_and_fetch_mp3",
+    "validate_all_audio_urls",
+]
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -59,13 +66,6 @@ EN_SECTION_RE = re.compile(r"/en/Online%20Course/(\d+(?:\.\d+)*)")
 DEFAULT_DB_PATH = SCRAPER_DIR.parent / "mobile" / "assets" / "database" / "surayt.db"
 DEFAULT_OUTPUT_PATH = SCRAPER_DIR / "data" / "en_portal_staging.json"
 DEFAULT_CACHE_DIR = SCRAPER_DIR / "audio_cache"
-
-VALID_AUDIO_CONTENT_TYPES = (
-    "audio/mpeg",
-    "audio/mp3",
-    "audio/x-mpeg",
-    "application/octet-stream",
-)
 
 
 @dataclass(frozen=True)
@@ -195,254 +195,23 @@ async def crawl_en_toc(client: httpx.AsyncClient) -> list[EnTocEntry]:
     return sorted(discovered.values(), key=_sort_key)
 
 
-def is_valid_audio_content_type(content_type: str | None) -> bool:
-    if not content_type:
-        return False
-    ct = content_type.split(";", 1)[0].strip().lower()
-    if "html" in ct or "text/" in ct or "json" in ct or "xml" in ct:
-        return False
-    return ct.startswith("audio/") or ct in VALID_AUDIO_CONTENT_TYPES
-
-
-async def probe_and_fetch_mp3(
-    client: httpx.AsyncClient,
-    url: str,
-    cache_dir: Path,
-) -> dict[str, Any]:
-    """
-    Strictly validates an MP3 URL:
-    1. HTTPS allowlisted GET (no unsafe redirects)
-    2. HTTP 200
-    3. Valid non-HTML audio Content-Type
-    4. Size > 128 bytes and valid MP3 header (ID3 or MPEG frame sync)
-    Writes valid bytes into cache_dir so ffmpeg acoustic analysis can run next.
-    """
-    current_url = validate_surayt_url(url, allowed_hosts=ALLOWED_SURAYT_HOSTS)
-    if not current_url:
-        return {
-            "url": url,
-            "http_status": 0,
-            "content_type": "",
-            "size_bytes": 0,
-            "valid_content_type": False,
-            "valid_mp3_header": False,
-            "cache_path": None,
-            "error": "disallowed_url",
-        }
-
-    try:
-        for _ in range(MAX_REDIRECTS + 1):
-            async with client.stream("GET", current_url, follow_redirects=False) as resp:
-                if resp.status_code in {301, 302, 303, 307, 308}:
-                    loc = resp.headers.get("location")
-                    if not loc:
-                        return {
-                            "url": url,
-                            "http_status": resp.status_code,
-                            "content_type": resp.headers.get("content-type", ""),
-                            "size_bytes": 0,
-                            "valid_content_type": False,
-                            "valid_mp3_header": False,
-                            "cache_path": None,
-                            "error": "empty_redirect",
-                        }
-                    nxt = validate_surayt_url(urljoin(current_url, loc))
-                    if not nxt:
-                        return {
-                            "url": url,
-                            "http_status": resp.status_code,
-                            "content_type": resp.headers.get("content-type", ""),
-                            "size_bytes": 0,
-                            "valid_content_type": False,
-                            "valid_mp3_header": False,
-                            "cache_path": None,
-                            "error": "disallowed_redirect",
-                        }
-                    current_url = nxt
-                    continue
-
-                ct = resp.headers.get("content-type", "")
-                if resp.status_code != 200:
-                    return {
-                        "url": url,
-                        "http_status": resp.status_code,
-                        "content_type": ct,
-                        "size_bytes": 0,
-                        "valid_content_type": False,
-                        "valid_mp3_header": False,
-                        "cache_path": None,
-                        "error": f"http_{resp.status_code}",
-                    }
-
-                valid_ct = is_valid_audio_content_type(ct)
-                chunks: list[bytes] = []
-                total = 0
-                async for chunk in resp.aiter_bytes():
-                    total += len(chunk)
-                    if total > MAX_AUDIO_BYTES:
-                        return {
-                            "url": url,
-                            "http_status": 200,
-                            "content_type": ct,
-                            "size_bytes": total,
-                            "valid_content_type": valid_ct,
-                            "valid_mp3_header": False,
-                            "cache_path": None,
-                            "error": "exceeds_max_bytes",
-                        }
-                    chunks.append(chunk)
-
-                body = b"".join(chunks)
-                valid_mp3 = is_valid_mp3_bytes(body)
-                cache_path: str | None = None
-                if valid_ct and valid_mp3:
-                    fname = safe_cache_filename(current_url)
-                    target = resolve_contained_path(cache_dir, fname)
-                    if not target.exists() or target.stat().st_size != len(body):
-                        target.write_bytes(body)
-                    cache_path = str(target)
-
-                return {
-                    "url": url,
-                    "http_status": 200,
-                    "content_type": ct,
-                    "size_bytes": len(body),
-                    "valid_content_type": valid_ct,
-                    "valid_mp3_header": valid_mp3,
-                    "cache_path": cache_path,
-                    "error": None if (valid_ct and valid_mp3) else "invalid_audio_payload",
-                }
-    except Exception as exc:
-        return {
-            "url": url,
-            "http_status": 0,
-            "content_type": "",
-            "size_bytes": 0,
-            "valid_content_type": False,
-            "valid_mp3_header": False,
-            "cache_path": None,
-            "error": str(exc)[:120],
-        }
-
-    return {
-        "url": url,
-        "http_status": 0,
-        "content_type": "",
-        "size_bytes": 0,
-        "valid_content_type": False,
-        "valid_mp3_header": False,
-        "cache_path": None,
-        "error": "too_many_redirects",
-    }
-
-
-async def validate_all_audio_urls(
-    urls: set[str],
-    cache_dir: Path,
-    max_concurrency: int = 16,
-) -> dict[str, dict[str, Any]]:
-    """
-    Validates every unique MP3 URL via live HTTP 200 + Content-Type + MP3-header
-    check, followed by ffmpeg acoustic analysis (AUDIBLE / QUIET / SILENT / BROKEN).
-    """
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    sorted_urls = sorted(u for u in urls if u)
-    logger.info("Running strict HTTP + MP3 validation on %d unique audio URLs...", len(sorted_urls))
-
-    sem = asyncio.Semaphore(max_concurrency)
-    probe_results: dict[str, dict[str, Any]] = {}
-
-    async def _probe_one(client: httpx.AsyncClient, u: str) -> None:
-        async with sem:
-            probe_results[u] = await probe_and_fetch_mp3(client, u, cache_dir)
-
-    async with httpx.AsyncClient(
-        timeout=20.0,
-        follow_redirects=False,
-        headers={"User-Agent": "Mozilla/5.0"},
-    ) as client:
-        await asyncio.gather(*(_probe_one(client, u) for u in sorted_urls))
-
-    # Load acoustic index cache for already-analyzed files with matching byte size
-    index_path = cache_dir / "_acoustic_index.json"
-    acoustic_index: dict[str, dict[str, Any]] = {}
-    if index_path.exists():
-        try:
-            acoustic_index = json.loads(index_path.read_text(encoding="utf-8"))
-        except Exception:
-            acoustic_index = {}
-
-    to_analyze: list[tuple[str, Path]] = []
-    seen_fnames: set[str] = set()
-    for info in probe_results.values():
-        cpath = info.get("cache_path")
-        if not cpath:
-            continue
-        p = Path(cpath)
-        fname = p.name
-        if fname in seen_fnames:
-            continue
-        seen_fnames.add(fname)
-        cached = acoustic_index.get(fname)
-        if not cached or cached.get("size_bytes") != info["size_bytes"]:
-            to_analyze.append((fname, p))
-
-    if to_analyze:
-        logger.info("Running ffmpeg acoustic analysis on %d MP3 files...", len(to_analyze))
-        with ThreadPoolExecutor(max_workers=10) as pool:
-            analyzed = list(pool.map(lambda pair: (pair[0], analyze_mp3_file(pair[1])), to_analyze))
-        for fname, ac_info in analyzed:
-            acoustic_index[fname] = ac_info
-        index_path.write_text(json.dumps(acoustic_index, indent=2), encoding="utf-8")
-
-    for info in probe_results.values():
-        cpath = info.get("cache_path")
-        if cpath:
-            ac = acoustic_index.get(Path(cpath).name, {"status": "BROKEN"})
-            info["acoustic_status"] = ac.get("status", "BROKEN")
-            info["duration_sec"] = ac.get("duration_sec", 0.0)
-            info["max_volume_db"] = ac.get("max_volume_db", -99.0)
-        else:
-            info["acoustic_status"] = "BROKEN"
-            info["duration_sec"] = 0.0
-            info["max_volume_db"] = -99.0
-        info.pop("cache_path", None)
-
-    return probe_results
-
-
-def classify_item_audio(
-    candidates: list[str],
-    url_results: dict[str, dict[str, Any]],
-) -> dict[str, Any]:
-    """Computes final audio validation status and best working URL for a single item."""
-    if not candidates:
-        return {"status": "MISSING_LINK", "best_url": None, "checked": []}
-
-    checked = [url_results[u] for u in candidates if u in url_results]
-    for status_target, label in (("AUDIBLE", "VALID_AUDIBLE"), ("QUIET", "VALID_QUIET")):
-        for entry in checked:
-            if (
-                entry["http_status"] == 200
-                and entry["valid_content_type"]
-                and entry["valid_mp3_header"]
-                and entry["acoustic_status"] == status_target
-            ):
-                return {"status": label, "best_url": entry["url"], "checked": checked}
-
-    if any(
-        e["http_status"] == 200 and e["valid_mp3_header"] and e["acoustic_status"] == "SILENT"
-        for e in checked
-    ):
-        return {"status": "SILENT", "best_url": None, "checked": checked}
-
-    return {"status": "INVALID_OR_EMPTY", "best_url": None, "checked": checked}
+def _collect_exercise_strings(obj: Any, out: set[str], normalizer: SuraytUnicodeNormalizer) -> None:
+    if isinstance(obj, str):
+        cleaned = normalizer.normalize_latin(obj).strip().lower()
+        if len(cleaned) >= 4:
+            out.add(cleaned)
+    elif isinstance(obj, list):
+        for item in obj:
+            _collect_exercise_strings(item, out, normalizer)
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            _collect_exercise_strings(val, out, normalizer)
 
 
 def load_existing_db_snapshot(db_path: Path, normalizer: SuraytUnicodeNormalizer) -> dict[str, Any]:
     """Reads existing surayt.db strictly read-only to identify missing/upgradable items."""
     if not db_path.exists():
-        return {"sentences": set(), "words": {}, "exercise_blob": ""}
+        return {"sentences": set(), "words": {}, "exercise_strings": set()}
 
     conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
     try:
@@ -466,12 +235,16 @@ def load_existing_db_snapshot(db_path: Path, normalizer: SuraytUnicodeNormalizer
                 "plural_lat": row[4],
                 "root_radicals": row[5],
             }
-        ex_blob = "\n".join(
-            str(row[0])
-            for row in cur.execute("SELECT items_json FROM lesson_exercises").fetchall()
-            if row[0]
-        ).lower()
-        return {"sentences": sent_set, "words": words_map, "exercise_blob": ex_blob}
+        ex_strings: set[str] = set()
+        for row in cur.execute("SELECT items_json FROM lesson_exercises").fetchall():
+            if not row[0]:
+                continue
+            try:
+                parsed = json.loads(row[0])
+                _collect_exercise_strings(parsed, ex_strings, normalizer)
+            except json.JSONDecodeError as exc:
+                logger.debug("Skipping malformed exercise JSON: %s", exc)
+        return {"sentences": sent_set, "words": words_map, "exercise_strings": ex_strings}
     finally:
         conn.close()
 
@@ -480,7 +253,7 @@ def _tag_sentence_db_status(surayt_lat: str, db_snap: dict[str, Any]) -> str:
     key = surayt_lat.strip().lower()
     if key in db_snap["sentences"]:
         return "already_in_db"
-    if len(key) >= 6 and key in db_snap["exercise_blob"]:
+    if len(key) >= 6 and key in db_snap["exercise_strings"]:
         return "trapped_in_exercises_only"
     return "missing_from_db"
 
@@ -489,7 +262,7 @@ def _tag_word_db_status(surayt_lat: str, db_snap: dict[str, Any]) -> str:
     key = surayt_lat.strip().lower()
     if key in db_snap["words"]:
         return "already_in_db"
-    if len(key) >= 4 and key in db_snap["exercise_blob"]:
+    if len(key) >= 4 and key in db_snap["exercise_strings"]:
         return "trapped_in_exercises_only"
     return "missing_from_db"
 

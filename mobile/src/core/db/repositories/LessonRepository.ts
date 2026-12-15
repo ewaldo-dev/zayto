@@ -197,6 +197,14 @@ export class LessonRepository extends BaseRepository {
     return rows.map((r) => r.word);
   }
 
+  private resolveParentChapterLessonId(lessonId: string): string | null {
+    const match = /^lesson_(\d{2})[b-z]_/.exec(lessonId);
+    if (!match) return null;
+    const prefix = `lesson_${match[1]}_`;
+    const candidates = this.db.select({ id: lessons.id }).from(lessons).all();
+    return candidates.find((row) => row.id.startsWith(prefix))?.id ?? null;
+  }
+
   getDialogueSentencesForLessons(lessonIds: string[], limit = 24): SentenceRow[] {
     if (!lessonIds.length) return [];
     const rows = this.db
@@ -206,7 +214,25 @@ export class LessonRepository extends BaseRepository {
       .limit(limit)
       .all();
 
-    return rows.filter((s) => s.translationNl.trim().length > 0);
+    const valid = rows.filter((s) => s.translationNl.trim().length > 0);
+    if (valid.length > 0) return valid;
+
+    const parentIds = Array.from(
+      new Set(
+        lessonIds
+          .map((id) => this.resolveParentChapterLessonId(id))
+          .filter((id): id is string => Boolean(id) && !lessonIds.includes(id as string))
+      )
+    );
+    if (!parentIds.length) return [];
+
+    return this.db
+      .select()
+      .from(sentences)
+      .where(and(inArray(sentences.lessonId, parentIds), isNotNull(sentences.audioUrl)))
+      .limit(limit)
+      .all()
+      .filter((s) => s.translationNl.trim().length > 0);
   }
 
   getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {

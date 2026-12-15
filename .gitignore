@@ -28,6 +28,7 @@ Thumbs.db
 # Scraper caches, archive & generated audit reports
 scraper/audio_cache/
 scraper/*_audit_report.json
+scraper/data/en_portal_staging.json
 archive/
 scraper/archive/
 

@@ -215,7 +215,9 @@ export function selectComprehensibleDialogueSentence(
     if (b.matched !== a.matched) return b.matched - a.matched;
     return a.length - b.length;
   });
-  return scored[0].sentence;
+  const bestCoverage = scored[0].coverage;
+  const topCandidates = scored.filter((item) => bestCoverage - item.coverage <= 0.15).slice(0, 4);
+  return shuffle(topCandidates)[0].sentence;
 }
 
 /**

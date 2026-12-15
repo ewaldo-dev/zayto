@@ -74,7 +74,33 @@ export class WordRepository extends BaseRepository {
     return this.db.select().from(words).orderBy(asc(words.id)).limit(limit).all();
   }
 
+  private hasLessonWordsMapping(): boolean {
+    const row = this.db
+      .select({ count: sql<number>`count(*)` })
+      .from(lessonWords)
+      .get();
+    return (row?.count ?? 0) > 0;
+  }
+
   getExtraPoolByCefr(excludeLessonId: string, cefrLevel: string, limit = 40): WordRow[] {
+    if (this.hasLessonWordsMapping()) {
+      const excludedIds = new Set(
+        this.db
+          .select({ wordId: lessonWords.wordId })
+          .from(lessonWords)
+          .where(eq(lessonWords.lessonId, excludeLessonId))
+          .all()
+          .map((r) => r.wordId)
+      );
+      return this.db
+        .select()
+        .from(words)
+        .where(eq(words.cefrLevel, cefrLevel))
+        .all()
+        .filter((w) => !excludedIds.has(w.id))
+        .slice(0, limit);
+    }
+
     return this.db
       .select()
       .from(words)
@@ -84,16 +110,35 @@ export class WordRepository extends BaseRepository {
   }
 
   getSpiralReviewWords(maxOrderIndex: number, limit = 3): WordRow[] {
-    const rows = this.db
-      .select({
-        word: words,
-        lapses: srsCards.lapses,
-      })
-      .from(words)
-      .innerJoin(lessons, eq(lessons.id, words.lessonId))
-      .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-      .where(lt(lessons.orderIndex, maxOrderIndex))
-      .all();
+    const rawRows = this.hasLessonWordsMapping()
+      ? this.db
+          .select({
+            word: words,
+            lapses: srsCards.lapses,
+          })
+          .from(lessonWords)
+          .innerJoin(words, eq(words.id, lessonWords.wordId))
+          .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
+          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+          .where(lt(lessons.orderIndex, maxOrderIndex))
+          .all()
+      : this.db
+          .select({
+            word: words,
+            lapses: srsCards.lapses,
+          })
+          .from(words)
+          .innerJoin(lessons, eq(lessons.id, words.lessonId))
+          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+          .where(lt(lessons.orderIndex, maxOrderIndex))
+          .all();
+
+    const seenIds = new Set<string>();
+    const rows = rawRows.filter((r) => {
+      if (seenIds.has(r.word.id)) return false;
+      seenIds.add(r.word.id);
+      return true;
+    });
 
     rows.sort((a, b) => (b.lapses ?? 0) - (a.lapses ?? 0));
     return rows.slice(0, limit).map((r) => r.word);

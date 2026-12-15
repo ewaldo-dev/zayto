@@ -5,6 +5,103 @@ Separates pure curriculum definitions from database enrichment logic.
 
 from __future__ import annotations
 
+# Maps textbook chapter number (1..24) -> stable lesson_id
+CHAPTER_TO_LESSON_ID: dict[int, str] = {
+    1: "lesson_01_olafbeth-1",
+    2: "lesson_02_olafbeth-2",
+    3: "lesson_03_slomo",
+    4: "lesson_04_iqartho",
+    5: "lesson_05_madrasto",
+    6: "lesson_06_bayto",
+    7: "lesson_07_suqo",
+    8: "lesson_08_zabno",
+    9: "lesson_09_surgodo",
+    10: "lesson_10_muklo",
+    11: "lesson_11_jule-w-gawne",
+    12: "lesson_12_mazracto",
+    13: "lesson_13_cedo-zcuro",
+    14: "lesson_14_su-taxtor",
+    15: "lesson_15_spor",
+    16: "lesson_16_tlobo-w-gworo",
+    17: "lesson_17_mazlo-l-turabdin",
+    18: "lesson_18_muzogo-w-maye",
+    19: "lesson_19_me-turabdin-l-berlin",
+    20: "lesson_20_yulfono",
+    21: "lesson_21_sohdutho-du-qloco",
+    22: "lesson_22_zabno-xalyo",
+    23: "lesson_23_muklo-w-mastyo",
+    24: "lesson_24_mutoyo",
+}
+
+# Core everyday words (normalized search keys) that always get priority_tier=1
+CORE_SPOKEN_SEARCH_KEYS: frozenset[str] = frozenset(
+    {
+        "slomo",
+        "b sayno",
+        "tawdi",
+        "aydarbo",
+        "tawwo",
+        "tawto",
+        "tawwe",
+        "e",
+        "lo",
+        "ono",
+        "hat",
+        "hatu",
+        "esmo",
+        "esmi",
+        "esmux",
+        "esmax",
+        "subqono",
+        "fes be slomo",
+        "zoxu be slomo",
+        "babo",
+        "emo",
+        "ahuno",
+        "hoto",
+        "cammo",
+        "camto",
+        "holo",
+        "holto",
+        "qasso",
+        "qasto",
+        "abro",
+        "barto",
+        "iqarto",
+        "gawro",
+        "atto",
+        "bayto",
+        "maye",
+        "lahmo",
+        "qahwa",
+        "cay",
+        "muklo",
+        "hanyuto",
+        "cal cayni",
+        "basimo",
+        "galabe",
+        "men",
+        "mayko",
+        "ayko",
+        "kmo",
+        "ema",
+        "harke",
+        "tamo",
+        "yawmo",
+        "adyauma",
+        "ramhul",
+        "atmal",
+    }
+)
+
+# Essential words from Part 2 promoted into early practical lessons via lesson_words
+EARLY_WORD_PROMOTIONS: list[tuple[str, str, int]] = [
+    ("maye", "lesson_10_muklo", 105),
+    ("lahmo", "lesson_10_muklo", 106),
+]
+
+ALPHABET_LESSON_IDS: frozenset[str] = frozenset({"lesson_01_olafbeth-1", "lesson_02_olafbeth-2"})
+
 # New spiral lessons inserted alongside the 24 stable textbook lesson IDs
 SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {

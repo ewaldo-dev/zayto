@@ -20,7 +20,6 @@ import { useAppStore } from "../../../store/useAppStore";
 import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
 
 const PER_QUESTION_TIMEOUT_SEC = 30;
-export const MAX_AUDIO_PLAYS_PER_QUESTION = 2;
 
 function resolveTargetLessonId(examType: ExamType, targetId: string): string {
   if (examType === "chapter") return targetId;
@@ -45,7 +44,6 @@ export function useExamController(examKey: string) {
   const [timeLimitSec, setTimeLimitSec] = useState<number>(240);
   const [remainingSec, setRemainingSec] = useState<number>(240);
 
-  const [audioPlaysUsed, setAudioPlaysUsed] = useState(0);
   const [warningBanner, setWarningBanner] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<ExamEvaluation | null>(null);
   const [abortReason, setAbortReason] = useState<string | null>(null);
@@ -276,7 +274,6 @@ export function useExamController(examKey: string) {
       } else {
         setCurrentIndex(nextIdx);
         questionStartRef.current = Date.now();
-        setAudioPlaysUsed(0);
         persistProgress(
           s.questions,
           nextAnswers,
@@ -307,7 +304,6 @@ export function useExamController(examKey: string) {
       updated[s.currentIndex] = replacement;
       setQuestions(updated);
       questionStartRef.current = Date.now();
-      setAudioPlaysUsed(0);
       setWarningBanner(reasonBanner);
 
       persistProgress(
@@ -384,12 +380,9 @@ export function useExamController(examKey: string) {
 
   useEffect(() => {
     if (!isActive || !currentQuestion) return;
-    setAudioPlaysUsed(0);
     if (currentQuestion.type === "audio_only" && currentQuestion.word.audioUrl) {
-      setAudioPlaysUsed(1);
       suraytAudio.playPronunciation(currentQuestion.word.id, currentQuestion.word.audioUrl, 1.0);
     } else if (currentQuestion.type === "dialogue_listen" && currentQuestion.sentence?.audioUrl) {
-      setAudioPlaysUsed(1);
       suraytAudio.playPronunciation(
         currentQuestion.sentence.id,
         currentQuestion.sentence.audioUrl,
@@ -400,7 +393,6 @@ export function useExamController(examKey: string) {
 
   const handlePlayExamAudio = () => {
     if (!currentQuestion) return;
-    setAudioPlaysUsed((n) => n + 1);
     if (currentQuestion.type === "dialogue_listen" && currentQuestion.sentence) {
       suraytAudio.playPronunciation(
         currentQuestion.sentence.id,
@@ -424,7 +416,6 @@ export function useExamController(examKey: string) {
     currentIndex,
     currentQuestion,
     remainingSec,
-    audioPlaysUsed,
     warningBanner,
     evaluation,
     abortReason,

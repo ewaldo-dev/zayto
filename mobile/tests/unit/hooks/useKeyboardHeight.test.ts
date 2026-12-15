@@ -1,10 +1,10 @@
+import { computeEffectiveKeyboardHeight } from "../../../src/hooks/useKeyboardHeight";
+
 jest.mock("react-native-reanimated", () => ({
   Easing: { out: () => () => 0, cubic: () => 0 },
   useSharedValue: () => ({ value: 0 }),
   withTiming: (v: number) => v,
 }));
-
-import { computeEffectiveKeyboardHeight } from "../../../src/hooks/useKeyboardHeight";
 
 describe("computeEffectiveKeyboardHeight", () => {
   it("returns 0 on Android so native adjustResize never double-pads or clips inputs", () => {

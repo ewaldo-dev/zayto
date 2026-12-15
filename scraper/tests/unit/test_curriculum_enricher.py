@@ -137,7 +137,7 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert any(w == "Ëšmi Afrem yo" for _, w in lw_rows)
 
     cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
-    assert cv == "17"
+    assert cv == "18"
     conn.close()
 
 
@@ -197,4 +197,54 @@ def test_curriculum_enricher_splits_large_chapters_idempotently(tmp_path: Path) 
     }
     assert sum(counts.values()) == 95
     assert max(counts.values()) <= 35
+
+    # Verify words.lesson_id is aligned with spiral split assignments
+    word_lesson_counts = dict(
+        cur.execute("SELECT lesson_id, COUNT(*) FROM words GROUP BY lesson_id").fetchall()
+    )
+    assert word_lesson_counts == counts
     conn.close()
+
+
+def test_curriculum_enricher_sanitizes_polluted_plurals_in_db(tmp_path: Path) -> None:
+    db_path = tmp_path / "test_plurals.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(DDL_SCHEMA)
+    conn.execute(
+        """
+        INSERT INTO lessons (
+            id, slug, title_nl, title_surayt_lat, title_surayt_serto,
+            location_theme, cefr_level, order_index, course_part, source_section, description_nl
+        ) VALUES ('lesson_04_iqartho', 'iqartho', 'Familie', 'Iqarṯo', 'ܐ', 'Midyat', 'A1', 4, 1, '1.4', 'desc')
+        """
+    )
+    conn.executemany(
+        """
+        INSERT INTO words (
+            id, lesson_id, source_section, surayt_lat, surayt_lat_search,
+            surayt_serto, surayt_serto_unvocalized, part_of_speech, plural_lat,
+            translation_nl, translation_en, translation_de, audio_url, audio_verified
+        ) VALUES (?, 'lesson_04_iqartho', '1.4', ?, ?, 'ܐ', 'ܐ', 'noun', ?, 'nl', 'en', '', '', 1)
+        """,
+        [
+            ("w_p1", "cammo", "cammo", "cammone(mv."),
+            ("w_p2", "ḥëmṣe", "hemse", "f.), sg. ḥëmṣo chickpeas"),
+            ("w_p3", "cayno", "cayno", "cayne, caynoṯe(mv."),
+        ],
+    )
+    conn.commit()
+    conn.close()
+
+    staging_path = tmp_path / "empty_staging.json"
+    staging_path.write_text(
+        json.dumps({"dialogues": [], "phrase_lists": [], "glossary_metadata": []}),
+        encoding="utf-8",
+    )
+    enrich_surayt_database(db_path=db_path, staging_path=staging_path)
+
+    conn = sqlite3.connect(str(db_path))
+    plurals = dict(conn.execute("SELECT id, plural_lat FROM words").fetchall())
+    conn.close()
+    assert plurals["w_p1"] == "cammone"
+    assert plurals["w_p2"] is None
+    assert plurals["w_p3"] == "cayne, caynoṯe"

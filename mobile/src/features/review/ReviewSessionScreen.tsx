@@ -355,7 +355,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 16,
   },
-  stageContentTop: { justifyContent: "flex-start", paddingTop: 20 },
   promptLabel: {
     fontFamily: "NotoSans-Bold",
     fontSize: 13,

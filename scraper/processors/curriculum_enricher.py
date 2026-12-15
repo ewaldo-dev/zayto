@@ -1,19 +1,20 @@
 """
-Deterministic family-first curriculum enricher for surayt.db.
+Deterministic family-first spiral curriculum enricher for surayt.db.
 
 Applies:
 1. Schema columns: words.priority_tier (1=core spoken, 2=standard, 3=alphabet/phonetic)
    and lesson_words.order_index (explicit pedagogical order within each lesson).
-2. Communicative family-first lesson ordering (lessons.order_index 1..24) while
+2. Communicative family-first spiral lesson ordering (47 lessons across 9 phases) while
    preserving all existing lesson.id keys so user SRS/exam progress stays intact.
-3. Upserts 606 validated spoken dialogue lines into sentences (with verified audio
+3. Upserts validated spoken dialogue lines into sentences (with verified audio
    and natural Dutch translations).
-4. Upserts 123 curated D X.2 everyday phrases into words + lesson_words with
-   priority_tier=1 and order_index=1..99.
+4. Upserts curated D X.2 everyday phrases into words + lesson_words with
+   priority_tier=1 and pedagogical order_index values.
 5. Promotes high-frequency household/family words (including water & bread from Part 2)
    to priority_tier=1 and demotes Alphabet I/II phonetic examples to priority_tier=3.
 6. Merges 5.1 Glossary linguistic metadata (part_of_speech, gender, plural_lat,
-   root_radicals) into words and bumps app_meta.content_version to '12'.
+   root_radicals), sanitizes polluted plurals, aligns words.lesson_id with spiral splits,
+   and bumps app_meta.content_version to '18'.
 """
 
 from __future__ import annotations
@@ -32,6 +33,10 @@ if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
 from data.spiral_curriculum_data import (  # noqa: E402
+    ALPHABET_LESSON_IDS,
+    CHAPTER_TO_LESSON_ID,
+    CORE_SPOKEN_SEARCH_KEYS,
+    EARLY_WORD_PROMOTIONS,
     H6_CONSTRUCTION_SEARCH_KEYS,
     SPIRAL_EXTRA_LESSONS,
     SPIRAL_LESSON_ORDER,
@@ -45,204 +50,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "17"
+NEW_CONTENT_VERSION = "18"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
-
-# Maps textbook chapter number (1..24) -> stable lesson_id
-CHAPTER_TO_LESSON_ID: dict[int, str] = {
-    1: "lesson_01_olafbeth-1",
-    2: "lesson_02_olafbeth-2",
-    3: "lesson_03_slomo",
-    4: "lesson_04_iqartho",
-    5: "lesson_05_madrasto",
-    6: "lesson_06_bayto",
-    7: "lesson_07_suqo",
-    8: "lesson_08_zabno",
-    9: "lesson_09_surgodo",
-    10: "lesson_10_muklo",
-    11: "lesson_11_jule-w-gawne",
-    12: "lesson_12_mazracto",
-    13: "lesson_13_cedo-zcuro",
-    14: "lesson_14_su-taxtor",
-    15: "lesson_15_spor",
-    16: "lesson_16_tlobo-w-gworo",
-    17: "lesson_17_mazlo-l-turabdin",
-    18: "lesson_18_muzogo-w-maye",
-    19: "lesson_19_me-turabdin-l-berlin",
-    20: "lesson_20_yulfono",
-    21: "lesson_21_sohdutho-du-qloco",
-    22: "lesson_22_zabno-xalyo",
-    23: "lesson_23_muklo-w-mastyo",
-    24: "lesson_24_mutoyo",
-}
-
-# Communicative family-first order_index (1..24) preserving stable lesson IDs
-FAMILY_FIRST_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
-    "lesson_03_slomo": (
-        1,
-        "Begroeten & voorstellen",
-        "Start direct met alledaags Suryoyo: begroeten, voorstellen en vragen hoe het gaat.",
-    ),
-    "lesson_04_iqartho": (
-        2,
-        "Familie (oom, opa & oma)",
-        "Praat over je ouders, broers, zussen, ooms, tantes, opa en oma.",
-    ),
-    "lesson_10_muklo": (
-        3,
-        "Op bezoek, eten & gastvrijheid",
-        "Ontvang familie, bied koffie, thee, water en brood aan en spreek over eten.",
-    ),
-    "lesson_06_bayto": (
-        4,
-        "Thuis & het huis",
-        "Benoem kamers, spullen in huis en dagelijkse bezigheden thuis.",
-    ),
-    "lesson_08_zabno": (
-        5,
-        "Tijd & afspreken",
-        "Klokkijken, dagdelen benoemen en eenvoudig met familie afspreken.",
-    ),
-    "lesson_14_su-taxtor": (
-        6,
-        "Bellen & gezondheid",
-        "Familie opbellen, vragen hoe iemand zich voelt en praten over gezondheid.",
-    ),
-    "lesson_07_suqo": (
-        7,
-        "Het lichaam",
-        "Lichaamsdelen benoemen en aangeven waar iets pijn doet.",
-    ),
-    "lesson_05_madrasto": (
-        8,
-        "School & leren",
-        "Vertellen over school, studie, lessen en leren.",
-    ),
-    "lesson_09_surgodo": (
-        9,
-        "Kalender & seizoenen",
-        "Dagen van de week, maanden, verjaardagen en seizoenen.",
-    ),
-    "lesson_11_jule-w-gawne": (
-        10,
-        "Kleding & kleuren",
-        "Kleding kopen, kleuren benoemen en complimenten geven.",
-    ),
-    "lesson_12_mazracto": (
-        11,
-        "Op bezoek op het dorp",
-        "Gasten ontvangen, dieren en het leven op het platteland.",
-    ),
-    "lesson_13_cedo-zcuro": (
-        12,
-        "Feestdagen & Kerstmis",
-        "Kerst, nieuwjaar en familiefeesten vieren in de diaspora.",
-    ),
-    "lesson_15_spor": (
-        13,
-        "Sport & vrije tijd",
-        "Praten over voetbal, hobby's en wat je in het weekend doet.",
-    ),
-    "lesson_16_tlobo-w-gworo": (
-        14,
-        "Liefde & huwelijk",
-        "Felicitaties, verloving, bruiloft en tradities.",
-    ),
-    "lesson_01_olafbeth-1": (
-        15,
-        "Schriftverdieping: alfabet I",
-        "Extra lees- en klankwoorden bij deel I van het Serto-alfabet.",
-    ),
-    "lesson_02_olafbeth-2": (
-        16,
-        "Schriftverdieping: klanken & klinkers",
-        "Extra fonetische oefenwoorden en klinkertekens bij deel II.",
-    ),
-    "lesson_17_mazlo-l-turabdin": (
-        17,
-        "Reis naar Tur Abdin",
-        "Reizen en familiebezoek in Tur Abdin.",
-    ),
-    "lesson_18_muzogo-w-maye": (18, "Klimaat & water", "Het weer, klimaat en natuur."),
-    "lesson_19_me-turabdin-l-berlin": (
-        19,
-        "Van Tur Abdin naar Berlijn",
-        "Geschiedenis en verhalen uit de diaspora.",
-    ),
-    "lesson_20_yulfono": (20, "Studie & opleiding", "Hoger onderwijs, beroep en toekomst."),
-    "lesson_21_sohdutho-du-qloco": (21, "Rijbewijs & verkeer", "Onderweg, rijden en verkeer."),
-    "lesson_22_zabno-xalyo": (22, "Vrije tijd II", "Uitgebreid praten over vrije tijd en cultuur."),
-    "lesson_23_muklo-w-mastyo": (23, "Eten & drinken II", "Uitgebreide keuken en recepten."),
-    "lesson_24_mutoyo": (24, "Communicatie", "Media, telefoongesprekken en moderne communicatie."),
-}
-
-# Core everyday words (normalized search keys) that always get priority_tier=1
-CORE_SPOKEN_SEARCH_KEYS: set[str] = {
-    "slomo",
-    "b sayno",
-    "tawdi",
-    "aydarbo",
-    "tawwo",
-    "tawto",
-    "tawwe",
-    "e",
-    "lo",
-    "ono",
-    "hat",
-    "hatu",
-    "esmo",
-    "esmi",
-    "esmux",
-    "esmax",
-    "subqono",
-    "fes be slomo",
-    "zoxu be slomo",
-    "babo",
-    "emo",
-    "ahuno",
-    "hoto",
-    "cammo",
-    "camto",
-    "holo",
-    "holto",
-    "qasso",
-    "qasto",
-    "abro",
-    "barto",
-    "iqarto",
-    "gawro",
-    "atto",
-    "bayto",
-    "maye",
-    "lahmo",
-    "qahwa",
-    "cay",
-    "muklo",
-    "hanyuto",
-    "cal cayni",
-    "basimo",
-    "galabe",
-    "men",
-    "mayko",
-    "ayko",
-    "kmo",
-    "ema",
-    "harke",
-    "tamo",
-    "yawmo",
-    "adyauma",
-    "ramhul",
-    "atmal",
-}
-
-# Essential words from Part 2 promoted into early practical lessons via lesson_words
-EARLY_WORD_PROMOTIONS: list[tuple[str, str, int]] = [
-    # (surayt_lat_search, target_lesson_id, order_index)
-    ("maye", "lesson_10_muklo", 105),
-    ("lahmo", "lesson_10_muklo", 106),
-]
-
-ALPHABET_LESSON_IDS: frozenset[str] = frozenset({"lesson_01_olafbeth-1", "lesson_02_olafbeth-2"})
 
 
 def _ensure_columns(cur: sqlite3.Cursor) -> None:
@@ -493,6 +302,9 @@ def enrich_surayt_database(
             )
 
         # 4. Promote single-word core everyday building blocks (1..49) strictly BEFORE phrases (150..249)
+        tier1_wids: list[tuple[str]] = []
+        tier1_lw_updates: list[tuple[int, int, str]] = []
+        tier3_wids: list[tuple[str]] = []
         for row in cur.execute(
             "SELECT id, lesson_id, surayt_lat, surayt_lat_search FROM words"
         ).fetchall():
@@ -504,24 +316,30 @@ def enrich_surayt_database(
             )
             is_multi_word = len(lat_raw.split()) > 1
             if lat_search in CORE_SPOKEN_SEARCH_KEYS:
-                cur.execute("UPDATE words SET priority_tier = 1 WHERE id = ?", (wid,))
+                tier1_wids.append((wid,))
                 target_ord = 155 if is_multi_word else 40
-                cur.execute(
-                    """
-                    UPDATE lesson_words
-                    SET order_index = CASE
-                        WHEN ? THEN MAX(order_index, 150)
-                        ELSE MIN(order_index, ?)
-                    END
-                    WHERE word_id = ?
-                    """,
-                    (1 if is_multi_word else 0, target_ord, wid),
-                )
+                tier1_lw_updates.append((1 if is_multi_word else 0, target_ord, wid))
             elif lid in ALPHABET_LESSON_IDS:
-                cur.execute(
-                    "UPDATE words SET priority_tier = 3 WHERE id = ? AND priority_tier = 2",
-                    (wid,),
-                )
+                tier3_wids.append((wid,))
+
+        if tier1_wids:
+            cur.executemany("UPDATE words SET priority_tier = 1 WHERE id = ?", tier1_wids)
+            cur.executemany(
+                """
+                UPDATE lesson_words
+                SET order_index = CASE
+                    WHEN ? THEN MAX(order_index, 150)
+                    ELSE MIN(order_index, ?)
+                END
+                WHERE word_id = ?
+                """,
+                tier1_lw_updates,
+            )
+        if tier3_wids:
+            cur.executemany(
+                "UPDATE words SET priority_tier = 3 WHERE id = ? AND priority_tier = 2",
+                tier3_wids,
+            )
 
         # 5. Promote essential Part 2 words (water, bread) into early practical lessons
         for search_key, target_lid, target_order in EARLY_WORD_PROMOTIONS:
@@ -547,12 +365,18 @@ def enrich_surayt_database(
         def _sanitize_plural(raw_pl: str | None, en_glosses: list[str]) -> str | None:
             if not raw_pl:
                 return None
-            cleaned = CIRCLED_NUM_RE.split(raw_pl, maxsplit=1)[0]
+            cleaned = raw_pl.strip()
+            # Reject broken gender/singular fragments like 'f.), sg. ḥëmṣo chickpeas'
+            if re.match(r"^(?:f|m|pl|sg)\.\s*\)", cleaned, re.IGNORECASE):
+                return None
+            cleaned = CIRCLED_NUM_RE.split(cleaned, maxsplit=1)[0]
             cleaned = cleaned.split("→", 1)[0]
+            cleaned = cleaned.split("(", 1)[0]
+            cleaned = re.split(r"\bsg\.", cleaned, maxsplit=1, flags=re.IGNORECASE)[0]
             for g_txt in sorted(en_glosses, key=len, reverse=True):
                 if g_txt and g_txt in cleaned:
                     cleaned = cleaned.split(g_txt, 1)[0]
-            # Strip trailing comma-joined English glosses like 'matter,thing,procedure' or 'subway,city train'
+            # Strip trailing comma-joined English glosses like 'matter,thing,procedure'
             cleaned = re.sub(r"\s+[a-z][a-z\s-]*,.*$", "", cleaned)
             cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;-()")
             if not cleaned or not re.search(r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]", cleaned):
@@ -560,18 +384,22 @@ def enrich_surayt_database(
             return normalizer.normalize_latin(cleaned)
 
         # First clear any previously polluted plural_lat rows in surayt.db
+        plural_repairs: list[tuple[str | None, str]] = []
         for row in cur.execute(
             "SELECT id, plural_lat FROM words WHERE plural_lat IS NOT NULL"
         ).fetchall():
             wid_p, pl_val = row[0], row[1]
             if (
                 CIRCLED_NUM_RE.search(pl_val)
+                or "(" in pl_val
                 or ")" in pl_val
                 or "→" in pl_val
+                or re.search(r"\bsg\.", pl_val, re.IGNORECASE)
                 or re.search(r"\s+[a-z][a-z\s-]*,", pl_val)
             ):
-                repaired = _sanitize_plural(pl_val, [])
-                cur.execute("UPDATE words SET plural_lat = ? WHERE id = ?", (repaired, wid_p))
+                plural_repairs.append((_sanitize_plural(pl_val, []), wid_p))
+        if plural_repairs:
+            cur.executemany("UPDATE words SET plural_lat = ? WHERE id = ?", plural_repairs)
 
         for g in staging.get("glossary_metadata", []):
             lat_key = normalizer.normalize_latin(g["surayt_lat"]).lower()
@@ -613,21 +441,18 @@ def enrich_surayt_database(
             if len(active_targets) <= 1:
                 continue
             group_ids = [t[0] for t in active_targets]
-            pool_rows: list[tuple[object, ...]] = []
-            for gid in group_ids:
-                pool_rows.extend(
-                    cur.execute(
-                        """
-                        SELECT
-                            lw.word_id, lw.source_section, lw.context_translation_nl, lw.order_index,
-                            w.priority_tier, w.surayt_lat, w.surayt_lat_search
-                        FROM lesson_words lw
-                        JOIN words w ON w.id = lw.word_id
-                        WHERE lw.lesson_id = ?
-                        """,
-                        (gid,),
-                    ).fetchall()
-                )
+            placeholders = ",".join("?" for _ in group_ids)
+            pool_rows = cur.execute(
+                f"""
+                SELECT
+                    lw.word_id, lw.source_section, lw.context_translation_nl, lw.order_index,
+                    w.priority_tier, w.surayt_lat, w.surayt_lat_search
+                FROM lesson_words lw
+                JOIN words w ON w.id = lw.word_id
+                WHERE lw.lesson_id IN ({placeholders})
+                """,  # noqa: S608
+                group_ids,
+            ).fetchall()
             if not pool_rows:
                 continue
 
@@ -638,9 +463,13 @@ def enrich_surayt_database(
                     by_wid[wid] = r
 
             remaining = list(by_wid.values())
-            for gid in group_ids:
-                cur.execute("DELETE FROM lesson_words WHERE lesson_id = ?", (gid,))
+            cur.execute(
+                f"DELETE FROM lesson_words WHERE lesson_id IN ({placeholders})",  # noqa: S608
+                group_ids,
+            )
 
+            lw_batch: list[tuple[object, ...]] = []
+            word_lesson_updates: list[tuple[str, object]] = []
             for target_lid, max_count, prefer_phrases in active_targets:
                 if max_count is None:
                     chosen = list(remaining)
@@ -676,14 +505,21 @@ def enrich_surayt_database(
                     remaining = remaining[max_count:]
 
                 for seq_idx, r in enumerate(chosen, start=1):
-                    cur.execute(
-                        """
-                        INSERT OR REPLACE INTO lesson_words
-                            (lesson_id, word_id, source_section, context_translation_nl, order_index)
-                        VALUES (?, ?, ?, ?, ?)
-                        """,
-                        (target_lid, r[0], r[1], r[2], seq_idx),
-                    )
+                    lw_batch.append((target_lid, r[0], r[1], r[2], seq_idx))
+                    word_lesson_updates.append((target_lid, r[0]))
+
+            cur.executemany(
+                """
+                INSERT OR REPLACE INTO lesson_words
+                    (lesson_id, word_id, source_section, context_translation_nl, order_index)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                lw_batch,
+            )
+            cur.executemany(
+                "UPDATE words SET lesson_id = ? WHERE id = ?",
+                word_lesson_updates,
+            )
 
         # Bump content_version so existing mobile clients sync non-destructively
         cur.execute(

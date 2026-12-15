@@ -14,10 +14,11 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
   onPlayNormal,
   onPlaySlow,
   examMode = false,
-  playsLeft = 2,
+  playsLeft,
 }) => {
   const theme = useSuryoyeTheme();
-  const disabled = examMode && playsLeft <= 0;
+  const hasLimit = examMode && playsLeft !== undefined;
+  const disabled = hasLimit && playsLeft <= 0;
 
   return (
     <View
@@ -29,6 +30,8 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
       <Pressable
         disabled={disabled}
         onPress={onPlayNormal}
+        accessibilityRole="button"
+        accessibilityLabel="Speel audio af"
         style={({ pressed }) => [
           styles.bigListenBtn,
           {
@@ -44,7 +47,11 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
 
       {examMode ? (
         <Text selectable={false} style={[styles.playsLeftText, { color: theme.textMuted }]}>
-          {playsLeft > 0 ? `Nog ${playsLeft}x beluisteren` : "Maximum aantal keer afgespeeld"}
+          {hasLimit
+            ? playsLeft > 0
+              ? `Nog ${playsLeft}x beluisteren`
+              : "Maximum aantal keer afgespeeld"
+            : "Tik om opnieuw te beluisteren"}
         </Text>
       ) : (
         onPlaySlow && (
