@@ -217,6 +217,7 @@ export class LessonRepository extends BaseRepository {
       ? this.db
           .select({
             word: words,
+            orderIndex: lessonWords.orderIndex,
             status: srsCards.status,
             lapses: srsCards.lapses,
             repetitions: srsCards.repetitions,
@@ -236,12 +237,17 @@ export class LessonRepository extends BaseRepository {
           .from(words)
           .leftJoin(srsCards, eq(srsCards.itemId, words.id))
           .where(eq(words.lessonId, lessonId))
-          .all();
+          .all()
+          .map((row) => ({ ...row, orderIndex: 1000 }));
 
     joined.sort((a, b) => {
       const pA = STATUS_PRIORITY[a.status ?? "new"] ?? 4;
       const pB = STATUS_PRIORITY[b.status ?? "new"] ?? 4;
       if (pA !== pB) return pA - pB;
+      const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
+      if (tierDiff !== 0) return tierDiff;
+      const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
+      if (orderDiff !== 0) return orderDiff;
       const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
       if (lapseDiff !== 0) return lapseDiff;
       const repDiff = (a.repetitions ?? 0) - (b.repetitions ?? 0);

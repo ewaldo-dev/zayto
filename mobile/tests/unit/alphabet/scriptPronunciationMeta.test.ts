@@ -109,6 +109,7 @@ function makeMockAnchorWords(): WordRow[] {
     audioLocal: null,
     cefrLevel: "A1",
     category: "alledaags",
+    priorityTier: 2,
   }));
 }
 

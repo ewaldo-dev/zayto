@@ -523,21 +523,19 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(afterSnap.chapterLocks["lesson_18"].isLocked).toBe(true);
   });
 
-  test("21. Active Part 1 (Het Schrift) promotes script_lesson as primaryAction and gates upcoming Chapter 1", () => {
+  test("21. Parallel script track: Chapter 1 is unlocked from Day 1 even when Het Schrift is incomplete", () => {
     const lessons = makeCourse16();
     const scriptPhase: ScriptPhaseSummary = resolveScriptPhaseSummary({}, false);
     const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, scriptPhase);
 
-    expect(snap.isScriptGateActive).toBe(true);
-    expect(snap.primaryAction?.kind).toBe("script_lesson");
-    if (snap.primaryAction?.kind === "script_lesson") {
-      expect(snap.primaryAction.lesson.id).toBe("script_01_letters_a");
-      expect(snap.primaryAction.completedCount).toBe(0);
-      expect(snap.primaryAction.totalCount).toBe(6);
+    expect(snap.isScriptGateActive).toBe(false);
+    expect(snap.primaryAction?.kind).toBe("lesson");
+    if (snap.primaryAction?.kind === "lesson") {
+      expect(snap.primaryAction.lesson.id).toBe("lesson_01");
     }
     expect(snap.chapterLocks["lesson_01"]).toMatchObject({
-      isLocked: true,
-      reason: "script_phase_incomplete",
+      isLocked: false,
+      reason: null,
     });
   });
 
@@ -564,7 +562,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snapSkipped.primaryAction?.kind).toBe("lesson");
   });
 
-  test("24. Completing all 5 script lessons without Fasetoets 1 omits placement test from Chapter 1 lock message", () => {
+  test("24. Completing all script lessons without Fasetoets 1 keeps Chapter 1 unlocked on the spoken track", () => {
     const lessons = makeCourse16();
     const allLessonsDone: ScriptPhaseSummary = resolveScriptPhaseSummary(
       Object.fromEntries(
@@ -574,15 +572,11 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     );
     const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, allLessonsDone);
 
-    expect(snap.isScriptGateActive).toBe(true);
-    expect(snap.primaryAction?.kind).toBe("script_phase_exam");
+    expect(snap.isScriptGateActive).toBe(false);
+    expect(snap.primaryAction?.kind).toBe("lesson");
     expect(snap.chapterLocks["lesson_01"]).toMatchObject({
-      isLocked: true,
-      reason: "script_phase_incomplete",
+      isLocked: false,
+      reason: null,
     });
-    expect(snap.chapterLocks["lesson_01"].messageNl).toContain("Fasetoets 1");
-    expect(snap.chapterLocks["lesson_01"].messageNl?.toLowerCase()).not.toContain(
-      "plaatsingstoets"
-    );
   });
 });

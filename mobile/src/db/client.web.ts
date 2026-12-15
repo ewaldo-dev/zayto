@@ -152,6 +152,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
       word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
       source_section TEXT,
       context_translation_nl TEXT,
+      order_index INTEGER NOT NULL DEFAULT 1000,
       PRIMARY KEY (lesson_id, word_id)
     );
     CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
@@ -196,6 +197,17 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     CREATE INDEX IF NOT EXISTS idx_speaking_kind ON speaking_progress(item_kind);
     CREATE INDEX IF NOT EXISTS idx_speaking_deferred ON speaking_progress(item_kind, deferred);
   `);
+
+  for (const ddl of [
+    "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
+    "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
+  ]) {
+    try {
+      sqlJsDbInstance.exec(ddl);
+    } catch {
+      // Column already exists
+    }
+  }
 
   // 5. Initialize Drizzle ORM with the sql.js driver
   drizzleInstance = drizzle(sqlJsDbInstance, { schema });

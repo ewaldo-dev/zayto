@@ -1,0 +1,132 @@
+"""
+Isolated unit tests for the family-first curriculum enricher using tmp_path SQLite DBs.
+Never mutates mobile/assets/database/surayt.db.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+from processors.curriculum_enricher import enrich_surayt_database
+from processors.db_builder import DDL_SCHEMA
+
+
+def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: Path) -> None:
+    db_path = tmp_path / "test_surayt.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(DDL_SCHEMA)
+    conn.executemany(
+        """
+        INSERT INTO lessons (
+            id, slug, title_nl, title_surayt_lat, title_surayt_serto,
+            location_theme, cefr_level, order_index, course_part, source_section, description_nl
+        ) VALUES (?, ?, ?, ?, ?, 'Midyat', 'A1', ?, 1, '', 'desc')
+        """,
+        [
+            ("lesson_01_olafbeth-1", "olafbeth-1", "Alfabet I", "Olafbeṯ I", "ܐ", 1),
+            ("lesson_03_slomo", "slomo", "Hallo", "Šlomo", "ܫܠܳܡܐ", 3),
+            ("lesson_10_muklo", "muklo", "Voedsel", "Muklo", "ܡܘܟܠܐ", 10),
+        ],
+    )
+    conn.executemany(
+        """
+        INSERT INTO words (
+            id, lesson_id, source_section, surayt_lat, surayt_lat_search,
+            surayt_serto, surayt_serto_unvocalized, part_of_speech,
+            translation_nl, translation_en, translation_de, audio_url, audio_verified
+        ) VALUES (?, ?, '', ?, ?, ?, ?, 'noun', ?, '', '', 'https://textbook.surayt.com/files/1.mp3', 1)
+        """,
+        [
+            (
+                "w_u01_ferdayso",
+                "lesson_01_olafbeth-1",
+                "fërdayso",
+                "ferdayso",
+                "ܦ",
+                "ܦ",
+                "paradijs",
+            ),
+            ("w_u03_slomo", "lesson_03_slomo", "šlomo", "slomo", "ܫܠܳܡܐ", "ܫܠܡܐ", "hallo"),
+            ("w_u18_maye", "lesson_10_muklo", "maye", "maye", "ܡܰܝܶܐ", "ܡܝܐ", "water"),
+        ],
+    )
+    conn.executemany(
+        "INSERT INTO lesson_words (lesson_id, word_id, source_section) VALUES (?, ?, '')",
+        [
+            ("lesson_01_olafbeth-1", "w_u01_ferdayso"),
+            ("lesson_03_slomo", "w_u03_slomo"),
+        ],
+    )
+    conn.commit()
+    conn.close()
+
+    staging_path = tmp_path / "staging.json"
+    staging_path.write_text(
+        json.dumps(
+            {
+                "dialogues": [
+                    {
+                        "chapter_num": 3,
+                        "section": "1.3.1",
+                        "surayt_lat": "Šlomo, ono ëšmi Afrem yo.",
+                        "surayt_serto": "ܫܠܳܡܐ، ܐܳܢܐ ܐܷܫܡܝ ܐܰܦܪܶܡ ܝܐ.",
+                        "nl": "Hallo, mijn naam is Afrem.",
+                        "en": "Hello, my name is Afrem.",
+                        "audio_url": "https://textbook.surayt.com/en/files/16251.mp3",
+                    }
+                ],
+                "phrase_lists": [
+                    {
+                        "chapter_num": 3,
+                        "section": "1.3.2",
+                        "order_index": 5,
+                        "surayt_lat": "Ëšmi Afrem yo",
+                        "surayt_serto": "ܐܷܫܡܝ ܐܰܦܪܶܡ ܝܐ",
+                        "nl": "Mijn naam is Afrem.",
+                        "en": "My name is Afrem.",
+                        "audio_url": "https://textbook.surayt.com/en/files/16275.mp3",
+                    }
+                ],
+                "glossary_metadata": [
+                    {
+                        "surayt_lat": "šlomo",
+                        "part_of_speech": "interjection",
+                        "gender": "m",
+                        "plural_lat": None,
+                        "root_radicals": "šlm",
+                        "en_glosses": ["hello", "peace"],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    stats = enrich_surayt_database(db_path=db_path, staging_path=staging_path)
+    assert stats["lessons_reordered"] == 3
+    assert stats["dialogues_upserted"] == 1
+    assert stats["phrases_upserted"] == 1
+
+    conn = sqlite3.connect(str(db_path))
+    cur = conn.cursor()
+    orders = dict(cur.execute("SELECT id, order_index FROM lessons").fetchall())
+    assert orders["lesson_03_slomo"] == 1
+    assert orders["lesson_10_muklo"] == 3
+    assert orders["lesson_01_olafbeth-1"] == 15
+
+    tiers = dict(cur.execute("SELECT id, priority_tier FROM words").fetchall())
+    assert tiers["w_u03_slomo"] == 1
+    assert tiers["w_u18_maye"] == 1
+    assert tiers["w_u01_ferdayso"] == 3
+
+    pos, root = cur.execute(
+        "SELECT part_of_speech, root_radicals FROM words WHERE id = 'w_u03_slomo'"
+    ).fetchone()
+    assert pos == "interjection"
+    assert root == "šlm"
+
+    cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
+    assert cv == "12"
+    conn.close()

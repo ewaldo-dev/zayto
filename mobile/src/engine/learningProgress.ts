@@ -235,10 +235,8 @@ export function resolveLearningProgress(
     }))
     .sort((a, b) => a.orderIndex - b.orderIndex);
 
-  const hasAnyRegularProgress = playableLessons.some((l) => l.chapterState !== "upcoming");
-  const isScriptGateActive = Boolean(
-    scriptPhase && !scriptPhase.isPhaseFullyPassed && !hasAnyRegularProgress
-  );
+  // Everyday spoken lessons are unlocked from Day 1; Het Schrift runs as a parallel optional track.
+  const isScriptGateActive = false;
 
   const pendingChapterExams = playableLessons.filter(
     (l) => l.chapterState === "ready_for_exam" || l.chapterState === "needs_remediation"
