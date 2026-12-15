@@ -35,6 +35,7 @@ export interface LessonRoundData {
   totalRounds: number;
   totalLessonWords: number;
   learnedLessonWords: number;
+  knownWordKeys: string[];
 }
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -276,6 +277,21 @@ export class LessonRepository extends BaseRepository {
     const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId], 12);
+    const knownWords = [
+      ...joined.filter((r) => (r.repetitions ?? 0) >= 1).map((r) => r.word),
+      ...batchWords,
+    ];
+    const knownWordKeys = Array.from(
+      new Set(
+        knownWords.flatMap((w) =>
+          (w.suraytLatSearch || w.suraytLat)
+            .toLowerCase()
+            .split(/[\s,.?!:;()/-]+/)
+            .map((t) => t.trim())
+            .filter((t) => t.length >= 2)
+        )
+      )
+    );
 
     return {
       lesson,
@@ -286,6 +302,7 @@ export class LessonRepository extends BaseRepository {
       totalRounds,
       totalLessonWords,
       learnedLessonWords,
+      knownWordKeys,
     };
   }
 

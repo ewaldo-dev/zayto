@@ -7,6 +7,7 @@ import {
   buildWordSpeakingCatchUpSteps,
   buildWordWritingSteps,
   isWordWritable,
+  LessonDialogueContext,
   LessonSpeakingOptions,
   LessonStep,
   LessonStepType,
@@ -83,10 +84,18 @@ export class LessonQuizSession extends BaseQuizSession<LessonStep> {
     distractorPool: WordRow[],
     dialogueSentences: SentenceRow[],
     speakingOptions?: LessonSpeakingOptions,
-    writingMuted = false
+    writingMuted = false,
+    dialogueContext?: LessonDialogueContext
   ) {
     super(
-      buildLessonSteps(batchWords, distractorPool, dialogueSentences, speakingOptions, writingMuted)
+      buildLessonSteps(
+        batchWords,
+        distractorPool,
+        dialogueSentences,
+        speakingOptions,
+        writingMuted,
+        dialogueContext
+      )
     );
   }
 }

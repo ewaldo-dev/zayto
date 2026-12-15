@@ -151,6 +151,73 @@ export interface LessonSpeakingOptions {
   states: Readonly<Record<string, SpeakingItemRecord>>;
 }
 
+export interface LessonDialogueContext {
+  learnedLessonWords: number;
+  totalLessonWords: number;
+  knownWordKeys: readonly string[];
+}
+
+function normalizeTokenForOverlap(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function extractSentenceTokens(sentence: SentenceRow): string[] {
+  try {
+    const parsed = JSON.parse(sentence.wordTokensJson);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((t) => normalizeTokenForOverlap(String(t))).filter((t) => t.length >= 2);
+    }
+  } catch {
+    // Fallback to raw Latin text tokenization
+  }
+  return sentence.suraytLat
+    .split(/[\s,.?!:;()/-]+/)
+    .map(normalizeTokenForOverlap)
+    .filter((t) => t.length >= 2);
+}
+
+/**
+ * Selects the most comprehensible dialogue sentence based on vocabulary overlap
+ * with the learner's already-known words. Returns null when no sentence meets
+ * the minimum familiarity threshold (>= 2 known tokens or >= 40% token coverage).
+ */
+export function selectComprehensibleDialogueSentence(
+  dialogueSentences: readonly SentenceRow[],
+  knownWordKeys: readonly string[]
+): SentenceRow | null {
+  if (dialogueSentences.length === 0 || knownWordKeys.length === 0) return null;
+  const knownSet = new Set(
+    knownWordKeys.map(normalizeTokenForOverlap).filter((t) => t.length >= 2)
+  );
+  if (knownSet.size === 0) return null;
+
+  const scored: { sentence: SentenceRow; coverage: number; matched: number; length: number }[] = [];
+  for (const sentence of dialogueSentences) {
+    const tokens = extractSentenceTokens(sentence);
+    if (tokens.length === 0) continue;
+    let matched = 0;
+    for (const tok of tokens) {
+      if (knownSet.has(tok)) matched += 1;
+    }
+    const coverage = matched / tokens.length;
+    if (matched >= 2 || coverage >= 0.4) {
+      scored.push({ sentence, coverage, matched, length: tokens.length });
+    }
+  }
+
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => {
+    if (b.coverage !== a.coverage) return b.coverage - a.coverage;
+    if (b.matched !== a.matched) return b.matched - a.matched;
+    return a.length - b.length;
+  });
+  return scored[0].sentence;
+}
+
 /**
  * Builds a 2+2 scaffolded multi-skill lesson session with strict 2-channel focus:
  * - Block A: Audio-first Intro (1 & 2) -> Receptive (Surayt -> NL) -> Adaptive Speaking shadow
@@ -164,7 +231,8 @@ export function buildLessonSteps(
   distractorPool: WordRow[],
   dialogueSentences: SentenceRow[] = [],
   speakingOptions: LessonSpeakingOptions = { mode: "focus", states: {} },
-  writingMuted = false
+  writingMuted = false,
+  dialogueContext?: LessonDialogueContext
 ): LessonStep[] {
   if (batchWords.length === 0) return [];
 
@@ -276,18 +344,32 @@ export function buildLessonSteps(
     }
   });
 
-  // Block D: 1 mini-dialogue listening question when the chapter has >= 4 sentences
+  // Block D: 1 mini-dialogue listening question once the learner has enough chapter vocabulary
   if (dialogueSentences.length >= 4) {
-    const picked = shuffle(dialogueSentences)[0];
-    seq += 1;
-    steps.push({
-      stepKey: `step_${seq}_dialogue_${picked.id}`,
-      type: "dialogue_listen",
-      word: batchWords[0],
-      sentence: picked,
-      options: buildDialogueOptions(picked, dialogueSentences),
-      skillPillar: "listening",
-    });
+    let picked: SentenceRow | null = null;
+    if (dialogueContext) {
+      const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
+      if (dialogueContext.learnedLessonWords >= minKnown) {
+        picked = selectComprehensibleDialogueSentence(
+          dialogueSentences,
+          dialogueContext.knownWordKeys
+        );
+      }
+    } else {
+      picked = shuffle(dialogueSentences)[0] ?? null;
+    }
+
+    if (picked) {
+      seq += 1;
+      steps.push({
+        stepKey: `step_${seq}_dialogue_${picked.id}`,
+        type: "dialogue_listen",
+        word: batchWords[0],
+        sentence: picked,
+        options: buildDialogueOptions(picked, dialogueSentences),
+        skillPillar: "listening",
+      });
+    }
   }
 
   return steps;
