@@ -137,5 +137,5 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert any(w == "Ëšmi Afrem yo" for _, w in lw_rows)
 
     cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
-    assert cv == "14"
+    assert cv == "15"
     conn.close()

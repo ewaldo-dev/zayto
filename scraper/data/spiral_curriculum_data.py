@@ -210,13 +210,13 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     ),
     "lesson_01_olafbeth-1": (
         22,
-        "Schriftverdieping: Alfabet I",
-        "Extra lees- en klankwoorden bij deel I van het Serto-alfabet.",
+        "Bijzondere Klanken",
+        "Verdieping in bijzondere klanken, begadkefat-varianten en klassieke uitspraakwoorden.",
     ),
     "lesson_02_olafbeth-2": (
         23,
-        "Schriftverdieping: Klanken & Klinkers",
-        "Extra fonetische oefenwoorden en klinkertekens bij deel II.",
+        "Leenwoorden & Uitspraak",
+        "Verdieping in leenwoorden, klinkernuances en extra uitspraakvoorbeelden.",
     ),
     # Phase 6 (Display Fase 7): Tur Abdin & Diaspora (B1)
     "lesson_17_mazlo-l-turabdin": (
