@@ -398,7 +398,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
   }, [isRunning, currentQuestion, silentMode]);
 
   const playQuestionAudio = useCallback(() => {
-    if (!currentQuestion || audioPlaysUsed >= MAX_SCRIPT_AUDIO_PLAYS) return;
+    if (!currentQuestion) return;
     if (!currentQuestion.audioUrl && !currentQuestion.audioAltUrl) return;
     setAudioPlaysUsed((prev) => prev + 1);
     suraytAudio.playPronunciation(
@@ -407,7 +407,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
       1.0,
       currentQuestion.audioAltUrl
     );
-  }, [currentQuestion, audioPlaysUsed]);
+  }, [currentQuestion]);
 
   return {
     loading,

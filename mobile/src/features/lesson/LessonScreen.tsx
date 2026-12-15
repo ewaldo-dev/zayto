@@ -39,7 +39,7 @@ export default function LessonScreen() {
       extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
     return buildWordTarget(part);
   }, [activeWriteWord]);
-  const { keyboardHeightSv } = useKeyboardHeight();
+  const { keyboardHeightSv, onContainerLayout } = useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
@@ -117,6 +117,7 @@ export default function LessonScreen() {
 
   return (
     <SafeAreaView
+      onLayout={onContainerLayout}
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
@@ -165,10 +166,7 @@ export default function LessonScreen() {
         </View>
 
         <ScrollView
-          contentContainerStyle={[
-            styles.stageContent,
-            step?.type === "nl_to_surayt_type" && styles.stageContentTop,
-          ]}
+          contentContainerStyle={styles.stageContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!isDrawing}

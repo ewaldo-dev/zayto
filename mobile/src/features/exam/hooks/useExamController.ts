@@ -399,7 +399,7 @@ export function useExamController(examKey: string) {
   }, [currentQuestion?.id, isActive]);
 
   const handlePlayExamAudio = () => {
-    if (!currentQuestion || audioPlaysUsed >= MAX_AUDIO_PLAYS_PER_QUESTION) return;
+    if (!currentQuestion) return;
     setAudioPlaysUsed((n) => n + 1);
     if (currentQuestion.type === "dialogue_listen" && currentQuestion.sentence) {
       suraytAudio.playPronunciation(
