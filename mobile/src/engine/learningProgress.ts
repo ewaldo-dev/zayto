@@ -175,7 +175,7 @@ function resolveSessionMeta(
 
   if (session.examKey === SCRIPT_PHASE_EXAM_KEY) {
     return {
-      titleNl: "Fasetoets 1: Het Schrift",
+      titleNl: "Fasetoets 1: Het schrift",
       subtitleNl: "Fase 1 (Pre-A1)",
     };
   }
@@ -293,8 +293,8 @@ export function resolveLearningProgress(
           isLocked: true,
           reason: "script_phase_incomplete",
           messageNl: scriptPhase?.isPlacementRelevant
-            ? "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
-            : "Rond eerst Fasetoets 1 (Het Schrift) af om Deel 2 vrij te spelen.",
+            ? "Rond eerst Deel 1 (Het schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
+            : "Rond eerst Fasetoets 1 (Het schrift) af om Deel 2 vrij te spelen.",
         };
         continue;
       }

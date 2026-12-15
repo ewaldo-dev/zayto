@@ -41,7 +41,7 @@ describe("ScriptLessonSummaryView", () => {
     expect(getByText("Voortgang schrift")).toBeTruthy();
     expect(getByText("1 van 6 lessen")).toBeTruthy();
     expect(getByText(`Volgende: ${nextLesson.dashboardTitleNl}`)).toBeTruthy();
-    expect(getByText("Terug naar Leerpad")).toBeTruthy();
+    expect(getByText("Terug naar leerpad")).toBeTruthy();
 
     expect(queryByText(/Uitspraak:/i)).toBeNull();
     expect(queryByText(/Spreek meer klanken hardop/i)).toBeNull();
@@ -50,7 +50,7 @@ describe("ScriptLessonSummaryView", () => {
     await fireEvent.press(getByText(`Volgende: ${nextLesson.dashboardTitleNl}`));
     expect(onOpenNextLesson).toHaveBeenCalledWith(nextLesson.id);
 
-    await fireEvent.press(getByText("Terug naar Leerpad"));
+    await fireEvent.press(getByText("Terug naar leerpad"));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
@@ -78,10 +78,10 @@ describe("ScriptLessonSummaryView", () => {
     );
 
     expect(getByText("6 van 6 lessen")).toBeTruthy();
-    expect(getByText("Start Fasetoets 1: Het Schrift")).toBeTruthy();
-    expect(getByText("Terug naar Leerpad")).toBeTruthy();
+    expect(getByText("Start fasetoets 1: Het schrift")).toBeTruthy();
+    expect(getByText("Terug naar leerpad")).toBeTruthy();
 
-    await fireEvent.press(getByText("Start Fasetoets 1: Het Schrift"));
+    await fireEvent.press(getByText("Start fasetoets 1: Het schrift"));
     expect(onStartPhaseExam).toHaveBeenCalledTimes(1);
   });
 
@@ -142,7 +142,7 @@ describe("ScriptLessonSummaryView", () => {
     expect(getByText("Je hebt nu 14 van de 38 schriftklanken hardop geoefend.")).toBeTruthy();
     expect(getByText("Klaar")).toBeTruthy();
     expect(queryByText("Voortgang schrift")).toBeNull();
-    expect(queryByText("Terug naar Leerpad")).toBeNull();
+    expect(queryByText("Terug naar leerpad")).toBeNull();
 
     await fireEvent.press(getByText("Klaar"));
     expect(onBack).toHaveBeenCalledTimes(1);

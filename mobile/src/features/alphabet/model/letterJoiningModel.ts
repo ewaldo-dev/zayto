@@ -51,8 +51,8 @@ export function buildLetterJoiningForms(
       cards: [
         {
           key: "isolated_initial",
-          labelNl: "Los / Begin",
-          shortLabelNl: "Los / Begin",
+          labelNl: "Los / begin",
+          shortLabelNl: "Los / begin",
           stageBadgeNl: "Losse en beginvorm",
           stepNumber: 1,
           glyphSerto: glyph,
@@ -66,8 +66,8 @@ export function buildLetterJoiningForms(
         },
         {
           key: "medial_final",
-          labelNl: "Midden / Einde",
-          shortLabelNl: "Midden / Einde",
+          labelNl: "Midden / einde",
+          shortLabelNl: "Midden / einde",
           stageBadgeNl: "Midden- en eindvorm",
           stepNumber: 2,
           glyphSerto: `${ZWJ}${glyph}`,

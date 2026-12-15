@@ -219,7 +219,7 @@ export function buildPassportStages(
   stages.push({
     key: "stage_script",
     kind: "script",
-    titleNl: "Deel 1: Het Schrift",
+    titleNl: "Deel 1: Het schrift",
     cefrLabel: "Pre-A1",
     status: scriptStatus,
     defaultExpanded: scriptStatus === "active",

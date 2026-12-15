@@ -29,8 +29,8 @@ const DUAL_FORMS: readonly { key: SertoContextualForm; labelNl: string }[] = [
 ];
 
 const RIGHT_ONLY_FORMS: readonly { key: SertoContextualForm; labelNl: string }[] = [
-  { key: "isolated", labelNl: "Los / Begin" },
-  { key: "final", labelNl: "Midden / Einde" },
+  { key: "isolated", labelNl: "Los / begin" },
+  { key: "final", labelNl: "Midden / einde" },
 ];
 
 /**

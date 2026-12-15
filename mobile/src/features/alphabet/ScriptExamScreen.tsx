@@ -103,7 +103,7 @@ export default function ScriptExamScreen() {
             ]}
           >
             <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-              Terug naar Leerpad
+              Terug naar leerpad
             </Text>
           </Pressable>
         </View>
@@ -220,7 +220,7 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Verder met Deel 1: Het Schrift</Text>
+              <Text style={styles.primaryBtnText}>Verder met Deel 1: Het schrift</Text>
               <ArrowRight size={17} color="#FFFFFF" />
             </Pressable>
           )}
@@ -233,7 +233,7 @@ export default function ScriptExamScreen() {
             ]}
           >
             <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-              Terug naar Leerpad
+              Terug naar leerpad
             </Text>
           </Pressable>
         </ScrollView>

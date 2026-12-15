@@ -5,6 +5,7 @@ This file defines mandatory constraints for AI coding agents working in **Zayto*
 ## 1. Language & Style Policy
 - **English only** for all code, comments, JSDoc, Python docstrings, developer logs (`console.*`, `logger.*`), error messages, test descriptions, `README.md`, and `docs/`.
 - **Dutch only** for learner-facing app UI strings (buttons, headings, prompts, alerts, exam banners, pillar labels) and Dutch translations in `surayt.db`.
+- **Dutch sentence case only (no English Title Case):** For all Dutch learner-facing titles, phase names, lesson titles, headings, buttons, and labels, capitalize only the first word and true proper nouns (personal names, places, countries, languages, holidays, Roman numerals, and abbreviations such as `Surayt`, `Serto`, `Latijn`, `Tur Abdin`, `Berlijn`, `Kerstmis`, `II`, `A1`, `SRS`). Never capitalize every word like `"Over je Familie Vertellen"` or `"Start Les"`; write `"Over je familie vertellen"` and `"Start les"`.
 - **Strictly zero emojis** anywhere (UI, code, comments, docs, commits, or replies). Use `lucide-react-native` icons or custom SVGs (`LevelBadge`).
 - **No middle dots (`·`, U+00B7) or em dashes (`—`, U+2014)** anywhere in code or app UI strings. Use colons (`:`) for hierarchical titles/labels, parentheses `(...)` for secondary metadata/CEFR/translations, arrows (`→`) for actions/progression, natural Dutch phrasing (`,`, `;`, `in`, `met`), or visual layout separation (pills, `lucide-react-native` icons, color contrast, stacked lines, or flex alignment).
 

@@ -188,7 +188,7 @@ export function getActiveJumpTarget(
     if (scriptSummary.isPhaseExamReady) {
       return {
         targetKey: scriptSummary.phaseExamKey,
-        labelNl: "Naar Fasetoets 1: Het Schrift",
+        labelNl: "Naar Fasetoets 1: Het schrift",
       };
     }
     if (scriptSummary.activeLesson) {

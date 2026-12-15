@@ -10,7 +10,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_03b_voorstellen",
         "slug": "voorstellen-hoe-gaat-het",
-        "title_nl": "Voorstellen & Hoe gaat het?",
+        "title_nl": "Voorstellen & hoe gaat het?",
         "title_surayt_lat": "Aydarbo hat?",
         "title_surayt_serto": "ܐܰܝܕܰܪܒܐ ܗܰܬ؟",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -23,7 +23,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_04b_familie_zinnen",
         "slug": "over-je-familie-vertellen",
-        "title_nl": "Over je Familie Vertellen",
+        "title_nl": "Over je familie vertellen",
         "title_surayt_lat": "Iqarṯo Suryayto",
         "title_surayt_serto": "ܐܝܩܰܪܬ݂ܐ ܣܘܪܝܰܝܬܐ",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -36,7 +36,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_10b_aan_tafel",
         "slug": "boodschappen-aan-tafel",
-        "title_nl": "Boodschappen & Aan Tafel",
+        "title_nl": "Boodschappen & aan tafel",
         "title_surayt_lat": "Bu muklo",
         "title_surayt_serto": "ܒܘ ܡܘܟܠܐ",
         "location_theme": "Azax (İdil)",
@@ -49,7 +49,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_03c_kennismaken",
         "slug": "op-straat-kennismaken",
-        "title_nl": "Op Straat & Kennismaken",
+        "title_nl": "Op straat & kennismaken",
         "title_surayt_lat": "Bi šuqo",
         "title_surayt_serto": "ܒܝ ܫܘܩܐ",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -62,7 +62,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_04c_familie_verdieping",
         "slug": "familie-in-de-diaspora",
-        "title_nl": "Familie in de Diaspora",
+        "title_nl": "Familie in de diaspora",
         "title_surayt_lat": "Iqarṯo w asiruṯo",
         "title_surayt_serto": "ܐܝܩܰܪܬ݂ܐ ܘܐܰܣܝܪܘܬ݂ܐ",
         "location_theme": "Diaspora",
@@ -75,7 +75,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_06b_wonen",
         "slug": "bouwen-en-wonen",
-        "title_nl": "Bouwen & Wonen",
+        "title_nl": "Bouwen & wonen",
         "title_surayt_lat": "Tëcmiro du bayto",
         "title_surayt_serto": "ܬܷܥܡܝܪܐ ܕܘ ܒܰܝܬܐ",
         "location_theme": "Mardin (Marde)",
@@ -88,7 +88,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_10c_keuken",
         "slug": "koken-en-ingredienten",
-        "title_nl": "Koken & Ingrediënten",
+        "title_nl": "Koken & ingrediënten",
         "title_surayt_lat": "Bi maṭbax",
         "title_surayt_serto": "ܒܝ ܡܰܛܒܰܟ݂",
         "location_theme": "Azax (İdil)",
@@ -102,7 +102,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_08b_afspreken",
         "slug": "afspreken-en-dagindeling",
-        "title_nl": "Afspreken & Dagindeling",
+        "title_nl": "Afspreken & dagindeling",
         "title_surayt_lat": "Zabno w wacdo",
         "title_surayt_serto": "ܙܰܒܢܐ ܘܘܰܥܕܐ",
         "location_theme": "Ḥaḥ (Anıtlı)",
@@ -115,7 +115,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_14b_bellen",
         "slug": "bellen-met-familie",
-        "title_nl": "Bellen met Familie",
+        "title_nl": "Bellen met familie",
         "title_surayt_lat": "Bu tilifon",
         "title_surayt_serto": "ܒܘ ܬܝܠܝܦܳܢ",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -128,7 +128,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_07b_lichaam_basis",
         "slug": "het-lichaam-en-bewegen",
-        "title_nl": "Het Lichaam & Bewegen",
+        "title_nl": "Het lichaam & bewegen",
         "title_surayt_lat": "Gušmo",
         "title_surayt_serto": "ܓܘܫܡܐ",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -141,7 +141,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_14c_dokter",
         "slug": "bij-de-dokter",
-        "title_nl": "Bij de Dokter",
+        "title_nl": "Bij de dokter",
         "title_surayt_lat": "Su taxtor",
         "title_surayt_serto": "ܣܘ ܬܰܟ݂ܬܳܪ",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -154,7 +154,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_05b_leren",
         "slug": "leren-en-taalcursus",
-        "title_nl": "Leren & Taalcursus",
+        "title_nl": "Leren & taalcursus",
         "title_surayt_lat": "Madrašto",
         "title_surayt_serto": "ܡܰܕܪܰܫܬܐ",
         "location_theme": "Mor Gabriel",
@@ -167,7 +167,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_11b_winkelen",
         "slug": "kleding-passen-en-kopen",
-        "title_nl": "Kleding Passen & Kopen",
+        "title_nl": "Kleding passen & kopen",
         "title_surayt_lat": "Jule w Gawne",
         "title_surayt_serto": "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
         "location_theme": "Mardin (Marde)",
@@ -180,7 +180,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_08c_tijd_verdieping",
         "slug": "tijd-en-planning",
-        "title_nl": "Tijd & Planning",
+        "title_nl": "Tijd & planning",
         "title_surayt_lat": "Zabno",
         "title_surayt_serto": "ܙܰܒܢܐ",
         "location_theme": "Ḥaḥ (Anıtlı)",
@@ -193,7 +193,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_07c_pijn_klachten",
         "slug": "pijn-en-klachten",
-        "title_nl": "Pijn & Klachten",
+        "title_nl": "Pijn & klachten",
         "title_surayt_lat": "Gušmo",
         "title_surayt_serto": "ܓܘܫܡܐ",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -206,7 +206,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_05c_onderwijs",
         "slug": "school-en-vakken",
-        "title_nl": "School & Vakken",
+        "title_nl": "School & vakken",
         "title_surayt_lat": "Madrašto",
         "title_surayt_serto": "ܡܰܕܪܰܫܬܐ",
         "location_theme": "Mor Gabriel",
@@ -219,7 +219,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_11c_kledingkast",
         "slug": "in-de-kledingkast",
-        "title_nl": "In de Kledingkast",
+        "title_nl": "In de kledingkast",
         "title_surayt_lat": "Jule w Gawne",
         "title_surayt_serto": "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
         "location_theme": "Mardin (Marde)",
@@ -232,7 +232,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_07d_lichaam_verdieping",
         "slug": "gezond-en-fit-blijven",
-        "title_nl": "Gezond & Fit Blijven",
+        "title_nl": "Gezond & fit blijven",
         "title_surayt_lat": "Gušmo",
         "title_surayt_serto": "ܓܘܫܡܐ",
         "location_theme": "Midyat (Mëḏyaḏ)",
@@ -245,7 +245,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_05d_school_verdieping",
         "slug": "praten-over-studie",
-        "title_nl": "Praten over Studie",
+        "title_nl": "Praten over studie",
         "title_surayt_lat": "Madrašto",
         "title_surayt_serto": "ܡܰܕܪܰܫܬܐ",
         "location_theme": "Mor Gabriel",
@@ -258,7 +258,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_11d_stijl",
         "slug": "complimenten-en-stijl",
-        "title_nl": "Complimenten & Stijl",
+        "title_nl": "Complimenten & stijl",
         "title_surayt_lat": "Jule w Gawne",
         "title_surayt_serto": "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
         "location_theme": "Mardin (Marde)",
@@ -271,7 +271,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_24b_digitaal",
         "slug": "apps-en-berichten",
-        "title_nl": "Apps & Berichten",
+        "title_nl": "Apps & berichten",
         "title_surayt_lat": "Muṭoyo",
         "title_surayt_serto": "ܡܘܛܳܝܐ",
         "location_theme": "Diaspora",
@@ -284,7 +284,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_24c_gesprek_media",
         "slug": "contact-en-gesprekken",
-        "title_nl": "Contact & Gesprekken",
+        "title_nl": "Contact & gesprekken",
         "title_surayt_lat": "Muṭoyo",
         "title_surayt_serto": "ܡܘܛܳܝܐ",
         "location_theme": "Diaspora",
@@ -297,7 +297,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
     {
         "id": "lesson_24d_communicatie_verdieping",
         "slug": "moderne-communicatie",
-        "title_nl": "Moderne Communicatie",
+        "title_nl": "Moderne communicatie",
         "title_surayt_lat": "Muṭoyo",
         "title_surayt_serto": "ܡܘܛܳܝܐ",
         "location_theme": "Diaspora",
@@ -314,126 +314,126 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     # Phase 1 (Display Fase 2): Eerste Gesprekken (1-4)
     "lesson_03_slomo": (
         1,
-        "Hallo & Bedankt",
+        "Hallo & bedankt",
         "Start direct met de belangrijkste losse begroetings- en beleefdheidswoorden.",
     ),
     "lesson_04_iqartho": (
         2,
-        "Ouders, Oom & Opa",
+        "Ouders, oom & opa",
         "Leer de belangrijkste familiewoorden voor ouders, broers, zussen, ooms, tantes, opa en oma.",
     ),
     "lesson_10_muklo": (
         3,
-        "Water, Brood & Gastvrijheid",
+        "Water, brood & gastvrijheid",
         "De basiswoorden voor eten, drinken en gasten ontvangen (inclusief water en brood).",
     ),
     "lesson_06_bayto": (
         4,
-        "In en om het Huis",
+        "In en om het huis",
         "Alledaagse woorden voor kamers, spullen en het leven thuis.",
     ),
     # Phase 2 (Display Fase 3): Eerste Zinnen & Praatjes (5-8)
     "lesson_03b_voorstellen": (
         5,
-        "Voorstellen & Hoe gaat het?",
+        "Voorstellen & hoe gaat het?",
         "Oefen je eerste volledige zinnen: jezelf voorstellen, vragen hoe het gaat en afscheid nemen.",
     ),
     "lesson_04b_familie_zinnen": (
         6,
-        "Over je Familie Vertellen",
+        "Over je familie vertellen",
         "Combineer familiewoorden tot echte zinnen over ouders, broers, zussen, opa en oma.",
     ),
     "lesson_10b_aan_tafel": (
         7,
-        "Boodschappen & Aan Tafel",
+        "Boodschappen & aan tafel",
         "Bestellen, boodschappen doen en gastvrij aan tafel praten.",
     ),
     "lesson_08_zabno": (
         8,
-        "Klokkijken & Dagdelen",
+        "Klokkijken & dagdelen",
         "De kernwoorden voor tijd, uren en dagdelen in alledaagse gesprekken.",
     ),
     # Phase 3 (Display Fase 4): Dagelijks Leven (9-14)
     "lesson_03c_kennismaken": (
         9,
-        "Op Straat & Kennismaken",
+        "Op straat & kennismaken",
         "Uitbreiding op begroetingen: waar iemand woont, werkt en vandaan komt.",
     ),
     "lesson_04c_familie_verdieping": (
         10,
-        "Familie in de Diaspora",
+        "Familie in de diaspora",
         "Uitgebreide familiewoordenschat, contact houden en praten over herkomst.",
     ),
     "lesson_06b_wonen": (
         11,
-        "Bouwen & Wonen",
+        "Bouwen & wonen",
         "Verdieping over wonen, verbouwen, kamers en de buurt.",
     ),
     "lesson_10c_keuken": (
         12,
-        "Koken & Ingrediënten",
+        "Koken & ingrediënten",
         "Uitgebreide woordenschat voor koken, ingrediënten en gerechten.",
     ),
     "lesson_08b_afspreken": (
         13,
-        "Afspreken & Dagindeling",
+        "Afspreken & dagindeling",
         "Maak afspraken met familie en praat over je dagindeling.",
     ),
     "lesson_14_su-taxtor": (
         14,
-        "Hoe Voel Je Je?",
+        "Hoe voel je je?",
         "De belangrijkste losse woorden voor gezondheid, klachten en welzijn.",
     ),
     # Phase 4 (Display Fase 5): Lichaam, Bellen & School (15-19)
     "lesson_07_suqo": (
         15,
-        "Hoofd & Zintuigen",
+        "Hoofd & zintuigen",
         "De belangrijkste basiswoorden voor het lichaam, gezicht en zintuigen.",
     ),
     "lesson_14b_bellen": (
         16,
-        "Bellen met Familie",
+        "Bellen met familie",
         "Bel met familie, vraag hoe het gaat en bespreek gezondheid.",
     ),
     "lesson_05_madrasto": (
         17,
-        "In de Klas",
+        "In de klas",
         "De kernwoorden voor school, onderwijs en leren.",
     ),
     "lesson_09_surgodo": (
         18,
-        "Kalender & Seizoenen",
+        "Kalender & seizoenen",
         "Dagen van de week, maanden, verjaardagen en seizoenen.",
     ),
     "lesson_11_jule-w-gawne": (
         19,
-        "Kleding & Kleuren",
+        "Kleding & kleuren",
         "De kernwoorden voor kledingstukken en kleuren.",
     ),
     # Phase 5 (Display Fase 6): Gesprekken & Praktijk (20-25)
     "lesson_07b_lichaam_basis": (
         20,
-        "Het Lichaam & Bewegen",
+        "Het lichaam & bewegen",
         "Benoem lichaamsdelen en dagelijkse bewegingen.",
     ),
     "lesson_14c_dokter": (
         21,
-        "Bij de Dokter",
+        "Bij de dokter",
         "Klachten uitleggen, medicijnen en een bezoek aan de arts.",
     ),
     "lesson_05b_leren": (
         22,
-        "Leren & Taalcursus",
+        "Leren & taalcursus",
         "Zinnen en uitdrukkingen over een taal leren en lessen volgen.",
     ),
     "lesson_11b_winkelen": (
         23,
-        "Kleding Passen & Kopen",
+        "Kleding passen & kopen",
         "Kleding uitzoeken, passen en vragen stellen in de winkel.",
     ),
     "lesson_12_mazracto": (
         24,
-        "Op Bezoek op het Dorp",
+        "Op bezoek op het dorp",
         "Gasten ontvangen, dieren en het leven op het platteland.",
     ),
     "lesson_13_cedo-zcuro": (
@@ -444,58 +444,58 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     # Phase 6 (Display Fase 7): Verdieping Alledaags Leven (26-30)
     "lesson_08c_tijd_verdieping": (
         26,
-        "Tijd & Planning",
+        "Tijd & planning",
         "Uitgebreide tijdsaanduidingen, plannen en terugblikken.",
     ),
     "lesson_07c_pijn_klachten": (
         27,
-        "Pijn & Klachten",
+        "Pijn & klachten",
         "Aangeven waar iets pijn doet en praten over lichamelijke klachten.",
     ),
     "lesson_05c_onderwijs": (
         28,
-        "School & Vakken",
+        "School & vakken",
         "Uitbreiding over vakken, leraren en het schoolleven.",
     ),
     "lesson_11c_kledingkast": (
         29,
-        "In de Kledingkast",
+        "In de kledingkast",
         "Meer kledingstukken, stoffen en kleurnuances benoemen.",
     ),
     "lesson_15_spor": (
         30,
-        "Sport & Vrije Tijd",
+        "Sport & vrije tijd",
         "Praten over voetbal, hobby's en wat je in het weekend doet.",
     ),
     # Phase 7 (Display Fase 8): Rijke Gesprekken & Uitspraak (31-36)
     "lesson_07d_lichaam_verdieping": (
         31,
-        "Gezond & Fit Blijven",
+        "Gezond & fit blijven",
         "Verdieping over het lichaam, gezondheid en fit blijven.",
     ),
     "lesson_05d_school_verdieping": (
         32,
-        "Praten over Studie",
+        "Praten over studie",
         "Uitgebreid vertellen over je opleiding, lessen en vooruitgang.",
     ),
     "lesson_11d_stijl": (
         33,
-        "Complimenten & Stijl",
+        "Complimenten & stijl",
         "Complimenten geven en uitgebreid praten over kleding en stijl.",
     ),
     "lesson_16_tlobo-w-gworo": (
         34,
-        "Liefde & Huwelijk",
+        "Liefde & huwelijk",
         "Felicitaties, verloving, bruiloft en tradities.",
     ),
     "lesson_01_olafbeth-1": (
         35,
-        "Bijzondere Klanken",
+        "Bijzondere klanken",
         "Verdieping in bijzondere klanken, begadkefat-varianten en klassieke uitspraakwoorden.",
     ),
     "lesson_02_olafbeth-2": (
         36,
-        "Leenwoorden & Uitspraak",
+        "Leenwoorden & uitspraak",
         "Verdieping in leenwoorden, klinkernuances en extra uitspraakvoorbeelden.",
     ),
     # Phase 8 (Display Fase 9): Reizen & Wereld (B1, 37-40)
@@ -504,39 +504,39 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
         "Reis naar Tur Abdin",
         "Reizen en familiebezoek in Tur Abdin.",
     ),
-    "lesson_18_muzogo-w-maye": (38, "Klimaat & Water", "Het weer, klimaat en natuur."),
+    "lesson_18_muzogo-w-maye": (38, "Klimaat & water", "Het weer, klimaat en natuur."),
     "lesson_19_me-turabdin-l-berlin": (
         39,
         "Van Tur Abdin naar Berlijn",
         "Geschiedenis en verhalen uit de diaspora.",
     ),
-    "lesson_20_yulfono": (40, "Studie & Opleiding", "Hoger onderwijs, beroep en toekomst."),
+    "lesson_20_yulfono": (40, "Studie & opleiding", "Hoger onderwijs, beroep en toekomst."),
     # Phase 9 (Display Fase 10): Vloeiend Spreken (B2, 41-47)
-    "lesson_21_sohdutho-du-qloco": (41, "Rijbewijs & Verkeer", "Onderweg, rijden en verkeer."),
+    "lesson_21_sohdutho-du-qloco": (41, "Rijbewijs & verkeer", "Onderweg, rijden en verkeer."),
     "lesson_22_zabno-xalyo": (
         42,
-        "Vrije Tijd II",
+        "Vrije tijd II",
         "Uitgebreid praten over vrije tijd en cultuur.",
     ),
-    "lesson_23_muklo-w-mastyo": (43, "Eten & Drinken II", "Uitgebreide keuken en recepten."),
+    "lesson_23_muklo-w-mastyo": (43, "Eten & drinken II", "Uitgebreide keuken en recepten."),
     "lesson_24_mutoyo": (
         44,
-        "Media & Nieuws",
+        "Media & nieuws",
         "De kernwoorden voor media, nieuws en moderne communicatie.",
     ),
     "lesson_24b_digitaal": (
         45,
-        "Apps & Berichten",
+        "Apps & berichten",
         "Woordenschat rond smartphones, apps en digitaal contact.",
     ),
     "lesson_24c_gesprek_media": (
         46,
-        "Contact & Gesprekken",
+        "Contact & gesprekken",
         "Uitdrukkingen voor nieuws bespreken en gesprekken voeren.",
     ),
     "lesson_24d_communicatie_verdieping": (
         47,
-        "Moderne Communicatie",
+        "Moderne communicatie",
         "Verdieping in media, communicatie en maatschappelijke thema's.",
     ),
 }

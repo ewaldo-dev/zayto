@@ -277,7 +277,7 @@ describe("learnPathLayoutModel", () => {
     const jumpChapter = getActiveJumpTarget(snapChapter, scriptPassed);
     expect(jumpChapter).toEqual({
       targetKey: "lesson_17",
-      labelNl: "Naar H17: In de Klas",
+      labelNl: "Naar H17: In de klas",
     });
 
     // Active phase exam 5 (phase id 4 -> display 5)
@@ -291,7 +291,7 @@ describe("learnPathLayoutModel", () => {
     const jumpPhaseExam = getActiveJumpTarget(snapPhaseExam, scriptPassed);
     expect(jumpPhaseExam).toEqual({
       targetKey: "phase_4",
-      labelNl: "Naar Fasetoets 5: Lichaam, Bellen & School",
+      labelNl: "Naar Fasetoets 5: Lichaam, bellen & school",
     });
 
     // Completed course -> null

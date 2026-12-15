@@ -45,7 +45,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "16"
+NEW_CONTENT_VERSION = "17"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 # Maps textbook chapter number (1..24) -> stable lesson_id
@@ -80,57 +80,57 @@ CHAPTER_TO_LESSON_ID: dict[int, str] = {
 FAMILY_FIRST_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     "lesson_03_slomo": (
         1,
-        "Begroeten & Voorstellen",
+        "Begroeten & voorstellen",
         "Start direct met alledaags Suryoyo: begroeten, voorstellen en vragen hoe het gaat.",
     ),
     "lesson_04_iqartho": (
         2,
-        "Familie (Oom, Opa & Oma)",
+        "Familie (oom, opa & oma)",
         "Praat over je ouders, broers, zussen, ooms, tantes, opa en oma.",
     ),
     "lesson_10_muklo": (
         3,
-        "Op Bezoek, Eten & Gastvrijheid",
+        "Op bezoek, eten & gastvrijheid",
         "Ontvang familie, bied koffie, thee, water en brood aan en spreek over eten.",
     ),
     "lesson_06_bayto": (
         4,
-        "Thuis & Het Huis",
+        "Thuis & het huis",
         "Benoem kamers, spullen in huis en dagelijkse bezigheden thuis.",
     ),
     "lesson_08_zabno": (
         5,
-        "Tijd & Afspreken",
+        "Tijd & afspreken",
         "Klokkijken, dagdelen benoemen en eenvoudig met familie afspreken.",
     ),
     "lesson_14_su-taxtor": (
         6,
-        "Bellen & Gezondheid",
+        "Bellen & gezondheid",
         "Familie opbellen, vragen hoe iemand zich voelt en praten over gezondheid.",
     ),
     "lesson_07_suqo": (
         7,
-        "Het Lichaam",
+        "Het lichaam",
         "Lichaamsdelen benoemen en aangeven waar iets pijn doet.",
     ),
     "lesson_05_madrasto": (
         8,
-        "School & Leren",
+        "School & leren",
         "Vertellen over school, studie, lessen en leren.",
     ),
     "lesson_09_surgodo": (
         9,
-        "Kalender & Seizoenen",
+        "Kalender & seizoenen",
         "Dagen van de week, maanden, verjaardagen en seizoenen.",
     ),
     "lesson_11_jule-w-gawne": (
         10,
-        "Kleding & Kleuren",
+        "Kleding & kleuren",
         "Kleding kopen, kleuren benoemen en complimenten geven.",
     ),
     "lesson_12_mazracto": (
         11,
-        "Op Bezoek op het Dorp",
+        "Op bezoek op het dorp",
         "Gasten ontvangen, dieren en het leven op het platteland.",
     ),
     "lesson_13_cedo-zcuro": (
@@ -140,22 +140,22 @@ FAMILY_FIRST_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     ),
     "lesson_15_spor": (
         13,
-        "Sport & Vrije Tijd",
+        "Sport & vrije tijd",
         "Praten over voetbal, hobby's en wat je in het weekend doet.",
     ),
     "lesson_16_tlobo-w-gworo": (
         14,
-        "Liefde & Huwelijk",
+        "Liefde & huwelijk",
         "Felicitaties, verloving, bruiloft en tradities.",
     ),
     "lesson_01_olafbeth-1": (
         15,
-        "Schriftverdieping: Alfabet I",
+        "Schriftverdieping: alfabet I",
         "Extra lees- en klankwoorden bij deel I van het Serto-alfabet.",
     ),
     "lesson_02_olafbeth-2": (
         16,
-        "Schriftverdieping: Klanken & Klinkers",
+        "Schriftverdieping: klanken & klinkers",
         "Extra fonetische oefenwoorden en klinkertekens bij deel II.",
     ),
     "lesson_17_mazlo-l-turabdin": (
@@ -163,16 +163,16 @@ FAMILY_FIRST_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
         "Reis naar Tur Abdin",
         "Reizen en familiebezoek in Tur Abdin.",
     ),
-    "lesson_18_muzogo-w-maye": (18, "Klimaat & Water", "Het weer, klimaat en natuur."),
+    "lesson_18_muzogo-w-maye": (18, "Klimaat & water", "Het weer, klimaat en natuur."),
     "lesson_19_me-turabdin-l-berlin": (
         19,
         "Van Tur Abdin naar Berlijn",
         "Geschiedenis en verhalen uit de diaspora.",
     ),
-    "lesson_20_yulfono": (20, "Studie & Opleiding", "Hoger onderwijs, beroep en toekomst."),
-    "lesson_21_sohdutho-du-qloco": (21, "Rijbewijs & Verkeer", "Onderweg, rijden en verkeer."),
-    "lesson_22_zabno-xalyo": (22, "Vrije Tijd II", "Uitgebreid praten over vrije tijd en cultuur."),
-    "lesson_23_muklo-w-mastyo": (23, "Eten & Drinken II", "Uitgebreide keuken en recepten."),
+    "lesson_20_yulfono": (20, "Studie & opleiding", "Hoger onderwijs, beroep en toekomst."),
+    "lesson_21_sohdutho-du-qloco": (21, "Rijbewijs & verkeer", "Onderweg, rijden en verkeer."),
+    "lesson_22_zabno-xalyo": (22, "Vrije tijd II", "Uitgebreid praten over vrije tijd en cultuur."),
+    "lesson_23_muklo-w-mastyo": (23, "Eten & drinken II", "Uitgebreide keuken en recepten."),
     "lesson_24_mutoyo": (24, "Communicatie", "Media, telefoongesprekken en moderne communicatie."),
 }
 

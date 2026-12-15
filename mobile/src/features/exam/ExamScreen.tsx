@@ -112,7 +112,7 @@ export default function ExamScreen() {
       if (next?.kind === "phase_exam") {
         nextActionLabel = next.needsRemediation
           ? `Oefen fouten → Fasetoets ${next.phase.id}`
-          : `Start Fasetoets ${next.phase.id}`;
+          : `Start fasetoets ${next.phase.id}`;
         onNextAction = () =>
           router.replace(
             (next.needsRemediation

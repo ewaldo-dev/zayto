@@ -37,7 +37,7 @@ export function buildReviewLobbyViewModel(signals: ReviewLobbySignals): ReviewLo
       title: "Jouw herhaallijst wacht op je",
       body: "Woorden die je in lessen op het Leerpad leert, verschijnen hier automatisch om op het juiste moment te herhalen.",
       unlockHint,
-      ctaLabel: "Naar Leerpad",
+      ctaLabel: "Naar leerpad",
     },
   };
 }
