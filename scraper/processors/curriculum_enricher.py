@@ -39,7 +39,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "12"
+NEW_CONTENT_VERSION = "13"
+CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 # Maps textbook chapter number (1..24) -> stable lesson_id
 CHAPTER_TO_LESSON_ID: dict[int, str] = {
@@ -376,7 +377,10 @@ def enrich_surayt_database(
 
             lat_key = surayt_lat.lower()
             existing_wid = word_id_by_lat.get(lat_key)
-            order_idx = int(p.get("order_index") or 50)
+            raw_order = int(p.get("order_index") or 50)
+            is_multi_word = len(surayt_lat.split()) > 1
+            # Single-word building blocks come FIRST (1..49); multi-word phrases come AFTER (150..249)
+            order_idx = (150 + raw_order) if is_multi_word else raw_order
 
             if existing_wid:
                 cur.execute(
@@ -436,24 +440,36 @@ def enrich_surayt_database(
                 INSERT INTO lesson_words (lesson_id, word_id, source_section, context_translation_nl, order_index)
                 VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(lesson_id, word_id) DO UPDATE SET
-                    order_index = MIN(lesson_words.order_index, excluded.order_index),
+                    order_index = excluded.order_index,
                     context_translation_nl = COALESCE(excluded.context_translation_nl, lesson_words.context_translation_nl)
                 """,
                 (lesson_id, wid, p.get("section", ""), nl_tr, order_idx),
             )
 
-        # 4. Promote core everyday words to priority_tier=1 and assign clean order_index
-        for row in cur.execute("SELECT id, lesson_id, surayt_lat_search FROM words").fetchall():
-            wid, lid, lat_search = row[0], row[1], (row[2] or "").strip().lower()
+        # 4. Promote single-word core everyday building blocks (1..49) strictly BEFORE phrases (150..249)
+        for row in cur.execute(
+            "SELECT id, lesson_id, surayt_lat, surayt_lat_search FROM words"
+        ).fetchall():
+            wid, lid, lat_raw, lat_search = (
+                row[0],
+                row[1],
+                (row[2] or "").strip(),
+                (row[3] or "").strip().lower(),
+            )
+            is_multi_word = len(lat_raw.split()) > 1
             if lat_search in CORE_SPOKEN_SEARCH_KEYS:
                 cur.execute("UPDATE words SET priority_tier = 1 WHERE id = ?", (wid,))
+                target_ord = 155 if is_multi_word else 40
                 cur.execute(
                     """
                     UPDATE lesson_words
-                    SET order_index = MIN(order_index, 120)
+                    SET order_index = CASE
+                        WHEN ? THEN MAX(order_index, 150)
+                        ELSE MIN(order_index, ?)
+                    END
                     WHERE word_id = ?
                     """,
-                    (wid,),
+                    (1 if is_multi_word else 0, target_ord, wid),
                 )
             elif lid in ALPHABET_LESSON_IDS:
                 cur.execute(
@@ -481,7 +497,36 @@ def enrich_surayt_database(
                     (target_lid, match[0], match[1], target_order),
                 )
 
-        # 6. Merge 5.1 Glossary metadata upgrades (POS, gender, plural, root_radicals)
+        # 6. Merge 5.1 Glossary metadata upgrades & sanitize polluted plural_lat values
+        def _sanitize_plural(raw_pl: str | None, en_glosses: list[str]) -> str | None:
+            if not raw_pl:
+                return None
+            cleaned = CIRCLED_NUM_RE.split(raw_pl, maxsplit=1)[0]
+            cleaned = cleaned.split("→", 1)[0]
+            for g_txt in sorted(en_glosses, key=len, reverse=True):
+                if g_txt and g_txt in cleaned:
+                    cleaned = cleaned.split(g_txt, 1)[0]
+            # Strip trailing comma-joined English glosses like 'matter,thing,procedure' or 'subway,city train'
+            cleaned = re.sub(r"\s+[a-z][a-z\s-]*,.*$", "", cleaned)
+            cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;-()")
+            if not cleaned or not re.search(r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]", cleaned):
+                return None
+            return normalizer.normalize_latin(cleaned)
+
+        # First clear any previously polluted plural_lat rows in surayt.db
+        for row in cur.execute(
+            "SELECT id, plural_lat FROM words WHERE plural_lat IS NOT NULL"
+        ).fetchall():
+            wid_p, pl_val = row[0], row[1]
+            if (
+                CIRCLED_NUM_RE.search(pl_val)
+                or ")" in pl_val
+                or "→" in pl_val
+                or re.search(r"\s+[a-z][a-z\s-]*,", pl_val)
+            ):
+                repaired = _sanitize_plural(pl_val, [])
+                cur.execute("UPDATE words SET plural_lat = ? WHERE id = ?", (repaired, wid_p))
+
         for g in staging.get("glossary_metadata", []):
             lat_key = normalizer.normalize_latin(g["surayt_lat"]).lower()
             wid = word_id_by_lat.get(lat_key)
@@ -489,7 +534,7 @@ def enrich_surayt_database(
                 continue
             pos = g.get("part_of_speech")
             gender = g.get("gender")
-            plural_lat = g.get("plural_lat")
+            plural_lat = _sanitize_plural(g.get("plural_lat"), g.get("en_glosses", []))
             root_rad = g.get("root_radicals")
             en_gloss = ", ".join(g.get("en_glosses", [])[:3]).strip()
 

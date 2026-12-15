@@ -154,11 +154,18 @@ def test_extract_glossary_5_1_pos_root_stem_and_examples() -> None:
         <span style="font-family: 'Serto Jerusalem';">ܬܰܘܕܝ</span>
         <span style="color: #066606;">thank you</span> (L.3)
       </span></p>
+      <p><span>
+        <strong><span style="color: #000070;">šlomo</span></strong>
+        <em>(m.)</em> pl. <strong>šlome</strong>
+        <span style="font-family: 'Serto Jerusalem';">ܫܠܳܡܐ</span>
+        ⑴<span style="color: #066606;">peace</span>
+        ⑵<span style="color: #066606;">greeting</span> (L.3)
+      </span></p>
     </section></article></main>
     """
     entries = extract_en_glossary_5_1(html, NORMALIZER)
 
-    assert len(entries) == 2
+    assert len(entries) == 3
     assert entries[0]["surayt_lat"] == "bode"
     assert entries[0]["part_of_speech"] == "verb"
     assert entries[0]["root_radicals"] == "bdy"
@@ -170,6 +177,10 @@ def test_extract_glossary_5_1_pos_root_stem_and_examples() -> None:
     assert entries[1]["surayt_lat"] == "tawdi"
     assert entries[1]["part_of_speech"] == "interjection"
     assert entries[1]["en_glosses"] == ["thank you"]
+
+    assert entries[2]["surayt_lat"] == "šlomo"
+    assert entries[2]["plural_lat"] == "šlome"
+    assert "peace" not in (entries[2]["plural_lat"] or "")
 
 
 def test_strict_audio_validation_helpers() -> None:

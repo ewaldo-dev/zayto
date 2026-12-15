@@ -43,13 +43,14 @@ export interface LessonStep {
 }
 
 /**
- * Returns true when a word's primary Serto headword is 2-8 letters long and builds a
- * valid vocalized WritingTarget (safe for comfortable mobile finger writing).
+ * Returns true when a word is a single Serto headword (2-8 letters) that builds a
+ * valid vocalized WritingTarget. Multi-word phrases are excluded from finger writing
+ * so they never truncate on mobile screens.
  */
 export function isWordWritable(word: Pick<WordRow, "suraytSerto">): boolean {
   const parts = extractWritableWordParts(word.suraytSerto);
+  if (parts.length !== 1) return false;
   const primary = parts[0];
-  if (!primary) return false;
   const graphemes = splitSertoGraphemes(primary);
   if (graphemes.length < 2 || graphemes.length > 8) return false;
   return buildWordTarget(primary) !== null;

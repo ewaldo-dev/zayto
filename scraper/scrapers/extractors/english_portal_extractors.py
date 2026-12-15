@@ -45,7 +45,8 @@ ROOT_STEM_RE = re.compile(
     r"([IVX]+[a-z]?)\s+([\u0710-\u074F\s]+)\s*\]"
 )
 LESSON_REF_RE = re.compile(r"\((?:L|G|Q)\.?\s*[\d,a-zA-Z\s-]+\)")
-GLOSSARY_PLURAL_RE = re.compile(r"\bpl\.\s*([^;|\[\(]+)", re.IGNORECASE)
+GLOSSARY_PLURAL_RE = re.compile(r"\bpl\.\s*([^;|\[\(\u2474-\u2487]+)", re.IGNORECASE)
+CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 POS_TAG_MAP: dict[str, tuple[str, str | None]] = {
     "m.": ("noun", "m"),
@@ -607,14 +608,24 @@ def extract_en_glossary_5_1(
                 if gen_val and gender is None:
                     gender = gen_val
 
-        # Plural extraction
+        # Plural extraction: read ONLY bold Latin spans after 'pl.' and strip any English glosses
         plural_lat: str | None = None
-        m_pl = GLOSSARY_PLURAL_RE.search(full_text)
-        if m_pl:
-            # Strip trailing Syriac chars from Latin plural slice
-            pl_clean = SYRIAC_CHAR_RE.sub("", m_pl.group(1)).strip(" ,;-")
-            if pl_clean:
-                plural_lat = normalizer.normalize_latin(pl_clean)
+        if re.search(r"\bpl\.", full_text, re.IGNORECASE):
+            # Collect English gloss strings so we never leak glosses into plural_lat
+            gloss_texts = {
+                extract_clean_inline_text(sp).strip(" ,;|")
+                for sp in p.find_all("span", style=re.compile(r"#066606", re.IGNORECASE))
+            }
+            m_pl = GLOSSARY_PLURAL_RE.search(full_text)
+            if m_pl:
+                pl_slice = SYRIAC_CHAR_RE.sub("", m_pl.group(1))
+                for gt in sorted(gloss_texts, key=len, reverse=True):
+                    if gt and gt in pl_slice:
+                        pl_slice = pl_slice.split(gt, 1)[0]
+                pl_slice = CIRCLED_NUM_RE.split(pl_slice, maxsplit=1)[0]
+                pl_clean = re.sub(r"\s+", " ", pl_slice).strip(" ,;-()")
+                if pl_clean and re.search(r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]", pl_clean):
+                    plural_lat = normalizer.normalize_latin(pl_clean)
 
         # English glosses: color #066606
         glosses: list[str] = []

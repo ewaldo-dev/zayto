@@ -94,9 +94,9 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
                         "surayt_lat": "šlomo",
                         "part_of_speech": "interjection",
                         "gender": "m",
-                        "plural_lat": None,
+                        "plural_lat": "šlome ⑴peace ⑵greeting",
                         "root_radicals": "šlm",
-                        "en_glosses": ["hello", "peace"],
+                        "en_glosses": ["peace", "greeting"],
                     }
                 ],
             }
@@ -121,12 +121,21 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert tiers["w_u18_maye"] == 1
     assert tiers["w_u01_ferdayso"] == 3
 
-    pos, root = cur.execute(
-        "SELECT part_of_speech, root_radicals FROM words WHERE id = 'w_u03_slomo'"
+    pos, root, plural = cur.execute(
+        "SELECT part_of_speech, root_radicals, plural_lat FROM words WHERE id = 'w_u03_slomo'"
     ).fetchone()
     assert pos == "interjection"
     assert root == "šlm"
+    assert plural == "šlome"
+
+    # Single-word core item must come strictly BEFORE multi-word phrase
+    lw_orders = dict(
+        cur.execute(
+            "SELECT w.surayt_lat, lw.order_index FROM lesson_words lw JOIN words w ON w.id = lw.word_id WHERE lw.lesson_id = 'lesson_03_slomo'"
+        ).fetchall()
+    )
+    assert lw_orders["šlomo"] < lw_orders["Ëšmi Afrem yo"]
 
     cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
-    assert cv == "12"
+    assert cv == "13"
     conn.close()
