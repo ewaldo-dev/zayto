@@ -112,7 +112,7 @@ describe("resolveDevExperienceConfig", () => {
     expect(almostDone.scriptPhase.mastery).toBe("mastered");
     expect(almostDone.chapters[23]).toBe("passed");
     expect(almostDone.chapters[24]).toBe("ready_for_exam");
-    expect(almostDone.passedPhaseExams).toEqual([1, 2, 3, 4, 5]);
+    expect(almostDone.passedPhaseExams).toEqual([1, 2, 3, 4]);
   });
 
   test("applies precedence: env > fileConfig > preset", () => {

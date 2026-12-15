@@ -45,7 +45,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "15"
+NEW_CONTENT_VERSION = "16"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 # Maps textbook chapter number (1..24) -> stable lesson_id

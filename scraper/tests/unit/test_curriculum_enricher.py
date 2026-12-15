@@ -115,7 +115,7 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert orders["lesson_03_slomo"] == 1
     assert orders["lesson_10_muklo"] == 3
     assert orders["lesson_03b_voorstellen"] == 5
-    assert orders["lesson_01_olafbeth-1"] == 22
+    assert orders["lesson_01_olafbeth-1"] == 35
 
     tiers = dict(cur.execute("SELECT id, priority_tier FROM words").fetchall())
     assert tiers["w_u03_slomo"] == 1
@@ -137,5 +137,64 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert any(w == "Ëšmi Afrem yo" for _, w in lw_rows)
 
     cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
-    assert cv == "15"
+    assert cv == "16"
+    conn.close()
+
+
+def test_curriculum_enricher_splits_large_chapters_idempotently(tmp_path: Path) -> None:
+    db_path = tmp_path / "test_spiral_split.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(DDL_SCHEMA)
+    conn.execute(
+        """
+        INSERT INTO lessons (
+            id, slug, title_nl, title_surayt_lat, title_surayt_serto,
+            location_theme, cefr_level, order_index, course_part, source_section, description_nl
+        ) VALUES (
+            'lesson_08_zabno', 'zabno', 'Tijd & Afspreken', 'Zabno', 'ܙܰܒܢܐ',
+            'Hah', 'A1', 8, 1, '1.8', 'desc'
+        )
+        """
+    )
+    for idx in range(1, 96):
+        wid = f"w_u08_{idx:03d}"
+        lat = f"word{idx}" if idx <= 65 else f"phrase {idx} test"
+        conn.execute(
+            """
+            INSERT INTO words (
+                id, lesson_id, source_section, surayt_lat, surayt_lat_search,
+                surayt_serto, surayt_serto_unvocalized, part_of_speech,
+                translation_nl, translation_en, translation_de, audio_url, audio_verified
+            ) VALUES (?, 'lesson_08_zabno', '1.8', ?, ?, 'ܙ', 'ܙ', 'noun', ?, '', '', '', 1)
+            """,
+            (wid, lat, lat, f"nl_{idx}"),
+        )
+        conn.execute(
+            "INSERT INTO lesson_words (lesson_id, word_id, source_section) VALUES (?, ?, '1.8')",
+            ("lesson_08_zabno", wid),
+        )
+    conn.commit()
+    conn.close()
+
+    staging_path = tmp_path / "empty_staging.json"
+    staging_path.write_text(
+        json.dumps({"dialogues": [], "phrase_lists": [], "glossary_metadata": []}),
+        encoding="utf-8",
+    )
+
+    enrich_surayt_database(db_path=db_path, staging_path=staging_path)
+    enrich_surayt_database(db_path=db_path, staging_path=staging_path)
+
+    conn = sqlite3.connect(str(db_path))
+    cur = conn.cursor()
+    counts = dict(
+        cur.execute("SELECT lesson_id, COUNT(*) FROM lesson_words GROUP BY lesson_id").fetchall()
+    )
+    assert counts == {
+        "lesson_08_zabno": 30,
+        "lesson_08b_afspreken": 32,
+        "lesson_08c_tijd_verdieping": 33,
+    }
+    assert sum(counts.values()) == 95
+    assert max(counts.values()) <= 35
     conn.close()

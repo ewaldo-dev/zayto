@@ -1,5 +1,5 @@
 """
-Static metadata for Zayto's communicative spiral curriculum (31 lessons across 7 phases).
+Static metadata for Zayto's communicative spiral curriculum (47 lessons across 9 phases).
 Separates pure curriculum definitions from database enrichment logic.
 """
 
@@ -98,11 +98,220 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
         "source_section": "1.10.6",
         "description_nl": "Uitgebreide woordenschat voor koken, ingrediënten en gerechten.",
     },
+    # Spiral splits for the 6 largest chapters (H8, H14, H7, H5, H11, H24)
+    {
+        "id": "lesson_08b_afspreken",
+        "slug": "afspreken-en-dagindeling",
+        "title_nl": "Afspreken & Dagindeling",
+        "title_surayt_lat": "Zabno w wacdo",
+        "title_surayt_serto": "ܙܰܒܢܐ ܘܘܰܥܕܐ",
+        "location_theme": "Ḥaḥ (Anıtlı)",
+        "cefr_level": "A1",
+        "order_index": 13,
+        "course_part": 1,
+        "source_section": "1.8.2",
+        "description_nl": "Maak afspraken met familie en praat over je dagindeling.",
+    },
+    {
+        "id": "lesson_14b_bellen",
+        "slug": "bellen-met-familie",
+        "title_nl": "Bellen met Familie",
+        "title_surayt_lat": "Bu tilifon",
+        "title_surayt_serto": "ܒܘ ܬܝܠܝܦܳܢ",
+        "location_theme": "Midyat (Mëḏyaḏ)",
+        "cefr_level": "A2",
+        "order_index": 16,
+        "course_part": 1,
+        "source_section": "1.14.2",
+        "description_nl": "Bel met familie, vraag hoe het gaat en bespreek gezondheid.",
+    },
+    {
+        "id": "lesson_07b_lichaam_basis",
+        "slug": "het-lichaam-en-bewegen",
+        "title_nl": "Het Lichaam & Bewegen",
+        "title_surayt_lat": "Gušmo",
+        "title_surayt_serto": "ܓܘܫܡܐ",
+        "location_theme": "Midyat (Mëḏyaḏ)",
+        "cefr_level": "A1",
+        "order_index": 20,
+        "course_part": 1,
+        "source_section": "1.7.2",
+        "description_nl": "Benoem lichaamsdelen en dagelijkse bewegingen.",
+    },
+    {
+        "id": "lesson_14c_dokter",
+        "slug": "bij-de-dokter",
+        "title_nl": "Bij de Dokter",
+        "title_surayt_lat": "Su taxtor",
+        "title_surayt_serto": "ܣܘ ܬܰܟ݂ܬܳܪ",
+        "location_theme": "Midyat (Mëḏyaḏ)",
+        "cefr_level": "A2",
+        "order_index": 21,
+        "course_part": 1,
+        "source_section": "1.14.6",
+        "description_nl": "Klachten uitleggen, medicijnen en een bezoek aan de arts.",
+    },
+    {
+        "id": "lesson_05b_leren",
+        "slug": "leren-en-taalcursus",
+        "title_nl": "Leren & Taalcursus",
+        "title_surayt_lat": "Madrašto",
+        "title_surayt_serto": "ܡܰܕܪܰܫܬܐ",
+        "location_theme": "Mor Gabriel",
+        "cefr_level": "A1",
+        "order_index": 22,
+        "course_part": 1,
+        "source_section": "1.5.2",
+        "description_nl": "Zinnen en uitdrukkingen over een taal leren en lessen volgen.",
+    },
+    {
+        "id": "lesson_11b_winkelen",
+        "slug": "kleding-passen-en-kopen",
+        "title_nl": "Kleding Passen & Kopen",
+        "title_surayt_lat": "Jule w Gawne",
+        "title_surayt_serto": "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
+        "location_theme": "Mardin (Marde)",
+        "cefr_level": "A2",
+        "order_index": 23,
+        "course_part": 1,
+        "source_section": "1.11.2",
+        "description_nl": "Kleding uitzoeken, passen en vragen stellen in de winkel.",
+    },
+    {
+        "id": "lesson_08c_tijd_verdieping",
+        "slug": "tijd-en-planning",
+        "title_nl": "Tijd & Planning",
+        "title_surayt_lat": "Zabno",
+        "title_surayt_serto": "ܙܰܒܢܐ",
+        "location_theme": "Ḥaḥ (Anıtlı)",
+        "cefr_level": "A2",
+        "order_index": 26,
+        "course_part": 1,
+        "source_section": "1.8.6",
+        "description_nl": "Uitgebreide tijdsaanduidingen, plannen en terugblikken.",
+    },
+    {
+        "id": "lesson_07c_pijn_klachten",
+        "slug": "pijn-en-klachten",
+        "title_nl": "Pijn & Klachten",
+        "title_surayt_lat": "Gušmo",
+        "title_surayt_serto": "ܓܘܫܡܐ",
+        "location_theme": "Midyat (Mëḏyaḏ)",
+        "cefr_level": "A2",
+        "order_index": 27,
+        "course_part": 1,
+        "source_section": "1.7.4",
+        "description_nl": "Aangeven waar iets pijn doet en praten over lichamelijke klachten.",
+    },
+    {
+        "id": "lesson_05c_onderwijs",
+        "slug": "school-en-vakken",
+        "title_nl": "School & Vakken",
+        "title_surayt_lat": "Madrašto",
+        "title_surayt_serto": "ܡܰܕܪܰܫܬܐ",
+        "location_theme": "Mor Gabriel",
+        "cefr_level": "A2",
+        "order_index": 28,
+        "course_part": 1,
+        "source_section": "1.5.4",
+        "description_nl": "Uitbreiding over vakken, leraren en het schoolleven.",
+    },
+    {
+        "id": "lesson_11c_kledingkast",
+        "slug": "in-de-kledingkast",
+        "title_nl": "In de Kledingkast",
+        "title_surayt_lat": "Jule w Gawne",
+        "title_surayt_serto": "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
+        "location_theme": "Mardin (Marde)",
+        "cefr_level": "A2",
+        "order_index": 29,
+        "course_part": 1,
+        "source_section": "1.11.4",
+        "description_nl": "Meer kledingstukken, stoffen en kleurnuances benoemen.",
+    },
+    {
+        "id": "lesson_07d_lichaam_verdieping",
+        "slug": "gezond-en-fit-blijven",
+        "title_nl": "Gezond & Fit Blijven",
+        "title_surayt_lat": "Gušmo",
+        "title_surayt_serto": "ܓܘܫܡܐ",
+        "location_theme": "Midyat (Mëḏyaḏ)",
+        "cefr_level": "A2",
+        "order_index": 31,
+        "course_part": 1,
+        "source_section": "1.7.6",
+        "description_nl": "Verdieping over het lichaam, gezondheid en fit blijven.",
+    },
+    {
+        "id": "lesson_05d_school_verdieping",
+        "slug": "praten-over-studie",
+        "title_nl": "Praten over Studie",
+        "title_surayt_lat": "Madrašto",
+        "title_surayt_serto": "ܡܰܕܪܰܫܬܐ",
+        "location_theme": "Mor Gabriel",
+        "cefr_level": "A2",
+        "order_index": 32,
+        "course_part": 1,
+        "source_section": "1.5.6",
+        "description_nl": "Uitgebreid vertellen over je opleiding, lessen en vooruitgang.",
+    },
+    {
+        "id": "lesson_11d_stijl",
+        "slug": "complimenten-en-stijl",
+        "title_nl": "Complimenten & Stijl",
+        "title_surayt_lat": "Jule w Gawne",
+        "title_surayt_serto": "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
+        "location_theme": "Mardin (Marde)",
+        "cefr_level": "A2",
+        "order_index": 33,
+        "course_part": 1,
+        "source_section": "1.11.6",
+        "description_nl": "Complimenten geven en uitgebreid praten over kleding en stijl.",
+    },
+    {
+        "id": "lesson_24b_digitaal",
+        "slug": "apps-en-berichten",
+        "title_nl": "Apps & Berichten",
+        "title_surayt_lat": "Muṭoyo",
+        "title_surayt_serto": "ܡܘܛܳܝܐ",
+        "location_theme": "Diaspora",
+        "cefr_level": "B2",
+        "order_index": 45,
+        "course_part": 2,
+        "source_section": "2.8.2",
+        "description_nl": "Woordenschat rond smartphones, apps en digitaal contact.",
+    },
+    {
+        "id": "lesson_24c_gesprek_media",
+        "slug": "contact-en-gesprekken",
+        "title_nl": "Contact & Gesprekken",
+        "title_surayt_lat": "Muṭoyo",
+        "title_surayt_serto": "ܡܘܛܳܝܐ",
+        "location_theme": "Diaspora",
+        "cefr_level": "B2",
+        "order_index": 46,
+        "course_part": 2,
+        "source_section": "2.8.4",
+        "description_nl": "Uitdrukkingen voor nieuws bespreken en gesprekken voeren.",
+    },
+    {
+        "id": "lesson_24d_communicatie_verdieping",
+        "slug": "moderne-communicatie",
+        "title_nl": "Moderne Communicatie",
+        "title_surayt_lat": "Muṭoyo",
+        "title_surayt_serto": "ܡܘܛܳܝܐ",
+        "location_theme": "Diaspora",
+        "cefr_level": "B2",
+        "order_index": 47,
+        "course_part": 2,
+        "source_section": "2.8.6",
+        "description_nl": "Verdieping in media, communicatie en maatschappelijke thema's.",
+    },
 ]
 
-# Complete 31-lesson order_index map (preserving all 24 existing lesson IDs)
+# Complete 47-lesson order_index map (preserving all 31 existing lesson IDs)
 SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
-    # Phase 1 (Display Fase 2): Eerste Gesprekken (~20-24 single-word core items each)
+    # Phase 1 (Display Fase 2): Eerste Gesprekken (1-4)
     "lesson_03_slomo": (
         1,
         "Hallo & Bedankt",
@@ -123,7 +332,7 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
         "In en om het Huis",
         "Alledaagse woorden voor kamers, spullen en het leven thuis.",
     ),
-    # Phase 2 (Display Fase 3): Eerste Zinnen & Praatjes
+    # Phase 2 (Display Fase 3): Eerste Zinnen & Praatjes (5-8)
     "lesson_03b_voorstellen": (
         5,
         "Voorstellen & Hoe gaat het?",
@@ -141,10 +350,10 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     ),
     "lesson_08_zabno": (
         8,
-        "Tijd & Afspreken",
-        "Klokkijken, dagdelen benoemen en eenvoudig met familie afspreken.",
+        "Klokkijken & Dagdelen",
+        "De kernwoorden voor tijd, uren en dagdelen in alledaagse gesprekken.",
     ),
-    # Phase 3 (Display Fase 4): Dagelijks Leven & Uitbreiding
+    # Phase 3 (Display Fase 4): Dagelijks Leven (9-14)
     "lesson_03c_kennismaken": (
         9,
         "Op Straat & Kennismaken",
@@ -165,77 +374,171 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
         "Koken & Ingrediënten",
         "Uitgebreide woordenschat voor koken, ingrediënten en gerechten.",
     ),
-    "lesson_14_su-taxtor": (
+    "lesson_08b_afspreken": (
         13,
-        "Bellen & Gezondheid",
-        "Familie opbellen, vragen hoe iemand zich voelt en praten over gezondheid.",
+        "Afspreken & Dagindeling",
+        "Maak afspraken met familie en praat over je dagindeling.",
     ),
-    "lesson_07_suqo": (
+    "lesson_14_su-taxtor": (
         14,
-        "Het Lichaam",
-        "Lichaamsdelen benoemen en aangeven waar iets pijn doet.",
+        "Hoe Voel Je Je?",
+        "De belangrijkste losse woorden voor gezondheid, klachten en welzijn.",
     ),
-    # Phase 4 (Display Fase 5): Cultuur & Dorpsleven
-    "lesson_05_madrasto": (15, "School & Leren", "Vertellen over school, studie, lessen en leren."),
-    "lesson_09_surgodo": (
+    # Phase 4 (Display Fase 5): Lichaam, Bellen & School (15-19)
+    "lesson_07_suqo": (
+        15,
+        "Hoofd & Zintuigen",
+        "De belangrijkste basiswoorden voor het lichaam, gezicht en zintuigen.",
+    ),
+    "lesson_14b_bellen": (
         16,
+        "Bellen met Familie",
+        "Bel met familie, vraag hoe het gaat en bespreek gezondheid.",
+    ),
+    "lesson_05_madrasto": (
+        17,
+        "In de Klas",
+        "De kernwoorden voor school, onderwijs en leren.",
+    ),
+    "lesson_09_surgodo": (
+        18,
         "Kalender & Seizoenen",
         "Dagen van de week, maanden, verjaardagen en seizoenen.",
     ),
     "lesson_11_jule-w-gawne": (
-        17,
+        19,
         "Kleding & Kleuren",
-        "Kleding kopen, kleuren benoemen en complimenten geven.",
+        "De kernwoorden voor kledingstukken en kleuren.",
+    ),
+    # Phase 5 (Display Fase 6): Gesprekken & Praktijk (20-25)
+    "lesson_07b_lichaam_basis": (
+        20,
+        "Het Lichaam & Bewegen",
+        "Benoem lichaamsdelen en dagelijkse bewegingen.",
+    ),
+    "lesson_14c_dokter": (
+        21,
+        "Bij de Dokter",
+        "Klachten uitleggen, medicijnen en een bezoek aan de arts.",
+    ),
+    "lesson_05b_leren": (
+        22,
+        "Leren & Taalcursus",
+        "Zinnen en uitdrukkingen over een taal leren en lessen volgen.",
+    ),
+    "lesson_11b_winkelen": (
+        23,
+        "Kleding Passen & Kopen",
+        "Kleding uitzoeken, passen en vragen stellen in de winkel.",
     ),
     "lesson_12_mazracto": (
-        18,
+        24,
         "Op Bezoek op het Dorp",
         "Gasten ontvangen, dieren en het leven op het platteland.",
     ),
     "lesson_13_cedo-zcuro": (
-        19,
+        25,
         "Feestdagen & Kerstmis",
         "Kerst, nieuwjaar en familiefeesten vieren in de diaspora.",
     ),
-    # Phase 5 (Display Fase 6): Rijke Gesprekken & Schriftverdieping
+    # Phase 6 (Display Fase 7): Verdieping Alledaags Leven (26-30)
+    "lesson_08c_tijd_verdieping": (
+        26,
+        "Tijd & Planning",
+        "Uitgebreide tijdsaanduidingen, plannen en terugblikken.",
+    ),
+    "lesson_07c_pijn_klachten": (
+        27,
+        "Pijn & Klachten",
+        "Aangeven waar iets pijn doet en praten over lichamelijke klachten.",
+    ),
+    "lesson_05c_onderwijs": (
+        28,
+        "School & Vakken",
+        "Uitbreiding over vakken, leraren en het schoolleven.",
+    ),
+    "lesson_11c_kledingkast": (
+        29,
+        "In de Kledingkast",
+        "Meer kledingstukken, stoffen en kleurnuances benoemen.",
+    ),
     "lesson_15_spor": (
-        20,
+        30,
         "Sport & Vrije Tijd",
         "Praten over voetbal, hobby's en wat je in het weekend doet.",
     ),
+    # Phase 7 (Display Fase 8): Rijke Gesprekken & Uitspraak (31-36)
+    "lesson_07d_lichaam_verdieping": (
+        31,
+        "Gezond & Fit Blijven",
+        "Verdieping over het lichaam, gezondheid en fit blijven.",
+    ),
+    "lesson_05d_school_verdieping": (
+        32,
+        "Praten over Studie",
+        "Uitgebreid vertellen over je opleiding, lessen en vooruitgang.",
+    ),
+    "lesson_11d_stijl": (
+        33,
+        "Complimenten & Stijl",
+        "Complimenten geven en uitgebreid praten over kleding en stijl.",
+    ),
     "lesson_16_tlobo-w-gworo": (
-        21,
+        34,
         "Liefde & Huwelijk",
         "Felicitaties, verloving, bruiloft en tradities.",
     ),
     "lesson_01_olafbeth-1": (
-        22,
+        35,
         "Bijzondere Klanken",
         "Verdieping in bijzondere klanken, begadkefat-varianten en klassieke uitspraakwoorden.",
     ),
     "lesson_02_olafbeth-2": (
-        23,
+        36,
         "Leenwoorden & Uitspraak",
         "Verdieping in leenwoorden, klinkernuances en extra uitspraakvoorbeelden.",
     ),
-    # Phase 6 (Display Fase 7): Tur Abdin & Diaspora (B1)
+    # Phase 8 (Display Fase 9): Reizen & Wereld (B1, 37-40)
     "lesson_17_mazlo-l-turabdin": (
-        24,
+        37,
         "Reis naar Tur Abdin",
         "Reizen en familiebezoek in Tur Abdin.",
     ),
-    "lesson_18_muzogo-w-maye": (25, "Klimaat & Water", "Het weer, klimaat en natuur."),
+    "lesson_18_muzogo-w-maye": (38, "Klimaat & Water", "Het weer, klimaat en natuur."),
     "lesson_19_me-turabdin-l-berlin": (
-        26,
+        39,
         "Van Tur Abdin naar Berlijn",
         "Geschiedenis en verhalen uit de diaspora.",
     ),
-    "lesson_20_yulfono": (27, "Studie & Opleiding", "Hoger onderwijs, beroep en toekomst."),
-    # Phase 7 (Display Fase 8): Vloeiend Spreken (B2)
-    "lesson_21_sohdutho-du-qloco": (28, "Rijbewijs & Verkeer", "Onderweg, rijden en verkeer."),
-    "lesson_22_zabno-xalyo": (29, "Vrije Tijd II", "Uitgebreid praten over vrije tijd en cultuur."),
-    "lesson_23_muklo-w-mastyo": (30, "Eten & Drinken II", "Uitgebreide keuken en recepten."),
-    "lesson_24_mutoyo": (31, "Communicatie", "Media, telefoongesprekken en moderne communicatie."),
+    "lesson_20_yulfono": (40, "Studie & Opleiding", "Hoger onderwijs, beroep en toekomst."),
+    # Phase 9 (Display Fase 10): Vloeiend Spreken (B2, 41-47)
+    "lesson_21_sohdutho-du-qloco": (41, "Rijbewijs & Verkeer", "Onderweg, rijden en verkeer."),
+    "lesson_22_zabno-xalyo": (
+        42,
+        "Vrije Tijd II",
+        "Uitgebreid praten over vrije tijd en cultuur.",
+    ),
+    "lesson_23_muklo-w-mastyo": (43, "Eten & Drinken II", "Uitgebreide keuken en recepten."),
+    "lesson_24_mutoyo": (
+        44,
+        "Media & Nieuws",
+        "De kernwoorden voor media, nieuws en moderne communicatie.",
+    ),
+    "lesson_24b_digitaal": (
+        45,
+        "Apps & Berichten",
+        "Woordenschat rond smartphones, apps en digitaal contact.",
+    ),
+    "lesson_24c_gesprek_media": (
+        46,
+        "Contact & Gesprekken",
+        "Uitdrukkingen voor nieuws bespreken en gesprekken voeren.",
+    ),
+    "lesson_24d_communicatie_verdieping": (
+        47,
+        "Moderne Communicatie",
+        "Verdieping in media, communicatie en maatschappelijke thema's.",
+    ),
 }
 
 # Construction/bureaucracy terms in H6 that belong in 'Bouwen & Wonen' (lesson_06b_wonen)
@@ -284,6 +587,58 @@ SPIRAL_SPLIT_GROUPS: list[tuple[str, list[tuple[str, int | None, bool]]]] = [
         [
             ("lesson_06_bayto", 24, False),
             ("lesson_06b_wonen", None, False),
+        ],
+    ),
+    (
+        "lesson_08_zabno",
+        [
+            ("lesson_08_zabno", 30, False),
+            ("lesson_08b_afspreken", 32, True),
+            ("lesson_08c_tijd_verdieping", None, False),
+        ],
+    ),
+    (
+        "lesson_14_su-taxtor",
+        [
+            ("lesson_14_su-taxtor", 22, False),
+            ("lesson_14b_bellen", 27, True),
+            ("lesson_14c_dokter", None, False),
+        ],
+    ),
+    (
+        "lesson_07_suqo",
+        [
+            ("lesson_07_suqo", 32, False),
+            ("lesson_07b_lichaam_basis", 33, False),
+            ("lesson_07c_pijn_klachten", 34, True),
+            ("lesson_07d_lichaam_verdieping", None, False),
+        ],
+    ),
+    (
+        "lesson_05_madrasto",
+        [
+            ("lesson_05_madrasto", 28, False),
+            ("lesson_05b_leren", 29, True),
+            ("lesson_05c_onderwijs", 29, False),
+            ("lesson_05d_school_verdieping", None, False),
+        ],
+    ),
+    (
+        "lesson_11_jule-w-gawne",
+        [
+            ("lesson_11_jule-w-gawne", 32, False),
+            ("lesson_11b_winkelen", 33, True),
+            ("lesson_11c_kledingkast", 33, False),
+            ("lesson_11d_stijl", None, False),
+        ],
+    ),
+    (
+        "lesson_24_mutoyo",
+        [
+            ("lesson_24_mutoyo", 32, False),
+            ("lesson_24b_digitaal", 33, False),
+            ("lesson_24c_gesprek_media", 33, True),
+            ("lesson_24d_communicatie_verdieping", None, False),
         ],
     ),
 ]
