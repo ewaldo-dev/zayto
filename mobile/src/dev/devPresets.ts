@@ -92,9 +92,9 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
     todayXp: 80,
     streakDays: 14,
     scriptPhase: "all",
-    completedThroughChapter: 12,
+    completedThroughChapter: 14,
     chapters: {
-      13: "ready_for_exam",
+      15: "ready_for_exam",
     },
     passedPhaseExams: [1, 2, 3],
   },
@@ -103,20 +103,20 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
     todayXp: 85,
     streakDays: 18,
     scriptPhase: "all",
-    completedThroughChapter: 16,
+    completedThroughChapter: 36,
     chapters: {},
-    passedPhaseExams: [1, 2, 3, 4],
+    passedPhaseExams: [1, 2, 3, 4, 5, 6, 7],
   },
   almost_done: {
     level: 15,
     todayXp: 90,
     streakDays: 25,
     scriptPhase: "mastered",
-    completedThroughChapter: 23,
+    completedThroughChapter: 46,
     chapters: {
-      24: "ready_for_exam",
+      47: "ready_for_exam",
     },
-    passedPhaseExams: [1, 2, 3, 4, 5],
+    passedPhaseExams: [1, 2, 3, 4, 5, 6, 7, 8],
   },
   advanced_all: {
     level: 16,
@@ -124,8 +124,8 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
     streakDays: 30,
     scriptPhase: "mastered",
     completedThroughChapter: 0,
-    chapters: Object.fromEntries(Array.from({ length: 24 }, (_, idx) => [idx + 1, "mastered"])),
-    passedPhaseExams: [1, 2, 3, 4, 5, 6],
+    chapters: Object.fromEntries(Array.from({ length: 47 }, (_, idx) => [idx + 1, "mastered"])),
+    passedPhaseExams: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   },
 };
 

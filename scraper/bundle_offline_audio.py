@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import json
 import shutil
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -26,8 +27,11 @@ from core.url_security import (  # noqa: E402
 )
 
 
-def extract_unique_audio_map(seed_path: Path) -> dict[str, str]:
-    """Return a sorted mapping of {filename.mp3: audio_url} from surayt_seed.json."""
+def extract_unique_audio_map(
+    seed_path: Path,
+    db_path: Path | None = None,
+) -> dict[str, str]:
+    """Return a sorted mapping of {filename.mp3: audio_url} from seed JSON and optional surayt.db."""
     data = json.loads(seed_path.read_text(encoding="utf-8"))
     url_map: dict[str, str] = {}
 
@@ -58,6 +62,19 @@ def extract_unique_audio_map(seed_path: Path) -> dict[str, str]:
         for candidate in note.get("audio_candidates", []):
             _add_url(candidate)
 
+    if db_path and db_path.exists():
+        conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+        try:
+            cur = conn.cursor()
+            for query in (
+                "SELECT audio_url FROM words WHERE audio_url IS NOT NULL AND audio_url != ''",
+                "SELECT audio_url FROM sentences WHERE audio_url IS NOT NULL AND audio_url != ''",
+            ):
+                for (audio_url,) in cur.execute(query).fetchall():
+                    _add_url(audio_url)
+        finally:
+            conn.close()
+
     return dict(sorted(url_map.items()))
 
 
@@ -67,12 +84,13 @@ async def bundle_audio(
     out_dir: Path,
     manifest_path: Path,
     max_concurrency: int = 12,
+    db_path: Path | None = None,
 ) -> list[str]:
     """
-    Ensure every MP3 referenced in seed_path exists in cache_dir, copy all files to out_dir,
-    and write a manifest JSON consumed by the mobile offline audio resolver.
+    Ensure every MP3 referenced in seed_path (and optional db_path) exists in cache_dir,
+    copy all files to out_dir, and write a manifest JSON consumed by the mobile resolver.
     """
-    url_map = extract_unique_audio_map(seed_path)
+    url_map = extract_unique_audio_map(seed_path, db_path=db_path)
     if not url_map:
         raise RuntimeError(f"No audio URLs found in {seed_path}")
 
@@ -147,6 +165,12 @@ def main() -> None:
         required=True,
         help="Destination path for bundledAudioManifest.json",
     )
+    parser.add_argument(
+        "--db",
+        type=Path,
+        default=SCRAPER_ROOT.parent / "mobile" / "assets" / "database" / "surayt.db",
+        help="Optional surayt.db path to include enriched phrase/dialogue audio URLs",
+    )
     args = parser.parse_args()
 
     staged = asyncio.run(
@@ -155,6 +179,7 @@ def main() -> None:
             cache_dir=args.cache_dir,
             out_dir=args.out_dir,
             manifest_path=args.manifest,
+            db_path=args.db if args.db.exists() else None,
         )
     )
     total_mb = sum((args.out_dir / f).stat().st_size for f in staged) / (1024 * 1024)

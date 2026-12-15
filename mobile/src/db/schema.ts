@@ -43,6 +43,7 @@ export const words = sqliteTable(
     audioLocal: text("audio_local"),
     cefrLevel: text("cefr_level").notNull().default("A1"),
     category: text("category").notNull().default("alledaags"),
+    priorityTier: integer("priority_tier").notNull().default(2),
   },
   (table) => ({
     latSearchIdx: index("idx_words_lat_search").on(table.suraytLatSearch),
@@ -64,6 +65,7 @@ export const lessonWords = sqliteTable(
       .references(() => words.id, { onDelete: "cascade" }),
     sourceSection: text("source_section"),
     contextTranslationNl: text("context_translation_nl"),
+    orderIndex: integer("order_index").notNull().default(1000),
   },
   (table) => ({
     pk: primaryKey({ columns: [table.lessonId, table.wordId] }),

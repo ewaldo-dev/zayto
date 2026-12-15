@@ -67,7 +67,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         {isSpeakingCatchUpMode
           ? `Je hebt nu ${spokenCoverage?.spoken ?? 0} van de ${spokenCoverage?.total ?? 0} schriftklanken hardop geoefend.`
           : isRemediationMode
-            ? "Fasetoets 1: Het Schrift staat weer open voor een nieuwe poging."
+            ? "Fasetoets 1: Het schrift staat weer open voor een nieuwe poging."
             : isWeakMode
               ? "Je schrift-SRS is bijgewerkt op basis van deze oefenronde."
               : passedThisRun
@@ -156,7 +156,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           ]}
         >
           <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
-            Start Fasetoets 1: Het Schrift
+            Start fasetoets 1: Het schrift
           </Text>
           <ArrowRight size={16} color="#231F1C" />
         </Pressable>
@@ -168,7 +168,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             { backgroundColor: theme.olive, opacity: pressed ? 0.85 : 1 },
           ]}
         >
-          <Text style={styles.primaryBtnText}>Terug naar Voortgang</Text>
+          <Text style={styles.primaryBtnText}>Terug naar voortgang</Text>
           <ArrowRight size={16} color="#FFFFFF" />
         </Pressable>
       ) : passedThisRun && nextScriptLesson ? (
@@ -191,7 +191,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           ]}
         >
           <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
-            Start Fasetoets 1: Het Schrift
+            Start fasetoets 1: Het schrift
           </Text>
           <ArrowRight size={16} color="#231F1C" />
         </Pressable>
@@ -217,7 +217,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           ]}
         >
           <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-            Terug naar Leerpad
+            Terug naar leerpad
           </Text>
         </Pressable>
       )}

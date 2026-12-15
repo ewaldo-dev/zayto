@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS words (
   audio_verified INTEGER NOT NULL DEFAULT 0,
   audio_local TEXT,
   cefr_level TEXT NOT NULL DEFAULT 'A1',
-  category TEXT NOT NULL DEFAULT 'alledaags'
+  category TEXT NOT NULL DEFAULT 'alledaags',
+  priority_tier INTEGER NOT NULL DEFAULT 2
 );
 
 CREATE TABLE IF NOT EXISTS lesson_words (
@@ -53,6 +54,7 @@ CREATE TABLE IF NOT EXISTS lesson_words (
   word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
   source_section TEXT,
   context_translation_nl TEXT,
+  order_index INTEGER NOT NULL DEFAULT 1000,
   PRIMARY KEY (lesson_id, word_id)
 );
 

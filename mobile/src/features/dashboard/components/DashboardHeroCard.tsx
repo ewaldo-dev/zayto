@@ -207,7 +207,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               LES {lesson.order} VAN {totalCount}
             </Text>
             <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>Fase 1: Het Schrift</Text>
+              <Text style={styles.heroPillText}>Fase 1: Het schrift</Text>
             </View>
           </View>
 
@@ -281,7 +281,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </View>
 
             <Text style={[styles.heroMainTitle, { color: isRem ? "#FFFFFF" : darkInk }]}>
-              Fasetoets 1: Het Schrift
+              Fasetoets 1: Het schrift
             </Text>
             <Text
               style={[
@@ -371,7 +371,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               </Text>
               <View style={[styles.heroCtaBtn, { backgroundColor: darkInk }]}>
                 <Text style={[styles.heroCtaText, { color: "#FAF6F0" }]}>
-                  {action.needsRemediation ? "Oefen fouten" : "Start Fasetoets"}
+                  {action.needsRemediation ? "Oefen fouten" : "Start fasetoets"}
                 </Text>
                 <ArrowRight size={15} color="#FAF6F0" />
               </View>
@@ -491,7 +491,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 12 vragen (min. 80% nodig)
               </Text>
               <View style={styles.heroCtaBtn}>
-                <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start Toets</Text>
+                <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start toets</Text>
                 <ArrowRight size={15} color={theme.primary} />
               </View>
             </View>
@@ -566,7 +566,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </Text>
             <View style={styles.heroCtaBtn}>
               <Text style={[styles.heroCtaText, { color: theme.primary }]}>
-                {lesson.learnedWords > 0 ? "Ga verder" : "Start Les"}
+                {lesson.learnedWords > 0 ? "Ga verder" : "Start les"}
               </Text>
               <ArrowRight size={15} color={theme.primary} />
             </View>

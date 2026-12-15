@@ -213,8 +213,8 @@ describe("alphabetHubModel", () => {
     expect(model.isRightOnly).toBe(true);
     expect(model.introExplanationNl).toContain("In Serto zitten letters aan elkaar vast");
     expect(model.cards).toHaveLength(2);
-    expect(model.cards.map((c) => c.labelNl)).toEqual(["Los / Begin", "Midden / Einde"]);
-    expect(model.cards.map((c) => c.shortLabelNl)).toEqual(["Los / Begin", "Midden / Einde"]);
+    expect(model.cards.map((c) => c.labelNl)).toEqual(["Los / begin", "Midden / einde"]);
+    expect(model.cards.map((c) => c.shortLabelNl)).toEqual(["Los / begin", "Midden / einde"]);
     expect(model.cards.map((c) => c.connectsRight)).toEqual([false, true]);
     expect(model.cards.map((c) => c.connectsLeft)).toEqual([false, false]);
     expect(model.cards.map((c) => c.stepNumber)).toEqual([1, 2]);

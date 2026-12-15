@@ -94,3 +94,25 @@ def test_bundle_audio_stages_cached_mp3s_and_writes_manifest(tmp_path: Path) -> 
         "bundled": True,
         "files": expected_files,
     }
+
+
+@pytest.mark.unit
+def test_extract_unique_audio_map_merges_enriched_db_audio_urls(tmp_path: Path) -> None:
+    import sqlite3
+
+    seed_path = tmp_path / "seed.json"
+    seed_path.write_text(
+        json.dumps({"words": [{"audio_url": "https://textbook.surayt.com/files/1001.mp3"}]}),
+        encoding="utf-8",
+    )
+    db_path = tmp_path / "surayt.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("CREATE TABLE words (audio_url TEXT)")
+    conn.execute("CREATE TABLE sentences (audio_url TEXT)")
+    conn.execute("INSERT INTO words VALUES ('https://textbook.surayt.com/en/files/9001.mp3')")
+    conn.execute("INSERT INTO sentences VALUES ('https://textbook.surayt.com/en/files/9002.mp3')")
+    conn.commit()
+    conn.close()
+
+    url_map = extract_unique_audio_map(seed_path, db_path=db_path)
+    assert set(url_map.keys()) == {"1001.mp3", "9001.mp3", "9002.mp3"}

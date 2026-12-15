@@ -48,7 +48,7 @@ describe("InteractiveJoiningPicker", () => {
     const { getByText } = await render(<InteractiveJoiningPicker model={model} />);
 
     expect(getByText("(1/2)")).toBeTruthy();
-    expect(getByText("Los / Begin")).toBeTruthy();
-    expect(getByText("Midden / Einde")).toBeTruthy();
+    expect(getByText("Los / begin")).toBeTruthy();
+    expect(getByText("Midden / einde")).toBeTruthy();
   });
 });

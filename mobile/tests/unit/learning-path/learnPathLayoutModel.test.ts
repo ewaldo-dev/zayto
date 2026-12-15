@@ -94,11 +94,29 @@ function makeScriptSummary(passed: boolean): ScriptPhaseSummary {
 }
 
 describe("learnPathLayoutModel", () => {
-  it("groups phases into Part 2 (4 phases) and Part 3 (2 phases) and marks Part 2 fully passed at chapter 17", () => {
+  it("groups phases into Part 2 (7 phases) and Part 3 (2 phases) and marks Part 2 fully passed at chapter 36", () => {
     const script = makeScriptSummary(true);
+    const lessons47 = Array.from({ length: 47 }, (_, i) => {
+      const orderIndex = i + 1;
+      const passed = orderIndex <= 36;
+      return {
+        ...makeAll24Lessons(0)[0],
+        id: `lesson_${orderIndex}`,
+        slug: `lesson-${orderIndex}`,
+        titleNl: `Les ${orderIndex}`,
+        orderIndex,
+        coursePart: orderIndex <= 36 ? 1 : 2,
+        learnedWords: passed ? 10 : 0,
+        totalWords: 10,
+        progressPercent: passed ? 100 : 0,
+        examPassed: passed,
+        bestExamScore: passed ? 92 : null,
+        chapterState: (passed ? "passed" : "upcoming") as "passed" | "upcoming",
+      };
+    });
     const snapshot = resolveLearningProgress(
-      makeAll24Lessons(16),
-      makePassedPhaseExams(4),
+      lessons47,
+      makePassedPhaseExams(7),
       [],
       Date.now(),
       script
@@ -111,11 +129,11 @@ describe("learnPathLayoutModel", () => {
     const part3 = parts[1];
 
     expect(part2.partNumber).toBe(2);
-    expect(part2.phases).toHaveLength(4);
-    expect(part2.passedChapters).toBe(16);
-    expect(part2.totalChapters).toBe(16);
-    expect(part2.passedPhaseExams).toBe(4);
-    expect(part2.totalPhaseExams).toBe(4);
+    expect(part2.phases).toHaveLength(7);
+    expect(part2.passedChapters).toBe(36);
+    expect(part2.totalChapters).toBe(36);
+    expect(part2.passedPhaseExams).toBe(7);
+    expect(part2.totalPhaseExams).toBe(7);
     expect(part2.isFullyPassed).toBe(true);
     expect(part2.hasActiveTarget).toBe(false);
     expect(part2.averageScore).toBe(92);
@@ -129,7 +147,7 @@ describe("learnPathLayoutModel", () => {
     expect(shouldCollapsePartByDefault(part3)).toBe(false);
 
     const milestone = buildPartMilestoneSubtitle(part2);
-    expect(milestone).toBe("16/16 hoofdstukken, gem. 92%");
+    expect(milestone).toBe("36/36 hoofdstukken, gem. 92%");
     expect(milestone).not.toMatch(FORBIDDEN_UI_CHARS);
   });
 
@@ -259,12 +277,12 @@ describe("learnPathLayoutModel", () => {
     const jumpChapter = getActiveJumpTarget(snapChapter, scriptPassed);
     expect(jumpChapter).toEqual({
       targetKey: "lesson_17",
-      labelNl: "Naar H17: Reis Tur Abdin",
+      labelNl: "Naar H17: In de klas",
     });
 
     // Active phase exam 5 (phase id 4 -> display 5)
     const snapPhaseExam = resolveLearningProgress(
-      makeAll24Lessons(16),
+      makeAll24Lessons(19),
       makePassedPhaseExams(3),
       [],
       Date.now(),
@@ -273,7 +291,7 @@ describe("learnPathLayoutModel", () => {
     const jumpPhaseExam = getActiveJumpTarget(snapPhaseExam, scriptPassed);
     expect(jumpPhaseExam).toEqual({
       targetKey: "phase_4",
-      labelNl: "Naar Fasetoets 5: Gesprekken",
+      labelNl: "Naar Fasetoets 5: Lichaam, bellen & school",
     });
 
     // Completed course -> null

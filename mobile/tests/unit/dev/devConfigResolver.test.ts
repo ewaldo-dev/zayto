@@ -101,18 +101,18 @@ describe("resolveDevExperienceConfig", () => {
     expect(part2Done.totalXp).toBe(totalXpForLevel(12));
     expect(part2Done.streakDays).toBe(18);
     expect(part2Done.scriptPhase.examState).toBe("passed");
-    expect(Object.keys(part2Done.chapters)).toHaveLength(16);
-    expect(part2Done.chapters[16]).toBe("passed");
-    expect(part2Done.passedPhaseExams).toEqual([1, 2, 3, 4]);
+    expect(Object.keys(part2Done.chapters)).toHaveLength(36);
+    expect(part2Done.chapters[36]).toBe("passed");
+    expect(part2Done.passedPhaseExams).toEqual([1, 2, 3, 4, 5, 6, 7]);
 
     const almostDone = resolveDevExperienceConfig({ enabled: true, preset: "almost_done" }, {});
     expect(almostDone.totalXp).toBe(totalXpForLevel(15));
     expect(almostDone.streakDays).toBe(25);
     expect(almostDone.scriptPhase.examState).toBe("passed");
     expect(almostDone.scriptPhase.mastery).toBe("mastered");
-    expect(almostDone.chapters[23]).toBe("passed");
-    expect(almostDone.chapters[24]).toBe("ready_for_exam");
-    expect(almostDone.passedPhaseExams).toEqual([1, 2, 3, 4, 5]);
+    expect(almostDone.chapters[46]).toBe("passed");
+    expect(almostDone.chapters[47]).toBe("ready_for_exam");
+    expect(almostDone.passedPhaseExams).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   test("applies precedence: env > fileConfig > preset", () => {

@@ -4,6 +4,7 @@ import {
   cultureNotes,
   grammarSections,
   lessonExercises,
+  lessons,
   readingTexts,
   studyMilestones,
   StudyMilestoneStatus,
@@ -38,6 +39,14 @@ export type * from "./studyContentTypes";
  * Qëryono reading texts, structured lesson exercises, and Surcofo verb conjugations.
  */
 export class StudyContentRepository extends BaseRepository {
+  private resolveParentChapterLessonId(lessonId: string): string | null {
+    const match = /^lesson_(\d{2})[b-z]_/.exec(lessonId);
+    if (!match) return null;
+    const prefix = `lesson_${match[1]}_`;
+    const candidates = this.db.select({ id: lessons.id }).from(lessons).all();
+    return candidates.find((row) => row.id.startsWith(prefix))?.id ?? null;
+  }
+
   public getGrammarByLessonId(lessonId: string): GrammarSectionItem[] {
     const rows = this.db
       .select()
@@ -45,7 +54,17 @@ export class StudyContentRepository extends BaseRepository {
       .where(eq(grammarSections.lessonId, lessonId))
       .orderBy(asc(grammarSections.orderIndex))
       .all();
-    return rows.map(mapGrammarRow);
+    if (rows.length > 0) return rows.map(mapGrammarRow);
+
+    const parentId = this.resolveParentChapterLessonId(lessonId);
+    if (!parentId) return [];
+    return this.db
+      .select()
+      .from(grammarSections)
+      .where(eq(grammarSections.lessonId, parentId))
+      .orderBy(asc(grammarSections.orderIndex))
+      .all()
+      .map(mapGrammarRow);
   }
 
   public getAllGrammarSections(): GrammarSectionItem[] {
@@ -85,7 +104,17 @@ export class StudyContentRepository extends BaseRepository {
       .where(eq(cultureNotes.lessonId, lessonId))
       .orderBy(asc(cultureNotes.sourceSection))
       .all();
-    return rows.map(mapCultureRow);
+    if (rows.length > 0) return rows.map(mapCultureRow);
+
+    const parentId = this.resolveParentChapterLessonId(lessonId);
+    if (!parentId) return [];
+    return this.db
+      .select()
+      .from(cultureNotes)
+      .where(eq(cultureNotes.lessonId, parentId))
+      .orderBy(asc(cultureNotes.sourceSection))
+      .all()
+      .map(mapCultureRow);
   }
 
   public getAllCultureNotes(): CultureNoteItem[] {
@@ -110,7 +139,17 @@ export class StudyContentRepository extends BaseRepository {
       .where(eq(lessonExercises.lessonId, lessonId))
       .orderBy(asc(lessonExercises.sourceSection), asc(lessonExercises.exerciseNumber))
       .all();
-    return rows.map(mapExerciseRow);
+    if (rows.length > 0) return rows.map(mapExerciseRow);
+
+    const parentId = this.resolveParentChapterLessonId(lessonId);
+    if (!parentId) return [];
+    return this.db
+      .select()
+      .from(lessonExercises)
+      .where(eq(lessonExercises.lessonId, parentId))
+      .orderBy(asc(lessonExercises.sourceSection), asc(lessonExercises.exerciseNumber))
+      .all()
+      .map(mapExerciseRow);
   }
 
   public getVerbConjugationsByWordId(wordId: string): VerbConjugationRow[] {

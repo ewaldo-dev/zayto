@@ -150,6 +150,8 @@ export class AnalyticsRepository extends BaseRepository {
       const sA = REVIEW_STATUS_ORDER[a.card.status] ?? 4;
       const sB = REVIEW_STATUS_ORDER[b.card.status] ?? 4;
       if (sA !== sB) return sA - sB;
+      const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
+      if (tierDiff !== 0) return tierDiff;
       const lapseDiff = b.card.lapses - a.card.lapses;
       if (lapseDiff !== 0) return lapseDiff;
       return a.card.nextReviewAt - b.card.nextReviewAt;
@@ -170,6 +172,8 @@ export class AnalyticsRepository extends BaseRepository {
       .all();
 
     joined.sort((a, b) => {
+      const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
+      if (tierDiff !== 0) return tierDiff;
       const lapseDiff = b.card.lapses - a.card.lapses;
       if (lapseDiff !== 0) return lapseDiff;
       const reviewedA = a.card.lastReviewedAt ?? 0;

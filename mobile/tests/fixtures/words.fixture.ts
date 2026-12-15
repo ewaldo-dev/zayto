@@ -23,6 +23,7 @@ export const SAMPLE_WORDS: WordRow[] = [
     audioLocal: null,
     cefrLevel: "A1",
     category: "begroetingen",
+    priorityTier: 1,
   },
   {
     id: "w_kthowo",
@@ -46,6 +47,7 @@ export const SAMPLE_WORDS: WordRow[] = [
     audioLocal: null,
     cefrLevel: "A1",
     category: "school",
+    priorityTier: 2,
   },
   {
     id: "w_mes",
@@ -69,6 +71,7 @@ export const SAMPLE_WORDS: WordRow[] = [
     audioLocal: null,
     cefrLevel: "A1",
     category: "huis",
+    priorityTier: 2,
   },
   {
     id: "w_televisie",
@@ -92,5 +95,6 @@ export const SAMPLE_WORDS: WordRow[] = [
     audioLocal: null,
     cefrLevel: "A1",
     category: "huis",
+    priorityTier: 2,
   },
 ];

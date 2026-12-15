@@ -54,6 +54,7 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
       word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
       source_section TEXT,
       context_translation_nl TEXT,
+      order_index INTEGER NOT NULL DEFAULT 1000,
       PRIMARY KEY (lesson_id, word_id)
     );
     CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
@@ -199,6 +200,7 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
       word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
       source_section TEXT,
       context_translation_nl TEXT,
+      order_index INTEGER NOT NULL DEFAULT 1000,
       PRIMARY KEY (lesson_id, word_id)
     );
     CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
@@ -219,6 +221,8 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     "ALTER TABLE reading_texts ADD COLUMN author_lat TEXT NOT NULL DEFAULT '';",
     "ALTER TABLE reading_texts ADD COLUMN author_serto TEXT NOT NULL DEFAULT '';",
     "ALTER TABLE reading_texts ADD COLUMN glossary_json TEXT NOT NULL DEFAULT '[]';",
+    "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
+    "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
   ];
   for (const ddl of additiveColumns) {
     try {
@@ -328,13 +332,14 @@ async function syncBundledContentIfNeeded(): Promise<void> {
           db.runSync(`DELETE FROM lesson_words`);
           for (const lw of seedLessonWords) {
             db.runSync(
-              `INSERT OR REPLACE INTO lesson_words (lesson_id, word_id, source_section, context_translation_nl)
-               VALUES (?, ?, ?, ?)`,
+              `INSERT OR REPLACE INTO lesson_words (lesson_id, word_id, source_section, context_translation_nl, order_index)
+               VALUES (?, ?, ?, ?, ?)`,
               [
                 lw.lesson_id,
                 lw.word_id,
                 lw.source_section ?? null,
                 lw.context_translation_nl ?? null,
+                lw.order_index ?? 1000,
               ]
             );
           }

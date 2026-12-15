@@ -296,7 +296,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         );
       })}
 
-      {/* Closing Phase 1 Exam Row (Fasetoets 1: Het Schrift) matching Part 2+ Phase Exams */}
+      {/* Closing Phase 1 Exam Row (Fasetoets 1: Het schrift) matching Part 2+ Phase Exams */}
       <View
         style={styles.nodeRow}
         onLayout={
@@ -378,7 +378,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             <ActivePathCard
               model={buildPhaseExamActiveCardModel({
                 displayPhaseNum: 1,
-                phaseTitle: "Het Schrift",
+                phaseTitle: "Het schrift",
                 needsRemediation: summary.phaseExamNeedsRemediation,
                 isScriptPhase: true,
               })}
@@ -404,7 +404,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                   },
                 ]}
               >
-                Fasetoets 1: Het Schrift
+                Fasetoets 1: Het schrift
               </Text>
               {summary.phaseExamPassed ? (
                 <Text style={[styles.tag, { color: theme.olive }]}>

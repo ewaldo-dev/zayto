@@ -176,7 +176,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                   <Award size={20} color={theme.saffron} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionTitle, { color: theme.textPrimary }]}>
-                      Fasetoets 1: Het Schrift
+                      Fasetoets 1: Het schrift
                     </Text>
                     <Text style={[styles.actionSub, { color: theme.textSecondary }]}>
                       20 vragen, test je volledige schriftbeheersing

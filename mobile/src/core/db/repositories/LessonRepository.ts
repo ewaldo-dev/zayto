@@ -35,6 +35,7 @@ export interface LessonRoundData {
   totalRounds: number;
   totalLessonWords: number;
   learnedLessonWords: number;
+  knownWordKeys: string[];
 }
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -196,6 +197,14 @@ export class LessonRepository extends BaseRepository {
     return rows.map((r) => r.word);
   }
 
+  private resolveParentChapterLessonId(lessonId: string): string | null {
+    const match = /^lesson_(\d{2})[b-z]_/.exec(lessonId);
+    if (!match) return null;
+    const prefix = `lesson_${match[1]}_`;
+    const candidates = this.db.select({ id: lessons.id }).from(lessons).all();
+    return candidates.find((row) => row.id.startsWith(prefix))?.id ?? null;
+  }
+
   getDialogueSentencesForLessons(lessonIds: string[], limit = 24): SentenceRow[] {
     if (!lessonIds.length) return [];
     const rows = this.db
@@ -205,7 +214,25 @@ export class LessonRepository extends BaseRepository {
       .limit(limit)
       .all();
 
-    return rows.filter((s) => s.translationNl.trim().length > 0);
+    const valid = rows.filter((s) => s.translationNl.trim().length > 0);
+    if (valid.length > 0) return valid;
+
+    const parentIds = Array.from(
+      new Set(
+        lessonIds
+          .map((id) => this.resolveParentChapterLessonId(id))
+          .filter((id): id is string => Boolean(id) && !lessonIds.includes(id as string))
+      )
+    );
+    if (!parentIds.length) return [];
+
+    return this.db
+      .select()
+      .from(sentences)
+      .where(and(inArray(sentences.lessonId, parentIds), isNotNull(sentences.audioUrl)))
+      .limit(limit)
+      .all()
+      .filter((s) => s.translationNl.trim().length > 0);
   }
 
   getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {
@@ -217,6 +244,7 @@ export class LessonRepository extends BaseRepository {
       ? this.db
           .select({
             word: words,
+            orderIndex: lessonWords.orderIndex,
             status: srsCards.status,
             lapses: srsCards.lapses,
             repetitions: srsCards.repetitions,
@@ -236,12 +264,17 @@ export class LessonRepository extends BaseRepository {
           .from(words)
           .leftJoin(srsCards, eq(srsCards.itemId, words.id))
           .where(eq(words.lessonId, lessonId))
-          .all();
+          .all()
+          .map((row) => ({ ...row, orderIndex: 1000 }));
 
     joined.sort((a, b) => {
       const pA = STATUS_PRIORITY[a.status ?? "new"] ?? 4;
       const pB = STATUS_PRIORITY[b.status ?? "new"] ?? 4;
       if (pA !== pB) return pA - pB;
+      const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
+      if (tierDiff !== 0) return tierDiff;
+      const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
+      if (orderDiff !== 0) return orderDiff;
       const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
       if (lapseDiff !== 0) return lapseDiff;
       const repDiff = (a.repetitions ?? 0) - (b.repetitions ?? 0);
@@ -270,6 +303,21 @@ export class LessonRepository extends BaseRepository {
     const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId], 12);
+    const knownWords = [
+      ...joined.filter((r) => (r.repetitions ?? 0) >= 1).map((r) => r.word),
+      ...batchWords,
+    ];
+    const knownWordKeys = Array.from(
+      new Set(
+        knownWords.flatMap((w) =>
+          (w.suraytLatSearch || w.suraytLat)
+            .toLowerCase()
+            .split(/[\s,.?!:;()/-]+/)
+            .map((t) => t.trim())
+            .filter((t) => t.length >= 2)
+        )
+      )
+    );
 
     return {
       lesson,
@@ -280,6 +328,7 @@ export class LessonRepository extends BaseRepository {
       totalRounds,
       totalLessonWords,
       learnedLessonWords,
+      knownWordKeys,
     };
   }
 

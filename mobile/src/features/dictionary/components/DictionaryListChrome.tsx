@@ -22,7 +22,7 @@ export const DictionaryQuickLinksBar: React.FC<DictionaryQuickLinksBarProps> = (
         onNavigate("/alphabet");
       }}
       accessibilityRole="button"
-      accessibilityLabel="Open Alfabet en schrijfgids"
+      accessibilityLabel="Open alfabet en schrijfgids"
       style={({ pressed }) => [
         styles.quickLink,
         { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },

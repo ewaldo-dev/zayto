@@ -110,6 +110,7 @@ export function useLessonController(
         totalRounds: 1,
         totalLessonWords: targetWords.length,
         learnedLessonWords: 0,
+        knownWordKeys: [],
       });
       setSteps(session.getSteps());
       setCurrentIdx(0);
@@ -191,7 +192,12 @@ export function useLessonController(
         data.distractorPool,
         data.dialogueSentences,
         { mode: effectiveWordSpeakingMode, states: speakingStates },
-        currentWritingMuted
+        currentWritingMuted,
+        {
+          learnedLessonWords: data.learnedLessonWords,
+          totalLessonWords: data.totalLessonWords,
+          knownWordKeys: data.knownWordKeys,
+        }
       );
       setRoundData(data);
       setSteps(session.getSteps());

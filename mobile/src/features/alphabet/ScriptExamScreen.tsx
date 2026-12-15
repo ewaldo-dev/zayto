@@ -22,7 +22,7 @@ import {
   SCRIPT_PLACEMENT_PILLAR_PASS_PCT,
   ScriptExamMode,
 } from "./engine/scriptExamEngine";
-import { MAX_SCRIPT_AUDIO_PLAYS, useScriptExamController } from "./hooks/useScriptExamController";
+import { useScriptExamController } from "./hooks/useScriptExamController";
 
 function formatClock(sec: number): string {
   const clamped = Math.max(0, Math.floor(sec));
@@ -103,7 +103,7 @@ export default function ScriptExamScreen() {
             ]}
           >
             <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-              Terug naar Leerpad
+              Terug naar leerpad
             </Text>
           </Pressable>
         </View>
@@ -220,7 +220,7 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Verder met Deel 1: Het Schrift</Text>
+              <Text style={styles.primaryBtnText}>Verder met Deel 1: Het schrift</Text>
               <ArrowRight size={17} color="#FFFFFF" />
             </Pressable>
           )}
@@ -233,7 +233,7 @@ export default function ScriptExamScreen() {
             ]}
           >
             <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-              Terug naar Leerpad
+              Terug naar leerpad
             </Text>
           </Pressable>
         </ScrollView>
@@ -244,7 +244,6 @@ export default function ScriptExamScreen() {
   const q = ctrl.currentQuestion;
   const totalQ = Math.max(1, ctrl.questions.length);
   const progressPct = Math.round(((ctrl.currentIndex + 1) / totalQ) * 100);
-  const audioRemaining = Math.max(0, MAX_SCRIPT_AUDIO_PLAYS - ctrl.audioPlaysUsed);
 
   return (
     <SafeAreaView
@@ -323,23 +322,17 @@ export default function ScriptExamScreen() {
               {q.type === "audio_to_serto" && (q.audioUrl || q.audioAltUrl) && (
                 <Pressable
                   onPress={ctrl.playQuestionAudio}
-                  disabled={audioRemaining <= 0}
                   style={({ pressed }) => [
                     styles.audioBtn,
                     {
-                      backgroundColor: audioRemaining > 0 ? theme.primarySoft : theme.surface,
-                      opacity: pressed ? 0.8 : audioRemaining > 0 ? 1 : 0.55,
+                      backgroundColor: theme.primarySoft,
+                      opacity: pressed ? 0.8 : 1,
                     },
                   ]}
                 >
-                  <Volume2 size={22} color={audioRemaining > 0 ? theme.primary : theme.textMuted} />
-                  <Text
-                    style={[
-                      styles.audioBtnText,
-                      { color: audioRemaining > 0 ? theme.primary : theme.textMuted },
-                    ]}
-                  >
-                    {audioRemaining > 0 ? `Speel af (${audioRemaining}x over)` : "Limiet bereikt"}
+                  <Volume2 size={22} color={theme.primary} />
+                  <Text style={[styles.audioBtnText, { color: theme.primary }]}>
+                    Opnieuw afspelen
                   </Text>
                 </Pressable>
               )}

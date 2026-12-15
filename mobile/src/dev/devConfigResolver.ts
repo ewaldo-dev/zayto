@@ -27,6 +27,7 @@ const VALID_CHAPTER_STATES = new Set<DevChapterTargetState>([
 
 const VALID_SCRIPT_IDS = new Set<string>(SCRIPT_LESSONS.map((l) => l.id));
 const ALL_SCRIPT_IDS: ScriptLessonId[] = SCRIPT_LESSONS.map((l) => l.id);
+const MAX_LESSON_ORDER = Math.max(...LEARNING_PHASES.map((p) => p.maxOrder));
 
 function parseOptionalBool(raw: string | undefined): boolean | undefined {
   if (raw === undefined) return undefined;
@@ -205,7 +206,7 @@ function parseEnvScriptLessons(raw: string | undefined): ResolvedScriptPhase | u
 }
 
 function buildChapterRange(completedThrough: number): Record<number, DevChapterTargetState> {
-  const clamped = Math.max(0, Math.min(24, Math.floor(completedThrough)));
+  const clamped = Math.max(0, Math.min(MAX_LESSON_ORDER, Math.floor(completedThrough)));
   const map: Record<number, DevChapterTargetState> = {};
   for (let order = 1; order <= clamped; order++) {
     map[order] = "passed";
@@ -220,7 +221,12 @@ function parseEnvChapterStates(raw: string | undefined): Record<number, DevChapt
     const [orderStr, stateStr] = part.split(":").map((s) => s.trim());
     const order = Number.parseInt(orderStr ?? "", 10);
     const state = stateStr as DevChapterTargetState;
-    if (Number.isFinite(order) && order >= 1 && order <= 24 && VALID_CHAPTER_STATES.has(state)) {
+    if (
+      Number.isFinite(order) &&
+      order >= 1 &&
+      order <= MAX_LESSON_ORDER &&
+      VALID_CHAPTER_STATES.has(state)
+    ) {
       result[order] = state;
     }
   }
@@ -266,7 +272,7 @@ function cleanChaptersMap(
   const cleaned: Record<number, DevChapterTargetState> = {};
   const keys = Object.keys(chapters)
     .map(Number)
-    .filter((k) => Number.isFinite(k) && k >= 1 && k <= 24)
+    .filter((k) => Number.isFinite(k) && k >= 1 && k <= MAX_LESSON_ORDER)
     .sort((a, b) => a - b);
   for (const order of keys) {
     const state = chapters[order];

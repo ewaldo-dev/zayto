@@ -11,7 +11,7 @@ describe("buildReviewLobbyViewModel", () => {
     expect(vm.isEmptyState).toBe(true);
     expect(vm.showSoundToggle).toBe(false);
     expect(vm.headerSubtitle.length).toBeGreaterThan(0);
-    expect(vm.emptyCopy.ctaLabel).toBe("Naar Leerpad");
+    expect(vm.emptyCopy.ctaLabel).toBe("Naar leerpad");
   });
 
   test("shows sound toggle and disables empty state once at least one word is learned", () => {

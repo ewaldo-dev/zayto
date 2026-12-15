@@ -1,3 +1,4 @@
+import { isWordWritable } from "../../../src/engine/lessonSession";
 import {
   buildLetterTarget,
   buildWordTarget,
@@ -181,5 +182,11 @@ describe("writingTargetBuilder", () => {
     const tawVariantIso = buildLetterTarget("ܬܼ", { form: "isolated" })!;
     expect(tawVariantInitial.id).toBe(tawVariantIso.id);
     expect(tawVariantInitial.displaySerto).toBe("ܬܼ");
+  });
+
+  it("excludes multi-word Serto phrases from single-word finger writing", () => {
+    expect(isWordWritable({ suraytSerto: "ܫܠܳܡܐ" })).toBe(true);
+    expect(isWordWritable({ suraytSerto: "ܐܷܫܡܝ ܐܰܦܪܶܡ ܝܐ" })).toBe(false);
+    expect(isWordWritable({ suraytSerto: "ܗܰܬ݂ܶܐ ܐܝ ܐܰܬ݂ܬܰܝܕ݂ܝ ܝܐ" })).toBe(false);
   });
 });

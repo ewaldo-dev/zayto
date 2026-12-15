@@ -57,6 +57,7 @@ const SAMPLE_WORD: WordRow = {
   audioLocal: null,
   cefrLevel: "A1",
   category: "alledaags",
+  priorityTier: 1,
 };
 
 const SILENT_OPTIONS: LessonOption[] = [

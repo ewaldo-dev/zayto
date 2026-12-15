@@ -130,7 +130,7 @@ export function useScriptLessonController({
         return {
           lesson: {
             ...SCRIPT_LESSONS[0],
-            titleNl: isRemediationMode ? "Fouten oefenen: Het Schrift" : "Zwakke tekens oefenen",
+            titleNl: isRemediationMode ? "Fouten oefenen: Het schrift" : "Zwakke tekens oefenen",
           },
           steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
           introCards: [],

@@ -232,7 +232,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       return { examResults, scriptSummary, progress, breakdown };
     };
 
-    // 1. beginner: 2/5 script lessons, 15 base letters learned, Part 2 locked
+    // 1. beginner: 2/6 script lessons, 15 base letters learned, Part 2 locked
     const beginner = resolveDevExperienceConfig({ enabled: true, preset: "beginner" }, {});
     devRepo.applyProfile(beginner, computeProfileFingerprint(beginner));
     const beginnerState = inspectState();
@@ -247,7 +247,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(beginnerState.breakdown.variants.learned).toBe(0);
     expect(beginnerState.breakdown.vowels.learned).toBe(0);
 
-    // 2. script_exam_ready: 5/5 lessons done, Fasetoets 1 ready, Chapter 1 still gated
+    // 2. script_exam_ready: 6/6 lessons done, Fasetoets 1 ready, Chapter 1 still gated
     const examReady = resolveDevExperienceConfig(
       { enabled: true, preset: "script_exam_ready" },
       {}

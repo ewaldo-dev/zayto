@@ -272,11 +272,11 @@ export default function LearnPathScreen() {
             }
           : scriptSummary.isPhaseExamReady
             ? {
-                text: "Start Fasetoets 1",
+                text: "Start fasetoets 1",
                 onPress: () => handleOpenScriptPhaseExam(),
               }
             : {
-                text: "Start Het Schrift",
+                text: "Start het schrift",
                 onPress: () =>
                   handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
               };
@@ -285,8 +285,8 @@ export default function LearnPathScreen() {
           "Rond eerst Deel 1 af",
           lockInfo.messageNl ??
             (scriptSummary.isPlacementRelevant
-              ? "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
-              : "Rond eerst Fasetoets 1 (Het Schrift) af om Deel 2 vrij te spelen."),
+              ? "Rond eerst Deel 1 (Het schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
+              : "Rond eerst Fasetoets 1 (Het schrift) af om Deel 2 vrij te spelen."),
           [
             { text: "Annuleren", style: "cancel" },
             ...(scriptSummary.isPlacementRelevant

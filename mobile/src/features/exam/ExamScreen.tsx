@@ -15,7 +15,7 @@ import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { ExamGateView } from "./components/ExamGateView";
 import { ExamReportView } from "./components/ExamReportView";
-import { MAX_AUDIO_PLAYS_PER_QUESTION, useExamController } from "./hooks/useExamController";
+import { useExamController } from "./hooks/useExamController";
 import { useExamProctoring } from "./hooks/useExamProctoring";
 
 function formatTime(sec: number): string {
@@ -39,7 +39,7 @@ export default function ExamScreen() {
     onConfirmAbort: ctrl.confirmAbort,
   });
 
-  const { keyboardHeightSv } = useKeyboardHeight();
+  const { keyboardHeightSv, isKeyboardVisible } = useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
@@ -112,7 +112,7 @@ export default function ExamScreen() {
       if (next?.kind === "phase_exam") {
         nextActionLabel = next.needsRemediation
           ? `Oefen fouten → Fasetoets ${next.phase.id}`
-          : `Start Fasetoets ${next.phase.id}`;
+          : `Start fasetoets ${next.phase.id}`;
         onNextAction = () =>
           router.replace(
             (next.needsRemediation
@@ -164,7 +164,6 @@ export default function ExamScreen() {
   }
 
   const progressPct = Math.round(((ctrl.currentIndex + 1) / ctrl.questions.length) * 100);
-  const playsLeft = Math.max(0, MAX_AUDIO_PLAYS_PER_QUESTION - ctrl.audioPlaysUsed);
 
   const promptLabels: Record<typeof q.type, string> = {
     serto_only_to_nl: "Lees het Serto en kies de vertaling",
@@ -177,7 +176,7 @@ export default function ExamScreen() {
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+      edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
       <Animated.View style={[styles.container, keyboardLiftStyle]}>
         <View style={styles.topBar}>
@@ -277,11 +276,7 @@ export default function ExamScreen() {
           )}
 
           {(q.type === "audio_only" || q.type === "dialogue_listen") && (
-            <AudioPromptCard
-              examMode
-              playsLeft={playsLeft}
-              onPlayNormal={ctrl.handlePlayExamAudio}
-            />
+            <AudioPromptCard examMode onPlayNormal={ctrl.handlePlayExamAudio} />
           )}
 
           {q.options.length > 0 && (

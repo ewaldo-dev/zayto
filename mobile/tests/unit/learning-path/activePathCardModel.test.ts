@@ -24,7 +24,7 @@ describe("activePathCardModel", () => {
 
     expect(model.tone).toBe("primary");
     expect(model.kickerNl).toBe("HOOFDSTUK 13: TOETS");
-    expect(model.titleNl).toBe("Feestdagen");
+    expect(model.titleNl).toBe("Afspreken & dagindeling");
     expect(model.subtitleNl).toBe("12 vragen, bewijs je beheersing");
     expect(model.metaNl).toBeUndefined();
     expect(model.progressPercent).toBeUndefined();
@@ -47,7 +47,7 @@ describe("activePathCardModel", () => {
 
     expect(model.tone).toBe("terracotta");
     expect(model.kickerNl).toBe("HOOFDSTUK 18: FOUTEN OEFENEN");
-    expect(model.titleNl).toBe("Klimaat & Water");
+    expect(model.titleNl).toBe("Kalender & seizoenen");
     expect(model.subtitleNl).toBe("5 fouten oefenen voor herkansing");
     expect(model.accessibilityActionNl).toBe("Oefen fouten");
   });
@@ -68,7 +68,7 @@ describe("activePathCardModel", () => {
 
     expect(model.tone).toBe("primary");
     expect(model.kickerNl).toBeUndefined();
-    expect(model.titleNl).toBe("Eerste Woorden");
+    expect(model.titleNl).toBe("Hallo & bedankt");
     expect(model.sertoText).toBe("ܐܳܠܰܦܒܶܝܬ ܐ");
     expect(model.latinSubtitleNl).toBe("(Olafbet I)");
     expect(model.metaNl).toBe("Ronde 3/5 (8/17)");
@@ -104,18 +104,18 @@ describe("activePathCardModel", () => {
     });
     expect(regular.tone).toBe("saffron");
     expect(regular.kickerNl).toBe("FASETOETS 5");
-    expect(regular.titleNl).toBe("Gesprekken");
+    expect(regular.titleNl).toBe("Lichaam, bellen & school");
     expect(regular.accessibilityActionNl).toBe("Start fasetoets");
 
     const scriptRemediation = buildPhaseExamActiveCardModel({
       displayPhaseNum: 1,
-      phaseTitle: "Het Schrift",
+      phaseTitle: "Het schrift",
       needsRemediation: true,
       isScriptPhase: true,
     });
     expect(scriptRemediation.tone).toBe("terracotta");
     expect(scriptRemediation.kickerNl).toBe("FASETOETS 1: FOUTEN OEFENEN");
-    expect(scriptRemediation.titleNl).toBe("Het Schrift");
+    expect(scriptRemediation.titleNl).toBe("Het schrift");
     expect(scriptRemediation.accessibilityActionNl).toBe("Oefen fouten");
   });
 
@@ -131,6 +131,21 @@ describe("activePathCardModel", () => {
     expect(model.titleNl).toBe("Zow'e klinkers");
     expect(model.sertoText).toBe("ܰ ܶ ܺ ܳ ܽ");
     expect(model.accessibilityActionNl).toBe("Start schriftles S2");
+  });
+
+  it("enforces Dutch sentence case across all phase and lesson titles", () => {
+    const ALLOWED_PROPER_NOUNS = new Set(["Tur", "Abdin", "Berlijn", "Kerstmis", "II"]);
+    const allTitles = [
+      ...LEARNING_PHASES.map((p) => p.title),
+      ...Object.values(SHORT_LESSON_TITLES),
+    ];
+    for (const title of allTitles) {
+      const words = title.split(/\s+/).map((w) => w.replace(/[.,!?:;()&]/g, ""));
+      const illegalCaps = words
+        .slice(1)
+        .filter((w) => w.length >= 2 && /^[A-Z]/.test(w) && !ALLOWED_PROPER_NOUNS.has(w));
+      expect({ title, illegalCaps }).toEqual({ title, illegalCaps: [] });
+    }
   });
 
   it("never emits forbidden UI punctuation across all 24 chapters and all states", () => {
