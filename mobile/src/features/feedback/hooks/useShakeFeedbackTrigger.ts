@@ -4,6 +4,7 @@ import { Accelerometer } from "expo-sensors";
 
 export const SHAKE_G_THRESHOLD = 2.2;
 export const SHAKE_WINDOW_MS = 700;
+export const SHAKE_MIN_PEAK_GAP_MS = 180;
 export const SHAKE_REQUIRED_PEAKS = 2;
 export const SHAKE_COOLDOWN_MS = 4000;
 
@@ -31,6 +32,12 @@ export function evaluateShakeSample(
   }
 
   const recent = state.peakTimestamps.filter((ts) => nowMs - ts <= SHAKE_WINDOW_MS);
+  const lastPeakTs = recent[recent.length - 1];
+  if (lastPeakTs !== undefined && nowMs - lastPeakTs < SHAKE_MIN_PEAK_GAP_MS) {
+    state.peakTimestamps = recent;
+    return false;
+  }
+
   recent.push(nowMs);
   state.peakTimestamps = recent;
 

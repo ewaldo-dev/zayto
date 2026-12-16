@@ -37,6 +37,7 @@ interface AppState {
   // In-app feedback state (hydrated from SQLite app_meta + feedback_outbox)
   feedbackShakeEnabled: boolean;
   pendingFeedbackCount: number;
+  failedFeedbackCount: number;
   feedbackModalRequestSeq: number;
 
   // Actions
@@ -47,6 +48,7 @@ interface AppState {
   setScriptSpeakingMode: (mode: ScriptSpeakingMode) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setPendingFeedbackCount: (count: number) => void;
+  setFailedFeedbackCount: (count: number) => void;
   requestOpenFeedbackModal: () => void;
   hydrateStatsFromDb: (stats: SyncedUserStats) => void;
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
@@ -75,6 +77,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   feedbackShakeEnabled: true,
   pendingFeedbackCount: 0,
+  failedFeedbackCount: 0,
   feedbackModalRequestSeq: 0,
 
   setReviewSilentMode: (silent) => set({ reviewSilentMode: silent }),
@@ -82,6 +85,7 @@ export const useAppStore = create<AppState>((set) => ({
   setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),
+  setFailedFeedbackCount: (count) => set({ failedFeedbackCount: count }),
   requestOpenFeedbackModal: () =>
     set((state) => ({ feedbackModalRequestSeq: state.feedbackModalRequestSeq + 1 })),
   setScriptSpeakingEnabled: (enabled) =>

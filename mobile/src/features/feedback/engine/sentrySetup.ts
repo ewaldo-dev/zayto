@@ -97,10 +97,30 @@ export interface SentryFeedbackPayload {
   screenshotBytes: Uint8Array | null;
 }
 
+export interface SendFeedbackOptions {
+  flush?: boolean;
+}
+
+/**
+ * Flushes the Sentry transport queue and throws if delivery times out.
+ */
+export async function flushSentryTransport(): Promise<void> {
+  if (!configured) {
+    throw new Error("Sentry is not configured.");
+  }
+  const flushed = await Sentry.flush();
+  if (!flushed) {
+    throw new Error("Sentry transport flush timed out.");
+  }
+}
+
 /**
  * Sends a queued feedback entry and optional JPEG screenshot to Sentry.
  */
-export async function sendFeedbackToSentry(payload: SentryFeedbackPayload): Promise<void> {
+export async function sendFeedbackToSentry(
+  payload: SentryFeedbackPayload,
+  options: SendFeedbackOptions = {}
+): Promise<void> {
   if (!configured) {
     throw new Error("Sentry is not configured.");
   }
@@ -164,9 +184,7 @@ export async function sendFeedbackToSentry(payload: SentryFeedbackPayload): Prom
     );
   });
 
-  // Flush the Sentry transport so we know delivery succeeded before clearing the local outbox
-  const flushed = await Sentry.flush();
-  if (!flushed) {
-    throw new Error("Sentry transport flush timed out.");
+  if (options.flush !== false) {
+    await flushSentryTransport();
   }
 }

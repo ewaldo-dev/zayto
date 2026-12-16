@@ -16,7 +16,18 @@ import {
   persistFeedbackScreenshot,
   readFeedbackScreenshotBytes,
 } from "./feedbackStorage";
-import { isSentryConfigured, sendFeedbackToSentry, SentryFeedbackPayload } from "./sentrySetup";
+import {
+  flushSentryTransport,
+  isSentryConfigured,
+  SendFeedbackOptions,
+  sendFeedbackToSentry,
+  SentryFeedbackPayload,
+} from "./sentrySetup";
+
+export interface FeedbackQueueCounts {
+  pendingCount: number;
+  failedCount: number;
+}
 
 export interface FeedbackSyncDependencies {
   repository: Pick<
@@ -24,7 +35,9 @@ export interface FeedbackSyncDependencies {
     | "enqueue"
     | "listDeliverable"
     | "countPending"
-    | "markSending"
+    | "countFailedPermanent"
+    | "retryFailed"
+    | "claimForSending"
     | "markSent"
     | "markFailed"
     | "resetStuckSending"
@@ -32,7 +45,8 @@ export interface FeedbackSyncDependencies {
   >;
   isConfigured: () => boolean;
   isOnline: () => Promise<boolean>;
-  sendToSentry: (payload: SentryFeedbackPayload) => Promise<void>;
+  sendToSentry: (payload: SentryFeedbackPayload, options?: SendFeedbackOptions) => Promise<void>;
+  flushSentry?: () => Promise<void>;
   persistScreenshot: (
     tempUri: string,
     feedbackId: string
@@ -40,6 +54,7 @@ export interface FeedbackSyncDependencies {
   readScreenshotBytes: (uri: string | null) => Promise<Uint8Array | null>;
   deleteScreenshot: (uri: string | null) => void;
   onPendingCountChange?: (count: number) => void;
+  onQueueStatusChange?: (counts: FeedbackQueueCounts) => void;
 }
 
 export interface SubmitFeedbackInput {
@@ -91,10 +106,18 @@ export class FeedbackSyncService {
     this.deps.onPendingCountChange = listener;
   }
 
+  public setQueueStatusListener(
+    listener: ((counts: FeedbackQueueCounts) => void) | undefined
+  ): void {
+    this.deps.onQueueStatusChange = listener;
+  }
+
   public notifyPendingCount(): number {
-    const count = this.deps.repository.countPending(MAX_FEEDBACK_ATTEMPTS);
-    this.deps.onPendingCountChange?.(count);
-    return count;
+    const pendingCount = this.deps.repository.countPending(MAX_FEEDBACK_ATTEMPTS);
+    const failedCount = this.deps.repository.countFailedPermanent(MAX_FEEDBACK_ATTEMPTS);
+    this.deps.onPendingCountChange?.(pendingCount);
+    this.deps.onQueueStatusChange?.({ pendingCount, failedCount });
+    return pendingCount;
   }
 
   public initializeStartup(): void {
@@ -166,24 +189,60 @@ export class FeedbackSyncService {
     };
   }
 
+  public async retryFailed(): Promise<number> {
+    const resetCount = this.deps.repository.retryFailed(MAX_FEEDBACK_ATTEMPTS);
+    this.notifyPendingCount();
+    if (resetCount === 0) return 0;
+    return this.flushPending();
+  }
+
   public async flushPending(): Promise<number> {
     if (this.isFlushing || !this.deps.isConfigured()) {
       return 0;
     }
 
-    const online = await this.deps.isOnline();
-    if (!online) {
-      return 0;
-    }
-
+    // Lock synchronously before awaiting connectivity so overlapping callers
+    // (e.g. startup flush + NetInfo initial emit) cannot double-send queued items.
     this.isFlushing = true;
     let sentCount = 0;
 
     try {
+      const online = await this.deps.isOnline();
+      if (!online) {
+        return 0;
+      }
+
       const pendingRows = this.deps.repository.listDeliverable(MAX_FEEDBACK_ATTEMPTS, 20);
+      const deferFlush = Boolean(this.deps.flushSentry) && pendingRows.length > 1;
+      const queuedRows: FeedbackOutboxRow[] = [];
+
       for (const row of pendingRows) {
-        const ok = await this.deliverSingleRow(row);
-        if (ok) sentCount += 1;
+        if (deferFlush) {
+          const queued = await this.queueSingleRow(row);
+          if (queued) queuedRows.push(row);
+        } else {
+          const ok = await this.deliverSingleRow(row);
+          if (ok) sentCount += 1;
+        }
+      }
+
+      if (deferFlush && queuedRows.length > 0 && this.deps.flushSentry) {
+        try {
+          await this.deps.flushSentry();
+          for (const row of queuedRows) {
+            const oldUri = row.screenshotUri;
+            this.deps.repository.markSent(row.id);
+            if (oldUri) {
+              this.deps.deleteScreenshot(oldUri);
+            }
+            sentCount += 1;
+          }
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          for (const row of queuedRows) {
+            this.deps.repository.markFailed(row.id, errMsg);
+          }
+        }
       }
     } finally {
       this.isFlushing = false;
@@ -193,27 +252,30 @@ export class FeedbackSyncService {
     return sentCount;
   }
 
-  private async deliverSingleRow(row: FeedbackOutboxRow): Promise<boolean> {
-    this.deps.repository.markSending(row.id);
+  private async queueSingleRow(row: FeedbackOutboxRow): Promise<boolean> {
+    if (!this.deps.repository.claimForSending(row.id)) {
+      return false;
+    }
 
     try {
-      const screenshotBytes =
-        row.includeScreenshot === 1 && row.screenshotUri
-          ? await this.deps.readScreenshotBytes(row.screenshotUri)
-          : null;
+      const payload = await this.buildSentryPayload(row);
+      await this.deps.sendToSentry(payload, { flush: false });
+      return true;
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      this.deps.repository.markFailed(row.id, errMsg);
+      return false;
+    }
+  }
 
-      const context = safeParseJson<FeedbackRuntimeContext | null>(row.contextJson, null);
-      const breadcrumbs = safeParseJson<BreadcrumbEntry[]>(row.breadcrumbsJson, []);
+  private async deliverSingleRow(row: FeedbackOutboxRow): Promise<boolean> {
+    if (!this.deps.repository.claimForSending(row.id)) {
+      return false;
+    }
 
-      await this.deps.sendToSentry({
-        id: row.id,
-        category: row.category,
-        message: row.message,
-        route: row.route,
-        context,
-        breadcrumbs,
-        screenshotBytes,
-      });
+    try {
+      const payload = await this.buildSentryPayload(row);
+      await this.deps.sendToSentry(payload, { flush: true });
 
       const oldUri = row.screenshotUri;
       this.deps.repository.markSent(row.id);
@@ -227,6 +289,26 @@ export class FeedbackSyncService {
       return false;
     }
   }
+
+  private async buildSentryPayload(row: FeedbackOutboxRow): Promise<SentryFeedbackPayload> {
+    const screenshotBytes =
+      row.includeScreenshot === 1 && row.screenshotUri
+        ? await this.deps.readScreenshotBytes(row.screenshotUri)
+        : null;
+
+    const context = safeParseJson<FeedbackRuntimeContext | null>(row.contextJson, null);
+    const breadcrumbs = safeParseJson<BreadcrumbEntry[]>(row.breadcrumbsJson, []);
+
+    return {
+      id: row.id,
+      category: row.category,
+      message: row.message,
+      route: row.route,
+      context,
+      breadcrumbs,
+      screenshotBytes,
+    };
+  }
 }
 
 export const feedbackSyncService = new FeedbackSyncService({
@@ -234,6 +316,7 @@ export const feedbackSyncService = new FeedbackSyncService({
   isConfigured: isSentryConfigured,
   isOnline: defaultIsOnline,
   sendToSentry: sendFeedbackToSentry,
+  flushSentry: flushSentryTransport,
   persistScreenshot: persistFeedbackScreenshot,
   readScreenshotBytes: readFeedbackScreenshotBytes,
   deleteScreenshot: deleteFeedbackScreenshot,

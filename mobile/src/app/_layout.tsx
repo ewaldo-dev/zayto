@@ -43,11 +43,13 @@ function RootLayout() {
         try {
           syncUserStatsFromDb();
           const prefs = studyContentRepository.getOnboardingPreferences();
-          useAppStore.getState().setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
-          useAppStore.getState().setScriptSpeakingMode(prefs.scriptSpeakingMode);
-          useAppStore.getState().setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
-          feedbackSyncService.setPendingCountListener((count) => {
-            useAppStore.getState().setPendingFeedbackCount(count);
+          const store = useAppStore.getState();
+          store.setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
+          store.setScriptSpeakingMode(prefs.scriptSpeakingMode);
+          store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
+          feedbackSyncService.setQueueStatusListener(({ pendingCount, failedCount }) => {
+            useAppStore.getState().setPendingFeedbackCount(pendingCount);
+            useAppStore.getState().setFailedFeedbackCount(failedCount);
           });
           feedbackSyncService.initializeStartup();
           feedbackSyncService.startNetworkSync();
@@ -63,6 +65,7 @@ function RootLayout() {
       });
     return () => {
       mounted = false;
+      feedbackSyncService.stopNetworkSync();
     };
   }, []);
 
@@ -130,22 +133,8 @@ function RootLayout() {
 export default wrapRootWithSentry(RootLayout);
 
 const styles = StyleSheet.create({
-  centerScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  splashLogo: {
-    width: 144,
-    height: 144,
-    marginBottom: 16,
-  },
-  spinner: {
-    marginTop: 4,
-  },
-  loadingTitle: {
-    marginTop: 14,
-    fontSize: 15,
-    fontWeight: "600",
-  },
+  centerScreen: { flex: 1, alignItems: "center", justifyContent: "center" },
+  splashLogo: { width: 144, height: 144, marginBottom: 16 },
+  spinner: { marginTop: 4 },
+  loadingTitle: { marginTop: 14, fontSize: 15, fontWeight: "600" },
 });

@@ -77,4 +77,36 @@ describe("FeedbackRepository", () => {
     repo.setShakeEnabled(true);
     expect(repo.getShakeEnabled()).toBe(true);
   });
+
+  it("claims rows atomically and supports retrying permanently failed entries", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new FeedbackRepository(db as any);
+
+    repo.enqueue({
+      id: "fb_atomic",
+      category: "bug",
+      message: "Dubbele verzending voorkomen",
+      route: "/learn",
+      contextJson: "{}",
+      breadcrumbsJson: "[]",
+      screenshotUri: null,
+      includeScreenshot: false,
+      createdAt: 1000,
+    });
+
+    expect(repo.claimForSending("fb_atomic")).toBe(true);
+    expect(repo.claimForSending("fb_atomic")).toBe(false);
+
+    for (let i = 0; i < 5; i += 1) {
+      repo.markFailed("fb_atomic", "Timeout");
+    }
+    expect(repo.countPending(5)).toBe(0);
+    expect(repo.countFailedPermanent(5)).toBe(1);
+
+    expect(repo.retryFailed(5)).toBe(1);
+    expect(repo.countFailedPermanent(5)).toBe(0);
+    expect(repo.countPending(5)).toBe(1);
+    expect(repo.getById("fb_atomic")?.attempts).toBe(0);
+    expect(repo.getById("fb_atomic")?.status).toBe("pending");
+  });
 });

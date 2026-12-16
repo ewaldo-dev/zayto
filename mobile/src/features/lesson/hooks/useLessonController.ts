@@ -38,6 +38,10 @@ import {
 } from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
+import {
+  clearActiveStudyContext,
+  setActiveStudyContext,
+} from "../../feedback/model/breadcrumbTracker";
 
 export function useLessonController(
   id: string | undefined,
@@ -238,6 +242,19 @@ export function useLessonController(
 
   const currentStep = steps[currentIdx] ?? null;
   const currentStepKey = currentStep?.stepKey ?? null;
+  const currentWordId = currentStep?.word?.id;
+  const currentSentenceId = currentStep?.sentence?.id;
+
+  useEffect(() => {
+    setActiveStudyContext({
+      lessonId: id,
+      wordId: currentWordId,
+      sentenceId: currentSentenceId,
+    });
+    return () => {
+      clearActiveStudyContext();
+    };
+  }, [id, currentWordId, currentSentenceId]);
   const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
 
   if (currentStepKey !== trackedStepKey) {

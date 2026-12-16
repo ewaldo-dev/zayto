@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import {
   appMeta,
   feedbackOutbox,
@@ -90,6 +90,35 @@ export class FeedbackRepository extends BaseRepository {
     return Number(row?.count ?? 0);
   }
 
+  public countFailedPermanent(maxAttempts: number = MAX_FEEDBACK_ATTEMPTS): number {
+    const row = this.db
+      .select({ count: sql<number>`count(*)` })
+      .from(feedbackOutbox)
+      .where(and(eq(feedbackOutbox.status, "failed"), gte(feedbackOutbox.attempts, maxAttempts)))
+      .get();
+    return Number(row?.count ?? 0);
+  }
+
+  public retryFailed(maxAttempts: number = MAX_FEEDBACK_ATTEMPTS): number {
+    const reset = this.db
+      .update(feedbackOutbox)
+      .set({ status: "pending", attempts: 0, lastError: null })
+      .where(and(eq(feedbackOutbox.status, "failed"), gte(feedbackOutbox.attempts, maxAttempts)))
+      .returning({ id: feedbackOutbox.id })
+      .all();
+    return reset.length;
+  }
+
+  public claimForSending(id: string): boolean {
+    const claimed = this.db
+      .update(feedbackOutbox)
+      .set({ status: "sending" })
+      .where(and(eq(feedbackOutbox.id, id), inArray(feedbackOutbox.status, ["pending", "failed"])))
+      .returning({ id: feedbackOutbox.id })
+      .all();
+    return claimed.length > 0;
+  }
+
   public markSending(id: string): void {
     this.db
       .update(feedbackOutbox)
@@ -151,11 +180,9 @@ export class FeedbackRepository extends BaseRepository {
 
     if (stale.length === 0) return [];
 
-    const uris: string[] = [];
-    for (const row of stale) {
-      if (row.screenshotUri) uris.push(row.screenshotUri);
-      this.db.delete(feedbackOutbox).where(eq(feedbackOutbox.id, row.id)).run();
-    }
+    const ids = stale.map((row) => row.id);
+    const uris = stale.map((row) => row.screenshotUri).filter((uri): uri is string => Boolean(uri));
+    this.db.delete(feedbackOutbox).where(inArray(feedbackOutbox.id, ids)).run();
     return uris;
   }
 

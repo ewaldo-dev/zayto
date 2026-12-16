@@ -112,4 +112,14 @@ describe("evaluateShakeSample", () => {
     expect(evaluateShakeSample({ x: 2.4, y: 0, z: 0 }, afterCooldown, state)).toBe(false);
     expect(evaluateShakeSample({ x: -2.4, y: 0, z: 0 }, afterCooldown + 200, state)).toBe(true);
   });
+
+  it("ignores consecutive 100ms samples from a single bump below the minimum peak gap", () => {
+    const state: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
+
+    expect(evaluateShakeSample({ x: 2.6, y: 0, z: 0 }, 1000, state)).toBe(false);
+    // 100ms later is part of the same bump, not a second shake reversal
+    expect(evaluateShakeSample({ x: 2.5, y: 0, z: 0 }, 1100, state)).toBe(false);
+    // A real second peak >= 180ms after the first peak still triggers
+    expect(evaluateShakeSample({ x: -2.6, y: 0, z: 0 }, 1220, state)).toBe(true);
+  });
 });

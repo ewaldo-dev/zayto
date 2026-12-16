@@ -1,10 +1,11 @@
-import React from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { CloudUpload, MessageSquarePlus, Smartphone } from "lucide-react-native";
+import React, { useState } from "react";
+import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { AlertTriangle, CloudUpload, MessageSquarePlus, Smartphone } from "lucide-react-native";
 import { feedbackRepository } from "../../../core/db/repositories";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { feedbackSyncService } from "../engine/feedbackSyncService";
 
 /**
  * Compact feedback card for StatsScreen allowing users to open the feedback
@@ -12,10 +13,13 @@ import { SURAYT_FONTS } from "../../../theme/typography";
  */
 export function FeedbackSettingsCard() {
   const theme = useSuryoyeTheme();
+  const isWeb = Platform.OS === "web";
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
   const pendingCount = useAppStore((s) => s.pendingFeedbackCount);
+  const failedCount = useAppStore((s) => s.failedFeedbackCount);
   const setShakeEnabled = useAppStore((s) => s.setFeedbackShakeEnabled);
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
+  const [retrying, setRetrying] = useState(false);
 
   const handleToggleShake = (nextValue: boolean) => {
     setShakeEnabled(nextValue);
@@ -24,6 +28,12 @@ export function FeedbackSettingsCard() {
     } catch (err) {
       console.warn("Failed to persist shake feedback preference:", err);
     }
+  };
+
+  const handleRetryFailed = () => {
+    if (retrying) return;
+    setRetrying(true);
+    void feedbackSyncService.retryFailed().finally(() => setRetrying(false));
   };
 
   return (
@@ -39,7 +49,9 @@ export function FeedbackSettingsCard() {
       <View style={styles.header}>
         <Text style={[styles.heading, { color: theme.textPrimary }]}>Feedback</Text>
         <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-          Maak een screenshot of schud met je telefoon om een fout of vertaling te melden
+          {isWeb
+            ? "Meld een fout, vertaling of idee via de knop hieronder"
+            : "Maak een screenshot of schud met je telefoon om een fout of vertaling te melden"}
         </Text>
       </View>
 
@@ -52,20 +64,22 @@ export function FeedbackSettingsCard() {
         <Text style={styles.reportBtnText}>Feedback of fout melden</Text>
       </Pressable>
 
-      <View style={[styles.toggleRow, { borderTopColor: theme.border }]}>
-        <View style={styles.toggleLabelWrap}>
-          <Smartphone size={16} color={theme.textSecondary} />
-          <Text style={[styles.toggleLabel, { color: theme.textPrimary }]}>
-            Schudden voor feedback
-          </Text>
+      {!isWeb ? (
+        <View style={[styles.toggleRow, { borderTopColor: theme.border }]}>
+          <View style={styles.toggleLabelWrap}>
+            <Smartphone size={16} color={theme.textSecondary} />
+            <Text style={[styles.toggleLabel, { color: theme.textPrimary }]}>
+              Schudden voor feedback
+            </Text>
+          </View>
+          <Switch
+            value={shakeEnabled}
+            onValueChange={handleToggleShake}
+            trackColor={{ false: theme.border, true: theme.primary }}
+            thumbColor="#FFFFFF"
+          />
         </View>
-        <Switch
-          value={shakeEnabled}
-          onValueChange={handleToggleShake}
-          trackColor={{ false: theme.border, true: theme.primary }}
-          thumbColor="#FFFFFF"
-        />
-      </View>
+      ) : null}
 
       {pendingCount > 0 ? (
         <View style={[styles.pendingRow, { backgroundColor: theme.goldSoft }]}>
@@ -75,6 +89,29 @@ export function FeedbackSettingsCard() {
               ? "1 melding wacht op internet"
               : `${pendingCount} meldingen wachten op internet`}
           </Text>
+        </View>
+      ) : null}
+
+      {failedCount > 0 ? (
+        <View style={[styles.failedRow, { backgroundColor: theme.primarySoft }]}>
+          <View style={styles.failedLabelWrap}>
+            <AlertTriangle size={14} color={theme.error} />
+            <Text style={[styles.pendingText, { color: theme.error }]}>
+              {failedCount === 1
+                ? "1 melding kon niet worden verstuurd"
+                : `${failedCount} meldingen konden niet worden verstuurd`}
+            </Text>
+          </View>
+          <Pressable
+            onPress={handleRetryFailed}
+            disabled={retrying}
+            accessibilityRole="button"
+            style={[styles.retryChip, { borderColor: theme.error }]}
+          >
+            <Text style={[styles.retryChipText, { color: theme.error }]}>
+              {retrying ? "Bezig..." : "Opnieuw"}
+            </Text>
+          </Pressable>
         </View>
       ) : null}
     </View>
@@ -141,5 +178,31 @@ const styles = StyleSheet.create({
   pendingText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    flexShrink: 1,
+  },
+  failedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  failedLabelWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+  },
+  retryChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  retryChipText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
   },
 });

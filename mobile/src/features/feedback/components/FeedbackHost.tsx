@@ -44,9 +44,11 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const captureRootRef = useRef<ComponentRef<typeof View>>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHandledSeqRef = useRef(manualRequestSeq);
+  const capturedUriRef = useRef<string | null>(null);
 
   const [bannerVisible, setBannerVisible] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [modalSessionKey, setModalSessionKey] = useState(0);
   const [capturedUri, setCapturedUri] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<FeedbackSubmitResult | null>(null);
@@ -81,14 +83,20 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
     }
   }, []);
 
+  const replaceCapturedUri = useCallback((nextUri: string | null, deletePrevious: boolean) => {
+    const prevUri = capturedUriRef.current;
+    capturedUriRef.current = nextUri;
+    setCapturedUri(nextUri);
+    if (deletePrevious && prevUri && prevUri !== nextUri) {
+      deleteFeedbackScreenshot(prevUri);
+    }
+  }, []);
+
   const dismissBannerAndCleanup = useCallback(() => {
     clearBannerTimer();
     setBannerVisible(false);
-    setCapturedUri((prev) => {
-      if (prev) deleteFeedbackScreenshot(prev);
-      return null;
-    });
-  }, [clearBannerTimer]);
+    replaceCapturedUri(null, true);
+  }, [clearBannerTimer, replaceCapturedUri]);
 
   const openModalWithCapture = useCallback(
     async (triggerSource: "shake" | "manual") => {
@@ -97,29 +105,24 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
       setSubmitResult(null);
       recordActionBreadcrumb("feedback_open", triggerSource);
       const uri = await captureCurrentScreen();
-      setCapturedUri((prev) => {
-        if (prev && prev !== uri) deleteFeedbackScreenshot(prev);
-        return uri;
-      });
+      replaceCapturedUri(uri, true);
+      setModalSessionKey((seq) => seq + 1);
       setModalVisible(true);
     },
-    [captureCurrentScreen, clearBannerTimer]
+    [captureCurrentScreen, clearBannerTimer, replaceCapturedUri]
   );
 
-  // Trigger 1: OS screenshot detected -> show subtle 5s prompt banner
+  // Trigger 1: OS screenshot detected -> show subtle 12s prompt banner
   const handleScreenshotDetected = useCallback(async () => {
     clearBannerTimer();
     recordActionBreadcrumb("feedback_screenshot_detected");
     const uri = await captureCurrentScreen();
-    setCapturedUri((prev) => {
-      if (prev && prev !== uri) deleteFeedbackScreenshot(prev);
-      return uri;
-    });
+    replaceCapturedUri(uri, true);
     setBannerVisible(true);
     bannerTimerRef.current = setTimeout(() => {
       dismissBannerAndCleanup();
     }, BANNER_AUTO_HIDE_MS);
-  }, [captureCurrentScreen, clearBannerTimer, dismissBannerAndCleanup]);
+  }, [captureCurrentScreen, clearBannerTimer, dismissBannerAndCleanup, replaceCapturedUri]);
 
   useScreenshotFeedbackTrigger(triggersAllowed, () => {
     void handleScreenshotDetected();
@@ -148,16 +151,19 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
     setBannerVisible(false);
     setSubmitResult(null);
     recordActionBreadcrumb("feedback_open", "screenshot_banner");
+    setModalSessionKey((seq) => seq + 1);
     setModalVisible(true);
   };
 
   const handleCloseModal = () => {
+    if (submitting) return;
     setModalVisible(false);
     setSubmitResult(null);
-    setCapturedUri((prev) => {
-      if (prev) deleteFeedbackScreenshot(prev);
-      return null;
-    });
+    replaceCapturedUri(null, true);
+  };
+
+  const handleRetryError = () => {
+    setSubmitResult(null);
   };
 
   const handleSubmit = async (payload: {
@@ -186,8 +192,7 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
         studyContext: getActiveStudyContext(),
       };
 
-      const tempUri = capturedUri;
-      setCapturedUri(null);
+      const tempUri = capturedUriRef.current;
 
       const result = await feedbackSyncService.submit({
         category: payload.category,
@@ -199,10 +204,12 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
         includeScreenshot: payload.includeScreenshot,
       });
 
+      // submit() has persisted or cleaned up tempUri; clear ref without deleting again
+      replaceCapturedUri(null, false);
       setSubmitResult(result);
     } catch (err) {
       console.warn("Failed to submit feedback:", err);
-      setSubmitResult({ id: "local_error", delivery: "queued_offline" });
+      setSubmitResult({ id: "local_error", delivery: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -220,11 +227,13 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
       />
       <FeedbackSheetModal
         visible={modalVisible}
+        sessionKey={modalSessionKey}
         screenshotUri={capturedUri}
         routeLabel={formatFeedbackScreenName(pathname)}
         submitting={submitting}
         submitResult={submitResult}
         onClose={handleCloseModal}
+        onRetryError={handleRetryError}
         onSubmit={(p) => void handleSubmit(p)}
       />
     </View>

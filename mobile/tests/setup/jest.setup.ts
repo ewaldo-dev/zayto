@@ -1,3 +1,6 @@
+import mockReact from "react";
+import { View as mockView } from "react-native";
+
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
@@ -62,11 +65,7 @@ jest.mock("react-native-view-shot", () => ({
   captureRef: jest.fn(async () => null),
 }));
 
-jest.mock("expo-blur", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return {
-    BlurView: ({ children, ...props }: { children?: React.ReactNode; [key: string]: unknown }) =>
-      React.createElement(View, props, children),
-  };
-});
+jest.mock("expo-blur", () => ({
+  BlurView: ({ children, ...props }: { children?: mockReact.ReactNode; [key: string]: unknown }) =>
+    mockReact.createElement(mockView, props, children),
+}));

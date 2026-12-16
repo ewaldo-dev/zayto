@@ -42,7 +42,7 @@ export interface FeedbackRuntimeContext {
 
 export interface FeedbackSubmitResult {
   id: string;
-  delivery: "sent" | "queued_offline" | "queued_unconfigured";
+  delivery: "sent" | "queued_offline" | "queued_unconfigured" | "error";
 }
 
 /**

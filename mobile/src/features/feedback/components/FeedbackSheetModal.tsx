@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CheckCircle2, CloudUpload, History, Send, X } from "lucide-react-native";
+import { History, Send, X } from "lucide-react-native";
 import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -23,59 +23,48 @@ import {
   FeedbackCategory,
   FeedbackSubmitResult,
 } from "../model/feedbackTypes";
+import { FeedbackConfirmationView } from "./FeedbackConfirmationView";
+
+export interface FeedbackFormPayload {
+  category: FeedbackCategory;
+  message: string;
+  includeScreenshot: boolean;
+  includeActivityTrail: boolean;
+}
 
 interface FeedbackSheetModalProps {
   visible: boolean;
+  sessionKey: number;
   screenshotUri: string | null;
   routeLabel: string;
   submitting: boolean;
   submitResult: FeedbackSubmitResult | null;
   onClose: () => void;
-  onSubmit: (payload: {
-    category: FeedbackCategory;
-    message: string;
-    includeScreenshot: boolean;
-    includeActivityTrail: boolean;
-  }) => void;
+  onRetryError: () => void;
+  onSubmit: (payload: FeedbackFormPayload) => void;
 }
 
-/**
- * Dutch in-app feedback modal with category chips, screenshot preview toggle,
- * keyboard-safe layout, and immediate offline/online confirmation state.
- */
-export function FeedbackSheetModal({
-  visible,
+interface FeedbackFormContentProps {
+  screenshotUri: string | null;
+  routeLabel: string;
+  submitting: boolean;
+  bottomSafePad: number;
+  onSubmit: (payload: FeedbackFormPayload) => void;
+}
+
+function FeedbackFormContent({
   screenshotUri,
   routeLabel,
   submitting,
-  submitResult,
-  onClose,
+  bottomSafePad,
   onSubmit,
-}: FeedbackSheetModalProps) {
+}: FeedbackFormContentProps) {
   const theme = useSuryoyeTheme();
-  const insets = useSafeAreaInsets();
-  const { keyboardHeightSv } = useKeyboardHeight();
-  const bottomSafePad = Math.max(insets.bottom, 16) + 12;
-
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [message, setMessage] = useState("");
-  const [includeScreenshot, setIncludeScreenshot] = useState(true);
+  const [includeScreenshot, setIncludeScreenshot] = useState(Boolean(screenshotUri));
   const [includeActivityTrail, setIncludeActivityTrail] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
-
-  useEffect(() => {
-    if (visible) {
-      setCategory("bug");
-      setMessage("");
-      setIncludeScreenshot(Boolean(screenshotUri));
-      setIncludeActivityTrail(false);
-      setInputFocused(false);
-    }
-  }, [visible, screenshotUri]);
-
-  const animatedBottomStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardHeightSv.value,
-  }));
 
   const canSubmit = message.trim().length >= 3 && !submitting;
 
@@ -91,15 +80,187 @@ export function FeedbackSheetModal({
   };
 
   return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[styles.formContent, { paddingBottom: bottomSafePad }]}
+    >
+      <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Waar gaat het over?</Text>
+      <View style={styles.chipRow}>
+        {FEEDBACK_CATEGORY_OPTIONS.map((opt) => {
+          const selected = category === opt.id;
+          return (
+            <Pressable
+              key={opt.id}
+              onPress={() => setCategory(opt.id)}
+              disabled={submitting}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: selected ? theme.primary : theme.surface,
+                  borderColor: selected ? theme.primary : theme.border,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+            >
+              <Text style={[styles.chipText, { color: selected ? "#FFFFFF" : theme.textPrimary }]}>
+                {opt.labelNl}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Omschrijving</Text>
+      <TextInput
+        value={message}
+        onChangeText={setMessage}
+        onFocus={() => setInputFocused(true)}
+        onBlur={() => setInputFocused(false)}
+        editable={!submitting}
+        placeholder="Vertel kort wat er niet klopt of beter kan"
+        placeholderTextColor={theme.textMuted}
+        multiline
+        maxLength={1000}
+        textAlignVertical="top"
+        style={[
+          styles.textArea,
+          {
+            backgroundColor: theme.surfaceElevated,
+            color: theme.textPrimary,
+            borderColor: inputFocused ? theme.primary : theme.border,
+          },
+        ]}
+      />
+
+      {screenshotUri ? (
+        <View
+          style={[
+            styles.screenshotCard,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <Image
+            source={{ uri: screenshotUri }}
+            style={[styles.screenshotThumb, !includeScreenshot && styles.screenshotThumbDimmed]}
+            resizeMode="cover"
+          />
+          <View style={styles.screenshotMeta}>
+            <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>
+              Screenshot meesturen
+            </Text>
+            <Text style={[styles.screenshotSub, { color: theme.textMuted }]}>
+              Scherm: {routeLabel}
+            </Text>
+          </View>
+          <Switch
+            value={includeScreenshot}
+            onValueChange={setIncludeScreenshot}
+            disabled={submitting}
+            trackColor={{ false: theme.border, true: theme.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+      ) : null}
+
+      <View
+        style={[styles.consentCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      >
+        <View style={[styles.consentIconWrap, { backgroundColor: theme.primarySoft }]}>
+          <History size={18} color={theme.primary} />
+        </View>
+        <View style={styles.screenshotMeta}>
+          <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>
+            Laatste schermen en acties meesturen
+          </Text>
+          <Text style={[styles.screenshotSub, { color: theme.textMuted }]}>
+            Helpt om fouten sneller op te lossen
+          </Text>
+        </View>
+        <Switch
+          value={includeActivityTrail}
+          onValueChange={setIncludeActivityTrail}
+          disabled={submitting}
+          trackColor={{ false: theme.border, true: theme.primary }}
+          thumbColor="#FFFFFF"
+        />
+      </View>
+
+      <Text style={[styles.privacyHint, { color: theme.textMuted }]}>
+        Alleen app-versie en toesteltype worden altijd meegestuurd.
+      </Text>
+
+      <Pressable
+        onPress={handleSubmit}
+        disabled={!canSubmit}
+        style={[styles.primaryBtn, { backgroundColor: canSubmit ? theme.primary : theme.border }]}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !canSubmit }}
+      >
+        {submitting ? (
+          <ActivityIndicator size="small" color="#FFFFFF" />
+        ) : (
+          <View style={styles.primaryBtnInner}>
+            <Send size={16} color={canSubmit ? "#FFFFFF" : theme.textSecondary} />
+            <Text
+              style={[
+                styles.primaryBtnText,
+                { color: canSubmit ? "#FFFFFF" : theme.textSecondary },
+              ]}
+            >
+              Verstuur feedback
+            </Text>
+          </View>
+        )}
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+/**
+ * Dutch in-app feedback modal with category chips, screenshot preview toggle,
+ * keyboard-safe layout, and immediate offline/online confirmation state.
+ */
+export function FeedbackSheetModal({
+  visible,
+  sessionKey,
+  screenshotUri,
+  routeLabel,
+  submitting,
+  submitResult,
+  onClose,
+  onRetryError,
+  onSubmit,
+}: FeedbackSheetModalProps) {
+  const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
+  const { keyboardHeightSv } = useKeyboardHeight();
+  const bottomSafePad = Math.max(insets.bottom, 16) + 12;
+
+  const animatedBottomStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardHeightSv.value,
+  }));
+
+  const handleRequestClose = () => {
+    if (submitting) return;
+    onClose();
+  };
+
+  return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={handleRequestClose}
       statusBarTranslucent
     >
       <View style={styles.backdrop}>
-        <Pressable style={styles.backdropDismiss} onPress={onClose} />
+        <Pressable
+          style={styles.backdropDismiss}
+          onPress={handleRequestClose}
+          disabled={submitting}
+        />
         <Animated.View
           style={[
             styles.sheetContainer,
@@ -114,203 +275,37 @@ export function FeedbackSheetModal({
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: theme.textPrimary }]}>Feedback versturen</Text>
             <Pressable
-              onPress={onClose}
+              onPress={handleRequestClose}
+              disabled={submitting}
               hitSlop={10}
-              style={[styles.closeButton, { backgroundColor: theme.surface }]}
+              style={[
+                styles.closeButton,
+                { backgroundColor: theme.surface, opacity: submitting ? 0.45 : 1 },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="Sluit feedbackvenster"
+              accessibilityState={{ disabled: submitting }}
             >
               <X size={18} color={theme.textSecondary} />
             </Pressable>
           </View>
 
           {submitResult ? (
-            <View style={[styles.confirmationBox, { paddingBottom: bottomSafePad }]}>
-              <View
-                style={[
-                  styles.confirmIconCircle,
-                  {
-                    backgroundColor:
-                      submitResult.delivery === "sent" ? theme.oliveSoft : theme.goldSoft,
-                  },
-                ]}
-              >
-                {submitResult.delivery === "sent" ? (
-                  <CheckCircle2 size={32} color={theme.success} />
-                ) : (
-                  <CloudUpload size={32} color={theme.terracotta} />
-                )}
-              </View>
-              <Text style={[styles.confirmTitle, { color: theme.textPrimary }]}>
-                {submitResult.delivery === "sent"
-                  ? "Bedankt voor je feedback"
-                  : "Feedback opgeslagen"}
-              </Text>
-              <Text style={[styles.confirmBody, { color: theme.textSecondary }]}>
-                {submitResult.delivery === "sent"
-                  ? "Je melding is direct verstuurd. Bedankt voor het helpen verbeteren van Zayto."
-                  : "Je melding staat veilig opgeslagen en wordt automatisch verstuurd zodra je internet hebt."}
-              </Text>
-              <Pressable
-                onPress={onClose}
-                style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.primaryBtnText}>Sluiten</Text>
-              </Pressable>
-            </View>
+            <FeedbackConfirmationView
+              submitResult={submitResult}
+              bottomSafePad={bottomSafePad}
+              onClose={onClose}
+              onRetry={onRetryError}
+            />
           ) : (
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={[styles.formContent, { paddingBottom: bottomSafePad }]}
-            >
-              <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-                Waar gaat het over?
-              </Text>
-              <View style={styles.chipRow}>
-                {FEEDBACK_CATEGORY_OPTIONS.map((opt) => {
-                  const selected = category === opt.id;
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      onPress={() => setCategory(opt.id)}
-                      style={[
-                        styles.chip,
-                        {
-                          backgroundColor: selected ? theme.primary : theme.surface,
-                          borderColor: selected ? theme.primary : theme.border,
-                        },
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          { color: selected ? "#FFFFFF" : theme.textPrimary },
-                        ]}
-                      >
-                        {opt.labelNl}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
-                Omschrijving
-              </Text>
-              <TextInput
-                value={message}
-                onChangeText={setMessage}
-                onFocus={() => setInputFocused(true)}
-                onBlur={() => setInputFocused(false)}
-                placeholder="Vertel kort wat er niet klopt of beter kan"
-                placeholderTextColor={theme.textMuted}
-                multiline
-                maxLength={1000}
-                textAlignVertical="top"
-                style={[
-                  styles.textArea,
-                  {
-                    backgroundColor: theme.surfaceElevated,
-                    color: theme.textPrimary,
-                    borderColor: inputFocused ? theme.primary : theme.border,
-                  },
-                ]}
-              />
-
-              {screenshotUri ? (
-                <View
-                  style={[
-                    styles.screenshotCard,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                  ]}
-                >
-                  <Image
-                    source={{ uri: screenshotUri }}
-                    style={[
-                      styles.screenshotThumb,
-                      !includeScreenshot && styles.screenshotThumbDimmed,
-                    ]}
-                    resizeMode="cover"
-                  />
-                  <View style={styles.screenshotMeta}>
-                    <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>
-                      Screenshot meesturen
-                    </Text>
-                    <Text style={[styles.screenshotSub, { color: theme.textMuted }]}>
-                      Scherm: {routeLabel}
-                    </Text>
-                  </View>
-                  <Switch
-                    value={includeScreenshot}
-                    onValueChange={setIncludeScreenshot}
-                    trackColor={{ false: theme.border, true: theme.primary }}
-                    thumbColor="#FFFFFF"
-                  />
-                </View>
-              ) : null}
-
-              <View
-                style={[
-                  styles.consentCard,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}
-              >
-                <View style={[styles.consentIconWrap, { backgroundColor: theme.primarySoft }]}>
-                  <History size={18} color={theme.primary} />
-                </View>
-                <View style={styles.screenshotMeta}>
-                  <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>
-                    Laatste schermen en acties meesturen
-                  </Text>
-                  <Text style={[styles.screenshotSub, { color: theme.textMuted }]}>
-                    Helpt om fouten sneller op te lossen
-                  </Text>
-                </View>
-                <Switch
-                  value={includeActivityTrail}
-                  onValueChange={setIncludeActivityTrail}
-                  trackColor={{ false: theme.border, true: theme.primary }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-
-              <Text style={[styles.privacyHint, { color: theme.textMuted }]}>
-                Alleen app-versie en toesteltype worden altijd meegestuurd.
-              </Text>
-
-              <Pressable
-                onPress={handleSubmit}
-                disabled={!canSubmit}
-                style={[
-                  styles.primaryBtn,
-                  {
-                    backgroundColor: canSubmit ? theme.primary : theme.border,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !canSubmit }}
-              >
-                {submitting ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <View style={styles.primaryBtnInner}>
-                    <Send size={16} color={canSubmit ? "#FFFFFF" : theme.textSecondary} />
-                    <Text
-                      style={[
-                        styles.primaryBtnText,
-                        { color: canSubmit ? "#FFFFFF" : theme.textSecondary },
-                      ]}
-                    >
-                      Verstuur feedback
-                    </Text>
-                  </View>
-                )}
-              </Pressable>
-            </ScrollView>
+            <FeedbackFormContent
+              key={sessionKey}
+              screenshotUri={screenshotUri}
+              routeLabel={routeLabel}
+              submitting={submitting}
+              bottomSafePad={bottomSafePad}
+              onSubmit={onSubmit}
+            />
           )}
         </Animated.View>
       </View>
@@ -456,30 +451,5 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     color: "#FFFFFF",
-  },
-  confirmationBox: {
-    alignItems: "center",
-    paddingVertical: 16,
-    paddingBottom: 28,
-    gap: 12,
-  },
-  confirmIconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  confirmTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 18,
-    textAlign: "center",
-  },
-  confirmBody: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
-    marginBottom: 6,
   },
 });

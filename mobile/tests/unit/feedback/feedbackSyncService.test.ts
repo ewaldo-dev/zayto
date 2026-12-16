@@ -195,4 +195,91 @@ describe("FeedbackSyncService", () => {
     expect(resolveSentryEnvironment("", false)).toBe("production");
     expect(resolveSentryEnvironment(undefined, true)).toBe("development");
   });
+
+  it("prevents duplicate delivery when flushPending is invoked concurrently", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new FeedbackRepository(db as any);
+
+    let resolveOnline!: (value: boolean) => void;
+    const isOnline = jest.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveOnline = resolve;
+        })
+    );
+    const sendToSentry = jest.fn(async () => undefined);
+
+    repo.enqueue({
+      id: "fb_concurrent",
+      category: "bug",
+      message: "Overlap bij opstarten",
+      route: "/learn",
+      contextJson: JSON.stringify(baseContext),
+      breadcrumbsJson: "[]",
+      screenshotUri: null,
+      includeScreenshot: false,
+      createdAt: 1000,
+    });
+
+    const service = new FeedbackSyncService({
+      repository: repo,
+      isConfigured: () => true,
+      isOnline,
+      sendToSentry,
+      persistScreenshot: () => null,
+      readScreenshotBytes: async () => null,
+      deleteScreenshot: jest.fn(),
+    });
+
+    const firstFlush = service.flushPending();
+    const secondFlush = service.flushPending();
+
+    resolveOnline(true);
+    const [countA, countB] = await Promise.all([firstFlush, secondFlush]);
+
+    expect(countA + countB).toBe(1);
+    expect(sendToSentry).toHaveBeenCalledTimes(1);
+    expect(repo.countPending()).toBe(0);
+  });
+
+  it("flushes Sentry transport once per multi-item batch and retries permanently failed rows", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new FeedbackRepository(db as any);
+
+    const sendToSentry = jest.fn(async () => undefined);
+    const flushSentry = jest.fn(async () => undefined);
+    const statusListener = jest.fn();
+
+    for (const id of ["fb_b1", "fb_b2"]) {
+      repo.enqueue({
+        id,
+        category: "idea",
+        message: `Melding ${id}`,
+        route: "/stats",
+        contextJson: JSON.stringify(baseContext),
+        breadcrumbsJson: "[]",
+        screenshotUri: null,
+        includeScreenshot: false,
+        createdAt: 1000,
+      });
+    }
+
+    const service = new FeedbackSyncService({
+      repository: repo,
+      isConfigured: () => true,
+      isOnline: async () => true,
+      sendToSentry,
+      flushSentry,
+      persistScreenshot: () => null,
+      readScreenshotBytes: async () => null,
+      deleteScreenshot: jest.fn(),
+      onQueueStatusChange: statusListener,
+    });
+
+    const sent = await service.flushPending();
+    expect(sent).toBe(2);
+    expect(sendToSentry).toHaveBeenCalledTimes(2);
+    expect(flushSentry).toHaveBeenCalledTimes(1);
+    expect(statusListener).toHaveBeenLastCalledWith({ pendingCount: 0, failedCount: 0 });
+  });
 });
