@@ -7,6 +7,19 @@ import { registerBreadcrumbSink } from "../model/breadcrumbTracker";
 let initialized = false;
 let configured = false;
 
+export type SentryAppEnvironment = "development" | "preview" | "production";
+
+export function resolveSentryEnvironment(
+  rawEnv: string | undefined = process.env.EXPO_PUBLIC_APP_ENV,
+  isDev: boolean = __DEV__
+): SentryAppEnvironment {
+  const normalized = (rawEnv ?? "").trim().toLowerCase();
+  if (normalized === "development" || normalized === "preview" || normalized === "production") {
+    return normalized;
+  }
+  return isDev ? "development" : "production";
+}
+
 export function getSentryDsn(): string {
   return (process.env.EXPO_PUBLIC_SENTRY_DSN ?? "").trim();
 }
@@ -38,6 +51,7 @@ export function initSentry(): boolean {
     Sentry.init({
       dsn,
       enabled: true,
+      environment: resolveSentryEnvironment(),
       sendDefaultPii: false,
       maxBreadcrumbs: 50,
       enableNativeFramesTracking: false,

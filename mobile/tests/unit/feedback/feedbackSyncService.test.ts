@@ -3,6 +3,7 @@ import { FeedbackRepository } from "../../../src/core/db/repositories/FeedbackRe
 import { FeedbackSyncService } from "../../../src/features/feedback/engine/feedbackSyncService";
 import {
   initSentry,
+  resolveSentryEnvironment,
   sendFeedbackToSentry,
   SentryFeedbackPayload,
 } from "../../../src/features/feedback/engine/sentrySetup";
@@ -184,5 +185,14 @@ describe("FeedbackSyncService", () => {
         process.env.EXPO_PUBLIC_SENTRY_DSN = prevDsn;
       }
     }
+  });
+
+  it("resolves Sentry environment from EXPO_PUBLIC_APP_ENV with safe fallbacks", () => {
+    expect(resolveSentryEnvironment("preview", true)).toBe("preview");
+    expect(resolveSentryEnvironment("PRODUCTION", true)).toBe("production");
+    expect(resolveSentryEnvironment("development", false)).toBe("development");
+    expect(resolveSentryEnvironment("staging", true)).toBe("development");
+    expect(resolveSentryEnvironment("", false)).toBe("production");
+    expect(resolveSentryEnvironment(undefined, true)).toBe("development");
   });
 });

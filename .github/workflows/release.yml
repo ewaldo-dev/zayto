@@ -144,6 +144,7 @@ jobs:
       - name: Run Expo Prebuild (Android)
         working-directory: mobile
         env:
+          EXPO_PUBLIC_APP_ENV: ${{ steps.meta.outputs.is_prerelease == 'true' && 'preview' || 'production' }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
@@ -189,6 +190,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPO_PUBLIC_APP_ENV: ${{ steps.meta.outputs.is_prerelease == 'true' && 'preview' || 'production' }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -215,6 +217,7 @@ jobs:
         if: steps.meta.outputs.has_keystore == 'false'
         working-directory: mobile/android
         env:
+          EXPO_PUBLIC_APP_ENV: ${{ steps.meta.outputs.is_prerelease == 'true' && 'preview' || 'production' }}
           EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
