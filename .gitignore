@@ -34,5 +34,8 @@ scraper/archive/
 
 # Multi-device visual verification outputs
 .verify/
+
+# Other
 mobile/assets/database/surayt.db-shm
 mobile/assets/database/surayt.db-wal
+docs/legal/*
