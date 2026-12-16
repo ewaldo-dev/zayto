@@ -15,6 +15,12 @@ def test_normalize_latin_decomposed_to_nfc():
 
 
 @pytest.mark.unit
+def test_normalize_latin_converts_cyrillic_io_homoglyphs():
+    assert SuraytUnicodeNormalizer.normalize_latin("\u0451zz\u0451n") == "ëzzën"
+    assert SuraytUnicodeNormalizer.normalize_latin("\u0401šmi") == "Ëšmi"
+
+
+@pytest.mark.unit
 def test_normalize_serto_strips_zowe_and_preserves_seyome():
     raw = "\u200fܫܠܳܡܐ ܘܟܬ݂ܳܘ̈ܶܐ\u200e"
     voc, unvoc = SuraytUnicodeNormalizer.normalize_serto(raw)
