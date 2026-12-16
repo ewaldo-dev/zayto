@@ -33,6 +33,10 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+  const isPureRefresherRound =
+    !isRefreshMode &&
+    roundData.batchWords.length > 0 &&
+    roundData.refresherWordIds.length === roundData.batchWords.length;
 
   return (
     <SafeAreaView
@@ -51,7 +55,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               ? "Schrijftraining voltooid!"
               : isRemediationMode
                 ? "Fouten geoefend!"
-                : isRefreshMode
+                : isRefreshMode || isPureRefresherRound
                   ? "Opfrisronde voltooid!"
                   : "Ronde voltooid!"}
         </Text>
@@ -64,7 +68,9 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
                 ? "Je toets is weer vrijgespeeld."
                 : isRefreshMode
                   ? `${roundData.lesson.titleNl} (snel opfrissen)`
-                  : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
+                  : isPureRefresherRound
+                    ? `${roundData.lesson.titleNl} (opfrissen)`
+                    : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
         </Text>
 
         <View style={styles.summaryRow}>

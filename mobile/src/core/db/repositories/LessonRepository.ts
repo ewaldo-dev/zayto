@@ -29,6 +29,7 @@ export interface LessonWithProgress extends LessonRow {
 export interface LessonRoundData {
   lesson: LessonRow;
   batchWords: WordRow[];
+  refresherWordIds: string[];
   distractorPool: WordRow[];
   dialogueSentences: SentenceRow[];
   roundNumber: number;
@@ -247,6 +248,7 @@ export class LessonRepository extends BaseRepository {
             orderIndex: lessonWords.orderIndex,
             status: srsCards.status,
             lapses: srsCards.lapses,
+            avgResponseMs: srsCards.avgResponseMs,
             repetitions: srsCards.repetitions,
           })
           .from(lessonWords)
@@ -259,6 +261,7 @@ export class LessonRepository extends BaseRepository {
             word: words,
             status: srsCards.status,
             lapses: srsCards.lapses,
+            avgResponseMs: srsCards.avgResponseMs,
             repetitions: srsCards.repetitions,
           })
           .from(words)
@@ -267,26 +270,45 @@ export class LessonRepository extends BaseRepository {
           .all()
           .map((row) => ({ ...row, orderIndex: 1000 }));
 
-    joined.sort((a, b) => {
-      const pA = STATUS_PRIORITY[a.status ?? "new"] ?? 4;
-      const pB = STATUS_PRIORITY[b.status ?? "new"] ?? 4;
-      if (pA !== pB) return pA - pB;
-      const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
-      if (tierDiff !== 0) return tierDiff;
-      const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
-      if (orderDiff !== 0) return orderDiff;
-      const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
-      if (lapseDiff !== 0) return lapseDiff;
-      const repDiff = (a.repetitions ?? 0) - (b.repetitions ?? 0);
-      if (repDiff !== 0) return repDiff;
-      return a.word.id.localeCompare(b.word.id);
-    });
+    const unlearned = joined
+      .filter((r) => (r.repetitions ?? 0) === 0)
+      .sort((a, b) => {
+        const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
+        if (tierDiff !== 0) return tierDiff;
+        const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
+        if (orderDiff !== 0) return orderDiff;
+        return a.word.id.localeCompare(b.word.id);
+      });
 
-    const allLessonWords = joined.map((r) => r.word);
+    const learned = joined
+      .filter((r) => (r.repetitions ?? 0) >= 1)
+      .sort((a, b) => {
+        const pA = STATUS_PRIORITY[a.status ?? "learning"] ?? 4;
+        const pB = STATUS_PRIORITY[b.status ?? "learning"] ?? 4;
+        if (pA !== pB) return pA - pB;
+        const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
+        if (lapseDiff !== 0) return lapseDiff;
+        const msDiff = (b.avgResponseMs ?? 0) - (a.avgResponseMs ?? 0);
+        if (msDiff !== 0) return msDiff;
+        const repDiff = (a.repetitions ?? 0) - (b.repetitions ?? 0);
+        if (repDiff !== 0) return repDiff;
+        const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
+        if (tierDiff !== 0) return tierDiff;
+        const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
+        if (orderDiff !== 0) return orderDiff;
+        return a.word.id.localeCompare(b.word.id);
+      });
+
+    const allLessonWords = [...unlearned, ...learned].map((r) => r.word);
     const totalLessonWords = allLessonWords.length;
-    const learnedLessonWords = joined.filter((r) => (r.repetitions ?? 0) >= 1).length;
+    const learnedLessonWords = learned.length;
 
-    const batchWords = allLessonWords.slice(0, batchSize);
+    const selectedNew = unlearned.slice(0, batchSize);
+    const neededRefreshers = Math.max(0, batchSize - selectedNew.length);
+    const paddedLearned = learned.slice(0, neededRefreshers);
+    const batchWords = [...selectedNew, ...paddedLearned].map((r) => r.word);
+    const refresherWordIds = paddedLearned.map((r) => r.word.id);
+
     let distractorPool = [...allLessonWords];
 
     if (distractorPool.length < 6) {
@@ -303,10 +325,7 @@ export class LessonRepository extends BaseRepository {
     const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId], 12);
-    const knownWords = [
-      ...joined.filter((r) => (r.repetitions ?? 0) >= 1).map((r) => r.word),
-      ...batchWords,
-    ];
+    const knownWords = [...learned.map((r) => r.word), ...batchWords];
     const knownWordKeys = Array.from(
       new Set(
         knownWords.flatMap((w) =>
@@ -322,6 +341,7 @@ export class LessonRepository extends BaseRepository {
     return {
       lesson,
       batchWords,
+      refresherWordIds,
       distractorPool,
       dialogueSentences,
       roundNumber,

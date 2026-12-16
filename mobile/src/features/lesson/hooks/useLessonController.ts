@@ -104,6 +104,7 @@ export function useLessonController(
       setRoundData({
         lesson: { ...synthLesson, titleNl: "Uitspraak bijwerken" },
         batchWords: targetWords,
+        refresherWordIds: [],
         distractorPool: pool,
         dialogueSentences: [],
         roundNumber: 1,
@@ -197,7 +198,8 @@ export function useLessonController(
           learnedLessonWords: data.learnedLessonWords,
           totalLessonWords: data.totalLessonWords,
           knownWordKeys: data.knownWordKeys,
-        }
+        },
+        data.refresherWordIds
       );
       setRoundData(data);
       setSteps(session.getSteps());

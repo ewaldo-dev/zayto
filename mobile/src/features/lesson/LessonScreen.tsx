@@ -112,7 +112,11 @@ export default function LessonScreen() {
       audio_only: "Luister goed en kies de vertaling",
       dialogue_listen: "Dialoog: wat hoor je?",
     };
-    return labels[step.type];
+    const baseLabel = labels[step.type];
+    if (step.isRefresher) {
+      return `Opfrisser: ${baseLabel.charAt(0).toLowerCase()}${baseLabel.slice(1)}`;
+    }
+    return baseLabel;
   };
 
   return (

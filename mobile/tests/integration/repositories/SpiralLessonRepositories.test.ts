@@ -4,7 +4,14 @@ import {
   StudyContentRepository,
   WordRepository,
 } from "../../../src/core/db/repositories";
-import { grammarSections, lessons, lessonWords, sentences, words } from "../../../src/db/schema";
+import {
+  grammarSections,
+  lessons,
+  lessonWords,
+  sentences,
+  srsCards,
+  words,
+} from "../../../src/db/schema";
 
 describe("Spiral lesson repository integrity", () => {
   test("getSpiralReviewWords uses lesson_words so future spiral lessons never leak into earlier exams", async () => {
@@ -173,5 +180,138 @@ describe("Spiral lesson repository integrity", () => {
 
     expect(lessonRepo.getDialogueSentencesForLessons(["lesson_03b_voorstellen"])).toHaveLength(1);
     expect(studyRepo.getGrammarByLessonId("lesson_03b_voorstellen")).toHaveLength(1);
+  });
+
+  test("getRoundData keeps 4-word rounds and pads leftover slots with weakest learned refreshers", async () => {
+    const { db } = await createTestDrizzleDb();
+
+    db.insert(lessons)
+      .values({
+        id: "lesson_dyn",
+        slug: "dyn",
+        titleNl: "Opfrisles",
+        titleSuraytLat: "Hërgo",
+        titleSuraytSerto: "ܗܷܪܓܐ",
+        locationTheme: "Midyat",
+        cefrLevel: "A1",
+        orderIndex: 1,
+        coursePart: 1,
+        sourceSection: "1.3",
+        descriptionNl: "Test",
+      })
+      .run();
+
+    const seedWords = [1, 2, 3, 4, 5, 6].map((n) => ({
+      id: `w_dyn_${n}`,
+      lessonId: "lesson_dyn",
+      suraytLat: `word_${n}`,
+      suraytLatSearch: `word_${n}`,
+      suraytSerto: "ܫܠܳܡܐ",
+      suraytSertoUnvocalized: "ܫܠܡܐ",
+      partOfSpeech: "noun",
+      translationNl: `woord ${n}`,
+      translationEn: `word ${n}`,
+      translationDe: "",
+      cefrLevel: "A1",
+      category: "alledaags",
+      priorityTier: 1,
+    }));
+
+    db.insert(words).values(seedWords).run();
+    db.insert(lessonWords)
+      .values(
+        seedWords.map((w, idx) => ({
+          lessonId: "lesson_dyn",
+          wordId: w.id,
+          orderIndex: idx + 1,
+        }))
+      )
+      .run();
+
+    const lessonRepo = new LessonRepository(db as any);
+
+    // 6 unlearned words -> Round 1 takes 4 new words with zero refreshers
+    const r1 = lessonRepo.getRoundData("lesson_dyn", 4);
+    expect(r1?.batchWords.map((w) => w.id)).toEqual(["w_dyn_1", "w_dyn_2", "w_dyn_3", "w_dyn_4"]);
+    expect(r1?.refresherWordIds).toEqual([]);
+    expect(r1?.roundNumber).toBe(1);
+    expect(r1?.totalRounds).toBe(2);
+
+    // Mark first 4 words learned with varying weakness -> 2 unlearned left
+    db.insert(srsCards)
+      .values([
+        {
+          itemId: "w_dyn_1",
+          itemType: "word",
+          status: "mastered",
+          repetitions: 5,
+          lapses: 0,
+          avgResponseMs: 900,
+          nextReviewAt: 0,
+        },
+        {
+          itemId: "w_dyn_2",
+          itemType: "word",
+          status: "learning",
+          repetitions: 1,
+          lapses: 2,
+          avgResponseMs: 4200,
+          nextReviewAt: 0,
+        },
+        {
+          itemId: "w_dyn_3",
+          itemType: "word",
+          status: "review",
+          repetitions: 3,
+          lapses: 1,
+          avgResponseMs: 3100,
+          nextReviewAt: 0,
+        },
+        {
+          itemId: "w_dyn_4",
+          itemType: "word",
+          status: "review",
+          repetitions: 2,
+          lapses: 0,
+          avgResponseMs: 2500,
+          nextReviewAt: 0,
+        },
+      ])
+      .run();
+
+    // Round 2 -> 2 new (w_dyn_5, w_dyn_6) + 2 weakest learned (w_dyn_2 learning, w_dyn_3 lapse)
+    const r2 = lessonRepo.getRoundData("lesson_dyn", 4);
+    expect(r2?.batchWords.map((w) => w.id)).toEqual(["w_dyn_5", "w_dyn_6", "w_dyn_2", "w_dyn_3"]);
+    expect(r2?.refresherWordIds).toEqual(["w_dyn_2", "w_dyn_3"]);
+    expect(r2?.roundNumber).toBe(2);
+    expect(r2?.totalRounds).toBe(2);
+
+    // Mark remaining 2 words learned -> 0 unlearned -> 4 weakest learned as pure refresher round
+    db.insert(srsCards)
+      .values([
+        {
+          itemId: "w_dyn_5",
+          itemType: "word",
+          status: "mastered",
+          repetitions: 4,
+          lapses: 0,
+          avgResponseMs: 800,
+          nextReviewAt: 0,
+        },
+        {
+          itemId: "w_dyn_6",
+          itemType: "word",
+          status: "review",
+          repetitions: 2,
+          lapses: 0,
+          avgResponseMs: 1200,
+          nextReviewAt: 0,
+        },
+      ])
+      .run();
+
+    const r0 = lessonRepo.getRoundData("lesson_dyn", 4);
+    expect(r0?.batchWords.map((w) => w.id)).toEqual(["w_dyn_2", "w_dyn_3", "w_dyn_4", "w_dyn_6"]);
+    expect(r0?.refresherWordIds).toEqual(["w_dyn_2", "w_dyn_3", "w_dyn_4", "w_dyn_6"]);
   });
 });
