@@ -44,6 +44,7 @@ jest.mock("@sentry/react-native", () => ({
       setTag: jest.fn(),
       setContext: jest.fn(),
       clearBreadcrumbs: jest.fn(),
+      addEventProcessor: jest.fn(),
     })
   ),
   captureFeedback: jest.fn(),

@@ -188,7 +188,8 @@ function FeedbackFormContent({
       </View>
 
       <Text style={[styles.privacyHint, { color: theme.textMuted }]}>
-        Alleen app-versie en toesteltype worden altijd meegestuurd.
+        App-versie, toesteltype en het huidige scherm (inclusief actieve les) worden altijd
+        meegestuurd.
       </Text>
 
       <Pressable

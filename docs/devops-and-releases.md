@@ -6,8 +6,8 @@ Zayto uses a **Hybrid €0/month CI/CD architecture**:
 - **Security (`security.yml`):** Cross-language SAST (Semgrep OSS), secret scanning (Gitleaks OSS), and dependency auditing (`npm audit` + `pip-audit`) on every PR, push to `main`, and weekly schedule.
 - **CD Preview (`cd-preview.yml`):** On-demand (`workflow_dispatch`) standalone offline Android Preview APK built via `expo prebuild` + Gradle on `ubuntu-latest` — zero automatic build overhead on normal `main` merges.
 - **Release (`release.yml`):** Triggered by semantic version tags (`v*.*.*`):
-  - **Pre-release tags (`v1.0.0-beta.1`):** Publishes a direct, standalone offline Android `.apk` as a GitHub Pre-release (works even before production keystore secrets are configured, and skips EAS iOS to preserve free credits).
-  - **Production tags (`v1.0.0`):** Requires production keystore secrets, builds a signed offline Android `.apk` + Play Store `.aab` + `SHA256SUMS.txt` on GitHub Releases, and optionally triggers an **EAS Free** iOS production build when `EXPO_TOKEN` is set.
+  - **Pre-release tags (`v1.0.0-beta.1`):** Runs in the isolated `preview` GitHub Environment (without production keystore secrets or `SENTRY_AUTH_TOKEN`), publishes a debug-signed standalone offline Android `.apk` as a GitHub Pre-release, and skips EAS iOS to preserve free credits.
+  - **Production tags (`v1.0.0`):** Verifies `origin/main` ancestry in `verify` before entering the `production` GitHub Environment, requires production keystore secrets, builds a signed offline Android `.apk` + Play Store `.aab` + `SHA256SUMS.txt` on GitHub Releases, and optionally triggers an **EAS Free** iOS production build when `EXPO_TOKEN` is set.
 
 ```mermaid
 flowchart LR
@@ -15,9 +15,11 @@ flowchart LR
     MAN["Manual (Run workflow)"] --> CD["cd-preview.yml -> Preview APK Artifact"]
     BETA["Tag v1.0.0-beta.1"] --> REL["release.yml (verify gate)"]
     PROD["Tag v1.0.0"] --> REL
-    REL --> R_AND["android-release: Direct Offline APK (+ Play AAB)"]
-    REL --> R_IOS["ios-eas-release (EAS Free, production tags only)"]
-    R_AND --> GH_REL["GitHub Release (1-tap Android APK download)"]
+    REL -->|"preview env"| R_PRE["android-prerelease: Debug Offline APK (no prod secrets)"]
+    REL -->|"production env (main)"| R_AND["android-release: Signed Offline APK (+ Play AAB)"]
+    REL -->|"production env (main)"| R_IOS["ios-eas-release (EAS Free, production tags only)"]
+    R_PRE --> GH_REL["GitHub Release (1-tap Android APK download)"]
+    R_AND --> GH_REL
 ```
 
 ---

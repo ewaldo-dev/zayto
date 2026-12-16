@@ -151,6 +151,10 @@ export async function sendFeedbackToSentry(
   Sentry.withScope((scope) => {
     if (!hasTrail) {
       scope.clearBreadcrumbs();
+      scope.addEventProcessor((event) => {
+        delete event.breadcrumbs;
+        return event;
+      });
     }
     scope.setTag("feedback_id", payload.id);
     scope.setTag("feedback_category", payload.category);

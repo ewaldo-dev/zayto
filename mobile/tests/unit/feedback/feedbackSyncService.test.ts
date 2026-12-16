@@ -136,15 +136,16 @@ describe("FeedbackSyncService", () => {
     expect(stored?.screenshotUri).toBe(`file:///feedback/${res.id}.jpg`);
   });
 
-  it("clears Sentry scope breadcrumbs when user declines activity trail consent", async () => {
+  it("strips Sentry breadcrumbs via scoped event processor when user declines activity trail consent", async () => {
     const prevDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
     process.env.EXPO_PUBLIC_SENTRY_DSN = "https://public@example.ingest.sentry.io/123";
 
     const clearBreadcrumbs = jest.fn();
+    const addEventProcessor = jest.fn();
     const setTag = jest.fn();
     const setContext = jest.fn();
     (Sentry.withScope as jest.Mock).mockImplementation((cb) =>
-      cb({ clearBreadcrumbs, setTag, setContext })
+      cb({ clearBreadcrumbs, addEventProcessor, setTag, setContext })
     );
 
     try {
@@ -161,9 +162,23 @@ describe("FeedbackSyncService", () => {
       });
 
       expect(clearBreadcrumbs).toHaveBeenCalledTimes(1);
+      expect(addEventProcessor).toHaveBeenCalledTimes(1);
       expect(setTag).toHaveBeenCalledWith("feedback_trail_included", "no");
 
+      const processor = addEventProcessor.mock.calls[0]?.[0] as (
+        event: Record<string, unknown>
+      ) => Record<string, unknown>;
+      const processed = processor({
+        breadcrumbs: [{ category: "navigation", message: "screen_view" }],
+        tags: { feedback_id: "fb_no_trail" },
+        contexts: { zayto_feedback: { route: "/" } },
+      });
+      expect(processed.breadcrumbs).toBeUndefined();
+      expect(processed.tags).toEqual({ feedback_id: "fb_no_trail" });
+      expect(processed.contexts).toEqual({ zayto_feedback: { route: "/" } });
+
       clearBreadcrumbs.mockClear();
+      addEventProcessor.mockClear();
       setTag.mockClear();
 
       await sendFeedbackToSentry({
@@ -177,6 +192,7 @@ describe("FeedbackSyncService", () => {
       });
 
       expect(clearBreadcrumbs).not.toHaveBeenCalled();
+      expect(addEventProcessor).not.toHaveBeenCalled();
       expect(setTag).toHaveBeenCalledWith("feedback_trail_included", "yes");
     } finally {
       if (prevDsn === undefined) {
