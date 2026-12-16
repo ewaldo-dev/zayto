@@ -1,6 +1,7 @@
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Mic, MicOff, Volume2, VolumeX, X } from "lucide-react-native";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -34,6 +35,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
 
   if (!visible) return null;
 
@@ -66,7 +68,11 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
           onPress={(e) => e.stopPropagation()}
           style={[
             styles.sheet,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              paddingBottom: Math.max(insets.bottom + 18, 28),
+            },
           ]}
         >
           <View style={styles.headerRow}>

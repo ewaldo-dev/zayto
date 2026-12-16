@@ -258,7 +258,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snap.primaryAction?.kind).toBe("chapter_exam");
     if (snap.primaryAction?.kind === "chapter_exam") {
       expect(snap.primaryAction.lesson.id).toBe("lesson_01");
-      expect(snap.primaryAction.secondaryLesson?.id).toBe("lesson_02");
+      expect(snap.primaryAction.secondaryLesson).toBeNull();
     }
   });
 
@@ -461,15 +461,19 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     }
   });
 
-  test("19. Backwards compatibility: already started chapter in a later phase is never retroactively locked", () => {
+  test("19. Shared-word progress in a locked phase stays locked while passed chapters remain unlocked", () => {
     const lessons = makeCourse16({
       5: { learnedWords: 3, totalWords: 10 },
+      6: { learnedWords: 10, totalWords: 10, examPassed: true },
     });
     const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
 
     expect(snap.phases[1].isPhaseUnlocked).toBe(false);
-    expect(snap.chapterLocks["lesson_05"].isLocked).toBe(false);
-    expect(snap.chapterLocks["lesson_06"].isLocked).toBe(true);
+    expect(snap.chapterLocks["lesson_05"]).toMatchObject({
+      isLocked: true,
+      reason: "previous_phase_exam",
+    });
+    expect(snap.chapterLocks["lesson_06"].isLocked).toBe(false);
   });
 
   test("20. 31-chapter spiral course spans 7 phases and keeps Phase 5 locked until Phase Exam 4 passes", () => {
@@ -584,5 +588,36 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snap.chapterLocks["lesson_01"].messageNl?.toLowerCase()).not.toContain(
       "plaatsingstoets"
     );
+  });
+
+  test("25. Shared-word overlap does not unlock upcoming chapters in current or locked phases", () => {
+    const lessons24 = Array.from({ length: 24 }, (_, idx) => {
+      const orderIndex = idx + 1;
+      if (orderIndex <= 2) {
+        return makeLesson(orderIndex, { learnedWords: 10, totalWords: 10, examPassed: true });
+      }
+      if (orderIndex === 3) {
+        return makeLesson(orderIndex, { learnedWords: 46, totalWords: 51 });
+      }
+      if ([4, 5, 9, 17, 24].includes(orderIndex)) {
+        return makeLesson(orderIndex, { learnedWords: 2, totalWords: 40 });
+      }
+      return makeLesson(orderIndex);
+    });
+
+    const snap = resolveLearningProgress(lessons24, {}, [], 1_000_000);
+
+    expect(snap.activeLessonId).toBe("lesson_03");
+    expect(snap.chapterLocks["lesson_03"].isLocked).toBe(false);
+    expect(snap.chapterLocks["lesson_04"]).toMatchObject({
+      isLocked: true,
+      reason: "previous_chapter_incomplete",
+    });
+    for (const lockedId of ["lesson_05", "lesson_09", "lesson_17", "lesson_24"]) {
+      expect(snap.chapterLocks[lockedId]).toMatchObject({
+        isLocked: true,
+        reason: "previous_phase_exam",
+      });
+    }
   });
 });

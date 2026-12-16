@@ -1,6 +1,7 @@
 import React from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -30,6 +31,7 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
 
   if (!visible) return null;
 
@@ -40,7 +42,11 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
           onPress={(e) => e.stopPropagation()}
           style={[
             styles.sheet,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              paddingBottom: Math.max(insets.bottom + 18, 28),
+            },
           ]}
         >
           <View style={styles.headerRow}>

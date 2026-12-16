@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, BookText, ChevronDown, Layers, Square, Volume2, X } from "lucide-react-native";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
@@ -57,6 +58,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onSelectRelatedWord,
 }) => {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
   const audioState = useAudioPlaybackState();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
@@ -129,7 +131,11 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         <View
           style={[
             styles.sheet,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              paddingBottom: Math.max(insets.bottom + 20, 28),
+            },
           ]}
         >
           <View style={[styles.dragHandle, { backgroundColor: theme.border }]} />
