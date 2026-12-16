@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CheckCircle2, CloudUpload, Send, X } from "lucide-react-native";
+import { CheckCircle2, CloudUpload, History, Send, X } from "lucide-react-native";
 import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -35,6 +35,7 @@ interface FeedbackSheetModalProps {
     category: FeedbackCategory;
     message: string;
     includeScreenshot: boolean;
+    includeActivityTrail: boolean;
   }) => void;
 }
 
@@ -59,6 +60,7 @@ export function FeedbackSheetModal({
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [message, setMessage] = useState("");
   const [includeScreenshot, setIncludeScreenshot] = useState(true);
+  const [includeActivityTrail, setIncludeActivityTrail] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
 
   useEffect(() => {
@@ -66,6 +68,7 @@ export function FeedbackSheetModal({
       setCategory("bug");
       setMessage("");
       setIncludeScreenshot(Boolean(screenshotUri));
+      setIncludeActivityTrail(false);
       setInputFocused(false);
     }
   }, [visible, screenshotUri]);
@@ -83,6 +86,7 @@ export function FeedbackSheetModal({
       category,
       message: message.trim(),
       includeScreenshot: Boolean(screenshotUri) && includeScreenshot,
+      includeActivityTrail,
     });
   };
 
@@ -249,9 +253,33 @@ export function FeedbackSheetModal({
                 </View>
               ) : null}
 
+              <View
+                style={[
+                  styles.consentCard,
+                  { backgroundColor: theme.surface, borderColor: theme.border },
+                ]}
+              >
+                <View style={[styles.consentIconWrap, { backgroundColor: theme.primarySoft }]}>
+                  <History size={18} color={theme.primary} />
+                </View>
+                <View style={styles.screenshotMeta}>
+                  <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>
+                    Laatste schermen en acties meesturen
+                  </Text>
+                  <Text style={[styles.screenshotSub, { color: theme.textMuted }]}>
+                    Helpt om fouten sneller op te lossen
+                  </Text>
+                </View>
+                <Switch
+                  value={includeActivityTrail}
+                  onValueChange={setIncludeActivityTrail}
+                  trackColor={{ false: theme.border, true: theme.primary }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
               <Text style={[styles.privacyHint, { color: theme.textMuted }]}>
-                We sturen je laatste bezochte schermen en app-versie mee om de melding sneller op te
-                lossen.
+                Alleen app-versie en toesteltype worden altijd meegestuurd.
               </Text>
 
               <Pressable
@@ -369,6 +397,21 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
+  },
+  consentCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  consentIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   screenshotThumb: {
     width: 44,

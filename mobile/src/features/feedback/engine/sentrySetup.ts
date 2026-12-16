@@ -101,20 +101,27 @@ export async function sendFeedbackToSentry(payload: SentryFeedbackPayload): Prom
       ]
     : undefined;
 
-  const trailLines = payload.breadcrumbs
-    .slice(-25)
-    .map((b) => {
-      const time = new Date(b.ts).toISOString().slice(11, 19);
-      return `[${time}] ${b.screen} -> ${b.action}${b.detail ? ` (${b.detail})` : ""}`;
-    })
-    .join("\n");
+  const hasTrail = payload.breadcrumbs.length > 0;
+  const trailLines = hasTrail
+    ? payload.breadcrumbs
+        .slice(-25)
+        .map((b) => {
+          const time = new Date(b.ts).toISOString().slice(11, 19);
+          return `[${time}] ${b.screen} -> ${b.action}${b.detail ? ` (${b.detail})` : ""}`;
+        })
+        .join("\n")
+    : "";
 
   const formattedMessage = `[${payload.category.toUpperCase()}] ${payload.message}`;
 
   Sentry.withScope((scope) => {
+    if (!hasTrail) {
+      scope.clearBreadcrumbs();
+    }
     scope.setTag("feedback_id", payload.id);
     scope.setTag("feedback_category", payload.category);
     scope.setTag("feedback_route", payload.route);
+    scope.setTag("feedback_trail_included", hasTrail ? "yes" : "no");
     if (payload.context?.contentVersion) {
       scope.setTag("content_version", payload.context.contentVersion);
     }
@@ -129,7 +136,7 @@ export async function sendFeedbackToSentry(payload: SentryFeedbackPayload): Prom
       route: payload.route,
       category: payload.category,
       runtime: payload.context,
-      breadcrumbTrail: trailLines || "(no breadcrumbs recorded)",
+      breadcrumbTrail: hasTrail ? trailLines : "(not included: user declined consent)",
     });
 
     Sentry.captureFeedback(

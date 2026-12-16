@@ -164,6 +164,7 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
     category: FeedbackCategory;
     message: string;
     includeScreenshot: boolean;
+    includeActivityTrail: boolean;
   }) => {
     setSubmitting(true);
     try {
@@ -193,7 +194,7 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
         message: payload.message,
         route: pathname,
         context,
-        breadcrumbs: getBreadcrumbsSnapshot(),
+        breadcrumbs: payload.includeActivityTrail ? getBreadcrumbsSnapshot() : [],
         tempScreenshotUri: tempUri,
         includeScreenshot: payload.includeScreenshot,
       });

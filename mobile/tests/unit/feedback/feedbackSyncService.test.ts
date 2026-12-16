@@ -1,6 +1,11 @@
+import * as Sentry from "@sentry/react-native";
 import { FeedbackRepository } from "../../../src/core/db/repositories/FeedbackRepository";
 import { FeedbackSyncService } from "../../../src/features/feedback/engine/feedbackSyncService";
-import type { SentryFeedbackPayload } from "../../../src/features/feedback/engine/sentrySetup";
+import {
+  initSentry,
+  sendFeedbackToSentry,
+  SentryFeedbackPayload,
+} from "../../../src/features/feedback/engine/sentrySetup";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 
 describe("FeedbackSyncService", () => {
@@ -128,5 +133,56 @@ describe("FeedbackSyncService", () => {
     expect(stored?.status).toBe("failed");
     expect(stored?.attempts).toBe(1);
     expect(stored?.screenshotUri).toBe(`file:///feedback/${res.id}.jpg`);
+  });
+
+  it("clears Sentry scope breadcrumbs when user declines activity trail consent", async () => {
+    const prevDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+    process.env.EXPO_PUBLIC_SENTRY_DSN = "https://public@example.ingest.sentry.io/123";
+
+    const clearBreadcrumbs = jest.fn();
+    const setTag = jest.fn();
+    const setContext = jest.fn();
+    (Sentry.withScope as jest.Mock).mockImplementation((cb) =>
+      cb({ clearBreadcrumbs, setTag, setContext })
+    );
+
+    try {
+      initSentry();
+
+      await sendFeedbackToSentry({
+        id: "fb_no_trail",
+        category: "bug",
+        message: "Zonder klikgeschiedenis",
+        route: "/",
+        context: baseContext,
+        breadcrumbs: [],
+        screenshotBytes: null,
+      });
+
+      expect(clearBreadcrumbs).toHaveBeenCalledTimes(1);
+      expect(setTag).toHaveBeenCalledWith("feedback_trail_included", "no");
+
+      clearBreadcrumbs.mockClear();
+      setTag.mockClear();
+
+      await sendFeedbackToSentry({
+        id: "fb_with_trail",
+        category: "bug",
+        message: "Met klikgeschiedenis",
+        route: "/",
+        context: baseContext,
+        breadcrumbs: [{ ts: 1000, kind: "navigation", screen: "/", action: "screen_view" }],
+        screenshotBytes: null,
+      });
+
+      expect(clearBreadcrumbs).not.toHaveBeenCalled();
+      expect(setTag).toHaveBeenCalledWith("feedback_trail_included", "yes");
+    } finally {
+      if (prevDsn === undefined) {
+        delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+      } else {
+        process.env.EXPO_PUBLIC_SENTRY_DSN = prevDsn;
+      }
+    }
   });
 });
