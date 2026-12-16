@@ -24,19 +24,22 @@ function normalizeFileUri(rawUri: string): string {
 /**
  * Persists a temporary captured JPEG file into the app's document/feedback folder
  * so it survives app restarts while offline.
+ * Uses byte read/write instead of File.copy() to avoid Android Scoped Storage rejections.
  */
-export function persistFeedbackScreenshot(tempUri: string, feedbackId: string): string | null {
+export async function persistFeedbackScreenshot(
+  tempUri: string,
+  feedbackId: string
+): Promise<string | null> {
   if (Platform.OS === "web" || !tempUri || !SAFE_ID_RE.test(feedbackId)) {
     return null;
   }
   try {
     const dir = ensureFeedbackDirectory();
-    const target = new File(dir, `${feedbackId}.jpg`);
-    if (target.exists) {
-      target.delete();
-    }
     const source = new File(normalizeFileUri(tempUri));
-    source.copy(target);
+    const bytes = await source.bytes();
+    const target = new File(dir, `${feedbackId}.jpg`);
+    target.create({ overwrite: true });
+    target.write(bytes);
     try {
       if (source.exists) source.delete();
     } catch {

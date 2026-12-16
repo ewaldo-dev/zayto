@@ -33,7 +33,10 @@ export interface FeedbackSyncDependencies {
   isConfigured: () => boolean;
   isOnline: () => Promise<boolean>;
   sendToSentry: (payload: SentryFeedbackPayload) => Promise<void>;
-  persistScreenshot: (tempUri: string, feedbackId: string) => string | null;
+  persistScreenshot: (
+    tempUri: string,
+    feedbackId: string
+  ) => string | null | Promise<string | null>;
   readScreenshotBytes: (uri: string | null) => Promise<Uint8Array | null>;
   deleteScreenshot: (uri: string | null) => void;
   onPendingCountChange?: (count: number) => void;
@@ -128,7 +131,7 @@ export class FeedbackSyncService {
     let persistedUri: string | null = null;
 
     if (input.includeScreenshot && input.tempScreenshotUri) {
-      persistedUri = this.deps.persistScreenshot(input.tempScreenshotUri, id);
+      persistedUri = await this.deps.persistScreenshot(input.tempScreenshotUri, id);
     } else if (input.tempScreenshotUri) {
       this.deps.deleteScreenshot(input.tempScreenshotUri);
     }
