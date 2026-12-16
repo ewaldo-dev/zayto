@@ -40,6 +40,7 @@ export interface LessonStep {
   useUnvocalizedSerto?: boolean;
   writingStage?: WritingStage;
   isRetry?: boolean;
+  isRefresher?: boolean;
 }
 
 /**
@@ -234,15 +235,27 @@ export function buildLessonSteps(
   dialogueSentences: SentenceRow[] = [],
   speakingOptions: LessonSpeakingOptions = { mode: "focus", states: {} },
   writingMuted = false,
-  dialogueContext?: LessonDialogueContext
+  dialogueContext?: LessonDialogueContext,
+  refresherWordIds: readonly string[] = []
 ): LessonStep[] {
   if (batchWords.length === 0) return [];
+
+  const refresherSet = new Set(refresherWordIds);
+  const newWords = batchWords.filter((w) => !refresherSet.has(w.id));
 
   const steps: LessonStep[] = [];
   let seq = 0;
 
-  const pushStep = (type: LessonStepType, word: WordRow, writingStage?: WritingStage) => {
+  const pushStep = (
+    type: LessonStepType,
+    word: WordRow,
+    writingStage?: WritingStage,
+    isRefresher = false
+  ) => {
     seq += 1;
+    const baseReps = isRefresher ? 1 : 0;
+    const refresherFlag = isRefresher ? true : undefined;
+
     if (type === "intro") {
       steps.push({
         stepKey: `step_${seq}_${type}_${word.id}`,
@@ -277,8 +290,9 @@ export function buildLessonSteps(
         word,
         options: [],
         skillPillar: "grammar_roots",
-        repetitions: 0,
+        repetitions: baseReps,
         writingStage: type === "word_write" ? (writingStage ?? "guided") : undefined,
+        isRefresher: refresherFlag,
       });
       return;
     }
@@ -295,12 +309,14 @@ export function buildLessonSteps(
         : type === "serto_only_to_nl"
           ? "serto_reading"
           : "vocabulary",
-      repetitions: 0,
+      repetitions: baseReps,
+      isRefresher: refresherFlag,
     });
   };
 
-  const groupA = batchWords.slice(0, 2);
-  const groupB = batchWords.slice(2, 4);
+  const splitIdx = newWords.length <= 2 ? newWords.length : Math.ceil(newWords.length / 2);
+  const groupA = newWords.slice(0, splitIdx);
+  const groupB = newWords.slice(splitIdx);
 
   const selectBlockSpeakWords = (block: WordRow[]): WordRow[] => {
     const withAudio = block.filter((w) => Boolean(w.audioUrl || w.audioAltUrl));
@@ -315,12 +331,14 @@ export function buildLessonSteps(
     return withAudio.filter((w) => selectedIds.has(w.id));
   };
 
-  // Block A: Discover 1 & 2 -> Receptive quiz -> Adaptive Speaking step(s)
-  for (const w of groupA) pushStep("intro", w);
-  for (const w of shuffle(groupA)) pushStep("surayt_to_nl", w);
-  for (const w of selectBlockSpeakWords(groupA)) pushStep("speak_shadow", w);
+  // Block A: Discover first half of new words -> Receptive quiz -> Adaptive Speaking step(s)
+  if (groupA.length > 0) {
+    for (const w of groupA) pushStep("intro", w);
+    for (const w of shuffle(groupA)) pushStep("surayt_to_nl", w);
+    for (const w of selectBlockSpeakWords(groupA)) pushStep("speak_shadow", w);
+  }
 
-  // Block B: Discover 3 & 4 -> Receptive quiz -> Adaptive Speaking step(s)
+  // Block B: Discover remaining new words -> Receptive quiz -> Adaptive Speaking step(s)
   if (groupB.length > 0) {
     for (const w of groupB) pushStep("intro", w);
     for (const w of shuffle(groupB)) pushStep("surayt_to_nl", w);
@@ -331,18 +349,19 @@ export function buildLessonSteps(
   const mixed = shuffle(batchWords);
   let placedWriteStep = false;
   mixed.forEach((w, idx) => {
+    const isRefresher = refresherSet.has(w.id);
     const graphemes = splitSertoGraphemes(w.suraytSerto);
     if (idx === 0 && w.audioUrl) {
-      pushStep("audio_only", w);
+      pushStep("audio_only", w, undefined, isRefresher);
     } else if (idx === 1) {
-      pushStep("serto_only_to_nl", w);
+      pushStep("serto_only_to_nl", w, undefined, isRefresher);
     } else if (!writingMuted && !placedWriteStep && isWordWritable(w)) {
       placedWriteStep = true;
-      pushStep("word_write", w, "guided");
+      pushStep("word_write", w, "guided", isRefresher);
     } else if (idx === 2 && graphemes.length >= 2 && graphemes.length <= 9) {
-      pushStep("serto_tile_build", w);
+      pushStep("serto_tile_build", w, undefined, isRefresher);
     } else {
-      pushStep("nl_to_surayt_type", w);
+      pushStep("nl_to_surayt_type", w, undefined, isRefresher);
     }
   });
 

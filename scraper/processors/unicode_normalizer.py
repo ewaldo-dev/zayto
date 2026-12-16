@@ -34,6 +34,8 @@ LATIN_SURAYT_REPLACEMENTS: dict[str, str] = {
     "ʕ": "ʻ",  # Standardize Ayin to modifier letter turned comma (U+02BB)
     "ʿ": "ʻ",
     "’": "'",
+    "\u0435\u0308": "ë",  # NFD Cyrillic io (U+0451) -> Latin small letter e with diaeresis
+    "\u0415\u0308": "Ë",  # NFD Cyrillic Io (U+0401) -> Latin capital letter E with diaeresis
 }
 
 # Mapping from East Syriac/generic vowels to authentic West Syriac (Serto/Greek) Zow'e

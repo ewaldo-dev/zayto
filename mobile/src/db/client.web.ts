@@ -196,6 +196,22 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     );
     CREATE INDEX IF NOT EXISTS idx_speaking_kind ON speaking_progress(item_kind);
     CREATE INDEX IF NOT EXISTS idx_speaking_deferred ON speaking_progress(item_kind, deferred);
+    CREATE TABLE IF NOT EXISTS feedback_outbox (
+      id TEXT PRIMARY KEY NOT NULL,
+      category TEXT NOT NULL,
+      message TEXT NOT NULL,
+      route TEXT NOT NULL,
+      context_json TEXT NOT NULL DEFAULT '{}',
+      breadcrumbs_json TEXT NOT NULL DEFAULT '[]',
+      screenshot_uri TEXT,
+      include_screenshot INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'pending',
+      attempts INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      created_at INTEGER NOT NULL,
+      sent_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
   `);
 
   for (const ddl of [

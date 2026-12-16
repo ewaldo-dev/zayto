@@ -281,8 +281,8 @@ export function resolveLearningProgress(
     for (let idx = 0; idx < phaseLessons.length; idx++) {
       const lesson = phaseLessons[idx];
 
-      // Never retroactively lock chapters the learner has already started or completed
-      if (lesson.chapterState !== "upcoming") {
+      // Never retroactively lock chapters the learner has already passed
+      if (lesson.chapterState === "passed") {
         chapterLocks[lesson.id] = { isLocked: false, reason: null, messageNl: null };
         continue;
       }
@@ -438,9 +438,12 @@ export function resolveLearningProgress(
     };
   }
 
-  // Priority 4: Earliest chapter ready for exam or remediation
-  if (!primaryAction && pendingChapterExams.length > 0) {
-    const targetLesson = pendingChapterExams[0];
+  // Priority 4: Earliest unlocked chapter ready for exam or remediation
+  const unlockedPendingChapterExams = pendingChapterExams.filter(
+    (l) => !(chapterLocks[l.id]?.isLocked ?? false)
+  );
+  if (!primaryAction && unlockedPendingChapterExams.length > 0) {
+    const targetLesson = unlockedPendingChapterExams[0];
     const examKey = `chapter_${targetLesson.id}`;
     if (targetLesson.chapterState === "needs_remediation") {
       primaryAction = {

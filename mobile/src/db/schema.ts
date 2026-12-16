@@ -313,6 +313,31 @@ export const speakingProgress = sqliteTable(
   })
 );
 
+export type FeedbackCategory = "bug" | "language" | "idea";
+export type FeedbackOutboxStatus = "pending" | "sending" | "sent" | "failed";
+
+export const feedbackOutbox = sqliteTable(
+  "feedback_outbox",
+  {
+    id: text("id").primaryKey().notNull(),
+    category: text("category").$type<FeedbackCategory>().notNull(),
+    message: text("message").notNull(),
+    route: text("route").notNull(),
+    contextJson: text("context_json").notNull().default("{}"),
+    breadcrumbsJson: text("breadcrumbs_json").notNull().default("[]"),
+    screenshotUri: text("screenshot_uri"),
+    includeScreenshot: integer("include_screenshot").notNull().default(1),
+    status: text("status").$type<FeedbackOutboxStatus>().notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: integer("created_at").notNull(),
+    sentAt: integer("sent_at"),
+  },
+  (table) => ({
+    statusIdx: index("idx_feedback_status").on(table.status, table.createdAt),
+  })
+);
+
 export type LessonRow = typeof lessons.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type LessonWordRow = typeof lessonWords.$inferSelect;
@@ -329,3 +354,4 @@ export type ExamResultDbRow = typeof examResults.$inferSelect;
 export type ExamSessionDbRow = typeof examSessions.$inferSelect;
 export type StudyMilestoneRow = typeof studyMilestones.$inferSelect;
 export type SpeakingProgressRow = typeof speakingProgress.$inferSelect;
+export type FeedbackOutboxRow = typeof feedbackOutbox.$inferSelect;

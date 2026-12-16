@@ -2,6 +2,7 @@ import { AlphabetRepository } from "./AlphabetRepository";
 import { AnalyticsRepository } from "./AnalyticsRepository";
 import { DevSeedRepository } from "./DevSeedRepository";
 import { ExamRepository } from "./ExamRepository";
+import { FeedbackRepository } from "./FeedbackRepository";
 import { LessonRepository } from "./LessonRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
@@ -43,6 +44,14 @@ export {
   PersistedExamSession,
   ActiveExamSessionSummary,
 } from "./ExamRepository";
+export {
+  FeedbackRepository,
+  FeedbackCategory,
+  FeedbackOutboxRow,
+  FeedbackOutboxStatus,
+  EnqueueFeedbackInput,
+  MAX_FEEDBACK_ATTEMPTS,
+} from "./FeedbackRepository";
 export { WordRepository } from "./WordRepository";
 export {
   LessonRepository,
@@ -82,6 +91,7 @@ export {
 export const alphabetRepository = new AlphabetRepository();
 export const studyContentRepository = new StudyContentRepository();
 export const examRepository = new ExamRepository();
+export const feedbackRepository = new FeedbackRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const analyticsRepository = new AnalyticsRepository();

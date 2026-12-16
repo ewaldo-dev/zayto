@@ -34,12 +34,22 @@ interface AppState {
   pendingLevelUp: LevelUpEvent | null;
   showLevelUpModal: boolean;
 
+  // In-app feedback state (hydrated from SQLite app_meta + feedback_outbox)
+  feedbackShakeEnabled: boolean;
+  pendingFeedbackCount: number;
+  failedFeedbackCount: number;
+  feedbackModalRequestSeq: number;
+
   // Actions
   setReviewSilentMode: (silent: boolean) => void;
   setWritingMutedForSession: (muted: boolean) => void;
   setScriptAutoPlayAudio: (enabled: boolean) => void;
   setScriptSpeakingEnabled: (enabled: boolean) => void;
   setScriptSpeakingMode: (mode: ScriptSpeakingMode) => void;
+  setFeedbackShakeEnabled: (enabled: boolean) => void;
+  setPendingFeedbackCount: (count: number) => void;
+  setFailedFeedbackCount: (count: number) => void;
+  requestOpenFeedbackModal: () => void;
   hydrateStatsFromDb: (stats: SyncedUserStats) => void;
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
@@ -65,9 +75,19 @@ export const useAppStore = create<AppState>((set) => ({
   pendingLevelUp: null,
   showLevelUpModal: false,
 
+  feedbackShakeEnabled: true,
+  pendingFeedbackCount: 0,
+  failedFeedbackCount: 0,
+  feedbackModalRequestSeq: 0,
+
   setReviewSilentMode: (silent) => set({ reviewSilentMode: silent }),
   setWritingMutedForSession: (muted) => set({ writingMutedForSession: muted }),
   setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
+  setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
+  setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),
+  setFailedFeedbackCount: (count) => set({ failedFeedbackCount: count }),
+  requestOpenFeedbackModal: () =>
+    set((state) => ({ feedbackModalRequestSeq: state.feedbackModalRequestSeq + 1 })),
   setScriptSpeakingEnabled: (enabled) =>
     set((state) => ({
       scriptSpeakingEnabled: enabled,

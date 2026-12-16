@@ -85,7 +85,8 @@ export class LessonQuizSession extends BaseQuizSession<LessonStep> {
     dialogueSentences: SentenceRow[],
     speakingOptions?: LessonSpeakingOptions,
     writingMuted = false,
-    dialogueContext?: LessonDialogueContext
+    dialogueContext?: LessonDialogueContext,
+    refresherWordIds: readonly string[] = []
   ) {
     super(
       buildLessonSteps(
@@ -94,7 +95,8 @@ export class LessonQuizSession extends BaseQuizSession<LessonStep> {
         dialogueSentences,
         speakingOptions,
         writingMuted,
-        dialogueContext
+        dialogueContext,
+        refresherWordIds
       )
     );
   }

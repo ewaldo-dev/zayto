@@ -318,13 +318,13 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                       {lesson.bestExamScore}%
                     </Text>
                   )}
-                  {isNeedsRemediation && (
+                  {!isLocked && isNeedsRemediation && (
                     <Text style={[styles.tag, { color: theme.terracotta }]}>Fouten</Text>
                   )}
-                  {!isNeedsRemediation && isReadyForExam && (
+                  {!isLocked && !isNeedsRemediation && isReadyForExam && (
                     <Text style={[styles.tag, { color: theme.primary }]}>Toets</Text>
                   )}
-                  {!isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
+                  {!isLocked && !isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
                     <Text style={[styles.tag, { color: theme.primary }]}>
                       {lesson.progressPercent}%
                     </Text>

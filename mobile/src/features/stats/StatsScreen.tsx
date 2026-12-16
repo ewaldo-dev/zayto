@@ -8,6 +8,7 @@ import { OliveBranchWeekCard } from "./components/OliveBranchWeekCard";
 import { PassportStageCard } from "./components/PassportStageCard";
 import { RankHeroCard } from "./components/RankHeroCard";
 import { useStatsController } from "./hooks/useStatsController";
+import { FeedbackSettingsCard } from "../feedback/components/FeedbackSettingsCard";
 
 export default function StatsScreen() {
   const theme = useSuryoyeTheme();
@@ -69,6 +70,8 @@ export default function StatsScreen() {
             />
           );
         })}
+
+        <FeedbackSettingsCard />
       </ScrollView>
     </SafeAreaView>
   );

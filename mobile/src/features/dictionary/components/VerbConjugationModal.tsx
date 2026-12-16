@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Volume2, X } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -21,6 +22,7 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
 
   const groupedByTense = useMemo(() => {
     const map = new Map<string, VerbConjugationRow[]>();
@@ -41,7 +43,11 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
           onPress={(e) => e.stopPropagation()}
           style={[
             styles.sheet,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              paddingBottom: Math.max(insets.bottom + 18, 24),
+            },
           ]}
         >
           <View style={styles.headerRow}>

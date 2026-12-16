@@ -1,0 +1,116 @@
+import { useEffect, useRef } from "react";
+import { AppState, Platform } from "react-native";
+import { Accelerometer } from "expo-sensors";
+
+export const SHAKE_G_THRESHOLD = 2.2;
+export const SHAKE_WINDOW_MS = 700;
+export const SHAKE_MIN_PEAK_GAP_MS = 180;
+export const SHAKE_REQUIRED_PEAKS = 2;
+export const SHAKE_COOLDOWN_MS = 4000;
+
+export interface ShakeDetectorState {
+  peakTimestamps: number[];
+  lastTriggeredAt: number;
+}
+
+/**
+ * Evaluates a single 3-axis accelerometer sample (in G units) and returns
+ * whether a deliberate shake gesture was completed.
+ */
+export function evaluateShakeSample(
+  sample: { x: number; y: number; z: number },
+  nowMs: number,
+  state: ShakeDetectorState
+): boolean {
+  if (state.lastTriggeredAt > 0 && nowMs - state.lastTriggeredAt < SHAKE_COOLDOWN_MS) {
+    return false;
+  }
+
+  const magnitude = Math.sqrt(sample.x * sample.x + sample.y * sample.y + sample.z * sample.z);
+  if (magnitude < SHAKE_G_THRESHOLD) {
+    return false;
+  }
+
+  const recent = state.peakTimestamps.filter((ts) => nowMs - ts <= SHAKE_WINDOW_MS);
+  const lastPeakTs = recent[recent.length - 1];
+  if (lastPeakTs !== undefined && nowMs - lastPeakTs < SHAKE_MIN_PEAK_GAP_MS) {
+    state.peakTimestamps = recent;
+    return false;
+  }
+
+  recent.push(nowMs);
+  state.peakTimestamps = recent;
+
+  if (recent.length >= SHAKE_REQUIRED_PEAKS) {
+    state.peakTimestamps = [];
+    state.lastTriggeredAt = nowMs;
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Listens for deliberate device shakes via the accelerometer when enabled
+ * and the app is active in the foreground.
+ */
+export function useShakeFeedbackTrigger(enabled: boolean, onShake: () => void): void {
+  const onShakeRef = useRef(onShake);
+  const detectorStateRef = useRef<ShakeDetectorState>({
+    peakTimestamps: [],
+    lastTriggeredAt: 0,
+  });
+
+  useEffect(() => {
+    onShakeRef.current = onShake;
+  }, [onShake]);
+
+  useEffect(() => {
+    if (!enabled || Platform.OS === "web") return;
+
+    let active = AppState.currentState === "active";
+    let sensorSub: { remove: () => void } | null = null;
+
+    const startSensor = () => {
+      if (sensorSub) return;
+      try {
+        Accelerometer.setUpdateInterval(100);
+        sensorSub = Accelerometer.addListener((data) => {
+          if (!active) return;
+          if (evaluateShakeSample(data, Date.now(), detectorStateRef.current)) {
+            onShakeRef.current();
+          }
+        });
+      } catch (err) {
+        console.warn("Unable to start accelerometer shake listener:", err);
+      }
+    };
+
+    const stopSensor = () => {
+      try {
+        sensorSub?.remove();
+      } catch {
+        // Ignore sensor cleanup errors
+      }
+      sensorSub = null;
+    };
+
+    if (active) {
+      startSensor();
+    }
+
+    const appSub = AppState.addEventListener("change", (nextState) => {
+      active = nextState === "active";
+      if (active) {
+        startSensor();
+      } else {
+        stopSensor();
+      }
+    });
+
+    return () => {
+      appSub.remove();
+      stopSensor();
+    };
+  }, [enabled]);
+}

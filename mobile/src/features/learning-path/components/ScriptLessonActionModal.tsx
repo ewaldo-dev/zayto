@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, RefreshCw, Volume2, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alphabetRepository } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -35,6 +36,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
   onOpenPhaseExam,
 }) => {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
   const [listMode, setListMode] = useState(false);
 
   const entries = useMemo<PreviewEntry[]>(() => {
@@ -75,7 +77,10 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
 
   return (
     <Modal visible={item !== null} transparent animationType="fade" onRequestClose={handleClose}>
-      <Pressable style={styles.backdrop} onPress={handleClose}>
+      <Pressable
+        style={[styles.backdrop, { paddingBottom: Math.max(insets.bottom + 16, 20) }]}
+        onPress={handleClose}
+      >
         <Pressable
           onPress={(e) => e.stopPropagation()}
           style={[

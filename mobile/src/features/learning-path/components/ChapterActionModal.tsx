@@ -1,5 +1,6 @@
 import React from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BookOpen,
   BookText,
@@ -51,6 +52,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   onOpenAlphabet,
 }) => {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={chapter !== null} transparent animationType="fade" onRequestClose={onClose}>
@@ -59,7 +61,11 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
           onPress={(e) => e.stopPropagation()}
           style={[
             styles.sheetCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              paddingBottom: Math.max(insets.bottom + 18, 28),
+            },
           ]}
         >
           {chapter && !wordListMode && (
