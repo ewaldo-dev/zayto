@@ -127,8 +127,8 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
 
   // Trigger 2: Deliberate device shake -> haptic tick + open feedback sheet
   useShakeFeedbackTrigger(triggersAllowed && shakeEnabled, () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    void openModalWithCapture("shake");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    openModalWithCapture("shake").catch(() => undefined);
   });
 
   // Trigger 3: Manual open request from StatsScreen or any other screen

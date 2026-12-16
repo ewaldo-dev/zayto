@@ -143,6 +143,10 @@ jobs:
 
       - name: Run Expo Prebuild (Android)
         working-directory: mobile
+        env:
+          EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: npx expo prebuild --platform android --non-interactive --clean
 
       - name: Setup uv and Python 3.11 (for offline audio bundling)
@@ -185,7 +189,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            export SENTRY_DISABLE_AUTO_UPLOAD=true
+          fi
           chmod +x gradlew
           for attempt in 1 2 3; do
             EXTRA_FLAGS=""
@@ -203,7 +214,15 @@ jobs:
       - name: Build standalone offline Pre-release APK (debug-signed)
         if: steps.meta.outputs.has_keystore == 'false'
         working-directory: mobile/android
+        env:
+          EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            export SENTRY_DISABLE_AUTO_UPLOAD=true
+          fi
           chmod +x gradlew
           for attempt in 1 2 3; do
             EXTRA_FLAGS=""

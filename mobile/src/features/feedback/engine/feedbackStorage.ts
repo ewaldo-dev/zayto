@@ -12,6 +12,15 @@ function ensureFeedbackDirectory(): Directory {
   return dir;
 }
 
+function normalizeFileUri(rawUri: string): string {
+  const trimmed = rawUri.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("file://") || trimmed.startsWith("content://")) {
+    return trimmed;
+  }
+  return `file://${trimmed}`;
+}
+
 /**
  * Persists a temporary captured JPEG file into the app's document/feedback folder
  * so it survives app restarts while offline.
@@ -26,7 +35,7 @@ export function persistFeedbackScreenshot(tempUri: string, feedbackId: string): 
     if (target.exists) {
       target.delete();
     }
-    const source = new File(tempUri);
+    const source = new File(normalizeFileUri(tempUri));
     source.copy(target);
     try {
       if (source.exists) source.delete();
@@ -46,7 +55,7 @@ export function persistFeedbackScreenshot(tempUri: string, feedbackId: string): 
 export async function readFeedbackScreenshotBytes(uri: string | null): Promise<Uint8Array | null> {
   if (Platform.OS === "web" || !uri) return null;
   try {
-    const file = new File(uri);
+    const file = new File(normalizeFileUri(uri));
     if (!file.exists) return null;
     return await file.bytes();
   } catch (err) {
@@ -61,7 +70,7 @@ export async function readFeedbackScreenshotBytes(uri: string | null): Promise<U
 export function deleteFeedbackScreenshot(uri: string | null): void {
   if (Platform.OS === "web" || !uri) return;
   try {
-    const file = new File(uri);
+    const file = new File(normalizeFileUri(uri));
     if (file.exists) {
       file.delete();
     }

@@ -440,6 +440,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   primaryBtn: {
+    width: "100%",
     height: 48,
     borderRadius: 12,
     alignItems: "center",
