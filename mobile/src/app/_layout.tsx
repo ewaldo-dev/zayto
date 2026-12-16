@@ -6,13 +6,18 @@ import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { initializeDatabase } from "../db/client";
 import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
-import { studyContentRepository } from "../core/db/repositories";
+import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { useSuryoyeTheme } from "../theme/colors";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
+import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
+import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
+import { initSentry, wrapRootWithSentry } from "../features/feedback/engine/sentrySetup";
 
-export default function RootLayout() {
+initSentry();
+
+function RootLayout() {
   const theme = useSuryoyeTheme();
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -40,6 +45,13 @@ export default function RootLayout() {
           const prefs = studyContentRepository.getOnboardingPreferences();
           useAppStore.getState().setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
           useAppStore.getState().setScriptSpeakingMode(prefs.scriptSpeakingMode);
+          useAppStore.getState().setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
+          feedbackSyncService.setPendingCountListener((count) => {
+            useAppStore.getState().setPendingFeedbackCount(count);
+          });
+          feedbackSyncService.initializeStartup();
+          feedbackSyncService.startNetworkSync();
+          void feedbackSyncService.flushPending();
         } catch (syncErr) {
           console.warn("Failed to sync user stats from SQLite:", syncErr);
         }
@@ -61,6 +73,7 @@ export default function RootLayout() {
       if (nextState === "active") {
         try {
           syncUserStatsFromDb();
+          void feedbackSyncService.flushPending();
         } catch {}
       }
     });
@@ -96,21 +109,25 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.background }}>
       <StatusBar style={theme.isDark ? "light" : "dark"} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.background },
-          animation: "fade_from_bottom",
-        }}
-      >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="exam/[key]" options={{ headerShown: false, gestureEnabled: false }} />
-      </Stack>
-      <LevelUpModal />
+      <FeedbackHost>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.background },
+            animation: "fade_from_bottom",
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="exam/[key]" options={{ headerShown: false, gestureEnabled: false }} />
+        </Stack>
+        <LevelUpModal />
+      </FeedbackHost>
     </GestureHandlerRootView>
   );
 }
+
+export default wrapRootWithSentry(RootLayout);
 
 const styles = StyleSheet.create({
   centerScreen: {

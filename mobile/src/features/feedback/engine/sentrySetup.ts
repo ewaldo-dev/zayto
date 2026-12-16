@@ -1,0 +1,151 @@
+import type { ComponentType } from "react";
+import * as Sentry from "@sentry/react-native";
+import { FeedbackCategory } from "../../../core/db/repositories";
+import { BreadcrumbEntry, FeedbackRuntimeContext } from "../model/feedbackTypes";
+import { registerBreadcrumbSink } from "../model/breadcrumbTracker";
+
+let initialized = false;
+let configured = false;
+
+export function getSentryDsn(): string {
+  return (process.env.EXPO_PUBLIC_SENTRY_DSN ?? "").trim();
+}
+
+export function isSentryConfigured(): boolean {
+  return configured;
+}
+
+/**
+ * Initializes Sentry safely. When EXPO_PUBLIC_SENTRY_DSN is not configured,
+ * the app runs normally and queues user feedback locally until configured.
+ */
+export function initSentry(): boolean {
+  if (initialized) return configured;
+  initialized = true;
+
+  const dsn = getSentryDsn();
+  if (!dsn) {
+    configured = false;
+    if (__DEV__) {
+      console.info(
+        "Sentry DSN not configured (EXPO_PUBLIC_SENTRY_DSN is empty). Feedback stays queued locally."
+      );
+    }
+    return false;
+  }
+
+  try {
+    Sentry.init({
+      dsn,
+      enabled: true,
+      sendDefaultPii: false,
+      maxBreadcrumbs: 50,
+      enableNativeFramesTracking: false,
+    });
+
+    registerBreadcrumbSink((entry) => {
+      Sentry.addBreadcrumb({
+        category: entry.kind,
+        message: entry.detail ? `${entry.action}: ${entry.detail}` : entry.action,
+        data: { screen: entry.screen },
+        level: entry.kind === "error" ? "error" : "info",
+        timestamp: entry.ts / 1000,
+      });
+    });
+
+    configured = true;
+    return true;
+  } catch (err) {
+    console.warn("Failed to initialize Sentry SDK:", err);
+    configured = false;
+    return false;
+  }
+}
+
+export function wrapRootWithSentry<P extends Record<string, unknown>>(
+  RootComponent: ComponentType<P>
+): ComponentType<P> {
+  if (!configured) return RootComponent;
+  try {
+    return Sentry.wrap(RootComponent);
+  } catch {
+    return RootComponent;
+  }
+}
+
+export interface SentryFeedbackPayload {
+  id: string;
+  category: FeedbackCategory;
+  message: string;
+  route: string;
+  context: FeedbackRuntimeContext | null;
+  breadcrumbs: BreadcrumbEntry[];
+  screenshotBytes: Uint8Array | null;
+}
+
+/**
+ * Sends a queued feedback entry and optional JPEG screenshot to Sentry.
+ */
+export async function sendFeedbackToSentry(payload: SentryFeedbackPayload): Promise<void> {
+  if (!configured) {
+    throw new Error("Sentry is not configured.");
+  }
+
+  const attachments = payload.screenshotBytes
+    ? [
+        {
+          filename: `zayto-feedback-${payload.id.slice(0, 8)}.jpg`,
+          data: payload.screenshotBytes,
+          contentType: "image/jpeg",
+        },
+      ]
+    : undefined;
+
+  const trailLines = payload.breadcrumbs
+    .slice(-25)
+    .map((b) => {
+      const time = new Date(b.ts).toISOString().slice(11, 19);
+      return `[${time}] ${b.screen} -> ${b.action}${b.detail ? ` (${b.detail})` : ""}`;
+    })
+    .join("\n");
+
+  const formattedMessage = `[${payload.category.toUpperCase()}] ${payload.message}`;
+
+  Sentry.withScope((scope) => {
+    scope.setTag("feedback_id", payload.id);
+    scope.setTag("feedback_category", payload.category);
+    scope.setTag("feedback_route", payload.route);
+    if (payload.context?.contentVersion) {
+      scope.setTag("content_version", payload.context.contentVersion);
+    }
+    if (payload.context?.studyContext?.lessonId) {
+      scope.setTag("lesson_id", payload.context.studyContext.lessonId);
+    }
+    if (payload.context?.studyContext?.wordId) {
+      scope.setTag("word_id", payload.context.studyContext.wordId);
+    }
+
+    scope.setContext("zayto_feedback", {
+      route: payload.route,
+      category: payload.category,
+      runtime: payload.context,
+      breadcrumbTrail: trailLines || "(no breadcrumbs recorded)",
+    });
+
+    Sentry.captureFeedback(
+      {
+        message: formattedMessage,
+        name: `Zayto (${payload.category})`,
+      },
+      {
+        attachments,
+      }
+    );
+  });
+
+  // Flush the Sentry transport so we know delivery succeeded before clearing the local outbox
+  const flushed = await Sentry.flush();
+  if (!flushed) {
+    throw new Error("Sentry transport flush timed out.");
+  }
+}

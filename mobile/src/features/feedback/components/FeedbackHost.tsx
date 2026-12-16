@@ -1,0 +1,237 @@
+import React, { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
+import Constants from "expo-constants";
+import * as Haptics from "expo-haptics";
+import { usePathname } from "expo-router";
+import { captureRef } from "react-native-view-shot";
+import { feedbackRepository } from "../../../core/db/repositories";
+import { useAppStore } from "../../../store/useAppStore";
+import { deleteFeedbackScreenshot } from "../engine/feedbackStorage";
+import { feedbackSyncService } from "../engine/feedbackSyncService";
+import { useScreenshotFeedbackTrigger } from "../hooks/useScreenshotFeedbackTrigger";
+import { useShakeFeedbackTrigger } from "../hooks/useShakeFeedbackTrigger";
+import {
+  getActiveStudyContext,
+  getBreadcrumbsSnapshot,
+  recordActionBreadcrumb,
+  recordNavigationBreadcrumb,
+} from "../model/breadcrumbTracker";
+import {
+  FeedbackCategory,
+  FeedbackRuntimeContext,
+  FeedbackSubmitResult,
+  formatFeedbackScreenName,
+  isExamRoute,
+} from "../model/feedbackTypes";
+import { FeedbackPromptBanner } from "./FeedbackPromptBanner";
+import { FeedbackSheetModal } from "./FeedbackSheetModal";
+
+const BANNER_AUTO_HIDE_MS = 12000;
+
+interface FeedbackHostProps {
+  children: ReactNode;
+}
+
+/**
+ * Root wrapper that captures screen snapshots, tracks Expo Router breadcrumbs,
+ * listens for screenshot/shake triggers, and hosts the global feedback modal.
+ */
+export function FeedbackHost({ children }: FeedbackHostProps) {
+  const pathname = usePathname() || "/";
+  const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
+  const manualRequestSeq = useAppStore((s) => s.feedbackModalRequestSeq);
+
+  const captureRootRef = useRef<ComponentRef<typeof View>>(null);
+  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastHandledSeqRef = useRef(manualRequestSeq);
+
+  const [bannerVisible, setBannerVisible] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [capturedUri, setCapturedUri] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitResult, setSubmitResult] = useState<FeedbackSubmitResult | null>(null);
+
+  const triggersAllowed = !isExamRoute(pathname) && !modalVisible;
+
+  useEffect(() => {
+    recordNavigationBreadcrumb(pathname);
+  }, [pathname]);
+
+  const clearBannerTimer = useCallback(() => {
+    if (bannerTimerRef.current) {
+      clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = null;
+    }
+  }, []);
+
+  const captureCurrentScreen = useCallback(async (): Promise<string | null> => {
+    if (Platform.OS === "web" || !captureRootRef.current) {
+      return null;
+    }
+    try {
+      const uri = await captureRef(captureRootRef as unknown as Parameters<typeof captureRef>[0], {
+        format: "jpg",
+        quality: 0.72,
+        result: "tmpfile",
+      });
+      return uri || null;
+    } catch (err) {
+      console.warn("Failed to capture in-app screenshot:", err);
+      return null;
+    }
+  }, []);
+
+  const dismissBannerAndCleanup = useCallback(() => {
+    clearBannerTimer();
+    setBannerVisible(false);
+    setCapturedUri((prev) => {
+      if (prev) deleteFeedbackScreenshot(prev);
+      return null;
+    });
+  }, [clearBannerTimer]);
+
+  const openModalWithCapture = useCallback(
+    async (triggerSource: "shake" | "manual") => {
+      clearBannerTimer();
+      setBannerVisible(false);
+      setSubmitResult(null);
+      recordActionBreadcrumb("feedback_open", triggerSource);
+      const uri = await captureCurrentScreen();
+      setCapturedUri((prev) => {
+        if (prev && prev !== uri) deleteFeedbackScreenshot(prev);
+        return uri;
+      });
+      setModalVisible(true);
+    },
+    [captureCurrentScreen, clearBannerTimer]
+  );
+
+  // Trigger 1: OS screenshot detected -> show subtle 5s prompt banner
+  const handleScreenshotDetected = useCallback(async () => {
+    clearBannerTimer();
+    recordActionBreadcrumb("feedback_screenshot_detected");
+    const uri = await captureCurrentScreen();
+    setCapturedUri((prev) => {
+      if (prev && prev !== uri) deleteFeedbackScreenshot(prev);
+      return uri;
+    });
+    setBannerVisible(true);
+    bannerTimerRef.current = setTimeout(() => {
+      dismissBannerAndCleanup();
+    }, BANNER_AUTO_HIDE_MS);
+  }, [captureCurrentScreen, clearBannerTimer, dismissBannerAndCleanup]);
+
+  useScreenshotFeedbackTrigger(triggersAllowed, () => {
+    void handleScreenshotDetected();
+  });
+
+  // Trigger 2: Deliberate device shake -> haptic tick + open feedback sheet
+  useShakeFeedbackTrigger(triggersAllowed && shakeEnabled, () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    void openModalWithCapture("shake");
+  });
+
+  // Trigger 3: Manual open request from StatsScreen or any other screen
+  useEffect(() => {
+    if (manualRequestSeq !== lastHandledSeqRef.current) {
+      lastHandledSeqRef.current = manualRequestSeq;
+      void openModalWithCapture("manual");
+    }
+  }, [manualRequestSeq, openModalWithCapture]);
+
+  useEffect(() => {
+    return () => clearBannerTimer();
+  }, [clearBannerTimer]);
+
+  const handleBannerReportPress = () => {
+    clearBannerTimer();
+    setBannerVisible(false);
+    setSubmitResult(null);
+    recordActionBreadcrumb("feedback_open", "screenshot_banner");
+    setModalVisible(true);
+  };
+
+  const handleCloseModal = () => {
+    setModalVisible(false);
+    setSubmitResult(null);
+    setCapturedUri((prev) => {
+      if (prev) deleteFeedbackScreenshot(prev);
+      return null;
+    });
+  };
+
+  const handleSubmit = async (payload: {
+    category: FeedbackCategory;
+    message: string;
+    includeScreenshot: boolean;
+  }) => {
+    setSubmitting(true);
+    try {
+      const { width, height } = Dimensions.get("window");
+      let contentVersion = "unknown";
+      try {
+        contentVersion = feedbackRepository.getContentVersion();
+      } catch {
+        // Ignore if DB unavailable
+      }
+
+      const context: FeedbackRuntimeContext = {
+        appVersion: Constants.expoConfig?.version ?? "1.0.0",
+        contentVersion,
+        platform: Platform.OS,
+        platformVersion: String(Platform.Version ?? ""),
+        screenWidth: Math.round(width),
+        screenHeight: Math.round(height),
+        studyContext: getActiveStudyContext(),
+      };
+
+      const tempUri = capturedUri;
+      setCapturedUri(null);
+
+      const result = await feedbackSyncService.submit({
+        category: payload.category,
+        message: payload.message,
+        route: pathname,
+        context,
+        breadcrumbs: getBreadcrumbsSnapshot(),
+        tempScreenshotUri: tempUri,
+        includeScreenshot: payload.includeScreenshot,
+      });
+
+      setSubmitResult(result);
+    } catch (err) {
+      console.warn("Failed to submit feedback:", err);
+      setSubmitResult({ id: "local_error", delivery: "queued_offline" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <View style={styles.root}>
+      <View ref={captureRootRef} collapsable={false} style={styles.root}>
+        {children}
+      </View>
+      <FeedbackPromptBanner
+        visible={bannerVisible && !modalVisible}
+        onPressReport={handleBannerReportPress}
+        onDismiss={dismissBannerAndCleanup}
+      />
+      <FeedbackSheetModal
+        visible={modalVisible}
+        screenshotUri={capturedUri}
+        routeLabel={formatFeedbackScreenName(pathname)}
+        submitting={submitting}
+        submitResult={submitResult}
+        onClose={handleCloseModal}
+        onSubmit={(p) => void handleSubmit(p)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

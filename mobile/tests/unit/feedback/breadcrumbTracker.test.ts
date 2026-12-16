@@ -1,0 +1,115 @@
+import {
+  clearActiveStudyContext,
+  getActiveStudyContext,
+  getBreadcrumbsSnapshot,
+  MAX_BREADCRUMBS,
+  recordActionBreadcrumb,
+  recordNavigationBreadcrumb,
+  registerBreadcrumbSink,
+  resetBreadcrumbTracker,
+  setActiveStudyContext,
+} from "../../../src/features/feedback/model/breadcrumbTracker";
+import {
+  formatFeedbackScreenName,
+  isExamRoute,
+} from "../../../src/features/feedback/model/feedbackTypes";
+import {
+  evaluateShakeSample,
+  SHAKE_COOLDOWN_MS,
+  ShakeDetectorState,
+} from "../../../src/features/feedback/hooks/useShakeFeedbackTrigger";
+
+describe("breadcrumbTracker", () => {
+  beforeEach(() => {
+    resetBreadcrumbTracker();
+    registerBreadcrumbSink(null);
+  });
+
+  it("caps stored breadcrumbs at MAX_BREADCRUMBS in FIFO order", () => {
+    for (let i = 0; i < MAX_BREADCRUMBS + 10; i += 1) {
+      recordActionBreadcrumb(`tap_${i}`, undefined, "action", 1000 + i);
+    }
+
+    const snap = getBreadcrumbsSnapshot();
+    expect(snap).toHaveLength(MAX_BREADCRUMBS);
+    expect(snap[0].action).toBe("tap_10");
+    expect(snap[snap.length - 1].action).toBe(`tap_${MAX_BREADCRUMBS + 9}`);
+  });
+
+  it("deduplicates consecutive identical navigation routes and sanitizes fields", () => {
+    recordNavigationBreadcrumb("/lesson/lesson_03_slomo", 1000);
+    recordNavigationBreadcrumb("/lesson/lesson_03_slomo", 1200);
+    recordActionBreadcrumb("play_audio\nwith\tbreaks", "  word_123  ", "action", 1500);
+
+    const snap = getBreadcrumbsSnapshot();
+    expect(snap).toHaveLength(2);
+    expect(snap[0].screen).toBe("/lesson/lesson_03_slomo");
+    expect(snap[1].action).toBe("play_audio with breaks");
+    expect(snap[1].detail).toBe("word_123");
+  });
+
+  it("forwards entries to registered sink and tracks study context", () => {
+    const sink = jest.fn();
+    registerBreadcrumbSink(sink);
+    setActiveStudyContext({ lessonId: "lesson_03_slomo", wordId: "word_42" });
+
+    recordNavigationBreadcrumb("/lesson/lesson_03_slomo", 2000);
+    expect(sink).toHaveBeenCalledTimes(1);
+    expect(getActiveStudyContext()).toEqual({
+      lessonId: "lesson_03_slomo",
+      wordId: "word_42",
+    });
+
+    clearActiveStudyContext();
+    expect(getActiveStudyContext()).toEqual({});
+  });
+});
+
+describe("isExamRoute", () => {
+  it("detects proctored exam routes accurately", () => {
+    expect(isExamRoute("/exam/lesson_03_slomo")).toBe(true);
+    expect(isExamRoute("/alphabet/exam")).toBe(true);
+    expect(isExamRoute("/lesson/lesson_03_slomo")).toBe(false);
+    expect(isExamRoute("/(tabs)/stats")).toBe(false);
+    expect(isExamRoute(null)).toBe(false);
+  });
+});
+
+describe("formatFeedbackScreenName", () => {
+  it("maps raw Expo Router routes to friendly Dutch screen names", () => {
+    expect(formatFeedbackScreenName("/")).toBe("Start");
+    expect(formatFeedbackScreenName("/(tabs)/learn")).toBe("Leerpad");
+    expect(formatFeedbackScreenName("/(tabs)/review")).toBe("Oefenen");
+    expect(formatFeedbackScreenName("/(tabs)/dictionary")).toBe("Naslag");
+    expect(formatFeedbackScreenName("/(tabs)/stats")).toBe("Voortgang");
+    expect(formatFeedbackScreenName("/lesson/lesson_03_slomo")).toBe("Les 3");
+    expect(formatFeedbackScreenName("/alphabet/write")).toBe("Letters schrijven");
+    expect(formatFeedbackScreenName("/reading/text_1?from=home")).toBe("Leestekst");
+    expect(formatFeedbackScreenName("/unknown/custom")).toBe("Zayto");
+    expect(formatFeedbackScreenName(null)).toBe("Zayto");
+  });
+});
+
+describe("evaluateShakeSample", () => {
+  it("requires two strong acceleration peaks within the window and respects cooldown", () => {
+    const state: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
+
+    // Normal gravity (~1G) does not trigger
+    expect(evaluateShakeSample({ x: 0, y: 0, z: 1.0 }, 1000, state)).toBe(false);
+
+    // First strong peak does not trigger alone
+    expect(evaluateShakeSample({ x: 2.5, y: 0.2, z: 0.2 }, 1100, state)).toBe(false);
+
+    // Second strong peak within 700ms triggers
+    expect(evaluateShakeSample({ x: -2.6, y: 0.1, z: 0.2 }, 1350, state)).toBe(true);
+
+    // Immediate peaks during cooldown are ignored
+    expect(evaluateShakeSample({ x: 3.0, y: 0, z: 0 }, 1500, state)).toBe(false);
+    expect(evaluateShakeSample({ x: 3.0, y: 0, z: 0 }, 1700, state)).toBe(false);
+
+    // After cooldown passes, two peaks trigger again
+    const afterCooldown = 1350 + SHAKE_COOLDOWN_MS + 100;
+    expect(evaluateShakeSample({ x: 2.4, y: 0, z: 0 }, afterCooldown, state)).toBe(false);
+    expect(evaluateShakeSample({ x: -2.4, y: 0, z: 0 }, afterCooldown + 200, state)).toBe(true);
+  });
+});
