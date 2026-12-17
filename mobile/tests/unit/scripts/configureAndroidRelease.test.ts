@@ -1,10 +1,25 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
-const scriptSource = fs.readFileSync(
-  path.resolve(__dirname, "../../../scripts/configure-android-release.mjs"),
-  "utf8"
-);
+const scriptPath = path.resolve(__dirname, "../../../scripts/configure-android-release.mjs");
+const scriptUrl = pathToFileURL(scriptPath).href;
+const scriptSource = fs.readFileSync(scriptPath, "utf8");
+
+function runInjectReleaseSigningConfig(gradleInput: string): string {
+  const runner = `
+    import fs from "node:fs";
+    import { injectReleaseSigningConfig } from ${JSON.stringify(scriptUrl)};
+    const input = fs.readFileSync(0, "utf8");
+    process.stdout.write(injectReleaseSigningConfig(input));
+  `;
+  return execFileSync(process.execPath, ["--input-type=module", "-e", runner], {
+    input: gradleInput,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+}
 const regexMatch = scriptSource.match(/export const STRICT_SEMVER_RE = (\/.*\/);/);
 if (!regexMatch) {
   throw new Error("Could not extract STRICT_SEMVER_RE from configure-android-release.mjs");
@@ -75,5 +90,106 @@ describe("configure-android-release.mjs versionCode validation", () => {
     expect(parseAndValidateVersionCode("")).toBeNull();
     expect(parseAndValidateVersionCode("2100000001")).toBeNull();
     expect(parseAndValidateVersionCode("1797534208000")).toBeNull();
+  });
+});
+
+const SAMPLE_EXPO_BUILD_GRADLE = `android {
+    namespace 'com.zayto.app'
+    defaultConfig {
+        applicationId 'com.zayto.app'
+    }
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // Caution! In production, you need to generate your own keystore file.
+            // signingConfig signingConfigs.debug
+            signingConfig signingConfigs.debug
+            shrinkResources false
+            minifyEnabled false
+            ndk {
+                debugSymbolLevel 'FULL'
+            }
+        }
+    }
+}
+`;
+
+describe("configure-android-release.mjs injectReleaseSigningConfig", () => {
+  it("injects signingConfigs.release and switches only buildTypes.release", () => {
+    const result = runInjectReleaseSigningConfig(SAMPLE_EXPO_BUILD_GRADLE);
+
+    expect(result).toContain('storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))');
+
+    const debugBlockMatch = result.match(/buildTypes\s*\{\s*debug\s*\{([\s\S]*?)\}/);
+    expect(debugBlockMatch).not.toBeNull();
+    expect(debugBlockMatch?.[1]).toContain("signingConfig signingConfigs.debug");
+    expect(debugBlockMatch?.[1]).not.toContain("signingConfig signingConfigs.release");
+
+    const releaseBlockMatch = result.match(/buildTypes\s*\{[\s\S]*?release\s*\{([\s\S]*?)\n\s*\}/);
+    expect(releaseBlockMatch).not.toBeNull();
+    expect(releaseBlockMatch?.[1]).toMatch(/^[ \t]*signingConfig\s+signingConfigs\.release\b/m);
+    expect(releaseBlockMatch?.[1]).not.toMatch(/^[ \t]*signingConfig\s+signingConfigs\.debug\b/m);
+  });
+
+  it("is idempotent when called twice", () => {
+    const once = runInjectReleaseSigningConfig(SAMPLE_EXPO_BUILD_GRADLE);
+    const twice = runInjectReleaseSigningConfig(once);
+    expect(twice).toBe(once);
+  });
+
+  it("ignores comments and strings containing braces or block names", () => {
+    const trickyGradle = `android {
+    // signingConfigs { fake }
+    /* buildTypes { release { signingConfig signingConfigs.debug } } */
+    defaultConfig {
+        resValue "string", "note", "release { signingConfig signingConfigs.debug }"
+    }
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // signingConfig signingConfigs.debug
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+`;
+    const result = runInjectReleaseSigningConfig(trickyGradle);
+    expect(result).toContain(
+      'resValue "string", "note", "release { signingConfig signingConfigs.debug }"'
+    );
+    expect(result).toMatch(/buildTypes\s*\{\s*debug\s*\{\s*signingConfig signingConfigs\.debug/);
+    expect(result).toMatch(
+      /release\s*\{\s*\/\/ signingConfig signingConfigs\.debug\s*\n\s*signingConfig signingConfigs\.release/
+    );
+  });
+
+  it("throws when signingConfigs or buildTypes.release is missing", () => {
+    expect(() =>
+      runInjectReleaseSigningConfig(
+        "android { buildTypes { release { signingConfig signingConfigs.debug } } }"
+      )
+    ).toThrow();
+    expect(() =>
+      runInjectReleaseSigningConfig(
+        "android { signingConfigs { debug {} } buildTypes { debug {} } }"
+      )
+    ).toThrow();
   });
 });

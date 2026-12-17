@@ -219,6 +219,43 @@ runs:
         # shellcheck disable=SC2086
         ./gradlew $GRADLE_TASKS --no-daemon
 
+    - name: Verify release signing certificate
+      if: inputs.signing_mode == 'release'
+      shell: bash
+      env:
+        GRADLE_TASKS: ${{ inputs.gradle_tasks }}
+      run: |
+        verify_artifact() {
+          local artifact="$1"
+          if [ ! -f "$artifact" ]; then
+            echo "::error::Expected release artifact not found: $artifact"
+            exit 1
+          fi
+          local cert_info
+          cert_info="$(keytool -printcert -jarfile "$artifact")"
+          if printf '%s\n' "$cert_info" | grep -qi "Not a signed jar file"; then
+            echo "::error::Release artifact is not signed: $artifact"
+            exit 1
+          fi
+          if printf '%s\n' "$cert_info" | grep -qiE "CN=Android Debug|5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25"; then
+            echo "::error::Release artifact was signed with a debug certificate: $artifact"
+            exit 1
+          fi
+          echo "Verified production signing certificate for $artifact:"
+          printf '%s\n' "$cert_info" | grep -E "^(Owner:|[[:space:]]+SHA256:)" || true
+        }
+
+        case "$GRADLE_TASKS" in
+          *bundleRelease*)
+            verify_artifact "mobile/android/app/build/outputs/bundle/release/app-release.aab"
+            ;;
+        esac
+        case "$GRADLE_TASKS" in
+          *assembleRelease*)
+            verify_artifact "mobile/android/app/build/outputs/apk/release/app-release.apk"
+            ;;
+        esac
+
     - name: Clean up decoded Android keystore
       if: always() && inputs.signing_mode == 'release'
       shell: bash
