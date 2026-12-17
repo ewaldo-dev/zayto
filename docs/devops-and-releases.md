@@ -5,6 +5,7 @@ Zayto uses a **Hybrid €0/month CI/CD architecture**:
 - **Auto-Fix (`autofix.yml`):** Automatically runs `eslint --fix` and `ruff check --fix` + `ruff format` on same-repo PRs and pushes any fixes back to the PR branch.
 - **Security (`security.yml`):** Cross-language SAST (Semgrep OSS), secret scanning (Gitleaks OSS), and dependency auditing (`npm audit` + `pip-audit`) on every PR, push to `main`, and weekly schedule.
 - **CD Preview (`cd-preview.yml`):** On-demand (`workflow_dispatch`) standalone offline Android Preview APK built via `expo prebuild` + Gradle on `ubuntu-latest` — zero automatic build overhead on normal `main` merges.
+- **CD Play Internal (`cd-play-internal.yml`):** On-demand (`workflow_dispatch` on `main`, `production` environment) signed offline Play Store `.aab` uploaded strictly as a private GitHub Actions Artifact (no public GitHub Release or Git tag). Shares `.github/actions/android-signed-build` with `release.yml`.
 - **Release (`release.yml`):** Triggered by semantic version tags (`v*.*.*`):
   - **Pre-release tags (`v1.0.0-beta.1`):** Runs in the isolated `preview` GitHub Environment (without production keystore secrets or `SENTRY_AUTH_TOKEN`), publishes a debug-signed standalone offline Android `.apk` as a GitHub Pre-release, and skips EAS iOS to preserve free credits.
   - **Production tags (`v1.0.0`):** Verifies `origin/main` ancestry in `verify` before entering the `production` GitHub Environment, requires production keystore secrets, builds a signed offline Android `.apk` + Play Store `.aab` + `SHA256SUMS.txt` on GitHub Releases, and optionally triggers an **EAS Free** iOS production build when `EXPO_TOKEN` is set.
@@ -13,10 +14,13 @@ Zayto uses a **Hybrid €0/month CI/CD architecture**:
 flowchart LR
     PR["Pull Request / Push -> main"] --> CI["ci.yml (mobile-ci + scraper-ci)"]
     MAN["Manual (Run workflow)"] --> CD["cd-preview.yml -> Preview APK Artifact"]
+    MAN --> PLAY["cd-play-internal.yml -> Private Signed AAB Artifact"]
     BETA["Tag v1.0.0-beta.1"] --> REL["release.yml (verify gate)"]
     PROD["Tag v1.0.0"] --> REL
     REL -->|"preview env"| R_PRE["android-prerelease: Debug Offline APK (no prod secrets)"]
     REL -->|"production env (main)"| R_AND["android-release: Signed Offline APK (+ Play AAB)"]
+    PLAY -->|"shared action"| ACT[".github/actions/android-signed-build"]
+    R_AND -->|"shared action"| ACT
     REL -->|"production env (main)"| R_IOS["ios-eas-release (EAS Free, production tags only)"]
     R_PRE --> GH_REL["GitHub Release (1-tap Android APK download)"]
     R_AND --> GH_REL
@@ -87,7 +91,7 @@ Add these under **Settings -> Secrets and variables -> Actions**:
    ```
 3. `release.yml` automatically:
    - Re-runs `mobile-ci` and `scraper-ci`.
-   - Syncs `app.json` version (`1.0.0`) and `versionCode` (`github.run_number`).
+   - Syncs `app.json` version (`1.0.0`) and monotonic `versionCode` (UTC minutes since 2024-01-01, shared across `cd-play-internal.yml` and `release.yml` so Play Store tracks never collide).
    - Builds `zayto-v1.0.0.apk` (standalone offline install) and `zayto-v1.0.0.aab` (Google Play) on `ubuntu-latest`.
    - Publishes a **GitHub Release** with auto-generated release notes and `SHA256SUMS.txt`.
    - Triggers `eas build --platform ios --profile production` on the EAS Free tier if `EXPO_TOKEN` is configured (otherwise skips cleanly).
