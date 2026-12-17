@@ -239,8 +239,7 @@ runs:
         fi
 
         expected_sha256="$(
-          printf '%s\n' "$keystore_info" |
-            awk -F'SHA256:' '/SHA256:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}'
+          awk -F'SHA256:' '/SHA256:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}' <<< "$keystore_info"
         )"
         if [[ ! "$expected_sha256" =~ ^[0-9a-f]{64}$ ]]; then
           echo "::error::Failed to read SHA-256 fingerprint from decoded release keystore."
@@ -257,12 +256,12 @@ runs:
           local jarsigner_out
           if ! jarsigner_out="$(jarsigner -verify "$artifact" 2>&1)"; then
             echo "::error::AAB signature verification failed for $artifact"
-            printf '%s\n' "$jarsigner_out"
+            head -n 40 <<< "$jarsigner_out"
             exit 1
           fi
-          if ! printf '%s\n' "$jarsigner_out" | grep -q "jar verified\."; then
+          if ! grep -Fq "jar verified." <<< "$jarsigner_out"; then
             echo "::error::AAB signature was not verified by jarsigner: $artifact"
-            printf '%s\n' "$jarsigner_out"
+            head -n 40 <<< "$jarsigner_out"
             exit 1
           fi
 
@@ -272,19 +271,18 @@ runs:
             printf '%s\n' "$cert_info"
             exit 1
           fi
-          if printf '%s\n' "$cert_info" | grep -qi "Not a signed jar file"; then
+          if grep -qi "Not a signed jar file" <<< "$cert_info"; then
             echo "::error::Release AAB is not signed: $artifact"
             exit 1
           fi
-          if printf '%s\n' "$cert_info" | grep -qiE "CN=Android Debug|5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25"; then
+          if grep -qiE "CN=Android Debug|5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25" <<< "$cert_info"; then
             echo "::error::Release AAB was signed with a debug certificate: $artifact"
             exit 1
           fi
 
           local actual_sha256
           actual_sha256="$(
-            printf '%s\n' "$cert_info" |
-              awk -F'SHA256:' '/SHA256:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}'
+            awk -F'SHA256:' '/SHA256:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}' <<< "$cert_info"
           )"
           if [ "$actual_sha256" != "$expected_sha256" ]; then
             echo "::error::AAB signing certificate SHA-256 ($actual_sha256) does not match release keystore ($expected_sha256): $artifact"
@@ -318,15 +316,14 @@ runs:
             printf '%s\n' "$cert_info"
             exit 1
           fi
-          if printf '%s\n' "$cert_info" | grep -qiE "CN=Android Debug|5e8f16062ea3cd2c4a0d547876baa6f38cabf625"; then
+          if grep -qiE "CN=Android Debug|5e8f16062ea3cd2c4a0d547876baa6f38cabf625" <<< "$cert_info"; then
             echo "::error::Release APK was signed with a debug certificate: $artifact"
             exit 1
           fi
 
           local actual_sha256
           actual_sha256="$(
-            printf '%s\n' "$cert_info" |
-              awk -F'SHA-256 digest:' '/Signer #1 certificate SHA-256 digest:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}'
+            awk -F'SHA-256 digest:' '/Signer #1 certificate SHA-256 digest:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}' <<< "$cert_info"
           )"
           if [ "$actual_sha256" != "$expected_sha256" ]; then
             echo "::error::APK signing certificate SHA-256 ($actual_sha256) does not match release keystore ($expected_sha256): $artifact"
