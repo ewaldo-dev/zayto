@@ -18,9 +18,11 @@ jest.mock("lucide-react-native", () => ({
 }));
 
 const mockReplace = jest.fn();
+const mockGetOnboardingPreferences = jest.fn();
 const mockSaveOnboardingPreferences = jest.fn();
 const mockGetRecordingPermissionsAsync = jest.fn();
 const mockRequestRecordingPermissionsAsync = jest.fn();
+const mockSyncSentryActivation = jest.fn();
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({
@@ -39,23 +41,39 @@ jest.mock("expo-audio", () => ({
 
 jest.mock("../../../src/core/db/repositories", () => ({
   studyContentRepository: {
+    getOnboardingPreferences: (...args: unknown[]) => mockGetOnboardingPreferences(...args),
     saveOnboardingPreferences: (...args: unknown[]) => mockSaveOnboardingPreferences(...args),
   },
+}));
+
+jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
+  syncSentryActivation: (...args: unknown[]) => mockSyncSentryActivation(...args),
 }));
 
 describe("OnboardingScreen", () => {
   beforeEach(() => {
     mockReplace.mockReset();
+    mockGetOnboardingPreferences.mockReset();
     mockSaveOnboardingPreferences.mockReset();
     mockGetRecordingPermissionsAsync.mockReset();
     mockRequestRecordingPermissionsAsync.mockReset();
+    mockSyncSentryActivation.mockReset();
+    mockGetOnboardingPreferences.mockReturnValue({
+      completed: false,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
+      scriptSpeakingMode: "all",
+      legalAcceptedAt: null,
+      legalVersion: null,
+    });
     mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
   });
 
-  test("requires explicit legal consent on step 1, opens legal URLs, and hides skip", async () => {
+  test("requires explicit legal consent on step 1, opens legal URLs without toggling consent, and hides skip", async () => {
     const openUrlSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true as never);
-    const { getByText, queryByText } = await render(<OnboardingScreen />);
+    const { getByLabelText, getByText, queryByText } = await render(<OnboardingScreen />);
 
     expect(getByText("Leer stap voor stap Surayt lezen")).toBeTruthy();
     expect(getByText("Šlomo (Hallo)")).toBeTruthy();
@@ -65,13 +83,45 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Akkoord en doorgaan"));
     expect(mockSaveOnboardingPreferences).not.toHaveBeenCalled();
 
-    // Tapping legal links opens the published GitHub Pages URLs
-    await fireEvent.press(getByText("privacyverklaring"));
-    await fireEvent.press(getByText("gebruikersvoorwaarden"));
+    // Tapping legal links opens the published GitHub Pages URLs without toggling checkbox
+    await fireEvent.press(getByText("Privacyverklaring"));
+    await fireEvent.press(getByText("Gebruikersvoorwaarden"));
     expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.privacyPolicy);
     expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.termsOfUse);
+    expect(
+      getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden").props
+        .accessibilityState
+    ).toEqual({ checked: false });
 
     openUrlSpy.mockRestore();
+  });
+
+  test("shows only legal consent step for existing users and returns to dashboard without overwriting preferences", async () => {
+    mockGetOnboardingPreferences.mockReturnValue({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: true,
+      scriptSpeakingEnabled: false,
+      scriptSpeakingMode: "silent",
+      legalAcceptedAt: null,
+      legalVersion: null,
+    });
+
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
+    expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({
+        legalVersion: LEGAL_VERSION,
+        legalAcceptedAt: expect.any(String),
+      })
+    );
+    expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, true);
+    expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
+    expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
   });
 
   test("requests microphone only on user tap and routes beginners to lesson 1", async () => {

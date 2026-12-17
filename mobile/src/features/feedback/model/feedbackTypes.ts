@@ -54,6 +54,15 @@ export function isExamRoute(pathname: string | null | undefined): boolean {
   return pathname.startsWith("/exam") || pathname === "/alphabet/exam";
 }
 
+/**
+ * Returns true when the active route is the onboarding/legal consent flow where
+ * automatic feedback triggers must remain disabled.
+ */
+export function isOnboardingRoute(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return pathname === "/onboarding" || pathname.startsWith("/onboarding/");
+}
+
 const EXACT_SCREEN_LABELS: Record<string, string> = {
   "/": "Start",
   "/(tabs)": "Start",

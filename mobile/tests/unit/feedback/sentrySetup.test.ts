@@ -18,6 +18,7 @@ jest.mock("@sentry/react-native", () => ({
     })
   ),
   captureFeedback: jest.fn(),
+  close: jest.fn().mockResolvedValue(undefined),
   flush: jest.fn().mockResolvedValue(true),
   wrap: jest.fn((comp: unknown) => comp),
 }));
@@ -49,13 +50,14 @@ describe("sentrySetup", () => {
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
   });
 
-  test("initializes Sentry after legal consent and drops automatic crashes when toggled off", () => {
+  test("initializes Sentry after legal consent and closes SDK when toggled off", () => {
     expect(syncSentryActivation(true, true)).toBe(true);
     expect(Sentry.init).toHaveBeenCalledTimes(1);
     expect(isAutomaticCrashReportingEnabled()).toBe(true);
 
     const initArgs = (Sentry.init as jest.Mock).mock.calls[0][0];
     expect(initArgs.sendDefaultPii).toBe(false);
+    expect(initArgs.enableNativeCrashHandling).toBe(true);
     expect(typeof initArgs.beforeSend).toBe("function");
 
     const crashEvent = { event_id: "err_1" };
@@ -64,14 +66,15 @@ describe("sentrySetup", () => {
     // Enabled: automatic crash events pass through
     expect(initArgs.beforeSend(crashEvent)).toBe(crashEvent);
 
-    // Toggled off: automatic crash events are dropped, explicit feedback still passes
+    // Toggled off: closes SDK so native crash handlers stop and JS beforeSend drops crashes
     expect(syncSentryActivation(true, false)).toBe(false);
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
+    expect(Sentry.close).toHaveBeenCalledTimes(1);
     expect(initArgs.beforeSend(crashEvent)).toBeNull();
     expect(initArgs.beforeSend(feedbackEvent)).toBe(feedbackEvent);
   });
 
-  test("initializes on demand for explicit user feedback while keeping automatic crashes off", async () => {
+  test("initializes on demand for explicit user feedback with native crash handling disabled", async () => {
     expect(syncSentryActivation(true, false)).toBe(false);
     expect(Sentry.init).not.toHaveBeenCalled();
 
@@ -86,6 +89,8 @@ describe("sentrySetup", () => {
     });
 
     expect(Sentry.init).toHaveBeenCalledTimes(1);
+    const initArgs = (Sentry.init as jest.Mock).mock.calls[0][0];
+    expect(initArgs.enableNativeCrashHandling).toBe(false);
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
     expect(Sentry.captureFeedback).toHaveBeenCalledTimes(1);
   });

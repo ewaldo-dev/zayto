@@ -387,33 +387,24 @@ export class DevSeedRepository extends BaseRepository {
       cardRows.length > 0 ||
       profile.totalXp > 0;
     if (hasSeededProgress) {
+      const onboardingPrefsJson = JSON.stringify({
+        completed: true,
+        learnerProfile: "beginner",
+        scriptAutoPlayAudio: false,
+        scriptSpeakingEnabled: true,
+        scriptSpeakingMode: "all",
+        legalAcceptedAt: nowDate.toISOString(),
+        legalVersion: LEGAL_VERSION,
+      });
       this.db
         .insert(appMeta)
         .values({
           key: ONBOARDING_PREFS_KEY,
-          value: JSON.stringify({
-            completed: true,
-            learnerProfile: "beginner",
-            scriptAutoPlayAudio: false,
-            scriptSpeakingEnabled: true,
-            scriptSpeakingMode: "all",
-            legalAcceptedAt: nowDate.toISOString(),
-            legalVersion: LEGAL_VERSION,
-          }),
+          value: onboardingPrefsJson,
         })
         .onConflictDoUpdate({
           target: appMeta.key,
-          set: {
-            value: JSON.stringify({
-              completed: true,
-              learnerProfile: "beginner",
-              scriptAutoPlayAudio: false,
-              scriptSpeakingEnabled: true,
-              scriptSpeakingMode: "all",
-              legalAcceptedAt: nowDate.toISOString(),
-              legalVersion: LEGAL_VERSION,
-            }),
-          },
+          set: { value: onboardingPrefsJson },
         })
         .run();
     }

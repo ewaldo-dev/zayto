@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Linking, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import {
   AlertTriangle,
   CloudUpload,
@@ -7,7 +7,8 @@ import {
   ShieldCheck,
   Smartphone,
 } from "lucide-react-native";
-import { feedbackRepository, studyContentRepository } from "../../../core/db/repositories";
+import { LEGAL_URLS } from "../../../core/config/legalUrls";
+import { feedbackRepository } from "../../../core/db/repositories";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -21,6 +22,7 @@ import { syncSentryActivation } from "../engine/sentrySetup";
 export function FeedbackSettingsCard() {
   const theme = useSuryoyeTheme();
   const isWeb = Platform.OS === "web";
+  const legalAccepted = useAppStore((s) => s.legalAccepted);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
   const crashReportingEnabled = useAppStore((s) => s.crashReportingEnabled);
   const pendingCount = useAppStore((s) => s.pendingFeedbackCount);
@@ -43,13 +45,16 @@ export function FeedbackSettingsCard() {
     setCrashReportingEnabled(nextValue);
     try {
       feedbackRepository.setCrashReportingEnabled(nextValue);
-      const legalAccepted = Boolean(
-        studyContentRepository.getOnboardingPreferences().legalAcceptedAt
-      );
       syncSentryActivation(legalAccepted, nextValue);
     } catch (err) {
       console.warn("Failed to persist crash reporting preference:", err);
     }
+  };
+
+  const openExternalUrl = (url: string) => {
+    void Linking.openURL(url).catch((err) => {
+      console.warn("Failed to open legal or support URL:", err);
+    });
   };
 
   const handleRetryFailed = () => {
@@ -157,6 +162,32 @@ export function FeedbackSettingsCard() {
           </Pressable>
         </View>
       ) : null}
+
+      <View style={[styles.legalRow, { borderTopColor: theme.border }]}>
+        <Pressable
+          onPress={() => openExternalUrl(LEGAL_URLS.privacyPolicy)}
+          accessibilityRole="link"
+          hitSlop={6}
+        >
+          <Text style={[styles.legalLinkText, { color: theme.textSecondary }]}>
+            Privacyverklaring
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => openExternalUrl(LEGAL_URLS.termsOfUse)}
+          accessibilityRole="link"
+          hitSlop={6}
+        >
+          <Text style={[styles.legalLinkText, { color: theme.textSecondary }]}>Voorwaarden</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => openExternalUrl(LEGAL_URLS.support)}
+          accessibilityRole="link"
+          hitSlop={6}
+        >
+          <Text style={[styles.legalLinkText, { color: theme.textSecondary }]}>Ondersteuning</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -258,5 +289,18 @@ const styles = StyleSheet.create({
   retryChipText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
+  },
+  legalRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 16,
+    paddingTop: 10,
+    borderTopWidth: 1,
+  },
+  legalLinkText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    textDecorationLine: "underline",
   },
 });

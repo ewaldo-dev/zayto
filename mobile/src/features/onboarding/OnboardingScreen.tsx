@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -37,12 +37,18 @@ export default function OnboardingScreen() {
   const setScriptAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
   const setScriptSpeakingEnabled = useAppStore((s) => s.setScriptSpeakingEnabled);
 
-  const steps = Platform.OS === "web" ? WEB_STEPS : NATIVE_STEPS;
-  const devMicMode = resolveDevOnboardingMicMode();
+  const existingPrefs = useMemo(() => studyContentRepository.getOnboardingPreferences(), []);
+  const isLegalOnlyUpgrade = existingPrefs.completed && !existingPrefs.legalAcceptedAt;
+  const steps: OnboardingStepKey[] = isLegalOnlyUpgrade
+    ? ["welcome"]
+    : Platform.OS === "web"
+      ? WEB_STEPS
+      : NATIVE_STEPS;
+  const devMicMode = useMemo(() => resolveDevOnboardingMicMode(), []);
   const initialMicStatus: OnboardingMicStatus =
     devMicMode === "granted" || devMicMode === "denied" ? devMicMode : "idle";
   const [stepIndex, setStepIndex] = useState(0);
-  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(Boolean(existingPrefs.legalAcceptedAt));
   const [micStatus, setMicStatus] = useState<OnboardingMicStatus>(initialMicStatus);
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(false);
@@ -50,7 +56,7 @@ export default function OnboardingScreen() {
   const currentStep = steps[stepIndex] ?? "profile";
 
   useEffect(() => {
-    if (Platform.OS === "web" || devMicMode !== "system") return;
+    if (isLegalOnlyUpgrade || Platform.OS === "web" || devMicMode !== "system") return;
     let active = true;
     getRecordingPermissionsAsync()
       .then((perm) => {
@@ -65,7 +71,7 @@ export default function OnboardingScreen() {
     return () => {
       active = false;
     };
-  }, [devMicMode]);
+  }, [devMicMode, isLegalOnlyUpgrade]);
 
   const openLegalUrl = (url: string) => {
     void Linking.openURL(url).catch((err) => {
@@ -78,7 +84,9 @@ export default function OnboardingScreen() {
       legalAcceptedAt: new Date().toISOString(),
       legalVersion: LEGAL_VERSION,
     });
-    syncSentryActivation(true, useAppStore.getState().crashReportingEnabled);
+    const store = useAppStore.getState();
+    store.setLegalAccepted(true);
+    syncSentryActivation(true, store.crashReportingEnabled);
   };
 
   const saveAndNavigate = (
@@ -140,6 +148,10 @@ export default function OnboardingScreen() {
       if (!legalAccepted) return;
       Haptics.selectionAsync();
       persistLegalConsent();
+      if (isLegalOnlyUpgrade) {
+        router.replace("/(tabs)" as any);
+        return;
+      }
       advanceStep();
       return;
     }
@@ -196,22 +208,24 @@ export default function OnboardingScreen() {
           )}
         </View>
 
-        <View style={styles.dotsCenterOverlay} pointerEvents="none">
-          <View style={styles.dotsRow}>
-            {steps.map((stepKey, idx) => (
-              <View
-                key={stepKey}
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor: idx <= stepIndex ? theme.primary : theme.border,
-                    width: idx === stepIndex ? 24 : 8,
-                  },
-                ]}
-              />
-            ))}
+        {steps.length > 1 && (
+          <View style={styles.dotsCenterOverlay} pointerEvents="none">
+            <View style={styles.dotsRow}>
+              {steps.map((stepKey, idx) => (
+                <View
+                  key={stepKey}
+                  style={[
+                    styles.dot,
+                    {
+                      backgroundColor: idx <= stepIndex ? theme.primary : theme.border,
+                      width: idx === stepIndex ? 24 : 8,
+                    },
+                  ]}
+                />
+              ))}
+            </View>
           </View>
-        </View>
+        )}
 
         <View style={styles.topSideRight}>
           {currentStep !== "welcome" && (

@@ -1,4 +1,3 @@
-import type { ComponentType } from "react";
 import * as Sentry from "@sentry/react-native";
 import { FeedbackCategory } from "../../../core/db/repositories";
 import { BreadcrumbEntry, FeedbackRuntimeContext } from "../model/feedbackTypes";
@@ -37,13 +36,11 @@ export function isAutomaticCrashReportingEnabled(): boolean {
   return automaticCrashReportingEnabled;
 }
 
-export function setAutomaticCrashReportingEnabled(enabled: boolean): void {
-  automaticCrashReportingEnabled = enabled;
-}
-
 /**
  * Synchronizes Sentry SDK activation with legal consent and the user's crash reporting setting.
  * Never initializes Sentry before legal consent has been recorded or when crash reporting is off.
+ * Closes an already-initialized SDK when automatic crash reporting is disabled so native crash
+ * handlers stop immediately for the remainder of the session.
  */
 export function syncSentryActivation(
   legalAccepted: boolean,
@@ -52,6 +49,13 @@ export function syncSentryActivation(
   const allowAutomatic = Boolean(legalAccepted && crashReportingEnabled);
   automaticCrashReportingEnabled = allowAutomatic;
   if (!allowAutomatic) {
+    if (configured) {
+      initialized = false;
+      configured = false;
+      void Promise.resolve(Sentry.close()).catch((err) => {
+        console.warn("Failed to close Sentry SDK:", err);
+      });
+    }
     return false;
   }
   return initSentry({ automaticCrashReporting: true });
@@ -87,6 +91,7 @@ export function initSentry(options: InitSentryOptions = {}): boolean {
       sendDefaultPii: false,
       maxBreadcrumbs: 50,
       enableNativeFramesTracking: false,
+      enableNativeCrashHandling: automaticCrashReportingEnabled,
       beforeSend(event) {
         const eventType = (event as { type?: string }).type;
         if (!automaticCrashReportingEnabled && eventType !== "feedback") {
@@ -120,17 +125,6 @@ export function resetSentrySetupForTests(): void {
   initialized = false;
   configured = false;
   automaticCrashReportingEnabled = false;
-}
-
-export function wrapRootWithSentry<P extends Record<string, unknown>>(
-  RootComponent: ComponentType<P>
-): ComponentType<P> {
-  if (!configured) return RootComponent;
-  try {
-    return Sentry.wrap(RootComponent);
-  } catch {
-    return RootComponent;
-  }
 }
 
 export interface SentryFeedbackPayload {

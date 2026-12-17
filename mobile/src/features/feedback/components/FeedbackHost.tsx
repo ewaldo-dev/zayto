@@ -22,6 +22,7 @@ import {
   FeedbackSubmitResult,
   formatFeedbackScreenName,
   isExamRoute,
+  isOnboardingRoute,
 } from "../model/feedbackTypes";
 import { FeedbackPromptBanner } from "./FeedbackPromptBanner";
 import { FeedbackSheetModal } from "./FeedbackSheetModal";
@@ -53,7 +54,7 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<FeedbackSubmitResult | null>(null);
 
-  const triggersAllowed = !isExamRoute(pathname) && !modalVisible;
+  const triggersAllowed = !isExamRoute(pathname) && !isOnboardingRoute(pathname) && !modalVisible;
 
   useEffect(() => {
     recordNavigationBreadcrumb(pathname);

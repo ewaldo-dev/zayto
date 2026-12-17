@@ -57,11 +57,7 @@ export function OnboardingWelcomeStep({
         })}
       </View>
 
-      <Pressable
-        onPress={onToggleLegal}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: legalAccepted }}
-        accessibilityLabel="Akkoord met privacyverklaring en gebruikersvoorwaarden"
+      <View
         style={[
           styles.consentCard,
           {
@@ -70,37 +66,50 @@ export function OnboardingWelcomeStep({
           },
         ]}
       >
-        <View
-          style={[
-            styles.checkbox,
-            {
-              borderColor: legalAccepted ? theme.primary : theme.textMuted,
-              backgroundColor: legalAccepted ? theme.primary : "transparent",
-            },
-          ]}
+        <Pressable
+          onPress={onToggleLegal}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: legalAccepted }}
+          accessibilityLabel="Akkoord met privacyverklaring en gebruikersvoorwaarden"
+          style={styles.consentCheckRow}
         >
-          {legalAccepted && <Check size={14} color="#FFFFFF" strokeWidth={2.6} />}
-        </View>
-        <Text style={[styles.consentText, { color: theme.textPrimary }]}>
-          Ik ga akkoord met de{" "}
-          <Text
+          <View
+            style={[
+              styles.checkbox,
+              {
+                borderColor: legalAccepted ? theme.primary : theme.textMuted,
+                backgroundColor: legalAccepted ? theme.primary : "transparent",
+              },
+            ]}
+          >
+            {legalAccepted && <Check size={14} color="#FFFFFF" strokeWidth={2.6} />}
+          </View>
+          <Text style={[styles.consentText, { color: theme.textPrimary }]}>
+            Ik ga akkoord met de privacyverklaring en gebruikersvoorwaarden.
+          </Text>
+        </Pressable>
+
+        <View style={styles.consentLinksRow}>
+          <Pressable
             onPress={onOpenPrivacy}
             accessibilityRole="link"
-            style={[styles.consentLink, { color: theme.primary }]}
+            hitSlop={6}
+            style={styles.consentLinkBtn}
           >
-            privacyverklaring
-          </Text>{" "}
-          en{" "}
-          <Text
+            <Text style={[styles.consentLink, { color: theme.primary }]}>Privacyverklaring</Text>
+          </Pressable>
+          <Pressable
             onPress={onOpenTerms}
             accessibilityRole="link"
-            style={[styles.consentLink, { color: theme.primary }]}
+            hitSlop={6}
+            style={styles.consentLinkBtn}
           >
-            gebruikersvoorwaarden
-          </Text>
-          .
-        </Text>
-      </Pressable>
+            <Text style={[styles.consentLink, { color: theme.primary }]}>
+              Gebruikersvoorwaarden
+            </Text>
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 }
@@ -163,15 +172,18 @@ const styles = StyleSheet.create({
   },
   consentCard: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
     borderRadius: 14,
     borderWidth: 1.5,
     paddingHorizontal: 14,
     paddingVertical: 13,
     marginTop: 14,
-    minHeight: 52,
+    gap: 10,
+  },
+  consentCheckRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 32,
   },
   checkbox: {
     width: 22,
@@ -187,8 +199,18 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     flex: 1,
   },
+  consentLinksRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 16,
+    paddingLeft: 34,
+  },
+  consentLinkBtn: {
+    paddingVertical: 2,
+  },
   consentLink: {
     fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
     textDecorationLine: "underline",
   },
 });
