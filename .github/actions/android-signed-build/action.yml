@@ -219,6 +219,142 @@ runs:
         # shellcheck disable=SC2086
         ./gradlew $GRADLE_TASKS --no-daemon
 
+    - name: Verify release signing certificate
+      if: inputs.signing_mode == 'release'
+      shell: bash
+      env:
+        GRADLE_TASKS: ${{ inputs.gradle_tasks }}
+        ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/zayto-release.keystore
+        ANDROID_KEYSTORE_PASSWORD: ${{ inputs.keystore_password }}
+        ANDROID_KEY_ALIAS: ${{ inputs.key_alias }}
+      run: |
+        if ! keystore_info="$(
+          keytool -list -v \
+            -keystore "$ANDROID_KEYSTORE_PATH" \
+            -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD 2>&1
+        )"; then
+          echo "::error::Failed to inspect decoded release keystore."
+          exit 1
+        fi
+
+        expected_sha256="$(
+          printf '%s\n' "$keystore_info" |
+            awk -F'SHA256:' '/SHA256:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}'
+        )"
+        if [[ ! "$expected_sha256" =~ ^[0-9a-f]{64}$ ]]; then
+          echo "::error::Failed to read SHA-256 fingerprint from decoded release keystore."
+          exit 1
+        fi
+
+        verify_aab() {
+          local artifact="$1"
+          if [ ! -f "$artifact" ]; then
+            echo "::error::Expected release AAB not found: $artifact"
+            exit 1
+          fi
+
+          local jarsigner_out
+          if ! jarsigner_out="$(jarsigner -verify "$artifact" 2>&1)"; then
+            echo "::error::AAB signature verification failed for $artifact"
+            printf '%s\n' "$jarsigner_out"
+            exit 1
+          fi
+          if ! printf '%s\n' "$jarsigner_out" | grep -q "jar verified\."; then
+            echo "::error::AAB signature was not verified by jarsigner: $artifact"
+            printf '%s\n' "$jarsigner_out"
+            exit 1
+          fi
+
+          local cert_info
+          if ! cert_info="$(keytool -printcert -jarfile "$artifact" 2>&1)"; then
+            echo "::error::Failed to read signing certificate from $artifact"
+            printf '%s\n' "$cert_info"
+            exit 1
+          fi
+          if printf '%s\n' "$cert_info" | grep -qi "Not a signed jar file"; then
+            echo "::error::Release AAB is not signed: $artifact"
+            exit 1
+          fi
+          if printf '%s\n' "$cert_info" | grep -qiE "CN=Android Debug|5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25"; then
+            echo "::error::Release AAB was signed with a debug certificate: $artifact"
+            exit 1
+          fi
+
+          local actual_sha256
+          actual_sha256="$(
+            printf '%s\n' "$cert_info" |
+              awk -F'SHA256:' '/SHA256:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}'
+          )"
+          if [ "$actual_sha256" != "$expected_sha256" ]; then
+            echo "::error::AAB signing certificate SHA-256 ($actual_sha256) does not match release keystore ($expected_sha256): $artifact"
+            exit 1
+          fi
+
+          echo "Verified production signing certificate for $artifact (SHA256: $actual_sha256)"
+        }
+
+        verify_apk() {
+          local artifact="$1"
+          if [ ! -f "$artifact" ]; then
+            echo "::error::Expected release APK not found: $artifact"
+            exit 1
+          fi
+
+          local sdk_root apksigner_bin
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apksigner_bin=""
+          if [ -n "$sdk_root" ] && [ -d "$sdk_root/build-tools" ]; then
+            apksigner_bin="$(find "$sdk_root/build-tools" -maxdepth 2 -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -z "$apksigner_bin" ] || [ ! -x "$apksigner_bin" ]; then
+            echo "::error::Android apksigner not found under '$sdk_root/build-tools'."
+            exit 1
+          fi
+
+          local cert_info
+          if ! cert_info="$("$apksigner_bin" verify --print-certs "$artifact" 2>&1)"; then
+            echo "::error::APK signature verification failed for $artifact"
+            printf '%s\n' "$cert_info"
+            exit 1
+          fi
+          if printf '%s\n' "$cert_info" | grep -qiE "CN=Android Debug|5e8f16062ea3cd2c4a0d547876baa6f38cabf625"; then
+            echo "::error::Release APK was signed with a debug certificate: $artifact"
+            exit 1
+          fi
+
+          local actual_sha256
+          actual_sha256="$(
+            printf '%s\n' "$cert_info" |
+              awk -F'SHA-256 digest:' '/Signer #1 certificate SHA-256 digest:/ {gsub(/[^0-9A-Fa-f]/, "", $2); print tolower($2); exit}'
+          )"
+          if [ "$actual_sha256" != "$expected_sha256" ]; then
+            echo "::error::APK signing certificate SHA-256 ($actual_sha256) does not match release keystore ($expected_sha256): $artifact"
+            exit 1
+          fi
+
+          echo "Verified production signing certificate for $artifact (SHA256: $actual_sha256)"
+        }
+
+        verified_count=0
+        case "$GRADLE_TASKS" in
+          *bundleRelease*)
+            verify_aab "mobile/android/app/build/outputs/bundle/release/app-release.aab"
+            verified_count=$((verified_count + 1))
+            ;;
+        esac
+        case "$GRADLE_TASKS" in
+          *assembleRelease*)
+            verify_apk "mobile/android/app/build/outputs/apk/release/app-release.apk"
+            verified_count=$((verified_count + 1))
+            ;;
+        esac
+
+        if [ "$verified_count" -eq 0 ]; then
+          echo "::error::No release artifacts were matched for verification in GRADLE_TASKS='$GRADLE_TASKS'."
+          exit 1
+        fi
+
     - name: Clean up decoded Android keystore
       if: always() && inputs.signing_mode == 'release'
       shell: bash
