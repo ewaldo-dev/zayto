@@ -58,7 +58,7 @@ describe("OnboardingScreen", () => {
     const { getByText, queryByText } = await render(<OnboardingScreen />);
 
     expect(getByText("Leer stap voor stap Surayt lezen")).toBeTruthy();
-    expect(getByText("Lees van rechts naar links")).toBeTruthy();
+    expect(getByText("Šlomo (Hallo)")).toBeTruthy();
     expect(queryByText("Overslaan")).toBeNull();
 
     // Pressing continue before checking the box does not advance or persist consent

@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Mic, MoveLeft, ShieldCheck, WifiOff } from "lucide-react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Check, Mic, ShieldCheck, WifiOff } from "lucide-react-native";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
@@ -26,22 +26,16 @@ export function OnboardingWelcomeStep({
 }: OnboardingWelcomeStepProps) {
   return (
     <View style={styles.stepWrap}>
-      <View
-        style={[
-          styles.heroVisualCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
-        <Text style={[styles.heroSerto, { color: theme.textPrimary }]}>{padSertoText("ܫܠܳܡܐ")}</Text>
-        <Text style={[styles.heroLatin, { color: theme.primary }]}>Šlomo (Hallo)</Text>
+      <Image
+        source={require("../../../../assets/images/splash-icon.png")}
+        style={styles.logo}
+        resizeMode="contain"
+        accessibilityLabel="Zayto logo"
+      />
 
-        <View style={[styles.rtlRow, { backgroundColor: theme.primarySoft }]}>
-          <MoveLeft size={16} color={theme.primary} strokeWidth={2.2} />
-          <Text style={[styles.rtlText, { color: theme.primary }]}>Lees van rechts naar links</Text>
-        </View>
-      </View>
+      <Text style={[styles.heroSerto, { color: theme.textPrimary }]}>{padSertoText("ܫܠܳܡܐ")}</Text>
+      <Text style={[styles.heroLatin, { color: theme.primary }]}>Šlomo (Hallo)</Text>
 
-      <Text style={[styles.kicker, { color: theme.primary }]}>WELKOM BIJ ZAYTO</Text>
       <Text style={[styles.title, { color: theme.textPrimary }]}>
         Leer stap voor stap Surayt lezen
       </Text>
@@ -113,19 +107,15 @@ export function OnboardingWelcomeStep({
 
 const styles = StyleSheet.create({
   stepWrap: { alignItems: "center", width: "100%" },
-  heroVisualCard: {
-    width: "100%",
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingVertical: 22,
-    paddingHorizontal: 20,
-    alignItems: "center",
-    marginBottom: 18,
+  logo: {
+    width: 72,
+    height: 72,
+    marginBottom: 8,
   },
   heroSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 52,
-    lineHeight: 80,
+    fontSize: 44,
+    lineHeight: 68,
     paddingHorizontal: 14,
     includeFontPadding: true,
     writingDirection: "rtl",
@@ -133,24 +123,9 @@ const styles = StyleSheet.create({
   },
   heroLatin: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 16,
-    marginTop: 2,
-    marginBottom: 12,
-  },
-  rtlRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-  },
-  rtlText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 1.1,
-    marginBottom: 6,
+    fontSize: 15,
+    marginTop: -2,
+    marginBottom: 14,
   },
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -173,7 +148,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     gap: 8,
-    marginTop: 16,
+    marginTop: 18,
   },
   trustRow: {
     flexDirection: "row",
