@@ -22,6 +22,16 @@ export function isAllowedRemoteAudioUrl(rawUrl: string): boolean {
 }
 
 /**
+ * Allows remote textbook.surayt.com audio fallback strictly in development builds
+ * (Expo Go and local dev). Production builds only play locally bundled audio.
+ */
+export function isRemoteAudioFallbackAllowed(
+  isDev: boolean = typeof __DEV__ !== "undefined" && __DEV__
+): boolean {
+  return isDev;
+}
+
+/**
  * Validates a cache filename stem, rejecting path separators, traversal, and control chars.
  */
 export function sanitizeCacheKey(rawKey: string): string | null {
@@ -174,7 +184,7 @@ export class SuraytAudioManager {
       return bundledUri;
     }
 
-    const remoteAllowed = isAllowedRemoteAudioUrl(remoteAudioUrl);
+    const remoteAllowed = isRemoteAudioFallbackAllowed() && isAllowedRemoteAudioUrl(remoteAudioUrl);
 
     // 2. Fallback on mobile: use local offline cache via Expo FileSystem File API
     if (Platform.OS !== "web" && this.cacheDir) {

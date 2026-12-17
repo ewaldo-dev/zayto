@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zayto: privacy en voorwaarden</title>
-  <meta name="description" content="Officiele privacyverklaring en gebruikersvoorwaarden voor Zayto, de gratis taalapp om Surayt en het Serto-schrift te leren.">
+  <title>Zayto: Surayt en Serto leren</title>
+  <meta name="description" content="Officiële informatie-, ondersteunings- en privacypagina voor Zayto, de gratis taalapp om Surayt (West-Aramees) en het Serto-schrift te leren.">
+  <link rel="alternate" hreflang="nl" href="https://ewaldo-dev.github.io/zayto/">
+  <link rel="alternate" hreflang="en" href="https://ewaldo-dev.github.io/zayto/en/">
   <link rel="icon" type="image/svg+xml" href="./assets/zayto-logo.svg">
   <link rel="stylesheet" href="./assets/styles.css">
 </head>
@@ -15,24 +17,58 @@
         <img src="./assets/zayto-logo.svg" alt="Zayto-logo" width="34" height="34">
         <span>Zayto</span>
       </a>
-      <nav class="site-nav" aria-label="Hoofdnavigatie">
-        <a href="./" aria-current="page">Overzicht</a>
-        <a href="./privacy/">Privacyverklaring</a>
-        <a href="./voorwaarden/">Gebruikersvoorwaarden</a>
-      </nav>
+      <div class="header-controls">
+        <nav class="site-nav" aria-label="Hoofdnavigatie">
+          <a href="./" aria-current="page">Overzicht</a>
+          <a href="./support/">Ondersteuning</a>
+          <a href="./privacy/">Privacy</a>
+          <a href="./voorwaarden/">Voorwaarden</a>
+        </nav>
+        <div class="lang-switch" aria-label="Taalkeuze">
+          <span class="lang-active" aria-current="true">NL</span>
+          <a href="./en/" hreflang="en" lang="en">EN</a>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
     <article class="doc-card">
-      <span class="hero-badge">Gratis en zonder advertenties</span>
-      <h1>Zayto: Surayt en Serto leren</h1>
+      <span class="hero-badge">Gratis, offline en zonder advertenties</span>
+      <h1>Zayto: Surayt en het Serto-schrift leren</h1>
       <p class="lead">
-        Zayto is een gratis educatieve taalapp om Surayt (West-Aramees) en het Serto-schrift te leren.
-        Je hebt geen account nodig en jouw leervoortgang blijft op je eigen apparaat.
+        Zayto is een onafhankelijke, gratis educatieve taalapp waarmee je stap voor stap Surayt (West-Aramees)
+        en het Serto-schrift leert lezen, schrijven, verstaan en spreken. Je hebt geen account nodig en jouw
+        leervoortgang blijft op je eigen apparaat.
       </p>
 
+      <div class="summary-grid" aria-label="Belangrijkste kenmerken van Zayto">
+        <div class="summary-card">
+          <span class="summary-card-title">Geen account nodig</span>
+          <span class="summary-card-text">Begin direct met leren zonder registratie, wachtwoord of profiel.</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-card-title">100% offline lesstof en audio</span>
+          <span class="summary-card-text">Oefeningen, woordenboek, toetsen en uitspraak-audio werken lokaal op je toestel.</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-card-title">Geen advertenties of tracking</span>
+          <span class="summary-card-text">Geen reclame-SDK's, geen cookies en geen verkoop van gegevens.</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-card-title">Uitspraak lokaal oefenen</span>
+          <span class="summary-card-text">Vergelijk je eigen stem lokaal met voorbeelden zonder cloud-spraakherkenning.</span>
+        </div>
+      </div>
+
+      <h2>Documentatie en ondersteuning</h2>
       <div class="card-grid">
+        <a class="nav-card" href="./support/">
+          <span class="nav-card-title">Ondersteuning en veelgestelde vragen</span>
+          <span class="nav-card-desc">
+            Antwoorden op veelgestelde vragen over offline gebruik, gegevens wissen, microfoontoegang en contact.
+          </span>
+        </a>
         <a class="nav-card" href="./privacy/">
           <span class="nav-card-title">Privacyverklaring</span>
           <span class="nav-card-desc">
@@ -47,9 +83,18 @@
         </a>
       </div>
 
+      <h2>Over het project en bronnen</h2>
+      <p>
+        Zayto wordt als particulier educatief initiatief in Nederland ontwikkeld door Ewaldo Nieuwenhuis om het
+        Surayt en het West-Syrische Serto-schrift toegankelijk te houden voor nieuwe generaties. Een belangrijk
+        deel van de lesstof is gebaseerd op <em>Šlomo Surayt</em>
+        (<a href="https://textbook.surayt.com" rel="noopener noreferrer">textbook.surayt.com</a>,
+        Freie Universität Berlin en partners, medegefinancierd door Erasmus+).
+      </p>
+
       <h2>Contact</h2>
       <p>
-        Heb je vragen over privacy, voorwaarden of de app? Mail naar
+        Heb je vragen over de app, privacy of voorwaarden? Mail naar
         <a href="mailto:zayto.support@gmail.com">zayto.support@gmail.com</a>.
       </p>
     </article>
@@ -57,7 +102,7 @@
 
   <footer class="site-footer">
     <p>Zayto wordt aangeboden door Ewaldo Nieuwenhuis (Nederland).</p>
-    <p>Deze pagina plaatst geen cookies en gebruikt geen tracking.</p>
+    <p>Deze website plaatst geen cookies en gebruikt geen externe trackers.</p>
   </footer>
 </body>
 </html>

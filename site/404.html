@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pagina niet gevonden: Zayto</title>
+  <title>Pagina niet gevonden / Page not found: Zayto</title>
   <link rel="icon" type="image/svg+xml" href="/zayto/assets/zayto-logo.svg">
   <link rel="stylesheet" href="/zayto/assets/styles.css">
 </head>
@@ -14,28 +14,58 @@
         <img src="/zayto/assets/zayto-logo.svg" alt="Zayto-logo" width="34" height="34">
         <span>Zayto</span>
       </a>
-      <nav class="site-nav" aria-label="Hoofdnavigatie">
-        <a href="/zayto/">Overzicht</a>
-        <a href="/zayto/privacy/">Privacyverklaring</a>
-        <a href="/zayto/voorwaarden/">Gebruikersvoorwaarden</a>
-      </nav>
+      <div class="header-controls">
+        <nav class="site-nav" aria-label="Hoofdnavigatie">
+          <a href="/zayto/">Overzicht</a>
+          <a href="/zayto/support/">Ondersteuning</a>
+          <a href="/zayto/privacy/">Privacy</a>
+          <a href="/zayto/voorwaarden/">Voorwaarden</a>
+        </nav>
+        <div class="lang-switch" aria-label="Taalkeuze / Language">
+          <a href="/zayto/" hreflang="nl" lang="nl">NL</a>
+          <a href="/zayto/en/" hreflang="en" lang="en">EN</a>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
     <article class="doc-card">
-      <h1>Pagina niet gevonden</h1>
+      <h1>Pagina niet gevonden (404)</h1>
       <p class="lead">
-        De opgevraagde pagina bestaat niet of is verplaatst. Gebruik een van de links hieronder om verder te gaan.
+        De opgevraagde pagina bestaat niet of is verplaatst.
+        <span lang="en">The requested page could not be found.</span>
       </p>
+
+      <h2>Nederlands</h2>
       <div class="card-grid">
+        <a class="nav-card" href="/zayto/support/">
+          <span class="nav-card-title">Ondersteuning</span>
+          <span class="nav-card-desc">Veelgestelde vragen en contact.</span>
+        </a>
         <a class="nav-card" href="/zayto/privacy/">
           <span class="nav-card-title">Privacyverklaring</span>
-          <span class="nav-card-desc">Naar de actuele privacyverklaring van Zayto.</span>
+          <span class="nav-card-desc">Actuele privacyverklaring van Zayto.</span>
         </a>
         <a class="nav-card" href="/zayto/voorwaarden/">
           <span class="nav-card-title">Gebruikersvoorwaarden</span>
-          <span class="nav-card-desc">Naar de gebruikersvoorwaarden en disclaimer van Zayto.</span>
+          <span class="nav-card-desc">Gebruikersvoorwaarden en disclaimer.</span>
+        </a>
+      </div>
+
+      <h2 lang="en">English</h2>
+      <div class="card-grid" lang="en">
+        <a class="nav-card" href="/zayto/en/support/">
+          <span class="nav-card-title">Support and FAQ</span>
+          <span class="nav-card-desc">Frequently asked questions and contact details.</span>
+        </a>
+        <a class="nav-card" href="/zayto/en/privacy/">
+          <span class="nav-card-title">Privacy policy</span>
+          <span class="nav-card-desc">Current GDPR privacy policy for Zayto.</span>
+        </a>
+        <a class="nav-card" href="/zayto/en/terms/">
+          <span class="nav-card-title">Terms of use</span>
+          <span class="nav-card-desc">Terms of use and disclaimer.</span>
         </a>
       </div>
     </article>
