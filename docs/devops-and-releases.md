@@ -4,19 +4,24 @@ Zayto uses a **Hybrid €0/month CI/CD architecture**:
 - **CI (`ci.yml`):** Fast quality gates on GitHub Actions `ubuntu-latest` for both `mobile/` (`check:arch`, ESLint, `typecheck`, Jest) and `scraper/` (Ruff lint + Bandit `S` security rules + Ruff format + `pytest`) on every PR and push to `main`.
 - **Auto-Fix (`autofix.yml`):** Automatically runs `eslint --fix` and `ruff check --fix` + `ruff format` on same-repo PRs and pushes any fixes back to the PR branch.
 - **Security (`security.yml`):** Cross-language SAST (Semgrep OSS), secret scanning (Gitleaks OSS), and dependency auditing (`npm audit` + `pip-audit`) on every PR, push to `main`, and weekly schedule.
-- **CD Preview (`cd-preview.yml`):** On-demand (`workflow_dispatch`) standalone offline Android Preview APK built via `expo prebuild` + Gradle on `ubuntu-latest` — zero automatic build overhead on normal `main` merges.
+- **CD Preview (`cd-preview.yml`):** On-demand (`workflow_dispatch`) standalone offline Android Preview APK built via `expo prebuild` + Gradle on `ubuntu-latest` (zero automatic build overhead on normal `main` merges).
+- **CD Play Internal (`cd-play-internal.yml`):** On-demand (`workflow_dispatch` on `main`, `production` environment) signed offline Play Store `.aab` uploaded strictly as a private GitHub Actions Artifact (no public GitHub Release or Git tag). Shares `.github/actions/android-signed-build` with `release.yml`.
 - **Release (`release.yml`):** Triggered by semantic version tags (`v*.*.*`):
-  - **Pre-release tags (`v1.0.0-beta.1`):** Runs in the isolated `preview` GitHub Environment (without production keystore secrets or `SENTRY_AUTH_TOKEN`), publishes a debug-signed standalone offline Android `.apk` as a GitHub Pre-release, and skips EAS iOS to preserve free credits.
-  - **Production tags (`v1.0.0`):** Verifies `origin/main` ancestry in `verify` before entering the `production` GitHub Environment, requires production keystore secrets, builds a signed offline Android `.apk` + Play Store `.aab` + `SHA256SUMS.txt` on GitHub Releases, and optionally triggers an **EAS Free** iOS production build when `EXPO_TOKEN` is set.
+  - **Pre-release tags (`v1.0.0-beta.1`):** Runs in the isolated `preview` GitHub Environment (without production keystore secrets or `SENTRY_AUTH_TOKEN`), publishes a debug-signed standalone offline Android `.apk` as a GitHub Pre-release via `.github/actions/android-signed-build` (`signing_mode: debug`), and skips EAS iOS to preserve free credits.
+  - **Production tags (`v1.0.0`):** Verifies `origin/main` ancestry in `verify-meta` and runs `verify-mobile` + `verify-scraper` in parallel before entering the `production` GitHub Environment, requires production keystore secrets, builds a signed offline Android `.apk` + Play Store `.aab` + `SHA256SUMS.txt` on GitHub Releases, and optionally triggers an **EAS Free** iOS production build when `EXPO_TOKEN` is set.
 
 ```mermaid
 flowchart LR
     PR["Pull Request / Push -> main"] --> CI["ci.yml (mobile-ci + scraper-ci)"]
     MAN["Manual (Run workflow)"] --> CD["cd-preview.yml -> Preview APK Artifact"]
-    BETA["Tag v1.0.0-beta.1"] --> REL["release.yml (verify gate)"]
+    MAN --> PLAY["cd-play-internal.yml -> Private Signed AAB Artifact"]
+    BETA["Tag v1.0.0-beta.1"] --> REL["release.yml (parallel verify gates)"]
     PROD["Tag v1.0.0"] --> REL
     REL -->|"preview env"| R_PRE["android-prerelease: Debug Offline APK (no prod secrets)"]
     REL -->|"production env (main)"| R_AND["android-release: Signed Offline APK (+ Play AAB)"]
+    PLAY -->|"shared action (release)"| ACT[".github/actions/android-signed-build"]
+    R_PRE -->|"shared action (debug)"| ACT
+    R_AND -->|"shared action (release)"| ACT
     REL -->|"production env (main)"| R_IOS["ios-eas-release (EAS Free, production tags only)"]
     R_PRE --> GH_REL["GitHub Release (1-tap Android APK download)"]
     R_AND --> GH_REL
@@ -44,7 +49,7 @@ Enforced rules on `main`:
 
 ## 2. One-Time Android Release Signing Setup
 
-`cd-preview.yml` works immediately with zero secrets (debug-signed standalone APK). For `release.yml` to build signed production APKs and Google Play AABs, generate one upload keystore locally and store it in GitHub Secrets:
+`cd-preview.yml` works immediately with zero secrets (debug-signed standalone APK). For `cd-play-internal.yml` and `release.yml` to build signed production APKs and Google Play AABs, generate one upload keystore locally and store it in the **`production` GitHub Environment** secrets:
 
 ### Generate the Keystore (Windows PowerShell)
 ```powershell
@@ -62,15 +67,19 @@ keytool -genkeypair -v -storetype PKCS12 `
 > [!CAUTION]
 > Keep `zayto-release.keystore` backed up securely outside the repository (it is gitignored via `*.keystore`). Losing it prevents publishing updates to an existing Google Play listing.
 
-### Required GitHub Repository Secrets
-Add these under **Settings -> Secrets and variables -> Actions**:
+### Required GitHub Environment Secrets (`production`)
+Add these under **Settings -> Environments -> `production` -> Environment secrets** (or repository secrets if not scoped to an environment; `EXPO_PUBLIC_SENTRY_DSN` may also be added to `preview`):
 
 | Secret Name | Required For | Value |
 | :--- | :--- | :--- |
-| `ANDROID_KEYSTORE_BASE64` | `release.yml` (Android) | Base64 output from the PowerShell command above |
-| `ANDROID_KEYSTORE_PASSWORD` | `release.yml` (Android) | Keystore password chosen during `keytool` |
-| `ANDROID_KEY_ALIAS` | `release.yml` (Android) | Key alias (e.g. `zayto-upload`) |
-| `ANDROID_KEY_PASSWORD` | `release.yml` (Android) | Key password (same as keystore password for PKCS12) |
+| `ANDROID_KEYSTORE_BASE64` | `cd-play-internal.yml`, `release.yml` (Android) | Base64 output from the PowerShell command above |
+| `ANDROID_KEYSTORE_PASSWORD` | `cd-play-internal.yml`, `release.yml` (Android) | Keystore password chosen during `keytool` |
+| `ANDROID_KEY_ALIAS` | `cd-play-internal.yml`, `release.yml` (Android) | Key alias (e.g. `zayto-upload`) |
+| `ANDROID_KEY_PASSWORD` | `cd-play-internal.yml`, `release.yml` (Android) | Key password (same as keystore password for PKCS12) |
+| `EXPO_PUBLIC_SENTRY_DSN` | `cd-play-internal.yml`, `release.yml` (optional) | Sentry client DSN embedded at build time |
+| `SENTRY_AUTH_TOKEN` | `cd-play-internal.yml`, `release.yml` (optional) | Sentry auth token for release sourcemap upload |
+| `SENTRY_ORG` | `cd-play-internal.yml`, `release.yml` (optional) | Sentry organization slug |
+| `SENTRY_PROJECT` | `cd-play-internal.yml`, `release.yml` (optional) | Sentry project slug |
 | `EXPO_TOKEN` | `release.yml` (iOS, optional) | Expo access token from `expo.dev/accounts/[user]/settings/access-tokens` |
 
 ---
@@ -87,10 +96,17 @@ Add these under **Settings -> Secrets and variables -> Actions**:
    ```
 3. `release.yml` automatically:
    - Re-runs `mobile-ci` and `scraper-ci`.
-   - Syncs `app.json` version (`1.0.0`) and `versionCode` (`github.run_number`).
+   - Syncs `app.json` version (`1.0.0`) and monotonic `versionCode` (UTC minutes since 2024-01-01, shared across `cd-play-internal.yml` and `release.yml` so Play Store tracks never collide).
    - Builds `zayto-v1.0.0.apk` (standalone offline install) and `zayto-v1.0.0.aab` (Google Play) on `ubuntu-latest`.
    - Publishes a **GitHub Release** with auto-generated release notes and `SHA256SUMS.txt`.
    - Triggers `eas build --platform ios --profile production` on the EAS Free tier if `EXPO_TOKEN` is configured (otherwise skips cleanly).
+
+### Building a Play Internal AAB (`cd-play-internal.yml`)
+
+1. Open **GitHub Actions -> CD Play Internal (Signed AAB) -> Run workflow** on `main` (or any commit that is an ancestor of `origin/main`).
+2. Leave `version` empty to automatically use `expo.version` from `mobile/app.json`, or enter a strict semver override (e.g. `1.0.0`).
+3. Leave `version_code` empty to auto-generate monotonic UTC minutes since `2024-01-01`, or supply an explicit positive integer (`1..2100000000`).
+4. Once `verify-meta`, `verify-mobile`, `verify-scraper`, and `android-play-internal` complete, download `zayto-play-internal-aab-<version>-<versionCode>` (containing the signed `.aab` and `SHA256SUMS.txt`, retained for 14 days) from the workflow run artifacts.
 
 ---
 

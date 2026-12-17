@@ -1,0 +1,177 @@
+name: CD Play Internal (Signed AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional semantic version name (defaults to mobile/app.json expo.version)"
+        required: false
+        default: ""
+        type: string
+      version_code:
+        description: "Optional Android versionCode override (1..2100000000; defaults to monotonic UTC minutes since 2024)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-play-internal
+  cancel-in-progress: false
+
+jobs:
+  verify-meta:
+    name: Validate Inputs & Main Ancestry
+    runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.meta.outputs.version_name }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate version inputs and main ancestry
+        id: meta
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+          RAW_VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          if [ -n "$RAW_VERSION" ]; then
+            VERSION="${RAW_VERSION#v}"
+          else
+            VERSION="$(node -p "require('./mobile/app.json').expo.version")"
+          fi
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid version '$VERSION'. Expected strict semver like 1.0.0."
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Play Internal signed builds must run on a commit merged into origin/main."
+            exit 1
+          fi
+
+          if [ -n "$RAW_VERSION_CODE" ]; then
+            if [[ ! "$RAW_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || [ "$RAW_VERSION_CODE" -gt 2100000000 ]; then
+              echo "::error::Invalid version_code '$RAW_VERSION_CODE'. Expected an integer between 1 and 2100000000."
+              exit 1
+            fi
+            VERSION_CODE="$RAW_VERSION_CODE"
+          else
+            VERSION_CODE="$(( ($(date -u +%s) - 1704067200) / 60 ))"
+          fi
+
+          echo "version_name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Validated Play Internal build: version=$VERSION, versionCode=$VERSION_CODE"
+
+  verify-mobile:
+    name: Verify Mobile
+    needs: verify-meta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Verify mobile app
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run check:arch
+          npm run lint
+          npm run typecheck
+          npm test -- --ci
+
+  verify-scraper:
+    name: Verify Scraper
+    needs: verify-meta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup uv and Python 3.11
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Verify scraper pipeline
+        working-directory: scraper
+        run: |
+          uv venv .venv
+          uv pip install --python .venv/bin/python -r requirements.txt
+          .venv/bin/ruff check .
+          .venv/bin/python -m pytest -v
+
+  android-play-internal:
+    name: Build Signed Play Internal AAB
+    needs: [verify-meta, verify-mobile, verify-scraper]
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERSION_NAME: ${{ needs.verify-meta.outputs.version_name }}
+      VERSION_CODE: ${{ needs.verify-meta.outputs.version_code }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify main ancestry before signing
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Play Internal signed builds must be an ancestor of origin/main."
+            exit 1
+          fi
+
+      - name: Build signed offline Android AAB
+        uses: ./.github/actions/android-signed-build
+        with:
+          release_version: ${{ env.VERSION_NAME }}
+          version_code: ${{ env.VERSION_CODE }}
+          signing_mode: release
+          gradle_tasks: bundleRelease
+          app_env: production
+          keystore_base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore_password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key_alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          key_password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          sentry_dsn: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+          sentry_auth_token: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          sentry_org: ${{ secrets.SENTRY_ORG }}
+          sentry_project: ${{ secrets.SENTRY_PROJECT }}
+
+      - name: Package Play Internal AAB artifact and checksum
+        run: |
+          mkdir -p dist-internal
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab \
+            "dist-internal/zayto-internal-${VERSION_NAME}-${VERSION_CODE}.aab"
+          (cd dist-internal && sha256sum zayto-internal-*.aab > SHA256SUMS.txt)
+          ls -lh dist-internal/
+          cat dist-internal/SHA256SUMS.txt
+
+      - name: Upload Play Internal AAB artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: zayto-play-internal-aab-${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
+          path: dist-internal/*
+          retention-days: 14
