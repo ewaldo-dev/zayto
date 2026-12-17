@@ -1,0 +1,92 @@
+import * as Sentry from "@sentry/react-native";
+import {
+  isAutomaticCrashReportingEnabled,
+  resetSentrySetupForTests,
+  sendFeedbackToSentry,
+  syncSentryActivation,
+} from "../../../src/features/feedback/engine/sentrySetup";
+
+jest.mock("@sentry/react-native", () => ({
+  init: jest.fn(),
+  addBreadcrumb: jest.fn(),
+  withScope: jest.fn((cb: (scope: Record<string, jest.Mock>) => void) =>
+    cb({
+      clearBreadcrumbs: jest.fn(),
+      addEventProcessor: jest.fn(),
+      setTag: jest.fn(),
+      setContext: jest.fn(),
+    })
+  ),
+  captureFeedback: jest.fn(),
+  flush: jest.fn().mockResolvedValue(true),
+  wrap: jest.fn((comp: unknown) => comp),
+}));
+
+describe("sentrySetup", () => {
+  const originalDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    resetSentrySetupForTests();
+    process.env.EXPO_PUBLIC_SENTRY_DSN = "https://abc123@o123.ingest.de.sentry.io/456";
+  });
+
+  afterAll(() => {
+    if (originalDsn === undefined) {
+      delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+    } else {
+      process.env.EXPO_PUBLIC_SENTRY_DSN = originalDsn;
+    }
+  });
+
+  test("does not initialize Sentry before legal consent or when crash reporting is disabled", () => {
+    expect(syncSentryActivation(false, true)).toBe(false);
+    expect(Sentry.init).not.toHaveBeenCalled();
+    expect(isAutomaticCrashReportingEnabled()).toBe(false);
+
+    expect(syncSentryActivation(true, false)).toBe(false);
+    expect(Sentry.init).not.toHaveBeenCalled();
+    expect(isAutomaticCrashReportingEnabled()).toBe(false);
+  });
+
+  test("initializes Sentry after legal consent and drops automatic crashes when toggled off", () => {
+    expect(syncSentryActivation(true, true)).toBe(true);
+    expect(Sentry.init).toHaveBeenCalledTimes(1);
+    expect(isAutomaticCrashReportingEnabled()).toBe(true);
+
+    const initArgs = (Sentry.init as jest.Mock).mock.calls[0][0];
+    expect(initArgs.sendDefaultPii).toBe(false);
+    expect(typeof initArgs.beforeSend).toBe("function");
+
+    const crashEvent = { event_id: "err_1" };
+    const feedbackEvent = { event_id: "fb_1", type: "feedback" };
+
+    // Enabled: automatic crash events pass through
+    expect(initArgs.beforeSend(crashEvent)).toBe(crashEvent);
+
+    // Toggled off: automatic crash events are dropped, explicit feedback still passes
+    expect(syncSentryActivation(true, false)).toBe(false);
+    expect(isAutomaticCrashReportingEnabled()).toBe(false);
+    expect(initArgs.beforeSend(crashEvent)).toBeNull();
+    expect(initArgs.beforeSend(feedbackEvent)).toBe(feedbackEvent);
+  });
+
+  test("initializes on demand for explicit user feedback while keeping automatic crashes off", async () => {
+    expect(syncSentryActivation(true, false)).toBe(false);
+    expect(Sentry.init).not.toHaveBeenCalled();
+
+    await sendFeedbackToSentry({
+      id: "fb_12345678",
+      category: "bug",
+      message: "Typo in lesson 3",
+      route: "/lesson/lesson_03_slomo",
+      context: null,
+      breadcrumbs: [],
+      screenshotBytes: null,
+    });
+
+    expect(Sentry.init).toHaveBeenCalledTimes(1);
+    expect(isAutomaticCrashReportingEnabled()).toBe(false);
+    expect(Sentry.captureFeedback).toHaveBeenCalledTimes(1);
+  });
+});

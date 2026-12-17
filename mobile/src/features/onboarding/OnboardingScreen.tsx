@@ -13,6 +13,7 @@ import { DEV_STARTUP_CONFIG } from "../../dev/devStartupConfig";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { syncSentryActivation } from "../feedback/engine/sentrySetup";
 import { OnboardingMicStatus, OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
@@ -77,6 +78,7 @@ export default function OnboardingScreen() {
       legalAcceptedAt: new Date().toISOString(),
       legalVersion: LEGAL_VERSION,
     });
+    syncSentryActivation(true, useAppStore.getState().crashReportingEnabled);
   };
 
   const saveAndNavigate = (

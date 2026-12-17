@@ -13,9 +13,7 @@ import { useSuryoyeTheme } from "../theme/colors";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
-import { initSentry, wrapRootWithSentry } from "../features/feedback/engine/sentrySetup";
-
-initSentry();
+import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
 
 function RootLayout() {
   const theme = useSuryoyeTheme();
@@ -46,7 +44,10 @@ function RootLayout() {
           const store = useAppStore.getState();
           store.setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
           store.setScriptSpeakingMode(prefs.scriptSpeakingMode);
+          const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
           store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
+          store.setCrashReportingEnabled(crashReportingEnabled);
+          syncSentryActivation(Boolean(prefs.legalAcceptedAt), crashReportingEnabled);
           feedbackSyncService.setQueueStatusListener(({ pendingCount, failedCount }) => {
             useAppStore.getState().setPendingFeedbackCount(pendingCount);
             useAppStore.getState().setFailedFeedbackCount(failedCount);
@@ -130,7 +131,7 @@ function RootLayout() {
   );
 }
 
-export default wrapRootWithSentry(RootLayout);
+export default RootLayout;
 
 const styles = StyleSheet.create({
   centerScreen: { flex: 1, alignItems: "center", justifyContent: "center" },

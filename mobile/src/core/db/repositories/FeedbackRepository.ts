@@ -23,6 +23,7 @@ export interface EnqueueFeedbackInput {
 }
 
 const SHAKE_PREF_META_KEY = "feedback_shake_enabled";
+const CRASH_REPORTING_PREF_META_KEY = "crash_reporting_enabled";
 const CONTENT_VERSION_META_KEY = "content_version";
 export const MAX_FEEDBACK_ATTEMPTS = 5;
 const DEFAULT_PRUNE_AGE_MS = 14 * 24 * 60 * 60 * 1000;
@@ -201,6 +202,28 @@ export class FeedbackRepository extends BaseRepository {
     this.db
       .insert(appMeta)
       .values({ key: SHAKE_PREF_META_KEY, value })
+      .onConflictDoUpdate({
+        target: appMeta.key,
+        set: { value },
+      })
+      .run();
+  }
+
+  public getCrashReportingEnabled(): boolean {
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, CRASH_REPORTING_PREF_META_KEY))
+      .get();
+    if (!row) return true;
+    return row.value !== "0";
+  }
+
+  public setCrashReportingEnabled(enabled: boolean): void {
+    const value = enabled ? "1" : "0";
+    this.db
+      .insert(appMeta)
+      .values({ key: CRASH_REPORTING_PREF_META_KEY, value })
       .onConflictDoUpdate({
         target: appMeta.key,
         set: { value },

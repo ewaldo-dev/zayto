@@ -1,11 +1,18 @@
 import React, { useState } from "react";
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { AlertTriangle, CloudUpload, MessageSquarePlus, Smartphone } from "lucide-react-native";
-import { feedbackRepository } from "../../../core/db/repositories";
+import {
+  AlertTriangle,
+  CloudUpload,
+  MessageSquarePlus,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react-native";
+import { feedbackRepository, studyContentRepository } from "../../../core/db/repositories";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { feedbackSyncService } from "../engine/feedbackSyncService";
+import { syncSentryActivation } from "../engine/sentrySetup";
 
 /**
  * Compact feedback card for StatsScreen allowing users to open the feedback
@@ -15,9 +22,11 @@ export function FeedbackSettingsCard() {
   const theme = useSuryoyeTheme();
   const isWeb = Platform.OS === "web";
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
+  const crashReportingEnabled = useAppStore((s) => s.crashReportingEnabled);
   const pendingCount = useAppStore((s) => s.pendingFeedbackCount);
   const failedCount = useAppStore((s) => s.failedFeedbackCount);
   const setShakeEnabled = useAppStore((s) => s.setFeedbackShakeEnabled);
+  const setCrashReportingEnabled = useAppStore((s) => s.setCrashReportingEnabled);
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
   const [retrying, setRetrying] = useState(false);
 
@@ -27,6 +36,19 @@ export function FeedbackSettingsCard() {
       feedbackRepository.setShakeEnabled(nextValue);
     } catch (err) {
       console.warn("Failed to persist shake feedback preference:", err);
+    }
+  };
+
+  const handleToggleCrashReporting = (nextValue: boolean) => {
+    setCrashReportingEnabled(nextValue);
+    try {
+      feedbackRepository.setCrashReportingEnabled(nextValue);
+      const legalAccepted = Boolean(
+        studyContentRepository.getOnboardingPreferences().legalAcceptedAt
+      );
+      syncSentryActivation(legalAccepted, nextValue);
+    } catch (err) {
+      console.warn("Failed to persist crash reporting preference:", err);
     }
   };
 
@@ -80,6 +102,27 @@ export function FeedbackSettingsCard() {
           />
         </View>
       ) : null}
+
+      <View style={[styles.toggleRow, { borderTopColor: theme.border }]}>
+        <View style={styles.toggleLabelWrap}>
+          <ShieldCheck size={16} color={theme.textSecondary} />
+          <View style={styles.toggleTextCol}>
+            <Text style={[styles.toggleLabel, { color: theme.textPrimary }]}>
+              Anonieme crashrapporten
+            </Text>
+            <Text style={[styles.toggleSublabel, { color: theme.textMuted }]}>
+              Helpt fouten oplossen via Sentry EU (zonder persoonsgegevens)
+            </Text>
+          </View>
+        </View>
+        <Switch
+          value={crashReportingEnabled}
+          onValueChange={handleToggleCrashReporting}
+          trackColor={{ false: theme.border, true: theme.primary }}
+          thumbColor="#FFFFFF"
+          accessibilityLabel="Anonieme crashrapporten"
+        />
+      </View>
 
       {pendingCount > 0 ? (
         <View style={[styles.pendingRow, { backgroundColor: theme.goldSoft }]}>
@@ -162,10 +205,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flex: 1,
+    paddingRight: 8,
+  },
+  toggleTextCol: {
+    flex: 1,
+    gap: 1,
   },
   toggleLabel: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
+  },
+  toggleSublabel: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    lineHeight: 15,
   },
   pendingRow: {
     flexDirection: "row",

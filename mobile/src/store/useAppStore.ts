@@ -36,6 +36,7 @@ interface AppState {
 
   // In-app feedback state (hydrated from SQLite app_meta + feedback_outbox)
   feedbackShakeEnabled: boolean;
+  crashReportingEnabled: boolean;
   pendingFeedbackCount: number;
   failedFeedbackCount: number;
   feedbackModalRequestSeq: number;
@@ -47,6 +48,7 @@ interface AppState {
   setScriptSpeakingEnabled: (enabled: boolean) => void;
   setScriptSpeakingMode: (mode: ScriptSpeakingMode) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
+  setCrashReportingEnabled: (enabled: boolean) => void;
   setPendingFeedbackCount: (count: number) => void;
   setFailedFeedbackCount: (count: number) => void;
   requestOpenFeedbackModal: () => void;
@@ -76,6 +78,7 @@ export const useAppStore = create<AppState>((set) => ({
   showLevelUpModal: false,
 
   feedbackShakeEnabled: true,
+  crashReportingEnabled: true,
   pendingFeedbackCount: 0,
   failedFeedbackCount: 0,
   feedbackModalRequestSeq: 0,
@@ -84,6 +87,7 @@ export const useAppStore = create<AppState>((set) => ({
   setWritingMutedForSession: (muted) => set({ writingMutedForSession: muted }),
   setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
+  setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),
   setFailedFeedbackCount: (count) => set({ failedFeedbackCount: count }),
   requestOpenFeedbackModal: () =>
