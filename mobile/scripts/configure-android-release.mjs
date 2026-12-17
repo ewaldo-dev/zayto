@@ -52,15 +52,36 @@ export function parseAndValidateReleaseVersion(rawTag) {
   return versionName;
 }
 
-const RELEASE_SIGNING_BLOCK = `        release {
-            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
-            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-        }`;
+const REQUIRED_SIGNING_ENV_VARS = [
+  "ANDROID_KEYSTORE_PATH",
+  "ANDROID_KEYSTORE_PASSWORD",
+  "ANDROID_KEY_ALIAS",
+  "ANDROID_KEY_PASSWORD",
+];
+
+function buildReleaseSigningBlock(baseIndent) {
+  const blockIndent = `${baseIndent}    `;
+  const propIndent = `${blockIndent}    `;
+  return [
+    `${blockIndent}release {`,
+    `${propIndent}storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))`,
+    `${propIndent}storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")`,
+    `${propIndent}keyAlias System.getenv("ANDROID_KEY_ALIAS")`,
+    `${propIndent}keyPassword System.getenv("ANDROID_KEY_PASSWORD")`,
+    `${blockIndent}}`,
+  ].join("\n");
+}
 
 function isIdentChar(ch) {
   return ch !== undefined && /[A-Za-z0-9_$]/.test(ch);
+}
+
+function isBlockBoundary(source, index, keyword) {
+  return (
+    !isIdentChar(source[index - 1]) &&
+    source[index - 1] !== "." &&
+    !isIdentChar(source[index + keyword.length])
+  );
 }
 
 function skipNonCode(source, index, endIndex) {
@@ -81,6 +102,22 @@ function skipNonCode(source, index, endIndex) {
       i += 1;
     }
     return Math.min(i + 2, endIndex);
+  }
+
+  if (source.startsWith('"""', index) || source.startsWith("'''", index)) {
+    const delim = source.slice(index, index + 3);
+    let i = index + 3;
+    while (i < endIndex) {
+      if (source[i] === "\\") {
+        i += 2;
+        continue;
+      }
+      if (source.startsWith(delim, i)) {
+        return i + 3;
+      }
+      i += 1;
+    }
+    return endIndex;
   }
 
   if (ch === "'" || ch === '"') {
@@ -104,7 +141,7 @@ function skipNonCode(source, index, endIndex) {
 
 /**
  * Finds a Gradle block `<blockName> { ... }` at depth 0 within [startIndex, endIndex),
- * ignoring comments, string literals, and nested blocks.
+ * ignoring comments, string literals, chained property calls, and nested blocks.
  */
 export function findNamedBlock(source, blockName, startIndex = 0, endIndex = source.length) {
   let depth = 0;
@@ -129,12 +166,7 @@ export function findNamedBlock(source, blockName, startIndex = 0, endIndex = sou
       continue;
     }
 
-    if (
-      depth === 0 &&
-      source.startsWith(blockName, i) &&
-      !isIdentChar(source[i - 1]) &&
-      !isIdentChar(source[i + blockName.length])
-    ) {
+    if (depth === 0 && source.startsWith(blockName, i) && isBlockBoundary(source, i, blockName)) {
       let j = i + blockName.length;
       while (j < endIndex && /\s/.test(source[j])) {
         j += 1;
@@ -168,21 +200,108 @@ export function findNamedBlock(source, blockName, startIndex = 0, endIndex = sou
   return null;
 }
 
+function findSigningConfigAssignment(source, startIndex, endIndex) {
+  const keyword = "signingConfig";
+  const prefix = "signingConfigs.";
+  let depth = 0;
+  let i = startIndex;
+
+  while (i < endIndex) {
+    const skipped = skipNonCode(source, i, endIndex);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
+
+    const ch = source[i];
+    if (ch === "{") {
+      depth += 1;
+      i += 1;
+      continue;
+    }
+    if (ch === "}") {
+      depth = Math.max(0, depth - 1);
+      i += 1;
+      continue;
+    }
+
+    if (depth === 0 && source.startsWith(keyword, i) && isBlockBoundary(source, i, keyword)) {
+      let j = i + keyword.length;
+      const wsStart = j;
+      while (j < endIndex && (source[j] === " " || source[j] === "\t")) {
+        j += 1;
+      }
+      const hadWhitespace = j > wsStart;
+      let hasAssignment = hadWhitespace;
+      if (source[j] === "=") {
+        hasAssignment = true;
+        j += 1;
+        while (j < endIndex && (source[j] === " " || source[j] === "\t")) {
+          j += 1;
+        }
+      }
+
+      if (hasAssignment && source.startsWith(prefix, j)) {
+        const targetStart = j + prefix.length;
+        let targetEnd = targetStart;
+        while (targetEnd < endIndex && isIdentChar(source[targetEnd])) {
+          targetEnd += 1;
+        }
+        if (targetEnd > targetStart) {
+          return {
+            start: i,
+            end: targetEnd,
+            targetStart,
+            targetEnd,
+            target: source.slice(targetStart, targetEnd),
+          };
+        }
+      }
+    }
+
+    i += 1;
+  }
+
+  return null;
+}
+
+function getAndroidScope(source) {
+  const androidBlock = findNamedBlock(source, "android");
+  return {
+    start: androidBlock ? androidBlock.openBrace + 1 : 0,
+    end: androidBlock ? androidBlock.closeBrace : source.length,
+  };
+}
+
+function hasAllReleaseSigningEnvVars(blockText) {
+  return REQUIRED_SIGNING_ENV_VARS.every((envVar) =>
+    blockText.includes(`System.getenv("${envVar}")`)
+  );
+}
+
 /**
  * Injects production release signingConfigs and switches only buildTypes.release
  * from signingConfigs.debug to signingConfigs.release.
  */
 export function injectReleaseSigningConfig(gradleSource) {
-  const androidBlock = findNamedBlock(gradleSource, "android");
-  const scopeStart = androidBlock ? androidBlock.openBrace + 1 : 0;
-  const scopeEnd = androidBlock ? androidBlock.closeBrace : gradleSource.length;
-
-  const signingConfigs = findNamedBlock(gradleSource, "signingConfigs", scopeStart, scopeEnd);
+  const initialScope = getAndroidScope(gradleSource);
+  const signingConfigs = findNamedBlock(
+    gradleSource,
+    "signingConfigs",
+    initialScope.start,
+    initialScope.end
+  );
   if (!signingConfigs) {
     throw new Error("Could not find signingConfigs block in android/app/build.gradle.");
   }
 
   let updated = gradleSource;
+  const lineStart = updated.lastIndexOf("\n", signingConfigs.closeBrace - 1) + 1;
+  const closingIndent = (updated.slice(lineStart, signingConfigs.closeBrace).match(/^[ \t]*/) ?? [
+    "",
+  ])[0];
+  const indentedReleaseBlock = buildReleaseSigningBlock(closingIndent);
+
   const existingReleaseSigning = findNamedBlock(
     updated,
     "release",
@@ -194,14 +313,29 @@ export function injectReleaseSigningConfig(gradleSource) {
     const beforeClose = updated.slice(0, signingConfigs.closeBrace).replace(/[ \t]*$/, "");
     const afterClose = updated.slice(signingConfigs.closeBrace);
     const separator = beforeClose.endsWith("\n") ? "" : "\n";
-    updated = `${beforeClose}${separator}${RELEASE_SIGNING_BLOCK}\n    ${afterClose}`;
+    updated = `${beforeClose}${separator}${indentedReleaseBlock}\n${closingIndent}${afterClose}`;
+  } else {
+    const existingBody = updated.slice(
+      existingReleaseSigning.openBrace,
+      existingReleaseSigning.closeBrace + 1
+    );
+    if (!hasAllReleaseSigningEnvVars(existingBody)) {
+      const blockLineStart = updated.lastIndexOf("\n", existingReleaseSigning.start - 1) + 1;
+      const prefixOnLine = updated.slice(blockLineStart, existingReleaseSigning.start);
+      const replaceFrom = /^[ \t]*$/.test(prefixOnLine)
+        ? blockLineStart
+        : existingReleaseSigning.start;
+      const replacement =
+        replaceFrom === blockLineStart ? indentedReleaseBlock : indentedReleaseBlock.trimStart();
+      updated =
+        updated.slice(0, replaceFrom) +
+        replacement +
+        updated.slice(existingReleaseSigning.closeBrace + 1);
+    }
   }
 
-  const updatedAndroid = findNamedBlock(updated, "android");
-  const btScopeStart = updatedAndroid ? updatedAndroid.openBrace + 1 : 0;
-  const btScopeEnd = updatedAndroid ? updatedAndroid.closeBrace : updated.length;
-
-  const buildTypes = findNamedBlock(updated, "buildTypes", btScopeStart, btScopeEnd);
+  const btScope = getAndroidScope(updated);
+  const buildTypes = findNamedBlock(updated, "buildTypes", btScope.start, btScope.end);
   if (!buildTypes) {
     throw new Error("Could not find buildTypes block in android/app/build.gradle.");
   }
@@ -216,59 +350,49 @@ export function injectReleaseSigningConfig(gradleSource) {
     throw new Error("Could not find buildTypes.release block in android/app/build.gradle.");
   }
 
-  const releaseBody = updated.slice(releaseBuildType.openBrace, releaseBuildType.closeBrace + 1);
-  const hasReleaseSigning = /^[ \t]*signingConfig\s+signingConfigs\.release\b/m.test(releaseBody);
-
-  if (!hasReleaseSigning) {
-    const patchedBody = releaseBody.replace(
-      /^([ \t]*signingConfig\s+)signingConfigs\.debug\b/m,
-      "$1signingConfigs.release"
+  const releaseAssignment = findSigningConfigAssignment(
+    updated,
+    releaseBuildType.openBrace + 1,
+    releaseBuildType.closeBrace
+  );
+  if (!releaseAssignment) {
+    throw new Error(
+      "Failed to switch buildTypes.release from signingConfigs.debug to signingConfigs.release."
     );
-    if (patchedBody === releaseBody) {
-      throw new Error(
-        "Failed to switch buildTypes.release from signingConfigs.debug to signingConfigs.release."
-      );
-    }
-    updated =
-      updated.slice(0, releaseBuildType.openBrace) +
-      patchedBody +
-      updated.slice(releaseBuildType.closeBrace + 1);
   }
 
-  // Post-condition guard: buildTypes.debug must stay debug and buildTypes.release must be release.
-  const finalAndroid = findNamedBlock(updated, "android");
-  const finalBt = findNamedBlock(
+  if (releaseAssignment.target === "debug") {
+    updated =
+      updated.slice(0, releaseAssignment.targetStart) +
+      "release" +
+      updated.slice(releaseAssignment.targetEnd);
+  } else if (releaseAssignment.target !== "release") {
+    throw new Error(
+      "Failed to switch buildTypes.release from signingConfigs.debug to signingConfigs.release."
+    );
+  }
+
+  const finalBtScope = getAndroidScope(updated);
+  const finalBuildTypes = findNamedBlock(
     updated,
     "buildTypes",
-    finalAndroid ? finalAndroid.openBrace + 1 : 0,
-    finalAndroid ? finalAndroid.closeBrace : updated.length
+    finalBtScope.start,
+    finalBtScope.end
   );
-  const finalDebug = finalBt
-    ? findNamedBlock(updated, "debug", finalBt.openBrace + 1, finalBt.closeBrace)
+  const debugBuildType = finalBuildTypes
+    ? findNamedBlock(updated, "debug", finalBuildTypes.openBrace + 1, finalBuildTypes.closeBrace)
     : null;
-  const finalRelease = finalBt
-    ? findNamedBlock(updated, "release", finalBt.openBrace + 1, finalBt.closeBrace)
-    : null;
-
-  if (
-    !finalRelease ||
-    !/^[ \t]*signingConfig\s+signingConfigs\.release\b/m.test(
-      updated.slice(finalRelease.openBrace, finalRelease.closeBrace + 1)
-    )
-  ) {
-    throw new Error(
-      "Post-condition failed: buildTypes.release does not use signingConfigs.release."
+  if (debugBuildType) {
+    const debugAssignment = findSigningConfigAssignment(
+      updated,
+      debugBuildType.openBrace + 1,
+      debugBuildType.closeBrace
     );
-  }
-  if (
-    finalDebug &&
-    /^[ \t]*signingConfig\s+signingConfigs\.release\b/m.test(
-      updated.slice(finalDebug.openBrace, finalDebug.closeBrace + 1)
-    )
-  ) {
-    throw new Error(
-      "Post-condition failed: buildTypes.debug was unexpectedly modified to release."
-    );
+    if (debugAssignment && debugAssignment.target === "release") {
+      throw new Error(
+        "Post-condition failed: buildTypes.debug was unexpectedly modified to release."
+      );
+    }
   }
 
   return updated;
