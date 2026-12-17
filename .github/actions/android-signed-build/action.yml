@@ -1,17 +1,21 @@
 name: Android Signed Offline Build
 description: >-
-  Builds a production-signed, 100% offline Android AAB and/or APK using Expo
-  Prebuild, bundled Surayt MP3 audio assets, and Gradle with retry resilience.
+  Builds a 100% offline Android AAB and/or APK (production-signed or debug-signed)
+  using Expo Prebuild, bundled Surayt MP3 audio assets, and Gradle.
 
 inputs:
   release_version:
     description: "Strict semantic version (e.g. 1.0.0 or v1.0.0)"
     required: true
   version_code:
-    description: "Strictly increasing Android versionCode integer"
+    description: "Strictly increasing Android versionCode integer (1..2100000000)"
     required: true
+  signing_mode:
+    description: "Signing mode: release (requires keystore secrets) or debug"
+    required: false
+    default: "release"
   gradle_tasks:
-    description: "Gradle build tasks (bundleRelease or assembleRelease bundleRelease)"
+    description: "Gradle build tasks (bundleRelease, assembleRelease, or assembleRelease bundleRelease)"
     required: false
     default: "bundleRelease"
   app_env:
@@ -19,17 +23,21 @@ inputs:
     required: false
     default: "production"
   keystore_base64:
-    description: "Base64-encoded Android release keystore"
-    required: true
+    description: "Base64-encoded Android release keystore (required when signing_mode is release)"
+    required: false
+    default: ""
   keystore_password:
-    description: "Android keystore password"
-    required: true
+    description: "Android keystore password (required when signing_mode is release)"
+    required: false
+    default: ""
   key_alias:
-    description: "Android signing key alias"
-    required: true
+    description: "Android signing key alias (required when signing_mode is release)"
+    required: false
+    default: ""
   key_password:
-    description: "Android signing key password"
-    required: true
+    description: "Android signing key password (required when signing_mode is release)"
+    required: false
+    default: ""
   sentry_dsn:
     description: "Optional Sentry DSN (EXPO_PUBLIC_SENTRY_DSN)"
     required: false
@@ -53,23 +61,42 @@ runs:
     - name: Validate signing secrets and build inputs
       shell: bash
       env:
+        SIGNING_MODE: ${{ inputs.signing_mode }}
+        RELEASE_VERSION: ${{ inputs.release_version }}
+        VERSION_CODE: ${{ inputs.version_code }}
+        GRADLE_TASKS: ${{ inputs.gradle_tasks }}
         KEYSTORE_B64: ${{ inputs.keystore_base64 }}
         KEYSTORE_PASS: ${{ inputs.keystore_password }}
         KEY_ALIAS: ${{ inputs.key_alias }}
         KEY_PASS: ${{ inputs.key_password }}
-        GRADLE_TASKS: ${{ inputs.gradle_tasks }}
-        VERSION_CODE: ${{ inputs.version_code }}
       run: |
-        if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
-          echo "::error::Android signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) are required."
+        case "$SIGNING_MODE" in
+          "release"|"debug") ;;
+          *)
+            echo "::error::Invalid signing_mode '$SIGNING_MODE'. Expected 'release' or 'debug'."
+            exit 1
+            ;;
+        esac
+
+        if [ "$SIGNING_MODE" = "release" ]; then
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Android signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) are required when signing_mode is release."
+            exit 1
+          fi
+        fi
+
+        if [[ ! "$RELEASE_VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]]; then
+          echo "::error::Invalid release_version '$RELEASE_VERSION'. Expected strict semver like 1.0.0 or v1.0.0-beta.1."
           exit 1
         fi
-        if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
-          echo "::error::Invalid version_code '$VERSION_CODE'. Expected a positive integer."
+
+        if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+          echo "::error::Invalid version_code '$VERSION_CODE'. Expected an integer between 1 and 2100000000."
           exit 1
         fi
+
         case "$GRADLE_TASKS" in
-          "bundleRelease"|"assembleRelease bundleRelease") ;;
+          "bundleRelease"|"assembleRelease"|"assembleRelease bundleRelease") ;;
           *)
             echo "::error::Unsupported gradle_tasks '$GRADLE_TASKS'."
             exit 1
@@ -127,33 +154,54 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: scraper/audio_cache
-        key: zayto-release-audio-${{ hashFiles('scraper/surayt_seed.json') }}
+        key: zayto-release-audio-${{ hashFiles('scraper/surayt_seed.json', 'mobile/assets/database/surayt.db') }}
+        restore-keys: |
+          zayto-release-audio-
 
-    - name: Stage 100% offline MP3 audio into Android APK assets
+    - name: Stage 100% offline MP3 audio into Android assets
       shell: bash
+      working-directory: scraper
       run: |
-        cd scraper
-        uv venv .venv
-        uv pip install --python .venv/bin/python -r requirements.txt
-        .venv/bin/python bundle_offline_audio.py \
+        uv run --with httpx==0.29.0 python bundle_offline_audio.py \
           --seed surayt_seed.json \
           --cache-dir audio_cache \
           --out-dir ../mobile/android/app/src/main/assets/audio \
           --manifest ../mobile/src/engine/bundledAudioManifest.json
 
     - name: Decode keystore and inject production signing config
+      if: inputs.signing_mode == 'release'
       shell: bash
       working-directory: mobile
       env:
         ANDROID_KEYSTORE_BASE64: ${{ inputs.keystore_base64 }}
       run: |
-        echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/zayto-release.keystore"
+        printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "${{ runner.temp }}/zayto-release.keystore"
+        chmod 600 "${{ runner.temp }}/zayto-release.keystore"
         node scripts/configure-android-release.mjs --inject-signing
 
-    - name: Build signed offline Android release
+    - name: Resolve Gradle release dependencies
+      shell: bash
+      working-directory: mobile/android
+      run: |
+        chmod +x gradlew
+        for attempt in 1 2; do
+          EXTRA_FLAGS=""
+          if [ "$attempt" -gt 1 ]; then
+            EXTRA_FLAGS="--refresh-dependencies"
+            echo "Retrying Gradle dependency resolution (attempt $attempt/2 with $EXTRA_FLAGS)..."
+            sleep 10
+          fi
+          if ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon $EXTRA_FLAGS; then
+            exit 0
+          fi
+        done
+        exit 1
+
+    - name: Build offline Android release
       shell: bash
       working-directory: mobile/android
       env:
+        SIGNING_MODE: ${{ inputs.signing_mode }}
         GRADLE_TASKS: ${{ inputs.gradle_tasks }}
         ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/zayto-release.keystore
         ANDROID_KEYSTORE_PASSWORD: ${{ inputs.keystore_password }}
@@ -165,25 +213,13 @@ runs:
         SENTRY_ORG: ${{ inputs.sentry_org }}
         SENTRY_PROJECT: ${{ inputs.sentry_project }}
       run: |
-        if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+        if [ "$SIGNING_MODE" != "release" ] || [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
           export SENTRY_DISABLE_AUTO_UPLOAD=true
         fi
-        chmod +x gradlew
         # shellcheck disable=SC2086
-        for attempt in 1 2 3; do
-          EXTRA_FLAGS=""
-          if [ "$attempt" -gt 1 ]; then
-            EXTRA_FLAGS="--refresh-dependencies"
-            echo "Retrying Gradle build (attempt $attempt/3 with $EXTRA_FLAGS)..."
-            sleep 10
-          fi
-          if ./gradlew $GRADLE_TASKS --no-daemon $EXTRA_FLAGS; then
-            exit 0
-          fi
-        done
-        exit 1
+        ./gradlew $GRADLE_TASKS --no-daemon
 
     - name: Clean up decoded Android keystore
-      if: always()
+      if: always() && inputs.signing_mode == 'release'
       shell: bash
       run: rm -f "${{ runner.temp }}/zayto-release.keystore"

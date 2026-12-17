@@ -15,6 +15,26 @@ const __dirname = path.dirname(__filename);
 const mobileRoot = path.resolve(__dirname, "..");
 
 export const STRICT_SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$/;
+export const STRICT_VERSION_CODE_RE = /^[1-9]\d*$/;
+export const MAX_ANDROID_VERSION_CODE = 2100000000;
+
+/**
+ * Parses and strictly validates an Android versionCode against Google Play limits.
+ */
+export function parseAndValidateVersionCode(rawCode) {
+  if (typeof rawCode !== "string") {
+    return null;
+  }
+  const trimmed = rawCode.trim();
+  if (!STRICT_VERSION_CODE_RE.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_ANDROID_VERSION_CODE) {
+    return null;
+  }
+  return parsed;
+}
 
 /**
  * Parses and strictly validates a release version tag (e.g. "v1.2.3" or "1.2.3-beta.1").
@@ -37,8 +57,9 @@ function runCli() {
 
   if (mode === "--sync-version") {
     const rawTag = process.env.RELEASE_VERSION || "";
+    const rawVersionCode = process.env.ANDROID_VERSION_CODE ?? "1";
     const versionName = parseAndValidateReleaseVersion(rawTag);
-    const versionCode = Number.parseInt(process.env.ANDROID_VERSION_CODE || "1", 10);
+    const versionCode = parseAndValidateVersionCode(rawVersionCode);
 
     if (!versionName) {
       console.error(
@@ -46,8 +67,10 @@ function runCli() {
       );
       process.exit(1);
     }
-    if (!Number.isInteger(versionCode) || versionCode < 1) {
-      console.error(`Invalid ANDROID_VERSION_CODE "${process.env.ANDROID_VERSION_CODE}".`);
+    if (versionCode === null) {
+      console.error(
+        `Invalid ANDROID_VERSION_CODE "${rawVersionCode}". Expected an integer between 1 and ${MAX_ANDROID_VERSION_CODE}.`
+      );
       process.exit(1);
     }
 
