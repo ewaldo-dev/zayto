@@ -122,7 +122,17 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
       scriptSpeakingMode: "all",
+      legalAcceptedAt: null,
+      legalVersion: null,
     });
+
+    const acceptedAt = "2026-12-17T10:30:00.000Z";
+    const legalSaved = repo.saveOnboardingPreferences({
+      legalAcceptedAt: acceptedAt,
+      legalVersion: "1.0",
+    });
+    expect(legalSaved.legalAcceptedAt).toBe(acceptedAt);
+    expect(legalSaved.legalVersion).toBe("1.0");
 
     const saved = repo.saveOnboardingPreferences({
       completed: true,
@@ -136,6 +146,8 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       scriptAutoPlayAudio: true,
       scriptSpeakingEnabled: false,
       scriptSpeakingMode: "silent",
+      legalAcceptedAt: acceptedAt,
+      legalVersion: "1.0",
     });
     expect(repo.getOnboardingPreferences()).toEqual(saved);
 
@@ -149,6 +161,8 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
       scriptSpeakingMode: "all",
+      legalAcceptedAt: acceptedAt,
+      legalVersion: "1.0",
     });
   });
 });

@@ -206,4 +206,27 @@ describe("resolveDevExperienceConfig", () => {
     expect(computeProfileFingerprint(a)).toBe(computeProfileFingerprint(b));
     expect(computeProfileFingerprint(a)).not.toBe(computeProfileFingerprint(c));
   });
+
+  test("resolves onboardingMicMode with env precedence and safe system default", () => {
+    const defaultProfile = resolveDevExperienceConfig({ enabled: true, preset: "fresh" }, {});
+    expect(defaultProfile.onboardingMicMode).toBe("system");
+
+    const fileOverride = resolveDevExperienceConfig(
+      { enabled: true, preset: "fresh", onboardingMicMode: "force_idle" },
+      {}
+    );
+    expect(fileOverride.onboardingMicMode).toBe("force_idle");
+
+    const envOverride = resolveDevExperienceConfig(
+      { enabled: true, preset: "fresh", onboardingMicMode: "force_idle" },
+      { EXPO_PUBLIC_DEV_MIC_MODE: "denied" }
+    );
+    expect(envOverride.onboardingMicMode).toBe("denied");
+
+    const invalidEnv = resolveDevExperienceConfig(
+      { enabled: true, preset: "fresh", onboardingMicMode: "granted" },
+      { EXPO_PUBLIC_DEV_MIC_MODE: "unknown_value" }
+    );
+    expect(invalidEnv.onboardingMicMode).toBe("granted");
+  });
 });

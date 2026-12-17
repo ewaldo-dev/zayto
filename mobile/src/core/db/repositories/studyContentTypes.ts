@@ -14,6 +14,8 @@ export interface OnboardingPreferences {
   scriptAutoPlayAudio: boolean;
   scriptSpeakingEnabled: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
+  legalAcceptedAt: string | null;
+  legalVersion: string | null;
 }
 
 export interface StudyTableCell {

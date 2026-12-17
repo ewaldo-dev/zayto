@@ -36,10 +36,16 @@ import { DevExperienceConfig } from "./devProfileTypes";
  *      completedThroughChapter: 6,
  *      chapters: { 7: "in_progress", 8: "ready_for_exam" },
  *      passedPhaseExams: [1],
+ *      onboardingMicMode: "force_idle", // "system" | "force_idle" | "granted" | "denied"
  *    }
+ *
+ * Note: Android and iOS block apps from revoking their own OS microphone permission from JS.
+ * To re-trigger the real Android OS microphone popup after granting it once, run:
+ *   cd mobile && npm run dev:reset-mic
  */
 export const DEV_STARTUP_CONFIG: DevExperienceConfig = {
   enabled: true,
   applyMode: "always", // set to "always" to reset on every reload
   preset: "fresh",
+  onboardingMicMode: "system",
 };
