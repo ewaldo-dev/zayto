@@ -13,9 +13,7 @@ import { useSuryoyeTheme } from "../theme/colors";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
-import { initSentry, wrapRootWithSentry } from "../features/feedback/engine/sentrySetup";
-
-initSentry();
+import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
 
 function RootLayout() {
   const theme = useSuryoyeTheme();
@@ -46,14 +44,21 @@ function RootLayout() {
           const store = useAppStore.getState();
           store.setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
           store.setScriptSpeakingMode(prefs.scriptSpeakingMode);
+          const legalAccepted = Boolean(prefs.legalAcceptedAt);
+          const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
+          store.setLegalAccepted(legalAccepted);
           store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
+          store.setCrashReportingEnabled(crashReportingEnabled);
+          syncSentryActivation(legalAccepted, crashReportingEnabled);
           feedbackSyncService.setQueueStatusListener(({ pendingCount, failedCount }) => {
             useAppStore.getState().setPendingFeedbackCount(pendingCount);
             useAppStore.getState().setFailedFeedbackCount(failedCount);
           });
           feedbackSyncService.initializeStartup();
           feedbackSyncService.startNetworkSync();
-          void feedbackSyncService.flushPending();
+          if (legalAccepted) {
+            void feedbackSyncService.flushPending();
+          }
         } catch (syncErr) {
           console.warn("Failed to sync user stats from SQLite:", syncErr);
         }
@@ -76,7 +81,9 @@ function RootLayout() {
       if (nextState === "active") {
         try {
           syncUserStatsFromDb();
-          void feedbackSyncService.flushPending();
+          if (useAppStore.getState().legalAccepted) {
+            void feedbackSyncService.flushPending();
+          }
         } catch {}
       }
     });
@@ -130,7 +137,7 @@ function RootLayout() {
   );
 }
 
-export default wrapRootWithSentry(RootLayout);
+export default RootLayout;
 
 const styles = StyleSheet.create({
   centerScreen: { flex: 1, alignItems: "center", justifyContent: "center" },

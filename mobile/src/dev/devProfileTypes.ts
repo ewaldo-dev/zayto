@@ -2,6 +2,8 @@ import { ScriptLessonId } from "../features/alphabet/engine/scriptCurriculum";
 
 export type DevApplyMode = "on_change" | "always";
 
+export type DevOnboardingMicMode = "system" | "force_idle" | "granted" | "denied";
+
 export type DevPresetName =
   | "fresh"
   | "beginner"
@@ -68,6 +70,13 @@ export interface DevExperienceConfig {
    * When omitted, automatically derived from phases where all chapters are "passed" or "mastered".
    */
   passedPhaseExams?: number[];
+  /**
+   * Optional dev-only override for the onboarding microphone primer step.
+   * - "system" (default): reads the real OS permission state.
+   * - "force_idle": ignores an existing granted OS permission so the primer CTA stays testable.
+   * - "granted" / "denied": forces that UI state directly for quick layout testing.
+   */
+  onboardingMicMode?: DevOnboardingMicMode;
 }
 
 export interface ResolvedScriptPhase {
@@ -87,4 +96,5 @@ export interface ResolvedDevExperienceProfile {
   scriptPhase: ResolvedScriptPhase;
   chapters: Record<number, DevChapterTargetState>;
   passedPhaseExams: number[];
+  onboardingMicMode: DevOnboardingMicMode;
 }

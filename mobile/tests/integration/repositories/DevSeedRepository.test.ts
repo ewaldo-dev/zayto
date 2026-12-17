@@ -315,6 +315,8 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       completed: true,
       learnerProfile: "heritage",
       scriptAutoPlayAudio: true,
+      legalAcceptedAt: "2026-12-17T10:30:00.000Z",
+      legalVersion: "1.0",
     });
     expect(studyRepo.getOnboardingPreferences().completed).toBe(true);
 
@@ -330,6 +332,8 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
       scriptSpeakingMode: "all",
+      legalAcceptedAt: null,
+      legalVersion: null,
     });
   });
 });

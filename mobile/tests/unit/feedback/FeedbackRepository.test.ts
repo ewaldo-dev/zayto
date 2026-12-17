@@ -109,4 +109,15 @@ describe("FeedbackRepository", () => {
     expect(repo.getById("fb_atomic")?.attempts).toBe(0);
     expect(repo.getById("fb_atomic")?.status).toBe("pending");
   });
+
+  test("persists crash reporting preference with default enabled", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new FeedbackRepository(db as any);
+
+    expect(repo.getCrashReportingEnabled()).toBe(true);
+    repo.setCrashReportingEnabled(false);
+    expect(repo.getCrashReportingEnabled()).toBe(false);
+    repo.setCrashReportingEnabled(true);
+    expect(repo.getCrashReportingEnabled()).toBe(true);
+  });
 });

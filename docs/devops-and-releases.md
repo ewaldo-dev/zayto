@@ -128,3 +128,16 @@ docker compose up --build mobile
 ### DevContainer
 Open `C:\coding\zayto` in VS Code / Antigravity (with Dev Containers extension) or GitHub Codespaces and select **Reopen in Container**. `postCreateCommand` automatically installs both `mobile` (`npm ci`) and `scraper` (`uv venv` + `requirements.txt`).
 
+---
+
+## 6. Static Legal & Support Site (`site/`)
+
+The bilingual static website in `site/` (Dutch + English overview, support FAQ, GDPR privacy policy, and terms of use) is deployed automatically to GitHub Pages via `.github/workflows/pages.yml` on pushes to `main`.
+
+### Pending Website Follow-ups
+Keep internal follow-up items here rather than inside public HTML comments:
+- **Voluntary donations notice (`site/voorwaarden/index.html` and `site/en/terms/index.html`, Section 2):** Add a voluntary donations paragraph and non-ANBI tax notice once a donation website is active.
+- **Šlomo Surayt license form (`site/voorwaarden/index.html` and `site/en/terms/index.html`, Section 4):** Add the exact license wording once written confirmation from Freie Universität Berlin / Bar Habraeus Verlag is received.
+- **Supported devices list (`site/support/index.html` and `site/en/support/index.html`):** Update the supported devices FAQ entry once Android tablets, iPhone (iOS), and iPad releases are live.
+
+

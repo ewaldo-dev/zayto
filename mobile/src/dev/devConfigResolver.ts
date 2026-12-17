@@ -6,6 +6,7 @@ import {
   DevApplyMode,
   DevChapterTargetState,
   DevExperienceConfig,
+  DevOnboardingMicMode,
   DevPresetName,
   DevScriptExamState,
   DevScriptMasteryLevel,
@@ -47,6 +48,15 @@ function parseOptionalApplyMode(raw: string | undefined): DevApplyMode | undefin
   if (!raw) return undefined;
   const norm = raw.trim().toLowerCase();
   if (norm === "always" || norm === "on_change") return norm;
+  return undefined;
+}
+
+function parseOptionalMicMode(raw: string | undefined): DevOnboardingMicMode | undefined {
+  if (!raw) return undefined;
+  const norm = raw.trim().toLowerCase();
+  if (norm === "system" || norm === "force_idle" || norm === "granted" || norm === "denied") {
+    return norm;
+  }
   return undefined;
 }
 
@@ -397,6 +407,10 @@ export function resolveDevExperienceConfig(
     passedPhaseExams = derivePassedPhasesFromChapters(chapters);
   }
 
+  const envMicMode = parseOptionalMicMode(env.EXPO_PUBLIC_DEV_MIC_MODE);
+  const onboardingMicMode: DevOnboardingMicMode =
+    envMicMode ?? parseOptionalMicMode(fileConfig.onboardingMicMode) ?? "system";
+
   return {
     enabled,
     applyMode,
@@ -407,6 +421,7 @@ export function resolveDevExperienceConfig(
     scriptPhase,
     chapters,
     passedPhaseExams,
+    onboardingMicMode,
   };
 }
 

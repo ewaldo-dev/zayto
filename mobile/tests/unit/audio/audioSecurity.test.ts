@@ -1,5 +1,6 @@
 import {
   isAllowedRemoteAudioUrl,
+  isRemoteAudioFallbackAllowed,
   resolveAudioCacheKey,
   sanitizeCacheKey,
 } from "../../../src/engine/audio";
@@ -19,6 +20,13 @@ describe("SuraytAudioManager security helpers", () => {
       );
       expect(isAllowedRemoteAudioUrl("javascript:alert(1)")).toBe(false);
       expect(isAllowedRemoteAudioUrl("")).toBe(false);
+    });
+  });
+
+  describe("isRemoteAudioFallbackAllowed", () => {
+    it("allows remote fallback in dev builds and blocks it in production builds", () => {
+      expect(isRemoteAudioFallbackAllowed(true)).toBe(true);
+      expect(isRemoteAudioFallbackAllowed(false)).toBe(false);
     });
   });
 

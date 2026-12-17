@@ -1,4 +1,3 @@
-import type { ComponentType } from "react";
 import * as Sentry from "@sentry/react-native";
 import { FeedbackCategory } from "../../../core/db/repositories";
 import { BreadcrumbEntry, FeedbackRuntimeContext } from "../model/feedbackTypes";
@@ -6,8 +5,13 @@ import { registerBreadcrumbSink } from "../model/breadcrumbTracker";
 
 let initialized = false;
 let configured = false;
+let automaticCrashReportingEnabled = false;
 
 export type SentryAppEnvironment = "development" | "preview" | "production";
+
+export interface InitSentryOptions {
+  automaticCrashReporting?: boolean;
+}
 
 export function resolveSentryEnvironment(
   rawEnv: string | undefined = process.env.EXPO_PUBLIC_APP_ENV,
@@ -25,14 +29,46 @@ export function getSentryDsn(): string {
 }
 
 export function isSentryConfigured(): boolean {
-  return configured;
+  return configured || getSentryDsn().length > 0;
+}
+
+export function isAutomaticCrashReportingEnabled(): boolean {
+  return automaticCrashReportingEnabled;
+}
+
+/**
+ * Synchronizes Sentry SDK activation with legal consent and the user's crash reporting setting.
+ * Never initializes Sentry before legal consent has been recorded or when crash reporting is off.
+ * Closes an already-initialized SDK when automatic crash reporting is disabled so native crash
+ * handlers stop immediately for the remainder of the session.
+ */
+export function syncSentryActivation(
+  legalAccepted: boolean,
+  crashReportingEnabled: boolean
+): boolean {
+  const allowAutomatic = Boolean(legalAccepted && crashReportingEnabled);
+  automaticCrashReportingEnabled = allowAutomatic;
+  if (!allowAutomatic) {
+    if (configured) {
+      initialized = false;
+      configured = false;
+      void Promise.resolve(Sentry.close()).catch((err) => {
+        console.warn("Failed to close Sentry SDK:", err);
+      });
+    }
+    return false;
+  }
+  return initSentry({ automaticCrashReporting: true });
 }
 
 /**
  * Initializes Sentry safely. When EXPO_PUBLIC_SENTRY_DSN is not configured,
  * the app runs normally and queues user feedback locally until configured.
  */
-export function initSentry(): boolean {
+export function initSentry(options: InitSentryOptions = {}): boolean {
+  if (typeof options.automaticCrashReporting === "boolean") {
+    automaticCrashReportingEnabled = options.automaticCrashReporting;
+  }
   if (initialized) return configured;
   initialized = true;
 
@@ -55,9 +91,18 @@ export function initSentry(): boolean {
       sendDefaultPii: false,
       maxBreadcrumbs: 50,
       enableNativeFramesTracking: false,
+      enableNativeCrashHandling: automaticCrashReportingEnabled,
+      beforeSend(event) {
+        const eventType = (event as { type?: string }).type;
+        if (!automaticCrashReportingEnabled && eventType !== "feedback") {
+          return null;
+        }
+        return event;
+      },
     });
 
     registerBreadcrumbSink((entry) => {
+      if (!automaticCrashReportingEnabled) return;
       Sentry.addBreadcrumb({
         category: entry.kind,
         message: entry.detail ? `${entry.action}: ${entry.detail}` : entry.action,
@@ -76,15 +121,10 @@ export function initSentry(): boolean {
   }
 }
 
-export function wrapRootWithSentry<P extends Record<string, unknown>>(
-  RootComponent: ComponentType<P>
-): ComponentType<P> {
-  if (!configured) return RootComponent;
-  try {
-    return Sentry.wrap(RootComponent);
-  } catch {
-    return RootComponent;
-  }
+export function resetSentrySetupForTests(): void {
+  initialized = false;
+  configured = false;
+  automaticCrashReportingEnabled = false;
 }
 
 export interface SentryFeedbackPayload {
@@ -121,6 +161,9 @@ export async function sendFeedbackToSentry(
   payload: SentryFeedbackPayload,
   options: SendFeedbackOptions = {}
 ): Promise<void> {
+  if (!configured) {
+    initSentry({ automaticCrashReporting: automaticCrashReportingEnabled });
+  }
   if (!configured) {
     throw new Error("Sentry is not configured.");
   }

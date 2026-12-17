@@ -1,18 +1,28 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { LEGAL_URLS, LEGAL_VERSION } from "../../../src/core/config/legalUrls";
 import OnboardingScreen from "../../../src/features/onboarding/OnboardingScreen";
 
 jest.mock("lucide-react-native", () => ({
   ArrowLeft: () => null,
   ArrowRight: () => null,
   Check: () => null,
+  CheckCircle2: () => null,
   GraduationCap: () => null,
+  Mic: () => null,
   MoveLeft: () => null,
+  ShieldCheck: () => null,
   Volume2: () => null,
   VolumeX: () => null,
+  WifiOff: () => null,
 }));
 
 const mockReplace = jest.fn();
+const mockGetOnboardingPreferences = jest.fn();
 const mockSaveOnboardingPreferences = jest.fn();
+const mockGetRecordingPermissionsAsync = jest.fn();
+const mockRequestRecordingPermissionsAsync = jest.fn();
+const mockSyncSentryActivation = jest.fn();
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({
@@ -23,30 +33,123 @@ jest.mock("expo-router", () => ({
   }),
 }));
 
+jest.mock("expo-audio", () => ({
+  getRecordingPermissionsAsync: (...args: unknown[]) => mockGetRecordingPermissionsAsync(...args),
+  requestRecordingPermissionsAsync: (...args: unknown[]) =>
+    mockRequestRecordingPermissionsAsync(...args),
+}));
+
 jest.mock("../../../src/core/db/repositories", () => ({
   studyContentRepository: {
+    getOnboardingPreferences: (...args: unknown[]) => mockGetOnboardingPreferences(...args),
     saveOnboardingPreferences: (...args: unknown[]) => mockSaveOnboardingPreferences(...args),
   },
+}));
+
+jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
+  syncSentryActivation: (...args: unknown[]) => mockSyncSentryActivation(...args),
 }));
 
 describe("OnboardingScreen", () => {
   beforeEach(() => {
     mockReplace.mockReset();
+    mockGetOnboardingPreferences.mockReset();
     mockSaveOnboardingPreferences.mockReset();
+    mockGetRecordingPermissionsAsync.mockReset();
+    mockRequestRecordingPermissionsAsync.mockReset();
+    mockSyncSentryActivation.mockReset();
+    mockGetOnboardingPreferences.mockReturnValue({
+      completed: false,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingEnabled: true,
+      scriptSpeakingMode: "all",
+      legalAcceptedAt: null,
+      legalVersion: null,
+    });
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
+    mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
   });
 
-  test("routes new beginners directly into Lesson 1 with skipBriefing=1 after 2 steps", async () => {
-    const { getByText } = await render(<OnboardingScreen />);
+  test("requires explicit legal consent on step 1, opens legal URLs without toggling consent, and hides skip", async () => {
+    const openUrlSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true as never);
+    const { getByLabelText, getByText, queryByText } = await render(<OnboardingScreen />);
 
     expect(getByText("Leer stap voor stap Surayt lezen")).toBeTruthy();
-    expect(getByText("Lees van rechts naar links")).toBeTruthy();
+    expect(getByText("Šlomo (Hallo)")).toBeTruthy();
+    expect(queryByText("Overslaan")).toBeNull();
 
-    await fireEvent.press(getByText("Volgende"));
+    // Pressing continue before checking the box does not advance or persist consent
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+    expect(mockSaveOnboardingPreferences).not.toHaveBeenCalled();
 
-    expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+    // Tapping legal links opens the published GitHub Pages URLs without toggling checkbox
+    await fireEvent.press(getByText("Privacyverklaring"));
+    await fireEvent.press(getByText("Gebruikersvoorwaarden"));
+    expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.privacyPolicy);
+    expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.termsOfUse);
+    expect(
+      getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden").props
+        .accessibilityState
+    ).toEqual({ checked: false });
+
+    openUrlSpy.mockRestore();
+  });
+
+  test("shows only legal consent step for existing users and returns to dashboard without overwriting preferences", async () => {
+    mockGetOnboardingPreferences.mockReturnValue({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: true,
+      scriptSpeakingEnabled: false,
+      scriptSpeakingMode: "silent",
+      legalAcceptedAt: null,
+      legalVersion: null,
+    });
+
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
+    expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({
+        legalVersion: LEGAL_VERSION,
+        legalAcceptedAt: expect.any(String),
+      })
+    );
+    expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, true);
+    expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
+    expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  test("requests microphone only on user tap and routes beginners to lesson 1", async () => {
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({
+        legalVersion: LEGAL_VERSION,
+        legalAcceptedAt: expect.any(String),
+      })
+    );
+
+    // Step 2: pre-permission primer must not auto-trigger OS dialog
+    expect(getByText("Oefen je uitspraak met de microfoon")).toBeTruthy();
+    expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
+
+    await fireEvent.press(getByText("Microfoon inschakelen"));
+    await waitFor(() => {
+      expect(mockRequestRecordingPermissionsAsync).toHaveBeenCalledTimes(1);
+      expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+    });
+
     await fireEvent.press(getByText("Start mijn eerste les"));
 
-    expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith({
+    expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
       completed: true,
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
@@ -55,19 +158,41 @@ describe("OnboardingScreen", () => {
     expect(mockReplace).toHaveBeenCalledWith("/alphabet/lesson/script_01_letters_a?skipBriefing=1");
   });
 
-  test("routes experienced Serto readers directly to placement exam", async () => {
-    const { getByText } = await render(<OnboardingScreen />);
+  test("allows continuing without microphone when denied and routes readers to placement", async () => {
+    mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
-    await fireEvent.press(getByText("Volgende"));
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    await fireEvent.press(getByText("Microfoon inschakelen"));
+    await waitFor(() => {
+      expect(getByText("Doorgaan zonder microfoon")).toBeTruthy();
+    });
+
+    await fireEvent.press(getByText("Doorgaan zonder microfoon"));
+    expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+
     await fireEvent.press(getByText("Ik kan Serto al lezen"));
     await fireEvent.press(getByText("Start leestest"));
 
-    expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith({
+    expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
       completed: true,
       learnerProfile: "reader",
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
     });
     expect(mockReplace).toHaveBeenCalledWith("/alphabet/exam?mode=placement");
+  });
+
+  test("allows skipping microphone primer via secondary CTA without OS prompt", async () => {
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    await fireEvent.press(getByText("Niet nu, stil oefenen"));
+    expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
+    expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
   });
 });

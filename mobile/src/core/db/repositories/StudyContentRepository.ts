@@ -460,6 +460,8 @@ export class StudyContentRepository extends BaseRepository {
       scriptAutoPlayAudio: false,
       scriptSpeakingEnabled: true,
       scriptSpeakingMode: "all",
+      legalAcceptedAt: null,
+      legalVersion: null,
     };
     const row = this.db
       .select({ value: appMeta.value })
@@ -484,12 +486,22 @@ export class StudyContentRepository extends BaseRepository {
         : legacyEnabled
           ? "all"
           : "silent";
+    const legalAcceptedAt =
+      typeof parsed.legalAcceptedAt === "string" && parsed.legalAcceptedAt.trim().length > 0
+        ? parsed.legalAcceptedAt
+        : null;
+    const legalVersion =
+      typeof parsed.legalVersion === "string" && parsed.legalVersion.trim().length > 0
+        ? parsed.legalVersion
+        : null;
     return {
       completed: Boolean(parsed.completed),
       learnerProfile: profile,
       scriptAutoPlayAudio: Boolean(parsed.scriptAutoPlayAudio),
       scriptSpeakingEnabled: scriptSpeakingMode !== "silent",
       scriptSpeakingMode,
+      legalAcceptedAt,
+      legalVersion,
     };
   }
 

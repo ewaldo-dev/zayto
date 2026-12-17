@@ -21,6 +21,7 @@ import {
 } from "../../../dev/devProfileTypes";
 import { SCRIPT_LESSONS } from "../../../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptExamEngine";
+import { LEGAL_VERSION } from "../../config/legalUrls";
 import { BaseRepository } from "./BaseRepository";
 
 const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
@@ -377,6 +378,34 @@ export class DevSeedRepository extends BaseRepository {
       this.db
         .insert(dailyActivity)
         .values(activityRows.slice(i, i + INSERT_CHUNK_SIZE))
+        .run();
+    }
+
+    const hasSeededProgress =
+      profile.scriptPhase.skipped ||
+      profile.scriptPhase.completedIds.length > 0 ||
+      cardRows.length > 0 ||
+      profile.totalXp > 0;
+    if (hasSeededProgress) {
+      const onboardingPrefsJson = JSON.stringify({
+        completed: true,
+        learnerProfile: "beginner",
+        scriptAutoPlayAudio: false,
+        scriptSpeakingEnabled: true,
+        scriptSpeakingMode: "all",
+        legalAcceptedAt: nowDate.toISOString(),
+        legalVersion: LEGAL_VERSION,
+      });
+      this.db
+        .insert(appMeta)
+        .values({
+          key: ONBOARDING_PREFS_KEY,
+          value: onboardingPrefsJson,
+        })
+        .onConflictDoUpdate({
+          target: appMeta.key,
+          set: { value: onboardingPrefsJson },
+        })
         .run();
     }
 

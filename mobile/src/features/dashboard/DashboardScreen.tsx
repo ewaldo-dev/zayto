@@ -70,11 +70,12 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (didCheckOnboardingRef.current) return;
     didCheckOnboardingRef.current = true;
-    if (!isBrandNewScriptLearner) return;
-    if (!onboardingPrefs.completed) {
+    const needsLegalConsent = !onboardingPrefs.legalAcceptedAt;
+    const needsInitialOnboarding = isBrandNewScriptLearner && !onboardingPrefs.completed;
+    if (needsLegalConsent || needsInitialOnboarding) {
       router.replace("/onboarding" as any);
     }
-  }, [isBrandNewScriptLearner, onboardingPrefs.completed, router]);
+  }, [isBrandNewScriptLearner, onboardingPrefs.completed, onboardingPrefs.legalAcceptedAt, router]);
 
   const openAlphabetOverview = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

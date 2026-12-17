@@ -2,6 +2,7 @@ import { createAudioPlayer } from "expo-audio";
 import { SuraytAudioManager } from "../../../src/engine/audio";
 
 jest.mock("../../../src/engine/offlineAudioResolver", () => ({
+  ...jest.requireActual("../../../src/engine/offlineAudioResolver"),
   resolveBundledAudioUri: jest.fn((url: string) =>
     url.startsWith("https://textbook.surayt.com/ok") ? `file:///bundled/${url.slice(-6)}` : null
   ),
@@ -124,5 +125,28 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       status: "error",
       errorItemId: "w_missing",
     });
+  });
+
+  test("blocks unbundled remote textbook.surayt.com playback in production (__DEV__ = false)", async () => {
+    const g = globalThis as { __DEV__?: boolean };
+    const previousDev = g.__DEV__;
+    g.__DEV__ = false;
+
+    try {
+      const manager = new SuraytAudioManager();
+      const ok = await manager.playPronunciation(
+        "w_unbundled",
+        "https://textbook.surayt.com/unbundled.mp3"
+      );
+      expect(ok).toBe(false);
+      expect(createAudioPlayer).not.toHaveBeenCalled();
+      expect(manager.getPlaybackState()).toEqual({
+        activeItemId: null,
+        status: "error",
+        errorItemId: "w_unbundled",
+      });
+    } finally {
+      g.__DEV__ = previousDev;
+    }
   });
 });
