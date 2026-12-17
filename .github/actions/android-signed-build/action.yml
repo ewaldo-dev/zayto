@@ -168,17 +168,6 @@ runs:
           --out-dir ../mobile/android/app/src/main/assets/audio \
           --manifest ../mobile/src/engine/bundledAudioManifest.json
 
-    - name: Decode keystore and inject production signing config
-      if: inputs.signing_mode == 'release'
-      shell: bash
-      working-directory: mobile
-      env:
-        ANDROID_KEYSTORE_BASE64: ${{ inputs.keystore_base64 }}
-      run: |
-        printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "${{ runner.temp }}/zayto-release.keystore"
-        chmod 600 "${{ runner.temp }}/zayto-release.keystore"
-        node scripts/configure-android-release.mjs --inject-signing
-
     - name: Resolve Gradle release dependencies
       shell: bash
       working-directory: mobile/android
@@ -196,6 +185,17 @@ runs:
           fi
         done
         exit 1
+
+    - name: Decode keystore and inject production signing config
+      if: inputs.signing_mode == 'release'
+      shell: bash
+      working-directory: mobile
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ inputs.keystore_base64 }}
+      run: |
+        printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "${{ runner.temp }}/zayto-release.keystore"
+        chmod 600 "${{ runner.temp }}/zayto-release.keystore"
+        node scripts/configure-android-release.mjs --inject-signing
 
     - name: Build offline Android release
       shell: bash
