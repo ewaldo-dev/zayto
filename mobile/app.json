@@ -7,12 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "zayto",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F6F0E6"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.zayto.app"
@@ -29,7 +23,8 @@
       ],
       "blockedPermissions": [
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.ACTIVITY_RECOGNITION"
       ]
     },
     "web": {
@@ -41,7 +36,14 @@
       "expo-sqlite",
       "expo-asset",
       "expo-status-bar",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false,
+          "microphonePermission": "Zayto gebruikt de microfoon optioneel voor uitspraakoefeningen. Opnames blijven lokaal op je apparaat."
+        }
+      ],
       "@sentry/react-native"
     ],
     "experiments": {
