@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Delete, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
@@ -32,10 +32,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
-  const targetChunks = useMemo(
-    () => buildSertoTileChunks(word.suraytSerto),
-    [word.id, word.suraytSerto]
-  );
+  const targetChunks = useMemo(() => buildSertoTileChunks(word.suraytSerto), [word.suraytSerto]);
 
   const distractorKey = (extraDistractorTiles ?? []).join("|");
 
@@ -45,7 +42,8 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       raw: chunk.raw,
       display: chunk.display,
     }));
-    const distractorItems: TileItem[] = (extraDistractorTiles ?? []).map((raw, offset) => ({
+    const distractors = distractorKey ? distractorKey.split("|") : [];
+    const distractorItems: TileItem[] = distractors.map((raw, offset) => ({
       idx: targetChunks.length + offset,
       raw,
       display: raw,
@@ -54,10 +52,12 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   }, [targetChunks, distractorKey]);
 
   const [picked, setPicked] = useState<TileItem[]>([]);
+  const [prevWordId, setPrevWordId] = useState(word.id);
 
-  useEffect(() => {
+  if (prevWordId !== word.id) {
+    setPrevWordId(word.id);
     setPicked([]);
-  }, [word.id]);
+  }
 
   const pickedIds = useMemo(() => new Set(picked.map((p) => p.idx)), [picked]);
   const assembledSerto = picked.map((p) => p.raw).join("");

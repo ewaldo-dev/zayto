@@ -10,7 +10,8 @@
 | ADR-006 | Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar) | Accepted |
 | ADR-007 | Defense-in-Depth Proctoring with 350ms Split-Screen Grace Window & Effort-Gated Retry | Accepted |
 | ADR-008 | Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing instead of ASR/ML | Accepted |
-| ADR-009 | Unified Part 1 (Het Schrift · Pre-A1) Progression & 80% Placement Gate | Accepted |
+| ADR-008b | Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2 | Accepted |
+| ADR-009 | Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate | Accepted |
 | ADR-010 | Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath | Accepted |
 | ADR-011 | Android-Only Automated Device Verification | Accepted |
 | ADR-012 | Cohesive Module Philosophy, File Size Tiers & Naming Conventions | Accepted |
@@ -61,7 +62,7 @@
 
 ---
 
-## ADR-006: Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2
+## ADR-008b: Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2
 - **Context:** The original scraper targeted legacy `/Level%20A/` pages and missed Alphabet I & II theory/letters/vowels, all Grammar & Culture sections (including Numbers `1.8.4` and Clock `1.8.5`), Part 2 (`2.1`–`2.8`), Part 3 Qëryono stories (`3.1`–`3.10`), Part 4 Surcofo verb paradigms (`4.1`–`4.12`), and Part 5 Kunoš mele. Furthermore, many scraped MP3 candidates across Latin/Serto columns had dead links or silent recordings, and extended Surayt letters lacked standalone letter-name MP3s.
 - **Decision:**
   1. Replaced the legacy scraper (archived to gitignored `scraper/archive/`) with a modular 5-part Dutch crawler (`scraper/scrapers/full_course_scraper.py`) plus cached `ffmpeg` acoustic verification (`volumedetect` + `silencedetect`) picking verified-audible primary (`audio_url`) and fallback (`audio_alt_url`) recordings.
@@ -69,7 +70,7 @@
   3. Kept all 2,652 core offline MP3s (~114 MB) dynamically staged during Android builds via `scraper/bundle_offline_audio.py` (0 MB committed in Git) with `AlphabetRepository` and `StudyContentRepository` as 100% Drizzle ORM access layers.
 - **Consequences:** Complete offline Dutch Surayt curriculum (24 chapters, 31 letters, 20 vowels, 10 Qëryono stories, 1,222 Surcofo verb forms) with zero user-progress loss on upgrade and transparent distinction between letter-name and example-word audio.
 
-## ADR-009: Unified Part 1 (Het Schrift · Pre-A1) Progression & 80% Placement Gate
+## ADR-009: Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate
 - **Context:** Previously, the 5-lesson Serto script track sat outside `resolveLearningProgress()` as a small white card above a much larger red `Les 1: Alfabet I` hero card (`0/24` progress strip above 4 segments), creating two competing tracks, visual hierarchy inversion, naming overlap, and accidental bypassing of the script before vocabulary chapters.
 - **Decision:**
   1. Promote *Het Schrift* into Part 1 (`Pre-A1`) inside `resolveLearningProgress()` (`kind: "script_lesson"`), gating upcoming regular chapters behind `script_phase_incomplete` for brand-new learners without retroactively locking learners who already started regular chapters.
@@ -82,7 +83,7 @@
 ## ADR-010: Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath
 - **Context:** Even after ADR-009, Part 1 (*Het Schrift*) lacked a formal proctored phase exam, framed script lessons as quick `± 2-3 min` tasks with a collapsible onboarding header, allowed a light 10-question placement bypass, omitted individual SRS tracking for the 31 letters and 7 Zow'e vowels, and rendered two competing red active cards on `LearnPathScreen` whenever a learner already had progress in Part 2.
 - **Decision:**
-  1. Introduced **Fasetoets 1 · Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
+  1. Introduced **Fasetoets 1: Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
   2. Upgraded the placement check to a 24-question diagnostic exam (`/alphabet/exam?mode=placement`, 6 questions per pillar, `>= 80%` total and `>= 67%` per pillar) with partial per-block lesson credit.
   3. Extended `SrsItemType` non-destructively with `"letter" | "vowel"`, recording per-character attempts via `recordExerciseAttempt()`, isolating `getVocabularyBreakdown()` to `"word"`, and surfacing script mastery on the Progress screen (originally `ScriptMasteryCard`, later integrated into `ScriptInkMosaicSection` inside `PassportStageCard`).
   4. Unified `LearnPathScriptPhase` with `S1..S5` badges, round/item metadata (no minute labels), joining forms from Lesson 1, vocalized syllable decoding in Lesson 5, a closing `Fasetoets 1` medal row, `ScriptLessonActionModal`, a permanent post-pass anchor card, and a strict single-active-card invariant across Part 1 and Part 2.

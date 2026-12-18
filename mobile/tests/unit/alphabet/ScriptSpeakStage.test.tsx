@@ -17,8 +17,8 @@ jest.mock("expo-haptics", () => ({
 }));
 
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
-  const React = require("react");
-  const { Pressable, Text } = require("react-native");
+  const React = jest.requireActual<typeof import("react")>("react");
+  const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
   return {
     ShadowRecorderControl: ({
       cantSpeakLabelNl = "Kan nu niet spreken",

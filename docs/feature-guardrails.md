@@ -31,15 +31,15 @@ Before approving any new motivation, reward, visual, or personalization feature,
 
 ```mermaid
 flowchart TD
-    A["New feature proposal"] --> B{"Adds motion, sound burst, or\ntimer during a learning exercise?"}
-    B -- Yes --> R["Reject or move to\npost-exercise screen"]
-    B -- No --> C{"Uses guilt, loss, streaks without\nsafety net, or harsh error cues?"}
-    C -- Yes --> R2["Reject: replace with neutral\npause and gentle re-entry"]
-    C -- No --> D{"Adds random loot, public ranks,\noff-task chores, or > 4 choices?"}
-    D -- Yes --> R3["Reject or reduce to\n2-4 meaningful options"]
-    D -- No --> E{"Segments users by gender/age or\nrewards trivial re-clicks equally?"}
-    E -- Yes --> R4["Reject: keep demographic-neutral\nand tied to real mastery"]
-    E -- No --> F["Approve for design and\nimplementation"]
+    A["New feature proposal"] --> B{"Adds motion, sound burst, or<br/>timer during a learning exercise?"}
+    B -- Yes --> R["Reject or move to<br/>post-exercise screen"]
+    B -- No --> C{"Uses guilt, loss, streaks without<br/>safety net, or harsh error cues?"}
+    C -- Yes --> R2["Reject: replace with neutral<br/>pause and gentle re-entry"]
+    C -- No --> D{"Adds random loot, public ranks,<br/>off-task chores, or > 4 choices?"}
+    D -- Yes --> R3["Reject or reduce to<br/>2-4 meaningful options"]
+    D -- No --> E{"Segments users by gender/age or<br/>rewards trivial re-clicks equally?"}
+    E -- Yes --> R4["Reject: keep demographic-neutral<br/>and tied to real mastery"]
+    E -- No --> F["Approve for design and<br/>implementation"]
 ```
 
 ---
