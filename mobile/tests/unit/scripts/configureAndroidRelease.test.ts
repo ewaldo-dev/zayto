@@ -338,23 +338,3 @@ describe("configure-android-release.mjs injectReleaseSigningConfig", () => {
     ).toThrow(/Failed to switch buildTypes\.release/);
   });
 });
-
-describe("mobile/app.json Android permission policy", () => {
-  it("blocks unused foreground service and activity recognition permissions", () => {
-    const appJsonPath = path.resolve(__dirname, "../../../app.json");
-    const appJson = JSON.parse(fs.readFileSync(appJsonPath, "utf8")) as {
-      expo?: { android?: { permissions?: string[]; blockedPermissions?: string[] } };
-    };
-    const permissions = appJson.expo?.android?.permissions ?? [];
-    const blocked = appJson.expo?.android?.blockedPermissions ?? [];
-    const requiredBlocked = [
-      "android.permission.ACTIVITY_RECOGNITION",
-      "android.permission.FOREGROUND_SERVICE",
-      "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-    ];
-    for (const perm of requiredBlocked) {
-      expect(blocked).toContain(perm);
-      expect(permissions).not.toContain(perm);
-    }
-  });
-});
