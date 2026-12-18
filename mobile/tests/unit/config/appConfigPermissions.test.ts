@@ -27,7 +27,7 @@ function readAppJson(): AppJsonShape {
 }
 
 describe("mobile/app.json Android permission and plugin policy", () => {
-  it("blocks unused foreground service and activity recognition permissions", () => {
+  it("blocks unused foreground service, activity recognition, and media image permissions", () => {
     const appJson = readAppJson();
     const permissions = appJson.expo?.android?.permissions ?? [];
     const blocked = appJson.expo?.android?.blockedPermissions ?? [];
@@ -35,7 +35,11 @@ describe("mobile/app.json Android permission and plugin policy", () => {
       "android.permission.ACTIVITY_RECOGNITION",
       "android.permission.FOREGROUND_SERVICE",
       "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.READ_MEDIA_IMAGES",
     ];
+
+    expect(new Set(permissions).size).toBe(permissions.length);
+    expect(new Set(blocked).size).toBe(blocked.length);
 
     for (const perm of requiredBlocked) {
       expect(blocked).toContain(perm);
