@@ -73,7 +73,7 @@ Prefer the smallest, clearest implementation that fully delivers the feature:
 - **No speculative abstractions:** Do not add extra wrappers, config flags, or helper layers for hypothetical future use cases. Solve the current requirement directly.
 
 ## 8. UI & UX Design Rules
-Apply these principles whenever building or modifying screens, components, or user flows:
+Apply these principles whenever building or modifying screens, components, or user flows (and follow the excluded anti-patterns and alternatives in `docs/feature-guardrails.md`):
 - **Familiar patterns first (Jakob's Law):** Use standard, recognizable navigation and interaction patterns (conventional tab bars, headers, and back gestures). Do not invent custom navigation metaphors when a platform standard exists.
 - **One primary action per screen (Hick's Law):** Minimize choices on each view. Give each screen one clear primary CTA and demote or remove competing actions.
 - **Effortless reach & targets (Fitts's Law):** Make primary interactive targets generously sized and easy to reach. Place the primary CTA in the bottom thumb zone on phones and tablets (and close to the current focus on web).
