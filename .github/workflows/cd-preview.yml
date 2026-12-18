@@ -72,10 +72,11 @@ jobs:
             --manifest ../mobile/src/engine/bundledAudioManifest.json
 
       - name: Build standalone offline Preview APK
-        working-directory: mobile/android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+        uses: ./.github/actions/gradle-run
+        with:
+          working_directory: mobile/android
+          tasks: assembleRelease
+          max_attempts: "3"
 
       - name: Package preview APK artifact
         run: |

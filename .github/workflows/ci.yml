@@ -117,18 +117,9 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive --clean
 
       - name: Verify Android Gradle plugins and dependency resolution
-        working-directory: mobile/android
-        run: |
-          chmod +x gradlew
-          for attempt in 1 2; do
-            EXTRA_FLAGS=""
-            if [ "$attempt" -gt 1 ]; then
-              EXTRA_FLAGS="--refresh-dependencies"
-              echo "Retrying Gradle dependency resolution (attempt $attempt/2 with $EXTRA_FLAGS)..."
-              sleep 10
-            fi
-            if ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon $EXTRA_FLAGS; then
-              exit 0
-            fi
-          done
-          exit 1
+        uses: ./.github/actions/gradle-run
+        with:
+          working_directory: mobile/android
+          tasks: :app:dependencies --configuration releaseRuntimeClasspath
+          check_dependency_failures: "true"
+          max_attempts: "3"

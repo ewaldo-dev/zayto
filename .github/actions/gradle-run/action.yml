@@ -1,0 +1,112 @@
+name: Run Gradle with Retry
+description: >-
+  Runs Gradle tasks with a Google Maven Central mirror init script, HTTP
+  timeouts, backoff-with-jitter retries (without cache-invalidating flags),
+  and live log streaming.
+
+inputs:
+  working_directory:
+    description: "Directory containing gradlew"
+    required: false
+    default: "mobile/android"
+  tasks:
+    description: "Space-separated Gradle tasks and options to pass to gradlew"
+    required: true
+  max_attempts:
+    description: "Maximum number of Gradle execution attempts"
+    required: false
+    default: "3"
+  check_dependency_failures:
+    description: "Whether to scan output for dependency resolution FAILED markers"
+    required: false
+    default: "false"
+  enable_mirror:
+    description: "Whether to install the Google Maven Central mirror init script"
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Execute Gradle with retry
+      shell: bash
+      working-directory: ${{ inputs.working_directory }}
+      env:
+        GRADLE_TASKS: ${{ inputs.tasks }}
+        MAX_ATTEMPTS: ${{ inputs.max_attempts }}
+        CHECK_DEPENDENCY_FAILURES: ${{ inputs.check_dependency_failures }}
+        ENABLE_MIRROR: ${{ inputs.enable_mirror }}
+      run: |
+        set -euo pipefail
+
+        if [[ ! "$MAX_ATTEMPTS" =~ ^[1-9][0-9]*$ ]]; then
+          echo "::error::Invalid max_attempts '$MAX_ATTEMPTS'. Expected a positive integer."
+          exit 1
+        fi
+        case "$CHECK_DEPENDENCY_FAILURES" in
+          true|false) ;;
+          *)
+            echo "::error::Invalid check_dependency_failures '$CHECK_DEPENDENCY_FAILURES'."
+            exit 1
+            ;;
+        esac
+        case "$ENABLE_MIRROR" in
+          true|false) ;;
+          *)
+            echo "::error::Invalid enable_mirror '$ENABLE_MIRROR'."
+            exit 1
+            ;;
+        esac
+
+        gradle_init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+        if [ "$ENABLE_MIRROR" = "true" ]; then
+          mkdir -p "$gradle_init_dir"
+          cp "${{ github.action_path }}/maven-central-mirror.init.gradle" \
+            "$gradle_init_dir/maven-central-mirror.gradle"
+        else
+          rm -f "$gradle_init_dir/maven-central-mirror.gradle"
+        fi
+
+        chmod +x gradlew
+        read -r -a task_args <<< "$GRADLE_TASKS"
+        if [ "${#task_args[@]}" -eq 0 ]; then
+          echo "::error::Gradle tasks input cannot be empty."
+          exit 1
+        fi
+
+        log_file=""
+        trap 'if [ -n "$log_file" ]; then rm -f "$log_file"; fi' EXIT
+
+        for ((attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)); do
+          if [ "$attempt" -gt 1 ]; then
+            backoff=$(( (attempt - 1) * 15 + (RANDOM % 6) ))
+            echo "Retrying Gradle (attempt $attempt/$MAX_ATTEMPTS after ${backoff}s)..."
+            sleep "$backoff"
+          fi
+
+          log_file="$(mktemp)"
+          set +e
+          ./gradlew "${task_args[@]}" --no-daemon \
+            -Dorg.gradle.internal.http.connectionTimeout=60000 \
+            -Dorg.gradle.internal.http.socketTimeout=60000 \
+            2>&1 | tee "$log_file"
+          status=$?
+          set -e
+
+          has_failed=0
+          if [ "$CHECK_DEPENDENCY_FAILURES" = "true" ] && \
+             grep -qE '(^|[|+\\]--- ).* FAILED[[:space:]]*$' "$log_file"; then
+            has_failed=1
+          fi
+          rm -f "$log_file"
+          log_file=""
+
+          if [ "$status" -eq 0 ] && [ "$has_failed" -eq 0 ]; then
+            exit 0
+          fi
+
+          echo "::warning::Gradle attempt $attempt/$MAX_ATTEMPTS failed (exit=$status, has_failed=$has_failed)."
+        done
+
+        echo "::error::Gradle failed after $MAX_ATTEMPTS attempts."
+        exit 1

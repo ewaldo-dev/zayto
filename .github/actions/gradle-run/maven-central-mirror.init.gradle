@@ -1,0 +1,56 @@
+def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+def mirrorName = "GoogleMavenCentralMirror"
+
+def isMavenCentral = { repo ->
+  repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+    repo.url != null &&
+    (repo.url.toString().contains("repo.maven.apache.org") ||
+      repo.url.toString().contains("repo1.maven.org"))
+}
+
+def prependMirrorBeforeMavenCentral = { repos ->
+  if (repos == null || repos.find { it.name == mirrorName } != null) {
+    return
+  }
+  def centralIndex = repos.findIndexOf(isMavenCentral)
+  if (centralIndex >= 0) {
+    def mirror = repos.maven {
+      name = mirrorName
+      url = uri(mirrorUrl)
+    }
+    repos.remove(mirror)
+    repos.add(centralIndex, mirror)
+  }
+}
+
+gradle.beforeSettings { settings ->
+  def pluginRepos = settings.pluginManagement.repositories
+  if (pluginRepos.find { it.name == mirrorName } == null) {
+    pluginRepos.google()
+    pluginRepos.maven {
+      name = mirrorName
+      url = uri(mirrorUrl)
+    }
+    pluginRepos.mavenCentral()
+    pluginRepos.gradlePluginPortal()
+  }
+}
+
+gradle.settingsEvaluated { settings ->
+  prependMirrorBeforeMavenCentral(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.beforeProject { project ->
+  def buildscriptRepos = project.buildscript.repositories
+  if (buildscriptRepos.find { it.name == mirrorName } == null) {
+    buildscriptRepos.google()
+    buildscriptRepos.maven {
+      name = mirrorName
+      url = uri(mirrorUrl)
+    }
+  }
+}
+
+gradle.afterProject { project ->
+  prependMirrorBeforeMavenCentral(project.repositories)
+}

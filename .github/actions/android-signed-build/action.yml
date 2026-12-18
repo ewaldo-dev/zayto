@@ -168,24 +168,6 @@ runs:
           --out-dir ../mobile/android/app/src/main/assets/audio \
           --manifest ../mobile/src/engine/bundledAudioManifest.json
 
-    - name: Resolve Gradle release dependencies
-      shell: bash
-      working-directory: mobile/android
-      run: |
-        chmod +x gradlew
-        for attempt in 1 2; do
-          EXTRA_FLAGS=""
-          if [ "$attempt" -gt 1 ]; then
-            EXTRA_FLAGS="--refresh-dependencies"
-            echo "Retrying Gradle dependency resolution (attempt $attempt/2 with $EXTRA_FLAGS)..."
-            sleep 10
-          fi
-          if ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon $EXTRA_FLAGS; then
-            exit 0
-          fi
-        done
-        exit 1
-
     - name: Decode keystore and inject production signing config
       if: inputs.signing_mode == 'release'
       shell: bash
@@ -197,12 +179,25 @@ runs:
         chmod 600 "${{ runner.temp }}/zayto-release.keystore"
         node scripts/configure-android-release.mjs --inject-signing
 
-    - name: Build offline Android release
+    - name: Configure Sentry upload flag
       shell: bash
-      working-directory: mobile/android
       env:
         SIGNING_MODE: ${{ inputs.signing_mode }}
-        GRADLE_TASKS: ${{ inputs.gradle_tasks }}
+        SENTRY_AUTH_TOKEN: ${{ inputs.sentry_auth_token }}
+        SENTRY_ORG: ${{ inputs.sentry_org }}
+        SENTRY_PROJECT: ${{ inputs.sentry_project }}
+      run: |
+        if [ "$SIGNING_MODE" != "release" ] || [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+          echo "SENTRY_DISABLE_AUTO_UPLOAD=true" >> "$GITHUB_ENV"
+        fi
+
+    - name: Build offline Android release
+      uses: ./.github/actions/gradle-run
+      with:
+        working_directory: mobile/android
+        tasks: ${{ inputs.gradle_tasks }}
+        max_attempts: "3"
+      env:
         ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/zayto-release.keystore
         ANDROID_KEYSTORE_PASSWORD: ${{ inputs.keystore_password }}
         ANDROID_KEY_ALIAS: ${{ inputs.key_alias }}
@@ -212,12 +207,6 @@ runs:
         SENTRY_AUTH_TOKEN: ${{ inputs.sentry_auth_token }}
         SENTRY_ORG: ${{ inputs.sentry_org }}
         SENTRY_PROJECT: ${{ inputs.sentry_project }}
-      run: |
-        if [ "$SIGNING_MODE" != "release" ] || [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
-          export SENTRY_DISABLE_AUTO_UPLOAD=true
-        fi
-        # shellcheck disable=SC2086
-        ./gradlew $GRADLE_TASKS --no-daemon
 
     - name: Verify release signing certificate
       if: inputs.signing_mode == 'release'
