@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
@@ -31,11 +31,13 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
   const [value, setValue] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [verdict, setVerdict] = useState<TypingVerdict | null>(null);
+  const [prevWordId, setPrevWordId] = useState(word.id);
 
-  useEffect(() => {
+  if (prevWordId !== word.id) {
+    setPrevWordId(word.id);
     setValue("");
     setVerdict(null);
-  }, [word.id]);
+  }
 
   const canCheck = value.trim().length > 0;
 

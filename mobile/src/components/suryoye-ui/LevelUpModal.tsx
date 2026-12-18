@@ -60,7 +60,7 @@ const ConfettiPiece: React.FC<{
       seed.delay,
       withRepeat(withTiming(360, { duration: 1500, easing: Easing.linear }), -1, false)
     );
-  }, [active]);
+  }, [active, opacity, rot, seed.delay, seed.duration, y]);
 
   const animStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -133,7 +133,7 @@ export const LevelUpModal: React.FC = () => {
       clearTimeout(h1);
       clearTimeout(h2);
     };
-  }, [visible]);
+  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation, visible]);
 
   const badgeAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: badgeScale.value }],

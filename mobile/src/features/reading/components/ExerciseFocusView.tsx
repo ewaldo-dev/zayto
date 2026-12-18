@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   BookOpen,
@@ -53,10 +53,13 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
 
   const safeIdx = Math.max(0, Math.min(items.length - 1, activeIndex));
   const current = items[safeIdx];
+  const currentQKey = current?.qKey;
+  const [prevQKey, setPrevQKey] = useState(currentQKey);
 
-  useEffect(() => {
+  if (prevQKey !== currentQKey) {
+    setPrevQKey(currentQKey);
     setRevealed(false);
-  }, [current?.qKey]);
+  }
 
   if (!current) {
     return (

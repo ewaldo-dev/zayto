@@ -27,7 +27,7 @@ function readAppJson(): AppJsonShape {
 }
 
 describe("mobile/app.json Android permission and plugin policy", () => {
-  it("blocks unused foreground service and activity recognition permissions", () => {
+  it("blocks unused foreground service, activity recognition, and media permissions", () => {
     const appJson = readAppJson();
     const permissions = appJson.expo?.android?.permissions ?? [];
     const blocked = appJson.expo?.android?.blockedPermissions ?? [];
@@ -35,12 +35,32 @@ describe("mobile/app.json Android permission and plugin policy", () => {
       "android.permission.ACTIVITY_RECOGNITION",
       "android.permission.FOREGROUND_SERVICE",
       "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.READ_MEDIA_VIDEO",
+      "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
     ];
+
+    expect(new Set(permissions).size).toBe(permissions.length);
+    expect(new Set(blocked).size).toBe(blocked.length);
 
     for (const perm of requiredBlocked) {
       expect(blocked).toContain(perm);
       expect(permissions).not.toContain(perm);
     }
+  });
+
+  it("removes READ_MEDIA_IMAGES in generated AndroidManifest.xml when present", () => {
+    const manifestPath = path.resolve(
+      __dirname,
+      "../../../android/app/src/main/AndroidManifest.xml"
+    );
+    if (!fs.existsSync(manifestPath)) {
+      return;
+    }
+    const manifest = fs.readFileSync(manifestPath, "utf8");
+    expect(manifest).toMatch(
+      /android:name="android\.permission\.READ_MEDIA_IMAGES"\s+tools:node="remove"/
+    );
   });
 
   it("configures expo-audio with background playback and recording disabled", () => {

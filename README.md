@@ -78,7 +78,8 @@ All deep technical specifications, Mermaid diagrams, and Architecture Decision R
 - [Serto Typography & Linguistics](docs/serto-typography-and-linguistics.md): Western Syriac Unicode normalization, Android Skia overhang prevention, 2-3 letter tile chunking, and phonetic typing evaluation.
 - [Exams & Anti-Cheat](docs/exams-and-anticheat.md): Chapter/Phase exams, Conjunctive Scoring, Defense-in-Depth proctoring state machine, Effort-Gated Retry, and SRS mastery gates.
 - [DevOps & Releases](docs/devops-and-releases.md): Branch protection ruleset, CI/CD GitHub Actions workflows, offline Android APK/AAB signing, and optional EAS Free iOS releases.
-- [Architecture Decision Records](docs/decisions.md): Concise ADRs (ADR-001 to ADR-012) documenting key technical decisions and trade-offs.
+- [Feature Guardrails](docs/feature-guardrails.md): Evidence-based list of 10 excluded gamification and UX anti-patterns, scientific sources, and prioritized positive alternatives.
+- [Architecture Decision Records](docs/decisions.md): Concise ADRs (ADR-001 to ADR-014) documenting key technical decisions and trade-offs.
 - [Contributing Guide](CONTRIBUTING.md) & [Agent Rules](AGENTS.md): Developer workflow, coding standards, naming/sizing tiers, Serto invariants, and mandatory verification gates.
 
 ## Attribution
