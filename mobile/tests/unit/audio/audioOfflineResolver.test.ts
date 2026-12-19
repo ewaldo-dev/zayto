@@ -53,7 +53,18 @@ describe("offlineAudioResolver", () => {
     ).toBeNull();
   });
 
-  it("returns null on non-Android platforms (iOS, web)", () => {
+  it("resolves <bundle>/audio/<file> on iOS when present in manifest and bundle URI is given", () => {
+    expect(
+      resolveBundledAudioUri(
+        "https://textbook.surayt.com/files/14219.mp3",
+        "ios",
+        populatedManifest,
+        "file:///var/containers/Bundle/Application/UUID/Zayto.app/"
+      )
+    ).toBe("file:///var/containers/Bundle/Application/UUID/Zayto.app/audio/14219.mp3");
+  });
+
+  it("returns null on iOS when bundle URI is missing or file is not in manifest", () => {
     expect(
       resolveBundledAudioUri(
         "https://textbook.surayt.com/files/14219.mp3",
@@ -62,6 +73,17 @@ describe("offlineAudioResolver", () => {
       )
     ).toBeNull();
 
+    expect(
+      resolveBundledAudioUri(
+        "https://textbook.surayt.com/files/99999.mp3",
+        "ios",
+        populatedManifest,
+        "file:///var/containers/Bundle/Application/UUID/Zayto.app"
+      )
+    ).toBeNull();
+  });
+
+  it("returns null on web even when manifest is populated", () => {
     expect(
       resolveBundledAudioUri(
         "https://textbook.surayt.com/files/14219.mp3",

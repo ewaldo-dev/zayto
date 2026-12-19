@@ -28,16 +28,18 @@ export function extractAudioFilename(remoteAudioUrl?: string | null): string | n
 }
 
 /**
- * Resolves a bundled Android APK asset URI ("asset:///audio/<filename>.mp3") when
- * the app is running a standalone Android build with offline audio assets staged.
- * Returns null in Expo Go, web, iOS, or when the file is not present in the manifest.
+ * Resolves a bundled native asset URI for standalone builds when offline audio assets are staged:
+ * - Android: "asset:///audio/<filename>.mp3"
+ * - iOS: "<iosBundleBaseUri>/audio/<filename>.mp3"
+ * Returns null in Expo Go, web, when the file is not in the manifest, or when iOS bundle URI is missing.
  */
 export function resolveBundledAudioUri(
   remoteAudioUrl: string | null | undefined,
   platformOS: string,
-  manifestOverride?: BundledAudioManifest
+  manifestOverride?: BundledAudioManifest,
+  iosBundleBaseUri?: string | null
 ): string | null {
-  if (platformOS !== "android") {
+  if (platformOS !== "android" && platformOS !== "ios") {
     return null;
   }
 
@@ -46,15 +48,17 @@ export function resolveBundledAudioUri(
     return null;
   }
 
-  if (manifestOverride) {
-    if (!manifestOverride.bundled || !manifestOverride.files.includes(filename)) {
-      return null;
-    }
-    return `asset:///audio/${filename}`;
+  const isBundled = manifestOverride
+    ? manifestOverride.bundled && manifestOverride.files.includes(filename)
+    : DEFAULT_MANIFEST.bundled && DEFAULT_FILE_SET.has(filename);
+
+  if (!isBundled) {
+    return null;
   }
 
-  if (!DEFAULT_MANIFEST.bundled || !DEFAULT_FILE_SET.has(filename)) {
-    return null;
+  if (platformOS === "ios") {
+    const base = (iosBundleBaseUri ?? "").trim().replace(/\/+$/, "");
+    return base ? `${base}/audio/${filename}` : null;
   }
 
   return `asset:///audio/${filename}`;

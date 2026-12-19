@@ -17,6 +17,7 @@
 | ADR-012 | Cohesive Module Philosophy, File Size Tiers & Naming Conventions | Accepted |
 | ADR-013 | Script Foundation First, Communicative Family-First Part 2 & SRS Core-Phrase Prioritization | Accepted |
 | ADR-014 | Evidence-Based Feature Guardrails (Excluded Gamification & UX Anti-Patterns) | Accepted |
+| ADR-015 | Phased Platform Rollout Order (`Android phones -> iPhone -> Android tablets -> iPad`) | Accepted |
 
 ---
 
@@ -120,3 +121,10 @@
 - **Context:** Gamification patterns that boost short-term taps (streak guilt, lives/hearts, leaderboards, countdown timers, loot boxes, dress-up shops, pet chores, harsh error cues, hollow praise, and demographic segmentation) frequently harm intrinsic motivation, increase extraneous cognitive load, and elevate language anxiety across age groups.
 - **Decision:** Adopt [docs/feature-guardrails.md](feature-guardrails.md) as a mandatory product guardrail banning those 10 anti-patterns and steering new motivation features toward the 10 evidence-based positive alternatives (visible mastery tiers, forgiving daily goals, Focus mode, subtle post-task celebrations, cultural rewards, bounded 2-4 option choices, and non-punitive growth metaphors).
 - **Consequences:** Keeps Zayto calm, respectful, and focused on real Surayt mastery during exercises while allowing rewarding, culturally grounded feedback after learning tasks.
+
+---
+
+## ADR-015: Phased Platform Rollout Order (`Android phones -> iPhone -> Android tablets -> iPad`)
+- **Context:** `site/support/index.html` stated Zayto targets Android smartphones first while `mobile/app.json` enabled `ios.supportsTablet: true` and `.github/workflows/release.yml` allowed automatic tag-triggered EAS iOS builds whenever `EXPO_TOKEN` is set.
+- **Decision:** Align all configuration, CI release triggers, and bilingual `site/` documentation to one explicit rollout order: (1) Android smartphones, (2) iPhone (iOS), (3) Android tablets, (4) iPad. Set `ios.supportsTablet: false` in `mobile/app.json` (guarded by `appConfigPermissions.test.ts`), keep `ios-eas-release` as manual opt-in (`workflow_dispatch` with `build_ios: true`), and reflect this exact sequence on both NL and EN support pages.
+- **Consequences:** Zero drift between store metadata, public documentation, and actual tested device targets. iOS offline audio bundling (`withIosOfflineAudio.js`) remains prepared without blocking Android releases.

@@ -10,6 +10,7 @@ import { feedbackRepository, studyContentRepository } from "../core/db/repositor
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { useSuryoyeTheme } from "../theme/colors";
+import { AudioErrorBanner } from "../components/suryoye-ui/AudioErrorBanner";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
@@ -131,6 +132,7 @@ function RootLayout() {
           <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="exam/[key]" options={{ headerShown: false, gestureEnabled: false }} />
         </Stack>
+        <AudioErrorBanner />
         <LevelUpModal />
       </FeedbackHost>
     </GestureHandlerRootView>
