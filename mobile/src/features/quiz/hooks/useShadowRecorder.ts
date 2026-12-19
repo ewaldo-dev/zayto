@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { AppState, Linking, Platform } from "react-native";
+import { Platform } from "react-native";
 import {
   createAudioPlayer,
-  getRecordingPermissionsAsync,
   RecordingPresets,
-  requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
 } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { suraytAudio } from "../../../engine/audio";
+import { useMicPermission } from "./useMicPermission";
 import {
   computeUserPlaybackMs,
   resolveMinRecordMs,
@@ -18,7 +17,10 @@ import {
 } from "../model/shadowPrompt";
 
 export type PlaybackPhase = "idle" | "native" | "user";
-export type MicPermissionState = "unknown" | "granted" | "denied";
+export type { MicPermissionState } from "./useMicPermission";
+
+const BLOCKED_HINT_NL =
+  "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder.";
 
 export interface UseShadowRecorderOptions {
   autoPlayNative?: boolean;
@@ -36,10 +38,9 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const [recordedUri, setRecordedUri] = useState<string | null>(null);
   const [recordedDurationMs, setRecordedDurationMs] = useState<number>(1100);
   const [playbackPhase, setPlaybackPhase] = useState<PlaybackPhase>("idle");
-  const [permissionState, setPermissionState] = useState<MicPermissionState>(
-    Platform.OS === "web" ? "denied" : "unknown"
-  );
-  const [canAskAgain, setCanAskAgain] = useState<boolean>(Platform.OS !== "web");
+  const mic = useMicPermission();
+  const permissionState = mic.state;
+  const canAskAgain = mic.canAskAgain;
   const [hintText, setHintText] = useState<string | null>(null);
 
   const isMountedRef = useRef<boolean>(true);
@@ -105,29 +106,11 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   }, []);
 
   useEffect(() => {
-    if (Platform.OS === "web") return;
-    let active = true;
-    getRecordingPermissionsAsync()
-      .then((perm) => {
-        if (!active || !isMountedRef.current) return;
-        if (perm.granted) {
-          setPermissionState("granted");
-          setCanAskAgain(true);
-        } else if (!perm.canAskAgain) {
-          setPermissionState("denied");
-          setCanAskAgain(false);
-        } else {
-          setPermissionState("unknown");
-          setCanAskAgain(true);
-        }
-      })
-      .catch(() => {
-        // Keep unknown state if permission check is unavailable.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    // Clear a stale "blocked" hint once the user enabled the microphone in settings.
+    if (permissionState === "granted") {
+      setHintText((hint) => (hint === BLOCKED_HINT_NL ? null : hint));
+    }
+  }, [permissionState]);
 
   useEffect(() => {
     if (autoPlayNative && (prompt.audioUrl || prompt.audioAltUrl)) {
@@ -199,62 +182,22 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     }, nativeMs);
   };
 
-  useEffect(() => {
-    if (Platform.OS === "web" || permissionState !== "denied") return;
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (nextState !== "active") return;
-      getRecordingPermissionsAsync()
-        .then((perm) => {
-          if (!isMountedRef.current) return;
-          if (perm.granted) {
-            setPermissionState("granted");
-            setCanAskAgain(true);
-            setHintText(null);
-          } else {
-            setCanAskAgain(perm.canAskAgain);
-          }
-        })
-        .catch(() => {
-          // Keep current state if re-check fails.
-        });
-    });
-    return () => {
-      sub.remove();
-    };
-  }, [permissionState]);
-
-  const openSettings = () => {
-    if (Platform.OS === "web") return;
-    void Linking.openSettings().catch(() => {
-      // Ignore failures when the OS settings screen cannot be opened.
-    });
-  };
-
   const requestPermission = async (): Promise<boolean> => {
     if (Platform.OS === "web") return false;
-    try {
-      const perm = await requestRecordingPermissionsAsync();
-      if (!isMountedRef.current) return false;
-      if (perm.granted) {
-        setPermissionState("granted");
-        setCanAskAgain(true);
-        setHintText(null);
-        return true;
-      }
-      setPermissionState("denied");
-      setCanAskAgain(perm.canAskAgain);
-      setHintText(
-        perm.canAskAgain
-          ? "Geen microfoontoegang. Je kunt hieronder stil verder oefenen."
-          : "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder."
-      );
-      return false;
-    } catch {
-      if (!isMountedRef.current) return false;
-      setPermissionState("denied");
+    const result = await mic.request();
+    if (!isMountedRef.current) return false;
+    if (result.granted) {
+      setHintText(null);
+    } else if (result.failed) {
       setHintText("Kon microfoontoestemming niet opvragen.");
-      return false;
+    } else {
+      setHintText(
+        result.canAskAgain
+          ? "Geen microfoontoegang. Je kunt hieronder stil verder oefenen."
+          : BLOCKED_HINT_NL
+      );
     }
+    return result.granted;
   };
 
   const handlePressIn = async () => {
@@ -268,9 +211,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       if (permissionState !== "granted") {
         isPressingRef.current = false;
         if (permissionState === "denied" && !canAskAgain) {
-          setHintText(
-            "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder."
-          );
+          setHintText(BLOCKED_HINT_NL);
           return;
         }
         const granted = await requestPermission();
@@ -369,7 +310,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     playNativeSlow,
     playABComparison,
     requestPermission,
-    openSettings,
+    openSettings: mic.openSettings,
     handlePressIn,
     handlePressOut,
     resetRecording,

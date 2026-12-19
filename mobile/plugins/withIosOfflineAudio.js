@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { withXcodeProject } = require("expo/config-plugins");
+const { withXcodeProject, WarningAggregator } = require("expo/config-plugins");
 
 const AUDIO_DIR_NAME = "audio";
 
@@ -40,6 +40,11 @@ function withIosOfflineAudio(config) {
           target: targetUuid,
         },
         groupKey
+      );
+    } else {
+      WarningAggregator.addWarningIOS(
+        "withIosOfflineAudio",
+        "ios/audio exists but no Xcode target or main group was found; offline audio is not bundled."
       );
     }
 

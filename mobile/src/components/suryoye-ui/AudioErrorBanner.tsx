@@ -20,12 +20,9 @@ export function AudioErrorBanner() {
   const errorKey =
     audioState.status === "error" && audioState.errorItemId ? audioState.errorItemId : null;
 
-  if (!errorKey && dismissedErrorKey !== null) {
-    setDismissedErrorKey(null);
-  }
-
   useEffect(() => {
     if (!errorKey) {
+      setDismissedErrorKey(null);
       return;
     }
 
