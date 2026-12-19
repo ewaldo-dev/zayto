@@ -24,6 +24,11 @@ const mockSaveOnboardingPreferences = jest.fn();
 const mockGetRecordingPermissionsAsync = jest.fn();
 const mockRequestRecordingPermissionsAsync = jest.fn();
 const mockSyncSentryActivation = jest.fn();
+const mockResolveDevExperienceConfig = jest.fn();
+
+jest.mock("../../../src/dev/devConfigResolver", () => ({
+  resolveDevExperienceConfig: (...args: unknown[]) => mockResolveDevExperienceConfig(...args),
+}));
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({
@@ -59,6 +64,11 @@ describe("OnboardingScreen", () => {
     mockGetRecordingPermissionsAsync.mockReset();
     mockRequestRecordingPermissionsAsync.mockReset();
     mockSyncSentryActivation.mockReset();
+    mockResolveDevExperienceConfig.mockReset();
+    mockResolveDevExperienceConfig.mockReturnValue({
+      enabled: false,
+      onboardingMicMode: "system",
+    });
     mockGetOnboardingPreferences.mockReturnValue({
       completed: false,
       learnerProfile: "beginner",
@@ -229,5 +239,24 @@ describe("OnboardingScreen", () => {
     });
 
     expect(queryByText("Open instellingen")).toBeNull();
+  });
+
+  test("requests microphone permission in dev force_idle mode when user taps enable", async () => {
+    mockResolveDevExperienceConfig.mockReturnValue({
+      enabled: true,
+      onboardingMicMode: "force_idle",
+    });
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    expect(getByText("Microfoon inschakelen")).toBeTruthy();
+    await fireEvent.press(getByText("Microfoon inschakelen"));
+
+    await waitFor(() => {
+      expect(mockRequestRecordingPermissionsAsync).toHaveBeenCalledTimes(1);
+      expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+    });
   });
 });

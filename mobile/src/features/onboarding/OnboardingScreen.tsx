@@ -13,7 +13,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { syncSentryActivation } from "../feedback/engine/sentrySetup";
-import { useMicPermission } from "../quiz/hooks/useMicPermission";
+import { MicPermissionState, useMicPermission } from "../../hooks/useMicPermission";
 import { OnboardingMicStatus, OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
@@ -29,6 +29,19 @@ function resolveDevOnboardingMicMode(): DevOnboardingMicMode {
   }
   const profile = resolveDevExperienceConfig(DEV_STARTUP_CONFIG, process.env);
   return profile.enabled ? profile.onboardingMicMode : "system";
+}
+
+function resolveOnboardingMicStatus(
+  micRequesting: boolean,
+  devMicOverride: boolean,
+  devMicMode: DevOnboardingMicMode,
+  permissionState: MicPermissionState
+): OnboardingMicStatus {
+  if (micRequesting) return "requesting";
+  if (devMicOverride) {
+    return devMicMode === "granted" || devMicMode === "denied" ? devMicMode : "idle";
+  }
+  return permissionState === "unknown" ? "idle" : permissionState;
 }
 
 export default function OnboardingScreen() {
@@ -47,18 +60,15 @@ export default function OnboardingScreen() {
   const devMicMode = useMemo(() => resolveDevOnboardingMicMode(), []);
   const [stepIndex, setStepIndex] = useState(0);
   const [legalAccepted, setLegalAccepted] = useState(Boolean(existingPrefs.legalAcceptedAt));
-  const mic = useMicPermission({ enabled: !isLegalOnlyUpgrade && devMicMode === "system" });
+  const mic = useMicPermission({ enabled: !isLegalOnlyUpgrade });
   const [micRequesting, setMicRequesting] = useState(false);
   const [devMicOverride, setDevMicOverride] = useState(devMicMode !== "system");
-  const micStatus: OnboardingMicStatus = micRequesting
-    ? "requesting"
-    : devMicOverride
-      ? devMicMode === "granted" || devMicMode === "denied"
-        ? devMicMode
-        : "idle"
-      : mic.state === "unknown"
-        ? "idle"
-        : mic.state;
+  const micStatus = resolveOnboardingMicStatus(
+    micRequesting,
+    devMicOverride,
+    devMicMode,
+    mic.state
+  );
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(false);
 

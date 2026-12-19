@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { AppState, Linking, Platform } from "react-native";
-import { useMicPermission } from "../../../src/features/quiz/hooks/useMicPermission";
+import { useMicPermission } from "../../../src/hooks/useMicPermission";
 
 type Perm = { granted: boolean; canAskAgain: boolean };
 
@@ -83,6 +83,28 @@ describe("useMicPermission", () => {
     expect(result.current.canAskAgain).toBe(false);
   });
 
+  test("request failure falls back to the latest canAskAgain when re-read also throws", async () => {
+    mockGetPermissions
+      .mockResolvedValueOnce({ granted: false, canAskAgain: true })
+      .mockRejectedValueOnce(new Error("re-read failed"));
+    mockRequestPermissions
+      .mockResolvedValueOnce({ granted: false, canAskAgain: false })
+      .mockRejectedValueOnce(new Error("boom"));
+
+    const { result } = await renderHook(() => useMicPermission());
+    await act(async () => {});
+    await act(async () => {
+      await result.current.request();
+    });
+    expect(result.current.canAskAgain).toBe(false);
+
+    let outcome: Awaited<ReturnType<typeof result.current.request>> | undefined;
+    await act(async () => {
+      outcome = await result.current.request();
+    });
+    expect(outcome).toEqual({ granted: false, canAskAgain: false, failed: true });
+  });
+
   test("re-checks when the app becomes active again while denied", async () => {
     let listener: (state: string) => void = () => {};
     const remove = jest.fn();
@@ -104,7 +126,62 @@ describe("useMicPermission", () => {
     expect(remove).toHaveBeenCalled();
   });
 
-  test("does not subscribe to AppState unless denied", async () => {
+  test("re-checks when the app becomes active again while unknown", async () => {
+    let listener: (state: string) => void = () => {};
+    const remove = jest.fn();
+    jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, cb: never) => {
+      listener = cb;
+      return { remove };
+    }) as never);
+    mockGetPermissions.mockResolvedValue({ granted: false, canAskAgain: true });
+
+    const { result } = await renderHook(() => useMicPermission());
+    await act(async () => {});
+    expect(result.current.state).toBe("unknown");
+
+    mockGetPermissions.mockResolvedValue({ granted: true, canAskAgain: true });
+    await act(async () => {
+      listener("active");
+    });
+    expect(result.current.state).toBe("granted");
+    expect(remove).toHaveBeenCalled();
+  });
+
+  test("skips AppState re-check while a permission request is in flight", async () => {
+    let listener: (state: string) => void = () => {};
+    let resolveRequest: (perm: Perm) => void = () => {};
+    jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, cb: never) => {
+      listener = cb;
+      return { remove: jest.fn() };
+    }) as never);
+    mockGetPermissions.mockResolvedValue({ granted: false, canAskAgain: true });
+    mockRequestPermissions.mockImplementation(
+      () =>
+        new Promise<Perm>((resolve) => {
+          resolveRequest = resolve;
+        })
+    );
+
+    const { result } = await renderHook(() => useMicPermission());
+    await act(async () => {});
+    expect(mockGetPermissions).toHaveBeenCalledTimes(1);
+
+    let reqPromise: Promise<unknown> | undefined;
+    await act(async () => {
+      reqPromise = result.current.request();
+      listener("active");
+    });
+    expect(mockGetPermissions).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveRequest({ granted: true, canAskAgain: true });
+      await reqPromise;
+    });
+    expect(result.current.state).toBe("granted");
+  });
+
+  test("does not subscribe to AppState when granted", async () => {
+    mockGetPermissions.mockResolvedValue({ granted: true, canAskAgain: true });
     const spy = jest.spyOn(AppState, "addEventListener");
     await renderHook(() => useMicPermission());
     await act(async () => {});

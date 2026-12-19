@@ -8,7 +8,7 @@ import {
 } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { suraytAudio } from "../../../engine/audio";
-import { useMicPermission } from "./useMicPermission";
+import { useMicPermission } from "../../../hooks/useMicPermission";
 import {
   computeUserPlaybackMs,
   resolveMinRecordMs,
@@ -17,7 +17,6 @@ import {
 } from "../model/shadowPrompt";
 
 export type PlaybackPhase = "idle" | "native" | "user";
-export type { MicPermissionState } from "./useMicPermission";
 
 const BLOCKED_HINT_NL =
   "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder.";

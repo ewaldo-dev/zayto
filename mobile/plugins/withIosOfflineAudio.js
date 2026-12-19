@@ -11,6 +11,9 @@ const AUDIO_DIR_NAME = "audio";
  * Using a folder reference avoids bloating the Metro JS bundle and avoids adding
  * thousands of individual MP3 entries to `project.pbxproj`. Safely no-ops when
  * `ios/audio` has not been staged (for example, local dev or Android-only builds).
+ *
+ * Known limitation: `mobile/ios/` is gitignored and wiped by `prebuild --clean`,
+ * so EAS cloud builds will not include `ios/audio` until build-time staging is added.
  */
 function withIosOfflineAudio(config) {
   return withXcodeProject(config, (modConfig) => {

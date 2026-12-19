@@ -35,7 +35,14 @@ export function useMicPermission(options: { enabled?: boolean } = {}) {
     state: isWeb ? "denied" : "unknown",
     canAskAgain: !isWeb,
   });
+  const [hasChecked, setHasChecked] = useState(false);
+  const snapshotRef = useRef(snapshot);
   const isMountedRef = useRef(true);
+  const isRequestingRef = useRef(false);
+
+  useEffect(() => {
+    snapshotRef.current = snapshot;
+  }, [snapshot]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -52,20 +59,25 @@ export function useMicPermission(options: { enabled?: boolean } = {}) {
       })
       .catch(() => {
         // Keep the unknown state if the permission check is unavailable.
+      })
+      .finally(() => {
+        if (isMountedRef.current) setHasChecked(true);
       });
   }, [active]);
 
-  const isDenied = snapshot.state === "denied";
+  const isGranted = snapshot.state === "granted";
   useEffect(() => {
-    if (!active || !isDenied) return;
+    if (!active || !hasChecked || isGranted) return;
     const sub = AppState.addEventListener("change", (nextState) => {
-      if (nextState !== "active") return;
+      if (nextState !== "active" || isRequestingRef.current) return;
       getRecordingPermissionsAsync()
         .then((perm) => {
           if (!isMountedRef.current) return;
           setSnapshot((prev) => {
             const next = toSnapshot(perm);
-            return next.state === "granted" ? next : { ...prev, canAskAgain: perm.canAskAgain };
+            if (next.state === "granted") return next;
+            if (prev.state === "denied") return { ...prev, canAskAgain: perm.canAskAgain };
+            return next;
           });
         })
         .catch(() => {
@@ -73,10 +85,11 @@ export function useMicPermission(options: { enabled?: boolean } = {}) {
         });
     });
     return () => sub.remove();
-  }, [active, isDenied]);
+  }, [active, hasChecked, isGranted]);
 
   const request = async (): Promise<MicRequestResult> => {
     if (!active) return { granted: false, canAskAgain: false, failed: false };
+    isRequestingRef.current = true;
     try {
       const perm = await requestRecordingPermissionsAsync();
       if (isMountedRef.current) {
@@ -88,11 +101,14 @@ export function useMicPermission(options: { enabled?: boolean } = {}) {
     } catch {
       const canAskAgain = await getRecordingPermissionsAsync()
         .then((perm) => perm.canAskAgain)
-        .catch(() => snapshot.canAskAgain);
+        .catch(() => snapshotRef.current.canAskAgain);
       if (isMountedRef.current) setSnapshot({ state: "denied", canAskAgain });
       return { granted: false, canAskAgain, failed: true };
+    } finally {
+      isRequestingRef.current = false;
     }
   };
+
   const openSettings = () => {
     if (isWeb) return;
     void Linking.openSettings().catch(() => {
