@@ -29,7 +29,8 @@ function withIosOfflineAudio(config) {
 
     const firstTarget = xcodeProject.getFirstTarget();
     const targetUuid = firstTarget ? firstTarget.uuid : undefined;
-    const groupKey = xcodeProject.findPBXGroupKey({ name: modConfig.modRequest.projectName });
+    const firstProject = xcodeProject.getFirstProject();
+    const groupKey = firstProject?.firstProject?.mainGroup;
 
     if (targetUuid && groupKey) {
       xcodeProject.addResourceFile(

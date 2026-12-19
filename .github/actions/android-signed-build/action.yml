@@ -233,7 +233,8 @@ runs:
             print("::error::bundledAudioManifest.json is not marked bundled or contains no files.")
             sys.exit(1)
 
-        expected_count = len(manifest["files"])
+        expected_files = {Path(name).name for name in manifest["files"]}
+        expected_count = len(expected_files)
         print(f"Expected bundled MP3 count from manifest: {expected_count}")
 
         def inspect_archive(archive_path: Path, prefix: str, check_play_limit: bool) -> None:
@@ -251,6 +252,8 @@ runs:
                 ]
 
             actual_count = len(audio_infos)
+            actual_files = {Path(info.filename).name for info in audio_infos}
+            missing_files = sorted(expected_files - actual_files)
             audio_uncompressed_mib = sum(info.file_size for info in audio_infos) / (1024 * 1024)
             audio_compressed_mib = sum(info.compress_size for info in audio_infos) / (1024 * 1024)
 
@@ -261,10 +264,12 @@ runs:
                 f"total artifact size: {archive_mib:.2f} MiB ({archive_bytes} bytes)"
             )
 
-            if actual_count < expected_count:
+            if missing_files:
+                preview = ", ".join(missing_files[:10])
+                suffix = f" (+{len(missing_files) - 10} more)" if len(missing_files) > 10 else ""
                 print(
                     f"::error::{archive_path.name} is missing bundled audio: "
-                    f"found {actual_count} MP3 file(s), expected at least {expected_count}."
+                    f"{len(missing_files)} of {expected_count} manifest file(s) missing ({preview}{suffix})."
                 )
                 sys.exit(1)
 
