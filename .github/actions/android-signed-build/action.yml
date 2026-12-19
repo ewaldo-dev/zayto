@@ -208,6 +208,111 @@ runs:
         SENTRY_ORG: ${{ inputs.sentry_org }}
         SENTRY_PROJECT: ${{ inputs.sentry_project }}
 
+    - name: Verify bundled audio assets and Play Store AAB size limit
+      shell: bash
+      env:
+        GRADLE_TASKS: ${{ inputs.gradle_tasks }}
+      run: |
+        python3 - <<'PY'
+        import json
+        import os
+        import sys
+        import zipfile
+        from pathlib import Path
+
+        WARN_AAB_BYTES = 170 * 1024 * 1024  # 170 MiB (85% of Play Store 200 MiB limit)
+        MAX_AAB_BYTES = 200 * 1024 * 1024   # 200 MiB (Google Play base AAB limit)
+
+        manifest_path = Path("mobile/src/engine/bundledAudioManifest.json")
+        if not manifest_path.is_file():
+            print(f"::error::Missing audio manifest: {manifest_path}")
+            sys.exit(1)
+
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not manifest.get("bundled") or not manifest.get("files"):
+            print("::error::bundledAudioManifest.json is not marked bundled or contains no files.")
+            sys.exit(1)
+
+        expected_count = len(manifest["files"])
+        print(f"Expected bundled MP3 count from manifest: {expected_count}")
+
+        def inspect_archive(archive_path: Path, prefix: str, check_play_limit: bool) -> None:
+            if not archive_path.is_file():
+                print(f"::error::Expected release artifact not found: {archive_path}")
+                sys.exit(1)
+
+            archive_bytes = archive_path.stat().st_size
+            archive_mib = archive_bytes / (1024 * 1024)
+
+            with zipfile.ZipFile(archive_path, "r") as zf:
+                audio_infos = [
+                    info for info in zf.infolist()
+                    if info.filename.startswith(prefix) and info.filename.lower().endswith(".mp3")
+                ]
+
+            actual_count = len(audio_infos)
+            audio_uncompressed_mib = sum(info.file_size for info in audio_infos) / (1024 * 1024)
+            audio_compressed_mib = sum(info.compress_size for info in audio_infos) / (1024 * 1024)
+
+            print(
+                f"{archive_path.name}: {actual_count} MP3 files under '{prefix}' "
+                f"({audio_uncompressed_mib:.2f} MiB uncompressed, "
+                f"{audio_compressed_mib:.2f} MiB compressed), "
+                f"total artifact size: {archive_mib:.2f} MiB ({archive_bytes} bytes)"
+            )
+
+            if actual_count < expected_count:
+                print(
+                    f"::error::{archive_path.name} is missing bundled audio: "
+                    f"found {actual_count} MP3 file(s), expected at least {expected_count}."
+                )
+                sys.exit(1)
+
+            if check_play_limit:
+                warn_mib = WARN_AAB_BYTES / (1024 * 1024)
+                max_mib = MAX_AAB_BYTES / (1024 * 1024)
+                headroom_mib = max_mib - archive_mib
+                if archive_bytes >= MAX_AAB_BYTES:
+                    print(
+                        f"::error::Play Store base AAB limit reached or exceeded: "
+                        f"{archive_mib:.2f} MiB >= {max_mib:.0f} MiB. "
+                        f"Use Play Asset Delivery or re-encode speech MP3 files before release."
+                    )
+                    sys.exit(1)
+                if archive_bytes >= WARN_AAB_BYTES:
+                    print(
+                        f"::warning::AAB size ({archive_mib:.2f} MiB) is approaching the "
+                        f"Google Play {max_mib:.0f} MiB limit "
+                        f"(warning threshold: {warn_mib:.0f} MiB, headroom: {headroom_mib:.2f} MiB)."
+                    )
+                else:
+                    print(
+                        f"AAB size check passed: {archive_mib:.2f} MiB / {max_mib:.0f} MiB "
+                        f"(headroom: {headroom_mib:.2f} MiB)."
+                    )
+
+        gradle_tasks = os.environ.get("GRADLE_TASKS", "")
+        checked = 0
+        if "bundleRelease" in gradle_tasks:
+            inspect_archive(
+                Path("mobile/android/app/build/outputs/bundle/release/app-release.aab"),
+                "base/assets/audio/",
+                check_play_limit=True,
+            )
+            checked += 1
+        if "assembleRelease" in gradle_tasks:
+            inspect_archive(
+                Path("mobile/android/app/build/outputs/apk/release/app-release.apk"),
+                "assets/audio/",
+                check_play_limit=False,
+            )
+            checked += 1
+
+        if checked == 0:
+            print(f"::error::No release artifacts matched for audio check in GRADLE_TASKS='{gradle_tasks}'.")
+            sys.exit(1)
+        PY
+
     - name: Verify release signing certificate
       if: inputs.signing_mode == 'release'
       shell: bash

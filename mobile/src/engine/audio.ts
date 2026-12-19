@@ -178,8 +178,16 @@ export class SuraytAudioManager {
       return null;
     }
 
-    // 1. Prefer bundled Android APK asset for instant 100% offline playback
-    const bundledUri = resolveBundledAudioUri(remoteAudioUrl, Platform.OS);
+    // 1. Prefer bundled native app asset (Android APK/AAB or iOS .app) for instant offline playback
+    let iosBundleUri: string | null = null;
+    if (Platform.OS === "ios") {
+      try {
+        iosBundleUri = Paths.bundle?.uri ?? null;
+      } catch {
+        iosBundleUri = null;
+      }
+    }
+    const bundledUri = resolveBundledAudioUri(remoteAudioUrl, Platform.OS, undefined, iosBundleUri);
     if (bundledUri) {
       return bundledUri;
     }
