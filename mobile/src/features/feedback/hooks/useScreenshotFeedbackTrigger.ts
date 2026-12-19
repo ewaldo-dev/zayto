@@ -7,6 +7,8 @@ const SCREENSHOT_COOLDOWN_MS = 2500;
 /**
  * Listens for native OS screenshots and invokes onDetected when enabled.
  * Automatically paused on web or during proctored exams.
+ * Android 14+ uses DETECT_SCREEN_CAPTURE (no media permission required);
+ * Android 13 is intentionally silent because READ_MEDIA_IMAGES is blocked in app.json.
  */
 export function useScreenshotFeedbackTrigger(enabled: boolean, onDetected: () => void): void {
   const onDetectedRef = useRef(onDetected);
