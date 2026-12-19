@@ -36,7 +36,10 @@ function createMockXcodeProject(overrides?: Partial<MockXcodeProject>): MockXcod
       firstProject: { mainGroup: "MAIN_GROUP_UUID" },
     })),
     findPBXGroupKey: jest.fn<string | undefined, [{ name: string }]>(() => "APP_GROUP_UUID"),
-    addResourceFile: jest.fn<void, [string, { lastKnownFileType: string; target: string }, string]>(),
+    addResourceFile: jest.fn<
+      void,
+      [string, { lastKnownFileType: string; target: string }, string]
+    >(),
     ...overrides,
   };
 }
