@@ -13,6 +13,9 @@ interface AppJsonShape {
   expo?: {
     newArchEnabled?: unknown;
     splash?: unknown;
+    ios?: {
+      supportsTablet?: boolean;
+    };
     android?: {
       permissions?: string[];
       blockedPermissions?: string[];
@@ -62,5 +65,10 @@ describe("mobile/app.json Android permission and plugin policy", () => {
     const appJson = readAppJson();
     expect(appJson.expo?.splash).toBeUndefined();
     expect(appJson.expo?.newArchEnabled).toBeUndefined();
+  });
+
+  it("keeps iOS tablet support disabled until the iPad rollout phase", () => {
+    const appJson = readAppJson();
+    expect(appJson.expo?.ios?.supportsTablet).toBe(false);
   });
 });

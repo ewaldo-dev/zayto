@@ -14,6 +14,8 @@
 | ADR-010 | Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath | Accepted |
 | ADR-011 | Android-Only Automated Device Verification | Accepted |
 | ADR-012 | Cohesive Module Philosophy, File Size Tiers & Naming Conventions | Accepted |
+| ADR-013 | Script Foundation First, Communicative Family-First Part 2 & SRS Core-Phrase Prioritization | Accepted |
+| ADR-014 | Phased Platform Rollout Order (`Android phones -> iPhone -> Android tablets -> iPad`) | Accepted |
 
 ---
 
@@ -110,3 +112,10 @@
   3. Added non-destructive columns `words.priority_tier` (`1` = core spoken phrases & family words, `2` = standard, `3` = alphabet phonetic examples) and `lesson_words.order_index` (`1..99` for curated `D X.2` phrases, `100..180` for promoted core words), merged validated spoken dialogue lines + missing `D X.2` phrases + `5.1` Glossary linguistic metadata upgrades (`part_of_speech`, `gender`, `plural_lat`, `root_radicals`) via `scraper/processors/curriculum_enricher.py`.
   4. Updated `LessonRepository.getRoundData()` to sort by `priority_tier` + `lesson_words.order_index`, and updated `AnalyticsRepository.getDueReviewQueue()` and `getLearnedPracticeQueue()` to prioritize `priority_tier = 1` core spoken items in SRS reviews.
 - **Consequences:** Learners master the Serto script first (or skip via placement exam), then immediately enter practical everyday family conversations with verified native audio, core phrases prioritized in SRS, and zero destructive SQLite migrations. Oversized core chapters (Begroeten, Familie, Eten, Thuis, Tijd, Bellen & gezondheid, Het lichaam, School, Kleding, Communicatie) are partitioned into short spiral lessons (20-35 items each, 47 lessons across 9 phases, `content_version = 18`) with zero lost words and stable `lesson.id` keys.
+
+---
+
+## ADR-014: Phased Platform Rollout Order (`Android phones -> iPhone -> Android tablets -> iPad`)
+- **Context:** `site/support/index.html` stated Zayto targets Android smartphones first while `mobile/app.json` enabled `ios.supportsTablet: true` and `.github/workflows/release.yml` allowed automatic tag-triggered EAS iOS builds whenever `EXPO_TOKEN` is set.
+- **Decision:** Align all configuration, CI release triggers, and bilingual `site/` documentation to one explicit rollout order: (1) Android smartphones, (2) iPhone (iOS), (3) Android tablets, (4) iPad. Set `ios.supportsTablet: false` in `mobile/app.json` (guarded by `appConfigPermissions.test.ts`), keep `ios-eas-release` as manual opt-in (`workflow_dispatch` with `build_ios: true`), and reflect this exact sequence on both NL and EN support pages.
+- **Consequences:** Zero drift between store metadata, public documentation, and actual tested device targets. iOS offline audio bundling (`withIosOfflineAudio.js`) remains prepared without blocking Android releases.

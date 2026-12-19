@@ -243,11 +243,13 @@ jobs:
             exit 1
           fi
 
-          if [ -z "$EXPO_TOKEN" ]; then
-            echo "Skipping EAS iOS build: EXPO_TOKEN secret is not configured."
+          # Rollout order: Android phones -> iPhone (iOS) -> Android tablets -> iPad.
+          # Keep EAS iOS builds manual opt-in until Apple hardware testing is available.
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$BUILD_IOS_INPUT" != "true" ]; then
+            echo "Skipping EAS iOS build: iOS rollout is manual opt-in (workflow_dispatch with build_ios=true)."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$BUILD_IOS_INPUT" != "true" ]; then
-            echo "Skipping EAS iOS build: build_ios input is false."
+          elif [ -z "$EXPO_TOKEN" ]; then
+            echo "Skipping EAS iOS build: EXPO_TOKEN secret is not configured."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
