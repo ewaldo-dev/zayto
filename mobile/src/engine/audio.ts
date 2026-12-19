@@ -168,7 +168,8 @@ export class SuraytAudioManager {
   }
 
   /**
-   * Resolves a playable URI from bundled Android APK assets, local offline cache, or remote URL.
+   * Resolves a playable URI from bundled native app assets (Android APK/AAB or iOS .app),
+   * local offline cache, or remote URL.
    */
   private async resolveSourceUri(
     cacheKey: string,

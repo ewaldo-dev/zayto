@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { withXcodeProject } = require("expo/config-plugins");
+const { withXcodeProject, WarningAggregator } = require("expo/config-plugins");
 
 const AUDIO_DIR_NAME = "audio";
 
@@ -11,6 +11,9 @@ const AUDIO_DIR_NAME = "audio";
  * Using a folder reference avoids bloating the Metro JS bundle and avoids adding
  * thousands of individual MP3 entries to `project.pbxproj`. Safely no-ops when
  * `ios/audio` has not been staged (for example, local dev or Android-only builds).
+ *
+ * Known limitation: `mobile/ios/` is gitignored and wiped by `prebuild --clean`,
+ * so EAS cloud builds will not include `ios/audio` until build-time staging is added.
  */
 function withIosOfflineAudio(config) {
   return withXcodeProject(config, (modConfig) => {
@@ -29,7 +32,8 @@ function withIosOfflineAudio(config) {
 
     const firstTarget = xcodeProject.getFirstTarget();
     const targetUuid = firstTarget ? firstTarget.uuid : undefined;
-    const groupKey = xcodeProject.findPBXGroupKey({ name: modConfig.modRequest.projectName });
+    const firstProject = xcodeProject.getFirstProject();
+    const groupKey = firstProject?.firstProject?.mainGroup;
 
     if (targetUuid && groupKey) {
       xcodeProject.addResourceFile(
@@ -39,6 +43,11 @@ function withIosOfflineAudio(config) {
           target: targetUuid,
         },
         groupKey
+      );
+    } else {
+      WarningAggregator.addWarningIOS(
+        "withIosOfflineAudio",
+        "ios/audio exists but no Xcode target or main group was found; offline audio is not bundled."
       );
     }
 

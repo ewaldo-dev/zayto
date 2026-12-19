@@ -11,6 +11,7 @@ import Animated, {
 import { Gauge, Mic, ShieldCheck, Volume2, VolumeX } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { OpenSettingsButton } from "../suryoye-ui/OpenSettingsButton";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
@@ -220,6 +221,10 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
           {rec.hintText && (
             <Text style={[styles.hintText, { color: theme.terracotta }]}>{rec.hintText}</Text>
+          )}
+
+          {rec.permissionState === "denied" && !rec.canAskAgain && (
+            <OpenSettingsButton theme={theme} onPress={rec.openSettings} />
           )}
         </View>
       )}

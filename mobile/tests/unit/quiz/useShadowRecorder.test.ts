@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import { useShadowRecorder } from "../../../src/features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../../src/features/quiz/model/shadowPrompt";
 
@@ -194,5 +194,60 @@ describe("useShadowRecorder", () => {
     });
 
     expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
+  });
+
+  test("tracks permanent denial, skips re-prompting, and opens device settings", async () => {
+    const openSettingsSpy = jest.spyOn(Linking, "openSettings").mockResolvedValue();
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.permissionState).toBe("denied");
+    expect(result.current.canAskAgain).toBe(false);
+
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+
+    expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
+    expect(result.current.hintText).toBe(
+      "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder."
+    );
+
+    await act(async () => {
+      result.current.openSettings();
+    });
+    expect(openSettingsSpy).toHaveBeenCalledTimes(1);
+
+    openSettingsSpy.mockRestore();
+  });
+
+  test("sets canAskAgain false and blocked hint when requestPermission is permanently denied", async () => {
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
+    mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      await result.current.requestPermission();
+    });
+
+    expect(result.current.permissionState).toBe("denied");
+    expect(result.current.canAskAgain).toBe(false);
+    expect(result.current.hintText).toBe(
+      "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder."
+    );
   });
 });

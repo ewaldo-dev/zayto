@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from "expo-audio";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
@@ -14,6 +13,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { syncSentryActivation } from "../feedback/engine/sentrySetup";
+import { MicPermissionState, useMicPermission } from "../../hooks/useMicPermission";
 import { OnboardingMicStatus, OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
@@ -31,6 +31,19 @@ function resolveDevOnboardingMicMode(): DevOnboardingMicMode {
   return profile.enabled ? profile.onboardingMicMode : "system";
 }
 
+function resolveOnboardingMicStatus(
+  micRequesting: boolean,
+  devMicOverride: boolean,
+  devMicMode: DevOnboardingMicMode,
+  permissionState: MicPermissionState
+): OnboardingMicStatus {
+  if (micRequesting) return "requesting";
+  if (devMicOverride) {
+    return devMicMode === "granted" || devMicMode === "denied" ? devMicMode : "idle";
+  }
+  return permissionState === "unknown" ? "idle" : permissionState;
+}
+
 export default function OnboardingScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
@@ -45,33 +58,21 @@ export default function OnboardingScreen() {
       ? WEB_STEPS
       : NATIVE_STEPS;
   const devMicMode = useMemo(() => resolveDevOnboardingMicMode(), []);
-  const initialMicStatus: OnboardingMicStatus =
-    devMicMode === "granted" || devMicMode === "denied" ? devMicMode : "idle";
   const [stepIndex, setStepIndex] = useState(0);
   const [legalAccepted, setLegalAccepted] = useState(Boolean(existingPrefs.legalAcceptedAt));
-  const [micStatus, setMicStatus] = useState<OnboardingMicStatus>(initialMicStatus);
+  const mic = useMicPermission({ enabled: !isLegalOnlyUpgrade });
+  const [micRequesting, setMicRequesting] = useState(false);
+  const [devMicOverride, setDevMicOverride] = useState(devMicMode !== "system");
+  const micStatus = resolveOnboardingMicStatus(
+    micRequesting,
+    devMicOverride,
+    devMicMode,
+    mic.state
+  );
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(false);
 
   const currentStep = steps[stepIndex] ?? "profile";
-
-  useEffect(() => {
-    if (isLegalOnlyUpgrade || Platform.OS === "web" || devMicMode !== "system") return;
-    let active = true;
-    getRecordingPermissionsAsync()
-      .then((perm) => {
-        if (!active) return;
-        if (perm.granted) {
-          setMicStatus("granted");
-        }
-      })
-      .catch(() => {
-        // Keep idle state if permission check is unavailable.
-      });
-    return () => {
-      active = false;
-    };
-  }, [devMicMode, isLegalOnlyUpgrade]);
 
   const openLegalUrl = (url: string) => {
     void Linking.openURL(url).catch((err) => {
@@ -126,20 +127,15 @@ export default function OnboardingScreen() {
   };
 
   const handleRequestMicrophone = async () => {
-    if (micStatus === "requesting") return;
+    if (micRequesting) return;
     Haptics.selectionAsync();
-    setMicStatus("requesting");
-    try {
-      const perm = await requestRecordingPermissionsAsync();
-      if (perm.granted) {
-        setMicStatus("granted");
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        advanceStep();
-        return;
-      }
-      setMicStatus("denied");
-    } catch {
-      setMicStatus("denied");
+    setMicRequesting(true);
+    setDevMicOverride(false);
+    const result = await mic.request();
+    setMicRequesting(false);
+    if (result.granted) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      advanceStep();
     }
   };
 
@@ -250,7 +246,14 @@ export default function OnboardingScreen() {
           />
         )}
 
-        {currentStep === "microphone" && <OnboardingMicStep theme={theme} micStatus={micStatus} />}
+        {currentStep === "microphone" && (
+          <OnboardingMicStep
+            theme={theme}
+            micStatus={micStatus}
+            canAskAgain={mic.canAskAgain}
+            onOpenSettings={mic.openSettings}
+          />
+        )}
 
         {currentStep === "profile" && (
           <OnboardingProfileStep

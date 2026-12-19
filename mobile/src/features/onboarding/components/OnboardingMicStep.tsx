@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { CheckCircle2, Mic, ShieldCheck } from "lucide-react-native";
+import { OpenSettingsButton } from "../../../components/suryoye-ui/OpenSettingsButton";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -8,9 +9,16 @@ export type OnboardingMicStatus = "idle" | "requesting" | "granted" | "denied";
 interface OnboardingMicStepProps {
   theme: SuryoyeTheme;
   micStatus: OnboardingMicStatus;
+  canAskAgain?: boolean;
+  onOpenSettings?: () => void;
 }
 
-export function OnboardingMicStep({ theme, micStatus }: OnboardingMicStepProps) {
+export function OnboardingMicStep({
+  theme,
+  micStatus,
+  canAskAgain = true,
+  onOpenSettings,
+}: OnboardingMicStepProps) {
   const isGranted = micStatus === "granted";
   const isDenied = micStatus === "denied";
 
@@ -67,6 +75,13 @@ export function OnboardingMicStep({ theme, micStatus }: OnboardingMicStepProps) 
             Geen probleem. Je kunt stil oefenen en de microfoon later altijd aanzetten in je
             toestelinstellingen.
           </Text>
+          {!canAskAgain && onOpenSettings && (
+            <OpenSettingsButton
+              theme={theme}
+              onPress={onOpenSettings}
+              backgroundColor={theme.surfaceElevated}
+            />
+          )}
         </View>
       )}
     </View>
