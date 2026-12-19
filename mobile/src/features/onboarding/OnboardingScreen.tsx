@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -63,7 +63,6 @@ export default function OnboardingScreen() {
   const [autoPlay, setAutoPlay] = useState(false);
 
   const currentStep = steps[stepIndex] ?? "profile";
-
 
   const openLegalUrl = (url: string) => {
     void Linking.openURL(url).catch((err) => {

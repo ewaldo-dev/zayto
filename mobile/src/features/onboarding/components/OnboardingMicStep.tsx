@@ -76,7 +76,11 @@ export function OnboardingMicStep({
             toestelinstellingen.
           </Text>
           {!canAskAgain && onOpenSettings && (
-            <OpenSettingsButton\r\n              theme={theme}\r\n              onPress={onOpenSettings}\r\n              backgroundColor={theme.surfaceElevated}\r\n            />
+            <OpenSettingsButton
+              theme={theme}
+              onPress={onOpenSettings}
+              backgroundColor={theme.surfaceElevated}
+            />
           )}
         </View>
       )}

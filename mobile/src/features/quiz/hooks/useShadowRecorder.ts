@@ -106,13 +106,6 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   }, []);
 
   useEffect(() => {
-    // Clear a stale "blocked" hint once the user enabled the microphone in settings.
-    if (permissionState === "granted") {
-      setHintText((hint) => (hint === BLOCKED_HINT_NL ? null : hint));
-    }
-  }, [permissionState]);
-
-  useEffect(() => {
     if (autoPlayNative && (prompt.audioUrl || prompt.audioAltUrl)) {
       suraytAudio.playPronunciation(prompt.id, prompt.audioUrl, 1.0, prompt.audioAltUrl);
     }
@@ -305,7 +298,8 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     playbackPhase,
     permissionState,
     canAskAgain,
-    hintText,
+    // A stale "blocked" hint disappears once the user enabled the microphone in settings.
+    hintText: permissionState === "granted" && hintText === BLOCKED_HINT_NL ? null : hintText,
     playNativeNormal,
     playNativeSlow,
     playABComparison,
