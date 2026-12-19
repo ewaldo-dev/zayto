@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
-import { CheckCircle2, Mic, ShieldCheck } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { CheckCircle2, Mic, Settings, ShieldCheck } from "lucide-react-native";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -8,9 +8,16 @@ export type OnboardingMicStatus = "idle" | "requesting" | "granted" | "denied";
 interface OnboardingMicStepProps {
   theme: SuryoyeTheme;
   micStatus: OnboardingMicStatus;
+  canAskAgain?: boolean;
+  onOpenSettings?: () => void;
 }
 
-export function OnboardingMicStep({ theme, micStatus }: OnboardingMicStepProps) {
+export function OnboardingMicStep({
+  theme,
+  micStatus,
+  canAskAgain = true,
+  onOpenSettings,
+}: OnboardingMicStepProps) {
   const isGranted = micStatus === "granted";
   const isDenied = micStatus === "denied";
 
@@ -67,6 +74,25 @@ export function OnboardingMicStep({ theme, micStatus }: OnboardingMicStepProps) 
             Geen probleem. Je kunt stil oefenen en de microfoon later altijd aanzetten in je
             toestelinstellingen.
           </Text>
+          {!canAskAgain && onOpenSettings && (
+            <Pressable
+              onPress={onOpenSettings}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.settingsBtn,
+                {
+                  borderColor: theme.border,
+                  backgroundColor: theme.surfaceElevated,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <Settings size={15} color={theme.textPrimary} />
+              <Text style={[styles.settingsBtnText, { color: theme.textPrimary }]}>
+                Open instellingen
+              </Text>
+            </Pressable>
+          )}
         </View>
       )}
     </View>
@@ -132,5 +158,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     textAlign: "center",
+  },
+  settingsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    gap: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    marginTop: 12,
+  },
+  settingsBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
   },
 });

@@ -11,6 +11,7 @@ jest.mock("lucide-react-native", () => ({
   GraduationCap: () => null,
   Mic: () => null,
   MoveLeft: () => null,
+  Settings: () => null,
   ShieldCheck: () => null,
   Volume2: () => null,
   VolumeX: () => null,
@@ -194,5 +195,39 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Niet nu, stil oefenen"));
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+  });
+
+  test("shows open settings button when microphone is permanently denied and opens settings", async () => {
+    const openSettingsSpy = jest.spyOn(Linking, "openSettings").mockResolvedValue();
+    mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    await fireEvent.press(getByText("Microfoon inschakelen"));
+    await waitFor(() => {
+      expect(getByText("Open instellingen")).toBeTruthy();
+    });
+
+    await fireEvent.press(getByText("Open instellingen"));
+    expect(openSettingsSpy).toHaveBeenCalledTimes(1);
+
+    openSettingsSpy.mockRestore();
+  });
+
+  test("hides open settings button when microphone is denied but canAskAgain is true", async () => {
+    mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
+    const { getByLabelText, getByText, queryByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    await fireEvent.press(getByText("Microfoon inschakelen"));
+    await waitFor(() => {
+      expect(getByText("Doorgaan zonder microfoon")).toBeTruthy();
+    });
+
+    expect(queryByText("Open instellingen")).toBeNull();
   });
 });

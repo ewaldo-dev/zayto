@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  AppState,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from "expo-audio";
@@ -50,6 +59,7 @@ export default function OnboardingScreen() {
   const [stepIndex, setStepIndex] = useState(0);
   const [legalAccepted, setLegalAccepted] = useState(Boolean(existingPrefs.legalAcceptedAt));
   const [micStatus, setMicStatus] = useState<OnboardingMicStatus>(initialMicStatus);
+  const [micCanAskAgain, setMicCanAskAgain] = useState<boolean>(true);
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(false);
 
@@ -63,6 +73,10 @@ export default function OnboardingScreen() {
         if (!active) return;
         if (perm.granted) {
           setMicStatus("granted");
+          setMicCanAskAgain(true);
+        } else if (!perm.canAskAgain) {
+          setMicStatus("denied");
+          setMicCanAskAgain(false);
         }
       })
       .catch(() => {
@@ -72,6 +86,36 @@ export default function OnboardingScreen() {
       active = false;
     };
   }, [devMicMode, isLegalOnlyUpgrade]);
+
+  useEffect(() => {
+    if (isLegalOnlyUpgrade || Platform.OS === "web" || devMicMode !== "system") return;
+    if (micStatus !== "denied") return;
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active") return;
+      getRecordingPermissionsAsync()
+        .then((perm) => {
+          if (perm.granted) {
+            setMicStatus("granted");
+            setMicCanAskAgain(true);
+          } else {
+            setMicCanAskAgain(perm.canAskAgain);
+          }
+        })
+        .catch(() => {
+          // Keep current state if re-check fails.
+        });
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [devMicMode, isLegalOnlyUpgrade, micStatus]);
+
+  const handleOpenMicSettings = () => {
+    if (Platform.OS === "web") return;
+    void Linking.openSettings().catch(() => {
+      // Ignore failures when the OS settings screen cannot be opened.
+    });
+  };
 
   const openLegalUrl = (url: string) => {
     void Linking.openURL(url).catch((err) => {
@@ -133,11 +177,13 @@ export default function OnboardingScreen() {
       const perm = await requestRecordingPermissionsAsync();
       if (perm.granted) {
         setMicStatus("granted");
+        setMicCanAskAgain(true);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         advanceStep();
         return;
       }
       setMicStatus("denied");
+      setMicCanAskAgain(perm.canAskAgain);
     } catch {
       setMicStatus("denied");
     }
@@ -250,7 +296,14 @@ export default function OnboardingScreen() {
           />
         )}
 
-        {currentStep === "microphone" && <OnboardingMicStep theme={theme} micStatus={micStatus} />}
+        {currentStep === "microphone" && (
+          <OnboardingMicStep
+            theme={theme}
+            micStatus={micStatus}
+            canAskAgain={micCanAskAgain}
+            onOpenSettings={handleOpenMicSettings}
+          />
+        )}
 
         {currentStep === "profile" && (
           <OnboardingProfileStep

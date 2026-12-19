@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import {
   createAudioPlayer,
   getRecordingPermissionsAsync,
@@ -39,6 +39,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const [permissionState, setPermissionState] = useState<MicPermissionState>(
     Platform.OS === "web" ? "denied" : "unknown"
   );
+  const [canAskAgain, setCanAskAgain] = useState<boolean>(Platform.OS !== "web");
   const [hintText, setHintText] = useState<string | null>(null);
 
   const isMountedRef = useRef<boolean>(true);
@@ -111,10 +112,13 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
         if (!active || !isMountedRef.current) return;
         if (perm.granted) {
           setPermissionState("granted");
+          setCanAskAgain(true);
         } else if (!perm.canAskAgain) {
           setPermissionState("denied");
+          setCanAskAgain(false);
         } else {
           setPermissionState("unknown");
+          setCanAskAgain(true);
         }
       })
       .catch(() => {
@@ -195,6 +199,37 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     }, nativeMs);
   };
 
+  useEffect(() => {
+    if (Platform.OS === "web" || permissionState !== "denied") return;
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active") return;
+      getRecordingPermissionsAsync()
+        .then((perm) => {
+          if (!isMountedRef.current) return;
+          if (perm.granted) {
+            setPermissionState("granted");
+            setCanAskAgain(true);
+            setHintText(null);
+          } else {
+            setCanAskAgain(perm.canAskAgain);
+          }
+        })
+        .catch(() => {
+          // Keep current state if re-check fails.
+        });
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [permissionState]);
+
+  const openSettings = () => {
+    if (Platform.OS === "web") return;
+    void Linking.openSettings().catch(() => {
+      // Ignore failures when the OS settings screen cannot be opened.
+    });
+  };
+
   const requestPermission = async (): Promise<boolean> => {
     if (Platform.OS === "web") return false;
     try {
@@ -202,11 +237,17 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       if (!isMountedRef.current) return false;
       if (perm.granted) {
         setPermissionState("granted");
+        setCanAskAgain(true);
         setHintText(null);
         return true;
       }
       setPermissionState("denied");
-      setHintText("Geen microfoontoegang. Je kunt hieronder stil verder oefenen.");
+      setCanAskAgain(perm.canAskAgain);
+      setHintText(
+        perm.canAskAgain
+          ? "Geen microfoontoegang. Je kunt hieronder stil verder oefenen."
+          : "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder."
+      );
       return false;
     } catch {
       if (!isMountedRef.current) return false;
@@ -226,6 +267,12 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
 
       if (permissionState !== "granted") {
         isPressingRef.current = false;
+        if (permissionState === "denied" && !canAskAgain) {
+          setHintText(
+            "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder."
+          );
+          return;
+        }
         const granted = await requestPermission();
         if (granted && isMountedRef.current) {
           setHintText("Microfoon ingeschakeld. Houd opnieuw ingedrukt om in te spreken.");
@@ -316,11 +363,13 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     recordedDurationMs,
     playbackPhase,
     permissionState,
+    canAskAgain,
     hintText,
     playNativeNormal,
     playNativeSlow,
     playABComparison,
     requestPermission,
+    openSettings,
     handlePressIn,
     handlePressOut,
     resetRecording,
