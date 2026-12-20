@@ -84,5 +84,10 @@ All deep technical specifications, Mermaid diagrams, and Architecture Decision R
 
 ## Attribution
 
-- **Linguistic Corpus & Audio:** [Šlomo Surayt Online Course](https://textbook.surayt.com) (Freie Universität Berlin / Aramäisch-Online).
+- **Linguistic Corpus & Audio:** [Šlomo Surayt](https://textbook.surayt.com) by Prof. Dr. Shabo
+  Talay / Surayt-Aramaic Online Project (AOP/SAOP), Freie Universität Berlin. Used with written
+  permission under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), or where not fully
+  covered, a free non-exclusive licence for non-commercial educational distribution via the
+  Apple App Store and Google Play. Changes: adapted into lessons and exercises, Dutch translations
+  added, audio bundled offline.
 - **Fonts:** Google Noto Sans & Noto Sans Syriac Western (SIL Open Font License).
