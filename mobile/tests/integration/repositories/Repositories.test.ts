@@ -145,6 +145,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
           status: "learning",
           repetitions: 1,
           nextReviewAt: Date.now() + 86400000,
+          meaningQualified: 1,
         })
         .run();
     }
@@ -221,6 +222,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
         totalReviews: 5,
         totalCorrect: 2,
         nextReviewAt: nowMs - 1000,
+        meaningQualified: 1,
       })
       .run();
 
@@ -246,6 +248,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
         totalReviews: 4,
         totalCorrect: 4,
         nextReviewAt: nowMs + 86_400_000,
+        meaningQualified: 1,
       })
       .run();
 
@@ -635,6 +638,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
           status: "learning",
           repetitions: 2,
           nextReviewAt: 1_700_000_000_000,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dict_3",
@@ -642,6 +646,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
           status: "mastered",
           repetitions: 5,
           nextReviewAt: 1_700_000_000_000,
+          meaningQualified: 1,
         },
       ])
       .run();

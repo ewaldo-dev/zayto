@@ -11,11 +11,16 @@ import {
   ExamQuestion,
   generateChapterExam,
   generatePhaseExam,
+  isDialogueExamQuestion,
 } from "../../../engine/examEngine";
 import { LEARNING_PHASES } from "../../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../../engine/learningProgress";
 import { suraytAudio } from "../../../engine/audio";
-import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
+import {
+  recordDialogueAttempt,
+  recordExerciseAttempt,
+  recordLessonCompletion,
+} from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
 
@@ -118,14 +123,26 @@ export function useExamController(examKey: string) {
           finalEval.missedWordIds.length > 0
             ? finalEval.missedWordIds
             : finalQuestions
-                .filter((q) => q.type !== "dialogue_listen")
+                .filter((q) => !isDialogueExamQuestion(q))
                 .slice(0, 5)
                 .map((q) => q.word.id),
       });
 
       for (const ans of finalAnswers) {
         const q = finalQuestions.find((item) => item.id === ans.questionId);
-        if (!q || q.type === "dialogue_listen") continue;
+        if (!q) continue;
+        if (q.type === "dialogue_listen") {
+          if (q.sentence) {
+            try {
+              await recordDialogueAttempt(ans.isCorrect, {
+                sentenceId: q.sentence.id,
+                responseTimeMs: Math.max(400, ans.responseTimeMs),
+                xpReward: 0,
+              });
+            } catch {}
+          }
+          continue;
+        }
         const skillPillar =
           q.pillar === "serto_reading"
             ? "serto_reading"
@@ -257,7 +274,7 @@ export function useExamController(examKey: string) {
         ...s.answers,
         {
           questionId: curQ.id,
-          wordId: curQ.word.id,
+          wordId: isDialogueExamQuestion(curQ) ? curQ.sentence.id : curQ.word.id,
           pillar: curQ.pillar,
           isCorrect,
           responseTimeMs: Math.max(300, Date.now() - questionStartRef.current),
@@ -380,20 +397,22 @@ export function useExamController(examKey: string) {
 
   useEffect(() => {
     if (!isActive || !currentQuestion) return;
-    if (currentQuestion.type === "audio_only" && currentQuestion.word.audioUrl) {
+    if (isDialogueExamQuestion(currentQuestion)) {
+      if (currentQuestion.sentence.audioUrl) {
+        suraytAudio.playPronunciation(
+          currentQuestion.sentence.id,
+          currentQuestion.sentence.audioUrl,
+          1.0
+        );
+      }
+    } else if (currentQuestion.type === "audio_only" && currentQuestion.word.audioUrl) {
       suraytAudio.playPronunciation(currentQuestion.word.id, currentQuestion.word.audioUrl, 1.0);
-    } else if (currentQuestion.type === "dialogue_listen" && currentQuestion.sentence?.audioUrl) {
-      suraytAudio.playPronunciation(
-        currentQuestion.sentence.id,
-        currentQuestion.sentence.audioUrl,
-        1.0
-      );
     }
-  }, [currentQuestion?.id, isActive]);
+  }, [currentQuestion, isActive]);
 
   const handlePlayExamAudio = () => {
     if (!currentQuestion) return;
-    if (currentQuestion.type === "dialogue_listen" && currentQuestion.sentence) {
+    if (isDialogueExamQuestion(currentQuestion)) {
       suraytAudio.playPronunciation(
         currentQuestion.sentence.id,
         currentQuestion.sentence.audioUrl,

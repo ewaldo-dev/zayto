@@ -7,9 +7,16 @@ import {
 } from "../features/writing/engine/writingTargetBuilder";
 import { WritingStage } from "../features/writing/model/writingTypes";
 import { selectSpeakingTargets } from "./speakingEngine";
+import {
+  buildLengthMatchedDialogueOptions,
+  isSentenceShortEnough,
+  selectComprehensibleDialogueWithSource,
+  SentenceSrsSummary,
+} from "./dialogueSelector";
+import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
 
-export type LessonStepType =
+export type WordLessonStepType =
   | "intro"
   | "speak_shadow"
   | "surayt_to_nl"
@@ -18,8 +25,9 @@ export type LessonStepType =
   | "nl_to_surayt_type"
   | "serto_tile_build"
   | "word_write"
-  | "audio_only"
-  | "dialogue_listen";
+  | "audio_only";
+
+export type LessonStepType = WordLessonStepType | "dialogue_listen";
 
 export interface LessonOption {
   id: string;
@@ -29,11 +37,8 @@ export interface LessonOption {
   isCorrect: boolean;
 }
 
-export interface LessonStep {
+interface BaseLessonStep {
   stepKey: string;
-  type: LessonStepType;
-  word: WordRow;
-  sentence?: SentenceRow;
   options: LessonOption[];
   skillPillar: SkillPillar;
   repetitions?: number;
@@ -41,6 +46,23 @@ export interface LessonStep {
   writingStage?: WritingStage;
   isRetry?: boolean;
   isRefresher?: boolean;
+}
+
+export interface WordLessonStep extends BaseLessonStep {
+  type: WordLessonStepType;
+  word: WordRow;
+  sentence?: SentenceRow;
+}
+
+export interface DialogueLessonStep extends BaseLessonStep {
+  type: "dialogue_listen";
+  sentence: SentenceRow;
+}
+
+export type LessonStep = WordLessonStep | DialogueLessonStep;
+
+export function isDialogueLessonStep(step: LessonStep): step is DialogueLessonStep {
+  return step.type === "dialogue_listen";
 }
 
 /**
@@ -61,10 +83,10 @@ export function isWordWritable(word: Pick<WordRow, "suraytSerto">): boolean {
  * Converts a word_write step into a non-writing fallback (serto_tile_build or phonetic typing)
  * when the learner taps "Kan nu niet schrijven" mid-session.
  */
-export function convertWordWriteStepToFallback(step: LessonStep): LessonStep {
+export function convertWordWriteStepToFallback<T extends LessonStep>(step: T): T {
   if (step.type !== "word_write") return step;
   const graphemes = splitSertoGraphemes(step.word.suraytSerto);
-  const fallbackType: LessonStepType =
+  const fallbackType: WordLessonStepType =
     graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type";
   return {
     ...step,
@@ -123,30 +145,6 @@ export function buildOptionsForWord(
   });
 }
 
-/**
- * Builds 4 options for a mini-dialogue listening question from chapter sentences.
- */
-function buildDialogueOptions(target: SentenceRow, allSentences: SentenceRow[]): LessonOption[] {
-  const seen = new Set<string>([target.translationNl.trim().toLowerCase()]);
-  const distractors: SentenceRow[] = [];
-
-  for (const s of shuffle(allSentences)) {
-    if (s.id === target.id) continue;
-    const key = s.translationNl.trim().toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    distractors.push(s);
-    if (distractors.length === 3) break;
-  }
-
-  return shuffle([target, ...distractors]).map((s, idx) => ({
-    id: `${target.id}_dopt_${idx}_${s.id}`,
-    wordId: s.id,
-    labelPrimary: s.translationNl,
-    isCorrect: s.id === target.id,
-  }));
-}
-
 export interface LessonSpeakingOptions {
   mode: SpeakingMode;
   states: Readonly<Record<string, SpeakingItemRecord>>;
@@ -156,69 +154,9 @@ export interface LessonDialogueContext {
   learnedLessonWords: number;
   totalLessonWords: number;
   knownWordKeys: readonly string[];
-}
-
-function normalizeTokenForOverlap(raw: string): string {
-  return raw
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
-
-function extractSentenceTokens(sentence: SentenceRow): string[] {
-  try {
-    const parsed = JSON.parse(sentence.wordTokensJson);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.map((t) => normalizeTokenForOverlap(String(t))).filter((t) => t.length >= 2);
-    }
-  } catch {
-    // Fallback to raw Latin text tokenization
-  }
-  return sentence.suraytLat
-    .split(/[\s,.?!:;()/-]+/)
-    .map(normalizeTokenForOverlap)
-    .filter((t) => t.length >= 2);
-}
-
-/**
- * Selects the most comprehensible dialogue sentence based on vocabulary overlap
- * with the learner's already-known words. Returns null when no sentence meets
- * the minimum familiarity threshold (>= 2 known tokens or >= 40% token coverage).
- */
-export function selectComprehensibleDialogueSentence(
-  dialogueSentences: readonly SentenceRow[],
-  knownWordKeys: readonly string[]
-): SentenceRow | null {
-  if (dialogueSentences.length === 0 || knownWordKeys.length === 0) return null;
-  const knownSet = new Set(
-    knownWordKeys.map(normalizeTokenForOverlap).filter((t) => t.length >= 2)
-  );
-  if (knownSet.size === 0) return null;
-
-  const scored: { sentence: SentenceRow; coverage: number; matched: number; length: number }[] = [];
-  for (const sentence of dialogueSentences) {
-    const tokens = extractSentenceTokens(sentence);
-    if (tokens.length === 0) continue;
-    let matched = 0;
-    for (const tok of tokens) {
-      if (knownSet.has(tok)) matched += 1;
-    }
-    const coverage = matched / tokens.length;
-    if (matched >= 2 || coverage >= 0.4) {
-      scored.push({ sentence, coverage, matched, length: tokens.length });
-    }
-  }
-
-  if (scored.length === 0) return null;
-  scored.sort((a, b) => {
-    if (b.coverage !== a.coverage) return b.coverage - a.coverage;
-    if (b.matched !== a.matched) return b.matched - a.matched;
-    return a.length - b.length;
-  });
-  const bestCoverage = scored[0].coverage;
-  const topCandidates = scored.filter((item) => bestCoverage - item.coverage <= 0.15).slice(0, 4);
-  return shuffle(topCandidates)[0].sentence;
+  batchWordKeys?: readonly string[];
+  fallbackDialogueSentences?: readonly SentenceRow[];
+  sentenceSrsStates?: Readonly<Record<string, SentenceSrsSummary>>;
 }
 
 /**
@@ -247,7 +185,7 @@ export function buildLessonSteps(
   let seq = 0;
 
   const pushStep = (
-    type: LessonStepType,
+    type: WordLessonStepType,
     word: WordRow,
     writingStage?: WritingStage,
     isRefresher = false
@@ -365,31 +303,62 @@ export function buildLessonSteps(
     }
   });
 
-  // Block D: 1 mini-dialogue listening question once the learner has enough chapter vocabulary
-  if (dialogueSentences.length >= 4) {
+  // Block D: 1 short, comprehensible mini-dialogue listening question once vocabulary gate is met
+  const eligibleDialogues = filterEligibleDialogueSentences(dialogueSentences);
+  const fallbackPool = dialogueContext?.fallbackDialogueSentences
+    ? filterEligibleDialogueSentences(dialogueContext.fallbackDialogueSentences)
+    : [];
+  const combinedPool =
+    fallbackPool.length > 0 ? [...eligibleDialogues, ...fallbackPool] : eligibleDialogues;
+
+  if (combinedPool.length >= 4) {
     let picked: SentenceRow | null = null;
+    let isFallback = false;
     if (dialogueContext) {
       const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
       if (dialogueContext.learnedLessonWords >= minKnown) {
-        picked = selectComprehensibleDialogueSentence(
-          dialogueSentences,
-          dialogueContext.knownWordKeys
+        const result = selectComprehensibleDialogueWithSource(
+          eligibleDialogues,
+          dialogueContext.knownWordKeys,
+          {
+            batchWordKeys: dialogueContext.batchWordKeys,
+            fallbackCandidates: fallbackPool,
+            sentenceStates: dialogueContext.sentenceSrsStates,
+            alreadyFiltered: true,
+          }
         );
+        if (result) {
+          picked = result.sentence;
+          isFallback = result.isFallback;
+        }
       }
     } else {
-      picked = shuffle(dialogueSentences)[0] ?? null;
+      const shortOwn = eligibleDialogues.filter(isSentenceShortEnough);
+      picked = shuffle(shortOwn.length > 0 ? shortOwn : eligibleDialogues)[0] ?? null;
     }
 
     if (picked) {
-      seq += 1;
-      steps.push({
-        stepKey: `step_${seq}_dialogue_${picked.id}`,
-        type: "dialogue_listen",
-        word: batchWords[0],
-        sentence: picked,
-        options: buildDialogueOptions(picked, dialogueSentences),
-        skillPillar: "listening",
-      });
+      const optionPool = isFallback
+        ? combinedPool
+        : eligibleDialogues.length >= 4
+          ? eligibleDialogues
+          : combinedPool;
+      const options = buildLengthMatchedDialogueOptions(
+        picked,
+        optionPool,
+        `${picked.id}_dopt`,
+        true
+      );
+      if (options.length === 4) {
+        seq += 1;
+        steps.push({
+          stepKey: `step_${seq}_dialogue_${picked.id}`,
+          type: "dialogue_listen",
+          sentence: picked,
+          options,
+          skillPillar: "listening",
+        });
+      }
     }
   }
 
@@ -402,7 +371,7 @@ export function buildLessonSteps(
 export function buildWordSpeakingCatchUpSteps(
   targetWords: readonly WordRow[],
   distractorPool: readonly WordRow[]
-): LessonStep[] {
+): WordLessonStep[] {
   const pool = [...distractorPool];
   return targetWords
     .filter((w) => Boolean(w.audioUrl || w.audioAltUrl))
@@ -429,7 +398,7 @@ export function buildWordSpeakingCatchUpSteps(
 export function buildWordWritingSteps(
   chapterWords: readonly WordRow[],
   maxCount = 5
-): LessonStep[] {
+): WordLessonStep[] {
   const clampedCount = Math.max(0, maxCount);
   const writable = shuffle(chapterWords.filter(isWordWritable)).slice(0, clampedCount);
   if (writable.length === 0) return [];
@@ -463,8 +432,10 @@ export function buildReviewStepForCard(
   seq: number,
   silentMode = false,
   allowWriting = false
-): LessonStep {
+): WordLessonStep {
   const passed = new Set(card.passedPillars);
+  const hasMeaningPillar =
+    passed.has("vocabulary") || passed.has("serto_reading") || passed.has("listening");
   const graphemes = splitSertoGraphemes(card.word.suraytSerto);
   const useUnvocalized = card.status === "review" || card.status === "mastered";
   const canWriteCard =
@@ -474,8 +445,10 @@ export function buildReviewStepForCard(
   const writingStage: WritingStage =
     card.status === "mastered" ? "freehand" : card.status === "review" ? "copy" : "guided";
 
-  let type: LessonStepType;
-  if (card.repetitions === 0 && !passed.has("vocabulary")) {
+  let type: WordLessonStepType;
+  if (!hasMeaningPillar) {
+    type = "surayt_to_nl";
+  } else if (card.repetitions === 0 && !passed.has("vocabulary")) {
     type = "surayt_to_nl";
   } else if (!silentMode && !passed.has("listening") && card.word.audioUrl) {
     type = "audio_only";
@@ -491,7 +464,7 @@ export function buildReviewStepForCard(
     type = "word_write";
   } else {
     // All channels already passed once -> rotate based on repetition count
-    const cycle: LessonStepType[] = silentMode
+    const cycle: WordLessonStepType[] = silentMode
       ? [
           "serto_only_to_nl",
           graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",

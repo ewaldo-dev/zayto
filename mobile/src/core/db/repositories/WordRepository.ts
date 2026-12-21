@@ -10,6 +10,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { isWordLearnedForCurriculum } from "./wordQualification";
 
 export type DictionaryLearningState = "new" | "learning" | "mastered";
 
@@ -247,6 +248,7 @@ export class WordRepository extends BaseRepository {
         lessonCefrLevel: lessons.cefrLevel,
         srsStatus: srsCards.status,
         repetitions: srsCards.repetitions,
+        meaningQualified: srsCards.meaningQualified,
       })
       .from(words)
       .leftJoin(lessons, eq(lessons.id, words.lessonId))
@@ -257,10 +259,11 @@ export class WordRepository extends BaseRepository {
 
     return rows.map((row) => {
       const repetitions = row.repetitions ?? 0;
+      const isLearned = isWordLearnedForCurriculum(repetitions, row.meaningQualified);
       let learningState: DictionaryLearningState = "new";
-      if (row.srsStatus === "mastered") {
+      if (isLearned && row.srsStatus === "mastered") {
         learningState = "mastered";
-      } else if (repetitions >= 1) {
+      } else if (isLearned) {
         learningState = "learning";
       }
 

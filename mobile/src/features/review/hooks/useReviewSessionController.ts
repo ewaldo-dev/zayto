@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import * as Haptics from "expo-haptics";
 import { analyticsRepository, DueReviewCard, wordRepository } from "../../../core/db/repositories";
-import { convertWordWriteStepToFallback, LessonStep } from "../../../engine/lessonSession";
+import { convertWordWriteStepToFallback, WordLessonStep } from "../../../engine/lessonSession";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
 import { ReviewRating } from "../../../engine/srs";
@@ -11,6 +11,10 @@ import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { ReviewQuizSession } from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
+import {
+  clearActiveStudyContext,
+  setActiveStudyContext,
+} from "../../feedback/model/breadcrumbTracker";
 
 export type ReviewSessionMode = "due" | "early" | "struggle";
 
@@ -21,7 +25,7 @@ function buildInitialBatch(
   mode: ReviewSessionMode,
   silentMode: boolean,
   writingMuted: boolean
-): LessonStep[] {
+): WordLessonStep[] {
   const pool = wordRepository.getDistractorPool(80);
   let cards: DueReviewCard[] = [];
 
@@ -40,7 +44,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
 
-  const [steps, setSteps] = useState<LessonStep[]>(() =>
+  const [steps, setSteps] = useState<WordLessonStep[]>(() =>
     buildInitialBatch(mode, silentMode, writingMutedForSession)
   );
   const [initialCardCount, setInitialCardCount] = useState<number>(() => steps.length);
@@ -63,6 +67,22 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const isFinishingRef = useRef(false);
 
   const currentStep = steps[currentIdx] ?? null;
+  const currentWordId = currentStep?.word.id;
+  const currentStepType = currentStep?.type;
+
+  useEffect(() => {
+    if (isCompleted || !currentStepType || !currentWordId) {
+      clearActiveStudyContext();
+      return;
+    }
+    setActiveStudyContext({
+      wordId: currentWordId,
+      stepType: currentStepType,
+    });
+    return () => {
+      clearActiveStudyContext();
+    };
+  }, [isCompleted, currentWordId, currentStepType]);
 
   useEffect(() => {
     return () => {

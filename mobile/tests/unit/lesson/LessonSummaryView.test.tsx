@@ -1,0 +1,132 @@
+import { fireEvent, render } from "@testing-library/react-native";
+import { LessonSummaryView } from "../../../src/features/lesson/components/LessonSummaryView";
+import { resolveLessonCompletionState } from "../../../src/features/lesson/model/lessonCompletionModel";
+
+jest.mock("lucide-react-native", () => ({
+  ArrowRight: () => null,
+  Award: () => null,
+  ClipboardCheck: () => null,
+  RotateCcw: () => null,
+  Sparkles: () => null,
+}));
+
+const baseSnapshot = {
+  lessonId: "lesson_03_slomo",
+  lessonTitleNl: "Hallo & bedankt",
+  roundNumber: 5,
+  totalRounds: 5,
+  totalWords: 20,
+  learnedWords: 20,
+  examPassed: false,
+  needsRemediation: false,
+  isLocked: false,
+  lockMessageNl: null,
+  activeExamSession: null,
+};
+
+describe("LessonSummaryView", () => {
+  test("renders Start hoofdstuktoets and stats after final learning round", async () => {
+    const onPrimary = jest.fn();
+    const onSecondary = jest.fn();
+    const resolution = resolveLessonCompletionState({ mode: "normal", snapshot: baseSnapshot });
+
+    const { getByText } = await render(
+      <LessonSummaryView
+        resolution={resolution}
+        wordCount={4}
+        accuracy={92}
+        sessionXp={55}
+        onPrimaryAction={onPrimary}
+        onSecondaryAction={onSecondary}
+      />
+    );
+
+    expect(getByText("Alle woorden geleerd!")).toBeTruthy();
+    expect(getByText("Start hoofdstuktoets")).toBeTruthy();
+    expect(getByText("Terug naar leerpad")).toBeTruthy();
+    expect(getByText("4")).toBeTruthy();
+    expect(getByText("92%")).toBeTruthy();
+    expect(getByText("+55")).toBeTruthy();
+
+    await fireEvent.press(getByText("Start hoofdstuktoets"));
+    expect(onPrimary).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(getByText("Terug naar leerpad"));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
+
+  test("hides duplicate exit button when chapter exam is already passed", async () => {
+    const resolution = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: { ...baseSnapshot, examPassed: true },
+    });
+
+    const { getByText, queryByText } = await render(
+      <LessonSummaryView
+        resolution={resolution}
+        wordCount={4}
+        accuracy={100}
+        sessionXp={30}
+        onPrimaryAction={jest.fn()}
+        onSecondaryAction={jest.fn()}
+      />
+    );
+
+    expect(getByText("Hoofdstuk al behaald!")).toBeTruthy();
+    expect(getByText("Terug naar leerpad")).toBeTruthy();
+    expect(queryByText("Terug")).toBeNull();
+  });
+
+  test("hides stats row and offers Snel opfrissen on entry shortcut", async () => {
+    const onSecondary = jest.fn();
+    const resolution = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: baseSnapshot,
+      isEntryShortcut: true,
+    });
+
+    const { getByText, queryByText } = await render(
+      <LessonSummaryView
+        resolution={resolution}
+        wordCount={4}
+        accuracy={100}
+        sessionXp={0}
+        onPrimaryAction={jest.fn()}
+        onSecondaryAction={onSecondary}
+      />
+    );
+
+    expect(getByText("Alle woorden al geleerd")).toBeTruthy();
+    expect(queryByText("Woorden")).toBeNull();
+    expect(queryByText("Goed")).toBeNull();
+    expect(queryByText("XP")).toBeNull();
+    expect(getByText("Snel opfrissen")).toBeTruthy();
+
+    await fireEvent.press(getByText("Snel opfrissen"));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
+
+  test("disables action buttons while transitioning", async () => {
+    const onPrimary = jest.fn();
+    const onSecondary = jest.fn();
+    const resolution = resolveLessonCompletionState({ mode: "normal", snapshot: baseSnapshot });
+
+    const { getByLabelText } = await render(
+      <LessonSummaryView
+        resolution={resolution}
+        wordCount={4}
+        accuracy={80}
+        sessionXp={40}
+        isTransitioning
+        onPrimaryAction={onPrimary}
+        onSecondaryAction={onSecondary}
+      />
+    );
+
+    await fireEvent.press(getByLabelText("Start hoofdstuktoets"));
+    await fireEvent.press(getByLabelText("Terug naar leerpad"));
+
+    expect(onPrimary).not.toHaveBeenCalled();
+    expect(onSecondary).not.toHaveBeenCalled();
+  });
+});

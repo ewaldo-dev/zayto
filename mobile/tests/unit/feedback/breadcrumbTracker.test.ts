@@ -3,6 +3,7 @@ import {
   getActiveStudyContext,
   getBreadcrumbsSnapshot,
   MAX_BREADCRUMBS,
+  normalizeStudyFeedbackContext,
   recordActionBreadcrumb,
   recordNavigationBreadcrumb,
   registerBreadcrumbSink,
@@ -62,6 +63,31 @@ describe("breadcrumbTracker", () => {
 
     clearActiveStudyContext();
     expect(getActiveStudyContext()).toEqual({});
+  });
+
+  it("strips placeholder wordId on dialogue_listen steps and sanitizes stepType", () => {
+    setActiveStudyContext({
+      lessonId: "lesson_03_slomo",
+      wordId: "w_u04_laan_122b53",
+      sentenceId: "s_u03_34ee3f181d",
+      stepType: "  dialogue_listen\n",
+    });
+
+    expect(getActiveStudyContext()).toEqual({
+      lessonId: "lesson_03_slomo",
+      sentenceId: "s_u03_34ee3f181d",
+      stepType: "dialogue_listen",
+    });
+
+    expect(
+      normalizeStudyFeedbackContext({
+        wordId: "w_u03_cwodo_e3acde",
+        stepType: "word_write",
+      })
+    ).toEqual({
+      wordId: "w_u03_cwodo_e3acde",
+      stepType: "word_write",
+    });
   });
 });
 

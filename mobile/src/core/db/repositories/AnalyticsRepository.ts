@@ -11,6 +11,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { isWordLearnedForCurriculum } from "./wordQualification";
 
 export interface DueReviewCard {
   word: WordRow;
@@ -143,8 +144,16 @@ export class AnalyticsRepository extends BaseRepository {
       })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(and(ne(srsCards.status, "new"), lte(srsCards.nextReviewAt, nowMs)))
-      .all();
+      .where(
+        and(
+          eq(srsCards.itemType, "word"),
+          ne(srsCards.status, "new"),
+          eq(srsCards.meaningQualified, 1),
+          lte(srsCards.nextReviewAt, nowMs)
+        )
+      )
+      .all()
+      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, r.card.meaningQualified));
 
     joined.sort((a, b) => {
       const sA = REVIEW_STATUS_ORDER[a.card.status] ?? 4;
@@ -168,8 +177,15 @@ export class AnalyticsRepository extends BaseRepository {
       })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(ne(srsCards.status, "new"))
-      .all();
+      .where(
+        and(
+          eq(srsCards.itemType, "word"),
+          ne(srsCards.status, "new"),
+          eq(srsCards.meaningQualified, 1)
+        )
+      )
+      .all()
+      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, r.card.meaningQualified));
 
     joined.sort((a, b) => {
       const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
@@ -193,9 +209,20 @@ export class AnalyticsRepository extends BaseRepository {
       })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(and(ne(srsCards.status, "new"), gt(srsCards.totalReviews, 0)))
+      .where(
+        and(
+          eq(srsCards.itemType, "word"),
+          ne(srsCards.status, "new"),
+          eq(srsCards.meaningQualified, 1),
+          gt(srsCards.totalReviews, 0)
+        )
+      )
       .all()
-      .filter(({ card }) => card.lapses > 0 || card.totalCorrect < card.totalReviews);
+      .filter(
+        ({ card }) =>
+          isWordLearnedForCurriculum(card.repetitions, card.meaningQualified) &&
+          (card.lapses > 0 || card.totalCorrect < card.totalReviews)
+      );
 
     rows.sort((a, b) => {
       if (b.card.lapses !== a.card.lapses) return b.card.lapses - a.card.lapses;
@@ -219,15 +246,16 @@ export class AnalyticsRepository extends BaseRepository {
     let msCount = 0;
 
     for (const c of cards) {
-      if (c.status === "new" || (c.status === "learning" && c.repetitions < 1)) newCount += 1;
+      const isLearned = isWordLearnedForCurriculum(c.repetitions, c.meaningQualified);
+      if (c.status === "new" || !isLearned) newCount += 1;
       else if (c.status === "learning") learningCount += 1;
       else if (c.status === "review") reviewCount += 1;
       else if (c.status === "mastered") masteredCount += 1;
 
-      if (isCardDueForReview(c.status, c.nextReviewAt, nowMs)) {
+      if (isLearned && isCardDueForReview(c.status, c.nextReviewAt, nowMs)) {
         dueNowCount += 1;
       }
-      if (c.avgResponseMs > 0) {
+      if (isLearned && c.avgResponseMs > 0) {
         msSum += c.avgResponseMs;
         msCount += 1;
       }

@@ -83,7 +83,9 @@ CREATE TABLE IF NOT EXISTS sentences (
   audio_alt_url TEXT,
   audio_verified INTEGER NOT NULL DEFAULT 0,
   audio_local TEXT,
-  word_tokens_json TEXT NOT NULL
+  word_tokens_json TEXT NOT NULL,
+  sentence_kind TEXT NOT NULL DEFAULT 'dialogue',
+  audio_bytes INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS alphabet_letters (
@@ -192,7 +194,8 @@ CREATE TABLE IF NOT EXISTS srs_cards (
   total_correct INTEGER NOT NULL DEFAULT 0,
   avg_response_ms INTEGER NOT NULL DEFAULT 0,
   last_reviewed_at INTEGER,
-  next_review_at INTEGER NOT NULL
+  next_review_at INTEGER NOT NULL,
+  meaning_qualified INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS srs_review_logs (

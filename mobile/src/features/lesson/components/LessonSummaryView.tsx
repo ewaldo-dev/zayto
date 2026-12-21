@@ -1,42 +1,59 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, Sparkles } from "lucide-react-native";
+import { ArrowRight, Award, ClipboardCheck, RotateCcw, Sparkles } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { LessonRoundData } from "../../../core/db/repositories";
+import { LessonCompletionResolution } from "../model/lessonCompletionModel";
 
 interface LessonSummaryViewProps {
-  roundData: LessonRoundData;
-  isRemediationMode: boolean;
-  isRefreshMode: boolean;
-  isSpeakingCatchUpMode?: boolean;
-  isWriteTrainingMode?: boolean;
-  examKey?: string;
+  resolution: LessonCompletionResolution;
+  wordCount: number;
   accuracy: number;
   sessionXp: number;
-  onNextRound: () => void;
-  onReturnToExam: () => void;
-  onBack: () => void;
+  isTransitioning?: boolean;
+  onPrimaryAction: () => void;
+  onSecondaryAction: () => void;
 }
 
 export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
-  roundData,
-  isRemediationMode,
-  isRefreshMode,
-  isSpeakingCatchUpMode = false,
-  isWriteTrainingMode = false,
-  examKey,
+  resolution,
+  wordCount,
   accuracy,
   sessionXp,
-  onNextRound,
-  onReturnToExam,
-  onBack,
+  isTransitioning = false,
+  onPrimaryAction,
+  onSecondaryAction,
 }) => {
   const theme = useSuryoyeTheme();
-  const isPureRefresherRound =
-    !isRefreshMode &&
-    roundData.batchWords.length > 0 &&
-    roundData.refresherWordIds.length === roundData.batchWords.length;
+  const { primaryAction, secondaryAction } = resolution;
+
+  const isSaffron = primaryAction.tone === "saffron";
+  const isOlive = primaryAction.tone === "olive";
+  const primaryBg = isSaffron ? theme.saffron : isOlive ? theme.olive : theme.primary;
+  const primaryInk = isSaffron ? "#231F1C" : "#FFFFFF";
+
+  const badgeBg =
+    primaryAction.kind === "start_remediation"
+      ? theme.primarySoft
+      : isSaffron
+        ? theme.goldSoft
+        : theme.oliveSoft;
+
+  const renderBadgeIcon = () => {
+    if (primaryAction.kind === "start_exam") {
+      return <ClipboardCheck size={38} color={theme.olive} />;
+    }
+    if (primaryAction.kind === "go_to_learn_path" && isOlive) {
+      return <Award size={38} color={theme.olive} />;
+    }
+    if (primaryAction.kind === "start_remediation") {
+      return <RotateCcw size={36} color={theme.primary} />;
+    }
+    if (primaryAction.kind === "resume_exam") {
+      return <ClipboardCheck size={38} color={theme.saffron} />;
+    }
+    return <Sparkles size={38} color={theme.olive} />;
+  };
 
   return (
     <SafeAreaView
@@ -44,123 +61,98 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
       edges={["top", "bottom"]}
     >
       <View style={styles.completeWrapper}>
-        <View style={[styles.completeBadge, { backgroundColor: theme.oliveSoft }]}>
-          <Sparkles size={38} color={theme.olive} />
+        <View style={[styles.completeBadge, { backgroundColor: badgeBg }]}>
+          {renderBadgeIcon()}
         </View>
 
         <Text style={[styles.completeTitle, { color: theme.textPrimary }]}>
-          {isSpeakingCatchUpMode
-            ? "Uitspraak bijgewerkt!"
-            : isWriteTrainingMode
-              ? "Schrijftraining voltooid!"
-              : isRemediationMode
-                ? "Fouten geoefend!"
-                : isRefreshMode || isPureRefresherRound
-                  ? "Opfrisronde voltooid!"
-                  : "Ronde voltooid!"}
+          {resolution.titleNl}
         </Text>
         <Text style={[styles.completeSub, { color: theme.textSecondary }]}>
-          {isSpeakingCatchUpMode
-            ? "Je hebt je bewaarde en gepinde woorden hardop geoefend."
-            : isWriteTrainingMode
-              ? `${roundData.lesson.titleNl} (Serto schrijven)`
-              : isRemediationMode
-                ? "Je toets is weer vrijgespeeld."
-                : isRefreshMode
-                  ? `${roundData.lesson.titleNl} (snel opfrissen)`
-                  : isPureRefresherRound
-                    ? `${roundData.lesson.titleNl} (opfrissen)`
-                    : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
+          {resolution.subtitleNl}
         </Text>
 
-        <View style={styles.summaryRow}>
-          <View
-            style={[
-              styles.summaryBox,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <Text style={[styles.summaryNum, { color: theme.olive }]}>
-              {roundData.batchWords.length}
-            </Text>
-            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Woorden</Text>
-          </View>
-
-          <View
-            style={[
-              styles.summaryBox,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <Text style={[styles.summaryNum, { color: theme.primary }]}>{accuracy}%</Text>
-            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Goed</Text>
-          </View>
-
-          <View
-            style={[
-              styles.summaryBox,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <Text style={[styles.summaryNum, { color: theme.saffron }]}>+{sessionXp}</Text>
-            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>XP</Text>
-          </View>
-        </View>
-
-        <View style={styles.completeActions}>
-          {isSpeakingCatchUpMode ? (
-            <Pressable
-              onPress={onBack}
-              style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-            >
-              <Text style={styles.primaryBtnText}>Klaar</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
-            </Pressable>
-          ) : isRemediationMode && examKey ? (
-            <Pressable
-              onPress={onReturnToExam}
-              style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-            >
-              <Text style={styles.primaryBtnText}>Terug naar toets</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
-            </Pressable>
-          ) : (
-            <Pressable
-              onPress={onNextRound}
-              style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-            >
-              <Text style={styles.primaryBtnText}>
-                {isWriteTrainingMode
-                  ? "Nog een keer schrijven"
-                  : isRefreshMode
-                    ? "Nog een keer opfrissen"
-                    : "Volgende ronde"}
-              </Text>
-              <ArrowRight size={18} color="#FFFFFF" />
-            </Pressable>
-          )}
-
-          {!isSpeakingCatchUpMode && (
-            <Pressable
-              onPress={onBack}
+        {resolution.showStats && (
+          <View style={styles.summaryRow}>
+            <View
               style={[
-                styles.secondaryBtn,
+                styles.summaryBox,
                 {
                   backgroundColor: theme.surfaceElevated,
                   borderColor: theme.border,
                 },
               ]}
             >
-              <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Terug</Text>
+              <Text style={[styles.summaryNum, { color: theme.olive }]}>{wordCount}</Text>
+              <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Woorden</Text>
+            </View>
+
+            <View
+              style={[
+                styles.summaryBox,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                },
+              ]}
+            >
+              <Text style={[styles.summaryNum, { color: theme.primary }]}>{accuracy}%</Text>
+              <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Goed</Text>
+            </View>
+
+            <View
+              style={[
+                styles.summaryBox,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                },
+              ]}
+            >
+              <Text style={[styles.summaryNum, { color: theme.saffron }]}>+{sessionXp}</Text>
+              <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>XP</Text>
+            </View>
+          </View>
+        )}
+
+        <View style={styles.completeActions}>
+          <Pressable
+            onPress={onPrimaryAction}
+            disabled={isTransitioning}
+            accessibilityRole="button"
+            accessibilityLabel={primaryAction.labelNl}
+            style={({ pressed }) => [
+              styles.primaryBtn,
+              {
+                backgroundColor: primaryBg,
+                opacity: isTransitioning ? 0.7 : pressed ? 0.88 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.primaryBtnText, { color: primaryInk }]}>
+              {primaryAction.labelNl}
+            </Text>
+            <ArrowRight size={18} color={primaryInk} />
+          </Pressable>
+
+          {secondaryAction && (
+            <Pressable
+              onPress={onSecondaryAction}
+              disabled={isTransitioning}
+              accessibilityRole="button"
+              accessibilityLabel={secondaryAction.labelNl}
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                  opacity: isTransitioning ? 0.7 : pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
+                {secondaryAction.labelNl}
+              </Text>
             </Pressable>
           )}
         </View>

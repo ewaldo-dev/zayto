@@ -92,6 +92,9 @@
     },
     "glob@^14.0.0": {
       "minimatch": "^11.0.10"
+    },
+    "simple-plist": {
+      "plist": "^5.0.1"
     }
   }
 }

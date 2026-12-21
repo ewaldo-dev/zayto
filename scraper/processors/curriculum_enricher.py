@@ -42,8 +42,10 @@ from data.spiral_curriculum_data import (  # noqa: E402
     SPIRAL_LESSON_ORDER,
     SPIRAL_SPLIT_GROUPS,
 )
+from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.db_builder import MOBILE_DB_PATH, SuraytDatabaseBuilder  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
+from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.extractors.course_extractors import make_sentence_id  # noqa: E402
 
@@ -51,7 +53,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "20"
+NEW_CONTENT_VERSION = "24"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 
@@ -526,11 +528,25 @@ def enrich_surayt_database(
         cleanup_stats = clean_dictionary_entries(conn)
         stats.update(cleanup_stats)
 
-        # Bump content_version so existing mobile clients sync non-destructively
+        # Clean sentence punctuation/quotes, reference JSON typos, and NL overrides
+        hygiene_stats = clean_content_hygiene(conn)
+        stats.update(hygiene_stats)
+
+        # Re-classify sentences and clean invisible chars after hygiene text fixes
+        sentence_hygiene_stats = apply_sentence_hygiene(conn, bump_version=False)
+        stats["sentence_hygiene_changed"] = sentence_hygiene_stats["changed"]
+
+        # Bump content_version without ever downgrading a higher version already in app_meta
+        cur_ver_row = cur.execute(
+            "SELECT value FROM app_meta WHERE key = 'content_version'"
+        ).fetchone()
+        cur_ver = int(cur_ver_row[0]) if cur_ver_row and str(cur_ver_row[0]).isdigit() else 0
+        next_ver = str(max(cur_ver, int(NEW_CONTENT_VERSION)))
         cur.execute(
             "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",
-            (NEW_CONTENT_VERSION,),
+            (next_ver,),
         )
+        stats["content_version"] = next_ver
 
         stats["tier1_words"] = cur.execute(
             "SELECT COUNT(*) FROM words WHERE priority_tier = 1"

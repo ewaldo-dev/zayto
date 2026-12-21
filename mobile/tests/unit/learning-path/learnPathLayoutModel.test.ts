@@ -10,6 +10,7 @@ import {
   buildLearnPathHeaderSubtitle,
   buildPartMilestoneSubtitle,
   getActiveJumpTarget,
+  resolveChapterAlphabetAction,
   shouldCollapsePartByDefault,
   shouldCollapsePhaseByDefault,
 } from "../../../src/features/learning-path/engine/learnPathLayoutModel";
@@ -303,5 +304,29 @@ describe("learnPathLayoutModel", () => {
       scriptPassed
     );
     expect(getActiveJumpTarget(snapDone, scriptPassed)).toBeNull();
+  });
+
+  it("resolves alphabet shortcut only for stable olafbeth lesson IDs", () => {
+    expect(resolveChapterAlphabetAction("lesson_03_slomo", null)).toBeNull();
+    expect(resolveChapterAlphabetAction("lesson_04_iqartho", 88)).toBeNull();
+    expect(resolveChapterAlphabetAction("lesson_08_zabno", null)).toBeNull();
+    expect(resolveChapterAlphabetAction(null, 90)).toBeNull();
+    expect(resolveChapterAlphabetAction(undefined, null)).toBeNull();
+
+    const lettersAction = resolveChapterAlphabetAction("lesson_01_olafbeth-1", null);
+    expect(lettersAction).toEqual({
+      labelNl: "31 letters & verbindingsvormen",
+      subtitleNl: "Interactief alfabet-overzicht, vormen & audio",
+      targetTab: "letters",
+    });
+    expect(lettersAction?.labelNl).not.toMatch(FORBIDDEN_UI_CHARS);
+
+    const vowelsAction = resolveChapterAlphabetAction("lesson_02_olafbeth-2", 92);
+    expect(vowelsAction).toEqual({
+      labelNl: "20 klinkers & Zow'e",
+      subtitleNl: "Alfabet-overzicht & audio (beste quiz: 92%)",
+      targetTab: "vowels",
+    });
+    expect(vowelsAction?.labelNl).not.toMatch(FORBIDDEN_UI_CHARS);
   });
 });

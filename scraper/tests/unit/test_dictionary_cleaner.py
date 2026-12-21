@@ -8,8 +8,14 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+import pytest
+
+from processors.content_validator import validate_database_content
 from processors.db_builder import DDL_SCHEMA
 from processors.dictionary_cleaner import clean_dictionary_entries
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+MOBILE_DB_PATH = REPO_ROOT / "mobile" / "assets" / "database" / "surayt.db"
 
 
 def _create_isolated_db(db_path: Path) -> sqlite3.Connection:
@@ -190,6 +196,7 @@ def test_clean_dictionary_splits_glued_plurals_fixes_clarity_and_merges_idempote
             "cyrillic_homoglyphs_fixed": 0,
             "glued_plurals_split": 0,
             "field_fixes_applied": 0,
+            "plural_spacing_fixed": 0,
             "keep_words_updated": 0,
             "duplicates_merged": 0,
         }
@@ -315,5 +322,132 @@ def test_clean_dictionary_normalizes_cyrillic_and_preserves_feminine_serto(
             "SELECT surayt_lat, surayt_serto, translation_nl FROM words WHERE id = ?",
             ("w_u18_marooemaro_b2d029",),
         ).fetchone() == ("oṯe maṭro", "ܐܳܬ݂ܶܐ ܡܰܛܪܐ", "het regent")
+    finally:
+        conn.close()
+
+
+def test_clean_dictionary_fixes_camto_parenthesis_idempotently(tmp_path: Path) -> None:
+    conn = _create_isolated_db(tmp_path / "camto.db")
+    try:
+        conn.execute(
+            """
+            INSERT INTO words (
+                id, lesson_id, source_section, surayt_lat, surayt_lat_search,
+                surayt_serto, surayt_serto_unvocalized, part_of_speech, gender,
+                plural_lat, plural_serto, translation_nl, translation_en, translation_de,
+                audio_url, audio_local, audio_verified
+            ) VALUES (
+                'w_u04_camo_d956c1', 'lesson_03_slomo', '1.4.5', 'camṯo', 'camtho',
+                'ܥܰܡܬ݂ܐ', 'ܥܡܬ݂ܐ', 'noun', NULL,
+                NULL, NULL, 'tante (vaderskant', "aunt (from father's side)", '',
+                'https://textbook.surayt.com/files/16668.mp3',
+                'audio/words/w_u04_camo_d956c1.mp3', 1
+            )
+            """
+        )
+        conn.commit()
+
+        first = clean_dictionary_entries(conn)
+        conn.commit()
+        second = clean_dictionary_entries(conn)
+
+        assert first["field_fixes_applied"] == 1
+        assert second["field_fixes_applied"] == 0
+        assert conn.execute(
+            "SELECT translation_nl FROM words WHERE id = 'w_u04_camo_d956c1'"
+        ).fetchone() == ("tante (vaderskant)",)
+    finally:
+        conn.close()
+
+
+def test_clean_dictionary_normalizes_plural_spacing_and_uferv_in_one_pass(
+    tmp_path: Path,
+) -> None:
+    conn = _create_isolated_db(tmp_path / "plural_spacing.db")
+    try:
+        conn.executemany(
+            """
+            INSERT INTO words (
+                id, lesson_id, source_section, surayt_lat, surayt_lat_search,
+                surayt_serto, surayt_serto_unvocalized, part_of_speech, gender,
+                plural_lat, plural_serto, translation_nl, translation_en, translation_de,
+                audio_url, audio_local, audio_verified
+            ) VALUES (?, 'lesson_03_slomo', '', ?, ?, ?, ?, 'noun', NULL, ?, NULL, ?, '', '',
+                      'https://textbook.surayt.com/files/1.mp3', '', 1)
+            """,
+            [
+                (
+                    "w_u04_iqaro_7916fc",
+                    "iqarṯo",
+                    "iqartho",
+                    "ܐܝܩܰܪܬ݂ܐ",
+                    "ܐܝܩܪܬ݂ܐ",
+                    "iqroṯe , iqaryoṯe family",
+                    "familie",
+                ),
+                (
+                    "w_u04_babo_7b8963",
+                    "babo",
+                    "babo",
+                    "ܒܰܒܐ",
+                    "ܒܒܐ",
+                    "babe , babone",
+                    "vader",
+                ),
+                (
+                    "w_u19_uferv_66aaca",
+                    "šufer, v./",
+                    "sufer",
+                    "ܫܘܦܶܪ ܆ ܫܘܦܶܪܶܐ",
+                    "ܫܘܦܪ ܆ ܫܘܦܪܐ",
+                    "šufere",
+                    "bestuurder",
+                ),
+            ],
+        )
+        conn.commit()
+
+        first = clean_dictionary_entries(conn)
+        conn.commit()
+        second = clean_dictionary_entries(conn)
+
+        assert first["field_fixes_applied"] == 2
+        assert first["plural_spacing_fixed"] == 1
+        assert first["glued_plurals_split"] == 1
+        assert second == {
+            "cyrillic_homoglyphs_fixed": 0,
+            "glued_plurals_split": 0,
+            "field_fixes_applied": 0,
+            "plural_spacing_fixed": 0,
+            "keep_words_updated": 0,
+            "duplicates_merged": 0,
+        }
+        assert conn.execute(
+            "SELECT plural_lat FROM words WHERE id = 'w_u04_iqaro_7916fc'"
+        ).fetchone() == ("iqroṯe, iqaryoṯe",)
+        assert conn.execute(
+            "SELECT plural_lat FROM words WHERE id = 'w_u04_babo_7b8963'"
+        ).fetchone() == ("babe, babone",)
+        assert conn.execute(
+            "SELECT surayt_lat, surayt_serto, plural_serto FROM words WHERE id = 'w_u19_uferv_66aaca'"
+        ).fetchone() == ("šufer", "ܫܘܦܶܪ", "ܫܘܦܶܪܶܐ")
+    finally:
+        conn.close()
+
+
+@pytest.mark.skipif(not MOBILE_DB_PATH.is_file(), reason="Bundled surayt.db not present")
+def test_bundled_db_has_balanced_brackets_and_camto_fix() -> None:
+    conn = sqlite3.connect(f"file:{MOBILE_DB_PATH}?mode=ro", uri=True)
+    try:
+        version_row = conn.execute(
+            "SELECT value FROM app_meta WHERE key = 'content_version'"
+        ).fetchone()
+        assert version_row is not None and int(version_row[0]) >= 23
+
+        assert conn.execute(
+            "SELECT translation_nl FROM words WHERE id = 'w_u04_camo_d956c1'"
+        ).fetchone() == ("tante (vaderskant)",)
+
+        assert validate_database_content(conn) == []
     finally:
         conn.close()

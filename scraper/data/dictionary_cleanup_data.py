@@ -25,8 +25,26 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
     "w_u03_iatayi_ce835f": {
         "translation_nl": "mijn vrouw (met lidwoord i)",
     },
+    "w_u04_camo_d956c1": {
+        "translation_nl": "tante (vaderskant)",
+    },
+    "w_u04_iqaro_7916fc": {
+        "plural_lat": "iqroṯe, iqaryoṯe",
+    },
+    "w_u09_mze_18e2d8": {
+        "translation_nl": "(dat) het te zien is",
+    },
+    "w_u14_mqawmoiip3fs_8c120e": {
+        "surayt_lat": "mqawmo (IIp, 3.v.ev. verleden tijd) cal",
+    },
+    "w_u14_nao_25aa31": {
+        "translation_nl": "brancard",
+    },
     "w_u18_aywan_df9475": {
         "translation_nl": "dier",
+    },
+    "w_u18_arabo_57ecd3": {
+        "translation_nl": "hagel (neerslag)",
     },
     "w_u18_caywo_9b4dde": {
         "translation_nl": "wolk",
@@ -40,6 +58,16 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "surayt_serto": "ܐܳܬ݂ܶܐ ܡܰܛܪܐ",
         "part_of_speech": "phrase",
         "translation_nl": "het regent",
+    },
+    "w_u19_uferv_66aaca": {
+        "surayt_lat": "šufer",
+    },
+    "w_u20_lofaynoolofo_4e1820": {
+        "surayt_lat": "lo … fayëš: nošo lo foraqwa fayëš d latyo Berlinayto",
+        "translation_nl": "niet meer: niemand kon meer merken dat zij geen Berlijnse was",
+    },
+    "w_u18_sniqoyod_a6fbb8": {
+        "translation_nl": "afhankelijk (van), behoeftig",
     },
 }
 

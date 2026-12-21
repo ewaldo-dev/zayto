@@ -1,8 +1,6 @@
 import { SentenceRow } from "../../../src/db/schema";
-import {
-  buildLessonSteps,
-  selectComprehensibleDialogueSentence,
-} from "../../../src/engine/lessonSession";
+import { selectComprehensibleDialogueWithSource } from "../../../src/engine/dialogueSelector";
+import { buildLessonSteps } from "../../../src/engine/lessonSession";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 function makeSentence(id: string, suraytLat: string, nl: string, tokens: string[]): SentenceRow {
@@ -23,6 +21,8 @@ function makeSentence(id: string, suraytLat: string, nl: string, tokens: string[
     audioVerified: 1,
     audioLocal: null,
     wordTokensJson: JSON.stringify(tokens),
+    sentenceKind: "dialogue",
+    audioBytes: 42_000,
   };
 }
 
@@ -84,7 +84,15 @@ describe("Block D dialogue listening gate and comprehensible selection", () => {
     expect(round2Steps.some((s) => s.type === "dialogue_listen")).toBe(false);
   });
 
-  it("includes dialogue_listen from Round 3+ and picks the sentence with highest known-word overlap", () => {
+  it("returns null when no dialogue sentence meets >=2 unique matches and >=50% coverage", () => {
+    const picked = selectComprehensibleDialogueWithSource(SAMPLE_DIALOGUES, ["bayto", "maye"]);
+    expect(picked).toBeNull();
+
+    // 1 match out of 4 content tokens (25%) must be rejected
+    expect(selectComprehensibleDialogueWithSource([SAMPLE_DIALOGUES[0]], ["slomo"])).toBeNull();
+  });
+
+  it("includes dialogue_listen with length-matched options when coverage >= 50%", () => {
     const round3Steps = buildLessonSteps(
       SAMPLE_WORDS,
       SAMPLE_WORDS,
@@ -95,15 +103,12 @@ describe("Block D dialogue listening gate and comprehensible selection", () => {
         learnedLessonWords: 8,
         totalLessonWords: 40,
         knownWordKeys: ["slomo", "ono", "esmi", "yo"],
+        batchWordKeys: ["slomo"],
       }
     );
     const dialogueStep = round3Steps.find((s) => s.type === "dialogue_listen");
     expect(dialogueStep).toBeDefined();
     expect(dialogueStep?.sentence?.id).toBe("s1");
-  });
-
-  it("returns null when no dialogue sentence matches known vocabulary", () => {
-    const picked = selectComprehensibleDialogueSentence(SAMPLE_DIALOGUES, ["bayto", "maye"]);
-    expect(picked).toBeNull();
+    expect(dialogueStep?.options).toHaveLength(4);
   });
 });

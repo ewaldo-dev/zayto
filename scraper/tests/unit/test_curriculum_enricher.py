@@ -137,7 +137,7 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert any(w == "Ëšmi Afrem yo" for _, w in lw_rows)
 
     cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
-    assert cv == "20"
+    assert cv == "24"
     conn.close()
 
 
@@ -248,3 +248,39 @@ def test_curriculum_enricher_sanitizes_polluted_plurals_in_db(tmp_path: Path) ->
     assert plurals["w_p1"] == "cammone"
     assert plurals["w_p2"] is None
     assert plurals["w_p3"] == "cayne, caynoṯe"
+
+
+def test_curriculum_enricher_never_downgrades_content_version(tmp_path: Path) -> None:
+    db_path = tmp_path / "higher_version.db"
+    conn = sqlite3.connect(str(db_path))
+    conn.executescript(DDL_SCHEMA)
+    conn.execute("INSERT INTO app_meta (key, value) VALUES ('content_version', '99')")
+    conn.execute(
+        """
+        INSERT INTO sentences (
+            id, lesson_id, source_section, surayt_lat, surayt_serto,
+            surayt_serto_unvocalized, translation_nl, translation_en, translation_de,
+            cefr_level, category, audio_url, audio_verified, word_tokens_json
+        ) VALUES (
+            's_instr', NULL, '1.3', 'Šlomo', 'ܫܠܳܡܐ', 'ܫܠܡܐ',
+            'Laat de muis over de afbeeldingen bewegen.', '', '', 'A1', 'dialoog',
+            'https://textbook.surayt.com/files/1.mp3', 1, '["slomo"]'
+        )
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    staging_path = tmp_path / "empty_staging.json"
+    staging_path.write_text(
+        json.dumps({"dialogues": [], "phrase_lists": [], "glossary_metadata": []}),
+        encoding="utf-8",
+    )
+    enrich_surayt_database(db_path=db_path, staging_path=staging_path)
+
+    conn = sqlite3.connect(str(db_path))
+    version = conn.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
+    kind = conn.execute("SELECT sentence_kind FROM sentences WHERE id = 's_instr'").fetchone()[0]
+    conn.close()
+    assert version == "99"
+    assert kind == "instruction"

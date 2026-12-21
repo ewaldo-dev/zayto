@@ -18,6 +18,7 @@ function makeCard(overrides: Partial<SrsCardRow> = {}): SrsCardRow {
     avgResponseMs: 0,
     lastReviewedAt: null,
     nextReviewAt: 0,
+    meaningQualified: 0,
     ...overrides,
   };
 }

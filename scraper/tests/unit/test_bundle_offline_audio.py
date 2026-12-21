@@ -1,10 +1,12 @@
 import asyncio
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
 
 from bundle_offline_audio import bundle_audio, extract_unique_audio_map
+from core.url_security import safe_cache_filename, validate_surayt_url
 
 
 @pytest.mark.unit
@@ -98,8 +100,6 @@ def test_bundle_audio_stages_cached_mp3s_and_writes_manifest(tmp_path: Path) -> 
 
 @pytest.mark.unit
 def test_extract_unique_audio_map_merges_enriched_db_audio_urls(tmp_path: Path) -> None:
-    import sqlite3
-
     seed_path = tmp_path / "seed.json"
     seed_path.write_text(
         json.dumps({"words": [{"audio_url": "https://textbook.surayt.com/files/1001.mp3"}]}),
@@ -116,3 +116,44 @@ def test_extract_unique_audio_map_merges_enriched_db_audio_urls(tmp_path: Path) 
 
     url_map = extract_unique_audio_map(seed_path, db_path=db_path)
     assert set(url_map.keys()) == {"1001.mp3", "9001.mp3", "9002.mp3"}
+
+
+@pytest.mark.unit
+def test_all_active_lesson_words_in_bundled_db_are_in_offline_audio_map() -> None:
+    scraper_root = Path(__file__).resolve().parents[2]
+    seed_path = scraper_root / "surayt_seed.json"
+    db_path = scraper_root.parent / "mobile" / "assets" / "database" / "surayt.db"
+    if not seed_path.exists() or not db_path.exists():
+        pytest.skip("Bundled surayt_seed.json or surayt.db not present")
+
+    url_map = extract_unique_audio_map(seed_path, db_path=db_path)
+    assert "16205.mp3" in url_map
+
+    conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+    try:
+        rows = conn.execute(
+            """
+            SELECT DISTINCT w.id, w.audio_url
+            FROM words w
+            JOIN lesson_words lw ON lw.word_id = w.id
+            """
+        ).fetchall()
+    finally:
+        conn.close()
+
+    assert len(rows) > 0
+    missing: list[tuple[str, str | None]] = []
+    for word_id, raw_url in rows:
+        safe_url = validate_surayt_url(raw_url)
+        if not safe_url:
+            missing.append((word_id, raw_url))
+            continue
+        try:
+            filename = safe_cache_filename(safe_url)
+        except ValueError:
+            missing.append((word_id, raw_url))
+            continue
+        if filename not in url_map:
+            missing.append((word_id, raw_url))
+
+    assert missing == [], f"Active lesson words missing from offline audio bundle: {missing[:10]}"

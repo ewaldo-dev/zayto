@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -32,6 +32,26 @@ export default function LessonScreen() {
 
   const ctrl = useLessonController(id, mode, examKey);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [navigatingKey, setNavigatingKey] = useState<string | null>(null);
+  const navigatingRef = useRef(false);
+  const summarySessionKey = `${id ?? ""}|${mode ?? ""}|${examKey ?? ""}|${ctrl.isCompleted}`;
+  const isNavigating = navigatingKey === summarySessionKey;
+
+  useEffect(() => {
+    navigatingRef.current = false;
+  }, [summarySessionKey]);
+
+  const safeBack = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace("/(tabs)/learn" as any);
+  }, [router]);
+
+  const goToLearnPath = useCallback(() => {
+    router.replace("/(tabs)/learn" as any);
+  }, [router]);
   const activeWriteWord = ctrl.currentStep?.type === "word_write" ? ctrl.currentStep.word : null;
   const activeWriteTarget = useMemo(() => {
     if (!activeWriteWord) return null;
@@ -52,6 +72,73 @@ export default function LessonScreen() {
     );
   }
 
+  if (ctrl.isCompleted && ctrl.completionResolution) {
+    const resolution = ctrl.completionResolution;
+    const accuracy =
+      ctrl.totalQuizAttempts > 0
+        ? Math.round((ctrl.correctQuizAttempts / ctrl.totalQuizAttempts) * 100)
+        : 100;
+
+    const handlePrimaryAction = async () => {
+      if (navigatingRef.current) return;
+      navigatingRef.current = true;
+      setNavigatingKey(summarySessionKey);
+
+      const { kind, targetRoute } = resolution.primaryAction;
+      if (kind === "next_round" || kind === "repeat_refresh" || kind === "repeat_write") {
+        try {
+          await ctrl.loadRound();
+        } finally {
+          navigatingRef.current = false;
+          setNavigatingKey(null);
+        }
+        return;
+      }
+      if (kind === "go_to_learn_path") {
+        goToLearnPath();
+        return;
+      }
+      if (kind === "go_back") {
+        safeBack();
+        return;
+      }
+      if (targetRoute) {
+        router.replace(targetRoute as any);
+        return;
+      }
+      goToLearnPath();
+    };
+
+    const handleSecondaryAction = () => {
+      if (navigatingRef.current || !resolution.secondaryAction) return;
+      navigatingRef.current = true;
+      setNavigatingKey(summarySessionKey);
+
+      const { kind, targetRoute } = resolution.secondaryAction;
+      if (kind === "start_refresh" && targetRoute) {
+        router.replace(targetRoute as any);
+        return;
+      }
+      if (kind === "go_to_learn_path") {
+        goToLearnPath();
+        return;
+      }
+      safeBack();
+    };
+
+    return (
+      <LessonSummaryView
+        resolution={resolution}
+        wordCount={ctrl.roundData?.batchWords.length ?? 0}
+        accuracy={accuracy}
+        sessionXp={ctrl.sessionXp}
+        isTransitioning={isNavigating}
+        onPrimaryAction={handlePrimaryAction}
+        onSecondaryAction={handleSecondaryAction}
+      />
+    );
+  }
+
   if (!ctrl.roundData || ctrl.steps.length === 0) {
     return (
       <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
@@ -59,35 +146,12 @@ export default function LessonScreen() {
           Geen woorden gevonden voor deze les.
         </Text>
         <Pressable
-          onPress={() => router.back()}
+          onPress={safeBack}
           style={[styles.primaryBtn, { backgroundColor: theme.primary, marginTop: 16 }]}
         >
           <Text style={styles.primaryBtnText}>Terug</Text>
         </Pressable>
       </SafeAreaView>
-    );
-  }
-
-  if (ctrl.isCompleted) {
-    const accuracy =
-      ctrl.totalQuizAttempts > 0
-        ? Math.round((ctrl.correctQuizAttempts / ctrl.totalQuizAttempts) * 100)
-        : 100;
-
-    return (
-      <LessonSummaryView
-        roundData={ctrl.roundData}
-        isRemediationMode={ctrl.isRemediationMode}
-        isRefreshMode={ctrl.isRefreshMode}
-        isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
-        isWriteTrainingMode={ctrl.isWriteTrainingMode}
-        examKey={examKey}
-        accuracy={accuracy}
-        sessionXp={ctrl.sessionXp}
-        onNextRound={ctrl.loadRound}
-        onReturnToExam={() => router.replace(`/exam/${encodeURIComponent(examKey || "")}` as any)}
-        onBack={() => router.back()}
-      />
     );
   }
 
@@ -126,7 +190,7 @@ export default function LessonScreen() {
     >
       <Animated.View style={[styles.container, keyboardLiftStyle]}>
         <View style={styles.topBar}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={styles.closeBtn}>
+          <Pressable onPress={safeBack} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
@@ -346,7 +410,7 @@ export default function LessonScreen() {
                 isCorrect={Boolean(ctrl.isLastCorrect)}
                 earnedXp={ctrl.lastEarnedXp}
                 feedbackNote={ctrl.feedbackNote}
-                word={step.word}
+                word={step.type === "dialogue_listen" ? undefined : step.word}
                 dialogueSentence={step.type === "dialogue_listen" ? step.sentence : undefined}
                 onNext={ctrl.handleContinue}
               />

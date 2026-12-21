@@ -109,7 +109,7 @@ describe("speakingEngine & word lesson integration", () => {
     });
     const focusSpeak = focusSteps.filter((s) => s.type === "speak_shadow");
     expect(focusSpeak).toHaveLength(2);
-    expect(focusSpeak[0].word.id).toBe("w2");
+    expect("word" in focusSpeak[0] ? focusSpeak[0].word.id : "").toBe("w2");
     expect(focusSpeak[0].options.length).toBeGreaterThanOrEqual(2);
     expect(focusSpeak[0].options.some((o) => o.isCorrect)).toBe(true);
 

@@ -52,6 +52,11 @@ export {
   EnqueueFeedbackInput,
   MAX_FEEDBACK_ATTEMPTS,
 } from "./FeedbackRepository";
+export {
+  MEANING_QUALIFYING_PILLARS,
+  isMeaningQualifyingPillar,
+  isWordLearnedForCurriculum,
+} from "./wordQualification";
 export { WordRepository } from "./WordRepository";
 export {
   LessonRepository,

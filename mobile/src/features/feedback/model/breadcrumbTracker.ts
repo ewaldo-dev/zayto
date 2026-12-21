@@ -69,13 +69,32 @@ export function recordActionBreadcrumb(
   });
 }
 
-export function setActiveStudyContext(ctx: StudyFeedbackContext): void {
-  activeStudyContext = {
-    ...(ctx.lessonId ? { lessonId: sanitizeText(ctx.lessonId) } : {}),
-    ...(ctx.wordId ? { wordId: sanitizeText(ctx.wordId) } : {}),
-    ...(ctx.sentenceId ? { sentenceId: sanitizeText(ctx.sentenceId) } : {}),
-    ...(ctx.letterId ? { letterId: sanitizeText(ctx.letterId) } : {}),
+/**
+ * Sanitizes study feedback context and strips placeholder wordId whenever
+ * stepType is "dialogue_listen" so callers and replayed outbox entries stay honest.
+ */
+export function normalizeStudyFeedbackContext(
+  ctx: StudyFeedbackContext | null | undefined
+): StudyFeedbackContext {
+  if (!ctx) return {};
+  const lessonId = sanitizeText(ctx.lessonId);
+  const wordId = sanitizeText(ctx.wordId);
+  const sentenceId = sanitizeText(ctx.sentenceId);
+  const letterId = sanitizeText(ctx.letterId);
+  const stepType = sanitizeText(ctx.stepType);
+  const isDialogue = stepType === "dialogue_listen";
+
+  return {
+    ...(lessonId ? { lessonId } : {}),
+    ...(!isDialogue && wordId ? { wordId } : {}),
+    ...(sentenceId ? { sentenceId } : {}),
+    ...(letterId ? { letterId } : {}),
+    ...(stepType ? { stepType } : {}),
   };
+}
+
+export function setActiveStudyContext(ctx: StudyFeedbackContext): void {
+  activeStudyContext = normalizeStudyFeedbackContext(ctx);
 }
 
 export function clearActiveStudyContext(): void {

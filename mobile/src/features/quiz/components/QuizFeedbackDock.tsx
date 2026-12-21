@@ -10,7 +10,7 @@ interface QuizFeedbackDockProps {
   isCorrect: boolean;
   earnedXp: number;
   feedbackNote?: string | null;
-  word: WordRow;
+  word?: WordRow;
   dialogueSentence?: SentenceRow;
   prefixLabel?: string;
   onNext: () => void;
@@ -40,7 +40,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
             (feedbackNote ?? `Goed! +${earnedXp} XP`)
           ) : dialogueSentence ? (
             `Juiste zin: ${dialogueSentence.suraytLat}`
-          ) : (
+          ) : word ? (
             <>
               {prefixLabel}
               <Text style={styles.feedbackSerto}>
@@ -48,7 +48,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
               </Text>
               {`: ${word.suraytLat} (${word.translationNl})`}
             </>
-          )}
+          ) : null}
         </Text>
       </View>
 

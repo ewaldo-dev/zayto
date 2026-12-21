@@ -1,7 +1,12 @@
-import { evaluateExam, ExamAnswer, ExamQuestion } from "../../../src/engine/examEngine";
+import {
+  evaluateExam,
+  ExamAnswer,
+  isDialogueExamQuestion,
+  WordExamQuestion,
+} from "../../../src/engine/examEngine";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
-function makeQuestions(): ExamQuestion[] {
+function makeQuestions(): WordExamQuestion[] {
   return [
     {
       id: "q1",
@@ -81,5 +86,50 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
     const listening = res.pillarScores.find((p) => p.pillar === "listening");
     expect(listening?.passed).toBe(false);
     expect(res.missedWordIds).toEqual(expect.arrayContaining(["w_mes", "w_televisie"]));
+  });
+
+  test("isDialogueExamQuestion narrows dialogue questions with no placeholder word", () => {
+    const dq = {
+      id: "q_d_1",
+      type: "dialogue_listen" as const,
+      pillar: "listening" as const,
+      sentence: {
+        id: "s1",
+        lessonId: "lesson_03_slomo",
+        sourceSection: "1.3.1",
+        suraytLat: "Šlomo tawdi",
+        suraytSerto: "ܫܠܳܡܐ",
+        suraytSertoUnvocalized: "ܫܠܡܐ",
+        translationNl: "Hallo bedankt",
+        translationEn: "",
+        translationDe: "",
+        cefrLevel: "A1",
+        category: "dialoog",
+        audioUrl: "https://textbook.surayt.com/files/s1.mp3",
+        audioAltUrl: null,
+        audioVerified: 1,
+        audioLocal: null,
+        wordTokensJson: '["slomo","tawdi"]',
+        sentenceKind: "dialogue" as const,
+        audioBytes: 25_000,
+      },
+      options: [],
+    };
+    expect(isDialogueExamQuestion(dq)).toBe(true);
+    expect("word" in dq).toBe(false);
+    const res = evaluateExam(
+      [dq],
+      [
+        {
+          questionId: "q_d_1",
+          wordId: "s1",
+          pillar: "listening",
+          isCorrect: false,
+          responseTimeMs: 1200,
+        },
+      ]
+    );
+    expect(res.missedWordIds).toEqual([]);
+    expect(res.missedQuestions).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/react-native";
 import { FeedbackCategory } from "../../../core/db/repositories";
 import { BreadcrumbEntry, FeedbackRuntimeContext } from "../model/feedbackTypes";
-import { registerBreadcrumbSink } from "../model/breadcrumbTracker";
+import { normalizeStudyFeedbackContext, registerBreadcrumbSink } from "../model/breadcrumbTracker";
 
 let initialized = false;
 let configured = false;
@@ -206,17 +206,37 @@ export async function sendFeedbackToSentry(
     if (payload.context?.contentVersion) {
       scope.setTag("content_version", payload.context.contentVersion);
     }
-    if (payload.context?.studyContext?.lessonId) {
-      scope.setTag("lesson_id", payload.context.studyContext.lessonId);
+    const studyCtx = normalizeStudyFeedbackContext(payload.context?.studyContext);
+    if (studyCtx.lessonId) {
+      scope.setTag("lesson_id", studyCtx.lessonId);
     }
-    if (payload.context?.studyContext?.wordId) {
-      scope.setTag("word_id", payload.context.studyContext.wordId);
+    if (studyCtx.wordId) {
+      scope.setTag("word_id", studyCtx.wordId);
+    }
+    if (studyCtx.sentenceId) {
+      scope.setTag("sentence_id", studyCtx.sentenceId);
+    }
+    if (studyCtx.letterId) {
+      scope.setTag("letter_id", studyCtx.letterId);
+    }
+    if (studyCtx.stepType) {
+      scope.setTag("step_type", studyCtx.stepType);
     }
 
     scope.setContext("zayto_feedback", {
       route: payload.route,
       category: payload.category,
-      runtime: payload.context,
+      appVersion: payload.context?.appVersion,
+      contentVersion: payload.context?.contentVersion,
+      platform: payload.context?.platform,
+      platformVersion: payload.context?.platformVersion,
+      screenWidth: payload.context?.screenWidth,
+      screenHeight: payload.context?.screenHeight,
+      lessonId: studyCtx.lessonId,
+      wordId: studyCtx.wordId,
+      sentenceId: studyCtx.sentenceId,
+      letterId: studyCtx.letterId,
+      stepType: studyCtx.stepType,
       breadcrumbTrail: hasTrail ? trailLines : "(not included: user declined consent)",
     });
 

@@ -217,12 +217,47 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
   for (const ddl of [
     "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
+    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
+    "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
+    "ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;",
   ]) {
     try {
       sqlJsDbInstance.exec(ddl);
     } catch {
       // Column already exists
     }
+  }
+
+  // One-time idempotent backfill for meaning_qualified on existing word cards
+  try {
+    const flagRes = sqlJsDbInstance.exec(
+      "SELECT value FROM app_meta WHERE key = 'srs_meaning_qualified_backfilled';"
+    );
+    const alreadyBackfilled = flagRes[0]?.values?.[0]?.[0] === "1";
+    if (!alreadyBackfilled) {
+      sqlJsDbInstance.exec(`
+        UPDATE srs_cards
+        SET meaning_qualified = 1
+        WHERE item_type = 'word'
+          AND repetitions >= 1
+          AND (
+            EXISTS (
+              SELECT 1 FROM srs_review_logs l
+              WHERE l.item_id = srs_cards.item_id
+                AND l.is_correct = 1
+                AND l.skill_pillar IN ('vocabulary', 'serto_reading', 'listening')
+            )
+            OR NOT EXISTS (
+              SELECT 1 FROM srs_review_logs l
+              WHERE l.item_id = srs_cards.item_id
+            )
+          );
+        INSERT INTO app_meta (key, value) VALUES ('srs_meaning_qualified_backfilled', '1')
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+      `);
+    }
+  } catch {
+    // Ignore if app_meta is absent in minimal synthetic DBs
   }
 
   // 5. Initialize Drizzle ORM with the sql.js driver

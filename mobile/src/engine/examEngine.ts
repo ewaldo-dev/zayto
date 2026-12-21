@@ -1,5 +1,7 @@
 import { lessonRepository, wordRepository } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
+import { buildLengthMatchedDialogueOptions, isSentenceShortEnough } from "./dialogueSelector";
+import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
 import { LEARNING_PHASES } from "./learningPathMeta";
 import {
@@ -20,14 +22,30 @@ export interface ExamOption {
   isCorrect: boolean;
 }
 
-export interface ExamQuestion {
+export type WordExamQuestionType = Exclude<ExamQuestionType, "dialogue_listen">;
+
+interface BaseExamQuestion {
   id: string;
-  type: ExamQuestionType;
   pillar: ExamPillar;
-  word: WordRow;
-  sentence?: SentenceRow;
   options: ExamOption[];
   extraDistractorTiles?: string[];
+}
+
+export interface WordExamQuestion extends BaseExamQuestion {
+  type: WordExamQuestionType;
+  word: WordRow;
+  sentence?: SentenceRow;
+}
+
+export interface DialogueExamQuestion extends BaseExamQuestion {
+  type: "dialogue_listen";
+  sentence: SentenceRow;
+}
+
+export type ExamQuestion = WordExamQuestion | DialogueExamQuestion;
+
+export function isDialogueExamQuestion(question: ExamQuestion): question is DialogueExamQuestion {
+  return question.type === "dialogue_listen";
 }
 
 export interface ExamAnswer {
@@ -141,22 +159,7 @@ function buildDialogueExamOptions(
   allSentences: SentenceRow[],
   qSeq: number
 ): ExamOption[] {
-  const seen = new Set<string>([target.translationNl.trim().toLowerCase()]);
-  const distractors: SentenceRow[] = [];
-  for (const s of shuffle(allSentences)) {
-    if (s.id === target.id) continue;
-    const key = s.translationNl.trim().toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    distractors.push(s);
-    if (distractors.length === 3) break;
-  }
-  return shuffle([target, ...distractors]).map((s, idx) => ({
-    id: `exdopt_${qSeq}_${idx}_${s.id}`,
-    wordId: s.id,
-    labelPrimary: s.translationNl,
-    isCorrect: s.id === target.id,
-  }));
+  return buildLengthMatchedDialogueOptions(target, allSentences, `exdopt_${qSeq}`);
 }
 
 function pickExtraSertoDistractorTiles(target: WordRow, pool: WordRow[], count = 2): string[] {
@@ -192,12 +195,12 @@ function pickExtraSertoDistractorTiles(target: WordRow, pool: WordRow[], count =
 
 function buildQuestionForWord(
   word: WordRow,
-  desiredType: ExamQuestionType,
+  desiredType: WordExamQuestionType,
   pool: WordRow[],
   usedOptionWordIds: Set<string>,
   qSeq: number
-): ExamQuestion {
-  let type = desiredType;
+): WordExamQuestion {
+  let type: WordExamQuestionType = desiredType;
   const graphemes = splitSertoGraphemes(word.suraytSerto);
 
   if (type === "serto_tile_build" && (graphemes.length < 2 || graphemes.length > 9)) {
@@ -276,7 +279,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
     }
   }
 
-  const baseModalities: ExamQuestionType[] = [
+  const baseModalities: WordExamQuestionType[] = [
     "serto_only_to_nl",
     "audio_only",
     "nl_to_surayt_type",
@@ -340,19 +343,40 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   for (const lid of lessonIds) {
     const perLesson = shuffle(phaseWords.filter((w) => w.lessonId === lid));
     for (const w of perLesson.slice(0, 3)) {
-      if (selected.length < 18) addUnique(w);
+      if (selected.length < 20) addUnique(w);
     }
   }
   for (const w of shuffle(phaseWords)) {
-    if (selected.length >= 18) break;
+    if (selected.length >= 20) break;
     addUnique(w);
   }
 
-  const phaseSentences = lessonRepository.getDialogueSentencesForLessons(lessonIds, 30);
-  const hasDialogues = phaseSentences.length >= 4;
+  const rawPhaseSentences = filterEligibleDialogueSentences(
+    lessonRepository.getDialogueSentencesForLessons(lessonIds)
+  );
+  const shortPhaseSentences = rawPhaseSentences.filter(isSentenceShortEnough);
+  const phaseSentences = shortPhaseSentences.length >= 4 ? shortPhaseSentences : rawPhaseSentences;
 
-  const wordCount = hasDialogues ? 18 : 20;
-  const baseModalities: ExamQuestionType[] = [
+  const dialogueQuestions: DialogueExamQuestion[] = [];
+  if (phaseSentences.length >= 4) {
+    const pickedSents = shuffle(phaseSentences).slice(0, 2);
+    pickedSents.forEach((sent, idx) => {
+      const options = buildDialogueExamOptions(sent, phaseSentences, 19 + idx);
+      if (options.length === 4) {
+        dialogueQuestions.push({
+          id: `q_d_${idx}_${sent.id}`,
+          type: "dialogue_listen",
+          pillar: "listening",
+          sentence: sent,
+          options,
+        });
+      }
+    });
+  }
+
+  // Always fill to 20 questions by replacing any skipped dialogue slot with a word question
+  const wordCount = Math.max(0, 20 - dialogueQuestions.length);
+  const baseModalities: WordExamQuestionType[] = [
     "serto_only_to_nl",
     "audio_only",
     "nl_to_surayt_type",
@@ -375,7 +399,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     "nl_to_surayt_type",
   ];
 
-  const shift = (attemptNumber * 5) % wordCount;
+  const shift = wordCount > 0 ? (attemptNumber * 5) % wordCount : 0;
   const rotatedModalities = [
     ...baseModalities.slice(shift, wordCount),
     ...baseModalities.slice(0, shift),
@@ -392,20 +416,17 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     )
   );
 
-  if (hasDialogues) {
-    const pickedSents = shuffle(phaseSentences).slice(0, 2);
-    pickedSents.forEach((sent, idx) => {
-      const seq = questions.length + 1;
-      questions.push({
-        id: `q_${seq}_dialogue_${sent.id}_${idx}`,
-        type: "dialogue_listen",
-        pillar: "listening",
-        word: selected[0],
-        sentence: sent,
-        options: buildDialogueExamOptions(sent, phaseSentences, seq),
-      });
+  dialogueQuestions.forEach((dq, idx) => {
+    const seq = questions.length + 1;
+    questions.push({
+      ...dq,
+      id: `q_${seq}_dialogue_${dq.sentence.id}_${idx}`,
+      options: dq.options.map((opt, optIdx) => ({
+        ...opt,
+        id: `exdopt_${seq}_${optIdx}_${opt.wordId}`,
+      })),
     });
-  }
+  });
 
   return {
     examKey: `phase_${phase.id}`,
@@ -423,8 +444,13 @@ export function buildReplacementQuestion(
   existingQuestions: ExamQuestion[],
   examType: ExamType,
   targetId: string
-): ExamQuestion {
-  const usedWordIds = new Set(existingQuestions.map((q) => q.word.id));
+): WordExamQuestion {
+  const usedWordIds = new Set<string>();
+  for (const q of existingQuestions) {
+    if (!isDialogueExamQuestion(q)) {
+      usedWordIds.add(q.word.id);
+    }
+  }
 
   let pool: WordRow[] = [];
   if (examType === "chapter") {
@@ -438,18 +464,20 @@ export function buildReplacementQuestion(
     }
   }
 
+  const currentWordId = isDialogueExamQuestion(current) ? null : current.word.id;
   const freshWord =
     shuffle(pool).find((w) => !usedWordIds.has(w.id)) ??
-    shuffle(pool).find((w) => w.id !== current.word.id) ??
-    current.word;
+    shuffle(pool).find((w) => w.id !== currentWordId) ??
+    (isDialogueExamQuestion(current) ? pool[0] : current.word);
 
-  const replacementType: ExamQuestionType =
-    current.type === "dialogue_listen" ? "audio_only" : current.type;
+  const replacementType: WordExamQuestionType = isDialogueExamQuestion(current)
+    ? "audio_only"
+    : current.type;
 
   return buildQuestionForWord(
     freshWord,
     replacementType,
-    pool.length > 3 ? pool : [freshWord, current.word],
+    pool.length > 3 ? pool : [freshWord],
     new Set<string>(),
     Date.now()
   );

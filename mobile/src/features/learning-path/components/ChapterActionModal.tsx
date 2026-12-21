@@ -55,10 +55,21 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={chapter !== null} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.modalBackdrop} onPress={onClose}>
+    <Modal
+      visible={chapter !== null}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={styles.modalBackdrop}>
         <Pressable
-          onPress={(e) => e.stopPropagation()}
+          style={styles.backdropDismiss}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Sluit venster"
+        />
+        <View
           style={[
             styles.sheetCard,
             {
@@ -68,6 +79,9 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
             },
           ]}
         >
+          <View style={styles.handleWrap}>
+            <View style={[styles.handleBar, { backgroundColor: theme.border }]} />
+          </View>
           {chapter && !wordListMode && (
             <>
               <View style={styles.sheetHeader}>
@@ -88,8 +102,14 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                     )}
                   </View>
                 </View>
-                <Pressable onPress={onClose} hitSlop={10}>
-                  <X size={20} color={theme.textSecondary} />
+                <Pressable
+                  onPress={onClose}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sluiten"
+                  style={[styles.closeBtn, { backgroundColor: theme.surface }]}
+                >
+                  <X size={18} color={theme.textSecondary} />
                 </Pressable>
               </View>
 
@@ -239,18 +259,31 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
           {chapter && wordListMode && (
             <View style={styles.wordListContainer}>
               <View style={styles.sheetHeader}>
-                <Text style={[styles.sheetTitle, { color: theme.textPrimary }]}>
+                <Text
+                  style={[styles.sheetTitle, styles.sheetTitleFlex, { color: theme.textPrimary }]}
+                >
                   Woordenlijst: {getShortLessonTitle(chapter.orderIndex, chapter.titleNl)}
                 </Text>
-                <Pressable onPress={onClose} hitSlop={10}>
-                  <X size={20} color={theme.textSecondary} />
+                <Pressable
+                  onPress={onClose}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sluiten"
+                  style={[styles.closeBtn, { backgroundColor: theme.surface }]}
+                >
+                  <X size={18} color={theme.textSecondary} />
                 </Pressable>
               </View>
 
               <FlatList
+                testID="chapter-word-list"
                 data={chapterWords}
                 keyExtractor={(item) => item.id}
-                showsVerticalScrollIndicator={false}
+                style={styles.wordFlatList}
+                contentContainerStyle={styles.wordListContent}
+                showsVerticalScrollIndicator
+                nestedScrollEnabled
+                initialNumToRender={16}
                 renderItem={({ item }) => (
                   <View style={[styles.wordRow, { borderBottomColor: theme.border }]}>
                     <View style={{ flex: 1 }}>
@@ -270,6 +303,8 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                       <Pressable
                         onPress={() => suraytAudio.playPronunciation(item.id, item.audioUrl)}
                         style={[styles.wordAudioBtn, { backgroundColor: theme.primarySoft }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Beluister ${cleanLatinDisplay(item.suraytLat)}`}
                       >
                         <Volume2 size={16} color={theme.primary} />
                       </Pressable>
@@ -279,8 +314,8 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
               />
             </View>
           )}
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 };
@@ -291,13 +326,27 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.45)",
     justifyContent: "flex-end",
   },
+  backdropDismiss: {
+    flex: 1,
+  },
   sheetCard: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 10,
     paddingBottom: 28,
     maxHeight: "82%",
+    overflow: "hidden",
+  },
+  handleWrap: {
+    alignItems: "center",
+    paddingBottom: 12,
+  },
+  handleBar: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
   },
   sheetHeader: {
     flexDirection: "row",
@@ -307,6 +356,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sheetTitle: { fontFamily: "NotoSans-Bold", fontSize: 18 },
+  sheetTitleFlex: { flex: 1 },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
   sheetSubRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -332,7 +390,9 @@ const styles = StyleSheet.create({
   },
   sheetActionTitle: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   sheetActionSub: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2 },
-  wordListContainer: { maxHeight: 460 },
+  wordListContainer: { flexShrink: 1 },
+  wordFlatList: { flexGrow: 0, flexShrink: 1 },
+  wordListContent: { paddingBottom: 12 },
   wordRow: {
     flexDirection: "row",
     alignItems: "center",

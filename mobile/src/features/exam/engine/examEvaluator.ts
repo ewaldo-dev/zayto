@@ -3,6 +3,7 @@ import {
   ExamEvaluation,
   ExamPillar,
   ExamQuestion,
+  isDialogueExamQuestion,
   PillarScore,
 } from "../../../engine/examEngine";
 
@@ -42,7 +43,7 @@ export function evaluateExam(questions: ExamQuestion[], answers: ExamAnswer[]): 
       pillarTotals[q.pillar].correct += 1;
     } else {
       missedQuestions.push(q);
-      if (q.type !== "dialogue_listen") {
+      if (!isDialogueExamQuestion(q)) {
         missedWordSet.add(q.word.id);
       }
     }

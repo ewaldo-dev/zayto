@@ -11,7 +11,7 @@ import {
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
-import { ExamEvaluation } from "../../../engine/examEngine";
+import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 
 interface ExamReportViewProps {
@@ -130,7 +130,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             </Text>
             {evaluation.missedQuestions.map((q) => (
               <View key={q.id} style={[styles.missedRow, { borderBottomColor: theme.border }]}>
-                {q.type === "dialogue_listen" && q.sentence ? (
+                {isDialogueExamQuestion(q) ? (
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.missedNl, { color: theme.textPrimary }]}>
                       {q.sentence.translationNl}

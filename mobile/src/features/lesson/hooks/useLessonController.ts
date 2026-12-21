@@ -4,14 +4,12 @@ import {
   examRepository,
   lessonRepository,
   LessonRoundData,
-  SpeakingMode,
   speakingProgressRepository,
-  wordRepository,
 } from "../../../core/db/repositories";
-import { WordRow } from "../../../db/schema";
 import {
   buildOptionsForWord,
   convertWordWriteStepToFallback,
+  isDialogueLessonStep,
   LessonStep,
 } from "../../../engine/lessonSession";
 import {
@@ -29,39 +27,41 @@ import {
 } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
-import {
-  LessonQuizSession,
-  RefreshQuizSession,
-  RemediationQuizSession,
-  SpeakingCatchUpQuizSession,
-  WordWritingQuizSession,
-} from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
 import {
   clearActiveStudyContext,
   setActiveStudyContext,
 } from "../../feedback/model/breadcrumbTracker";
+import {
+  LessonCompletionResolution,
+  resolveLessonCompletionState,
+  resolveLessonSessionMode,
+} from "../model/lessonCompletionModel";
+import { loadLessonRoundForMode, readLiveCompletionSnapshot } from "../model/lessonRoundLoader";
 
 export function useLessonController(
   id: string | undefined,
   mode: string | undefined,
   examKey: string | undefined
 ) {
-  const isRefreshMode = mode === "refresh";
-  const isRemediationMode = mode === "remediation" && Boolean(examKey);
-  const isSpeakingCatchUpMode = mode === "speaking";
-  const isWriteTrainingMode = mode === "write";
+  const sessionMode = resolveLessonSessionMode(mode, examKey);
+  const isRefreshMode = sessionMode === "refresh";
+  const isRemediationMode = sessionMode === "remediation";
+  const isSpeakingCatchUpMode = sessionMode === "speaking";
+  const isWriteTrainingMode = sessionMode === "write";
+  const routeKey = `${id ?? ""}|${sessionMode}|${examKey ?? ""}`;
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
 
-  const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
-  const [steps, setSteps] = useState<LessonStep[]>([]);
+  const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey));
+  const [trackedRouteKey, setTrackedRouteKey] = useState(routeKey);
+  const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
+  const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [loading, setLoading] = useState(true);
 
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -77,143 +77,19 @@ export function useLessonController(
   const [sessionXp, setSessionXp] = useState(0);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
-  const [isCompleted, setIsCompleted] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(initialLoaded.isCompleted);
+  const [completionResolution, setCompletionResolution] =
+    useState<LessonCompletionResolution | null>(initialLoaded.completionResolution);
 
   const stepStartRef = useRef<number>(0);
+  const inFlightAnswerRef = useRef<Promise<void> | null>(null);
+  const completingRef = useRef<boolean>(false);
 
-  const loadRound = useCallback(async () => {
-    setLoading(true);
-
-    if (isSpeakingCatchUpMode) {
-      const catchUpIds = speakingProgressRepository.getCatchUpIds(["word"], 6);
-      const targetWords = catchUpIds.length > 0 ? wordRepository.getByIds(catchUpIds) : [];
-      const fallbackLesson = lessonRepository.getAllWithProgress()[0];
-      const pool = fallbackLesson
-        ? (lessonRepository.getRoundData(fallbackLesson.id, 12)?.distractorPool ?? targetWords)
-        : targetWords;
-      const session = new SpeakingCatchUpQuizSession(targetWords, pool);
-      const synthLesson = fallbackLesson ?? {
-        id: "word_speaking_catchup",
-        slug: "word_speaking_catchup",
-        titleNl: "Uitspraak bijwerken",
-        titleSuraytLat: "Surayt",
-        titleSuraytSerto: "",
-        locationTheme: "woorden",
-        cefrLevel: "A1",
-        orderIndex: 0,
-        coursePart: 1,
-        sourceSection: "",
-        descriptionNl: "Oefen je bewaarde en gepinde woorden hardop.",
-      };
-      setRoundData({
-        lesson: { ...synthLesson, titleNl: "Uitspraak bijwerken" },
-        batchWords: targetWords,
-        refresherWordIds: [],
-        distractorPool: pool,
-        dialogueSentences: [],
-        roundNumber: 1,
-        totalRounds: 1,
-        totalLessonWords: targetWords.length,
-        learnedLessonWords: 0,
-        knownWordKeys: [],
-      });
-      setSteps(session.getSteps());
-      setCurrentIdx(0);
-      setSelectedOptionId(null);
-      setIsAnswered(false);
-      setIsLastCorrect(null);
-      setFeedbackNote(null);
-      setLastEarnedXp(0);
-      setTotalQuizAttempts(0);
-      setCorrectQuizAttempts(0);
-      setSessionXp(0);
-      setSpokenCountThisRun(0);
-      setSessionSpeakingMuted(false);
-      setIsCompleted(false);
-      stepStartRef.current = Date.now();
-      setLoading(false);
-      return;
-    }
-
-    if (!id) {
-      setLoading(false);
-      return;
-    }
-    const data = lessonRepository.getRoundData(id, 4);
-
-    if (isRemediationMode && examKey && data) {
-      const examRes = examRepository.getResult(examKey);
-      const missedWords = examRes?.remediationWordIds?.length
-        ? wordRepository.getByIds(examRes.remediationWordIds)
-        : [];
-      const refreshData = lessonRepository.getRefreshWords(id, 8);
-      const combined: WordRow[] = [...missedWords];
-      const seenIds = new Set(combined.map((w) => w.id));
-      for (const w of refreshData.words) {
-        if (combined.length >= 5) break;
-        if (!seenIds.has(w.id)) {
-          seenIds.add(w.id);
-          combined.push(w);
-        }
-      }
-      const targetSlice = combined.slice(0, 5);
-      const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
-      const session = new RemediationQuizSession(targetSlice, pool);
-      setRoundData({ ...data, batchWords: targetSlice, distractorPool: pool });
-      setSteps(session.getSteps());
-    } else if (isWriteTrainingMode && data) {
-      const chapterWords = wordRepository.getForLesson(id);
-      const session = new WordWritingQuizSession(chapterWords, 5);
-      const writeSteps = session.getSteps();
-      setRoundData({
-        ...data,
-        batchWords: writeSteps.map((s) => s.word),
-      });
-      setSteps(writeSteps);
-    } else if (isRefreshMode && data) {
-      const { writingMutedForSession: currentWritingMuted } = useAppStore.getState();
-      const refreshData = lessonRepository.getRefreshWords(id, 8);
-      const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
-      const session = new RefreshQuizSession(refreshData.words, pool, currentWritingMuted);
-      setRoundData({
-        ...data,
-        batchWords: refreshData.words,
-        distractorPool: pool,
-      });
-      setSteps(session.getSteps());
-    } else if (data && data.batchWords.length > 0) {
-      const {
-        reviewSilentMode: currentSilentMode,
-        writingMutedForSession: currentWritingMuted,
-        scriptSpeakingMode: currentSpeakingMode,
-      } = useAppStore.getState();
-      const effectiveWordSpeakingMode: SpeakingMode =
-        currentSilentMode || currentSpeakingMode === "silent" ? "silent" : "focus";
-      const speakingStates = speakingProgressRepository.getStatesByIds(
-        data.batchWords.map((w) => w.id)
-      );
-      const session = new LessonQuizSession(
-        data.batchWords,
-        data.distractorPool,
-        data.dialogueSentences,
-        { mode: effectiveWordSpeakingMode, states: speakingStates },
-        currentWritingMuted,
-        {
-          learnedLessonWords: data.learnedLessonWords,
-          totalLessonWords: data.totalLessonWords,
-          knownWordKeys: data.knownWordKeys,
-        },
-        data.refresherWordIds
-      );
-      setRoundData(data);
-      setSteps(session.getSteps());
-    } else {
-      setRoundData(data);
-      setSteps([]);
-      setLoading(false);
-      return;
-    }
-
+  const applyLoadedRound = useCallback((loaded: ReturnType<typeof loadLessonRoundForMode>) => {
+    completingRef.current = false;
+    inFlightAnswerRef.current = null;
+    setRoundData(loaded.roundData);
+    setSteps(loaded.steps);
     setCurrentIdx(0);
     setSelectedOptionId(null);
     setIsAnswered(false);
@@ -225,14 +101,36 @@ export function useLessonController(
     setSessionXp(0);
     setSpokenCountThisRun(0);
     setSessionSpeakingMuted(false);
-    setIsCompleted(false);
+    setCompletionResolution(loaded.completionResolution);
+    setIsCompleted(loaded.isCompleted);
     stepStartRef.current = Date.now();
-    setLoading(false);
-  }, [id, isRefreshMode, isRemediationMode, isSpeakingCatchUpMode, isWriteTrainingMode, examKey]);
+  }, []);
 
-  useEffect(() => {
-    loadRound();
-  }, [loadRound]);
+  // Sync route param changes without triggering setState inside an effect
+  if (routeKey !== trackedRouteKey) {
+    setTrackedRouteKey(routeKey);
+    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
+    setRoundData(loaded.roundData);
+    setSteps(loaded.steps);
+    setCurrentIdx(0);
+    setSelectedOptionId(null);
+    setIsAnswered(false);
+    setIsLastCorrect(null);
+    setFeedbackNote(null);
+    setLastEarnedXp(0);
+    setTotalQuizAttempts(0);
+    setCorrectQuizAttempts(0);
+    setSessionXp(0);
+    setSpokenCountThisRun(0);
+    setSessionSpeakingMuted(false);
+    setCompletionResolution(loaded.completionResolution);
+    setIsCompleted(loaded.isCompleted);
+  }
+
+  const loadRound = useCallback(async () => {
+    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
+    applyLoadedRound(loaded);
+  }, [id, sessionMode, examKey, applyLoadedRound]);
 
   useEffect(() => {
     return () => {
@@ -242,21 +140,28 @@ export function useLessonController(
 
   const currentStep = steps[currentIdx] ?? null;
   const currentStepKey = currentStep?.stepKey ?? null;
-  const currentWordId = currentStep?.word?.id;
+  const currentWordId =
+    currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
   const currentSentenceId = currentStep?.sentence?.id;
+  const currentStepType = currentStep?.type;
 
   useEffect(() => {
+    if (isCompleted || !currentStepType) {
+      clearActiveStudyContext();
+      return;
+    }
     setActiveStudyContext({
       lessonId: id,
       wordId: currentWordId,
       sentenceId: currentSentenceId,
+      stepType: currentStepType,
     });
     return () => {
       clearActiveStudyContext();
     };
-  }, [id, currentWordId, currentSentenceId]);
-  const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
+  }, [isCompleted, id, currentWordId, currentSentenceId, currentStepType]);
 
+  const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
   if (currentStepKey !== trackedStepKey) {
     setTrackedStepKey(currentStepKey);
     setLatinHintRevealed(false);
@@ -289,7 +194,7 @@ export function useLessonController(
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;
-    if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
+    if (isDialogueLessonStep(currentStep)) {
       suraytAudio.playPronunciation(
         currentStep.sentence.id,
         currentStep.sentence.audioUrl,
@@ -302,76 +207,95 @@ export function useLessonController(
 
   const finalizeAnswer = async (
     isCorrect: boolean,
-    customNote?: string | null,
+    note?: string,
     explicitRating?: ReviewRating
   ) => {
-    if (!currentStep || !roundData) return;
+    if (!currentStep || isAnswered) return;
+    const responseTimeMs = Date.now() - stepStartRef.current;
 
-    const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
     setIsAnswered(true);
     setIsLastCorrect(isCorrect);
-    setFeedbackNote(customNote ?? null);
-    setTotalQuizAttempts((n) => n + 1);
+    setFeedbackNote(note ?? null);
+    setTotalQuizAttempts((prev) => prev + 1);
     if (isCorrect) {
-      setCorrectQuizAttempts((n) => n + 1);
+      setCorrectQuizAttempts((prev) => prev + 1);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
 
-    if (!useAppStore.getState().reviewSilentMode) {
+    if (
+      isCorrect &&
+      currentStep.type === "audio_only" &&
+      !useAppStore.getState().reviewSilentMode
+    ) {
       handlePlayAudio(1.0);
     }
 
-    if (currentStep.type !== "dialogue_listen") {
-      try {
-        const result = await recordExerciseAttempt({
-          itemId: currentStep.word.id,
-          skillPillar: currentStep.skillPillar,
-          isCorrect,
-          responseTimeMs,
-          explicitRating,
-          isRetry: currentStep.isRetry,
-        });
-        setLastEarnedXp(result.xpEarned);
-        setSessionXp((prev) => prev + result.xpEarned);
-      } catch {
-        setLastEarnedXp(0);
+    const persistPromise = (async () => {
+      if (!isDialogueLessonStep(currentStep)) {
+        try {
+          const result = await recordExerciseAttempt({
+            itemId: currentStep.word.id,
+            skillPillar: currentStep.skillPillar,
+            isCorrect,
+            responseTimeMs,
+            explicitRating,
+            isRetry: currentStep.isRetry,
+          });
+          setLastEarnedXp(result.xpEarned);
+          setSessionXp((prev) => prev + result.xpEarned);
+        } catch {
+          setLastEarnedXp(0);
+        }
+      } else {
+        try {
+          const xp = await recordDialogueAttempt(isCorrect, {
+            sentenceId: currentStep.sentence.id,
+            responseTimeMs,
+          });
+          setLastEarnedXp(xp);
+          setSessionXp((prev) => prev + xp);
+        } catch {
+          setLastEarnedXp(0);
+        }
       }
-    } else {
-      try {
-        const xp = await recordDialogueAttempt(isCorrect);
-        setLastEarnedXp(xp);
-        setSessionXp((prev) => prev + xp);
-      } catch {
-        setLastEarnedXp(0);
+    })();
+
+    inFlightAnswerRef.current = persistPromise;
+    try {
+      await persistPromise;
+    } finally {
+      if (inFlightAnswerRef.current === persistPromise) {
+        inFlightAnswerRef.current = null;
       }
     }
 
-    if (!isCorrect && currentStep.type !== "dialogue_listen") {
+    if (!isCorrect && !isDialogueLessonStep(currentStep)) {
       const isOptionStep = currentStep.options.length > 0;
       const optMode = currentStep.type === "nl_to_surayt" ? "surayt" : "nl";
       const retryStep: LessonStep = {
         ...currentStep,
         stepKey: `${currentStep.stepKey}_retry_${Date.now()}`,
-        options: isOptionStep
-          ? buildOptionsForWord(
-              currentStep.word,
-              roundData.distractorPool,
-              optMode,
-              currentStep.type === "audio_only"
-            )
-          : [],
         isRetry: true,
+        options:
+          isOptionStep && roundData
+            ? buildOptionsForWord(
+                currentStep.word,
+                roundData.distractorPool,
+                optMode,
+                currentStep.type === "audio_only"
+              )
+            : [],
       };
       setSteps((prev) => [...prev, retryStep]);
     }
   };
 
-  const handleSelectOption = async (option: QuizOptionItem) => {
-    if (!currentStep || isAnswered) return;
-    setSelectedOptionId(option.id);
-    await finalizeAnswer(option.isCorrect);
+  const handleSelectOption = async (opt: QuizOptionItem) => {
+    if (isAnswered) return;
+    setSelectedOptionId(opt.id);
+    await finalizeAnswer(opt.isCorrect);
   };
 
   const handleTileSubmit = async (isCorrect: boolean) => {
@@ -382,7 +306,9 @@ export function useLessonController(
   const handleTypingSubmit = async (res: PhoneticTypingResult) => {
     if (isAnswered) return;
     const note =
-      res.verdict === "almost" ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}` : null;
+      res.verdict === "almost"
+        ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}`
+        : undefined;
     await finalizeAnswer(res.isCorrect, note);
   };
 
@@ -414,29 +340,59 @@ export function useLessonController(
       setIsLastCorrect(null);
       setFeedbackNote(null);
       setLastEarnedXp(0);
-    } else {
-      setIsCompleted(true);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (isRemediationMode && examKey && id) {
-        try {
-          const allLessons = lessonRepository.getAllWithProgress();
-          if (doesLessonMatchExamKey(id, examKey, allLessons)) {
-            examRepository.clearRemediation(examKey);
-          }
-        } catch {}
-      }
-      if (!isSpeakingCatchUpMode) {
-        try {
-          await recordLessonCompletion(15);
-          setSessionXp((prev) => prev + 15);
-          useAppStore.getState().triggerPendingLevelUp();
-        } catch {}
-      }
+      return;
+    }
+
+    if (completingRef.current) return;
+    completingRef.current = true;
+
+    if (inFlightAnswerRef.current) {
+      await inFlightAnswerRef.current;
+    }
+
+    const isPureRefresherRound =
+      sessionMode === "normal" &&
+      Boolean(roundData) &&
+      roundData!.batchWords.length > 0 &&
+      roundData!.refresherWordIds.length === roundData!.batchWords.length;
+
+    const liveSnapshot =
+      sessionMode === "normal" && id
+        ? readLiveCompletionSnapshot(id, roundData?.lesson.titleNl ?? "", 4)
+        : null;
+
+    const resolution = resolveLessonCompletionState({
+      mode: sessionMode,
+      snapshot: liveSnapshot,
+      fallbackTitleNl: roundData?.lesson.titleNl,
+      examKey,
+      isPureRefresherRound,
+      isEntryShortcut: false,
+    });
+
+    setCompletionResolution(resolution);
+    setIsCompleted(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (isRemediationMode && examKey && id) {
+      try {
+        const allLessons = lessonRepository.getAllWithProgress();
+        if (doesLessonMatchExamKey(id, examKey, allLessons)) {
+          examRepository.clearRemediation(examKey);
+        }
+      } catch {}
+    }
+    if (!isSpeakingCatchUpMode) {
+      try {
+        await recordLessonCompletion(15);
+        setSessionXp((prev) => prev + 15);
+        useAppStore.getState().triggerPendingLevelUp();
+      } catch {}
     }
   };
 
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
-    const wordId = currentStep?.word.id;
+    const wordId =
+      currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
 
     if (wordId) {
@@ -482,7 +438,7 @@ export function useLessonController(
     steps,
     currentIdx,
     currentStep,
-    loading,
+    loading: false,
     selectedOptionId,
     isAnswered,
     isLastCorrect,
@@ -499,6 +455,7 @@ export function useLessonController(
     writingMutedForSession,
     silentMode: reviewSilentMode,
     isCompleted,
+    completionResolution,
     loadRound,
     handlePlayAudio,
     handleSelectOption,

@@ -128,3 +128,10 @@
 - **Context:** `site/support/index.html` stated Zayto targets Android smartphones first while `mobile/app.json` enabled `ios.supportsTablet: true` and `.github/workflows/release.yml` allowed automatic tag-triggered EAS iOS builds whenever `EXPO_TOKEN` is set.
 - **Decision:** Align all configuration, CI release triggers, and bilingual `site/` documentation to one explicit rollout order: (1) Android smartphones, (2) iPhone (iOS), (3) Android tablets, (4) iPad. Set `ios.supportsTablet: false` in `mobile/app.json` (guarded by `appConfigPermissions.test.ts`), keep `ios-eas-release` as manual opt-in (`workflow_dispatch` with `build_ios: true`), and reflect this exact sequence on both NL and EN support pages.
 - **Consequences:** Zero drift between store metadata, public documentation, and actual tested device targets. iOS offline audio bundling (`withIosOfflineAudio.js`) remains prepared without blocking Android releases.
+
+---
+
+## ADR-016: Stored `srs_cards.meaning_qualified` Flag instead of Log Table Scans
+- **Context:** Computing meaning-recall qualification by scanning `srs_review_logs` in JS caused full-table scans on every tab/queue/lesson read and regressed legacy zero-log learned cards back to "new" after a single `grammar_roots` write exercise.
+- **Decision:** Store `meaning_qualified INTEGER NOT NULL DEFAULT 0` directly on `srs_cards`, run a one-time idempotent SQL backfill (`app_meta` key `srs_meaning_qualified_backfilled = '1'`) in both `client.ts` and `client.web.ts` (preserving legacy `repetitions >= 1` zero-log cards as `1`), and update the flag atomically inside `recordExerciseAttempt()` and `syncAndReconcileWords()`.
+- **Consequences:** Eliminates unbounded `srs_review_logs` scans, guarantees legacy cards never lose learned status after writing practice, and keeps `AnalyticsRepository`, `LessonRepository`, and `WordRepository` fast at scale.

@@ -210,6 +210,7 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           totalCorrect: 2,
           lastReviewedAt: nowMs - 86_400_000,
           nextReviewAt: nowMs + 86_400_000,
+          meaningQualified: 1,
         },
         {
           itemId: "w_studied_unverified",
@@ -223,6 +224,7 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           lapses: 1,
           lastReviewedAt: nowMs - 86_400_000,
           nextReviewAt: nowMs - 1_000,
+          meaningQualified: 1,
         },
         {
           itemId: "w_legacy_crossmatched_untouched",
@@ -243,6 +245,7 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           totalCorrect: 1,
           lastReviewedAt: nowMs - 3_600_000,
           nextReviewAt: nowMs - 500,
+          meaningQualified: 1,
         },
         {
           itemId: "w_glossary_untouched",

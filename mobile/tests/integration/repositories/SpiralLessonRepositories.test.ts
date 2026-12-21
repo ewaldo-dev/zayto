@@ -1,9 +1,12 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import {
+  ExamRepository,
   LessonRepository,
   StudyContentRepository,
   WordRepository,
 } from "../../../src/core/db/repositories";
+import { resolveLearningProgress } from "../../../src/engine/learningProgress";
+import { resolveLessonCompletionState } from "../../../src/features/lesson/model/lessonCompletionModel";
 import {
   grammarSections,
   lessons,
@@ -248,6 +251,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 900,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_2",
@@ -257,6 +261,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 2,
           avgResponseMs: 4200,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_3",
@@ -266,6 +271,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 1,
           avgResponseMs: 3100,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_4",
@@ -275,6 +281,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 2500,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
       ])
       .run();
@@ -297,6 +304,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 800,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_6",
@@ -306,6 +314,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 1200,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
       ])
       .run();
@@ -313,5 +322,125 @@ describe("Spiral lesson repository integrity", () => {
     const r0 = lessonRepo.getRoundData("lesson_dyn", 4);
     expect(r0?.batchWords.map((w) => w.id)).toEqual(["w_dyn_2", "w_dyn_3", "w_dyn_4", "w_dyn_6"]);
     expect(r0?.refresherWordIds).toEqual(["w_dyn_2", "w_dyn_3", "w_dyn_4", "w_dyn_6"]);
+  });
+
+  test("live chapter progress transitions post-round CTA from next_round to exam, remediation, and passed", async () => {
+    const { db } = await createTestDrizzleDb();
+
+    db.insert(lessons)
+      .values({
+        id: "lesson_03_slomo",
+        slug: "slomo",
+        titleNl: "Hallo & bedankt",
+        titleSuraytLat: "Šlomo",
+        titleSuraytSerto: "ܫܠܳܡܐ",
+        locationTheme: "Midyat",
+        cefrLevel: "A1",
+        orderIndex: 1,
+        coursePart: 1,
+        sourceSection: "1.3",
+        descriptionNl: "Basis",
+      })
+      .run();
+
+    const seedWords = [1, 2].map((n) => ({
+      id: `w_fin_${n}`,
+      lessonId: "lesson_03_slomo",
+      suraytLat: `word_${n}`,
+      suraytLatSearch: `word_${n}`,
+      suraytSerto: "ܫܠܳܡܐ",
+      suraytSertoUnvocalized: "ܫܠܡܐ",
+      partOfSpeech: "noun",
+      translationNl: `woord ${n}`,
+      translationEn: `word ${n}`,
+      translationDe: "",
+      cefrLevel: "A1",
+      category: "alledaags",
+      priorityTier: 1,
+    }));
+
+    db.insert(words).values(seedWords).run();
+    db.insert(lessonWords)
+      .values(
+        seedWords.map((w, idx) => ({
+          lessonId: "lesson_03_slomo",
+          wordId: w.id,
+          orderIndex: idx + 1,
+        }))
+      )
+      .run();
+
+    const lessonRepo = new LessonRepository(db as any);
+    const examRepo = new ExamRepository(db as any);
+
+    const readAction = () => {
+      const allLessons = lessonRepo.getAllWithProgress();
+      const results = examRepo.getAllResults();
+      const sessions = examRepo.getActiveSessionSummaries();
+      const progress = resolveLearningProgress(allLessons, results, sessions);
+      const lesson = allLessons.find((l) => l.id === "lesson_03_slomo")!;
+      return resolveLessonCompletionState({
+        mode: "normal",
+        snapshot: {
+          lessonId: lesson.id,
+          lessonTitleNl: lesson.titleNl,
+          roundNumber: 1,
+          totalRounds: 1,
+          totalWords: lesson.totalWords,
+          learnedWords: lesson.learnedWords,
+          examPassed: lesson.examPassed,
+          needsRemediation: lesson.needsRemediation,
+          isLocked: Boolean(progress.chapterLocks[lesson.id]?.isLocked),
+          lockMessageNl: progress.chapterLocks[lesson.id]?.messageNl ?? null,
+          activeExamSession: null,
+        },
+      }).primaryAction.kind;
+    };
+
+    // 1/2 learned -> next_round
+    db.insert(srsCards)
+      .values({
+        itemId: "w_fin_1",
+        itemType: "word",
+        status: "learning",
+        repetitions: 1,
+        nextReviewAt: 0,
+        meaningQualified: 1,
+      })
+      .run();
+    expect(readAction()).toBe("next_round");
+
+    // 2/2 learned -> start_exam
+    db.insert(srsCards)
+      .values({
+        itemId: "w_fin_2",
+        itemType: "word",
+        status: "learning",
+        repetitions: 1,
+        nextReviewAt: 0,
+        meaningQualified: 1,
+      })
+      .run();
+    expect(readAction()).toBe("start_exam");
+
+    // Exam failed -> start_remediation
+    examRepo.recordOutcome({
+      examKey: "chapter_lesson_03_slomo",
+      examType: "chapter",
+      passed: false,
+      scorePct: 60,
+      missedWordIds: ["w_fin_1"],
+    });
+    expect(readAction()).toBe("start_remediation");
+
+    // Exam passed -> go_to_learn_path
+    examRepo.recordOutcome({
+      examKey: "chapter_lesson_03_slomo",
+      examType: "chapter",
+      passed: true,
+      scorePct: 92,
+      missedWordIds: [],
+    });
+    expect(readAction()).toBe("go_to_learn_path");
   });
 });
