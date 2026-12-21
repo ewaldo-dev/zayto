@@ -115,6 +115,8 @@ describe("wordContextGraph", () => {
       audioVerified: 0,
       audioLocal: null,
       wordTokensJson: "[]",
+      sentenceKind: "dialogue",
+      audioBytes: null,
     };
 
     const pluralSentence: SentenceRow = {
@@ -134,6 +136,8 @@ describe("wordContextGraph", () => {
       audioVerified: 0,
       audioLocal: null,
       wordTokensJson: "[]",
+      sentenceKind: "dialogue",
+      audioBytes: null,
     };
 
     const ctx = buildWordDetailContext(ear.word, catalog, [tautologicalSentence, pluralSentence]);

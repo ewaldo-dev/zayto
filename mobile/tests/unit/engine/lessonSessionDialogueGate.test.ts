@@ -23,6 +23,8 @@ function makeSentence(id: string, suraytLat: string, nl: string, tokens: string[
     audioVerified: 1,
     audioLocal: null,
     wordTokensJson: JSON.stringify(tokens),
+    sentenceKind: "dialogue",
+    audioBytes: 42_000,
   };
 }
 

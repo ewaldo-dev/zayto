@@ -1,5 +1,6 @@
 import { lessonRepository, wordRepository } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
+import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
 import { LEARNING_PHASES } from "./learningPathMeta";
 import {
@@ -348,7 +349,9 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     addUnique(w);
   }
 
-  const phaseSentences = lessonRepository.getDialogueSentencesForLessons(lessonIds, 30);
+  const phaseSentences = filterEligibleDialogueSentences(
+    lessonRepository.getDialogueSentencesForLessons(lessonIds)
+  );
   const hasDialogues = phaseSentences.length >= 4;
 
   const wordCount = hasDialogues ? 18 : 20;

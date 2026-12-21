@@ -11,6 +11,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { filterEligibleDialogueSentences } from "../../../engine/sentenceEligibility";
 
 export type ChapterState =
   "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
@@ -206,17 +207,24 @@ export class LessonRepository extends BaseRepository {
     return candidates.find((row) => row.id.startsWith(prefix))?.id ?? null;
   }
 
-  getDialogueSentencesForLessons(lessonIds: string[], limit = 24): SentenceRow[] {
+  getDialogueSentencesForLessons(lessonIds: string[], limit?: number): SentenceRow[] {
     if (!lessonIds.length) return [];
     const rows = this.db
       .select()
       .from(sentences)
-      .where(and(inArray(sentences.lessonId, lessonIds), isNotNull(sentences.audioUrl)))
-      .limit(limit)
+      .where(
+        and(
+          inArray(sentences.lessonId, lessonIds),
+          isNotNull(sentences.audioUrl),
+          eq(sentences.sentenceKind, "dialogue")
+        )
+      )
       .all();
 
-    const valid = rows.filter((s) => s.translationNl.trim().length > 0);
-    if (valid.length > 0) return valid;
+    const valid = filterEligibleDialogueSentences(rows);
+    if (valid.length > 0) {
+      return typeof limit === "number" ? valid.slice(0, limit) : valid;
+    }
 
     const parentIds = Array.from(
       new Set(
@@ -227,13 +235,19 @@ export class LessonRepository extends BaseRepository {
     );
     if (!parentIds.length) return [];
 
-    return this.db
+    const parentRows = this.db
       .select()
       .from(sentences)
-      .where(and(inArray(sentences.lessonId, parentIds), isNotNull(sentences.audioUrl)))
-      .limit(limit)
-      .all()
-      .filter((s) => s.translationNl.trim().length > 0);
+      .where(
+        and(
+          inArray(sentences.lessonId, parentIds),
+          isNotNull(sentences.audioUrl),
+          eq(sentences.sentenceKind, "dialogue")
+        )
+      )
+      .all();
+    const validParents = filterEligibleDialogueSentences(parentRows);
+    return typeof limit === "number" ? validParents.slice(0, limit) : validParents;
   }
 
   getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {
@@ -324,7 +338,7 @@ export class LessonRepository extends BaseRepository {
     const totalRounds = Math.max(1, Math.ceil(totalLessonWords / batchSize));
     const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
-    const dialogueSentences = this.getDialogueSentencesForLessons([lessonId], 12);
+    const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
     const knownWords = [...learned.map((r) => r.word), ...batchWords];
     const knownWordKeys = Array.from(
       new Set(

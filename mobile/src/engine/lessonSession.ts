@@ -7,6 +7,7 @@ import {
 } from "../features/writing/engine/writingTargetBuilder";
 import { WritingStage } from "../features/writing/model/writingTypes";
 import { selectSpeakingTargets } from "./speakingEngine";
+import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
 
 export type LessonStepType =
@@ -130,13 +131,17 @@ function buildDialogueOptions(target: SentenceRow, allSentences: SentenceRow[]):
   const seen = new Set<string>([target.translationNl.trim().toLowerCase()]);
   const distractors: SentenceRow[] = [];
 
-  for (const s of shuffle(allSentences)) {
+  for (const s of shuffle(filterEligibleDialogueSentences(allSentences))) {
     if (s.id === target.id) continue;
     const key = s.translationNl.trim().toLowerCase();
     if (!key || seen.has(key)) continue;
     seen.add(key);
     distractors.push(s);
     if (distractors.length === 3) break;
+  }
+
+  if (distractors.length < 3) {
+    return [];
   }
 
   return shuffle([target, ...distractors]).map((s, idx) => ({
@@ -366,30 +371,34 @@ export function buildLessonSteps(
   });
 
   // Block D: 1 mini-dialogue listening question once the learner has enough chapter vocabulary
-  if (dialogueSentences.length >= 4) {
+  const eligibleDialogues = filterEligibleDialogueSentences(dialogueSentences);
+  if (eligibleDialogues.length >= 4) {
     let picked: SentenceRow | null = null;
     if (dialogueContext) {
       const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
       if (dialogueContext.learnedLessonWords >= minKnown) {
         picked = selectComprehensibleDialogueSentence(
-          dialogueSentences,
+          eligibleDialogues,
           dialogueContext.knownWordKeys
         );
       }
     } else {
-      picked = shuffle(dialogueSentences)[0] ?? null;
+      picked = shuffle(eligibleDialogues)[0] ?? null;
     }
 
     if (picked) {
-      seq += 1;
-      steps.push({
-        stepKey: `step_${seq}_dialogue_${picked.id}`,
-        type: "dialogue_listen",
-        word: batchWords[0],
-        sentence: picked,
-        options: buildDialogueOptions(picked, dialogueSentences),
-        skillPillar: "listening",
-      });
+      const options = buildDialogueOptions(picked, eligibleDialogues);
+      if (options.length === 4) {
+        seq += 1;
+        steps.push({
+          stepKey: `step_${seq}_dialogue_${picked.id}`,
+          type: "dialogue_listen",
+          word: batchWords[0],
+          sentence: picked,
+          options,
+          skillPillar: "listening",
+        });
+      }
     }
   }
 

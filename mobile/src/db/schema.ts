@@ -91,6 +91,8 @@ export const verbConjugations = sqliteTable(
   })
 );
 
+export type SentenceKind = "dialogue" | "title_audio" | "instruction" | "empty_translation";
+
 export const sentences = sqliteTable("sentences", {
   id: text("id").primaryKey().notNull(),
   lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
@@ -108,6 +110,8 @@ export const sentences = sqliteTable("sentences", {
   audioVerified: integer("audio_verified").notNull().default(0),
   audioLocal: text("audio_local"),
   wordTokensJson: text("word_tokens_json").notNull(),
+  sentenceKind: text("sentence_kind").$type<SentenceKind>().notNull().default("dialogue"),
+  audioBytes: integer("audio_bytes"),
 });
 
 export const alphabetLetters = sqliteTable("alphabet_letters", {

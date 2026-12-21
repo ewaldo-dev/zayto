@@ -239,6 +239,8 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     "ALTER TABLE reading_texts ADD COLUMN glossary_json TEXT NOT NULL DEFAULT '[]';",
     "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
+    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
+    "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
   ];
   for (const ddl of additiveColumns) {
     try {
@@ -374,8 +376,8 @@ async function syncBundledContentIfNeeded(): Promise<void> {
 
         for (const s of seedSentences) {
           db.runSync(
-            `INSERT INTO sentences (id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized, translation_nl, translation_en, translation_de, cefr_level, category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO sentences (id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized, translation_nl, translation_en, translation_de, cefr_level, category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json, sentence_kind, audio_bytes)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                lesson_id = excluded.lesson_id,
                source_section = COALESCE(excluded.source_section, sentences.source_section),
@@ -391,7 +393,9 @@ async function syncBundledContentIfNeeded(): Promise<void> {
                audio_alt_url = COALESCE(excluded.audio_alt_url, sentences.audio_alt_url),
                audio_verified = excluded.audio_verified,
                audio_local = COALESCE(excluded.audio_local, sentences.audio_local),
-               word_tokens_json = excluded.word_tokens_json`,
+               word_tokens_json = excluded.word_tokens_json,
+               sentence_kind = excluded.sentence_kind,
+               audio_bytes = COALESCE(excluded.audio_bytes, sentences.audio_bytes)`,
             [
               s.id,
               s.lesson_id,
@@ -409,6 +413,8 @@ async function syncBundledContentIfNeeded(): Promise<void> {
               s.audio_verified ?? 0,
               s.audio_local,
               s.word_tokens_json,
+              s.sentence_kind ?? "dialogue",
+              s.audio_bytes ?? null,
             ]
           );
         }

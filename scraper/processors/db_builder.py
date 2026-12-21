@@ -12,6 +12,7 @@ SCRAPER_DIR = Path(__file__).resolve().parent.parent
 if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
+from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.audio_downloader import SuraytAudioDownloader  # noqa: E402
 from scrapers.full_course_scraper import run_full_scrape  # noqa: E402
@@ -118,7 +119,9 @@ CREATE TABLE IF NOT EXISTS sentences (
     audio_alt_url TEXT,
     audio_verified INTEGER NOT NULL DEFAULT 0,
     audio_local TEXT,
-    word_tokens_json TEXT NOT NULL
+    word_tokens_json TEXT NOT NULL,
+    sentence_kind TEXT NOT NULL DEFAULT 'dialogue',
+    audio_bytes INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS alphabet_letters (
@@ -886,6 +889,8 @@ class SuraytDatabaseBuilder:
                     json.dumps(ex.get("items", []), ensure_ascii=False),
                 ),
             )
+
+        apply_sentence_hygiene(conn, bump_version=False)
 
         cursor.execute("PRAGMA user_version = 2;")
 
