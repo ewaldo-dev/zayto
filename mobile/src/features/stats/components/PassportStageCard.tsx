@@ -143,7 +143,10 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
               ]}
             >
               <Text
-                style={[styles.cefrText, { color: isActive ? theme.primary : theme.textSecondary }]}
+                style={[
+                  styles.cefrText,
+                  { color: isActive ? theme.primaryText : theme.textSecondary },
+                ]}
               >
                 {stage.cefrLabel}
               </Text>
@@ -155,7 +158,9 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
         <View style={styles.rightCol}>
           {isCompleted && stage.stampLabelNl && (
             <View style={[styles.stampBadge, { backgroundColor: theme.oliveSoft }]}>
-              <Text style={[styles.stampText, { color: theme.olive }]}>{stage.stampLabelNl}</Text>
+              <Text style={[styles.stampText, { color: theme.oliveText }]}>
+                {stage.stampLabelNl}
+              </Text>
             </View>
           )}
           {!isUpcoming &&
@@ -188,8 +193,10 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
             <View style={styles.rowBetween}>
               <Text style={[styles.sectionLabel, { color: theme.textPrimary }]}>Hoofdstukken</Text>
               <Pressable onPress={onOpenLearnPath} hitSlop={8} style={styles.inlineLink}>
-                <Text style={[styles.inlineLinkText, { color: theme.primary }]}>Naar leerpad</Text>
-                <ChevronRight size={14} color={theme.primary} />
+                <Text style={[styles.inlineLinkText, { color: theme.primaryText }]}>
+                  Naar leerpad
+                </Text>
+                <ChevronRight size={14} color={theme.primaryText} />
               </Pressable>
             </View>
 
@@ -260,7 +267,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                     <View style={styles.vocabLegendItem}>
                       <View style={[styles.vocabDot, { backgroundColor: theme.olive }]} />
                       <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
-                        {breakdown.masteredCount}
+                        {breakdown.masteredCount.toLocaleString("nl-NL")}
                       </Text>
                       <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
                         Beheerst
@@ -272,7 +279,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                         style={[styles.vocabDot, { backgroundColor: theme.saffronIndicator }]}
                       />
                       <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
-                        {inProgressWords}
+                        {inProgressWords.toLocaleString("nl-NL")}
                       </Text>
                       <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
                         Aan het leren
@@ -282,7 +289,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                     <View style={styles.vocabLegendItem}>
                       <View style={[styles.vocabDot, { backgroundColor: theme.border }]} />
                       <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
-                        {newWordsCount}
+                        {newWordsCount.toLocaleString("nl-NL")}
                       </Text>
                       <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
                         Nieuw

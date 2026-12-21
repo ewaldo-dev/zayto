@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, BookOpen, BookText } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { ReferenceLibraryPane, type ReferencePaneMode } from "./components/ReferenceLibraryPane";
 
@@ -31,7 +32,7 @@ export default function ReadingLibraryScreen() {
         </Pressable>
         <View style={styles.titleWrap}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>Naslag</Text>
-          <Text style={[styles.titleSerto, { color: theme.primary }]}>
+          <Text style={[styles.titleSerto, { color: theme.primaryText }]}>
             {padSertoText(headerSerto)}
           </Text>
         </View>
@@ -117,9 +118,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 6,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
   },
   tabBtn: {
     flex: 1,

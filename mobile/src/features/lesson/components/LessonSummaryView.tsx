@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, Award, ClipboardCheck, RotateCcw, Sparkles } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { centeredContentStyle } from "../../../theme/layout";
 import { LessonCompletionResolution } from "../model/lessonCompletionModel";
 
 interface LessonSummaryViewProps {
@@ -41,18 +42,18 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
 
   const renderBadgeIcon = () => {
     if (primaryAction.kind === "start_exam") {
-      return <ClipboardCheck size={38} color={theme.olive} />;
+      return <ClipboardCheck size={38} color={theme.oliveText} />;
     }
     if (primaryAction.kind === "go_to_learn_path" && isOlive) {
-      return <Award size={38} color={theme.olive} />;
+      return <Award size={38} color={theme.oliveText} />;
     }
     if (primaryAction.kind === "start_remediation") {
-      return <RotateCcw size={36} color={theme.primary} />;
+      return <RotateCcw size={36} color={theme.primaryText} />;
     }
     if (primaryAction.kind === "resume_exam") {
       return <ClipboardCheck size={38} color={theme.saffronText} />;
     }
-    return <Sparkles size={38} color={theme.olive} />;
+    return <Sparkles size={38} color={theme.oliveText} />;
   };
 
   return (
@@ -83,7 +84,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.summaryNum, { color: theme.olive }]}>{wordCount}</Text>
+              <Text style={[styles.summaryNum, { color: theme.oliveText }]}>{wordCount}</Text>
               <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Woorden</Text>
             </View>
 
@@ -96,7 +97,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.summaryNum, { color: theme.primary }]}>{accuracy}%</Text>
+              <Text style={[styles.summaryNum, { color: theme.primaryText }]}>{accuracy}%</Text>
               <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Goed</Text>
             </View>
 
@@ -165,9 +166,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   completeWrapper: {
     flex: 1,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,

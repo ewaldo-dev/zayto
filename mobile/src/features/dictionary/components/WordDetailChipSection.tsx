@@ -40,7 +40,7 @@ export const WordDetailChipSection: React.FC<WordDetailChipSectionProps> = ({
         {entries.map((item) => {
           const dotColor =
             item.learningState === "mastered"
-              ? theme.success
+              ? theme.successText
               : item.learningState === "learning"
                 ? theme.saffronIndicator
                 : theme.border;

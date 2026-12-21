@@ -74,12 +74,14 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
               Voortgang: {overall.understoodCount} van {overall.totalItems} begrepen
             </Text>
             {overall.practiceCount > 0 && (
-              <Text style={[styles.summarySub, { color: theme.primary }]}>
+              <Text style={[styles.summarySub, { color: theme.primaryText }]}>
                 {overall.practiceCount} gemarkeerd als nog oefenen
               </Text>
             )}
           </View>
-          <Text style={[styles.summaryPct, { color: theme.primary }]}>{overall.progressPct}%</Text>
+          <Text style={[styles.summaryPct, { color: theme.primaryText }]}>
+            {overall.progressPct}%
+          </Text>
         </View>
 
         <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
@@ -125,13 +127,16 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
               ]}
             >
               <Text
-                style={[styles.tabLabel, { color: isActive ? theme.primary : theme.textPrimary }]}
+                style={[
+                  styles.tabLabel,
+                  { color: isActive ? theme.primaryText : theme.textPrimary },
+                ]}
                 numberOfLines={1}
               >
                 {tab.shortLabelNl}
               </Text>
               <Text
-                style={[styles.tabMeta, { color: isDone ? theme.olive : theme.textSecondary }]}
+                style={[styles.tabMeta, { color: isDone ? theme.oliveText : theme.textSecondary }]}
                 numberOfLines={1}
               >
                 {tab.understoodCount}/{tab.totalCount} ({tab.levelLabelNl})
@@ -165,14 +170,14 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
           ]}
         >
           {displayMode === "focus" ? (
-            <Layers size={13} color={theme.primary} />
+            <Layers size={13} color={theme.primaryText} />
           ) : (
             <List size={13} color={theme.textSecondary} />
           )}
           <Text
             style={[
               styles.controlText,
-              { color: displayMode === "focus" ? theme.primary : theme.textSecondary },
+              { color: displayMode === "focus" ? theme.primaryText : theme.textSecondary },
             ]}
           >
             {displayMode === "focus" ? "Focus (1 per keer)" : "Lijstweergave"}
@@ -192,11 +197,14 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
             },
           ]}
         >
-          <Type size={13} color={scriptMode === "serto" ? theme.primary : theme.textSecondary} />
+          <Type
+            size={13}
+            color={scriptMode === "serto" ? theme.primaryText : theme.textSecondary}
+          />
           <Text
             style={[
               styles.controlText,
-              { color: scriptMode === "serto" ? theme.primary : theme.textSecondary },
+              { color: scriptMode === "serto" ? theme.primaryText : theme.textSecondary },
             ]}
           >
             {SCRIPT_LABELS[scriptMode]}
@@ -216,9 +224,12 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
             },
           ]}
         >
-          <Languages size={13} color={showNl ? theme.primary : theme.textSecondary} />
+          <Languages size={13} color={showNl ? theme.primaryText : theme.textSecondary} />
           <Text
-            style={[styles.controlText, { color: showNl ? theme.primary : theme.textSecondary }]}
+            style={[
+              styles.controlText,
+              { color: showNl ? theme.primaryText : theme.textSecondary },
+            ]}
           >
             {showNl ? "NL aan" : "NL uit"}
           </Text>
@@ -240,12 +251,12 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         >
           <Filter
             size={13}
-            color={filterMode === "practice" ? theme.primary : theme.textSecondary}
+            color={filterMode === "practice" ? theme.primaryText : theme.textSecondary}
           />
           <Text
             style={[
               styles.controlText,
-              { color: filterMode === "practice" ? theme.primary : theme.textSecondary },
+              { color: filterMode === "practice" ? theme.primaryText : theme.textSecondary },
             ]}
           >
             {filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"}

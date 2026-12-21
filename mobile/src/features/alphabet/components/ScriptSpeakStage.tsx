@@ -101,7 +101,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <Text style={[styles.sertoCompact, { color: theme.primary }]}>
+          <Text style={[styles.sertoCompact, { color: theme.primaryText }]}>
             {padSertoText(prompt.sertoMain)}
           </Text>
           <View style={styles.compactMeta}>
@@ -112,7 +112,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
               Klank: {prompt.soundDisplay} ({prompt.articulationZoneNl})
             </Text>
           </View>
-          <Volume2 size={18} color={theme.primary} />
+          <Volume2 size={18} color={theme.primaryText} />
         </Pressable>
       );
     }
@@ -127,7 +127,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
         ]}
       >
         <View style={[styles.zonePill, { backgroundColor: theme.primarySoft }]}>
-          <Text style={[styles.zonePillText, { color: theme.primary }]}>
+          <Text style={[styles.zonePillText, { color: theme.primaryText }]}>
             {prompt.articulationZoneNl}
           </Text>
         </View>
@@ -138,7 +138,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           accessibilityLabel="Tik op het teken om te luisteren"
           style={({ pressed }) => [styles.glyphTapRow, { opacity: pressed ? 0.78 : 1 }]}
         >
-          <Text style={[styles.sertoHero, { color: theme.primary }]}>
+          <Text style={[styles.sertoHero, { color: theme.primaryText }]}>
             {padSertoText(prompt.sertoMain)}
           </Text>
           <View style={styles.soundCol}>
@@ -194,10 +194,10 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   return (
     <View style={styles.stage}>
       <View style={styles.kickerRow}>
-        <Text style={[styles.kicker, { color: theme.primary }]}>UITSPRAAK</Text>
+        <Text style={[styles.kicker, { color: theme.primaryText }]}>UITSPRAAK</Text>
         {spokenCountThisRun > 0 && (
           <View style={[styles.momentumPill, { backgroundColor: theme.oliveSoft }]}>
-            <Text style={[styles.momentumText, { color: theme.olive }]}>
+            <Text style={[styles.momentumText, { color: theme.oliveText }]}>
               {spokenCountThisRun} {spokenCountThisRun === 1 ? "klank" : "klanken"} hardop
             </Text>
           </View>
@@ -212,7 +212,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           ]}
         >
           <View style={styles.quietTopRow}>
-            <Text style={[styles.sertoCompact, { color: theme.primary }]}>
+            <Text style={[styles.sertoCompact, { color: theme.primaryText }]}>
               {padSertoText(prompt.sertoMain)}
             </Text>
             <View style={styles.compactMeta}>
@@ -269,8 +269,8 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
                       <Text style={[styles.checkOptText, { color: theme.textPrimary }]}>
                         {opt.labelNl}
                       </Text>
-                      {isRightHighlight && <CheckCircle2 size={16} color={theme.olive} />}
-                      {isWrongHighlight && <XCircle size={16} color={theme.error} />}
+                      {isRightHighlight && <CheckCircle2 size={16} color={theme.oliveText} />}
+                      {isWrongHighlight && <XCircle size={16} color={theme.errorText} />}
                     </Pressable>
                   );
                 })}
@@ -335,8 +335,10 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
               },
             ]}
           >
-            <Mic size={15} color={theme.primary} />
-            <Text style={[styles.canSpeakText, { color: theme.primary }]}>Ik kan weer spreken</Text>
+            <Mic size={15} color={theme.primaryText} />
+            <Text style={[styles.canSpeakText, { color: theme.primaryText }]}>
+              Ik kan weer spreken
+            </Text>
           </Pressable>
         </View>
       ) : (

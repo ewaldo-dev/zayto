@@ -209,7 +209,7 @@ export default function WordWritingScreen() {
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Volume2 size={18} color={theme.primary} />
+            <Volume2 size={18} color={theme.primaryText} />
           </Pressable>
         )}
       </View>
@@ -228,7 +228,7 @@ export default function WordWritingScreen() {
           ]}
         >
           {showPromptSerto ? (
-            <Text style={[styles.promptWord, { color: theme.primary }]}>
+            <Text style={[styles.promptWord, { color: theme.primaryText }]}>
               {padSertoText(activePart)}
             </Text>
           ) : (
@@ -289,7 +289,7 @@ export default function WordWritingScreen() {
                     <Text
                       style={[
                         styles.pillText,
-                        { color: isActive ? theme.primary : theme.textSecondary },
+                        { color: isActive ? theme.primaryText : theme.textSecondary },
                       ]}
                     >
                       Woord {idx + 1}

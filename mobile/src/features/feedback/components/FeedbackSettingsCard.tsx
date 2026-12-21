@@ -131,8 +131,8 @@ export function FeedbackSettingsCard() {
 
       {pendingCount > 0 ? (
         <View style={[styles.pendingRow, { backgroundColor: theme.goldSoft }]}>
-          <CloudUpload size={14} color={theme.terracotta} />
-          <Text style={[styles.pendingText, { color: theme.terracotta }]}>
+          <CloudUpload size={14} color={theme.terracottaText} />
+          <Text style={[styles.pendingText, { color: theme.terracottaText }]}>
             {pendingCount === 1
               ? "1 melding wacht op internet"
               : `${pendingCount} meldingen wachten op internet`}
@@ -143,8 +143,8 @@ export function FeedbackSettingsCard() {
       {failedCount > 0 ? (
         <View style={[styles.failedRow, { backgroundColor: theme.primarySoft }]}>
           <View style={styles.failedLabelWrap}>
-            <AlertTriangle size={14} color={theme.error} />
-            <Text style={[styles.pendingText, { color: theme.error }]}>
+            <AlertTriangle size={14} color={theme.errorText} />
+            <Text style={[styles.pendingText, { color: theme.errorText }]}>
               {failedCount === 1
                 ? "1 melding kon niet worden verstuurd"
                 : `${failedCount} meldingen konden niet worden verstuurd`}
@@ -156,7 +156,7 @@ export function FeedbackSettingsCard() {
             accessibilityRole="button"
             style={[styles.retryChip, { borderColor: theme.error }]}
           >
-            <Text style={[styles.retryChipText, { color: theme.error }]}>
+            <Text style={[styles.retryChipText, { color: theme.errorText }]}>
               {retrying ? "Bezig..." : "Opnieuw"}
             </Text>
           </Pressable>

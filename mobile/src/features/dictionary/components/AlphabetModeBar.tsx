@@ -10,6 +10,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import { Grid2x2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { DictionarySortMode } from "../dictionaryModel";
 
@@ -139,8 +140,8 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
               },
             ]}
           >
-            <Grid2x2 size={14} color={theme.primary} />
-            <Text style={[styles.gridBtnText, { color: theme.primary }]}>
+            <Grid2x2 size={14} color={theme.primaryText} />
+            <Text style={[styles.gridBtnText, { color: theme.primaryText }]}>
               {activeLetter ?? "A-Z"}
             </Text>
           </Pressable>
@@ -158,9 +159,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingBottom: 6,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
     gap: 8,
   },
   langToggleTrack: {

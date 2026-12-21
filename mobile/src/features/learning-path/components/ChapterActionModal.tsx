@@ -95,7 +95,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                     </Text>
                     {chapter.bestExamScore !== null && (
                       <View style={[styles.scorePill, { backgroundColor: theme.oliveSoft }]}>
-                        <Text style={[styles.scorePillText, { color: theme.olive }]}>
+                        <Text style={[styles.scorePillText, { color: theme.oliveText }]}>
                           Record {chapter.bestExamScore}%
                         </Text>
                       </View>
@@ -124,7 +124,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   },
                 ]}
               >
-                <RefreshCw size={20} color={theme.primary} />
+                <RefreshCw size={20} color={theme.primaryText} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                     Snel opfrissen
@@ -147,7 +147,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                     },
                   ]}
                 >
-                  <PenTool size={20} color={theme.primary} />
+                  <PenTool size={20} color={theme.primaryText} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                       Schrijftraining ({writableWordCount}{" "}
@@ -171,7 +171,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   },
                 ]}
               >
-                <ClipboardCheck size={20} color={theme.olive} />
+                <ClipboardCheck size={20} color={theme.oliveText} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                     Hoofdstuktoets opnieuw
@@ -218,7 +218,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                     },
                   ]}
                 >
-                  <BookOpen size={20} color={theme.primary} />
+                  <BookOpen size={20} color={theme.primaryText} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                       {alphabetActionLabel}
@@ -242,7 +242,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                     },
                   ]}
                 >
-                  <BookText size={20} color={theme.terracotta} />
+                  <BookText size={20} color={theme.terracottaText} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                       Grammatica & Cultuur
@@ -306,7 +306,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                         accessibilityRole="button"
                         accessibilityLabel={`Beluister ${cleanLatinDisplay(item.suraytLat)}`}
                       >
-                        <Volume2 size={16} color={theme.primary} />
+                        <Volume2 size={16} color={theme.primaryText} />
                       </Pressable>
                     )}
                   </View>

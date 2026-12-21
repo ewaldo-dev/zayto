@@ -91,8 +91,8 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
           )}
         </View>
         <View style={styles.statusCol}>
-          {status === "understood" && <CheckCircle2 size={16} color={theme.olive} />}
-          {status === "practice" && <RotateCcw size={15} color={theme.primary} />}
+          {status === "understood" && <CheckCircle2 size={16} color={theme.oliveText} />}
+          {status === "practice" && <RotateCcw size={15} color={theme.primaryText} />}
           {expanded ? (
             <ChevronUp size={16} color={theme.textMuted} />
           ) : (
@@ -147,8 +147,8 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
             }}
             style={[styles.chip, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
-            <BookOpen size={12} color={theme.primary} />
-            <Text style={[styles.chipText, { color: theme.primary }]}>
+            <BookOpen size={12} color={theme.primaryText} />
+            <Text style={[styles.chipText, { color: theme.primaryText }]}>
               Bekijk in verhaal (deel {(row.hintParagraphIndex ?? 0) + 1})
             </Text>
           </Pressable>
@@ -168,9 +168,12 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
               },
             ]}
           >
-            <Info size={12} color={revealBg ? theme.primary : theme.textSecondary} />
+            <Info size={12} color={revealBg ? theme.primaryText : theme.textSecondary} />
             <Text
-              style={[styles.chipText, { color: revealBg ? theme.primary : theme.textSecondary }]}
+              style={[
+                styles.chipText,
+                { color: revealBg ? theme.primaryText : theme.textSecondary },
+              ]}
             >
               Achtergrond
             </Text>
@@ -193,14 +196,14 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
             ]}
           >
             {revealAnswer ? (
-              <EyeOff size={12} color={theme.primary} />
+              <EyeOff size={12} color={theme.primaryText} />
             ) : (
               <Eye size={12} color={theme.textSecondary} />
             )}
             <Text
               style={[
                 styles.chipText,
-                { color: revealAnswer ? theme.primary : theme.textSecondary },
+                { color: revealAnswer ? theme.primaryText : theme.textSecondary },
               ]}
             >
               {revealAnswer ? "Verberg antwoord" : "Toon antwoord"}
@@ -216,7 +219,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
             { backgroundColor: theme.surface, borderLeftColor: theme.primary },
           ]}
         >
-          <Text style={[styles.boxLabel, { color: theme.primary }]}>Achtergrondinformatie</Text>
+          <Text style={[styles.boxLabel, { color: theme.primaryText }]}>Achtergrondinformatie</Text>
           <Text style={[styles.boxText, { color: theme.textSecondary }]}>
             {row.backgroundNoteNl}
           </Text>
@@ -227,7 +230,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
         <View
           style={[styles.answerBox, { backgroundColor: theme.oliveSoft, borderColor: theme.olive }]}
         >
-          <Text style={[styles.boxLabel, { color: theme.olive }]}>Modelantwoord</Text>
+          <Text style={[styles.boxLabel, { color: theme.oliveText }]}>Modelantwoord</Text>
           <Text style={[styles.boxText, { color: theme.textPrimary }]}>{row.answerNl}</Text>
         </View>
       )}
@@ -246,12 +249,12 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
           >
             <CheckCircle2
               size={14}
-              color={status === "understood" ? theme.olive : theme.textMuted}
+              color={status === "understood" ? theme.oliveText : theme.textMuted}
             />
             <Text
               style={[
                 styles.evalText,
-                { color: status === "understood" ? theme.olive : theme.textSecondary },
+                { color: status === "understood" ? theme.oliveText : theme.textSecondary },
               ]}
             >
               Begrepen
@@ -268,11 +271,14 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
               },
             ]}
           >
-            <RotateCcw size={14} color={status === "practice" ? theme.primary : theme.textMuted} />
+            <RotateCcw
+              size={14}
+              color={status === "practice" ? theme.primaryText : theme.textMuted}
+            />
             <Text
               style={[
                 styles.evalText,
-                { color: status === "practice" ? theme.primary : theme.textSecondary },
+                { color: status === "practice" ? theme.primaryText : theme.textSecondary },
               ]}
             >
               Nog oefenen

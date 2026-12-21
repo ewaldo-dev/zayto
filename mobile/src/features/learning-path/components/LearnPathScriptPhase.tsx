@@ -98,7 +98,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
       onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}
     >
       <View style={styles.headerBlock}>
-        <Text style={[styles.partHeader, { color: theme.primary }]}>DEEL 1: HET SCHRIFT</Text>
+        <Text style={[styles.partHeader, { color: theme.primaryText }]}>DEEL 1: HET SCHRIFT</Text>
         <View style={styles.phaseHeaderRow}>
           <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
             FASE 1: LETTERS & KLINKERS
@@ -135,11 +135,11 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
               },
             ]}
           >
-            <BookOpen size={14} color={theme.primary} />
+            <BookOpen size={14} color={theme.primaryText} />
             <Text style={[styles.placementStripText, { color: theme.textPrimary }]}>
               Open alfabet en klinkers naslagwerk
             </Text>
-            <ChevronRight size={15} color={theme.primary} />
+            <ChevronRight size={15} color={theme.primaryText} />
           </Pressable>
         )}
 
@@ -160,11 +160,11 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           >
             <Text style={[styles.placementStripText, { color: theme.textSecondary }]}>
               Lees je al Serto?{" "}
-              <Text style={[styles.placementStripLink, { color: theme.primary }]}>
+              <Text style={[styles.placementStripLink, { color: theme.primaryText }]}>
                 Doe de plaatsingstoets (24 vragen)
               </Text>
             </Text>
-            <ChevronRight size={15} color={theme.primary} />
+            <ChevronRight size={15} color={theme.primaryText} />
           </Pressable>
         )}
       </View>
@@ -175,8 +175,8 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         const isActive = showActiveHighlight && item.state === "active" && !isPhaseExamActive;
         const isLocked = item.isLocked;
 
-        const topLineColor = isFirst ? "transparent" : isPassed ? theme.olive : theme.border;
-        const bottomLineColor = isPassed ? theme.olive : theme.border;
+        const topLineColor = isFirst ? "transparent" : isPassed ? theme.oliveText : theme.border;
+        const bottomLineColor = isPassed ? theme.oliveText : theme.border;
 
         const handlePressRow = () => {
           if (isLocked) {
@@ -281,11 +281,13 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                   </View>
 
                   {isPassed ? (
-                    <Text style={[styles.tag, { color: theme.olive }]}>
+                    <Text style={[styles.tag, { color: theme.oliveText }]}>
                       {item.bestScore ?? 100}%
                     </Text>
                   ) : !isLocked && item.bestScore !== null ? (
-                    <Text style={[styles.tag, { color: theme.primary }]}>{item.bestScore}%</Text>
+                    <Text style={[styles.tag, { color: theme.primaryText }]}>
+                      {item.bestScore}%
+                    </Text>
                   ) : !isLocked ? (
                     <ChevronRight size={16} color={theme.textMuted} />
                   ) : null}
@@ -397,7 +399,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                   styles.plainTitle,
                   {
                     color: summary.phaseExamPassed
-                      ? theme.olive
+                      ? theme.oliveText
                       : summary.isPhaseExamUnlocked
                         ? theme.textPrimary
                         : theme.textMuted,
@@ -407,13 +409,13 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 Fasetoets 1: Het schrift
               </Text>
               {summary.phaseExamPassed ? (
-                <Text style={[styles.tag, { color: theme.olive }]}>
+                <Text style={[styles.tag, { color: theme.oliveText }]}>
                   {summary.phaseExamBestScore ?? 100}%
                 </Text>
               ) : summary.phaseExamNeedsRemediation ? (
-                <Text style={[styles.tag, { color: theme.terracotta }]}>Fouten</Text>
+                <Text style={[styles.tag, { color: theme.terracottaText }]}>Fouten</Text>
               ) : summary.isPhaseExamUnlocked ? (
-                <Text style={[styles.tag, { color: theme.primary }]}>Start</Text>
+                <Text style={[styles.tag, { color: theme.primaryText }]}>Start</Text>
               ) : (
                 <View style={styles.phaseLockedMeta}>
                   <Lock size={11} color={theme.textMuted} />

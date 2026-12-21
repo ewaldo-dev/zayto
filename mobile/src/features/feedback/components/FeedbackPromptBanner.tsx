@@ -65,7 +65,7 @@ export function FeedbackPromptBanner({
               accessibilityLabel="Feedback melden over dit scherm"
             >
               <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
-                <Camera size={15} color={theme.primary} />
+                <Camera size={15} color={theme.primaryText} />
               </View>
               <Text style={[styles.promptText, { color: theme.textPrimary }]} numberOfLines={1}>
                 Scherm melden

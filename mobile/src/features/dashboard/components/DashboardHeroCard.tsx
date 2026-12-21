@@ -115,7 +115,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                <Clock size={13} color="#FFFFFF" />
+                <Clock size={13} color={theme.onError} />
                 <Text style={styles.heroKicker}>TOETS LOOPT</Text>
               </View>
               <View style={styles.heroPill}>
@@ -136,7 +136,9 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 De klok loopt door
               </Text>
               <View style={styles.heroCtaBtn}>
+                {/* contrast-allow: white-pill */}
                 <Text style={[styles.heroCtaText, { color: theme.error }]}>Hervat toets</Text>
+                {/* contrast-allow: white-pill */}
                 <ArrowRight size={15} color={theme.error} />
               </View>
             </View>
@@ -158,7 +160,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                <AlertTriangle size={13} color="#FFFFFF" />
+                <AlertTriangle size={13} color={theme.onTerracotta} />
                 <Text style={styles.heroKicker}>TOETS VERLOPEN</Text>
               </View>
             </View>
@@ -175,9 +177,13 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 {action.subtitleNl}
               </Text>
               <View style={styles.heroCtaBtn}>
-                <Text style={[styles.heroCtaText, { color: theme.terracotta }]}>
+                <Text
+                  // contrast-allow: white-pill
+                  style={[styles.heroCtaText, { color: theme.terracotta }]}
+                >
                   Bekijk uitslag
                 </Text>
+                {/* contrast-allow: white-pill */}
                 <ArrowRight size={15} color={theme.terracotta} />
               </View>
             </View>
@@ -233,11 +239,13 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           </Text>
 
           <View style={styles.heroCtaFull}>
+            {/* contrast-allow: white-pill */}
             <Text style={[styles.heroCtaText, { color: theme.primary }]}>
               {completedCount > 0
                 ? `Ga verder met les ${lesson.order}`
                 : `Start les ${lesson.order}`}
             </Text>
+            {/* contrast-allow: white-pill */}
             <ArrowRight size={16} color={theme.primary} />
           </View>
         </Pressable>
@@ -295,13 +303,23 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               <View
                 style={[
                   styles.heroCtaBtn,
-                  { backgroundColor: isRem ? "#FFFFFF" : theme.onSaffron },
+                  { backgroundColor: isRem ? theme.onTerracotta : theme.onSaffron },
                 ]}
               >
-                <Text style={[styles.heroCtaText, { color: isRem ? theme.terracotta : "#FAF6F0" }]}>
+                <Text
+                  style={[
+                    styles.heroCtaText,
+                    // contrast-allow: white-pill
+                    { color: isRem ? theme.terracotta : theme.onPrimary },
+                  ]}
+                >
                   {isRem ? "Fouten oefenen" : "Start toets"}
                 </Text>
-                <ArrowRight size={15} color={isRem ? theme.terracotta : "#FAF6F0"} />
+                <ArrowRight
+                  size={15}
+                  // contrast-allow: white-pill
+                  color={isRem ? theme.terracotta : theme.onPrimary}
+                />
               </View>
             </View>
           </Pressable>
@@ -357,10 +375,10 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 {action.needsRemediation ? "5 gerichte vragen" : "20 vragen (min. 80%)"}
               </Text>
               <View style={[styles.heroCtaBtn, { backgroundColor: theme.onSaffron }]}>
-                <Text style={[styles.heroCtaText, { color: "#FAF6F0" }]}>
+                <Text style={[styles.heroCtaText, { color: theme.onPrimary }]}>
                   {action.needsRemediation ? "Oefen fouten" : "Start fasetoets"}
                 </Text>
-                <ArrowRight size={15} color="#FAF6F0" />
+                <ArrowRight size={15} color={theme.onPrimary} />
               </View>
             </View>
           </Pressable>
@@ -387,7 +405,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                <Lock size={13} color="#FFFFFF" />
+                <Lock size={13} color={theme.onTerracotta} />
                 <Text style={styles.heroKicker}>FOUTEN OEFENEN</Text>
               </View>
               <View style={styles.heroPill}>
@@ -410,6 +428,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
             <View style={styles.recoveryStepsRow}>
               <View style={styles.recoveryStepActive}>
+                {/* contrast-allow: white-pill */}
                 <Text style={[styles.recoveryStepNum, { color: theme.terracotta }]}>1</Text>
               </View>
               <Text style={styles.recoveryStepLabel} numberOfLines={1}>
@@ -429,7 +448,9 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 Speel je toets weer vrij
               </Text>
               <View style={styles.heroCtaBtn}>
+                {/* contrast-allow: white-pill */}
                 <Text style={[styles.heroCtaText, { color: theme.terracotta }]}>Oefen fouten</Text>
+                {/* contrast-allow: white-pill */}
                 <ArrowRight size={15} color={theme.terracotta} />
               </View>
             </View>
@@ -452,7 +473,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                <ClipboardCheck size={14} color="#FFFFFF" />
+                <ClipboardCheck size={14} color={theme.onPrimary} />
                 <Text style={styles.heroKicker}>HOOFDSTUKTOETS KLAAR</Text>
               </View>
               <View style={styles.heroPill}>
@@ -465,8 +486,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               latin={lesson.titleSuraytLat}
               variant="xl"
               bold
-              color="#FFFFFF"
-              subtitleColor="rgba(255, 255, 255, 0.8)"
+              color={theme.onPrimary}
+              subtitleColor={theme.onPrimaryMuted}
             />
 
             <Text style={styles.heroTitleNl} numberOfLines={1}>
@@ -478,7 +499,9 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 12 vragen (min. 80% nodig)
               </Text>
               <View style={styles.heroCtaBtn}>
+                {/* contrast-allow: white-pill */}
                 <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start toets</Text>
+                {/* contrast-allow: white-pill */}
                 <ArrowRight size={15} color={theme.primary} />
               </View>
             </View>
@@ -522,8 +545,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             latin={lesson.titleSuraytLat}
             variant="xl"
             bold
-            color="#FFFFFF"
-            subtitleColor="rgba(255, 255, 255, 0.8)"
+            color={theme.onPrimary}
+            subtitleColor={theme.onPrimaryMuted}
           />
 
           <Text style={styles.heroTitleNl} numberOfLines={1}>
@@ -552,9 +575,11 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 : `${lesson.totalWords} nieuwe woorden`}
             </Text>
             <View style={styles.heroCtaBtn}>
+              {/* contrast-allow: white-pill */}
               <Text style={[styles.heroCtaText, { color: theme.primary }]}>
                 {lesson.learnedWords > 0 ? "Ga verder" : "Start les"}
               </Text>
+              {/* contrast-allow: white-pill */}
               <ArrowRight size={15} color={theme.primary} />
             </View>
           </View>
@@ -575,7 +600,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                <Award size={14} color="#FFFFFF" />
+                <Award size={14} color={theme.onOlive} />
                 <Text style={styles.heroKicker}>CURSUS VOLTOOID</Text>
               </View>
               <View style={styles.heroPill}>
@@ -596,7 +621,9 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 Blijf op niveau
               </Text>
               <View style={styles.heroCtaBtn}>
+                {/* contrast-allow: white-pill */}
                 <Layers size={14} color={theme.olive} />
+                {/* contrast-allow: white-pill */}
                 <Text style={[styles.heroCtaText, { color: theme.olive }]}>Oefen flashcards</Text>
               </View>
             </View>

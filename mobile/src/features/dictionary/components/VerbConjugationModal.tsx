@@ -65,7 +65,7 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
                 style={[styles.audioBtn, { backgroundColor: theme.primarySoft }]}
                 accessibilityLabel="Beluister werkwoord"
               >
-                <Volume2 size={17} color={theme.primary} />
+                <Volume2 size={17} color={theme.primaryText} />
               </Pressable>
             )}
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Sluiten">
@@ -76,7 +76,7 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
             {groupedByTense.map(([tense, rows]) => (
               <View key={tense} style={styles.tenseBlock}>
-                <Text style={[styles.tenseTitle, { color: theme.primary }]}>
+                <Text style={[styles.tenseTitle, { color: theme.primaryText }]}>
                   {tense.toUpperCase()}
                 </Text>
                 <View

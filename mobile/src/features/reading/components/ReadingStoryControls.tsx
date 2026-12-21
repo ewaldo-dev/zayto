@@ -77,9 +77,9 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
           ]}
         >
           {viewMode === "paged" ? (
-            <Layers size={13} color={theme.primary} />
+            <Layers size={13} color={theme.primaryText} />
           ) : (
-            <List size={13} color={theme.primary} />
+            <List size={13} color={theme.primaryText} />
           )}
           <Text style={[styles.subControlText, { color: theme.textPrimary }]}>
             {viewMode === "paged" ? "Deel voor deel" : "Volledig verhaal"}
@@ -102,12 +102,12 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
           >
             <Languages
               size={13}
-              color={showAllTranslations ? theme.primary : theme.textSecondary}
+              color={showAllTranslations ? theme.primaryText : theme.textSecondary}
             />
             <Text
               style={[
                 styles.subControlText,
-                { color: showAllTranslations ? theme.primary : theme.textSecondary },
+                { color: showAllTranslations ? theme.primaryText : theme.textSecondary },
               ]}
             >
               {showAllTranslations ? "Verberg NL" : "Alles in NL"}

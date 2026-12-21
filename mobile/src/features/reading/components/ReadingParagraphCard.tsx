@@ -87,9 +87,11 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = ({
               {isPlaying ? (
                 <Pause size={12} color="#FFFFFF" />
               ) : (
-                <Play size={12} color={theme.primary} />
+                <Play size={12} color={theme.primaryText} />
               )}
-              <Text style={[styles.paraChipText, { color: isPlaying ? "#FFFFFF" : theme.primary }]}>
+              <Text
+                style={[styles.paraChipText, { color: isPlaying ? "#FFFFFF" : theme.primaryText }]}
+              >
                 {isPlaying ? "Stop" : "Luister"}
               </Text>
             </Pressable>
@@ -107,8 +109,8 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = ({
                 { backgroundColor: theme.surface, borderColor: theme.border },
               ]}
             >
-              <BookOpen size={12} color={theme.primary} />
-              <Text style={[styles.paraChipText, { color: theme.primary }]}>
+              <BookOpen size={12} color={theme.primaryText} />
+              <Text style={[styles.paraChipText, { color: theme.primaryText }]}>
                 Woorden ({paraNums.length})
               </Text>
             </Pressable>

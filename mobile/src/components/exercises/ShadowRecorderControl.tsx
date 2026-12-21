@@ -157,7 +157,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           ]}
         >
           <View style={styles.softAskHeader}>
-            <ShieldCheck size={18} color={theme.olive} />
+            <ShieldCheck size={18} color={theme.oliveText} />
             <Text style={[styles.softAskTitle, { color: theme.textPrimary }]}>
               Opnames blijven op je telefoon
             </Text>
@@ -220,7 +220,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           )}
 
           {rec.hintText && (
-            <Text style={[styles.hintText, { color: theme.terracotta }]}>{rec.hintText}</Text>
+            <Text style={[styles.hintText, { color: theme.terracottaText }]}>{rec.hintText}</Text>
           )}
 
           {rec.permissionState === "denied" && !rec.canAskAgain && (

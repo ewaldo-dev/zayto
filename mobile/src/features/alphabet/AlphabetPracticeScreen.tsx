@@ -18,6 +18,7 @@ import { suraytAudio } from "../../engine/audio";
 import { recordLessonCompletion } from "../../engine/tracker";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import {
   WritingExerciseOutcome,
@@ -213,7 +214,7 @@ export default function AlphabetPracticeScreen() {
       >
         <View style={styles.summaryWrap}>
           <View style={[styles.awardCircle, { backgroundColor: theme.oliveSoft }]}>
-            <Award size={36} color={theme.olive} />
+            <Award size={36} color={theme.oliveText} />
           </View>
           <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
             Alfabetronde voltooid
@@ -240,7 +241,7 @@ export default function AlphabetPracticeScreen() {
                 { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
               ]}
             >
-              <Text style={[styles.statVal, { color: theme.olive }]}>{accuracyPct}%</Text>
+              <Text style={[styles.statVal, { color: theme.oliveText }]}>{accuracyPct}%</Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Score</Text>
             </View>
             <View
@@ -249,7 +250,7 @@ export default function AlphabetPracticeScreen() {
                 { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
               ]}
             >
-              <Text style={[styles.statVal, { color: theme.primary }]}>+{earnedXp} XP</Text>
+              <Text style={[styles.statVal, { color: theme.primaryText }]}>+{earnedXp} XP</Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Beloning</Text>
             </View>
           </View>
@@ -326,7 +327,7 @@ export default function AlphabetPracticeScreen() {
           {silentMode ? (
             <VolumeX size={20} color={theme.textMuted} />
           ) : (
-            <Volume2 size={20} color={theme.primary} />
+            <Volume2 size={20} color={theme.primaryText} />
           )}
         </Pressable>
       </View>
@@ -479,14 +480,14 @@ export default function AlphabetPracticeScreen() {
                 >
                   <View style={styles.feedbackHeader}>
                     {isCorrect ? (
-                      <CheckCircle2 size={18} color={theme.success} />
+                      <CheckCircle2 size={18} color={theme.successText} />
                     ) : (
-                      <XCircle size={18} color={theme.error} />
+                      <XCircle size={18} color={theme.errorText} />
                     )}
                     <Text
                       style={[
                         styles.feedbackTitle,
-                        { color: isCorrect ? theme.success : theme.error },
+                        { color: isCorrect ? theme.successText : theme.errorText },
                       ]}
                     >
                       {isCorrect ? "Goed!" : "Nog even oefenen"}
@@ -535,9 +536,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
   },
   progressTrack: {
     flex: 1,
@@ -557,9 +556,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 10,
     paddingBottom: 36,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
   },
   promptTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -692,9 +689,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
   },
   awardCircle: {
     width: 72,

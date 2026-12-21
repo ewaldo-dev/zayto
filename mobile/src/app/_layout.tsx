@@ -119,7 +119,7 @@ function RootLayout() {
           style={styles.splashLogo}
           resizeMode="contain"
         />
-        <ActivityIndicator size="small" color={theme.primary} style={styles.spinner} />
+        <ActivityIndicator size="small" color={theme.primaryText} style={styles.spinner} />
         <Text style={[styles.loadingTitle, { color: theme.textPrimary }]}>
           Zayto wordt geladen...
         </Text>

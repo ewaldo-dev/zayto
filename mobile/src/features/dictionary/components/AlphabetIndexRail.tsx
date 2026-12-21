@@ -213,7 +213,10 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
                   ]}
                 >
                   <Text
-                    style={[styles.letterText, { color: isSelected ? "#FFFFFF" : theme.primary }]}
+                    style={[
+                      styles.letterText,
+                      { color: isSelected ? "#FFFFFF" : theme.primaryText },
+                    ]}
                   >
                     {item.letter}
                   </Text>

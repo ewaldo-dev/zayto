@@ -102,13 +102,37 @@ const ConfettiPiece: React.FC<{
 };
 
 export const LevelUpModal: React.FC = () => {
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const confettiSeeds = useMemo(() => buildConfettiSeeds(screenWidth), [screenWidth]);
   const pendingLevelUp = useAppStore((s) => s.pendingLevelUp);
   const showLevelUpModal = useAppStore((s) => s.showLevelUpModal);
   const dismissLevelUp = useAppStore((s) => s.dismissLevelUp);
 
-  const visible = Boolean(pendingLevelUp && showLevelUpModal);
+  if (!showLevelUpModal || !pendingLevelUp) {
+    return null;
+  }
+
+  return (
+    <LevelUpModalContent
+      toLevel={pendingLevelUp.toLevel}
+      tier={pendingLevelUp.tier}
+      dismissLevelUp={dismissLevelUp}
+    />
+  );
+};
+
+interface LevelUpModalContentProps {
+  toLevel: number;
+  tier: NonNullable<ReturnType<typeof useAppStore.getState>["pendingLevelUp"]>["tier"];
+  dismissLevelUp: () => void;
+}
+
+const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
+  toLevel,
+  tier,
+  dismissLevelUp,
+}) => {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const confettiSeeds = useMemo(() => buildConfettiSeeds(screenWidth), [screenWidth]);
+  const visible = true;
 
   const badgeScale = useSharedValue(0.2);
   const raysRotation = useSharedValue(0);
@@ -116,8 +140,6 @@ export const LevelUpModal: React.FC = () => {
   const contentTranslateY = useSharedValue(24);
 
   useEffect(() => {
-    if (!visible) return;
-
     // 3-step haptic celebration pattern
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const h1 = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 180);
@@ -146,7 +168,7 @@ export const LevelUpModal: React.FC = () => {
       clearTimeout(h1);
       clearTimeout(h2);
     };
-  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation, visible]);
+  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation]);
 
   const badgeAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: badgeScale.value }],
@@ -160,12 +182,6 @@ export const LevelUpModal: React.FC = () => {
     opacity: contentOpacity.value,
     transform: [{ translateY: contentTranslateY.value }],
   }));
-
-  if (!visible || !pendingLevelUp) {
-    return null;
-  }
-
-  const { toLevel, tier } = pendingLevelUp;
 
   return (
     <Modal

@@ -50,7 +50,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           { backgroundColor: passedThisRun ? theme.oliveSoft : theme.goldSoft },
         ]}
       >
-        <Award size={36} color={passedThisRun ? theme.olive : theme.saffronText} />
+        <Award size={36} color={passedThisRun ? theme.oliveText : theme.saffronText} />
       </View>
       <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
         {isSpeakingCatchUpMode
@@ -95,7 +95,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <Text style={[styles.statVal, { color: theme.olive }]}>+{summaryMeta.earnedXp}</Text>
+          <Text style={[styles.statVal, { color: theme.oliveText }]}>+{summaryMeta.earnedXp}</Text>
           <Text style={[styles.statLabel, { color: theme.textMuted }]}>XP</Text>
         </View>
       </View>
@@ -110,9 +110,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           <View style={styles.progressHeader}>
             <View style={styles.progressLeft}>
               {allScriptLessonsDone ? (
-                <CheckCircle2 size={15} color={theme.olive} />
+                <CheckCircle2 size={15} color={theme.oliveText} />
               ) : (
-                <BookOpen size={15} color={theme.olive} />
+                <BookOpen size={15} color={theme.oliveText} />
               )}
               <Text style={[styles.progressTitle, { color: theme.textPrimary }]}>
                 Voortgang schrift

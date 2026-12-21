@@ -114,7 +114,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
               {formatRankTitle(levelProgress.tier)}
             </Text>
             <View style={[styles.levelPill, { backgroundColor: theme.oliveSoft }]}>
-              <Text style={[styles.levelPillText, { color: theme.olive }]}>
+              <Text style={[styles.levelPillText, { color: theme.oliveText }]}>
                 Niveau {levelProgress.level}
               </Text>
             </View>
@@ -125,7 +125,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
           </Text>
 
           <View style={styles.dailyRow}>
-            <Target size={13} color={dailyGoalReached ? theme.primary : theme.saffronText} />
+            <Target size={13} color={dailyGoalReached ? theme.primaryText : theme.saffronText} />
             <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
               Vandaag: {todayXp}/{dailyGoalXp} XP{dailyGoalReached ? " (doel behaald)" : ""}
             </Text>
@@ -142,7 +142,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
         </View>
 
         <View style={[styles.statPill, { backgroundColor: theme.surface }]}>
-          <BookCheck size={15} color={theme.olive} />
+          <BookCheck size={15} color={theme.oliveText} />
           <Text style={[styles.statPillValue, { color: theme.textPrimary }]} numberOfLines={1}>
             {learnedKpi.shortLabelNl}
           </Text>

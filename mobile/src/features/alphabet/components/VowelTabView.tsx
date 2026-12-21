@@ -104,15 +104,15 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                         ]}
                       >
                         {isLoading ? (
-                          <ActivityIndicator size="small" color={theme.primary} />
+                          <ActivityIndicator size="small" color={theme.primaryText} />
                         ) : (
-                          <Volume2 size={14} color={isPlaying ? "#FFFFFF" : theme.primary} />
+                          <Volume2 size={14} color={isPlaying ? "#FFFFFF" : theme.primaryText} />
                         )}
                       </View>
                     )}
                   </View>
 
-                  <Text style={[styles.soundLabel, { color: theme.primary }]} numberOfLines={2}>
+                  <Text style={[styles.soundLabel, { color: theme.primaryText }]} numberOfLines={2}>
                     {item.plainSoundNl}
                   </Text>
                   <Text style={[styles.vowelName, { color: theme.textSecondary }]}>
@@ -125,7 +125,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                   )}
                   {hasError && (
                     <Text
-                      style={[styles.audioErrorInline, { color: theme.error }]}
+                      style={[styles.audioErrorInline, { color: theme.errorText }]}
                       accessibilityLiveRegion="polite"
                     >
                       Audio niet beschikbaar
@@ -182,7 +182,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                   <Text style={[styles.classicalSerto, { color: theme.textPrimary }]}>
                     {padSertoText(v.displayCarrierSerto)}
                   </Text>
-                  <Text style={[styles.classicalLatin, { color: theme.primary }]}>
+                  <Text style={[styles.classicalLatin, { color: theme.primaryText }]}>
                     {v.latinValue}
                   </Text>
                   <Text
@@ -217,7 +217,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                 ]}
               >
                 <View style={styles.phoneticHeader}>
-                  <Text style={[styles.phoneticTitle, { color: theme.primary }]}>
+                  <Text style={[styles.phoneticTitle, { color: theme.primaryText }]}>
                     {group.titleNl}
                   </Text>
                   {Boolean(group.subtitleNl) && (

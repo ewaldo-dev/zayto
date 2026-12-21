@@ -154,7 +154,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                 >
                   <Bookmark
                     size={17}
-                    color={isSaved ? theme.primary : theme.textSecondary}
+                    color={isSaved ? theme.primaryText : theme.textSecondary}
                     fill={isSaved ? theme.primary : "none"}
                   />
                 </Pressable>
@@ -231,7 +231,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
               ]}
             >
               <View style={styles.heroTopRow}>
-                <Text style={[styles.heroGlyph, { color: theme.primary }]}>
+                <Text style={[styles.heroGlyph, { color: theme.primaryText }]}>
                   {padSertoText(letter.sertoIsolated)}
                 </Text>
 
@@ -250,7 +250,11 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                       <Text
                         style={[
                           styles.infoBadgeText,
-                          { color: joiningModel.isRightOnly ? theme.terracotta : theme.olive },
+                          {
+                            color: joiningModel.isRightOnly
+                              ? theme.terracottaText
+                              : theme.oliveText,
+                          },
                         ]}
                       >
                         {joiningModel.isRightOnly
@@ -322,9 +326,9 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                         },
                       ]}
                     >
-                      <PenTool size={15} color={theme.primary} />
+                      <PenTool size={15} color={theme.primaryText} />
                       <Text
-                        style={[styles.writeButtonText, { color: theme.primary }]}
+                        style={[styles.writeButtonText, { color: theme.primaryText }]}
                         numberOfLines={1}
                       >
                         Schrijf deze letter
@@ -336,7 +340,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
 
               {hasHeroError && (
                 <Text
-                  style={[styles.audioErrorBanner, { color: theme.error }]}
+                  style={[styles.audioErrorBanner, { color: theme.errorText }]}
                   accessibilityLiveRegion="polite"
                 >
                   Audio niet beschikbaar (controleer je internetverbinding)

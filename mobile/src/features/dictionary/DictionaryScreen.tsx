@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { BookOpen, BookText, Search } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
@@ -147,7 +148,7 @@ export default function DictionaryScreen() {
           >
             {sectionTabs.map((tab) => {
               const active = activeSection === tab.key;
-              const iconColor = active ? "#FFFFFF" : theme.textSecondary;
+              const iconColor = active ? theme.onPrimary : theme.textSecondary;
               return (
                 <Pressable
                   key={tab.key}
@@ -171,7 +172,7 @@ export default function DictionaryScreen() {
                   <Text
                     style={[
                       styles.segmentLabel,
-                      { color: active ? "#FFFFFF" : theme.textSecondary },
+                      { color: active ? theme.onPrimary : theme.textSecondary },
                     ]}
                     numberOfLines={1}
                   >
@@ -307,10 +308,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   naslagBarInner: {
+    ...centeredContentStyle,
     gap: 10,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
   },
   naslagTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -337,14 +336,11 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
-  listWrap: { flex: 1, position: "relative" },
+  listWrap: { ...centeredContentStyle, flex: 1, position: "relative" },
   listAnimatedWrap: { flex: 1 },
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 24,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
   },
   listContentWithRail: {
     paddingRight: 46,

@@ -66,8 +66,8 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
           </Text>
         </View>
         <View style={[styles.rtlPill, { backgroundColor: theme.primarySoft }]}>
-          <MoveLeft size={12} color={theme.primary} strokeWidth={2.2} />
-          <Text style={[styles.rtlText, { color: theme.primary }]}>Rechts naar links</Text>
+          <MoveLeft size={12} color={theme.primaryText} strokeWidth={2.2} />
+          <Text style={[styles.rtlText, { color: theme.primaryText }]}>Rechts naar links</Text>
         </View>
       </View>
 
@@ -98,20 +98,20 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
                 <Text
                   style={[
                     styles.tabLabel,
-                    { color: isSelected ? theme.primary : theme.textSecondary },
+                    { color: isSelected ? theme.primaryText : theme.textSecondary },
                   ]}
                   numberOfLines={1}
                 >
                   {card.shortLabelNl}
                 </Text>
                 {isVisited && !isSelected && (
-                  <Check size={11} color={theme.olive} strokeWidth={2.6} />
+                  <Check size={11} color={theme.oliveText} strokeWidth={2.6} />
                 )}
               </View>
               <Text
                 style={[
                   styles.tabMiniGlyph,
-                  { color: isSelected ? theme.primary : theme.textPrimary },
+                  { color: isSelected ? theme.primaryText : theme.textPrimary },
                 ]}
               >
                 {padSertoText(card.glyphSerto)}

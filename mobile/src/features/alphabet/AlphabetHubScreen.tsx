@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft, ArrowUpDown, Bookmark, Info, Play, Search, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { LetterCard } from "./components/LetterCard";
 import { LetterDetailModal } from "./components/LetterDetailModal";
@@ -171,7 +172,7 @@ export default function AlphabetHubScreen() {
                   },
                 ]}
               >
-                <ArrowUpDown size={13} color={theme.primary} />
+                <ArrowUpDown size={13} color={theme.primaryText} />
                 <Text style={[styles.sortLabel, { color: theme.textPrimary }]} numberOfLines={1}>
                   {ctrl.sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
                 </Text>
@@ -198,7 +199,7 @@ export default function AlphabetHubScreen() {
               >
                 <Info
                   size={16}
-                  color={ctrl.showJoiningInfo ? theme.primary : theme.textSecondary}
+                  color={ctrl.showJoiningInfo ? theme.primaryText : theme.textSecondary}
                 />
               </Pressable>
             </View>
@@ -229,14 +230,14 @@ export default function AlphabetHubScreen() {
                     {seg.key === "saved" && (
                       <Bookmark
                         size={11}
-                        color={isActive ? theme.primary : theme.textSecondary}
+                        color={isActive ? theme.primaryText : theme.textSecondary}
                         fill={isActive ? theme.primary : "none"}
                       />
                     )}
                     <Text
                       style={[
                         styles.filterChipText,
-                        { color: isActive ? theme.primary : theme.textSecondary },
+                        { color: isActive ? theme.primaryText : theme.textSecondary },
                       ]}
                     >
                       {seg.label}
@@ -354,9 +355,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 8,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
   },
   tabBtn: {
     flex: 1,
@@ -370,9 +369,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 32,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
   },
   searchSortRow: {
     flexDirection: "row",

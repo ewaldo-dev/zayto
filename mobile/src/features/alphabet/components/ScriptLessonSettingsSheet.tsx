@@ -105,7 +105,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
               ]}
             >
               {autoPlayAudio ? (
-                <Volume2 size={16} color={theme.primary} />
+                <Volume2 size={16} color={theme.primaryText} />
               ) : (
                 <VolumeX size={16} color={theme.textSecondary} />
               )}
@@ -119,7 +119,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
                     : "Je kunt elke letter altijd aantikken om te luisteren."}
                 </Text>
               </View>
-              {autoPlayAudio && <Check size={16} color={theme.primary} />}
+              {autoPlayAudio && <Check size={16} color={theme.primaryText} />}
             </Pressable>
           </View>
 
@@ -150,7 +150,10 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
                         },
                       ]}
                     >
-                      <Icon size={16} color={isSelected ? theme.primary : theme.textSecondary} />
+                      <Icon
+                        size={16}
+                        color={isSelected ? theme.primaryText : theme.textSecondary}
+                      />
                       <View style={styles.optionTextWrap}>
                         <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
                           {opt.titleNl}
@@ -159,7 +162,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
                           {opt.subtitleNl}
                         </Text>
                       </View>
-                      {isSelected && <Check size={16} color={theme.primary} />}
+                      {isSelected && <Check size={16} color={theme.primaryText} />}
                     </Pressable>
                   );
                 })}

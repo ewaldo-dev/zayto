@@ -137,7 +137,7 @@ describe("PassportStageCard", () => {
     expect(getByText("Beheerst")).toBeTruthy();
     expect(getByText("Aan het leren")).toBeTruthy();
     expect(getByText("Nieuw")).toBeTruthy();
-    expect(getByText("1200")).toBeTruthy();
+    expect(getByText("1.200")).toBeTruthy();
     expect(queryByText(EMPTY_STATE_TEXT)).toBeNull();
   });
 

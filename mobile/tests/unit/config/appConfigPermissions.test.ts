@@ -11,6 +11,7 @@ type ExpoPluginEntry = string | [string, ExpoPluginTupleOptions];
 
 interface AppJsonShape {
   expo?: {
+    orientation?: string;
     newArchEnabled?: unknown;
     splash?: unknown;
     ios?: {
@@ -95,6 +96,11 @@ describe("mobile/app.json Android permission and plugin policy", () => {
     const appJson = readAppJson();
     expect(appJson.expo?.splash).toBeUndefined();
     expect(appJson.expo?.newArchEnabled).toBeUndefined();
+  });
+
+  it("keeps orientation set to default for Android tablet support", () => {
+    const appJson = readAppJson();
+    expect(appJson.expo?.orientation).toBe("default");
   });
 
   it("keeps iOS tablet support disabled until the iPad rollout phase", () => {

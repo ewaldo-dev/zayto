@@ -76,7 +76,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
         : theme.surfaceElevated;
   const statusColor =
     itemState.status === "confident"
-      ? theme.olive
+      ? theme.oliveText
       : itemState.status === "needs_practice"
         ? theme.saffronText
         : theme.textSecondary;
@@ -94,7 +94,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
           style={styles.expandHeader}
         >
           <View style={[styles.micBadge, { backgroundColor: theme.primarySoft }]}>
-            <Mic size={15} color={theme.primary} />
+            <Mic size={15} color={theme.primaryText} />
           </View>
           <View style={styles.headerTextWrap}>
             <Text style={[styles.title, { color: theme.textPrimary }]}>
@@ -147,7 +147,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
               },
             ]}
           >
-            <Pin size={15} color={itemState.pinned ? theme.primary : theme.textMuted} />
+            <Pin size={15} color={itemState.pinned ? theme.primaryText : theme.textMuted} />
           </Pressable>
         )}
       </View>

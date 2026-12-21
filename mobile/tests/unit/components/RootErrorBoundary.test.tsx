@@ -5,6 +5,11 @@ import {
   RootErrorBoundary,
   RootErrorCatcher,
 } from "../../../src/components/suryoye-ui/RootErrorBoundary";
+import { captureUnhandledError } from "../../../src/features/feedback/engine/sentrySetup";
+
+jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
+  captureUnhandledError: jest.fn(),
+}));
 
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
@@ -30,20 +35,23 @@ function BrokenChild({ shouldThrow }: { shouldThrow: boolean }) {
 describe("RootErrorBoundary", () => {
   afterEach(() => {
     jest.restoreAllMocks();
+    (captureUnhandledError as jest.Mock).mockClear();
   });
 
-  it("logs the error, hides raw error text, and calls retry when pressed", async () => {
+  it("logs the error, forwards it to Sentry helper, hides raw error text, and calls retry when pressed", async () => {
     const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     const retry = jest.fn(() => Promise.resolve());
+    const err = new Error("RAW_ENG_FAILURE");
 
     const { getByText, queryByText } = await render(
-      <RootErrorBoundary error={new Error("RAW_ENG_FAILURE")} retry={retry} />
+      <RootErrorBoundary error={err} retry={retry} />
     );
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       "Unhandled route render error:",
       expect.any(Error)
     );
+    expect(captureUnhandledError).toHaveBeenCalledWith(err, "route");
     expect(getByText("Er ging iets mis")).toBeTruthy();
     expect(getByText("Hulp en contact")).toBeTruthy();
     expect(queryByText(/RAW_ENG_FAILURE/)).toBeNull();
@@ -52,7 +60,7 @@ describe("RootErrorBoundary", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it("catches root render errors in RootErrorCatcher and recovers on retry", async () => {
+  it("catches root render errors in RootErrorCatcher, forwards to Sentry helper, and recovers on retry", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
     let shouldThrow = true;
 
@@ -66,6 +74,7 @@ describe("RootErrorBoundary", () => {
       </RootErrorCatcher>
     );
 
+    expect(captureUnhandledError).toHaveBeenCalledWith(expect.any(Error), "root");
     expect(getByText("Er ging iets mis")).toBeTruthy();
     expect(queryByText(/SECRET_INTERNAL_STACK_DETAIL/)).toBeNull();
 

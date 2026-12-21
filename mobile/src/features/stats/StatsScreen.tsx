@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { OliveBranchWeekCard } from "./components/OliveBranchWeekCard";
 import { PassportStageCard } from "./components/PassportStageCard";
@@ -82,9 +83,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 32,

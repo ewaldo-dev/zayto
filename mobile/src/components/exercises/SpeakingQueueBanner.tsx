@@ -63,7 +63,7 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
       ]}
     >
       <View style={[styles.iconWrap, { backgroundColor: theme.primarySoft }]}>
-        <Mic size={16} color={theme.primary} />
+        <Mic size={16} color={theme.primaryText} />
       </View>
       <View style={styles.copy}>
         <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={2}>

@@ -1,5 +1,6 @@
 import { Component, ReactNode, useEffect } from "react";
 import type { ErrorBoundaryProps } from "expo-router";
+import { captureUnhandledError } from "../../features/feedback/engine/sentrySetup";
 import { AppErrorView } from "./AppErrorView";
 
 const ERROR_TITLE = "Er ging iets mis";
@@ -13,6 +14,7 @@ const ERROR_DESCRIPTION =
 export function RootErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
     console.error("Unhandled route render error:", error);
+    captureUnhandledError(error, "route");
   }, [error]);
 
   return (
@@ -48,6 +50,7 @@ export class RootErrorCatcher extends Component<RootErrorCatcherProps, RootError
 
   componentDidCatch(error: Error): void {
     console.error("Unhandled root render error:", error);
+    captureUnhandledError(error, "root");
   }
 
   private handleRetry = (): void => {

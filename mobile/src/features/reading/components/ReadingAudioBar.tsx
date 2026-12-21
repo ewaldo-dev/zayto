@@ -53,7 +53,7 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
     >
       <View style={styles.metaWrap}>
         <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
-          <Volume2 size={15} color={theme.primary} />
+          <Volume2 size={15} color={theme.primaryText} />
         </View>
         <View style={styles.labelCol}>
           <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1}>
@@ -84,7 +84,7 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
           <Text
             style={[
               styles.speedText,
-              { color: playbackRate === 0.75 ? theme.primary : theme.textSecondary },
+              { color: playbackRate === 0.75 ? theme.primaryText : theme.textSecondary },
             ]}
           >
             {playbackRate === 0.75 ? "0.75x" : "1.0x"}

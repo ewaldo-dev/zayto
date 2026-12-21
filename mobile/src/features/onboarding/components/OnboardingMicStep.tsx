@@ -31,13 +31,13 @@ export function OnboardingMicStep({
         ]}
       >
         {isGranted ? (
-          <CheckCircle2 size={30} color={theme.success} />
+          <CheckCircle2 size={30} color={theme.successText} />
         ) : (
-          <Mic size={30} color={theme.primary} />
+          <Mic size={30} color={theme.primaryText} />
         )}
       </View>
 
-      <Text style={[styles.kicker, { color: theme.primary }]}>UITSPRAAK OEFENEN</Text>
+      <Text style={[styles.kicker, { color: theme.primaryText }]}>UITSPRAAK OEFENEN</Text>
       <Text style={[styles.title, { color: theme.textPrimary }]}>
         Oefen je uitspraak met de microfoon
       </Text>
@@ -51,7 +51,7 @@ export function OnboardingMicStep({
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <ShieldCheck size={18} color={theme.olive} strokeWidth={2.1} />
+        <ShieldCheck size={18} color={theme.oliveText} strokeWidth={2.1} />
         <Text style={[styles.privacyText, { color: theme.textSecondary }]}>
           Je opnames blijven 100% lokaal op je toestel en worden nooit opgeslagen of verstuurd.
         </Text>

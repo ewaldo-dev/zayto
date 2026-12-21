@@ -40,7 +40,7 @@ export const ScriptLessonQuizStage: React.FC<ScriptLessonQuizStageProps> = ({
         </Text>
 
         {question.promptSerto && (
-          <Text style={[styles.promptSerto, { color: theme.primary }]}>
+          <Text style={[styles.promptSerto, { color: theme.primaryText }]}>
             {padSertoText(question.promptSerto)}
           </Text>
         )}
@@ -60,8 +60,8 @@ export const ScriptLessonQuizStage: React.FC<ScriptLessonQuizStageProps> = ({
               { backgroundColor: theme.primarySoft, opacity: pressed ? 0.8 : 1 },
             ]}
           >
-            <Volume2 size={24} color={theme.primary} />
-            <Text style={[styles.audioTriggerText, { color: theme.primary }]}>Speel af</Text>
+            <Volume2 size={24} color={theme.primaryText} />
+            <Text style={[styles.audioTriggerText, { color: theme.primaryText }]}>Speel af</Text>
           </Pressable>
         )}
       </View>

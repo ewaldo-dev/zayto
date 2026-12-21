@@ -37,6 +37,23 @@ export function isAutomaticCrashReportingEnabled(): boolean {
 }
 
 /**
+ * Forwards caught React ErrorBoundary exceptions to Sentry only when the SDK
+ * is initialized and the user has automatic crash reporting enabled.
+ */
+export function captureUnhandledError(error: unknown, source: "route" | "root"): void {
+  if (!configured || !automaticCrashReportingEnabled) {
+    return;
+  }
+  try {
+    Sentry.captureException(error, {
+      tags: { error_boundary: source },
+    });
+  } catch (captureErr) {
+    console.warn("Failed to capture unhandled error in Sentry:", captureErr);
+  }
+}
+
+/**
  * Synchronizes Sentry SDK activation with legal consent and the user's crash reporting setting.
  * Never initializes Sentry before legal consent has been recorded or when crash reporting is off.
  * Closes an already-initialized SDK when automatic crash reporting is disabled so native crash

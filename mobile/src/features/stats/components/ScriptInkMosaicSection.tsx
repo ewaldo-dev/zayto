@@ -113,10 +113,10 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
           accessibilityLabel={`Open alfabetoverzicht, ${mastery.learnedTotal} van ${mastery.totalItems} tekens`}
           style={styles.alphabetLink}
         >
-          <Text style={[styles.alphabetLinkText, { color: theme.primary }]}>
+          <Text style={[styles.alphabetLinkText, { color: theme.primaryText }]}>
             {mastery.learnedTotal}/{mastery.totalItems} tekens
           </Text>
-          <ChevronRight size={15} color={theme.primary} />
+          <ChevronRight size={15} color={theme.primaryText} />
         </Pressable>
       </View>
 
@@ -193,7 +193,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
                     },
                   ]}
                 >
-                  <Text style={[styles.weakSerto, { color: theme.primary }]}>
+                  <Text style={[styles.weakSerto, { color: theme.primaryText }]}>
                     {padSertoText(displaySerto)}
                   </Text>
                   <Text style={[styles.weakSound, { color: theme.textSecondary }]}>
@@ -226,10 +226,10 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
               { backgroundColor: theme.primarySoft, opacity: pressed ? 0.82 : 1 },
             ]}
           >
-            <Text style={[styles.practiceBtnText, { color: theme.primary }]}>
+            <Text style={[styles.practiceBtnText, { color: theme.primaryText }]}>
               {formatWeakItemsButtonLabel(mastery.weakItems.length)}
             </Text>
-            <ArrowRight size={15} color={theme.primary} />
+            <ArrowRight size={15} color={theme.primaryText} />
           </Pressable>
         </View>
       )}

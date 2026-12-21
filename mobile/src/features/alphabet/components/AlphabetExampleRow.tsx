@@ -65,7 +65,7 @@ export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
         )}
         {hasError && (
           <Text
-            style={[styles.audioErrorInline, { color: theme.error }]}
+            style={[styles.audioErrorInline, { color: theme.errorText }]}
             accessibilityLiveRegion="polite"
           >
             Audio niet beschikbaar (controleer verbinding)
@@ -86,9 +86,9 @@ export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
             ]}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color={theme.primary} />
+              <ActivityIndicator size="small" color={theme.primaryText} />
             ) : (
-              <Volume2 size={15} color={isPlaying ? "#FFFFFF" : theme.primary} />
+              <Volume2 size={15} color={isPlaying ? "#FFFFFF" : theme.primaryText} />
             )}
           </View>
         ) : showNoAudioTag ? (

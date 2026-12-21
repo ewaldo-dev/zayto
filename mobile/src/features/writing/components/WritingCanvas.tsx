@@ -161,7 +161,11 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const outlineGroupTy = transform.offsetY - transform.viewBox.minY * transform.scale;
 
   const activeStrokeColor =
-    stage === "guided" ? (isActiveOnGlyph ? theme.success : theme.terracotta) : theme.primary;
+    stage === "guided"
+      ? isActiveOnGlyph
+        ? theme.successText
+        : theme.terracottaText
+      : theme.primaryText;
 
   // Scale pen thickness smoothly so 7-10 letter words stay crisp and never turn into thick blobs
   const penWidth = Math.max(3.6, Math.min(7.5, transform.scale * 0.042));

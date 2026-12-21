@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
 import { ReviewSessionMode } from "../hooks/useReviewSessionController";
 
@@ -43,9 +44,9 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
       <View style={styles.wrapper}>
         <View style={[styles.badge, { backgroundColor: theme.oliveSoft }]}>
           {allDueFinished ? (
-            <CheckCircle2 size={38} color={theme.olive} />
+            <CheckCircle2 size={38} color={theme.oliveText} />
           ) : (
-            <Sparkles size={38} color={theme.olive} />
+            <Sparkles size={38} color={theme.oliveText} />
           )}
         </View>
 
@@ -67,7 +68,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Text style={[styles.kpiNum, { color: theme.olive }]}>{cardCount}</Text>
+            <Text style={[styles.kpiNum, { color: theme.oliveText }]}>{cardCount}</Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Woorden</Text>
           </View>
 
@@ -77,7 +78,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Text style={[styles.kpiNum, { color: theme.primary }]}>{accuracy}%</Text>
+            <Text style={[styles.kpiNum, { color: theme.primaryText }]}>{accuracy}%</Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Goed</Text>
           </View>
 
@@ -102,7 +103,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
             <View style={styles.goalLeft}>
               <Flame
                 size={15}
-                color={dailyGoalReached ? theme.olive : theme.saffronText}
+                color={dailyGoalReached ? theme.oliveText : theme.saffronText}
                 fill={dailyGoalReached ? theme.olive : theme.saffronText}
               />
               <Text style={[styles.goalTitle, { color: theme.textPrimary }]}>
@@ -181,9 +182,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   wrapper: {
     flex: 1,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,

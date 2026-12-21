@@ -84,11 +84,11 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
               },
             ]}
           >
-            <Mic size={15} color={playbackPhase === "user" ? "#FFFFFF" : theme.olive} />
+            <Mic size={15} color={playbackPhase === "user" ? "#FFFFFF" : theme.oliveText} />
             <Text
               style={[
                 styles.audioPillText,
-                { color: playbackPhase === "user" ? "#FFFFFF" : theme.olive },
+                { color: playbackPhase === "user" ? "#FFFFFF" : theme.oliveText },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit

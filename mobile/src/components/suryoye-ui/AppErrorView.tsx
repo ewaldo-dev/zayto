@@ -57,7 +57,7 @@ export function AppErrorView({
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
         <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
-          <AlertTriangle size={32} color={theme.error} />
+          <AlertTriangle size={32} color={theme.errorText} />
         </View>
 
         <Text style={[styles.title, { color: theme.textPrimary, fontFamily: titleFont }]}>
@@ -76,8 +76,12 @@ export function AppErrorView({
             { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
           ]}
         >
-          <RotateCcw size={18} color="#FFFFFF" />
-          <Text style={[styles.primaryButtonText, { fontFamily: buttonFont }]}>{retryLabel}</Text>
+          <RotateCcw size={18} color={theme.onPrimary} />
+          <Text
+            style={[styles.primaryButtonText, { color: theme.onPrimary, fontFamily: buttonFont }]}
+          >
+            {retryLabel}
+          </Text>
         </Pressable>
 
         {showSupportLink ? (
@@ -87,15 +91,17 @@ export function AppErrorView({
             accessibilityLabel="Hulp en contact openen in de browser"
             style={({ pressed }) => [styles.supportButton, { opacity: pressed ? 0.72 : 1 }]}
           >
-            <Text style={[styles.supportText, { color: theme.primary, fontFamily: buttonFont }]}>
+            <Text
+              style={[styles.supportText, { color: theme.primaryText, fontFamily: buttonFont }]}
+            >
               Hulp en contact
             </Text>
-            <ExternalLink size={16} color={theme.primary} />
+            <ExternalLink size={16} color={theme.primaryText} />
           </Pressable>
         ) : null}
 
         {supportOpenFailed ? (
-          <Text style={[styles.supportError, { color: theme.error, fontFamily: bodyFont }]}>
+          <Text style={[styles.supportError, { color: theme.errorText, fontFamily: bodyFont }]}>
             De supportpagina kon niet worden geopend. Probeer het later opnieuw.
           </Text>
         ) : null}
@@ -150,7 +156,6 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   primaryButtonText: {
-    color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "700",
   },

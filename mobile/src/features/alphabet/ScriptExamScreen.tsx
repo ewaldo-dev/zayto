@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
 import {
@@ -49,7 +50,7 @@ export default function ScriptExamScreen() {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.centerWrap}>
-          <ActivityIndicator size="large" color={theme.primary} />
+          <ActivityIndicator size="large" color={theme.primaryText} />
         </View>
       </SafeAreaView>
     );
@@ -69,7 +70,7 @@ export default function ScriptExamScreen() {
               { backgroundColor: isRem ? theme.terracottaSoft : theme.surface },
             ]}
           >
-            <Lock size={30} color={isRem ? theme.terracotta : theme.textMuted} />
+            <Lock size={30} color={isRem ? theme.terracottaText : theme.textMuted} />
           </View>
           <Text style={[styles.gateTitle, { color: theme.textPrimary }]}>
             {isRem ? "Eerst je fouten oefenen" : "Fasetoets vergrendeld"}
@@ -132,9 +133,9 @@ export default function ScriptExamScreen() {
             ]}
           >
             {ev.passed ? (
-              <Award size={36} color={theme.olive} />
+              <Award size={36} color={theme.oliveText} />
             ) : (
-              <XCircle size={36} color={theme.primary} />
+              <XCircle size={36} color={theme.primaryText} />
             )}
           </View>
 
@@ -166,7 +167,12 @@ export default function ScriptExamScreen() {
           >
             <View style={styles.scoreHeader}>
               <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>Eindscore</Text>
-              <Text style={[styles.scoreBig, { color: ev.passed ? theme.olive : theme.primary }]}>
+              <Text
+                style={[
+                  styles.scoreBig,
+                  { color: ev.passed ? theme.oliveText : theme.primaryText },
+                ]}
+              >
                 {ev.totalPct}% ({ev.totalCorrect}/{ev.totalQuestions})
               </Text>
             </View>
@@ -174,12 +180,17 @@ export default function ScriptExamScreen() {
             {ev.pillarScores.map((ps) => (
               <View key={ps.pillar} style={[styles.pillarRow, { borderTopColor: theme.border }]}>
                 {ps.passed ? (
-                  <CheckCircle2 size={16} color={theme.olive} />
+                  <CheckCircle2 size={16} color={theme.oliveText} />
                 ) : (
-                  <XCircle size={16} color={theme.error} />
+                  <XCircle size={16} color={theme.errorText} />
                 )}
                 <Text style={[styles.pillarLabel, { color: theme.textPrimary }]}>{ps.label}</Text>
-                <Text style={[styles.pillarPct, { color: ps.passed ? theme.olive : theme.error }]}>
+                <Text
+                  style={[
+                    styles.pillarPct,
+                    { color: ps.passed ? theme.oliveText : theme.errorText },
+                  ]}
+                >
                   {ps.pct}% ({ps.correct}/{ps.total})
                 </Text>
               </View>
@@ -251,45 +262,50 @@ export default function ScriptExamScreen() {
       edges={["top", "bottom"]}
     >
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={ctrl.confirmAbort} hitSlop={10} accessibilityLabel="Toets afbreken">
-          <X size={22} color={theme.textPrimary} />
-        </Pressable>
-        <View style={styles.progressWrap}>
-          <View style={styles.topTitleRow}>
-            <Text style={[styles.topTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {ctrl.examTitle}
-            </Text>
-            <Text style={[styles.topCounter, { color: theme.textSecondary }]}>
-              {ctrl.currentIndex + 1}/{totalQ}
-            </Text>
+        <View style={styles.topBarInner}>
+          <Pressable onPress={ctrl.confirmAbort} hitSlop={10} accessibilityLabel="Toets afbreken">
+            <X size={22} color={theme.textPrimary} />
+          </Pressable>
+          <View style={styles.progressWrap}>
+            <View style={styles.topTitleRow}>
+              <Text style={[styles.topTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                {ctrl.examTitle}
+              </Text>
+              <Text style={[styles.topCounter, { color: theme.textSecondary }]}>
+                {ctrl.currentIndex + 1}/{totalQ}
+              </Text>
+            </View>
+            <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { backgroundColor: theme.saffronIndicator, width: `${progressPct}%` },
+                ]}
+              />
+            </View>
           </View>
-          <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
-            <View
-              style={[
-                styles.progressFill,
-                { backgroundColor: theme.saffronIndicator, width: `${progressPct}%` },
-              ]}
-            />
-          </View>
-        </View>
-        <View
-          style={[
-            styles.timerPill,
-            {
-              backgroundColor: ctrl.remainingSec <= 45 ? theme.primarySoft : theme.surface,
-              borderColor: ctrl.remainingSec <= 45 ? theme.error : theme.border,
-            },
-          ]}
-        >
-          <Clock size={13} color={ctrl.remainingSec <= 45 ? theme.error : theme.textSecondary} />
-          <Text
+          <View
             style={[
-              styles.timerText,
-              { color: ctrl.remainingSec <= 45 ? theme.error : theme.textPrimary },
+              styles.timerPill,
+              {
+                backgroundColor: ctrl.remainingSec <= 45 ? theme.primarySoft : theme.surface,
+                borderColor: ctrl.remainingSec <= 45 ? theme.error : theme.border,
+              },
             ]}
           >
-            {formatClock(ctrl.remainingSec)}
-          </Text>
+            <Clock
+              size={13}
+              color={ctrl.remainingSec <= 45 ? theme.errorText : theme.textSecondary}
+            />
+            <Text
+              style={[
+                styles.timerText,
+                { color: ctrl.remainingSec <= 45 ? theme.errorText : theme.textPrimary },
+              ]}
+            >
+              {formatClock(ctrl.remainingSec)}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -300,7 +316,7 @@ export default function ScriptExamScreen() {
             { backgroundColor: theme.terracottaSoft, borderColor: theme.terracotta },
           ]}
         >
-          <AlertTriangle size={16} color={theme.terracotta} />
+          <AlertTriangle size={16} color={theme.terracottaText} />
           <Text style={[styles.warningText, { color: theme.textPrimary }]}>
             {ctrl.warningBanner}
           </Text>
@@ -315,7 +331,7 @@ export default function ScriptExamScreen() {
                 {q.promptTitleNl}
               </Text>
               {q.promptSerto && (
-                <Text style={[styles.promptSerto, { color: theme.primary }]}>
+                <Text style={[styles.promptSerto, { color: theme.primaryText }]}>
                   {padSertoText(q.promptSerto)}
                 </Text>
               )}
@@ -330,8 +346,8 @@ export default function ScriptExamScreen() {
                     },
                   ]}
                 >
-                  <Volume2 size={22} color={theme.primary} />
-                  <Text style={[styles.audioBtnText, { color: theme.primary }]}>
+                  <Volume2 size={22} color={theme.primaryText} />
+                  <Text style={[styles.audioBtnText, { color: theme.primaryText }]}>
                     Opnieuw afspelen
                   </Text>
                 </Pressable>
@@ -374,7 +390,7 @@ export default function ScriptExamScreen() {
 
       {(isPrivacyShielded || isSplitScreenBlocked) && (
         <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
-          <ShieldAlert size={40} color={theme.primary} />
+          <ShieldAlert size={40} color={theme.primaryText} />
           <Text style={[styles.gateTitle, { color: theme.textPrimary }]}>
             {isSplitScreenBlocked ? "Volledig scherm vereist" : "Toets gepauzeerd"}
           </Text>
@@ -393,12 +409,10 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   centerWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
   reportScroll: {
+    ...centeredContentStyle,
     alignItems: "center",
     padding: 22,
     gap: 12,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
   },
   badgeCircle: {
     width: 72,
@@ -456,11 +470,14 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  topBarInner: {
+    ...centeredContentStyle,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   progressWrap: { flex: 1, gap: 5 },
@@ -496,13 +513,11 @@ const styles = StyleSheet.create({
   },
   warningText: { flex: 1, fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
   stage: {
+    ...centeredContentStyle,
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 18,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
   },
   quizStage: { width: "100%", alignItems: "center", gap: 18 },
   promptWrap: { alignItems: "center", gap: 8 },

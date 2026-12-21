@@ -127,7 +127,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         <View style={styles.promptTextCol}>
           <View style={styles.badgeRow}>
             <View style={[styles.stagePill, { backgroundColor: theme.primarySoft }]}>
-              <Text style={[styles.stagePillText, { color: theme.primary }]}>
+              <Text style={[styles.stagePillText, { color: theme.primaryText }]}>
                 {STAGE_BADGE_NL[stage]}
               </Text>
             </View>
@@ -159,7 +159,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
 
         <View style={styles.promptRight}>
           {showSertoHint && (
-            <Text style={[styles.promptSerto, { color: theme.primary }]}>
+            <Text style={[styles.promptSerto, { color: theme.primaryText }]}>
               {padSertoText(target.displaySerto)}
             </Text>
           )}
@@ -177,7 +177,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
                 { backgroundColor: theme.surface, borderColor: theme.border },
               ]}
             >
-              <Volume2 size={17} color={theme.primary} />
+              <Volume2 size={17} color={theme.primaryText} />
             </Pressable>
           )}
         </View>

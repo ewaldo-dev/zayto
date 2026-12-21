@@ -106,8 +106,8 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
           </Text>
           {hasMainAudio && (
             <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
-              <Volume2 size={14} color={theme.primary} />
-              <Text style={[styles.tileAudioText, { color: theme.primary }]}>Beluister</Text>
+              <Volume2 size={14} color={theme.primaryText} />
+              <Text style={[styles.tileAudioText, { color: theme.primaryText }]}>Beluister</Text>
             </View>
           )}
         </Pressable>
@@ -116,7 +116,10 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
       {/* Clear separation between primary sound and consistent Dutch letter name */}
       <View style={joiningModel ? styles.identityRowCompact : styles.identityRow}>
         <Text
-          style={[joiningModel ? styles.soundCompact : styles.soundHero, { color: theme.primary }]}
+          style={[
+            joiningModel ? styles.soundCompact : styles.soundHero,
+            { color: theme.primaryText },
+          ]}
         >
           {card.soundDisplay}
         </Text>
@@ -124,7 +127,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
           Naam:{" "}
           {card.acrophonicParts ? (
             <>
-              <Text style={[styles.nameAcrophonic, { color: theme.primary }]}>
+              <Text style={[styles.nameAcrophonic, { color: theme.primaryText }]}>
                 {card.acrophonicParts.highlight}
               </Text>
               {card.acrophonicParts.rest}
@@ -206,7 +209,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
           </View>
           {hasExampleAudio && (
             <View style={[styles.exampleAudioIcon, { backgroundColor: theme.oliveSoft }]}>
-              <Volume2 size={15} color={theme.olive} />
+              <Volume2 size={15} color={theme.oliveText} />
             </View>
           )}
         </Pressable>

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
-import { contrastRatio, parseColorOver } from "../../../src/theme/contrast";
+import { contrastRatio, parseColorOver } from "../../helpers/contrast";
 
 const WCAG_AA_TEXT_RATIO = 4.5;
 const WCAG_AA_NON_TEXT_RATIO = 3.0;
@@ -91,42 +91,48 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
   });
 });
 
-describe("Soft tint badges and level tiers WCAG 2.1 AA contrast", () => {
-  test("light textMuted and foreground tokens achieve >= 4.5:1 on soft tinted surfaces", () => {
-    const light = buildSuryoyeTheme("light");
-    const goldSoftOnSurface = compositeToHex(light.goldSoft, light.surface);
-    const terracottaSoftOnSurface = compositeToHex(light.terracottaSoft, light.surface);
-    const primarySoftOnSurface = compositeToHex(light.primarySoft, light.surface);
-    const oliveSoftOnSurface = compositeToHex(light.oliveSoft, light.surface);
+describe.each<ThemeMode>(["light", "dark"])(
+  "Soft tint badges (%s) WCAG 2.1 AA contrast",
+  (mode) => {
+    test("textMuted and foreground tokens achieve >= 4.5:1 on soft tinted surfaces", () => {
+      const theme = buildSuryoyeTheme(mode);
+      const goldSoftOnSurface = compositeToHex(theme.goldSoft, theme.surface);
+      const terracottaSoftOnSurface = compositeToHex(theme.terracottaSoft, theme.surface);
+      const primarySoftOnSurface = compositeToHex(theme.primarySoft, theme.surface);
+      const oliveSoftOnSurface = compositeToHex(theme.oliveSoft, theme.surface);
 
-    expect(contrastRatio(light.textMuted, goldSoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-    expect(contrastRatio(light.textMuted, terracottaSoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-    expect(contrastRatio(light.goldText, goldSoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-    expect(contrastRatio(light.saffronText, goldSoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-    expect(contrastRatio(light.warningText, goldSoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-    expect(contrastRatio(light.terracottaText, terracottaSoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-    expect(contrastRatio(light.primaryText, primarySoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-    expect(contrastRatio(light.oliveText, oliveSoftOnSurface)).toBeGreaterThanOrEqual(
-      WCAG_AA_TEXT_RATIO
-    );
-  });
+      expect(contrastRatio(theme.textMuted, goldSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.textMuted, terracottaSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.goldText, goldSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.saffronText, goldSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.warningText, goldSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.terracottaText, terracottaSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.primaryText, primarySoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.oliveText, oliveSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+    });
+  }
+);
 
+describe("Level tiers WCAG 2.1 AA contrast", () => {
   test("level tier primary and secondary colors meet contrast thresholds", () => {
     const light = buildSuryoyeTheme("light");
+    const dark = buildSuryoyeTheme("dark");
     const levelModalBackdrop = compositeToHex("rgba(18, 14, 12, 0.93)", light.background);
 
     for (const tier of LEVEL_TIERS) {
@@ -137,6 +143,9 @@ describe("Soft tint badges and level tiers WCAG 2.1 AA contrast", () => {
         WCAG_AA_TEXT_RATIO
       );
       expect(contrastRatio(tier.secondaryColor, levelModalBackdrop)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(tier.secondaryColor, dark.surface)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
       expect(contrastRatio("#1C1815", tier.secondaryColor)).toBeGreaterThanOrEqual(
@@ -163,6 +172,33 @@ describe("Static source guard against low-contrast accent usage", () => {
           const rel = path.relative(srcRoot, filePath).replace(/\\/g, "/");
           violations.push(`${rel}:${idx + 1}: ${line.trim()}`);
         }
+      });
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  test("forbids raw fill tokens (primary/terracotta/olive/success/error) as text/icon color", () => {
+    const forbiddenRe =
+      /\bcolor\s*(?::|=)\s*\{?[^}\n]*\btheme\.(?:primary|terracotta|olive|success|error)\b(?!Text|Soft)/;
+    const violations: string[] = [];
+
+    for (const filePath of sourceFiles) {
+      if (filePath.endsWith(path.join("theme", "colors.ts"))) continue;
+      const lines = fs.readFileSync(filePath, "utf8").split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        if (!forbiddenRe.test(line)) return;
+        const prevLine = lines[idx - 1] ?? "";
+        const prev2Line = lines[idx - 2] ?? "";
+        if (
+          line.includes("contrast-allow: white-pill") ||
+          prevLine.includes("contrast-allow: white-pill") ||
+          prev2Line.includes("contrast-allow: white-pill")
+        ) {
+          return;
+        }
+        const rel = path.relative(srcRoot, filePath).replace(/\\/g, "/");
+        violations.push(`${rel}:${idx + 1}: ${line.trim()}`);
       });
     }
 

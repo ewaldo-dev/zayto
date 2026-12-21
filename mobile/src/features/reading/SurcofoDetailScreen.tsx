@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-n
 import * as Haptics from "expo-haptics";
 import { GrammarSectionItem, studyContentRepository } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { StudyTableCard } from "../study-notes/components/StudyTableCard";
@@ -123,14 +124,16 @@ export default function SurcofoDetailScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-        <View style={styles.headerMeta}>
-          <Text style={[styles.kicker, { color: theme.primary }]}>GRAMMATICA (SURCOFO)</Text>
-          <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {section.titleNl}
-          </Text>
+        <View style={styles.topBarInner}>
+          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
+            <ArrowLeft size={22} color={theme.textPrimary} />
+          </Pressable>
+          <View style={styles.headerMeta}>
+            <Text style={[styles.kicker, { color: theme.primaryText }]}>GRAMMATICA (SURCOFO)</Text>
+            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {section.titleNl}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -186,7 +189,7 @@ export default function SurcofoDetailScreen() {
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Text style={[styles.summaryKicker, { color: theme.primary }]}>IN HET KORT</Text>
+            <Text style={[styles.summaryKicker, { color: theme.primaryText }]}>IN HET KORT</Text>
             <Text style={[styles.summaryText, { color: theme.textPrimary }]}>
               {quickSummary.summaryNl}
             </Text>
@@ -194,7 +197,7 @@ export default function SurcofoDetailScreen() {
               <Text style={[styles.exampleSerto, { color: theme.textPrimary }]}>
                 {padSertoText(quickSummary.exampleSerto)}
               </Text>
-              <Text style={[styles.exampleLat, { color: theme.primary }]}>
+              <Text style={[styles.exampleLat, { color: theme.primaryText }]}>
                 {quickSummary.exampleLat}
               </Text>
               <Text style={[styles.exampleNl, { color: theme.textSecondary }]}>
@@ -238,7 +241,7 @@ export default function SurcofoDetailScreen() {
                   <Text
                     style={[
                       styles.abbrPillText,
-                      { color: active ? theme.primary : theme.textPrimary },
+                      { color: active ? theme.primaryText : theme.textPrimary },
                     ]}
                   >
                     {item.code}
@@ -310,7 +313,7 @@ export default function SurcofoDetailScreen() {
                   { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
                 ]}
               >
-                <ChevronLeft size={16} color={theme.primary} />
+                <ChevronLeft size={16} color={theme.primaryText} />
                 <View style={styles.pagerTextWrap}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Vorige</Text>
                   <Text style={[styles.pagerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
@@ -340,7 +343,7 @@ export default function SurcofoDetailScreen() {
                     {nextSection.titleNl}
                   </Text>
                 </View>
-                <ChevronRight size={16} color={theme.primary} />
+                <ChevronRight size={16} color={theme.primaryText} />
               </Pressable>
             ) : (
               <View style={styles.pagerSpacer} />
@@ -355,11 +358,14 @@ export default function SurcofoDetailScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
+  },
+  topBarInner: {
+    ...centeredContentStyle,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   headerMeta: { flex: 1 },
@@ -393,12 +399,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   scrollContent: {
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 14,
     gap: 18,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
   },
   summaryCard: {
     borderRadius: 14,

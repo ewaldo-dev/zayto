@@ -3,26 +3,6 @@ import { useAppStore } from "../store/useAppStore";
 export type ThemeMode = "light" | "dark";
 
 export const SURYOYE_PALETTE = {
-  // Primary heritage colors (Tur Abdin, Midyat, Mor Gabriel)
-  manuscriptCrimson: "#8C1D24",
-  manuscriptCrimsonLight: "#A8242C",
-  manuscriptCrimsonSoft: "rgba(140, 29, 36, 0.12)",
-
-  oldGold: "#D4AF37",
-  saffronGold: "#E09F3E",
-  goldSoft: "rgba(212, 175, 55, 0.16)",
-
-  terracotta: "#914427",
-  terracottaSoft: "rgba(145, 68, 39, 0.12)",
-
-  olive: "#4A5D4E",
-  oliveSoft: "rgba(74, 93, 78, 0.15)",
-
-  // Status colors (solid fills)
-  success: "#2E6F40",
-  warning: "#D9822B",
-  error: "#B91C1C",
-
   // Light Mode (Midyat Limestone & Parchment)
   light: {
     background: "#F6F0E6",
@@ -77,7 +57,7 @@ export const SURYOYE_PALETTE = {
     archStroke: "#4F463B",
     textPrimary: "#F5EFE6",
     textSecondary: "#C4B7A6",
-    textMuted: "#A09485",
+    textMuted: "#ADA192",
     primary: "#A8242C",
     primarySoft: "rgba(229, 115, 123, 0.16)",
     gold: "#D4AF37",
@@ -90,7 +70,7 @@ export const SURYOYE_PALETTE = {
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B91C1C",
-    primaryText: "#E5737B",
+    primaryText: "#EB8088",
     goldText: "#DEC054",
     saffronText: "#E8AE52",
     terracottaText: "#DF9270",
@@ -164,16 +144,21 @@ export interface SuryoyeTheme {
   onError: string;
 }
 
+const LIGHT_THEME: SuryoyeTheme = Object.freeze({
+  isDark: false,
+  ...SURYOYE_PALETTE.light,
+});
+
+const DARK_THEME: SuryoyeTheme = Object.freeze({
+  isDark: true,
+  ...SURYOYE_PALETTE.dark,
+});
+
 /**
- * Pure theme builder for unit tests and non-hook callers.
+ * Pure theme builder returning frozen singletons for stable references in React.memo/useMemo.
  */
 export function buildSuryoyeTheme(mode: ThemeMode): SuryoyeTheme {
-  const isDark = mode === "dark";
-  const modeColors = isDark ? SURYOYE_PALETTE.dark : SURYOYE_PALETTE.light;
-  return {
-    isDark,
-    ...modeColors,
-  };
+  return mode === "dark" ? DARK_THEME : LIGHT_THEME;
 }
 
 export function useSuryoyeTheme(): SuryoyeTheme {

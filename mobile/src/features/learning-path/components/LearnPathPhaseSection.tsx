@@ -110,7 +110,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           >
             Fase {displayPhaseNum}: {phase.title}
           </Text>
-          <Text style={[styles.collapsedPhaseMeta, { color: theme.olive }]} numberOfLines={1}>
+          <Text style={[styles.collapsedPhaseMeta, { color: theme.oliveText }]} numberOfLines={1}>
             {scoreText}
           </Text>
           <ChevronDown size={15} color={theme.textMuted} />
@@ -249,9 +249,9 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                         styles.nodeUpcomingNum,
                         {
                           color: isNeedsRemediation
-                            ? theme.terracotta
+                            ? theme.terracottaText
                             : isReadyForExam
-                              ? theme.primary
+                              ? theme.primaryText
                               : theme.textMuted,
                         },
                       ]}
@@ -314,18 +314,18 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                   </Text>
 
                   {isPassed && lesson.bestExamScore !== null && (
-                    <Text style={[styles.tagCompact, { color: theme.olive }]}>
+                    <Text style={[styles.tagCompact, { color: theme.oliveText }]}>
                       {lesson.bestExamScore}%
                     </Text>
                   )}
                   {!isLocked && isNeedsRemediation && (
-                    <Text style={[styles.tag, { color: theme.terracotta }]}>Fouten</Text>
+                    <Text style={[styles.tag, { color: theme.terracottaText }]}>Fouten</Text>
                   )}
                   {!isLocked && !isNeedsRemediation && isReadyForExam && (
-                    <Text style={[styles.tag, { color: theme.primary }]}>Toets</Text>
+                    <Text style={[styles.tag, { color: theme.primaryText }]}>Toets</Text>
                   )}
                   {!isLocked && !isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
-                    <Text style={[styles.tag, { color: theme.primary }]}>
+                    <Text style={[styles.tag, { color: theme.primaryText }]}>
                       {lesson.progressPercent}%
                     </Text>
                   )}
@@ -433,7 +433,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                   phasePassed ? styles.passedTitle : styles.phaseExamTitle,
                   {
                     color: phasePassed
-                      ? theme.olive
+                      ? theme.oliveText
                       : allChaptersPassed && isPhaseUnlocked
                         ? theme.textPrimary
                         : theme.textMuted,
@@ -444,11 +444,11 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
               </Text>
 
               {phasePassed ? (
-                <Text style={[styles.tagCompact, { color: theme.olive }]}>
+                <Text style={[styles.tagCompact, { color: theme.oliveText }]}>
                   {phaseExamBestScore ?? 100}%
                 </Text>
               ) : isPhaseExamUnlocked ? (
-                <Text style={[styles.tag, { color: theme.primary }]}>Start</Text>
+                <Text style={[styles.tag, { color: theme.primaryText }]}>Start</Text>
               ) : (
                 <View style={styles.phaseLockedMeta}>
                   <Lock size={11} color={theme.textMuted} />

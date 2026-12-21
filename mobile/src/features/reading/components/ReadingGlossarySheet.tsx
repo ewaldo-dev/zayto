@@ -102,7 +102,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
             accessibilityLabel={`Beluister ${item.suraytLat}`}
             hitSlop={6}
           >
-            <Volume2 size={14} color={theme.primary} />
+            <Volume2 size={14} color={theme.primaryText} />
           </Pressable>
         )}
       </View>
@@ -134,7 +134,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
 
           <View style={[styles.headerRow, { borderBottomColor: theme.border }]}>
             <View style={styles.headerTitleWrap}>
-              <BookOpen size={16} color={theme.primary} />
+              <BookOpen size={16} color={theme.primaryText} />
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
                 {selectedItem ? "Woordverklaring (Fušoqe)" : `Woordenlijst (${glossary.length})`}
               </Text>
@@ -157,7 +157,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                   {padSertoText(selectedItem.suraytSerto)}
                 </Text>
               )}
-              <Text style={[styles.singleLat, { color: theme.primary }]}>
+              <Text style={[styles.singleLat, { color: theme.primaryText }]}>
                 {selectedItem.suraytLat}
               </Text>
               <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
@@ -184,8 +184,8 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                     },
                   ]}
                 >
-                  <Volume2 size={15} color={theme.primary} />
-                  <Text style={[styles.audioBtnText, { color: theme.primary }]}>
+                  <Volume2 size={15} color={theme.primaryText} />
+                  <Text style={[styles.audioBtnText, { color: theme.primaryText }]}>
                     Beluister woorduitspraak (woordenboek)
                   </Text>
                 </Pressable>
