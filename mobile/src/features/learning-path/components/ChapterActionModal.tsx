@@ -1,15 +1,7 @@
 import React from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  BookOpen,
-  BookText,
-  ClipboardCheck,
-  PenTool,
-  RefreshCw,
-  Volume2,
-  X,
-} from "lucide-react-native";
+import { BookOpen, ClipboardCheck, PenTool, RefreshCw, Volume2, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { LessonWithProgress } from "../../../core/db/repositories";
@@ -23,7 +15,6 @@ interface ChapterActionModalProps {
   wordListMode: boolean;
   chapterWords: WordRow[];
   writableWordCount?: number;
-  hasStudyNotes?: boolean;
   alphabetActionLabel?: string | null;
   alphabetActionSub?: string | null;
   onClose: () => void;
@@ -31,7 +22,6 @@ interface ChapterActionModalProps {
   onStartWriting?: (lessonId: string) => void;
   onRetakeExam: (lessonId: string) => void;
   onOpenWordList: () => void;
-  onOpenStudyNotes?: (lessonId: string) => void;
   onOpenAlphabet?: () => void;
 }
 
@@ -40,7 +30,6 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   wordListMode,
   chapterWords,
   writableWordCount = 0,
-  hasStudyNotes = false,
   alphabetActionLabel = null,
   alphabetActionSub = null,
   onClose,
@@ -48,7 +37,6 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   onStartWriting,
   onRetakeExam,
   onOpenWordList,
-  onOpenStudyNotes,
   onOpenAlphabet,
 }) => {
   const theme = useSuryoyeTheme();
@@ -225,30 +213,6 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                     </Text>
                     <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
                       {alphabetActionSub ?? "Letters, verbindingsvormen, klinkers & audio"}
-                    </Text>
-                  </View>
-                </Pressable>
-              )}
-
-              {hasStudyNotes && onOpenStudyNotes && (
-                <Pressable
-                  onPress={() => onOpenStudyNotes(chapter.id)}
-                  style={({ pressed }) => [
-                    styles.sheetAction,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <BookText size={20} color={theme.terracottaText} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
-                      Grammatica & Cultuur
-                    </Text>
-                    <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
-                      Uitleg, tabellen, getallen en cultuurnotities
                     </Text>
                   </View>
                 </Pressable>

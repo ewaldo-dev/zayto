@@ -195,20 +195,6 @@ export default function LearnPathScreen() {
     [selectedChapter?.id, alphabetQuizBest]
   );
 
-  const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
-  const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
-
-  const lessonIdsWithNotes = useMemo(() => {
-    const ids = new Set<string>();
-    for (const g of allGrammar) {
-      if (g.lessonId) ids.add(g.lessonId);
-    }
-    for (const c of allCulture) {
-      if (c.lessonId) ids.add(c.lessonId);
-    }
-    return ids;
-  }, [allGrammar, allCulture]);
-
   const hasFocusedOnceRef = useRef(false);
 
   useFocusEffect(
@@ -445,7 +431,6 @@ export default function LearnPathScreen() {
         wordListMode={wordListMode}
         chapterWords={chapterWords}
         writableWordCount={selectedChapterWritableCount}
-        hasStudyNotes={selectedChapter ? lessonIdsWithNotes.has(selectedChapter.id) : false}
         alphabetActionLabel={selectedChapterAlphabetAction?.labelNl ?? null}
         alphabetActionSub={selectedChapterAlphabetAction?.subtitleNl ?? null}
         onClose={closeModal}
@@ -466,11 +451,6 @@ export default function LearnPathScreen() {
           Haptics.selectionAsync();
           setChapterWords(selectedChapterWords);
           setWordListMode(true);
-        }}
-        onOpenStudyNotes={(id) => {
-          closeModal();
-          Haptics.selectionAsync();
-          router.push(`/chapter-notes/${id}` as any);
         }}
         onOpenAlphabet={() => {
           if (!selectedChapterAlphabetAction) return;

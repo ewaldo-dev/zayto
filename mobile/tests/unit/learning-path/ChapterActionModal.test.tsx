@@ -12,7 +12,6 @@ jest.mock("react-native-safe-area-context", () => ({
 
 jest.mock("lucide-react-native", () => ({
   BookOpen: () => null,
-  BookText: () => null,
   ClipboardCheck: () => null,
   PenTool: () => null,
   RefreshCw: () => null,
@@ -187,5 +186,26 @@ describe("ChapterActionModal", () => {
 
     expect(queryByText(/letters & verbindingsvormen/i)).toBeNull();
     expect(queryByText(/klinkers & Zow'e/i)).toBeNull();
+  });
+
+  test("does not render a chapter grammar & culture button in action mode", async () => {
+    const { queryByText, getByText } = await render(
+      <ChapterActionModal
+        chapter={makeChapter({
+          id: "lesson_04_iqartho",
+          orderIndex: 2,
+          titleNl: "Familie",
+        })}
+        wordListMode={false}
+        chapterWords={[]}
+        onClose={jest.fn()}
+        onRefresh={jest.fn()}
+        onRetakeExam={jest.fn()}
+        onOpenWordList={jest.fn()}
+      />
+    );
+
+    expect(getByText("Woordenlijst van dit hoofdstuk")).toBeTruthy();
+    expect(queryByText(/Grammatica & Cultuur/i)).toBeNull();
   });
 });
