@@ -38,9 +38,12 @@ describe("mobile/app.json Android permission and plugin policy", () => {
       "android.permission.ACTIVITY_RECOGNITION",
       "android.permission.FOREGROUND_SERVICE",
       "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.READ_MEDIA_IMAGES",
       "android.permission.READ_MEDIA_VIDEO",
       "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
     ];
 
     expect(new Set(permissions).size).toBe(permissions.length);
@@ -52,7 +55,7 @@ describe("mobile/app.json Android permission and plugin policy", () => {
     }
   });
 
-  it("removes READ_MEDIA_IMAGES in generated AndroidManifest.xml when present", () => {
+  it("removes blocked media, storage, and overlay permissions in generated AndroidManifest.xml when present", () => {
     const manifestPath = path.resolve(
       __dirname,
       "../../../android/app/src/main/AndroidManifest.xml"
@@ -61,9 +64,16 @@ describe("mobile/app.json Android permission and plugin policy", () => {
       return;
     }
     const manifest = fs.readFileSync(manifestPath, "utf8");
-    expect(manifest).toMatch(
-      /android:name="android\.permission\.READ_MEDIA_IMAGES"\s+tools:node="remove"/
-    );
+    const mustRemoveInManifest = [
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+    ];
+    for (const perm of mustRemoveInManifest) {
+      const escaped = perm.replaceAll(".", "\\.");
+      expect(manifest).toMatch(new RegExp(`android:name="${escaped}"\\s+tools:node="remove"`));
+    }
   });
 
   it("configures expo-audio with background playback and recording disabled", () => {
