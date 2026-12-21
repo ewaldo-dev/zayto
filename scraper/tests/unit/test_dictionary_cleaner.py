@@ -5,32 +5,17 @@ Never mutates mobile/assets/database/surayt.db.
 
 from __future__ import annotations
 
-import re
 import sqlite3
 from pathlib import Path
 
 import pytest
 
+from processors.content_validator import validate_database_content
 from processors.db_builder import DDL_SCHEMA
 from processors.dictionary_cleaner import clean_dictionary_entries
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MOBILE_DB_PATH = REPO_ROOT / "mobile" / "assets" / "database" / "surayt.db"
-
-
-def _has_unbalanced_brackets(text: str) -> bool:
-    for open_ch, close_ch in (("(", ")"), ("[", "]"), ("{", "}")):
-        depth = 0
-        for ch in text:
-            if ch == open_ch:
-                depth += 1
-            elif ch == close_ch:
-                depth -= 1
-                if depth < 0:
-                    return True
-        if depth != 0:
-            return True
-    return False
 
 
 def _create_isolated_db(db_path: Path) -> sqlite3.Connection:
@@ -211,6 +196,7 @@ def test_clean_dictionary_splits_glued_plurals_fixes_clarity_and_merges_idempote
             "cyrillic_homoglyphs_fixed": 0,
             "glued_plurals_split": 0,
             "field_fixes_applied": 0,
+            "plural_spacing_fixed": 0,
             "keep_words_updated": 0,
             "duplicates_merged": 0,
         }
@@ -374,6 +360,81 @@ def test_clean_dictionary_fixes_camto_parenthesis_idempotently(tmp_path: Path) -
         conn.close()
 
 
+def test_clean_dictionary_normalizes_plural_spacing_and_uferv_in_one_pass(
+    tmp_path: Path,
+) -> None:
+    conn = _create_isolated_db(tmp_path / "plural_spacing.db")
+    try:
+        conn.executemany(
+            """
+            INSERT INTO words (
+                id, lesson_id, source_section, surayt_lat, surayt_lat_search,
+                surayt_serto, surayt_serto_unvocalized, part_of_speech, gender,
+                plural_lat, plural_serto, translation_nl, translation_en, translation_de,
+                audio_url, audio_local, audio_verified
+            ) VALUES (?, 'lesson_03_slomo', '', ?, ?, ?, ?, 'noun', NULL, ?, NULL, ?, '', '',
+                      'https://textbook.surayt.com/files/1.mp3', '', 1)
+            """,
+            [
+                (
+                    "w_u04_iqaro_7916fc",
+                    "iqarṯo",
+                    "iqartho",
+                    "ܐܝܩܰܪܬ݂ܐ",
+                    "ܐܝܩܪܬ݂ܐ",
+                    "iqroṯe , iqaryoṯe family",
+                    "familie",
+                ),
+                (
+                    "w_u04_babo_7b8963",
+                    "babo",
+                    "babo",
+                    "ܒܰܒܐ",
+                    "ܒܒܐ",
+                    "babe , babone",
+                    "vader",
+                ),
+                (
+                    "w_u19_uferv_66aaca",
+                    "šufer, v./",
+                    "sufer",
+                    "ܫܘܦܶܪ ܆ ܫܘܦܶܪܶܐ",
+                    "ܫܘܦܪ ܆ ܫܘܦܪܐ",
+                    "šufere",
+                    "bestuurder",
+                ),
+            ],
+        )
+        conn.commit()
+
+        first = clean_dictionary_entries(conn)
+        conn.commit()
+        second = clean_dictionary_entries(conn)
+
+        assert first["field_fixes_applied"] == 2
+        assert first["plural_spacing_fixed"] == 1
+        assert first["glued_plurals_split"] == 1
+        assert second == {
+            "cyrillic_homoglyphs_fixed": 0,
+            "glued_plurals_split": 0,
+            "field_fixes_applied": 0,
+            "plural_spacing_fixed": 0,
+            "keep_words_updated": 0,
+            "duplicates_merged": 0,
+        }
+        assert conn.execute(
+            "SELECT plural_lat FROM words WHERE id = 'w_u04_iqaro_7916fc'"
+        ).fetchone() == ("iqroṯe, iqaryoṯe",)
+        assert conn.execute(
+            "SELECT plural_lat FROM words WHERE id = 'w_u04_babo_7b8963'"
+        ).fetchone() == ("babe, babone",)
+        assert conn.execute(
+            "SELECT surayt_lat, surayt_serto, plural_serto FROM words WHERE id = 'w_u19_uferv_66aaca'"
+        ).fetchone() == ("šufer", "ܫܘܦܶܪ", "ܫܘܦܶܪܶܐ")
+    finally:
+        conn.close()
+
+
 @pytest.mark.skipif(not MOBILE_DB_PATH.is_file(), reason="Bundled surayt.db not present")
 def test_bundled_db_has_balanced_brackets_and_camto_fix() -> None:
     conn = sqlite3.connect(f"file:{MOBILE_DB_PATH}?mode=ro", uri=True)
@@ -381,64 +442,12 @@ def test_bundled_db_has_balanced_brackets_and_camto_fix() -> None:
         version_row = conn.execute(
             "SELECT value FROM app_meta WHERE key = 'content_version'"
         ).fetchone()
-        assert version_row is not None and int(version_row[0]) >= 22
+        assert version_row is not None and int(version_row[0]) >= 23
 
         assert conn.execute(
             "SELECT translation_nl FROM words WHERE id = 'w_u04_camo_d956c1'"
         ).fetchone() == ("tante (vaderskant)",)
 
-        queries = (
-            ("words", "translation_nl", "SELECT rowid, translation_nl FROM words"),
-            ("words", "translation_en", "SELECT rowid, translation_en FROM words"),
-            ("sentences", "translation_nl", "SELECT rowid, translation_nl FROM sentences"),
-            ("sentences", "translation_en", "SELECT rowid, translation_en FROM sentences"),
-            (
-                "lesson_words",
-                "context_translation_nl",
-                "SELECT rowid, context_translation_nl FROM lesson_words",
-            ),
-            ("lessons", "title_nl", "SELECT rowid, title_nl FROM lessons"),
-            ("lessons", "description_nl", "SELECT rowid, description_nl FROM lessons"),
-            (
-                "alphabet_letters",
-                "pronunciation_note_nl",
-                "SELECT rowid, pronunciation_note_nl FROM alphabet_letters",
-            ),
-            (
-                "alphabet_vowels",
-                "explanation_nl",
-                "SELECT rowid, explanation_nl FROM alphabet_vowels",
-            ),
-            ("grammar_sections", "title_nl", "SELECT rowid, title_nl FROM grammar_sections"),
-            ("grammar_sections", "summary_nl", "SELECT rowid, summary_nl FROM grammar_sections"),
-            ("culture_notes", "title_nl", "SELECT rowid, title_nl FROM culture_notes"),
-            ("culture_notes", "body_nl", "SELECT rowid, body_nl FROM culture_notes"),
-            ("reading_texts", "title_nl", "SELECT rowid, title_nl FROM reading_texts"),
-            ("reading_texts", "commentary_nl", "SELECT rowid, commentary_nl FROM reading_texts"),
-            (
-                "lesson_exercises",
-                "instruction_nl",
-                "SELECT rowid, instruction_nl FROM lesson_exercises",
-            ),
-        )
-        issues: list[str] = []
-        table_cols_cache: dict[str, set[str]] = {}
-        for table, col, query in queries:
-            if table not in table_cols_cache:
-                table_cols_cache[table] = {
-                    r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()
-                }
-            if col not in table_cols_cache[table]:
-                continue
-            for rowid, val in conn.execute(query):
-                if not isinstance(val, str):
-                    continue
-                checked = val
-                if table == "grammar_sections" and col == "summary_nl":
-                    checked = re.sub(r"^[a-z0-9]\)\s*", "", checked)
-                if _has_unbalanced_brackets(checked):
-                    issues.append(f"{table}.{col} rowid={rowid}: {val!r}")
-
-        assert issues == []
+        assert validate_database_content(conn) == []
     finally:
         conn.close()

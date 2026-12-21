@@ -12,6 +12,8 @@ SCRAPER_DIR = Path(__file__).resolve().parent.parent
 if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
+from processors.content_hygiene import clean_content_hygiene  # noqa: E402
+from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
 from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.audio_downloader import SuraytAudioDownloader  # noqa: E402
@@ -890,7 +892,9 @@ class SuraytDatabaseBuilder:
                 ),
             )
 
+        clean_dictionary_entries(conn)
         apply_sentence_hygiene(conn, bump_version=False)
+        clean_content_hygiene(conn)
 
         cursor.execute("PRAGMA user_version = 2;")
 

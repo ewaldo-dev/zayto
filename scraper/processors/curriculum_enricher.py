@@ -42,6 +42,7 @@ from data.spiral_curriculum_data import (  # noqa: E402
     SPIRAL_LESSON_ORDER,
     SPIRAL_SPLIT_GROUPS,
 )
+from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.db_builder import MOBILE_DB_PATH, SuraytDatabaseBuilder  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
@@ -51,7 +52,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "20"
+NEW_CONTENT_VERSION = "23"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 
@@ -525,6 +526,10 @@ def enrich_surayt_database(
         # Clean glued Serto plurals, clarity fixes, and canonical duplicate merges
         cleanup_stats = clean_dictionary_entries(conn)
         stats.update(cleanup_stats)
+
+        # Clean sentence punctuation/quotes, reference JSON typos, and NL overrides
+        hygiene_stats = clean_content_hygiene(conn)
+        stats.update(hygiene_stats)
 
         # Bump content_version so existing mobile clients sync non-destructively
         cur.execute(

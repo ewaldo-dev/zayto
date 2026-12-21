@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -23,11 +24,12 @@ if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
 from data.dictionary_cleanup_data import CANONICAL_WORD_MERGES, WORD_FIELD_FIXES  # noqa: E402
-from processors.db_builder import MOBILE_DB_PATH  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
+
+MOBILE_DB_PATH = SCRAPER_DIR.parent / "mobile" / "assets" / "database" / "surayt.db"
 
 SYRIAC_COMMA = "܆"
 ALLOWED_UPDATE_COLUMNS = frozenset(
@@ -116,6 +118,20 @@ def _apply_word_overrides(
         (*new_vals, word_id),
     )
     return True
+
+
+def _normalize_plural_comma_spacing(cur: sqlite3.Cursor) -> int:
+    """Normalizes ' , ' spacing inside words.plural_lat to ', '."""
+    rows = cur.execute(
+        "SELECT id, plural_lat FROM words WHERE plural_lat LIKE '% ,%' OR plural_lat LIKE '%,  %'"
+    ).fetchall()
+    fixed = 0
+    for word_id, plural_lat in rows:
+        cleaned = re.sub(r"\s*,\s*", ", ", str(plural_lat)).strip()
+        if cleaned != plural_lat:
+            cur.execute("UPDATE words SET plural_lat = ? WHERE id = ?", (cleaned, word_id))
+            fixed += 1
+    return fixed
 
 
 def _normalize_cyrillic_homoglyphs(
@@ -233,12 +249,14 @@ def clean_dictionary_entries(conn: sqlite3.Connection) -> dict[str, int]:
     cur = conn.cursor()
 
     cyrillic_fixed = _normalize_cyrillic_homoglyphs(cur, normalizer)
-    glued_split = _split_glued_serto_plurals(cur, normalizer)
 
     field_fixes = 0
     for word_id, overrides in WORD_FIELD_FIXES.items():
         if _apply_word_overrides(cur, normalizer, word_id, overrides):
             field_fixes += 1
+
+    glued_split = _split_glued_serto_plurals(cur, normalizer)
+    plural_spacing_fixed = _normalize_plural_comma_spacing(cur)
 
     merges_applied = 0
     keep_updates = 0
@@ -259,6 +277,7 @@ def clean_dictionary_entries(conn: sqlite3.Connection) -> dict[str, int]:
         "cyrillic_homoglyphs_fixed": cyrillic_fixed,
         "glued_plurals_split": glued_split,
         "field_fixes_applied": field_fixes,
+        "plural_spacing_fixed": plural_spacing_fixed,
         "keep_words_updated": keep_updates,
         "duplicates_merged": merges_applied,
     }
