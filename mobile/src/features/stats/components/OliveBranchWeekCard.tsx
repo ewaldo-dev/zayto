@@ -66,7 +66,7 @@ const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isTo
             rx={4.5}
             ry={2.6}
             transform="rotate(-28 23 13)"
-            fill={theme.saffron}
+            fill={theme.saffronIndicator}
           />
         </>
       )}
@@ -129,7 +129,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
     >
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Deze week</Text>
-        <Text style={[styles.cardMeta, { color: theme.olive }]}>{headerMeta}</Text>
+        <Text style={[styles.cardMeta, { color: theme.oliveText }]}>{headerMeta}</Text>
       </View>
 
       <View style={styles.branchContainer}>
@@ -171,7 +171,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
                     styles.dayLabel,
                     {
                       color: isSelected
-                        ? theme.primary
+                        ? theme.primaryText
                         : isToday
                           ? theme.textPrimary
                           : theme.textMuted,

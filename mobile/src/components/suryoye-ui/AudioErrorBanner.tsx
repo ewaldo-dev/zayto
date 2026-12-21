@@ -63,7 +63,7 @@ export function AudioErrorBanner() {
         ]}
       >
         <View style={[styles.iconWrap, { backgroundColor: theme.primarySoft }]}>
-          <VolumeX size={18} color={theme.error} strokeWidth={2} />
+          <VolumeX size={18} color={theme.errorText} strokeWidth={2} />
         </View>
 
         <View style={styles.textWrap}>

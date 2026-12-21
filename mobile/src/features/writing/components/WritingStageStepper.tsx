@@ -33,7 +33,11 @@ export const WritingStageStepper: React.FC<WritingStageStepperProps> = ({
         const prevCompleted = !isFirst && completedStages.has(WRITING_STAGES[idx - 1].key);
 
         const circleBg = isActive ? theme.primary : isDone ? theme.success : theme.surfaceElevated;
-        const labelColor = isActive ? theme.primary : isDone ? theme.success : theme.textSecondary;
+        const labelColor = isActive
+          ? theme.primaryText
+          : isDone
+            ? theme.successText
+            : theme.textSecondary;
 
         return (
           <Pressable

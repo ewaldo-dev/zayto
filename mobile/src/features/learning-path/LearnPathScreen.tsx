@@ -14,6 +14,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { ArrowDown, ArrowUp } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import {
   analyticsRepository,
@@ -493,9 +494,7 @@ export default function LearnPathScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scrollContent: {
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 64,

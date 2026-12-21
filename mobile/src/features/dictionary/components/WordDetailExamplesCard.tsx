@@ -68,7 +68,7 @@ export const WordDetailExamplesCard: React.FC<WordDetailExamplesCardProps> = ({
   return (
     <View style={styles.sectionBlock}>
       <View style={styles.sectionTitleRow}>
-        <BookOpen size={14} color={theme.primary} />
+        <BookOpen size={14} color={theme.primaryText} />
         <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
           {items.length > 1 ? `Voorbeelden (${items.length})` : "Voorbeeld"}
         </Text>
@@ -102,13 +102,13 @@ export const WordDetailExamplesCard: React.FC<WordDetailExamplesCardProps> = ({
               }
               style={({ pressed }) => [styles.toggleFooter, { opacity: pressed ? 0.75 : 1 }]}
             >
-              <Text style={[styles.toggleFooterText, { color: theme.primary }]}>
+              <Text style={[styles.toggleFooterText, { color: theme.primaryText }]}>
                 {showAll ? "Toon minder" : `Toon alle ${items.length} voorbeelden`}
               </Text>
               {showAll ? (
-                <ChevronUp size={15} color={theme.primary} />
+                <ChevronUp size={15} color={theme.primaryText} />
               ) : (
-                <ChevronDown size={15} color={theme.primary} />
+                <ChevronDown size={15} color={theme.primaryText} />
               )}
             </Pressable>
           </>
@@ -179,9 +179,9 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
 
   const statusDotColor =
     isExpression && item.entry.learningState === "mastered"
-      ? theme.success
+      ? theme.successText
       : isExpression && item.entry.learningState === "learning"
-        ? theme.saffron
+        ? theme.saffronIndicator
         : null;
 
   const content = (
@@ -210,7 +210,7 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
                   key={idx}
                   style={{
                     fontFamily: SURAYT_FONTS.sertoRegular,
-                    color: theme.primary,
+                    color: theme.primaryText,
                     backgroundColor: theme.primarySoft,
                   }}
                 >
@@ -232,7 +232,7 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
                 key={idx}
                 style={[
                   styles.latinHighlight,
-                  { color: theme.primary, backgroundColor: theme.primarySoft },
+                  { color: theme.primaryText, backgroundColor: theme.primarySoft },
                 ]}
               >
                 {seg.text}
@@ -251,7 +251,7 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
         </View>
 
         {hasError && (
-          <Text style={[styles.audioErrorText, { color: theme.terracotta }]}>
+          <Text style={[styles.audioErrorText, { color: theme.terracottaText }]}>
             Audio niet beschikbaar
           </Text>
         )}
@@ -273,11 +273,11 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
             accessibilityLabel={isPlaying ? "Stop audio" : `Beluister ${rawLat}`}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color={theme.primary} />
+              <ActivityIndicator size="small" color={theme.primaryText} />
             ) : isPlaying ? (
-              <Square size={13} color={theme.primary} fill={theme.primary} />
+              <Square size={13} color={theme.primaryText} fill={theme.primaryText} />
             ) : (
-              <Volume2 size={15} color={theme.primary} />
+              <Volume2 size={15} color={theme.primaryText} />
             )}
           </Pressable>
         )}

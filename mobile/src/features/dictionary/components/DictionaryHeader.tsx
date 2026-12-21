@@ -3,6 +3,7 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-na
 import * as Haptics from "expo-haptics";
 import { Clock, Search, SlidersHorizontal, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICTIONARY_SEARCH_EXAMPLES, DictionaryFilter } from "../dictionaryModel";
 
@@ -83,7 +84,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
           >
             <SlidersHorizontal
               size={16}
-              color={hasActiveOptions ? theme.primary : theme.textSecondary}
+              color={hasActiveOptions ? theme.primaryText : theme.textSecondary}
             />
             {hasActiveOptions && (
               <View style={[styles.activeDot, { backgroundColor: theme.primary }]} />
@@ -101,7 +102,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
           },
         ]}
       >
-        <Search size={17} color={isFocused ? theme.primary : theme.textMuted} />
+        <Search size={17} color={isFocused ? theme.primaryText : theme.textMuted} />
         <TextInput
           value={query}
           onChangeText={onChangeQuery}
@@ -146,10 +147,10 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
               { backgroundColor: theme.primarySoft, borderColor: theme.primary },
             ]}
           >
-            <Text style={[styles.activeFilterText, { color: theme.primary }]}>
+            <Text style={[styles.activeFilterText, { color: theme.primaryText }]}>
               Alleen geleerd ({learnedCount})
             </Text>
-            <X size={13} color={theme.primary} />
+            <X size={13} color={theme.primaryText} />
           </Pressable>
         </View>
       )}
@@ -209,6 +210,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 8,
+    ...centeredContentStyle,
   },
   titleRow: {
     flexDirection: "row",

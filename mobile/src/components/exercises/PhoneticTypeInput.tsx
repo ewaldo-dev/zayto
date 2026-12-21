@@ -65,7 +65,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
       inputBorderColor = theme.olive;
       inputBgColor = theme.oliveSoft;
     } else if (verdict === "almost") {
-      inputBorderColor = theme.saffron;
+      inputBorderColor = theme.saffronIndicator;
       inputBgColor = theme.surfaceElevated;
     } else {
       inputBorderColor = theme.error;

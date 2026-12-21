@@ -123,7 +123,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
         <View style={styles.rightMeta}>
           {progress.pendingExamsCount > 0 && (
             <View style={[styles.examBadge, { backgroundColor: theme.primarySoft }]}>
-              <Text style={[styles.examBadgeText, { color: theme.primary }]}>
+              <Text style={[styles.examBadgeText, { color: theme.primaryText }]}>
                 {progress.pendingExamsCount === 1
                   ? "Toets klaar"
                   : `${progress.pendingExamsCount} toetsen`}
@@ -185,14 +185,16 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
               borderColor: phaseExamPassed
                 ? theme.olive
                 : phaseExamReady
-                  ? theme.saffron
+                  ? theme.saffronIndicator
                   : theme.border,
             },
           ]}
         >
           <Award
             size={11}
-            color={phaseExamPassed ? "#FFFFFF" : phaseExamReady ? "#231F1C" : theme.textMuted}
+            color={
+              phaseExamPassed ? theme.onOlive : phaseExamReady ? theme.onSaffron : theme.textMuted
+            }
           />
         </View>
       </View>

@@ -60,9 +60,9 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
 
   const statusDotColor =
     itemState.status === "confident"
-      ? theme.olive
+      ? theme.oliveText
       : itemState.status === "needs_practice"
-        ? theme.saffron
+        ? theme.saffronIndicator
         : null;
 
   return (
@@ -86,8 +86,8 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
               },
             ]}
           >
-            <PenTool size={15} color={theme.primary} />
-            <Text style={[styles.writeBtnText, { color: theme.primary }]} numberOfLines={1}>
+            <PenTool size={15} color={theme.primaryText} />
+            <Text style={[styles.writeBtnText, { color: theme.primaryText }]} numberOfLines={1}>
               Schrijf
             </Text>
           </Pressable>
@@ -112,7 +112,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
                 },
               ]}
             >
-              <Mic size={15} color={theme.primary} />
+              <Mic size={15} color={theme.primaryText} />
               <View style={styles.speakLabelWrap}>
                 {statusDotColor && (
                   <View style={[styles.statusDot, { backgroundColor: statusDotColor }]} />
@@ -145,7 +145,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
                 },
               ]}
             >
-              <Pin size={15} color={itemState.pinned ? theme.primary : theme.textMuted} />
+              <Pin size={15} color={itemState.pinned ? theme.primaryText : theme.textMuted} />
             </Pressable>
           </View>
         )}

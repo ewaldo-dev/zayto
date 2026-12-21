@@ -50,9 +50,9 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           ]}
         >
           {evaluation.passed ? (
-            <Award size={40} color={theme.olive} />
+            <Award size={40} color={theme.oliveText} />
           ) : (
-            <ShieldAlert size={40} color={theme.primary} />
+            <ShieldAlert size={40} color={theme.primaryText} />
           )}
         </View>
 
@@ -71,8 +71,8 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               { backgroundColor: theme.primarySoft, borderColor: theme.error },
             ]}
           >
-            <AlertTriangle size={16} color={theme.error} />
-            <Text style={[styles.reasonText, { color: theme.error }]}>{abortReason}</Text>
+            <AlertTriangle size={16} color={theme.errorText} />
+            <Text style={[styles.reasonText, { color: theme.errorText }]}>{abortReason}</Text>
           </View>
         )}
 
@@ -90,13 +90,18 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               <View style={styles.pillarHeader}>
                 <Text style={[styles.pillarName, { color: theme.textPrimary }]}>{p.label}</Text>
                 <View style={styles.pillarRight}>
-                  <Text style={[styles.pillarPct, { color: p.passed ? theme.olive : theme.error }]}>
+                  <Text
+                    style={[
+                      styles.pillarPct,
+                      { color: p.passed ? theme.oliveText : theme.errorText },
+                    ]}
+                  >
                     {p.total > 0 ? `${p.pct}% (${p.correct}/${p.total})` : "—"}
                   </Text>
                   {p.passed ? (
-                    <CheckCircle2 size={16} color={theme.olive} />
+                    <CheckCircle2 size={16} color={theme.oliveText} />
                   ) : (
-                    <XCircle size={16} color={theme.error} />
+                    <XCircle size={16} color={theme.errorText} />
                   )}
                 </View>
               </View>

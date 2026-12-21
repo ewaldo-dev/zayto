@@ -153,6 +153,6 @@ The bilingual static website in `site/` (Dutch + English overview, support FAQ, 
 ### Pending Website Follow-ups
 Keep internal follow-up items here rather than inside public HTML comments:
 - **Voluntary donations notice (`site/voorwaarden/index.html` and `site/en/terms/index.html`, Section 2):** Add a voluntary donations paragraph and non-ANBI tax notice once a donation website is active.
-- **Supported devices list (`site/support/index.html` and `site/en/support/index.html`):** Update the supported devices FAQ entry once Android tablets, iPhone (iOS), and iPad releases are live.
+- **Supported devices list (`site/support/index.html` and `site/en/support/index.html`):** Android smartphones and Android tablets are listed as supported; update the FAQ entry once iPhone (iOS) and iPad releases are live.
 
 

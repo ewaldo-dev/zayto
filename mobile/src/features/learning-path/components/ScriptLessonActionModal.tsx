@@ -101,7 +101,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                     </Text>
                     {item.bestScore !== null && (
                       <View style={[styles.scorePill, { backgroundColor: theme.oliveSoft }]}>
-                        <Text style={[styles.scorePillText, { color: theme.olive }]}>
+                        <Text style={[styles.scorePillText, { color: theme.oliveText }]}>
                           Beste {item.bestScore}%
                         </Text>
                       </View>
@@ -127,7 +127,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                   },
                 ]}
               >
-                <RefreshCw size={20} color={theme.primary} />
+                <RefreshCw size={20} color={theme.primaryText} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.actionTitle, { color: theme.textPrimary }]}>
                     Schriftles herhalen
@@ -152,7 +152,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                   },
                 ]}
               >
-                <BookOpen size={20} color={theme.olive} />
+                <BookOpen size={20} color={theme.oliveText} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.actionTitle, { color: theme.textPrimary }]}>
                     Tekens & audio uit deze les
@@ -178,7 +178,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                     },
                   ]}
                 >
-                  <Award size={20} color={theme.saffron} />
+                  <Award size={20} color={theme.saffronText} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionTitle, { color: theme.textPrimary }]}>
                       Fasetoets 1: Het schrift
@@ -234,7 +234,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                         },
                       ]}
                     >
-                      <Text style={[styles.entrySerto, { color: theme.primary }]}>
+                      <Text style={[styles.entrySerto, { color: theme.primaryText }]}>
                         {padSertoText(entry.serto)}
                       </Text>
                       <View style={{ flex: 1 }}>

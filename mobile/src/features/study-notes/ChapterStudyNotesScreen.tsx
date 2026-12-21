@@ -12,6 +12,7 @@ import {
 } from "../../core/db/repositories";
 import { getShortLessonTitle } from "../../engine/learningPathMeta";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { StudyTableCard } from "./components/StudyTableCard";
 
@@ -52,16 +53,18 @@ export default function ChapterStudyNotesScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-        <View style={styles.titleWrap}>
-          <Text style={[styles.screenTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {titleLabel}
-          </Text>
-          <Text style={[styles.screenSub, { color: theme.textSecondary }]}>
-            Grammatica & Cultuur
-          </Text>
+        <View style={styles.topBarInner}>
+          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
+            <ArrowLeft size={22} color={theme.textPrimary} />
+          </Pressable>
+          <View style={styles.titleWrap}>
+            <Text style={[styles.screenTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {titleLabel}
+            </Text>
+            <Text style={[styles.screenSub, { color: theme.textSecondary }]}>
+              Grammatica & Cultuur
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -128,7 +131,7 @@ export default function ChapterStudyNotesScreen() {
             >
               <View style={styles.sectionHeader}>
                 <View style={styles.sectionTitleCol}>
-                  <Text style={[styles.sectionKicker, { color: theme.primary }]}>
+                  <Text style={[styles.sectionKicker, { color: theme.primaryText }]}>
                     SECTIE {section.sourceSection}
                   </Text>
                   <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
@@ -170,7 +173,7 @@ export default function ChapterStudyNotesScreen() {
                 { backgroundColor: theme.surface, borderColor: theme.border },
               ]}
             >
-              <Text style={[styles.sectionKicker, { color: theme.olive }]}>
+              <Text style={[styles.sectionKicker, { color: theme.oliveText }]}>
                 SECTIE {note.sourceSection}
               </Text>
               <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
@@ -204,17 +207,21 @@ export default function ChapterStudyNotesScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
+  },
+  topBarInner: {
+    ...centeredContentStyle,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   titleWrap: { flex: 1 },
   screenTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 17 },
   screenSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 1 },
   tabRow: {
+    ...centeredContentStyle,
     flexDirection: "row",
     gap: 10,
     paddingHorizontal: 16,
@@ -233,6 +240,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   scrollContent: {
+    ...centeredContentStyle,
     padding: 16,
     paddingBottom: 40,
     gap: 14,

@@ -104,7 +104,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
                   onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
                   style={[styles.audioCircle, { backgroundColor: theme.primarySoft }]}
                 >
-                  <Volume2 size={18} color={theme.primary} />
+                  <Volume2 size={18} color={theme.primaryText} />
                 </Pressable>
               )}
             </View>

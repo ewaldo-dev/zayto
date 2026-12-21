@@ -54,7 +54,7 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
           <Text
             style={[
               styles.stageBadgeText,
-              { color: isIsolated ? theme.textSecondary : theme.primary },
+              { color: isIsolated ? theme.textSecondary : theme.primaryText },
             ]}
           >
             {activeCard.stageBadgeNl}
@@ -106,7 +106,10 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
           </View>
 
           <Text
-            style={[styles.sertoHero, { color: isIsolated ? theme.textPrimary : theme.primary }]}
+            style={[
+              styles.sertoHero,
+              { color: isIsolated ? theme.textPrimary : theme.primaryText },
+            ]}
           >
             {padSertoText(activeCard.glyphSerto)}
           </Text>
@@ -123,8 +126,8 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
 
         {hasAudio && (
           <View style={[styles.audioPill, { backgroundColor: theme.primarySoft }]}>
-            <Volume2 size={14} color={theme.primary} />
-            <Text style={[styles.audioPillText, { color: theme.primary }]}>Beluister</Text>
+            <Volume2 size={14} color={theme.primaryText} />
+            <Text style={[styles.audioPillText, { color: theme.primaryText }]}>Beluister</Text>
           </View>
         )}
       </Pressable>
@@ -150,7 +153,7 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
                     <Text
                       style={[
                         isTarget ? styles.soundGuideTarget : styles.soundGuideNeighbor,
-                        { color: isTarget ? theme.primary : theme.textMuted },
+                        { color: isTarget ? theme.primaryText : theme.textMuted },
                       ]}
                     >
                       {isTarget ? soundDisplay : activeCard.neighborSound}

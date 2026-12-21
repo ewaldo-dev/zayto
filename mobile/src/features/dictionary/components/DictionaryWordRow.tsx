@@ -31,9 +31,9 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
 
     const statusBarColor =
       learningState === "mastered"
-        ? theme.success
+        ? theme.successText
         : learningState === "learning"
-          ? theme.saffron
+          ? theme.saffronIndicator
           : "transparent";
 
     return (
@@ -106,7 +106,7 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
                 },
               ]}
             >
-              <Volume2 size={16} color={theme.primary} />
+              <Volume2 size={16} color={theme.primaryText} />
             </Pressable>
           )}
           <ChevronRight size={15} color={theme.textMuted} />

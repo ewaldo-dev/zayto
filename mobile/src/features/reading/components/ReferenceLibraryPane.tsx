@@ -10,6 +10,7 @@ import {
   studyContentRepository,
 } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { centeredContentStyle } from "../../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 export type ReferencePaneMode = "readings" | "surcofo";
@@ -188,9 +189,9 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                       ]}
                     >
                       {isCompleted ? (
-                        <CheckCircle2 size={20} color={theme.olive} />
+                        <CheckCircle2 size={20} color={theme.oliveText} />
                       ) : (
-                        <Text style={[styles.orderBadgeText, { color: theme.primary }]}>
+                        <Text style={[styles.orderBadgeText, { color: theme.primaryText }]}>
                           {story.orderIndex || idx + 1}
                         </Text>
                       )}
@@ -215,25 +216,27 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                         </Text>
                         {hasAudio && (
                           <View style={styles.glossMeta}>
-                            <Volume2 size={11} color={theme.primary} />
-                            <Text style={[styles.metaChip, { color: theme.primary }]}>Audio</Text>
+                            <Volume2 size={11} color={theme.primaryText} />
+                            <Text style={[styles.metaChip, { color: theme.primaryText }]}>
+                              Audio
+                            </Text>
                           </View>
                         )}
                         {glossaryCount > 0 && (
                           <View style={styles.glossMeta}>
-                            <BookOpen size={11} color={theme.primary} />
-                            <Text style={[styles.metaChip, { color: theme.primary }]}>
+                            <BookOpen size={11} color={theme.primaryText} />
+                            <Text style={[styles.metaChip, { color: theme.primaryText }]}>
                               {glossaryCount} woorden
                             </Text>
                           </View>
                         )}
                         {showBookmark && (
-                          <Text style={[styles.metaChip, { color: theme.primary }]}>
+                          <Text style={[styles.metaChip, { color: theme.primaryText }]}>
                             Deel {Math.min(savedPart + 1, totalParas)} van {totalParas}
                           </Text>
                         )}
                         {isCompleted && (
-                          <Text style={[styles.metaChip, { color: theme.olive }]}>Gelezen</Text>
+                          <Text style={[styles.metaChip, { color: theme.oliveText }]}>Gelezen</Text>
                         )}
                       </View>
                     </View>
@@ -307,7 +310,12 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  searchWrap: { paddingHorizontal: 16, paddingBottom: 6, paddingTop: 4 },
+  searchWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 6,
+    paddingTop: 4,
+    ...centeredContentStyle,
+  },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -323,7 +331,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 0,
   },
-  scrollContent: { padding: 16, gap: 12 },
+  scrollContent: {
+    padding: 16,
+    gap: 12,
+    ...centeredContentStyle,
+  },
   introText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,

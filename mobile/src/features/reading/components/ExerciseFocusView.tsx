@@ -94,7 +94,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
   return (
     <View style={styles.wrap}>
       <View style={styles.metaRow}>
-        <Text style={[styles.counterText, { color: theme.primary }]}>
+        <Text style={[styles.counterText, { color: theme.primaryText }]}>
           Item {safeIdx + 1} van {items.length}
         </Text>
         <Text style={[styles.taskLabel, { color: theme.textSecondary }]}>
@@ -170,8 +170,8 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             }}
             style={[styles.hintBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
-            <BookOpen size={13} color={theme.primary} />
-            <Text style={[styles.hintBtnText, { color: theme.primary }]}>
+            <BookOpen size={13} color={theme.primaryText} />
+            <Text style={[styles.hintBtnText, { color: theme.primaryText }]}>
               Bekijk in verhaal (deel {(row.hintParagraphIndex ?? 0) + 1})
             </Text>
           </Pressable>
@@ -184,7 +184,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
               { backgroundColor: theme.oliveSoft, borderColor: theme.olive },
             ]}
           >
-            <Text style={[styles.answerLabel, { color: theme.olive }]}>Antwoord</Text>
+            <Text style={[styles.answerLabel, { color: theme.oliveText }]}>Antwoord</Text>
             {row.answerFields &&
               row.answerFields.map((field, idx) => (
                 <View key={`${qKey}_ff_${idx}`} style={styles.fieldRow}>
@@ -225,7 +225,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             )}
             {Boolean(row.backgroundNoteNl) && (
               <View style={[styles.noteBox, { borderTopColor: theme.border }]}>
-                <Text style={[styles.noteLabel, { color: theme.primary }]}>
+                <Text style={[styles.noteLabel, { color: theme.primaryText }]}>
                   Achtergrondinformatie
                 </Text>
                 <Text style={[styles.noteText, { color: theme.textSecondary }]}>
@@ -273,12 +273,12 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         >
           <RotateCcw
             size={15}
-            color={status === "practice" ? theme.primary : theme.textSecondary}
+            color={status === "practice" ? theme.primaryText : theme.textSecondary}
           />
           <Text
             style={[
               styles.evalText,
-              { color: status === "practice" ? theme.primary : theme.textPrimary },
+              { color: status === "practice" ? theme.primaryText : theme.textPrimary },
             ]}
           >
             Nog oefenen
@@ -297,12 +297,12 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         >
           <CheckCircle2
             size={15}
-            color={status === "understood" ? theme.olive : theme.textSecondary}
+            color={status === "understood" ? theme.oliveText : theme.textSecondary}
           />
           <Text
             style={[
               styles.evalText,
-              { color: status === "understood" ? theme.olive : theme.textPrimary },
+              { color: status === "understood" ? theme.oliveText : theme.textPrimary },
             ]}
           >
             Begrepen

@@ -27,7 +27,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
     >
       <View style={styles.wotdTopRow}>
         <View style={styles.wotdKickerRow}>
-          <Text style={[styles.wotdKicker, { color: theme.terracotta }]}>WOORD VAN DE DAG</Text>
+          <Text style={[styles.wotdKicker, { color: theme.terracottaText }]}>WOORD VAN DE DAG</Text>
           <View style={[styles.wotdCategoryPill, { backgroundColor: theme.surface }]}>
             <Text style={[styles.wotdCategoryText, { color: theme.textSecondary }]}>
               {word.category.toUpperCase()}
@@ -76,7 +76,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
           {word.translationNl}
         </Text>
         {word.rootRadicals && (
-          <Text style={[styles.wotdRoot, { color: theme.terracotta }]}>
+          <Text style={[styles.wotdRoot, { color: theme.terracottaText }]}>
             Wortel: {word.rootRadicals}
           </Text>
         )}

@@ -87,10 +87,11 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
   const borderColor = isActive ? theme.primary : theme.border;
   const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const inProgressWords = breakdown.learningCount + breakdown.reviewCount;
-  const effectiveTotalWords = Math.max(dictionaryWordCount, breakdown.total, 1);
-  const newWordsCount = Math.max(0, effectiveTotalWords - learnedWords);
-  const masteredPct = (breakdown.masteredCount / effectiveTotalWords) * 100;
-  const inProgressPct = (inProgressWords / effectiveTotalWords) * 100;
+  const totalWords = Math.max(dictionaryWordCount, breakdown.total);
+  const hasWords = totalWords > 0;
+  const newWordsCount = hasWords ? Math.max(0, totalWords - learnedWords) : 0;
+  const masteredPct = hasWords ? (breakdown.masteredCount / totalWords) * 100 : 0;
+  const inProgressPct = hasWords ? (inProgressWords / totalWords) * 100 : 0;
 
   return (
     <View
@@ -142,7 +143,10 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
               ]}
             >
               <Text
-                style={[styles.cefrText, { color: isActive ? theme.primary : theme.textSecondary }]}
+                style={[
+                  styles.cefrText,
+                  { color: isActive ? theme.primaryText : theme.textSecondary },
+                ]}
               >
                 {stage.cefrLabel}
               </Text>
@@ -154,7 +158,9 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
         <View style={styles.rightCol}>
           {isCompleted && stage.stampLabelNl && (
             <View style={[styles.stampBadge, { backgroundColor: theme.oliveSoft }]}>
-              <Text style={[styles.stampText, { color: theme.olive }]}>{stage.stampLabelNl}</Text>
+              <Text style={[styles.stampText, { color: theme.oliveText }]}>
+                {stage.stampLabelNl}
+              </Text>
             </View>
           )}
           {!isUpcoming &&
@@ -187,8 +193,10 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
             <View style={styles.rowBetween}>
               <Text style={[styles.sectionLabel, { color: theme.textPrimary }]}>Hoofdstukken</Text>
               <Pressable onPress={onOpenLearnPath} hitSlop={8} style={styles.inlineLink}>
-                <Text style={[styles.inlineLinkText, { color: theme.primary }]}>Naar leerpad</Text>
-                <ChevronRight size={14} color={theme.primary} />
+                <Text style={[styles.inlineLinkText, { color: theme.primaryText }]}>
+                  Naar leerpad
+                </Text>
+                <ChevronRight size={14} color={theme.primaryText} />
               </Pressable>
             </View>
 
@@ -208,7 +216,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                         backgroundColor: passed
                           ? theme.olive
                           : inProg
-                            ? theme.saffron
+                            ? theme.saffronIndicator
                             : theme.surface,
                       },
                     ]}
@@ -227,59 +235,74 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                 <Text style={[styles.sectionLabel, { color: theme.textPrimary }]}>
                   Woordenschat
                 </Text>
-                <Text style={[styles.vocabMeta, { color: theme.textSecondary }]}>
-                  {learnedWords} / {effectiveTotalWords.toLocaleString("nl-NL")}
+                {hasWords && (
+                  <Text style={[styles.vocabMeta, { color: theme.textSecondary }]}>
+                    {learnedWords} / {totalWords.toLocaleString("nl-NL")}
+                  </Text>
+                )}
+              </View>
+
+              {hasWords ? (
+                <>
+                  <View style={[styles.vocabTrack, { backgroundColor: theme.surface }]}>
+                    {masteredPct > 0 && (
+                      <View
+                        style={[
+                          styles.vocabSegment,
+                          { width: `${masteredPct}%`, backgroundColor: theme.olive },
+                        ]}
+                      />
+                    )}
+                    {inProgressPct > 0 && (
+                      <View
+                        style={[
+                          styles.vocabSegment,
+                          { width: `${inProgressPct}%`, backgroundColor: theme.saffronIndicator },
+                        ]}
+                      />
+                    )}
+                  </View>
+
+                  <View style={styles.vocabLegend}>
+                    <View style={styles.vocabLegendItem}>
+                      <View style={[styles.vocabDot, { backgroundColor: theme.olive }]} />
+                      <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
+                        {breakdown.masteredCount.toLocaleString("nl-NL")}
+                      </Text>
+                      <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
+                        Beheerst
+                      </Text>
+                    </View>
+
+                    <View style={styles.vocabLegendItem}>
+                      <View
+                        style={[styles.vocabDot, { backgroundColor: theme.saffronIndicator }]}
+                      />
+                      <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
+                        {inProgressWords.toLocaleString("nl-NL")}
+                      </Text>
+                      <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
+                        Aan het leren
+                      </Text>
+                    </View>
+
+                    <View style={styles.vocabLegendItem}>
+                      <View style={[styles.vocabDot, { backgroundColor: theme.border }]} />
+                      <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
+                        {newWordsCount.toLocaleString("nl-NL")}
+                      </Text>
+                      <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
+                        Nieuw
+                      </Text>
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <Text style={[styles.emptyVocabText, { color: theme.textSecondary }]}>
+                  Nog geen woorden beschikbaar. Zodra de woordenlijst is geladen, zie je hier je
+                  voortgang.
                 </Text>
-              </View>
-
-              <View style={[styles.vocabTrack, { backgroundColor: theme.surface }]}>
-                {masteredPct > 0 && (
-                  <View
-                    style={[
-                      styles.vocabSegment,
-                      { width: `${masteredPct}%`, backgroundColor: theme.olive },
-                    ]}
-                  />
-                )}
-                {inProgressPct > 0 && (
-                  <View
-                    style={[
-                      styles.vocabSegment,
-                      { width: `${inProgressPct}%`, backgroundColor: theme.saffron },
-                    ]}
-                  />
-                )}
-              </View>
-
-              <View style={styles.vocabLegend}>
-                <View style={styles.vocabLegendItem}>
-                  <View style={[styles.vocabDot, { backgroundColor: theme.olive }]} />
-                  <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
-                    {breakdown.masteredCount}
-                  </Text>
-                  <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
-                    Beheerst
-                  </Text>
-                </View>
-
-                <View style={styles.vocabLegendItem}>
-                  <View style={[styles.vocabDot, { backgroundColor: theme.saffron }]} />
-                  <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
-                    {inProgressWords}
-                  </Text>
-                  <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>
-                    Aan het leren
-                  </Text>
-                </View>
-
-                <View style={styles.vocabLegendItem}>
-                  <View style={[styles.vocabDot, { backgroundColor: theme.border }]} />
-                  <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
-                    {newWordsCount}
-                  </Text>
-                  <Text style={[styles.vocabCaption, { color: theme.textSecondary }]}>Nieuw</Text>
-                </View>
-              </View>
+              )}
             </View>
           )}
 
@@ -442,5 +465,10 @@ const styles = StyleSheet.create({
   vocabCaption: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
+  },
+  emptyVocabText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 20,
   },
 });

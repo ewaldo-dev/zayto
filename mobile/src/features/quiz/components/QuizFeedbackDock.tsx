@@ -31,11 +31,13 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
     <View>
       <View style={styles.feedbackRow}>
         {isCorrect ? (
-          <CheckCircle2 size={18} color={theme.olive} />
+          <CheckCircle2 size={18} color={theme.oliveText} />
         ) : (
-          <RotateCcw size={18} color={theme.error} />
+          <RotateCcw size={18} color={theme.errorText} />
         )}
-        <Text style={[styles.feedbackText, { color: isCorrect ? theme.olive : theme.error }]}>
+        <Text
+          style={[styles.feedbackText, { color: isCorrect ? theme.oliveText : theme.errorText }]}
+        >
           {isCorrect ? (
             (feedbackNote ?? `Goed! +${earnedXp} XP`)
           ) : dialogueSentence ? (

@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertTriangle, Clock, Lock, ShieldAlert, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -54,7 +55,7 @@ export default function ExamScreen() {
   if (ctrl.loading) {
     return (
       <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <ActivityIndicator size="large" color={theme.primaryText} />
       </SafeAreaView>
     );
   }
@@ -62,7 +63,7 @@ export default function ExamScreen() {
   if (ctrl.lockMessageNl) {
     return (
       <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <Lock size={44} color={theme.primary} />
+        <Lock size={44} color={theme.primaryText} />
         <Text style={[styles.emptyTitle, { color: theme.textPrimary, marginTop: 12 }]}>
           Toets vergrendeld
         </Text>
@@ -204,13 +205,16 @@ export default function ExamScreen() {
               },
             ]}
           >
-            <Clock size={14} color={ctrl.remainingSec <= 30 ? theme.error : theme.textSecondary} />
+            <Clock
+              size={14}
+              color={ctrl.remainingSec <= 30 ? theme.errorText : theme.textSecondary}
+            />
             <Text
               selectable={false}
               style={[
                 styles.timerText,
                 {
-                  color: ctrl.remainingSec <= 30 ? theme.error : theme.textSecondary,
+                  color: ctrl.remainingSec <= 30 ? theme.errorText : theme.textSecondary,
                 },
               ]}
             >
@@ -239,8 +243,8 @@ export default function ExamScreen() {
               { backgroundColor: theme.primarySoft, borderColor: theme.error },
             ]}
           >
-            <AlertTriangle size={16} color={theme.error} />
-            <Text selectable={false} style={[styles.warningText, { color: theme.error }]}>
+            <AlertTriangle size={16} color={theme.errorText} />
+            <Text selectable={false} style={[styles.warningText, { color: theme.errorText }]}>
               {ctrl.warningBanner}
             </Text>
           </View>
@@ -313,14 +317,14 @@ export default function ExamScreen() {
 
       {isPrivacyShielded && (
         <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
-          <Lock size={36} color={theme.primary} />
+          <Lock size={36} color={theme.primaryText} />
           <Text style={[styles.shieldTitle, { color: theme.textPrimary }]}>Toets gepauzeerd</Text>
         </View>
       )}
 
       {isSplitScreenBlocked && (
         <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
-          <ShieldAlert size={38} color={theme.error} />
+          <ShieldAlert size={38} color={theme.errorText} />
           <Text style={[styles.shieldTitle, { color: theme.textPrimary }]}>
             Sluit split-screen om verder te gaan
           </Text>
@@ -344,7 +348,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 18, marginBottom: 14 },
   backBtn: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 },
   backBtnText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 15 },
-  container: { flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" },
+  container: { flex: 1, ...centeredContentStyle },
   topBar: {
     flexDirection: "row",
     alignItems: "center",

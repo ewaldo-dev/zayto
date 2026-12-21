@@ -78,7 +78,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
     <View style={styles.wrapper}>
       {spokenCountThisRun > 0 && (
         <View style={[styles.momentumPill, { backgroundColor: theme.oliveSoft }]}>
-          <Text style={[styles.momentumText, { color: theme.olive }]}>
+          <Text style={[styles.momentumText, { color: theme.oliveText }]}>
             {spokenCountThisRun} {spokenCountThisRun === 1 ? "woord" : "woorden"} hardop
           </Text>
         </View>
@@ -142,8 +142,8 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
                       <Text style={[styles.checkOptText, { color: theme.textPrimary }]}>
                         {opt.labelPrimary}
                       </Text>
-                      {isRightHighlight && <CheckCircle2 size={16} color={theme.olive} />}
-                      {isWrongHighlight && <XCircle size={16} color={theme.error} />}
+                      {isRightHighlight && <CheckCircle2 size={16} color={theme.oliveText} />}
+                      {isWrongHighlight && <XCircle size={16} color={theme.errorText} />}
                     </Pressable>
                   );
                 })}
@@ -208,8 +208,10 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
               },
             ]}
           >
-            <Mic size={15} color={theme.primary} />
-            <Text style={[styles.canSpeakText, { color: theme.primary }]}>Ik kan weer spreken</Text>
+            <Mic size={15} color={theme.primaryText} />
+            <Text style={[styles.canSpeakText, { color: theme.primaryText }]}>
+              Ik kan weer spreken
+            </Text>
           </Pressable>
         </View>
       ) : (

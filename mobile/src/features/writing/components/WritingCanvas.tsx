@@ -161,7 +161,11 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const outlineGroupTy = transform.offsetY - transform.viewBox.minY * transform.scale;
 
   const activeStrokeColor =
-    stage === "guided" ? (isActiveOnGlyph ? theme.success : theme.terracotta) : theme.primary;
+    stage === "guided"
+      ? isActiveOnGlyph
+        ? theme.successText
+        : theme.terracottaText
+      : theme.primaryText;
 
   // Scale pen thickness smoothly so 7-10 letter words stay crisp and never turn into thick blobs
   const penWidth = Math.max(3.6, Math.min(7.5, transform.scale * 0.042));
@@ -220,13 +224,13 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               y1={baselineScreenY - 12}
               x2={rtlArrowLeftX + 5}
               y2={baselineScreenY - 12}
-              stroke={theme.gold}
+              stroke={theme.goldBorder}
               strokeWidth={2}
               strokeLinecap="round"
             />
             <Polygon
               points={`${rtlArrowLeftX},${baselineScreenY - 12} ${rtlArrowLeftX + 7},${baselineScreenY - 16} ${rtlArrowLeftX + 7},${baselineScreenY - 8}`}
-              fill={theme.gold}
+              fill={theme.goldBorder}
             />
           </>
         )}

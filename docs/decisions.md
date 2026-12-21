@@ -17,7 +17,7 @@
 | ADR-012 | Cohesive Module Philosophy, File Size Tiers & Naming Conventions | Accepted |
 | ADR-013 | Script Foundation First, Communicative Family-First Part 2 & SRS Core-Phrase Prioritization | Accepted |
 | ADR-014 | Evidence-Based Feature Guardrails (Excluded Gamification & UX Anti-Patterns) | Accepted |
-| ADR-015 | Phased Platform Rollout Order (`Android phones -> iPhone -> Android tablets -> iPad`) | Accepted |
+| ADR-015 | Phased Platform Rollout Order (`Android phones & tablets -> iPhone -> iPad`) | Accepted |
 
 ---
 
@@ -124,10 +124,10 @@
 
 ---
 
-## ADR-015: Phased Platform Rollout Order (`Android phones -> iPhone -> Android tablets -> iPad`)
-- **Context:** `site/support/index.html` stated Zayto targets Android smartphones first while `mobile/app.json` enabled `ios.supportsTablet: true` and `.github/workflows/release.yml` allowed automatic tag-triggered EAS iOS builds whenever `EXPO_TOKEN` is set.
-- **Decision:** Align all configuration, CI release triggers, and bilingual `site/` documentation to one explicit rollout order: (1) Android smartphones, (2) iPhone (iOS), (3) Android tablets, (4) iPad. Set `ios.supportsTablet: false` in `mobile/app.json` (guarded by `appConfigPermissions.test.ts`), keep `ios-eas-release` as manual opt-in (`workflow_dispatch` with `build_ios: true`), and reflect this exact sequence on both NL and EN support pages.
-- **Consequences:** Zero drift between store metadata, public documentation, and actual tested device targets. iOS offline audio bundling (`withIosOfflineAudio.js`) remains prepared without blocking Android releases.
+## ADR-015: Phased Platform Rollout Order (`Android phones & tablets -> iPhone -> iPad`)
+- **Context:** Originally `site/support/index.html` targeted Android smartphones first while `mobile/app.json` enabled `ios.supportsTablet: true` and `.github/workflows/release.yml` allowed automatic tag-triggered EAS iOS builds. After making the app compatible with Android 16 (API 36) large screens and verifying it on an Android tablet in Expo Go, Android tablet support was promoted to launch alongside Android phones.
+- **Decision:** Align configuration, CI release triggers, and bilingual `site/` documentation to one explicit rollout order: (1) Android smartphones and Android tablets, (2) iPhone (iOS), (3) iPad. Keep `"orientation": "default"` and `ios.supportsTablet: false` in `mobile/app.json` (guarded by `appConfigPermissions.test.ts`), keep `ios-eas-release` as manual opt-in (`workflow_dispatch` with `build_ios: true`), keep responsive `maxWidth: 640` content constraints and rotation-safe exam proctoring (`classifyWindowResize`), and reflect this exact sequence on both NL and EN support pages.
+- **Consequences:** Zero drift between store metadata, public documentation, and actual tested device targets. Native prebuild/AAB verification for the merged `AndroidManifest.xml` (no `android:screenOrientation="portrait"`) remains required before Play Store submission. iOS offline audio bundling (`withIosOfflineAudio.js`) remains prepared without blocking Android releases.
 
 ---
 

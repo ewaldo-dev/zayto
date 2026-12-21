@@ -38,7 +38,7 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
         >
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
             <View style={styles.headerLeft}>
-              <BookMarked size={16} color={theme.primary} />
+              <BookMarked size={16} color={theme.primaryText} />
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
                 {def.labelNl} ({def.suraytLat})
               </Text>
@@ -49,7 +49,7 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
           </View>
 
           <View style={styles.body}>
-            <Text style={[styles.sertoTerm, { color: theme.primary }]}>
+            <Text style={[styles.sertoTerm, { color: theme.primaryText }]}>
               {padSertoText(def.suraytSerto)}
             </Text>
             <Text style={[styles.explanation, { color: theme.textPrimary }]}>
@@ -61,7 +61,7 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
                 { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
               ]}
             >
-              <Text style={[styles.exampleLabel, { color: theme.primary }]}>Voorbeeld</Text>
+              <Text style={[styles.exampleLabel, { color: theme.primaryText }]}>Voorbeeld</Text>
               <Text style={[styles.exampleText, { color: theme.textSecondary }]}>
                 {def.exampleNl}
               </Text>

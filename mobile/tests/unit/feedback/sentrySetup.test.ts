@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react-native";
 import {
+  captureUnhandledError,
   isAutomaticCrashReportingEnabled,
   resetSentrySetupForTests,
   sendFeedbackToSentry,
@@ -17,6 +18,7 @@ jest.mock("@sentry/react-native", () => ({
       setContext: jest.fn(),
     })
   ),
+  captureException: jest.fn(),
   captureFeedback: jest.fn(),
   close: jest.fn().mockResolvedValue(undefined),
   flush: jest.fn().mockResolvedValue(true),
@@ -179,5 +181,17 @@ describe("sentrySetup", () => {
         sentenceId: "s_u03_34ee3f181d",
       })
     );
+  });
+
+  test("captureUnhandledError sends exceptions only when crash reporting is active", () => {
+    const err = new Error("Boundary boom");
+    captureUnhandledError(err, "route");
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+
+    syncSentryActivation(true, true);
+    captureUnhandledError(err, "root");
+    expect(Sentry.captureException).toHaveBeenCalledWith(err, {
+      tags: { error_boundary: "root" },
+    });
   });
 });

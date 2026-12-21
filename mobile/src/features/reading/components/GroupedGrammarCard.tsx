@@ -85,7 +85,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
         ]}
       >
         {!isExampleBox && (
-          <Text style={[styles.answerTitle, { color: theme.olive }]}>Antwoordsleutel</Text>
+          <Text style={[styles.answerTitle, { color: theme.oliveText }]}>Antwoordsleutel</Text>
         )}
 
         {hasFields &&
@@ -135,7 +135,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
       <View style={styles.headerBlock}>
         <View style={styles.badgeRow}>
           <View style={[styles.taskBadge, { backgroundColor: theme.primarySoft }]}>
-            <Text style={[styles.taskBadgeText, { color: theme.primary }]}>
+            <Text style={[styles.taskBadgeText, { color: theme.primaryText }]}>
               {exercise.taskLabelNl || "Grammatica"}
             </Text>
           </View>
@@ -179,7 +179,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                     { backgroundColor: theme.surface, borderColor: theme.border },
                   ]}
                 >
-                  <HelpCircle size={11} color={theme.primary} />
+                  <HelpCircle size={11} color={theme.primaryText} />
                   <Text style={[styles.termChipText, { color: theme.textPrimary }]}>
                     {def.suraytLat} ({def.labelNl})
                   </Text>
@@ -195,8 +195,8 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
           style={[styles.exampleBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           <View style={styles.exampleBadgeRow}>
-            <Sparkles size={12} color={theme.primary} />
-            <Text style={[styles.exampleBadgeText, { color: theme.primary }]}>Voorbeeld</Text>
+            <Sparkles size={12} color={theme.primaryText} />
+            <Text style={[styles.exampleBadgeText, { color: theme.primaryText }]}>Voorbeeld</Text>
           </View>
 
           {(() => {
@@ -284,14 +284,14 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                   ]}
                 >
                   {isRevealed ? (
-                    <EyeOff size={12} color={theme.primary} />
+                    <EyeOff size={12} color={theme.primaryText} />
                   ) : (
                     <Eye size={12} color={theme.textSecondary} />
                   )}
                   <Text
                     style={[
                       styles.actionChipText,
-                      { color: isRevealed ? theme.primary : theme.textSecondary },
+                      { color: isRevealed ? theme.primaryText : theme.textSecondary },
                     ]}
                   >
                     {isRevealed ? "Verberg antwoord" : "Toon antwoord"}
@@ -309,8 +309,8 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                       { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
                     ]}
                   >
-                    <BookOpen size={12} color={theme.primary} />
-                    <Text style={[styles.actionChipText, { color: theme.primary }]}>
+                    <BookOpen size={12} color={theme.primaryText} />
+                    <Text style={[styles.actionChipText, { color: theme.primaryText }]}>
                       Deel {(row.hintParagraphIndex ?? 0) + 1}
                     </Text>
                   </Pressable>
@@ -334,12 +334,12 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                   >
                     <CheckCircle2
                       size={13}
-                      color={status === "understood" ? theme.olive : theme.textMuted}
+                      color={status === "understood" ? theme.oliveText : theme.textMuted}
                     />
                     <Text
                       style={[
                         styles.evalText,
-                        { color: status === "understood" ? theme.olive : theme.textSecondary },
+                        { color: status === "understood" ? theme.oliveText : theme.textSecondary },
                       ]}
                     >
                       Begrepen
@@ -359,12 +359,12 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                   >
                     <RotateCcw
                       size={13}
-                      color={status === "practice" ? theme.primary : theme.textMuted}
+                      color={status === "practice" ? theme.primaryText : theme.textMuted}
                     />
                     <Text
                       style={[
                         styles.evalText,
-                        { color: status === "practice" ? theme.primary : theme.textSecondary },
+                        { color: status === "practice" ? theme.primaryText : theme.textSecondary },
                       ]}
                     >
                       Nog oefenen

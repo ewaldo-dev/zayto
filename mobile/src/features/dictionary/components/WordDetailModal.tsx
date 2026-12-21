@@ -159,8 +159,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   },
                 ]}
               >
-                <ArrowLeft size={13} color={theme.primary} />
-                <Text style={[styles.backPillText, { color: theme.primary }]} numberOfLines={1}>
+                <ArrowLeft size={13} color={theme.primaryText} />
+                <Text style={[styles.backPillText, { color: theme.primaryText }]} numberOfLines={1}>
                   Terug naar {previousEntry.word.translationNl}
                 </Text>
               </Pressable>
@@ -186,11 +186,11 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   accessibilityLabel={isWordPlaying ? "Stop uitspraak" : "Beluister uitspraak"}
                 >
                   {isWordLoading ? (
-                    <ActivityIndicator size="small" color={theme.primary} />
+                    <ActivityIndicator size="small" color={theme.primaryText} />
                   ) : isWordPlaying ? (
                     <Square size={14} color="#FFFFFF" fill="#FFFFFF" />
                   ) : (
-                    <Volume2 size={18} color={theme.primary} />
+                    <Volume2 size={18} color={theme.primaryText} />
                   )}
                 </Pressable>
               )}
@@ -206,7 +206,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           </View>
 
           {hasWordAudioError && (
-            <Text style={[styles.audioErrorBanner, { color: theme.terracotta }]}>
+            <Text style={[styles.audioErrorBanner, { color: theme.terracottaText }]}>
               Audio niet beschikbaar
             </Text>
           )}
@@ -274,8 +274,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   },
                 ]}
               >
-                <BookText size={16} color={theme.olive} />
-                <Text style={[styles.conjugationBtnText, { color: theme.olive }]}>
+                <BookText size={16} color={theme.oliveText} />
+                <Text style={[styles.conjugationBtnText, { color: theme.oliveText }]}>
                   Bekijk werkwoordvervoegingen
                 </Text>
               </Pressable>
@@ -284,7 +284,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             {context && (
               <WordDetailChipSection
                 title="Opgebouwd uit"
-                icon={<Layers size={14} color={theme.primary} />}
+                icon={<Layers size={14} color={theme.primaryText} />}
                 entries={context.componentWords}
                 showStatusDot
                 theme={theme}

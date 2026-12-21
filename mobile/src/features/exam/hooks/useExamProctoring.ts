@@ -1,5 +1,96 @@
 import { useEffect, useRef, useState } from "react";
-import { AppState, AppStateStatus, BackHandler, Keyboard, useWindowDimensions } from "react-native";
+import {
+  AppState,
+  AppStateStatus,
+  BackHandler,
+  Dimensions,
+  Keyboard,
+  useWindowDimensions,
+} from "react-native";
+
+export interface WindowDims {
+  width: number;
+  height: number;
+}
+
+export type WindowResizeKind = "rotation" | "split_immediate" | "split_grace" | "normal";
+
+const ROTATION_DIM_TOLERANCE_DP = 60;
+const SCREEN_INSET_TOLERANCE_DP = 100;
+const WIDTH_CHANGE_THRESHOLD_DP = 40;
+const HEIGHT_SHRINK_RATIO = 0.75;
+
+/**
+ * Classifies a window size change during an active exam so legitimate
+ * 90-degree device rotations (even with an open Android adjustResize keyboard)
+ * are accepted while split-screen shrinks trigger proctoring.
+ */
+export function classifyWindowResize(
+  init: WindowDims,
+  next: WindowDims,
+  kbOpen: boolean,
+  screen?: WindowDims
+): WindowResizeKind {
+  const widthChanged = Math.abs(next.width - init.width) > WIDTH_CHANGE_THRESHOLD_DP;
+  const hasScreen = Boolean(screen && screen.width > 0 && screen.height > 0);
+
+  if (hasScreen && screen) {
+    const matchesScreenWidth = Math.abs(next.width - screen.width) <= SCREEN_INSET_TOLERANCE_DP;
+    const isSwappedFullscreen =
+      !kbOpen &&
+      Math.abs(next.width - screen.height) <= SCREEN_INSET_TOLERANCE_DP &&
+      Math.abs(next.height - screen.width) <= SCREEN_INSET_TOLERANCE_DP;
+
+    if (matchesScreenWidth || isSwappedFullscreen) {
+      if (widthChanged) {
+        return "rotation";
+      }
+      const expectedHeight = matchesScreenWidth ? screen.height : screen.width;
+      if (!kbOpen && next.height < expectedHeight * HEIGHT_SHRINK_RATIO) {
+        return "split_grace";
+      }
+      return "normal";
+    }
+
+    // Fallback when screen dims temporarily lag behind a rotation with keyboard open.
+    if (
+      widthChanged &&
+      next.width > screen.width + SCREEN_INSET_TOLERANCE_DP &&
+      Math.abs(next.width - screen.height) <= SCREEN_INSET_TOLERANCE_DP
+    ) {
+      return "rotation";
+    }
+
+    if (widthChanged || next.width < screen.width - SCREEN_INSET_TOLERANCE_DP) {
+      return "split_immediate";
+    }
+
+    if (!kbOpen && next.height < screen.height * HEIGHT_SHRINK_RATIO) {
+      return "split_grace";
+    }
+    return "normal";
+  }
+
+  const initMax = Math.max(init.width, init.height);
+  const initMin = Math.min(init.width, init.height);
+  const nextMax = Math.max(next.width, next.height);
+  const nextMin = Math.min(next.width, next.height);
+  const isRotation =
+    widthChanged &&
+    Math.abs(nextMax - initMax) <= ROTATION_DIM_TOLERANCE_DP &&
+    Math.abs(nextMin - initMin) <= ROTATION_DIM_TOLERANCE_DP;
+
+  if (isRotation) {
+    return "rotation";
+  }
+  if (widthChanged) {
+    return "split_immediate";
+  }
+  if (!kbOpen && next.height < init.height * HEIGHT_SHRINK_RATIO) {
+    return "split_grace";
+  }
+  return "normal";
+}
 
 interface UseExamProctoringParams {
   active: boolean;
@@ -12,6 +103,7 @@ interface UseExamProctoringParams {
  * Manages all anti-cheat proctoring guards during an active exam:
  * - AppState privacy blur-shield + background switch detection
  * - Split-screen detection with 350ms grace window & RN 0.88 Keyboard.metrics()
+ * - Legitimate 90-degree rotation allowance for tablets and foldables
  * - Android BackHandler lock
  */
 export function useExamProctoring({
@@ -21,7 +113,7 @@ export function useExamProctoring({
   onConfirmAbort,
 }: UseExamProctoringParams) {
   const { width: winWidth, height: winHeight } = useWindowDimensions();
-  const initialDimsRef = useRef<{ width: number; height: number } | null>(null);
+  const initialDimsRef = useRef<WindowDims | null>(null);
   const keyboardVisibleRef = useRef(false);
   const splitGraceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const splitReplacedRef = useRef(false);
@@ -61,20 +153,34 @@ export function useExamProctoring({
       }
     };
 
-    const init = initialDimsRef.current;
-    const widthChanged = Math.abs(winWidth - init.width) > 40;
     const syncKbHeight = Keyboard.metrics?.()?.height ?? 0;
     const kbOpen = keyboardVisibleRef.current || syncKbHeight > 0;
-    const heightShrunkWithoutKeyboard = !kbOpen && winHeight < init.height * 0.75;
+    const screenDims = Dimensions.get("screen");
+    const resizeKind = classifyWindowResize(
+      initialDimsRef.current,
+      { width: winWidth, height: winHeight },
+      kbOpen,
+      screenDims
+    );
 
     if (splitGraceTimerRef.current) {
       clearTimeout(splitGraceTimerRef.current);
       splitGraceTimerRef.current = null;
     }
 
-    if (widthChanged) {
+    if (resizeKind === "rotation") {
+      const nextRefHeight =
+        kbOpen && screenDims.width > 0 && Math.abs(winWidth - screenDims.width) <= 100
+          ? screenDims.height
+          : winHeight;
+      initialDimsRef.current = { width: winWidth, height: nextRefHeight };
+      if (isSplitScreenBlocked) {
+        setIsSplitScreenBlocked(false);
+        splitReplacedRef.current = false;
+      }
+    } else if (resizeKind === "split_immediate") {
       triggerSplitBlock();
-    } else if (heightShrunkWithoutKeyboard) {
+    } else if (resizeKind === "split_grace") {
       splitGraceTimerRef.current = setTimeout(() => {
         const kbNow = keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
         if (!kbNow) {

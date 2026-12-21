@@ -57,7 +57,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
             { backgroundColor: theme.surface, borderColor: theme.border },
           ]}
         >
-          <Text style={[styles.contrastSerto, { color: theme.primary }]}>
+          <Text style={[styles.contrastSerto, { color: theme.primaryText }]}>
             {padSertoText(contrastTwin.twinSerto)}
           </Text>
           <View style={styles.contrastCopy}>
@@ -149,10 +149,10 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
                 { backgroundColor: theme.primarySoft, opacity: pressed ? 0.8 : 1 },
               ]}
             >
-              <Text style={[styles.vowelBridgeBtnText, { color: theme.primary }]}>
+              <Text style={[styles.vowelBridgeBtnText, { color: theme.primaryText }]}>
                 Bekijk de 7 klinkers
               </Text>
-              <ArrowRight size={15} color={theme.primary} />
+              <ArrowRight size={15} color={theme.primaryText} />
             </Pressable>
           </View>
         ) : (

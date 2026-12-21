@@ -32,7 +32,7 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Moeilijke woorden</Text>
         {struggleWords.length > 0 && (
-          <Text style={[styles.cardMeta, { color: theme.terracotta }]}>
+          <Text style={[styles.cardMeta, { color: theme.terracottaText }]}>
             Top {struggleWords.length}
           </Text>
         )}
@@ -80,7 +80,7 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
               </View>
 
               <View style={[styles.missPill, { backgroundColor: theme.primarySoft }]}>
-                <Text style={[styles.missText, { color: theme.primary }]}>
+                <Text style={[styles.missText, { color: theme.primaryText }]}>
                   {Math.max(1, item.lapses, item.totalReviews - item.totalCorrect)}x fout
                 </Text>
               </View>
@@ -98,7 +98,7 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
                     { backgroundColor: theme.surface, borderColor: theme.border },
                   ]}
                 >
-                  <Volume2 size={16} color={theme.primary} />
+                  <Volume2 size={16} color={theme.primaryText} />
                 </Pressable>
               )}
             </View>

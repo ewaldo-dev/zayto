@@ -99,7 +99,7 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
       onLayout={(e) => onMeasurePartLayout?.(part.partNumber, e.nativeEvent.layout.y)}
     >
       <View style={styles.partHeaderRow}>
-        <Text style={[styles.partHeader, { color: theme.primary }]}>{part.headerNl}</Text>
+        <Text style={[styles.partHeader, { color: theme.primaryText }]}>{part.headerNl}</Text>
         {isAnchorByDefault && (
           <Pressable
             onPress={() => {

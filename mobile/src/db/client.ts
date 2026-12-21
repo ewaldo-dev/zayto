@@ -46,7 +46,8 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
   }
 
   sqliteInstance = SQLite.openDatabaseSync(DB_NAME);
-  sqliteInstance.execSync(`
+  try {
+    sqliteInstance.execSync(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS lesson_words (
@@ -116,10 +117,20 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
   `);
 
-  backfillSrsMeaningQualified(sqliteInstance);
+    backfillSrsMeaningQualified(sqliteInstance);
 
-  drizzleInstance = drizzle(sqliteInstance, { schema });
-  return drizzleInstance;
+    drizzleInstance = drizzle(sqliteInstance, { schema });
+    return drizzleInstance;
+  } catch (err) {
+    try {
+      sqliteInstance?.closeSync();
+    } catch {
+      // Ignore secondary close error while rethrowing initialization failure.
+    }
+    sqliteInstance = null;
+    drizzleInstance = null;
+    throw err;
+  }
 }
 
 /**

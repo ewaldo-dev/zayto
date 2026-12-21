@@ -19,6 +19,7 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
 - **Offline-First SQLite Source of Truth:** Persist all user state (XP, streaks, SRS cards, review logs, exam results, active exam sessions) in SQLite. Never reintroduce `react-native-mmkv` (fails silently in Expo Go). Keep `useAppStore` (Zustand) strictly for transient UI state and SQLite-hydrated stats.
 - **Non-Destructive DB Upgrades:** Sync bundled `surayt.db` updates via JS `withTransactionSync` UPSERTs (`content_version`), never `ATTACH DATABASE`.
 - **Styling:** No NativeWind or Tailwind CSS. Use `StyleSheet.create` and `SuryoyePalette` (`mobile/src/theme/colors.ts`) exclusively.
+- **WCAG 2.1 AA Contrast Tokens:** Never use raw fill accents (`theme.saffron`, `theme.gold`, `theme.warning`) as text/icon `color`, or hardcoded `#FFFFFF`/`#231F1C`/low-alpha inks on solid fills. Use `*Text` (`>= 4.5:1`) for text and informative icons on neutral/soft surfaces, `goldBorder`/`saffronIndicator` (`>= 3.0:1`) for graphical indicators and borders, and `on*`/`on*Muted` inks on solid fills (enforced by `mobile/tests/unit/theme/colors.contrast.test.ts`).
 - **Offline Audio:** No cloud ASR or ML. Keep pronunciation practice 100% offline via hold-to-record A/B shadowing (`expo-audio` + `useShadowRecorder`).
 - **Archive Legacy Python Scripts:** Never permanently delete unused `scraper/` scripts without explicit user approval; move them to gitignored `scraper/archive/`.
 

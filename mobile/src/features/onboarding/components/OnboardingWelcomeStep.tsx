@@ -34,7 +34,7 @@ export function OnboardingWelcomeStep({
       />
 
       <Text style={[styles.heroSerto, { color: theme.textPrimary }]}>{padSertoText("ܫܠܳܡܐ")}</Text>
-      <Text style={[styles.heroLatin, { color: theme.primary }]}>Šlomo (Hallo)</Text>
+      <Text style={[styles.heroLatin, { color: theme.primaryText }]}>Šlomo (Hallo)</Text>
 
       <Text style={[styles.title, { color: theme.textPrimary }]}>
         Leer stap voor stap Surayt lezen
@@ -50,7 +50,7 @@ export function OnboardingWelcomeStep({
           const IconComponent = item.icon;
           return (
             <View key={item.key} style={styles.trustRow}>
-              <IconComponent size={15} color={theme.olive} strokeWidth={2.1} />
+              <IconComponent size={15} color={theme.oliveText} strokeWidth={2.1} />
               <Text style={[styles.trustText, { color: theme.textSecondary }]}>{item.labelNl}</Text>
             </View>
           );
@@ -96,7 +96,9 @@ export function OnboardingWelcomeStep({
             hitSlop={6}
             style={styles.consentLinkBtn}
           >
-            <Text style={[styles.consentLink, { color: theme.primary }]}>Privacyverklaring</Text>
+            <Text style={[styles.consentLink, { color: theme.primaryText }]}>
+              Privacyverklaring
+            </Text>
           </Pressable>
           <Pressable
             onPress={onOpenTerms}
@@ -104,7 +106,7 @@ export function OnboardingWelcomeStep({
             hitSlop={6}
             style={styles.consentLinkBtn}
           >
-            <Text style={[styles.consentLink, { color: theme.primary }]}>
+            <Text style={[styles.consentLink, { color: theme.primaryText }]}>
               Gebruikersvoorwaarden
             </Text>
           </Pressable>

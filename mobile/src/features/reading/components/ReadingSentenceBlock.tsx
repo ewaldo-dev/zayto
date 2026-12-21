@@ -80,7 +80,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
                     }}
                     style={[
                       styles.sertoGlossedWord,
-                      { color: theme.primary, textDecorationColor: theme.primary },
+                      { color: theme.primaryText, textDecorationColor: theme.primaryText },
                     ]}
                   >
                     {display}
@@ -108,7 +108,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
                 }}
                 style={[
                   styles.latinGlossedWord,
-                  { color: theme.primary, textDecorationColor: theme.primary },
+                  { color: theme.primaryText, textDecorationColor: theme.primaryText },
                 ]}
               >
                 {tok.text}
@@ -136,14 +136,14 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
               ]}
             >
               {isNlRevealed ? (
-                <EyeOff size={12} color={theme.primary} />
+                <EyeOff size={12} color={theme.primaryText} />
               ) : (
                 <Eye size={12} color={theme.textMuted} />
               )}
               <Text
                 style={[
                   styles.actionText,
-                  { color: isNlRevealed ? theme.primary : theme.textMuted },
+                  { color: isNlRevealed ? theme.primaryText : theme.textMuted },
                 ]}
               >
                 {isNlRevealed ? "Verberg NL" : "Vertaling"}
@@ -166,11 +166,11 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
                 },
               ]}
             >
-              <Languages size={12} color={isLatinPeeked ? theme.primary : theme.textMuted} />
+              <Languages size={12} color={isLatinPeeked ? theme.primaryText : theme.textMuted} />
               <Text
                 style={[
                   styles.actionText,
-                  { color: isLatinPeeked ? theme.primary : theme.textMuted },
+                  { color: isLatinPeeked ? theme.primaryText : theme.textMuted },
                 ]}
               >
                 {isLatinPeeked ? "Verberg Latijn" : "Latijn"}

@@ -11,6 +11,7 @@ import {
   studyContentRepository,
 } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ExerciseDisplayMode, ExerciseSummaryHeader } from "./components/ExerciseSummaryHeader";
 import { ExerciseFocusView } from "./components/ExerciseFocusView";
@@ -156,30 +157,32 @@ export default function ReadingExercisesScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-        <View style={styles.headerMeta}>
-          <Text style={[styles.kicker, { color: theme.primary }]}>
-            OEFENINGEN ({story.sourceSection})
-          </Text>
-          <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {story.titleNl || story.titleSuraytLat}
-          </Text>
+        <View style={styles.topBarInner}>
+          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
+            <ArrowLeft size={22} color={theme.textPrimary} />
+          </Pressable>
+          <View style={styles.headerMeta}>
+            <Text style={[styles.kicker, { color: theme.primaryText }]}>
+              OEFENINGEN ({story.sourceSection})
+            </Text>
+            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {story.titleNl || story.titleSuraytLat}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              handleOpenStoryParagraph(null);
+            }}
+            style={[
+              styles.storyBtn,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <BookOpen size={13} color={theme.primaryText} />
+            <Text style={[styles.storyBtnText, { color: theme.textPrimary }]}>Verhaal</Text>
+          </Pressable>
         </View>
-        <Pressable
-          onPress={() => {
-            Haptics.selectionAsync();
-            handleOpenStoryParagraph(null);
-          }}
-          style={[
-            styles.storyBtn,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <BookOpen size={13} color={theme.primary} />
-          <Text style={[styles.storyBtnText, { color: theme.textPrimary }]}>Verhaal</Text>
-        </Pressable>
       </View>
 
       <ScrollView
@@ -215,7 +218,7 @@ export default function ReadingExercisesScreen() {
 
         {resolvedTab && (
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.primary }]}>
+            <Text style={[styles.sectionTitle, { color: theme.primaryText }]}>
               {resolvedTab.titleNl}
             </Text>
             <Text style={[styles.sectionMeta, { color: theme.textSecondary }]}>
@@ -313,11 +316,14 @@ export default function ReadingExercisesScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  topBarInner: {
+    ...centeredContentStyle,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   headerMeta: { flex: 1, minWidth: 0 },
@@ -338,7 +344,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   storyBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollContent: { padding: 16, gap: 14 },
+  scrollContent: {
+    ...centeredContentStyle,
+    padding: 16,
+    gap: 14,
+  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "baseline",

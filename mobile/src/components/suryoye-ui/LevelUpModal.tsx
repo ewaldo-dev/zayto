@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { Dimensions, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo } from "react";
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -16,24 +16,35 @@ import { useAppStore } from "../../store/useAppStore";
 import { LevelBadge } from "./LevelBadge";
 import { padSertoText } from "../../theme/typography";
 
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
-
 const CONFETTI_COLORS = ["#D4AF37", "#F2C94C", "#8C1D24", "#4A5D4E", "#FAF6F0", "#E09F3E"];
 
-const CONFETTI_SEEDS = Array.from({ length: 18 }, (_, i) => ({
-  id: i,
-  left: ((i * 53 + 17) % 92) * (SCREEN_W / 100),
-  size: 7 + (i % 4) * 3,
-  delay: (i % 6) * 140,
-  duration: 2100 + (i % 5) * 320,
-  drift: (i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 12),
-  color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-}));
+interface ConfettiSeed {
+  id: number;
+  left: number;
+  size: number;
+  delay: number;
+  duration: number;
+  drift: number;
+  color: string;
+}
+
+function buildConfettiSeeds(screenWidth: number): ConfettiSeed[] {
+  return Array.from({ length: 18 }, (_, i) => ({
+    id: i,
+    left: ((i * 53 + 17) % 92) * (screenWidth / 100),
+    size: 7 + (i % 4) * 3,
+    delay: (i % 6) * 140,
+    duration: 2100 + (i % 5) * 320,
+    drift: (i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 12),
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+  }));
+}
 
 const ConfettiPiece: React.FC<{
-  seed: (typeof CONFETTI_SEEDS)[number];
+  seed: ConfettiSeed;
+  screenHeight: number;
   active: boolean;
-}> = ({ seed, active }) => {
+}> = ({ seed, screenHeight, active }) => {
   const y = useSharedValue(-40);
   const rot = useSharedValue(0);
   const opacity = useSharedValue(0);
@@ -48,7 +59,7 @@ const ConfettiPiece: React.FC<{
     y.value = withDelay(
       seed.delay,
       withRepeat(
-        withTiming(SCREEN_H + 40, {
+        withTiming(screenHeight + 40, {
           duration: seed.duration,
           easing: Easing.out(Easing.quad),
         }),
@@ -60,7 +71,7 @@ const ConfettiPiece: React.FC<{
       seed.delay,
       withRepeat(withTiming(360, { duration: 1500, easing: Easing.linear }), -1, false)
     );
-  }, [active, opacity, rot, seed.delay, seed.duration, y]);
+  }, [active, opacity, rot, screenHeight, seed.delay, seed.duration, y]);
 
   const animStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -95,7 +106,33 @@ export const LevelUpModal: React.FC = () => {
   const showLevelUpModal = useAppStore((s) => s.showLevelUpModal);
   const dismissLevelUp = useAppStore((s) => s.dismissLevelUp);
 
-  const visible = Boolean(pendingLevelUp && showLevelUpModal);
+  if (!showLevelUpModal || !pendingLevelUp) {
+    return null;
+  }
+
+  return (
+    <LevelUpModalContent
+      toLevel={pendingLevelUp.toLevel}
+      tier={pendingLevelUp.tier}
+      dismissLevelUp={dismissLevelUp}
+    />
+  );
+};
+
+interface LevelUpModalContentProps {
+  toLevel: number;
+  tier: NonNullable<ReturnType<typeof useAppStore.getState>["pendingLevelUp"]>["tier"];
+  dismissLevelUp: () => void;
+}
+
+const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
+  toLevel,
+  tier,
+  dismissLevelUp,
+}) => {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const confettiSeeds = useMemo(() => buildConfettiSeeds(screenWidth), [screenWidth]);
+  const visible = true;
 
   const badgeScale = useSharedValue(0.2);
   const raysRotation = useSharedValue(0);
@@ -103,8 +140,6 @@ export const LevelUpModal: React.FC = () => {
   const contentTranslateY = useSharedValue(24);
 
   useEffect(() => {
-    if (!visible) return;
-
     // 3-step haptic celebration pattern
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const h1 = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 180);
@@ -133,7 +168,7 @@ export const LevelUpModal: React.FC = () => {
       clearTimeout(h1);
       clearTimeout(h2);
     };
-  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation, visible]);
+  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation]);
 
   const badgeAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: badgeScale.value }],
@@ -148,12 +183,6 @@ export const LevelUpModal: React.FC = () => {
     transform: [{ translateY: contentTranslateY.value }],
   }));
 
-  if (!visible || !pendingLevelUp) {
-    return null;
-  }
-
-  const { toLevel, tier } = pendingLevelUp;
-
   return (
     <Modal
       visible={visible}
@@ -164,8 +193,8 @@ export const LevelUpModal: React.FC = () => {
     >
       <View style={styles.backdrop}>
         {/* Falling confetti particles */}
-        {CONFETTI_SEEDS.map((seed) => (
-          <ConfettiPiece key={seed.id} seed={seed} active={visible} />
+        {confettiSeeds.map((seed) => (
+          <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} active={visible} />
         ))}
 
         <View style={styles.centerContent}>

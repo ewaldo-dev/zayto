@@ -67,7 +67,11 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
                 style={[
                   styles.webStepText,
                   {
-                    color: active ? theme.primary : done ? theme.olive : theme.textSecondary,
+                    color: active
+                      ? theme.primaryText
+                      : done
+                        ? theme.oliveText
+                        : theme.textSecondary,
                   },
                 ]}
               >

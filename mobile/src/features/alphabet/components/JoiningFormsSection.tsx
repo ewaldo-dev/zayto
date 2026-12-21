@@ -33,8 +33,8 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
           VERBINDINGSVORMEN
         </Text>
         <View style={[styles.rtlPillWrap, { backgroundColor: theme.primarySoft }]}>
-          <MoveLeft size={13} color={theme.primary} strokeWidth={2.2} />
-          <Text style={[styles.rtlPillText, { color: theme.primary }]}>Rechts naar links</Text>
+          <MoveLeft size={13} color={theme.primaryText} strokeWidth={2.2} />
+          <Text style={[styles.rtlPillText, { color: theme.primaryText }]}>Rechts naar links</Text>
         </View>
       </View>
 
@@ -60,7 +60,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
             >
               <View style={styles.cardTopMeta}>
                 <View style={[styles.stepCircle, { backgroundColor: theme.primarySoft }]}>
-                  <Text style={[styles.stepBadge, { color: theme.primary }]}>
+                  <Text style={[styles.stepBadge, { color: theme.primaryText }]}>
                     {card.stepNumber}
                   </Text>
                 </View>
@@ -70,7 +70,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
               </View>
 
               <View style={styles.glyphStage}>
-                <Text style={[styles.formGlyph, { color: theme.primary }]}>
+                <Text style={[styles.formGlyph, { color: theme.primaryText }]}>
                   {padSertoText(card.glyphSerto)}
                 </Text>
                 {showContext && (

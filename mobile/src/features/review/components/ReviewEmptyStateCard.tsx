@@ -66,7 +66,7 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
       style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
     >
       <View style={[styles.iconCircle, { backgroundColor: theme.primarySoft }]}>
-        <ReviewTabIcon size={30} color={theme.primary} />
+        <ReviewTabIcon size={30} color={theme.primaryText} />
       </View>
 
       <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{copy.title}</Text>
@@ -81,7 +81,7 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
               { backgroundColor: theme.surface, borderColor: theme.border },
             ]}
           >
-            <Icon size={13} color={theme.primary} />
+            <Icon size={13} color={theme.primaryText} />
             <Text style={[styles.pillarLabel, { color: theme.textSecondary }]}>{label}</Text>
           </View>
         ))}
@@ -124,7 +124,7 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
         >
           {HOW_IT_WORKS_ITEMS.map(({ key, title, description, Icon }) => (
             <View key={key} style={styles.howRow}>
-              <Icon size={14} color={theme.primary} style={styles.howRowIcon} />
+              <Icon size={14} color={theme.primaryText} style={styles.howRowIcon} />
               <Text style={[styles.howRowText, { color: theme.textSecondary }]}>
                 <Text style={[styles.howRowBold, { color: theme.textPrimary }]}>{title}: </Text>
                 {description}

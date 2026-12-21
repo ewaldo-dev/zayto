@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Eye, PenOff, Volume2, VolumeX, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { DualScriptText } from "../../components/typography/DualScriptText";
@@ -237,8 +238,10 @@ export default function ReviewSessionScreen() {
                       }
                       style={[styles.pillBtn, { backgroundColor: theme.primarySoft }]}
                     >
-                      <Volume2 size={15} color={theme.primary} />
-                      <Text style={[styles.pillText, { color: theme.primary }]}>Opnieuw horen</Text>
+                      <Volume2 size={15} color={theme.primaryText} />
+                      <Text style={[styles.pillText, { color: theme.primaryText }]}>
+                        Opnieuw horen
+                      </Text>
                     </Pressable>
                   )}
                 </View>
@@ -321,7 +324,7 @@ export default function ReviewSessionScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  outer: { flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" },
+  outer: { flex: 1, ...centeredContentStyle },
   centerScreen: {
     flex: 1,
     alignItems: "center",

@@ -1,26 +1,8 @@
 import { useAppStore } from "../store/useAppStore";
 
+export type ThemeMode = "light" | "dark";
+
 export const SURYOYE_PALETTE = {
-  // Primary heritage colors (Tur Abdin, Midyat, Mor Gabriel)
-  manuscriptCrimson: "#8C1D24",
-  manuscriptCrimsonLight: "#A8242C",
-  manuscriptCrimsonSoft: "rgba(140, 29, 36, 0.12)",
-
-  oldGold: "#D4AF37",
-  saffronGold: "#E09F3E",
-  goldSoft: "rgba(212, 175, 55, 0.16)",
-
-  terracotta: "#A85A3A",
-  terracottaSoft: "rgba(168, 90, 58, 0.14)",
-
-  olive: "#4A5D4E",
-  oliveSoft: "rgba(74, 93, 78, 0.15)",
-
-  // Status colors
-  success: "#2E6F40",
-  warning: "#D9822B",
-  error: "#B91C1C",
-
   // Light Mode (Midyat Limestone & Parchment)
   light: {
     background: "#F6F0E6",
@@ -30,7 +12,40 @@ export const SURYOYE_PALETTE = {
     archStroke: "#C9B99B",
     textPrimary: "#231F1C",
     textSecondary: "#5C5349",
-    textMuted: "#877B6E",
+    textMuted: "#665B50",
+    primary: "#8C1D24",
+    primarySoft: "rgba(140, 29, 36, 0.12)",
+    gold: "#D4AF37",
+    saffron: "#E09F3E",
+    goldSoft: "rgba(212, 175, 55, 0.16)",
+    terracotta: "#914427",
+    terracottaSoft: "rgba(145, 68, 39, 0.12)",
+    olive: "#4A5D4E",
+    oliveSoft: "rgba(74, 93, 78, 0.15)",
+    success: "#2E6F40",
+    warning: "#D9822B",
+    error: "#B91C1C",
+    primaryText: "#8C1D24",
+    goldText: "#7A5B00",
+    saffronText: "#8A5104",
+    terracottaText: "#914427",
+    oliveText: "#4A5D4E",
+    successText: "#2E6F40",
+    warningText: "#8C4D06",
+    errorText: "#B91C1C",
+    goldBorder: "#966E08",
+    saffronIndicator: "#B26B07",
+    onPrimary: "#FFFFFF",
+    onPrimaryMuted: "rgba(255, 255, 255, 0.86)",
+    onGold: "#231F1C",
+    onSaffron: "#231F1C",
+    onSaffronMuted: "rgba(35, 31, 28, 0.82)",
+    onTerracotta: "#FFFFFF",
+    onTerracottaMuted: "rgba(255, 255, 255, 0.86)",
+    onOlive: "#FFFFFF",
+    onSuccess: "#FFFFFF",
+    onWarning: "#231F1C",
+    onError: "#FFFFFF",
   },
 
   // Dark Mode (Mesopotamian Night / Basalt & Copper)
@@ -42,12 +57,46 @@ export const SURYOYE_PALETTE = {
     archStroke: "#4F463B",
     textPrimary: "#F5EFE6",
     textSecondary: "#C4B7A6",
-    textMuted: "#8A7E70",
+    textMuted: "#ADA192",
+    primary: "#A8242C",
+    primarySoft: "rgba(229, 115, 123, 0.16)",
+    gold: "#D4AF37",
+    saffron: "#E09F3E",
+    goldSoft: "rgba(212, 175, 55, 0.16)",
+    terracotta: "#9E4F2F",
+    terracottaSoft: "rgba(223, 146, 112, 0.16)",
+    olive: "#4A5D4E",
+    oliveSoft: "rgba(150, 176, 154, 0.16)",
+    success: "#2E6F40",
+    warning: "#D9822B",
+    error: "#B91C1C",
+    primaryText: "#EB8088",
+    goldText: "#DEC054",
+    saffronText: "#E8AE52",
+    terracottaText: "#DF9270",
+    oliveText: "#96B09A",
+    successText: "#68BA7E",
+    warningText: "#F0A854",
+    errorText: "#F27979",
+    goldBorder: "#D4AF37",
+    saffronIndicator: "#E09F3E",
+    onPrimary: "#FFFFFF",
+    onPrimaryMuted: "rgba(255, 255, 255, 0.88)",
+    onGold: "#231F1C",
+    onSaffron: "#231F1C",
+    onSaffronMuted: "rgba(35, 31, 28, 0.82)",
+    onTerracotta: "#FFFFFF",
+    onTerracottaMuted: "rgba(255, 255, 255, 0.88)",
+    onOlive: "#FFFFFF",
+    onSuccess: "#FFFFFF",
+    onWarning: "#231F1C",
+    onError: "#FFFFFF",
   },
 } as const;
 
 export interface SuryoyeTheme {
   isDark: boolean;
+  // Neutrals
   background: string;
   surface: string;
   surfaceElevated: string;
@@ -56,6 +105,7 @@ export interface SuryoyeTheme {
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
+  // Brand & status fills / soft tints
   primary: string;
   primarySoft: string;
   gold: string;
@@ -66,27 +116,52 @@ export interface SuryoyeTheme {
   olive: string;
   oliveSoft: string;
   success: string;
+  warning: string;
   error: string;
+  // WCAG AA foreground tokens for neutral/soft surfaces (>= 4.5:1)
+  primaryText: string;
+  goldText: string;
+  saffronText: string;
+  terracottaText: string;
+  oliveText: string;
+  successText: string;
+  warningText: string;
+  errorText: string;
+  // WCAG 1.4.11 graphical indicator & active border tokens (>= 3.0:1)
+  goldBorder: string;
+  saffronIndicator: string;
+  // Foreground tokens for solid accent fills (>= 4.5:1)
+  onPrimary: string;
+  onPrimaryMuted: string;
+  onGold: string;
+  onSaffron: string;
+  onSaffronMuted: string;
+  onTerracotta: string;
+  onTerracottaMuted: string;
+  onOlive: string;
+  onSuccess: string;
+  onWarning: string;
+  onError: string;
+}
+
+const LIGHT_THEME: SuryoyeTheme = Object.freeze({
+  isDark: false,
+  ...SURYOYE_PALETTE.light,
+});
+
+const DARK_THEME: SuryoyeTheme = Object.freeze({
+  isDark: true,
+  ...SURYOYE_PALETTE.dark,
+});
+
+/**
+ * Pure theme builder returning frozen singletons for stable references in React.memo/useMemo.
+ */
+export function buildSuryoyeTheme(mode: ThemeMode): SuryoyeTheme {
+  return mode === "dark" ? DARK_THEME : LIGHT_THEME;
 }
 
 export function useSuryoyeTheme(): SuryoyeTheme {
   const themeMode = useAppStore((s) => s.themeMode);
-  const isDark = themeMode === "dark";
-  const modeColors = isDark ? SURYOYE_PALETTE.dark : SURYOYE_PALETTE.light;
-
-  return {
-    isDark,
-    ...modeColors,
-    primary: SURYOYE_PALETTE.manuscriptCrimson,
-    primarySoft: SURYOYE_PALETTE.manuscriptCrimsonSoft,
-    gold: SURYOYE_PALETTE.oldGold,
-    saffron: SURYOYE_PALETTE.saffronGold,
-    goldSoft: SURYOYE_PALETTE.goldSoft,
-    terracotta: SURYOYE_PALETTE.terracotta,
-    terracottaSoft: SURYOYE_PALETTE.terracottaSoft,
-    olive: SURYOYE_PALETTE.olive,
-    oliveSoft: SURYOYE_PALETTE.oliveSoft,
-    success: SURYOYE_PALETTE.success,
-    error: SURYOYE_PALETTE.error,
-  };
+  return buildSuryoyeTheme(themeMode === "dark" ? "dark" : "light");
 }

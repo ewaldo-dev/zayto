@@ -14,6 +14,7 @@ import {
 } from "lucide-react-native";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS, padSertoText } from "../../theme/typography";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
@@ -119,72 +120,74 @@ export default function ScriptLessonScreen() {
     >
       {/* 1. Calm 3-Element Tunnel-Vision Top Bar: Back + Smooth Animated Bar + Neutral Mute */}
       <View style={styles.topBar}>
-        <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-
-        <SmoothProgressBar progressPct={progressPct} />
-
-        {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
-          <Pressable
-            onPress={ctrl.handleUnmuteSpeakingSession}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Spreken weer aanzetten"
-            style={[
-              styles.mutePill,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <MicOff size={14} color={theme.textMuted} />
-            <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Spreken uit</Text>
+        <View style={styles.topBarInner}>
+          <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
+            <ArrowLeft size={22} color={theme.textPrimary} />
           </Pressable>
-        )}
 
-        {!ctrl.showBriefing && ctrl.writingMutedForSession && (
-          <Pressable
-            onPress={ctrl.handleUnmuteWritingSession}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Schrijven weer aanzetten"
-            style={[
-              styles.mutePill,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <PenOff size={14} color={theme.textMuted} />
-            <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Schrijven uit</Text>
-          </Pressable>
-        )}
+          <SmoothProgressBar progressPct={progressPct} />
 
-        <Pressable
-          onPress={ctrl.toggleSilent}
-          hitSlop={8}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: !ctrl.silentMode }}
-          accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
-          style={[
-            styles.mutePill,
-            {
-              backgroundColor: ctrl.silentMode ? theme.surfaceElevated : theme.surface,
-              borderColor: theme.border,
-            },
-          ]}
-        >
-          {ctrl.silentMode ? (
-            <VolumeX size={14} color={theme.textMuted} />
-          ) : (
-            <Volume2 size={14} color={theme.textSecondary} />
+          {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
+            <Pressable
+              onPress={ctrl.handleUnmuteSpeakingSession}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Spreken weer aanzetten"
+              style={[
+                styles.mutePill,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+            >
+              <MicOff size={14} color={theme.textMuted} />
+              <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Spreken uit</Text>
+            </Pressable>
           )}
-          <Text
+
+          {!ctrl.showBriefing && ctrl.writingMutedForSession && (
+            <Pressable
+              onPress={ctrl.handleUnmuteWritingSession}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Schrijven weer aanzetten"
+              style={[
+                styles.mutePill,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+            >
+              <PenOff size={14} color={theme.textMuted} />
+              <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Schrijven uit</Text>
+            </Pressable>
+          )}
+
+          <Pressable
+            onPress={ctrl.toggleSilent}
+            hitSlop={8}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: !ctrl.silentMode }}
+            accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
             style={[
-              styles.mutePillText,
-              { color: ctrl.silentMode ? theme.textMuted : theme.textSecondary },
+              styles.mutePill,
+              {
+                backgroundColor: ctrl.silentMode ? theme.surfaceElevated : theme.surface,
+                borderColor: theme.border,
+              },
             ]}
           >
-            {ctrl.silentMode ? "Stil" : "Geluid"}
-          </Text>
-        </Pressable>
+            {ctrl.silentMode ? (
+              <VolumeX size={14} color={theme.textMuted} />
+            ) : (
+              <Volume2 size={14} color={theme.textSecondary} />
+            )}
+            <Text
+              style={[
+                styles.mutePillText,
+                { color: ctrl.silentMode ? theme.textMuted : theme.textSecondary },
+              ]}
+            >
+              {ctrl.silentMode ? "Stil" : "Geluid"}
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       {/* 2. Briefing OR Safely Scrollable Lesson Stage */}
@@ -255,103 +258,107 @@ export default function ScriptLessonScreen() {
           {/* 3. Fixed Bottom Action Dock */}
           {ctrl.activeStep?.kind !== "speak" && ctrl.activeStep?.kind !== "write" && (
             <View style={[styles.bottomDock, { borderTopColor: theme.border }]}>
-              {ctrl.activeStep?.kind === "intro" ? (
-                <View style={styles.introDockRow}>
-                  {ctrl.canGoBackIntro && (
+              <View style={styles.bottomDockInner}>
+                {ctrl.activeStep?.kind === "intro" ? (
+                  <View style={styles.introDockRow}>
+                    {ctrl.canGoBackIntro && (
+                      <Pressable
+                        onPress={ctrl.handleStepBack}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                          styles.backStepBtn,
+                          {
+                            backgroundColor: theme.surfaceElevated,
+                            borderColor: theme.border,
+                            opacity: pressed ? 0.8 : 1,
+                          },
+                        ]}
+                      >
+                        <ArrowLeft size={16} color={theme.textPrimary} />
+                        <Text style={[styles.backStepText, { color: theme.textPrimary }]}>
+                          Vorige
+                        </Text>
+                      </Pressable>
+                    )}
                     <Pressable
-                      onPress={ctrl.handleStepBack}
-                      accessibilityRole="button"
+                      onPress={ctrl.handleAdvance}
                       style={({ pressed }) => [
-                        styles.backStepBtn,
-                        {
-                          backgroundColor: theme.surfaceElevated,
-                          borderColor: theme.border,
-                          opacity: pressed ? 0.8 : 1,
-                        },
+                        styles.dockPrimaryBtn,
+                        styles.dockPrimaryFlex,
+                        { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
                       ]}
                     >
-                      <ArrowLeft size={16} color={theme.textPrimary} />
-                      <Text style={[styles.backStepText, { color: theme.textPrimary }]}>
-                        Vorige
-                      </Text>
+                      <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
+                      {!ctrl.introCtaIsJoiningStep && <ArrowRight size={17} color="#FFFFFF" />}
                     </Pressable>
-                  )}
-                  <Pressable
-                    onPress={ctrl.handleAdvance}
-                    style={({ pressed }) => [
-                      styles.dockPrimaryBtn,
-                      styles.dockPrimaryFlex,
-                      { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
-                    ]}
-                  >
-                    <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
-                    {!ctrl.introCtaIsJoiningStep && <ArrowRight size={17} color="#FFFFFF" />}
-                  </Pressable>
-                </View>
-              ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (
-                (() => {
-                  const quizQuestion = ctrl.activeStep.question;
-                  const isCorrectAnswer = ctrl.selectedId === quizQuestion.correctOptionId;
-                  return (
-                    <View style={styles.feedbackDock}>
-                      <View
-                        style={[
-                          styles.feedbackBanner,
-                          {
-                            backgroundColor: isCorrectAnswer ? theme.oliveSoft : theme.primarySoft,
-                            borderColor: isCorrectAnswer ? theme.olive : theme.error,
-                          },
-                        ]}
-                      >
-                        {isCorrectAnswer ? (
-                          <CheckCircle2 size={18} color={theme.olive} />
-                        ) : (
-                          <XCircle size={18} color={theme.error} />
-                        )}
-                        <Text
-                          style={[styles.feedbackLine, { color: theme.textPrimary }]}
-                          numberOfLines={2}
+                  </View>
+                ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (
+                  (() => {
+                    const quizQuestion = ctrl.activeStep.question;
+                    const isCorrectAnswer = ctrl.selectedId === quizQuestion.correctOptionId;
+                    return (
+                      <View style={styles.feedbackDock}>
+                        <View
+                          style={[
+                            styles.feedbackBanner,
+                            {
+                              backgroundColor: isCorrectAnswer
+                                ? theme.oliveSoft
+                                : theme.primarySoft,
+                              borderColor: isCorrectAnswer ? theme.olive : theme.error,
+                            },
+                          ]}
                         >
-                          {quizQuestion.explanationNl
-                            .split(/([\u0700-\u074F\u200D]+)/g)
-                            .map((part, idx) =>
-                              /[\u0700-\u074F]/.test(part) ? (
-                                <Text key={idx} style={styles.inlineSerto}>
-                                  {padSertoText(part)}
-                                </Text>
-                              ) : (
-                                part
-                              )
-                            )}
-                        </Text>
+                          {isCorrectAnswer ? (
+                            <CheckCircle2 size={18} color={theme.oliveText} />
+                          ) : (
+                            <XCircle size={18} color={theme.errorText} />
+                          )}
+                          <Text
+                            style={[styles.feedbackLine, { color: theme.textPrimary }]}
+                            numberOfLines={2}
+                          >
+                            {quizQuestion.explanationNl
+                              .split(/([\u0700-\u074F\u200D]+)/g)
+                              .map((part, idx) =>
+                                /[\u0700-\u074F]/.test(part) ? (
+                                  <Text key={idx} style={styles.inlineSerto}>
+                                    {padSertoText(part)}
+                                  </Text>
+                                ) : (
+                                  part
+                                )
+                              )}
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={ctrl.handleAdvance}
+                          style={({ pressed }) => [
+                            styles.dockPrimaryBtn,
+                            {
+                              backgroundColor: isCorrectAnswer ? theme.olive : theme.primary,
+                              opacity: pressed ? 0.86 : 1,
+                            },
+                          ]}
+                        >
+                          <Text style={styles.primaryBtnText}>
+                            {ctrl.stepIndex + 1 >= ctrl.queue.length
+                              ? "Bekijk resultaat"
+                              : "Volgende"}
+                          </Text>
+                          <ArrowRight size={17} color="#FFFFFF" />
+                        </Pressable>
                       </View>
-                      <Pressable
-                        onPress={ctrl.handleAdvance}
-                        style={({ pressed }) => [
-                          styles.dockPrimaryBtn,
-                          {
-                            backgroundColor: isCorrectAnswer ? theme.olive : theme.primary,
-                            opacity: pressed ? 0.86 : 1,
-                          },
-                        ]}
-                      >
-                        <Text style={styles.primaryBtnText}>
-                          {ctrl.stepIndex + 1 >= ctrl.queue.length
-                            ? "Bekijk resultaat"
-                            : "Volgende"}
-                        </Text>
-                        <ArrowRight size={17} color="#FFFFFF" />
-                      </Pressable>
-                    </View>
-                  );
-                })()
-              ) : (
-                <View style={styles.dockHintWrap}>
-                  <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
-                    Kies het juiste antwoord
-                  </Text>
-                </View>
-              )}
+                    );
+                  })()
+                ) : (
+                  <View style={styles.dockHintWrap}>
+                    <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
+                      Kies het juiste antwoord
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
           )}
         </>
@@ -363,10 +370,13 @@ export default function ScriptLessonScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  topBarInner: {
+    ...centeredContentStyle,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 14,
   },
   mutePill: {
@@ -384,6 +394,7 @@ const styles = StyleSheet.create({
   },
   stageScroll: { flex: 1 },
   stageContent: {
+    ...centeredContentStyle,
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
@@ -395,6 +406,9 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  bottomDockInner: {
+    ...centeredContentStyle,
   },
   introDockRow: { flexDirection: "row", gap: 10 },
   backStepBtn: {

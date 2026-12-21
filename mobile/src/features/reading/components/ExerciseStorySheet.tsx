@@ -58,7 +58,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
         >
           <View style={[styles.header, { borderBottomColor: theme.border }]}>
             <View style={styles.headerLeft}>
-              <BookOpen size={16} color={theme.primary} />
+              <BookOpen size={16} color={theme.primaryText} />
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
                 {storyTitleNl}
               </Text>
@@ -86,7 +86,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
                   <Text
                     style={[
                       styles.paraLabel,
-                      { color: isHighlighted ? theme.primary : theme.textMuted },
+                      { color: isHighlighted ? theme.primaryText : theme.textMuted },
                     ]}
                   >
                     Deel {pIdx + 1}

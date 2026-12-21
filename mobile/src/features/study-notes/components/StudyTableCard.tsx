@@ -132,7 +132,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
       >
         <View style={styles.audioCellTextWrap}>{textNode}</View>
         <View style={[styles.audioBadge, { backgroundColor: theme.primarySoft }]}>
-          <Volume2 size={13} color={theme.primary} />
+          <Volume2 size={13} color={theme.primaryText} />
         </View>
       </Pressable>
     );

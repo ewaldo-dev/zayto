@@ -76,7 +76,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
         bounces={false}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.kicker, { color: theme.primary }]}>VOOR JE BEGINT</Text>
+        <Text style={[styles.kicker, { color: theme.primaryText }]}>VOOR JE BEGINT</Text>
         <Text style={[styles.title, { color: theme.textPrimary }]}>{lesson.dashboardTitleNl}</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
           {lesson.learningOutcomeNl}
@@ -86,7 +86,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           <View
             style={[styles.metaPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
-            <Layers size={13} color={theme.primary} />
+            <Layers size={13} color={theme.primaryText} />
             <Text style={[styles.metaText, { color: theme.textSecondary }]}>
               {lesson.roundMetaNl}
             </Text>
@@ -94,7 +94,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           <View
             style={[styles.metaPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
-            <Clock size={13} color={theme.primary} />
+            <Clock size={13} color={theme.primaryText} />
             <Text style={[styles.metaText, { color: theme.textSecondary }]}>
               ± {estimatedMinutes} min
             </Text>
@@ -122,7 +122,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
                 <Text style={[styles.previewGlyph, { color: theme.textPrimary }]}>
                   {padSertoText(card.sertoMain)}
                 </Text>
-                <Text style={[styles.previewSound, { color: theme.primary }]}>
+                <Text style={[styles.previewSound, { color: theme.primaryText }]}>
                   {card.soundDisplay}
                 </Text>
               </View>

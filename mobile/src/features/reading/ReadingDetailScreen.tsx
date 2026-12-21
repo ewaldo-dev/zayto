@@ -7,6 +7,7 @@ import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide
 import * as Haptics from "expo-haptics";
 import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { ReadingAudioBar } from "./components/ReadingAudioBar";
 import { ReadingGlossarySheet } from "./components/ReadingGlossarySheet";
@@ -79,49 +80,51 @@ export default function ReadingDetailScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-        <View style={styles.headerMeta}>
-          <Text style={[styles.kicker, { color: theme.primary }]}>
-            QËRYONO {story.sourceSection}
-          </Text>
-          <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {story.titleNl || story.titleSuraytLat}
-          </Text>
-        </View>
-        <View style={styles.headerActions}>
-          {story.glossary.length > 0 && (
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                ctrl.openGlossary(null, null);
-              }}
-              style={[
-                styles.headerChipBtn,
-                { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-              ]}
-              accessibilityLabel="Open woordenlijst"
-            >
-              <BookOpen size={13} color={theme.primary} />
-              <Text style={[styles.headerChipText, { color: theme.primary }]}>
-                {story.glossary.length}
-              </Text>
-            </Pressable>
-          )}
-          {story.exercises.length > 0 && (
-            <Pressable
-              onPress={openExercises}
-              style={[
-                styles.headerChipBtn,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-              accessibilityLabel="Open oefeningen"
-            >
-              <ClipboardList size={13} color={theme.textPrimary} />
-              <Text style={[styles.headerChipText, { color: theme.textPrimary }]}>Oefenen</Text>
-            </Pressable>
-          )}
+        <View style={styles.topBarInner}>
+          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
+            <ArrowLeft size={22} color={theme.textPrimary} />
+          </Pressable>
+          <View style={styles.headerMeta}>
+            <Text style={[styles.kicker, { color: theme.primaryText }]}>
+              QËRYONO {story.sourceSection}
+            </Text>
+            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {story.titleNl || story.titleSuraytLat}
+            </Text>
+          </View>
+          <View style={styles.headerActions}>
+            {story.glossary.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  ctrl.openGlossary(null, null);
+                }}
+                style={[
+                  styles.headerChipBtn,
+                  { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+                ]}
+                accessibilityLabel="Open woordenlijst"
+              >
+                <BookOpen size={13} color={theme.primaryText} />
+                <Text style={[styles.headerChipText, { color: theme.primaryText }]}>
+                  {story.glossary.length}
+                </Text>
+              </Pressable>
+            )}
+            {story.exercises.length > 0 && (
+              <Pressable
+                onPress={openExercises}
+                style={[
+                  styles.headerChipBtn,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                ]}
+                accessibilityLabel="Open oefeningen"
+              >
+                <ClipboardList size={13} color={theme.textPrimary} />
+                <Text style={[styles.headerChipText, { color: theme.textPrimary }]}>Oefenen</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
       </View>
 
@@ -239,14 +242,14 @@ export default function ReadingDetailScreen() {
             ]}
           >
             {ctrl.isCompleted ? (
-              <CheckCircle2 size={18} color={theme.olive} />
+              <CheckCircle2 size={18} color={theme.oliveText} />
             ) : (
               <Circle size={18} color={theme.textMuted} />
             )}
             <Text
               style={[
                 styles.completeBtnText,
-                { color: ctrl.isCompleted ? theme.olive : theme.textPrimary },
+                { color: ctrl.isCompleted ? theme.oliveText : theme.textPrimary },
               ]}
             >
               {ctrl.isCompleted
@@ -298,11 +301,14 @@ export default function ReadingDetailScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 14,
     paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  topBarInner: {
+    ...centeredContentStyle,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
   headerMeta: { flex: 1, minWidth: 0 },
@@ -324,7 +330,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   headerChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
+  scrollContent: {
+    ...centeredContentStyle,
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    gap: 14,
+  },
   storyHeaderCard: {
     borderRadius: 16,
     borderWidth: 1,

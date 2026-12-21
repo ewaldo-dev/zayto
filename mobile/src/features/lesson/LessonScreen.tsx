@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowRight, Eye, MicOff, PenOff, Volume2, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -67,7 +68,7 @@ export default function LessonScreen() {
   if (ctrl.loading) {
     return (
       <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <ActivityIndicator size="large" color={theme.primaryText} />
       </SafeAreaView>
     );
   }
@@ -339,8 +340,8 @@ export default function LessonScreen() {
                     onPress={() => ctrl.handlePlayAudio(1.0)}
                     style={[styles.inlineAudioPill, { backgroundColor: theme.primarySoft }]}
                   >
-                    <Volume2 size={16} color={theme.primary} />
-                    <Text style={[styles.inlineAudioText, { color: theme.primary }]}>
+                    <Volume2 size={16} color={theme.primaryText} />
+                    <Text style={[styles.inlineAudioText, { color: theme.primaryText }]}>
                       Opnieuw horen
                     </Text>
                   </Pressable>
@@ -431,7 +432,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, textAlign: "center" },
-  container: { flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" },
+  container: { flex: 1, ...centeredContentStyle },
   topBar: {
     flexDirection: "row",
     alignItems: "center",

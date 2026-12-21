@@ -41,11 +41,11 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
           if (opt.isCorrect) {
             bg = theme.oliveSoft;
             border = theme.olive;
-            textColor = theme.olive;
+            textColor = theme.oliveText;
           } else if (isSelected && !opt.isCorrect) {
             bg = theme.primarySoft;
             border = theme.error;
-            textColor = theme.error;
+            textColor = theme.errorText;
           }
         }
 
@@ -79,10 +79,10 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
             </Text>
 
             {!examMode && isAnswered && opt.isCorrect && (
-              <CheckCircle2 size={20} color={theme.olive} />
+              <CheckCircle2 size={20} color={theme.oliveText} />
             )}
             {!examMode && isAnswered && isSelected && !opt.isCorrect && (
-              <XCircle size={20} color={theme.error} />
+              <XCircle size={20} color={theme.errorText} />
             )}
           </Pressable>
         );

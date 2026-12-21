@@ -13,6 +13,7 @@ import {
   VolumeX,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
 import {
   analyticsRepository,
@@ -131,12 +132,12 @@ export default function ReviewLobbyScreen() {
               {reviewSilentMode ? (
                 <VolumeX size={15} color={theme.textSecondary} />
               ) : (
-                <Volume2 size={15} color={theme.primary} />
+                <Volume2 size={15} color={theme.primaryText} />
               )}
               <Text
                 style={[
                   styles.soundToggleText,
-                  { color: reviewSilentMode ? theme.textSecondary : theme.primary },
+                  { color: reviewSilentMode ? theme.textSecondary : theme.primaryText },
                 ]}
               >
                 {reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
@@ -151,7 +152,7 @@ export default function ReviewLobbyScreen() {
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                <Layers size={14} color="#FFFFFF" />
+                <Layers size={14} color={theme.onOlive} />
                 <Text style={styles.heroKicker}>KLAAR VOOR HERHALING</Text>
               </View>
               <View style={styles.heroPill}>
@@ -171,7 +172,9 @@ export default function ReviewLobbyScreen() {
               onPress={() => startSession("due")}
               style={({ pressed }) => [styles.heroCtaBtn, { opacity: pressed ? 0.92 : 1 }]}
             >
+              {/* contrast-allow: white-pill */}
               <Text style={[styles.heroCtaText, { color: theme.olive }]}>Start oefening</Text>
+              {/* contrast-allow: white-pill */}
               <ArrowRight size={16} color={theme.olive} />
             </Pressable>
           </View>
@@ -183,7 +186,7 @@ export default function ReviewLobbyScreen() {
             ]}
           >
             <View style={[styles.iconCircle, { backgroundColor: theme.oliveSoft }]}>
-              <CheckCircle2 size={30} color={theme.olive} />
+              <CheckCircle2 size={30} color={theme.oliveText} />
             </View>
             <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
               Helemaal bijgewerkt voor vandaag
@@ -200,8 +203,8 @@ export default function ReviewLobbyScreen() {
                 { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
               ]}
             >
-              <RotateCcw size={16} color="#FFFFFF" />
-              <Text style={styles.primaryBtnText}>
+              <RotateCcw size={16} color={theme.onOlive} />
+              <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
                 Vroeg herhalen ({roundSize} {roundSize === 1 ? "woord" : "woorden"})
               </Text>
             </Pressable>
@@ -231,7 +234,7 @@ export default function ReviewLobbyScreen() {
             ]}
           >
             <View style={[styles.struggleIcon, { backgroundColor: theme.terracottaSoft }]}>
-              <AlertCircle size={18} color={theme.terracotta} />
+              <AlertCircle size={18} color={theme.terracottaText} />
             </View>
             <View style={styles.struggleTextWrap}>
               <Text style={[styles.struggleTitle, { color: theme.textPrimary }]}>
@@ -259,9 +262,7 @@ export default function ReviewLobbyScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scrollContent: {
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 32,

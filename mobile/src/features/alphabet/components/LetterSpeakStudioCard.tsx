@@ -106,8 +106,8 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
               },
             ]}
           >
-            <ArrowLeftRight size={14} color={theme.primary} />
-            <Text style={[styles.twinJumpSerto, { color: theme.primary }]}>
+            <ArrowLeftRight size={14} color={theme.primaryText} />
+            <Text style={[styles.twinJumpSerto, { color: theme.primaryText }]}>
               {padSertoText(twinLetter.sertoIsolated)}
             </Text>
             <Text style={[styles.twinJumpText, { color: theme.textPrimary }]}>

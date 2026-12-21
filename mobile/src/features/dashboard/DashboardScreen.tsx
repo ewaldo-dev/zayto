@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { DualScriptText } from "../../components/typography/DualScriptText";
@@ -142,14 +143,14 @@ export default function DashboardScreen() {
                 styles.statPill,
                 {
                   backgroundColor: dailyGoalReached ? theme.oliveSoft : theme.goldSoft,
-                  borderColor: dailyGoalReached ? theme.olive : theme.gold,
+                  borderColor: dailyGoalReached ? theme.olive : theme.goldBorder,
                 },
               ]}
             >
               <Flame
                 size={15}
-                color={dailyGoalReached ? theme.olive : theme.saffron}
-                fill={dailyGoalReached ? theme.olive : theme.saffron}
+                color={dailyGoalReached ? theme.oliveText : theme.saffronText}
+                fill={dailyGoalReached ? theme.olive : theme.saffronText}
               />
               <Text style={[styles.statPillText, { color: theme.textPrimary }]}>
                 {currentStreak}
@@ -212,8 +213,10 @@ export default function DashboardScreen() {
                 Alfabetoverzicht (22 letters)
               </Text>
               <View style={styles.placementAction}>
-                <Text style={[styles.placementActionText, { color: theme.primary }]}>Bekijk</Text>
-                <ChevronRight size={15} color={theme.primary} />
+                <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
+                  Bekijk
+                </Text>
+                <ChevronRight size={15} color={theme.primaryText} />
               </View>
             </Pressable>
 
@@ -237,10 +240,10 @@ export default function DashboardScreen() {
                   Kun je het schrift al lezen?
                 </Text>
                 <View style={styles.placementAction}>
-                  <Text style={[styles.placementActionText, { color: theme.primary }]}>
+                  <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
                     Doe leestest
                   </Text>
-                  <ChevronRight size={15} color={theme.primary} />
+                  <ChevronRight size={15} color={theme.primaryText} />
                 </View>
               </Pressable>
             )}
@@ -299,14 +302,14 @@ export default function DashboardScreen() {
                 styles.bentoTile,
                 {
                   backgroundColor: theme.goldSoft,
-                  borderColor: theme.gold,
+                  borderColor: theme.goldBorder,
                   opacity: pressed ? 0.9 : 1,
                   transform: [{ scale: pressed ? 0.97 : 1 }],
                 },
               ]}
             >
               <View style={[styles.bentoIconWrap, { backgroundColor: theme.saffron }]}>
-                <BookOpen size={18} color="#FFFFFF" />
+                <BookOpen size={18} color={theme.onSaffron} />
               </View>
 
               {totalWordsLabel && (
@@ -332,9 +335,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 28,

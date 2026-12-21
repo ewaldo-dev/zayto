@@ -82,7 +82,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
               >
                 <BookMarked
                   size={16}
-                  color={sortMode === "curriculum" ? theme.primary : theme.textSecondary}
+                  color={sortMode === "curriculum" ? theme.primaryText : theme.textSecondary}
                 />
                 <View style={styles.optionTextWrap}>
                   <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
@@ -92,7 +92,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                     Huidige les bovenaan
                   </Text>
                 </View>
-                {sortMode === "curriculum" && <Check size={16} color={theme.primary} />}
+                {sortMode === "curriculum" && <Check size={16} color={theme.primaryText} />}
               </Pressable>
 
               <Pressable
@@ -113,7 +113,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
               >
                 <ArrowDownAZ
                   size={16}
-                  color={sortMode === "az_nl" ? theme.primary : theme.textSecondary}
+                  color={sortMode === "az_nl" ? theme.primaryText : theme.textSecondary}
                 />
                 <View style={styles.optionTextWrap}>
                   <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
@@ -123,7 +123,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                     Sorteer op Nederlandse beginletter
                   </Text>
                 </View>
-                {sortMode === "az_nl" && <Check size={16} color={theme.primary} />}
+                {sortMode === "az_nl" && <Check size={16} color={theme.primaryText} />}
               </Pressable>
 
               <Pressable
@@ -144,7 +144,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
               >
                 <ArrowDownAZ
                   size={16}
-                  color={sortMode === "az_surayt" ? theme.primary : theme.textSecondary}
+                  color={sortMode === "az_surayt" ? theme.primaryText : theme.textSecondary}
                 />
                 <View style={styles.optionTextWrap}>
                   <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
@@ -154,7 +154,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                     Sorteer op Latijnse Surayt-beginletter
                   </Text>
                 </View>
-                {sortMode === "az_surayt" && <Check size={16} color={theme.primary} />}
+                {sortMode === "az_surayt" && <Check size={16} color={theme.primaryText} />}
               </Pressable>
             </View>
           </View>
@@ -188,7 +188,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                     Toon alleen woorden die je al geoefend hebt
                   </Text>
                 </View>
-                {activeFilter === "learned" && <Check size={16} color={theme.primary} />}
+                {activeFilter === "learned" && <Check size={16} color={theme.primaryText} />}
               </Pressable>
             </View>
           )}

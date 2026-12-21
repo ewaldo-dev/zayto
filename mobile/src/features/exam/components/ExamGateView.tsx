@@ -24,7 +24,7 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
     >
       <View style={styles.gateWrapper}>
         <View style={[styles.gateIcon, { backgroundColor: theme.primarySoft }]}>
-          <Lock size={32} color={theme.primary} />
+          <Lock size={32} color={theme.primaryText} />
         </View>
         <Text style={[styles.gateTitle, { color: theme.textPrimary }]}>
           Eerst even je fouten oefenen

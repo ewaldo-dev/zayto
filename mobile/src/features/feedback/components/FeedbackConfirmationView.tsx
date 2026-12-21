@@ -41,11 +41,11 @@ export function FeedbackConfirmationView({
     <View style={[styles.confirmationBox, { paddingBottom: bottomSafePad }]}>
       <View style={[styles.confirmIconCircle, { backgroundColor: iconBg }]}>
         {isSent ? (
-          <CheckCircle2 size={32} color={theme.success} />
+          <CheckCircle2 size={32} color={theme.successText} />
         ) : isError ? (
-          <AlertTriangle size={32} color={theme.error} />
+          <AlertTriangle size={32} color={theme.errorText} />
         ) : (
-          <CloudUpload size={32} color={theme.terracotta} />
+          <CloudUpload size={32} color={theme.terracottaText} />
         )}
       </View>
       <Text style={[styles.confirmTitle, { color: theme.textPrimary }]}>{title}</Text>

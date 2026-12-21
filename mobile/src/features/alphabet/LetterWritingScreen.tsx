@@ -208,7 +208,7 @@ export default function LetterWritingScreen() {
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Volume2 size={18} color={theme.primary} />
+            <Volume2 size={18} color={theme.primaryText} />
           </Pressable>
         )}
       </View>
@@ -248,13 +248,13 @@ export default function LetterWritingScreen() {
               >
                 {hideFormPreview ? (
                   <View style={styles.formTileHiddenGlyph}>
-                    <EyeOff size={18} color={isSelected ? theme.primary : theme.textMuted} />
+                    <EyeOff size={18} color={isSelected ? theme.primaryText : theme.textMuted} />
                   </View>
                 ) : (
                   <Text
                     style={[
                       styles.formTileGlyph,
-                      { color: isSelected ? theme.primary : theme.textPrimary },
+                      { color: isSelected ? theme.primaryText : theme.textPrimary },
                     ]}
                     numberOfLines={1}
                   >
@@ -265,7 +265,7 @@ export default function LetterWritingScreen() {
                   style={[
                     styles.formTileLabel,
                     {
-                      color: isSelected ? theme.primary : theme.textSecondary,
+                      color: isSelected ? theme.primaryText : theme.textSecondary,
                       fontFamily: isSelected ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
                     },
                   ]}

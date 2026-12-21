@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { BookOpen, BookText, Search } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
@@ -137,45 +138,50 @@ export default function DictionaryScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
-        <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
-        <View
-          style={[
-            styles.segmentTrack,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          {sectionTabs.map((tab) => {
-            const active = activeSection === tab.key;
-            const iconColor = active ? "#FFFFFF" : theme.textSecondary;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setActiveSection(tab.key);
-                }}
-                style={[
-                  styles.segmentBtn,
-                  { flex: tab.weight },
-                  active && { backgroundColor: theme.primary },
-                ]}
-              >
-                {tab.icon === "words" ? (
-                  <Search size={13} color={iconColor} />
-                ) : tab.icon === "readings" ? (
-                  <BookOpen size={13} color={iconColor} />
-                ) : (
-                  <BookText size={13} color={iconColor} />
-                )}
-                <Text
-                  style={[styles.segmentLabel, { color: active ? "#FFFFFF" : theme.textSecondary }]}
-                  numberOfLines={1}
+        <View style={styles.naslagBarInner}>
+          <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
+          <View
+            style={[
+              styles.segmentTrack,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            {sectionTabs.map((tab) => {
+              const active = activeSection === tab.key;
+              const iconColor = active ? theme.onPrimary : theme.textSecondary;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveSection(tab.key);
+                  }}
+                  style={[
+                    styles.segmentBtn,
+                    { flex: tab.weight },
+                    active && { backgroundColor: theme.primary },
+                  ]}
                 >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  {tab.icon === "words" ? (
+                    <Search size={13} color={iconColor} />
+                  ) : tab.icon === "readings" ? (
+                    <BookOpen size={13} color={iconColor} />
+                  ) : (
+                    <BookText size={13} color={iconColor} />
+                  )}
+                  <Text
+                    style={[
+                      styles.segmentLabel,
+                      { color: active ? theme.onPrimary : theme.textSecondary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -299,8 +305,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 10,
-    gap: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  naslagBarInner: {
+    ...centeredContentStyle,
+    gap: 10,
   },
   naslagTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -327,7 +336,7 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
-  listWrap: { flex: 1, position: "relative" },
+  listWrap: { ...centeredContentStyle, flex: 1, position: "relative" },
   listAnimatedWrap: { flex: 1 },
   listContent: {
     paddingHorizontal: 16,

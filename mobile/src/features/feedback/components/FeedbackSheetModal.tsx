@@ -168,7 +168,7 @@ function FeedbackFormContent({
         style={[styles.consentCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
       >
         <View style={[styles.consentIconWrap, { backgroundColor: theme.primarySoft }]}>
-          <History size={18} color={theme.primary} />
+          <History size={18} color={theme.primaryText} />
         </View>
         <View style={styles.screenshotMeta}>
           <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>

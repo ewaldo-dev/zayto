@@ -28,7 +28,7 @@ export const DictionaryQuickLinksBar: React.FC<DictionaryQuickLinksBarProps> = (
         { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
       ]}
     >
-      <Languages size={14} color={theme.primary} />
+      <Languages size={14} color={theme.primaryText} />
       <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>
         Alfabet en Serto-schrijfgids
       </Text>
@@ -68,10 +68,10 @@ export const DictionarySectionHeader: React.FC<DictionarySectionHeaderProps> = (
         ]}
       >
         <View style={styles.sectionTitleGroup}>
-          <Text style={[styles.sectionTitle, { color: theme.primary }]} numberOfLines={1}>
+          <Text style={[styles.sectionTitle, { color: theme.primaryText }]} numberOfLines={1}>
             {title}
           </Text>
-          <ChevronDown size={14} color={theme.primary} />
+          <ChevronDown size={14} color={theme.primaryText} />
         </View>
         <Text style={[styles.sectionSubtitle, { color: theme.textMuted }]}>{subtitle}</Text>
       </Pressable>
@@ -83,7 +83,7 @@ export const DictionarySectionHeader: React.FC<DictionarySectionHeaderProps> = (
       <Text
         style={[
           styles.sectionTitle,
-          { color: isActiveChapter ? theme.primary : theme.textPrimary },
+          { color: isActiveChapter ? theme.primaryText : theme.textPrimary },
         ]}
         numberOfLines={1}
       >

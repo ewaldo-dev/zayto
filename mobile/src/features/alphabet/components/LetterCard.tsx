@@ -63,8 +63,8 @@ export const LetterCard: React.FC<LetterCardProps> = ({
   const audioIconColor = isPlaying
     ? "#FFFFFF"
     : audioTarget?.isExampleWord
-      ? theme.olive
-      : theme.primary;
+      ? theme.oliveText
+      : theme.primaryText;
 
   return (
     <Pressable
@@ -84,7 +84,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[styles.latinChar, { color: theme.primary }]} numberOfLines={1}>
+        <Text style={[styles.latinChar, { color: theme.primaryText }]} numberOfLines={1}>
           {soundDisplay}
         </Text>
 
@@ -131,7 +131,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
           <Text
             style={[
               styles.formPillText,
-              { color: isRightOnly ? theme.terracotta : theme.textMuted },
+              { color: isRightOnly ? theme.terracottaText : theme.textMuted },
             ]}
             numberOfLines={1}
           >
@@ -141,7 +141,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
         {isSaved && (
           <Bookmark
             size={11}
-            color={theme.primary}
+            color={theme.primaryText}
             fill={theme.primary}
             accessibilityLabel="Bewaarde letter"
           />
