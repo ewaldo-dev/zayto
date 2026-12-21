@@ -73,10 +73,12 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
 
 ```
 
-
 * **DB safety in tests:** Scraper tests must use `tmp_path` or `:memory:` SQLite fixtures and never mutate `mobile/assets/database/surayt.db`.
 * **Docs & ADRs:** Update `docs/decisions.md` only for significant architectural decisions.
-* **GitHub Pages (`site/`):** Do not edit `site/` during normal feature work unless requested. If user-facing behavior, permissions, privacy, devices, or appearance modes changed, note at the end of your reply that `site/` needs a bilingual parity update. Never put internal TODOs in public HTML comments.
+* **GitHub Pages & Legal Parity (`site/`):** Bilingual `site/` (NL/EN overview, support FAQ, privacy policy, terms of use) must match actual app behavior 1-to-1.
+  * **Legal/privacy changes (update immediately):** If you add, change, or remove permissions, data storage, privacy/telemetry controls, or third-party services, update the matching NL/EN privacy policy and terms of use in `site/` in the same change.
+  * **Other feature/UI changes (flag only):** Do not edit `site/` overview/FAQ during routine feature work unless requested; list the required `site/` updates at the end of your reply.
+  * Keep internal follow-up TODOs in `docs/`, never in public HTML comments.
 * **Visual Device Verification (Opt-in Only):** Run `cd mobile && npm run verify:devices -- --headless` (or `npm run verify:android`) and inspect `.verify/latest/` PNGs/`report.json` **only when explicitly requested by the user or during a pre-release visual audit**.
 
 ## 7. Simplicity & UI Rules
