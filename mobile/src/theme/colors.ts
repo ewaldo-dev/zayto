@@ -1,4 +1,3 @@
-import { useColorScheme } from "react-native";
 import { useAppStore } from "../store/useAppStore";
 
 export type ThemeMode = "light" | "dark";
@@ -163,9 +162,6 @@ export function buildSuryoyeTheme(mode: ThemeMode): SuryoyeTheme {
 }
 
 export function useSuryoyeTheme(): SuryoyeTheme {
-  const systemColorScheme = useColorScheme();
   const themeMode = useAppStore((s) => s.themeMode);
-  const resolved: ThemeMode =
-    themeMode === "system" ? (systemColorScheme === "dark" ? "dark" : "light") : themeMode;
-  return buildSuryoyeTheme(resolved);
+  return buildSuryoyeTheme(themeMode === "dark" ? "dark" : "light");
 }
