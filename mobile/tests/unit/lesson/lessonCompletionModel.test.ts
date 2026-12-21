@@ -1,0 +1,294 @@
+import {
+  buildLessonExamRoute,
+  buildLessonRefreshRoute,
+  buildLessonRemediationRoute,
+  LessonCompletionSnapshot,
+  resolveLessonCompletionState,
+  resolveLessonSessionMode,
+} from "../../../src/features/lesson/model/lessonCompletionModel";
+
+function makeSnapshot(overrides: Partial<LessonCompletionSnapshot> = {}): LessonCompletionSnapshot {
+  return {
+    lessonId: "lesson_03_slomo",
+    lessonTitleNl: "Hallo & bedankt",
+    roundNumber: 5,
+    totalRounds: 5,
+    totalWords: 20,
+    learnedWords: 20,
+    examPassed: false,
+    needsRemediation: false,
+    isLocked: false,
+    lockMessageNl: null,
+    activeExamSession: null,
+    ...overrides,
+  };
+}
+
+describe("lessonCompletionModel", () => {
+  test("resolves session mode strictly", () => {
+    expect(resolveLessonSessionMode(undefined, undefined)).toBe("normal");
+    expect(resolveLessonSessionMode("refresh", undefined)).toBe("refresh");
+    expect(resolveLessonSessionMode("write", undefined)).toBe("write");
+    expect(resolveLessonSessionMode("speaking", undefined)).toBe("speaking");
+    expect(resolveLessonSessionMode("remediation", "chapter_lesson_03_slomo")).toBe("remediation");
+    expect(resolveLessonSessionMode("remediation", undefined)).toBe("normal");
+  });
+
+  test("URL-encodes dynamic lesson and exam route segments", () => {
+    expect(buildLessonExamRoute("chapter_a b/c")).toBe("/exam/chapter_a%20b%2Fc");
+    expect(buildLessonRemediationRoute("lesson 1", "chapter_lesson 1")).toBe(
+      "/lesson/lesson%201?mode=remediation&examKey=chapter_lesson%201"
+    );
+    expect(buildLessonRefreshRoute("lesson/1")).toBe("/lesson/lesson%2F1?mode=refresh");
+  });
+
+  test("returns next_round when unlearned words remain in normal mode", () => {
+    const res = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ learnedWords: 16, totalWords: 20, roundNumber: 4, totalRounds: 5 }),
+    });
+
+    expect(res.titleNl).toBe("Ronde voltooid!");
+    expect(res.subtitleNl).toBe("Hallo & bedankt (ronde 4 van 5)");
+    expect(res.showStats).toBe(true);
+    expect(res.primaryAction).toEqual({
+      kind: "next_round",
+      labelNl: "Volgende ronde",
+      tone: "primary",
+    });
+    expect(res.secondaryAction?.kind).toBe("go_to_learn_path");
+  });
+
+  test("returns refresher subtitle when pure refresher ends with unlearned words remaining", () => {
+    const res = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ learnedWords: 19, totalWords: 20 }),
+      isPureRefresherRound: true,
+    });
+
+    expect(res.titleNl).toBe("Opfrisronde voltooid!");
+    expect(res.subtitleNl).toBe("Hallo & bedankt (opfrissen)");
+    expect(res.primaryAction.kind).toBe("next_round");
+  });
+
+  test("returns start_exam when all words are learned and exam is not passed", () => {
+    const res = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ learnedWords: 20, totalWords: 20 }),
+    });
+
+    expect(res.titleNl).toBe("Alle woorden geleerd!");
+    expect(res.primaryAction).toEqual({
+      kind: "start_exam",
+      labelNl: "Start hoofdstuktoets",
+      targetRoute: "/exam/chapter_lesson_03_slomo",
+      tone: "olive",
+    });
+    expect(res.secondaryAction?.kind).toBe("go_to_learn_path");
+  });
+
+  test("handles small chapters with fewer words than batch size", () => {
+    const res = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ learnedWords: 2, totalWords: 2, roundNumber: 1, totalRounds: 1 }),
+    });
+
+    expect(res.primaryAction.kind).toBe("start_exam");
+  });
+
+  test("returns go_to_learn_path without duplicate secondary button when exam is passed", () => {
+    const res = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ examPassed: true, learnedWords: 20, totalWords: 20 }),
+    });
+
+    expect(res.titleNl).toBe("Hoofdstuk al behaald!");
+    expect(res.primaryAction).toEqual({
+      kind: "go_to_learn_path",
+      labelNl: "Terug naar leerpad",
+      targetRoute: "/(tabs)/learn",
+      tone: "olive",
+    });
+    expect(res.secondaryAction).toBeNull();
+  });
+
+  test("prioritizes examPassed over needsRemediation and unlearned content additions", () => {
+    const res = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({
+        examPassed: true,
+        needsRemediation: true,
+        learnedWords: 20,
+        totalWords: 22,
+      }),
+    });
+
+    expect(res.primaryAction.kind).toBe("go_to_learn_path");
+    expect(res.secondaryAction).toBeNull();
+  });
+
+  test("routes directly to remediation when exam failed and remediation is required", () => {
+    const res = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ needsRemediation: true }),
+    });
+
+    expect(res.primaryAction).toEqual({
+      kind: "start_remediation",
+      labelNl: "Oefen mijn fouten",
+      targetRoute: "/lesson/lesson_03_slomo?mode=remediation&examKey=chapter_lesson_03_slomo",
+      tone: "primary",
+    });
+    expect(res.secondaryAction?.kind).toBe("go_to_learn_path");
+  });
+
+  test("prioritizes live and expired active exam sessions over all other states", () => {
+    const live = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({
+        examPassed: true,
+        activeExamSession: { examKey: "chapter_lesson_03_slomo", remainingSec: 120 },
+      }),
+    });
+    expect(live.primaryAction).toEqual({
+      kind: "resume_exam",
+      labelNl: "Hervat hoofdstuktoets",
+      targetRoute: "/exam/chapter_lesson_03_slomo",
+      tone: "saffron",
+    });
+
+    const expired = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({
+        needsRemediation: true,
+        activeExamSession: { examKey: "chapter_lesson_03_slomo", remainingSec: 0 },
+      }),
+    });
+    expect(expired.primaryAction).toEqual({
+      kind: "view_expired_exam",
+      labelNl: "Bekijk toetsuitslag",
+      targetRoute: "/exam/chapter_lesson_03_slomo",
+      tone: "primary",
+    });
+  });
+
+  test("falls back safely to learn path when chapter is locked, empty, or missing", () => {
+    const locked = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({
+        isLocked: true,
+        lockMessageNl: "Je hebt al 2 openstaande toetsen.",
+      }),
+    });
+    expect(locked.primaryAction.kind).toBe("go_to_learn_path");
+    expect(locked.subtitleNl).toBe("Je hebt al 2 openstaande toetsen.");
+    expect(locked.secondaryAction).toBeNull();
+
+    const empty = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ totalWords: 0, learnedWords: 0 }),
+    });
+    expect(empty.primaryAction.kind).toBe("go_to_learn_path");
+    expect(empty.secondaryAction).toBeNull();
+
+    const missing = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: null,
+      fallbackTitleNl: "Onbekend",
+    });
+    expect(missing.primaryAction.kind).toBe("go_to_learn_path");
+    expect(missing.secondaryAction).toBeNull();
+  });
+
+  test("hides stats and offers refresh secondary action on entry shortcut", () => {
+    const ready = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot(),
+      isEntryShortcut: true,
+    });
+    expect(ready.showStats).toBe(false);
+    expect(ready.titleNl).toBe("Alle woorden al geleerd");
+    expect(ready.primaryAction.kind).toBe("start_exam");
+    expect(ready.secondaryAction).toEqual({
+      kind: "start_refresh",
+      labelNl: "Snel opfrissen",
+      targetRoute: "/lesson/lesson_03_slomo?mode=refresh",
+    });
+
+    const passed = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ examPassed: true }),
+      isEntryShortcut: true,
+    });
+    expect(passed.showStats).toBe(false);
+    expect(passed.primaryAction.kind).toBe("go_to_learn_path");
+    expect(passed.secondaryAction?.kind).toBe("start_refresh");
+
+    const active = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({
+        activeExamSession: { examKey: "chapter_lesson_03_slomo", remainingSec: 45 },
+      }),
+      isEntryShortcut: true,
+    });
+    expect(active.secondaryAction?.kind).toBe("go_to_learn_path");
+  });
+
+  test("preserves dedicated behavior for opt-in modes", () => {
+    const speaking = resolveLessonCompletionState({ mode: "speaking", snapshot: null });
+    expect(speaking.primaryAction.labelNl).toBe("Klaar");
+    expect(speaking.secondaryAction).toBeNull();
+
+    const remediation = resolveLessonCompletionState({
+      mode: "remediation",
+      snapshot: null,
+      examKey: "chapter_lesson_03_slomo",
+    });
+    expect(remediation.primaryAction.labelNl).toBe("Terug naar toets");
+    expect(remediation.primaryAction.targetRoute).toBe("/exam/chapter_lesson_03_slomo");
+
+    const refresh = resolveLessonCompletionState({
+      mode: "refresh",
+      snapshot: makeSnapshot(),
+      fallbackTitleNl: "Hallo & bedankt",
+    });
+    expect(refresh.primaryAction.kind).toBe("repeat_refresh");
+    expect(refresh.primaryAction.labelNl).toBe("Nog een keer opfrissen");
+
+    const write = resolveLessonCompletionState({
+      mode: "write",
+      snapshot: makeSnapshot(),
+      fallbackTitleNl: "Hallo & bedankt",
+    });
+    expect(write.primaryAction.kind).toBe("repeat_write");
+    expect(write.primaryAction.labelNl).toBe("Nog een keer schrijven");
+  });
+
+  test("contains no middle dots or em dashes in generated Dutch copy", () => {
+    const cases = [
+      resolveLessonCompletionState({ mode: "normal", snapshot: makeSnapshot() }),
+      resolveLessonCompletionState({
+        mode: "normal",
+        snapshot: makeSnapshot({ learnedWords: 8 }),
+      }),
+      resolveLessonCompletionState({
+        mode: "normal",
+        snapshot: makeSnapshot({ examPassed: true }),
+      }),
+      resolveLessonCompletionState({
+        mode: "normal",
+        snapshot: makeSnapshot({ needsRemediation: true }),
+      }),
+      resolveLessonCompletionState({ mode: "refresh", snapshot: makeSnapshot() }),
+      resolveLessonCompletionState({ mode: "write", snapshot: makeSnapshot() }),
+      resolveLessonCompletionState({ mode: "speaking", snapshot: null }),
+    ];
+
+    for (const c of cases) {
+      const texts = [c.titleNl, c.subtitleNl, c.primaryAction.labelNl, c.secondaryAction?.labelNl]
+        .filter(Boolean)
+        .join(" ");
+      expect(texts).not.toMatch(/[\u00B7\u2014]/);
+    }
+  });
+});

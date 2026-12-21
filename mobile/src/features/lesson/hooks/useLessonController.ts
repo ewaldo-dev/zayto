@@ -6,9 +6,19 @@ import {
   LessonRoundData,
   SpeakingMode,
   speakingProgressRepository,
+  studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import { WordRow } from "../../../db/schema";
+import { resolveLearningProgress } from "../../../engine/learningProgress";
+import { resolveScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
+import {
+  LessonCompletionResolution,
+  LessonCompletionSnapshot,
+  resolveLessonCompletionState,
+  resolveLessonSessionMode,
+} from "../model/lessonCompletionModel";
 import {
   buildOptionsForWord,
   convertWordWriteStepToFallback,
@@ -43,15 +53,75 @@ import {
   setActiveStudyContext,
 } from "../../feedback/model/breadcrumbTracker";
 
+function readLiveCompletionSnapshot(
+  lessonId: string,
+  fallbackTitleNl: string,
+  batchSize = 4,
+  nowMs = Date.now()
+): LessonCompletionSnapshot | null {
+  const allLessons = lessonRepository.getAllWithProgress();
+  const lesson = allLessons.find((l) => l.id === lessonId);
+  if (!lesson) {
+    return null;
+  }
+
+  const examResults = examRepository.getAllResults();
+  const activeSessions = examRepository.getActiveSessionSummaries();
+  const scriptPhase = resolveScriptPhaseSummary(
+    studyContentRepository.getScriptLessonProgress(),
+    studyContentRepository.isScriptPhaseSkipped(),
+    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+  );
+  const progress = resolveLearningProgress(
+    allLessons,
+    examResults,
+    activeSessions,
+    nowMs,
+    scriptPhase
+  );
+
+  const chapterExamKey = `chapter_${lessonId}`;
+  const matchedSession = activeSessions.find((s) => s.examKey === chapterExamKey) ?? null;
+  const activeExamSession = matchedSession
+    ? {
+        examKey: matchedSession.examKey,
+        remainingSec: Math.max(
+          0,
+          matchedSession.timeLimitSec -
+            Math.max(0, Math.floor((nowMs - matchedSession.startedAt) / 1000))
+        ),
+      }
+    : null;
+
+  const lock = progress.chapterLocks[lessonId];
+  const totalRounds = Math.max(1, Math.ceil(lesson.totalWords / batchSize));
+  const roundNumber = Math.min(totalRounds, Math.floor(lesson.learnedWords / batchSize) + 1);
+
+  return {
+    lessonId: lesson.id,
+    lessonTitleNl: lesson.titleNl || fallbackTitleNl,
+    roundNumber,
+    totalRounds,
+    totalWords: lesson.totalWords,
+    learnedWords: lesson.learnedWords,
+    examPassed: lesson.examPassed || lesson.chapterState === "passed",
+    needsRemediation: !lesson.examPassed && lesson.needsRemediation,
+    isLocked: Boolean(lock?.isLocked),
+    lockMessageNl: lock?.messageNl ?? null,
+    activeExamSession,
+  };
+}
+
 export function useLessonController(
   id: string | undefined,
   mode: string | undefined,
   examKey: string | undefined
 ) {
-  const isRefreshMode = mode === "refresh";
-  const isRemediationMode = mode === "remediation" && Boolean(examKey);
-  const isSpeakingCatchUpMode = mode === "speaking";
-  const isWriteTrainingMode = mode === "write";
+  const sessionMode = resolveLessonSessionMode(mode, examKey);
+  const isRefreshMode = sessionMode === "refresh";
+  const isRemediationMode = sessionMode === "remediation";
+  const isSpeakingCatchUpMode = sessionMode === "speaking";
+  const isWriteTrainingMode = sessionMode === "write";
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
@@ -78,11 +148,20 @@ export function useLessonController(
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [completionResolution, setCompletionResolution] =
+    useState<LessonCompletionResolution | null>(null);
+  const [isEntryComplete, setIsEntryComplete] = useState(false);
 
   const stepStartRef = useRef<number>(0);
+  const inFlightAnswerRef = useRef<Promise<void> | null>(null);
+  const completingRef = useRef<boolean>(false);
 
   const loadRound = useCallback(async () => {
     setLoading(true);
+    completingRef.current = false;
+    inFlightAnswerRef.current = null;
+    setCompletionResolution(null);
+    setIsEntryComplete(false);
 
     if (isSpeakingCatchUpMode) {
       const catchUpIds = speakingProgressRepository.getCatchUpIds(["word"], 6);
@@ -143,6 +222,42 @@ export function useLessonController(
       return;
     }
     const data = lessonRepository.getRoundData(id, 4);
+
+    // Entry guard in normal mode: never start an unrequested refresher loop when already at 100%.
+    if (
+      sessionMode === "normal" &&
+      data &&
+      data.totalLessonWords > 0 &&
+      data.learnedLessonWords >= data.totalLessonWords
+    ) {
+      const liveSnapshot = readLiveCompletionSnapshot(id, data.lesson.titleNl, 4);
+      const entryResolution = resolveLessonCompletionState({
+        mode: "normal",
+        snapshot: liveSnapshot,
+        fallbackTitleNl: data.lesson.titleNl,
+        isEntryShortcut: true,
+      });
+      if (entryResolution.primaryAction.kind !== "next_round") {
+        setRoundData(data);
+        setSteps([]);
+        setCurrentIdx(0);
+        setSelectedOptionId(null);
+        setIsAnswered(false);
+        setIsLastCorrect(null);
+        setFeedbackNote(null);
+        setLastEarnedXp(0);
+        setTotalQuizAttempts(0);
+        setCorrectQuizAttempts(0);
+        setSessionXp(0);
+        setSpokenCountThisRun(0);
+        setSessionSpeakingMuted(false);
+        setCompletionResolution(entryResolution);
+        setIsEntryComplete(true);
+        setIsCompleted(true);
+        setLoading(false);
+        return;
+      }
+    }
 
     if (isRemediationMode && examKey && data) {
       const examRes = examRepository.getResult(examKey);
@@ -234,7 +349,15 @@ export function useLessonController(
     setIsCompleted(false);
     stepStartRef.current = Date.now();
     setLoading(false);
-  }, [id, isRefreshMode, isRemediationMode, isSpeakingCatchUpMode, isWriteTrainingMode, examKey]);
+  }, [
+    id,
+    sessionMode,
+    isRefreshMode,
+    isRemediationMode,
+    isSpeakingCatchUpMode,
+    isWriteTrainingMode,
+    examKey,
+  ]);
 
   useEffect(() => {
     loadRound();
@@ -330,31 +453,42 @@ export function useLessonController(
       handlePlayAudio(1.0);
     }
 
-    if (currentStep.type !== "dialogue_listen") {
-      try {
-        const result = await recordExerciseAttempt({
-          itemId: currentStep.word.id,
-          skillPillar: currentStep.skillPillar,
-          isCorrect,
-          responseTimeMs,
-          explicitRating,
-          isRetry: currentStep.isRetry,
-        });
-        setLastEarnedXp(result.xpEarned);
-        setSessionXp((prev) => prev + result.xpEarned);
-      } catch {
-        setLastEarnedXp(0);
+    const persistPromise = (async () => {
+      if (currentStep.type !== "dialogue_listen") {
+        try {
+          const result = await recordExerciseAttempt({
+            itemId: currentStep.word.id,
+            skillPillar: currentStep.skillPillar,
+            isCorrect,
+            responseTimeMs,
+            explicitRating,
+            isRetry: currentStep.isRetry,
+          });
+          setLastEarnedXp(result.xpEarned);
+          setSessionXp((prev) => prev + result.xpEarned);
+        } catch {
+          setLastEarnedXp(0);
+        }
+      } else {
+        try {
+          const xp = await recordDialogueAttempt(isCorrect, {
+            sentenceId: currentStep.sentence?.id,
+            responseTimeMs,
+          });
+          setLastEarnedXp(xp);
+          setSessionXp((prev) => prev + xp);
+        } catch {
+          setLastEarnedXp(0);
+        }
       }
-    } else {
-      try {
-        const xp = await recordDialogueAttempt(isCorrect, {
-          sentenceId: currentStep.sentence?.id,
-          responseTimeMs,
-        });
-        setLastEarnedXp(xp);
-        setSessionXp((prev) => prev + xp);
-      } catch {
-        setLastEarnedXp(0);
+    })();
+
+    inFlightAnswerRef.current = persistPromise;
+    try {
+      await persistPromise;
+    } finally {
+      if (inFlightAnswerRef.current === persistPromise) {
+        inFlightAnswerRef.current = null;
       }
     }
 
@@ -425,6 +559,34 @@ export function useLessonController(
       setFeedbackNote(null);
       setLastEarnedXp(0);
     } else {
+      if (completingRef.current) return;
+      completingRef.current = true;
+
+      if (inFlightAnswerRef.current) {
+        await inFlightAnswerRef.current;
+      }
+
+      const isPureRefresherRound =
+        sessionMode === "normal" &&
+        Boolean(roundData) &&
+        roundData!.batchWords.length > 0 &&
+        roundData!.refresherWordIds.length === roundData!.batchWords.length;
+
+      const liveSnapshot =
+        sessionMode === "normal" && id
+          ? readLiveCompletionSnapshot(id, roundData?.lesson.titleNl ?? "", 4)
+          : null;
+
+      const resolution = resolveLessonCompletionState({
+        mode: sessionMode,
+        snapshot: liveSnapshot,
+        fallbackTitleNl: roundData?.lesson.titleNl,
+        examKey,
+        isPureRefresherRound,
+        isEntryShortcut: false,
+      });
+
+      setCompletionResolution(resolution);
       setIsCompleted(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (isRemediationMode && examKey && id) {
@@ -509,6 +671,8 @@ export function useLessonController(
     writingMutedForSession,
     silentMode: reviewSilentMode,
     isCompleted,
+    completionResolution,
+    isEntryComplete,
     loadRound,
     handlePlayAudio,
     handleSelectOption,
