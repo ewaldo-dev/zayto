@@ -53,6 +53,39 @@ export interface ActiveJumpTarget {
   labelNl: string;
 }
 
+export interface ChapterAlphabetAction {
+  labelNl: string;
+  subtitleNl: string;
+  targetTab: "letters" | "vowels";
+}
+
+const CHAPTER_ALPHABET_TAB_BY_ID: Record<string, "letters" | "vowels"> = {
+  "lesson_01_olafbeth-1": "letters",
+  "lesson_02_olafbeth-2": "vowels",
+};
+
+/**
+ * Resolves the optional alphabet reference shortcut shown inside ChapterActionModal.
+ * Matches stable lesson IDs rather than orderIndex so curriculum reordering cannot misattach it.
+ */
+export function resolveChapterAlphabetAction(
+  lessonId: string | null | undefined,
+  alphabetQuizBest: number | null
+): ChapterAlphabetAction | null {
+  if (!lessonId) return null;
+  const targetTab = CHAPTER_ALPHABET_TAB_BY_ID[lessonId];
+  if (!targetTab) return null;
+
+  return {
+    labelNl: targetTab === "letters" ? "31 letters & verbindingsvormen" : "20 klinkers & Zow'e",
+    subtitleNl:
+      alphabetQuizBest !== null
+        ? `Alfabet-overzicht & audio (beste quiz: ${alphabetQuizBest}%)`
+        : "Interactief alfabet-overzicht, vormen & audio",
+    targetTab,
+  };
+}
+
 /**
  * Groups resolved learning phases into curriculum parts (Part 2: Basiscursus, Part 3: Verdieping)
  * with milestone counts, average exam scores, and active-target detection.

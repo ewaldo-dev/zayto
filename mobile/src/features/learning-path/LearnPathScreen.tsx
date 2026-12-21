@@ -30,6 +30,7 @@ import {
   buildCurriculumParts,
   buildLearnPathHeaderSubtitle,
   getActiveJumpTarget,
+  resolveChapterAlphabetAction,
 } from "./engine/learnPathLayoutModel";
 import { ChapterActionModal } from "./components/ChapterActionModal";
 import { LearnPathPartSection } from "./components/LearnPathPartSection";
@@ -186,6 +187,11 @@ export default function LearnPathScreen() {
   const selectedChapterWritableCount = useMemo(
     () => Math.min(5, selectedChapterWords.filter(isWordWritable).length),
     [selectedChapterWords]
+  );
+
+  const selectedChapterAlphabetAction = useMemo(
+    () => resolveChapterAlphabetAction(selectedChapter?.id, alphabetQuizBest),
+    [selectedChapter?.id, alphabetQuizBest]
   );
 
   const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
@@ -439,18 +445,8 @@ export default function LearnPathScreen() {
         chapterWords={chapterWords}
         writableWordCount={selectedChapterWritableCount}
         hasStudyNotes={selectedChapter ? lessonIdsWithNotes.has(selectedChapter.id) : false}
-        alphabetActionLabel={
-          selectedChapter?.orderIndex === 1
-            ? "31 Letters & verbindingsvormen"
-            : selectedChapter?.orderIndex === 2
-              ? "20 Klinkers & Zow'e"
-              : null
-        }
-        alphabetActionSub={
-          alphabetQuizBest !== null
-            ? `Alfabet-overzicht & audio (beste quiz: ${alphabetQuizBest}%)`
-            : "Interactief alfabet-overzicht, vormen & audio"
-        }
+        alphabetActionLabel={selectedChapterAlphabetAction?.labelNl ?? null}
+        alphabetActionSub={selectedChapterAlphabetAction?.subtitleNl ?? null}
         onClose={closeModal}
         onRefresh={(id) => {
           closeModal();
@@ -476,7 +472,8 @@ export default function LearnPathScreen() {
           router.push(`/chapter-notes/${id}` as any);
         }}
         onOpenAlphabet={() => {
-          const targetTab = selectedChapter?.orderIndex === 2 ? "vowels" : "letters";
+          if (!selectedChapterAlphabetAction) return;
+          const { targetTab } = selectedChapterAlphabetAction;
           closeModal();
           Haptics.selectionAsync();
           router.push(`/alphabet?tab=${targetTab}` as any);

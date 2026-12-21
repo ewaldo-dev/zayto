@@ -165,4 +165,27 @@ describe("ChapterActionModal", () => {
       "https://example.com/evening.mp3"
     );
   });
+
+  test("omits alphabet shortcut on lesson_03_slomo when alphabetActionLabel is null", async () => {
+    const { queryByText } = await render(
+      <ChapterActionModal
+        chapter={makeChapter({
+          id: "lesson_03_slomo",
+          orderIndex: 1,
+          titleNl: "Hallo & bedankt",
+        })}
+        wordListMode={false}
+        chapterWords={[]}
+        alphabetActionLabel={null}
+        alphabetActionSub={null}
+        onClose={jest.fn()}
+        onRefresh={jest.fn()}
+        onRetakeExam={jest.fn()}
+        onOpenWordList={jest.fn()}
+      />
+    );
+
+    expect(queryByText(/letters & verbindingsvormen/i)).toBeNull();
+    expect(queryByText(/klinkers & Zow'e/i)).toBeNull();
+  });
 });
