@@ -3,7 +3,7 @@ import type { ScriptSpeakingMode } from "../core/db/repositories";
 import { LevelUpEvent } from "../engine/levels";
 
 export type ScriptDisplayMode = "dual" | "serto_only" | "latin_only";
-export type ThemeMode = "light" | "dark";
+export type ThemeMode = "system" | "light" | "dark";
 
 export interface SyncedUserStats {
   totalXp: number;
@@ -62,7 +62,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   scriptMode: "dual",
-  themeMode: "light",
+  themeMode: "system",
   reviewSilentMode: false,
   writingMutedForSession: false,
   scriptAutoPlayAudio: false,
