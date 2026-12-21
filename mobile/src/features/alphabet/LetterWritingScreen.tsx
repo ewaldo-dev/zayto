@@ -19,6 +19,10 @@ import {
   formatContextualLetterDisplay,
 } from "../writing/engine/writingTargetBuilder";
 import { useWritingController } from "../writing/hooks/useWritingController";
+import {
+  clearActiveStudyContext,
+  setActiveStudyContext,
+} from "../feedback/model/breadcrumbTracker";
 import { getCardAudioTarget, getLetterSoundSummaryNl } from "./model/alphabetHubModel";
 
 const DUAL_FORMS: readonly { key: SertoContextualForm; labelNl: string }[] = [
@@ -65,6 +69,20 @@ export default function LetterWritingScreen() {
 
   useEffect(() => {
     attemptStartRef.current = 0;
+  }, [trackedLetterId]);
+
+  useEffect(() => {
+    if (!trackedLetterId) {
+      clearActiveStudyContext();
+      return;
+    }
+    setActiveStudyContext({
+      letterId: trackedLetterId,
+      stepType: "letter_write",
+    });
+    return () => {
+      clearActiveStudyContext();
+    };
   }, [trackedLetterId]);
 
   const activeForm: SertoContextualForm = formOptions.some((o) => o.key === selectedForm)

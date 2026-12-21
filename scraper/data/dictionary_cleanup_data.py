@@ -25,6 +25,9 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
     "w_u03_iatayi_ce835f": {
         "translation_nl": "mijn vrouw (met lidwoord i)",
     },
+    "w_u04_camo_d956c1": {
+        "translation_nl": "tante (vaderskant)",
+    },
     "w_u18_aywan_df9475": {
         "translation_nl": "dier",
     },

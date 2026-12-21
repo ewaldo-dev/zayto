@@ -19,7 +19,7 @@ import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLingui
 
 export { selectComprehensibleDialogueSentence };
 
-export type LessonStepType =
+export type WordLessonStepType =
   | "intro"
   | "speak_shadow"
   | "surayt_to_nl"
@@ -28,8 +28,9 @@ export type LessonStepType =
   | "nl_to_surayt_type"
   | "serto_tile_build"
   | "word_write"
-  | "audio_only"
-  | "dialogue_listen";
+  | "audio_only";
+
+export type LessonStepType = WordLessonStepType | "dialogue_listen";
 
 export interface LessonOption {
   id: string;
@@ -39,11 +40,8 @@ export interface LessonOption {
   isCorrect: boolean;
 }
 
-export interface LessonStep {
+interface BaseLessonStep {
   stepKey: string;
-  type: LessonStepType;
-  word: WordRow;
-  sentence?: SentenceRow;
   options: LessonOption[];
   skillPillar: SkillPillar;
   repetitions?: number;
@@ -51,6 +49,23 @@ export interface LessonStep {
   writingStage?: WritingStage;
   isRetry?: boolean;
   isRefresher?: boolean;
+}
+
+export interface WordLessonStep extends BaseLessonStep {
+  type: WordLessonStepType;
+  word: WordRow;
+  sentence?: SentenceRow;
+}
+
+export interface DialogueLessonStep extends BaseLessonStep {
+  type: "dialogue_listen";
+  sentence: SentenceRow;
+}
+
+export type LessonStep = WordLessonStep | DialogueLessonStep;
+
+export function isDialogueLessonStep(step: LessonStep): step is DialogueLessonStep {
+  return step.type === "dialogue_listen";
 }
 
 /**
@@ -71,10 +86,10 @@ export function isWordWritable(word: Pick<WordRow, "suraytSerto">): boolean {
  * Converts a word_write step into a non-writing fallback (serto_tile_build or phonetic typing)
  * when the learner taps "Kan nu niet schrijven" mid-session.
  */
-export function convertWordWriteStepToFallback(step: LessonStep): LessonStep {
+export function convertWordWriteStepToFallback<T extends LessonStep>(step: T): T {
   if (step.type !== "word_write") return step;
   const graphemes = splitSertoGraphemes(step.word.suraytSerto);
-  const fallbackType: LessonStepType =
+  const fallbackType: WordLessonStepType =
     graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type";
   return {
     ...step,
@@ -173,7 +188,7 @@ export function buildLessonSteps(
   let seq = 0;
 
   const pushStep = (
-    type: LessonStepType,
+    type: WordLessonStepType,
     word: WordRow,
     writingStage?: WritingStage,
     isRefresher = false
@@ -338,7 +353,6 @@ export function buildLessonSteps(
         steps.push({
           stepKey: `step_${seq}_dialogue_${picked.id}`,
           type: "dialogue_listen",
-          word: batchWords[0],
           sentence: picked,
           options,
           skillPillar: "listening",
@@ -356,7 +370,7 @@ export function buildLessonSteps(
 export function buildWordSpeakingCatchUpSteps(
   targetWords: readonly WordRow[],
   distractorPool: readonly WordRow[]
-): LessonStep[] {
+): WordLessonStep[] {
   const pool = [...distractorPool];
   return targetWords
     .filter((w) => Boolean(w.audioUrl || w.audioAltUrl))
@@ -383,7 +397,7 @@ export function buildWordSpeakingCatchUpSteps(
 export function buildWordWritingSteps(
   chapterWords: readonly WordRow[],
   maxCount = 5
-): LessonStep[] {
+): WordLessonStep[] {
   const clampedCount = Math.max(0, maxCount);
   const writable = shuffle(chapterWords.filter(isWordWritable)).slice(0, clampedCount);
   if (writable.length === 0) return [];
@@ -417,8 +431,10 @@ export function buildReviewStepForCard(
   seq: number,
   silentMode = false,
   allowWriting = false
-): LessonStep {
+): WordLessonStep {
   const passed = new Set(card.passedPillars);
+  const hasMeaningPillar =
+    passed.has("vocabulary") || passed.has("serto_reading") || passed.has("listening");
   const graphemes = splitSertoGraphemes(card.word.suraytSerto);
   const useUnvocalized = card.status === "review" || card.status === "mastered";
   const canWriteCard =
@@ -428,8 +444,10 @@ export function buildReviewStepForCard(
   const writingStage: WritingStage =
     card.status === "mastered" ? "freehand" : card.status === "review" ? "copy" : "guided";
 
-  let type: LessonStepType;
-  if (card.repetitions === 0 && !passed.has("vocabulary")) {
+  let type: WordLessonStepType;
+  if (!hasMeaningPillar) {
+    type = "surayt_to_nl";
+  } else if (card.repetitions === 0 && !passed.has("vocabulary")) {
     type = "surayt_to_nl";
   } else if (!silentMode && !passed.has("listening") && card.word.audioUrl) {
     type = "audio_only";
@@ -445,7 +463,7 @@ export function buildReviewStepForCard(
     type = "word_write";
   } else {
     // All channels already passed once -> rotate based on repetition count
-    const cycle: LessonStepType[] = silentMode
+    const cycle: WordLessonStepType[] = silentMode
       ? [
           "serto_only_to_nl",
           graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",

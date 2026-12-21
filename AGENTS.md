@@ -87,7 +87,7 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
   - **Responsiveness & forms (Doherty Threshold, Miller's Law & Goal-Gradient Effect):** Trigger feedback under 400ms (optimistic UI, skeletons, instant transitions). Chunk multi-field forms into short progressive steps with visible early progress.
   - **Milestones (Peak-End Rule):** End key flows (onboarding, reviews, passed exams) with a clear, rewarding confirmation state using `lucide-react-native` icons or `LevelBadge`, never a bare `"OK"` dialog.
 
-# Performance & Optimization Protocol
+# 8. Performance & Optimization Protocol
 
 Apply these rules whenever asked to optimize code, reduce latency, or hit a performance target:
 - **Benchmark first, benchmark after:** Measure baseline execution time (and memory if relevant) on a realistic workload before editing. Re-run the exact benchmark after every change and report the before/after speedup factor.

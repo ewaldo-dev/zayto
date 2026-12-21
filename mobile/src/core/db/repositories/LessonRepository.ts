@@ -11,6 +11,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { isWordLearnedForCurriculum, loadWordLogSummaryMap } from "./wordQualification";
 import {
   isSentenceShortEnough,
   normalizeTokenForOverlap,
@@ -86,11 +87,13 @@ export class LessonRepository extends BaseRepository {
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
+    const logMap = loadWordLogSummaryMap(this.db);
     const useJunction = this.hasLessonWordsMapping();
     const wordProgressRows = useJunction
       ? this.db
           .select({
             lessonId: lessonWords.lessonId,
+            wordId: words.id,
             repetitions: srsCards.repetitions,
             status: srsCards.status,
           })
@@ -101,6 +104,7 @@ export class LessonRepository extends BaseRepository {
       : this.db
           .select({
             lessonId: words.lessonId,
+            wordId: words.id,
             repetitions: srsCards.repetitions,
             status: srsCards.status,
           })
@@ -120,8 +124,9 @@ export class LessonRepository extends BaseRepository {
         mastered: 0,
       };
       cur.total += 1;
-      if ((r.repetitions ?? 0) >= 1) cur.learned += 1;
-      if (r.status === "mastered") cur.mastered += 1;
+      const isLearned = isWordLearnedForCurriculum(r.repetitions, logMap.get(r.wordId));
+      if (isLearned) cur.learned += 1;
+      if (isLearned && r.status === "mastered") cur.mastered += 1;
       countsByLesson.set(r.lessonId, cur);
     }
 
@@ -278,12 +283,14 @@ export class LessonRepository extends BaseRepository {
    * such as the current lesson's batchWords.
    */
   getCumulativeKnownWordKeys(extraWords: readonly WordRow[] = []): string[] {
+    const logMap = loadWordLogSummaryMap(this.db);
     const learnedRows = this.db
-      .select({ word: words })
+      .select({ word: words, repetitions: srsCards.repetitions })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
       .where(and(eq(srsCards.itemType, "word"), gte(srsCards.repetitions, 1)))
-      .all();
+      .all()
+      .filter((r) => isWordLearnedForCurriculum(r.repetitions, logMap.get(r.word.id)));
 
     return this.extractWordKeys([...learnedRows.map((r) => r.word), ...extraWords]);
   }
@@ -390,8 +397,13 @@ export class LessonRepository extends BaseRepository {
           .all()
           .map((row) => ({ ...row, orderIndex: 1000 }));
 
+    const logMap = loadWordLogSummaryMap(
+      this.db,
+      joined.map((r) => r.word.id)
+    );
+
     const unlearned = joined
-      .filter((r) => (r.repetitions ?? 0) === 0)
+      .filter((r) => !isWordLearnedForCurriculum(r.repetitions, logMap.get(r.word.id)))
       .sort((a, b) => {
         const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
         if (tierDiff !== 0) return tierDiff;
@@ -401,7 +413,7 @@ export class LessonRepository extends BaseRepository {
       });
 
     const learned = joined
-      .filter((r) => (r.repetitions ?? 0) >= 1)
+      .filter((r) => isWordLearnedForCurriculum(r.repetitions, logMap.get(r.word.id)))
       .sort((a, b) => {
         const pA = STATUS_PRIORITY[a.status ?? "learning"] ?? 4;
         const pB = STATUS_PRIORITY[b.status ?? "learning"] ?? 4;

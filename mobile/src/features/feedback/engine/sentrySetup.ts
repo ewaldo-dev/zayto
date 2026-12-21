@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/react-native";
 import { FeedbackCategory } from "../../../core/db/repositories";
 import { BreadcrumbEntry, FeedbackRuntimeContext } from "../model/feedbackTypes";
-import { registerBreadcrumbSink } from "../model/breadcrumbTracker";
+import { normalizeStudyFeedbackContext, registerBreadcrumbSink } from "../model/breadcrumbTracker";
 
 let initialized = false;
 let configured = false;
@@ -206,18 +206,21 @@ export async function sendFeedbackToSentry(
     if (payload.context?.contentVersion) {
       scope.setTag("content_version", payload.context.contentVersion);
     }
-    const studyCtx = payload.context?.studyContext;
-    if (studyCtx?.lessonId) {
+    const studyCtx = normalizeStudyFeedbackContext(payload.context?.studyContext);
+    if (studyCtx.lessonId) {
       scope.setTag("lesson_id", studyCtx.lessonId);
     }
-    if (studyCtx?.wordId) {
+    if (studyCtx.wordId) {
       scope.setTag("word_id", studyCtx.wordId);
     }
-    if (studyCtx?.sentenceId) {
+    if (studyCtx.sentenceId) {
       scope.setTag("sentence_id", studyCtx.sentenceId);
     }
-    if (studyCtx?.letterId) {
+    if (studyCtx.letterId) {
       scope.setTag("letter_id", studyCtx.letterId);
+    }
+    if (studyCtx.stepType) {
+      scope.setTag("step_type", studyCtx.stepType);
     }
 
     scope.setContext("zayto_feedback", {
@@ -229,10 +232,11 @@ export async function sendFeedbackToSentry(
       platformVersion: payload.context?.platformVersion,
       screenWidth: payload.context?.screenWidth,
       screenHeight: payload.context?.screenHeight,
-      lessonId: studyCtx?.lessonId,
-      wordId: studyCtx?.wordId,
-      sentenceId: studyCtx?.sentenceId,
-      letterId: studyCtx?.letterId,
+      lessonId: studyCtx.lessonId,
+      wordId: studyCtx.wordId,
+      sentenceId: studyCtx.sentenceId,
+      letterId: studyCtx.letterId,
+      stepType: studyCtx.stepType,
       breadcrumbTrail: hasTrail ? trailLines : "(not included: user declined consent)",
     });
 

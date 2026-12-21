@@ -10,6 +10,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { isWordLearnedForCurriculum, loadWordLogSummaryMap } from "./wordQualification";
 
 export type DictionaryLearningState = "new" | "learning" | "mastered";
 
@@ -255,12 +256,14 @@ export class WordRepository extends BaseRepository {
       .orderBy(asc(words.suraytLat))
       .all();
 
+    const logMap = loadWordLogSummaryMap(this.db);
     return rows.map((row) => {
       const repetitions = row.repetitions ?? 0;
+      const isLearned = isWordLearnedForCurriculum(repetitions, logMap.get(row.word.id));
       let learningState: DictionaryLearningState = "new";
-      if (row.srsStatus === "mastered") {
+      if (isLearned && row.srsStatus === "mastered") {
         learningState = "mastered";
-      } else if (repetitions >= 1) {
+      } else if (isLearned) {
         learningState = "learning";
       }
 

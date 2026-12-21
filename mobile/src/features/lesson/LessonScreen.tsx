@@ -410,7 +410,7 @@ export default function LessonScreen() {
                 isCorrect={Boolean(ctrl.isLastCorrect)}
                 earnedXp={ctrl.lastEarnedXp}
                 feedbackNote={ctrl.feedbackNote}
-                word={step.word}
+                word={step.type === "dialogue_listen" ? undefined : step.word}
                 dialogueSentence={step.type === "dialogue_listen" ? step.sentence : undefined}
                 onNext={ctrl.handleContinue}
               />

@@ -208,44 +208,48 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const addedSeconds =
     params.studyDurationSeconds ?? Math.max(2, Math.round(params.responseTimeMs / 1000));
 
-  await db
-    .insert(srsCards)
-    .values({
-      itemId: params.itemId,
-      itemType: currentCard.itemType,
-      ...nextState,
-    })
-    .onConflictDoUpdate({
-      target: srsCards.itemId,
-      set: nextState,
-    });
+  db.transaction((tx) => {
+    tx.insert(srsCards)
+      .values({
+        itemId: params.itemId,
+        itemType: currentCard.itemType,
+        ...nextState,
+      })
+      .onConflictDoUpdate({
+        target: srsCards.itemId,
+        set: nextState,
+      })
+      .run();
 
-  await db.insert(srsReviewLogs).values({
-    itemId: params.itemId,
-    skillPillar: params.skillPillar,
-    rating,
-    isCorrect: params.isCorrect ? 1 : 0,
-    responseTimeMs: params.responseTimeMs,
-    reviewedAt: nowMs,
+    tx.insert(srsReviewLogs)
+      .values({
+        itemId: params.itemId,
+        skillPillar: params.skillPillar,
+        rating,
+        isCorrect: params.isCorrect ? 1 : 0,
+        responseTimeMs: params.responseTimeMs,
+        reviewedAt: nowMs,
+      })
+      .run();
+
+    tx.insert(dailyActivity)
+      .values({
+        dateIso: todayIso,
+        studySeconds: addedSeconds,
+        reviewsCompleted: 1,
+        lessonsCompleted: 0,
+        xpEarned,
+      })
+      .onConflictDoUpdate({
+        target: dailyActivity.dateIso,
+        set: {
+          studySeconds: sql`${dailyActivity.studySeconds} + ${addedSeconds}`,
+          reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
+          xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
+        },
+      })
+      .run();
   });
-
-  await db
-    .insert(dailyActivity)
-    .values({
-      dateIso: todayIso,
-      studySeconds: addedSeconds,
-      reviewsCompleted: 1,
-      lessonsCompleted: 0,
-      xpEarned,
-    })
-    .onConflictDoUpdate({
-      target: dailyActivity.dateIso,
-      set: {
-        studySeconds: sql`${dailyActivity.studySeconds} + ${addedSeconds}`,
-        reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
-        xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
-      },
-    });
 
   const synced = syncUserStatsFromDb();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));

@@ -16,6 +16,10 @@ import { WritingFeedbackStrip } from "./components/WritingFeedbackStrip";
 import { WritingStageStepper } from "./components/WritingStageStepper";
 import { buildWordTarget, extractWritableWordParts } from "./engine/writingTargetBuilder";
 import { useWritingController } from "./hooks/useWritingController";
+import {
+  clearActiveStudyContext,
+  setActiveStudyContext,
+} from "../feedback/model/breadcrumbTracker";
 
 /**
  * Interactive Serto word writing screen (Overtekenen -> Naschrijven -> Vrij),
@@ -56,6 +60,20 @@ export default function WordWritingScreen() {
 
   useEffect(() => {
     attemptStartRef.current = 0;
+  }, [trackedWordId]);
+
+  useEffect(() => {
+    if (!trackedWordId) {
+      clearActiveStudyContext();
+      return;
+    }
+    setActiveStudyContext({
+      wordId: trackedWordId,
+      stepType: "word_write",
+    });
+    return () => {
+      clearActiveStudyContext();
+    };
   }, [trackedWordId]);
 
   const safePartIndex = Math.min(partIndex, Math.max(0, wordParts.length - 1));

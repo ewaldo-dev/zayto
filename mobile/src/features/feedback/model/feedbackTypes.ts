@@ -28,6 +28,7 @@ export interface StudyFeedbackContext {
   wordId?: string;
   sentenceId?: string;
   letterId?: string;
+  stepType?: string;
 }
 
 export interface FeedbackRuntimeContext {

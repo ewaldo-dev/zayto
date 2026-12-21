@@ -136,4 +136,48 @@ describe("sentrySetup", () => {
       })
     );
   });
+
+  test("tags step_type and strips leaked placeholder word_id on replayed dialogue_listen payloads", async () => {
+    const scopeMock = {
+      clearBreadcrumbs: jest.fn(),
+      addEventProcessor: jest.fn(),
+      setTag: jest.fn(),
+      setContext: jest.fn(),
+    };
+    (Sentry.withScope as jest.Mock).mockImplementationOnce((cb) => cb(scopeMock));
+
+    await sendFeedbackToSentry({
+      id: "fb_dialogue_replay",
+      category: "language",
+      message: "Replayed report from outbox",
+      route: "/lesson/lesson_03_slomo",
+      context: {
+        appVersion: "1.0.0",
+        contentVersion: "22",
+        platform: "android",
+        platformVersion: "37",
+        screenWidth: 363,
+        screenHeight: 792,
+        studyContext: {
+          lessonId: "lesson_03_slomo",
+          wordId: "w_u04_laan_122b53",
+          sentenceId: "s_u03_34ee3f181d",
+          stepType: "dialogue_listen",
+        },
+      },
+      breadcrumbs: [],
+      screenshotBytes: null,
+    });
+
+    expect(scopeMock.setTag).toHaveBeenCalledWith("step_type", "dialogue_listen");
+    expect(scopeMock.setTag).toHaveBeenCalledWith("sentence_id", "s_u03_34ee3f181d");
+    expect(scopeMock.setTag).not.toHaveBeenCalledWith("word_id", expect.anything());
+    expect(scopeMock.setContext).toHaveBeenCalledWith(
+      "zayto_feedback",
+      expect.objectContaining({
+        stepType: "dialogue_listen",
+        sentenceId: "s_u03_34ee3f181d",
+      })
+    );
+  });
 });

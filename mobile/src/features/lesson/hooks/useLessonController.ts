@@ -22,6 +22,7 @@ import {
 import {
   buildOptionsForWord,
   convertWordWriteStepToFallback,
+  isDialogueLessonStep,
   LessonStep,
 } from "../../../engine/lessonSession";
 import {
@@ -371,20 +372,26 @@ export function useLessonController(
 
   const currentStep = steps[currentIdx] ?? null;
   const currentStepKey = currentStep?.stepKey ?? null;
-  const isDialogueStep = currentStep?.type === "dialogue_listen";
-  const currentWordId = isDialogueStep ? undefined : currentStep?.word?.id;
+  const currentWordId =
+    currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
   const currentSentenceId = currentStep?.sentence?.id;
+  const currentStepType = currentStep?.type;
 
   useEffect(() => {
+    if (loading || isCompleted || !currentStepType) {
+      clearActiveStudyContext();
+      return;
+    }
     setActiveStudyContext({
       lessonId: id,
       wordId: currentWordId,
       sentenceId: currentSentenceId,
+      stepType: currentStepType,
     });
     return () => {
       clearActiveStudyContext();
     };
-  }, [id, currentWordId, currentSentenceId]);
+  }, [loading, isCompleted, id, currentWordId, currentSentenceId, currentStepType]);
   const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
 
   if (currentStepKey !== trackedStepKey) {
@@ -419,7 +426,7 @@ export function useLessonController(
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;
-    if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
+    if (isDialogueLessonStep(currentStep)) {
       suraytAudio.playPronunciation(
         currentStep.sentence.id,
         currentStep.sentence.audioUrl,
@@ -454,7 +461,7 @@ export function useLessonController(
     }
 
     const persistPromise = (async () => {
-      if (currentStep.type !== "dialogue_listen") {
+      if (!isDialogueLessonStep(currentStep)) {
         try {
           const result = await recordExerciseAttempt({
             itemId: currentStep.word.id,
@@ -472,7 +479,7 @@ export function useLessonController(
       } else {
         try {
           const xp = await recordDialogueAttempt(isCorrect, {
-            sentenceId: currentStep.sentence?.id,
+            sentenceId: currentStep.sentence.id,
             responseTimeMs,
           });
           setLastEarnedXp(xp);
@@ -492,7 +499,7 @@ export function useLessonController(
       }
     }
 
-    if (!isCorrect && currentStep.type !== "dialogue_listen") {
+    if (!isCorrect && !isDialogueLessonStep(currentStep)) {
       const isOptionStep = currentStep.options.length > 0;
       const optMode = currentStep.type === "nl_to_surayt" ? "surayt" : "nl";
       const retryStep: LessonStep = {
@@ -608,7 +615,8 @@ export function useLessonController(
   };
 
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
-    const wordId = currentStep?.word.id;
+    const wordId =
+      currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
 
     if (wordId) {

@@ -10,7 +10,8 @@ import {
   LessonDialogueContext,
   LessonSpeakingOptions,
   LessonStep,
-  LessonStepType,
+  WordLessonStep,
+  WordLessonStepType,
 } from "../../../engine/lessonSession";
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 
@@ -35,11 +36,11 @@ function buildQuizOnlySteps(
   targetWords: WordRow[],
   distractorPool: WordRow[],
   maxWritingSteps = 0
-): LessonStep[] {
+): WordLessonStep[] {
   let placedWriting = 0;
   return targetWords.map((word, idx) => {
     const graphemes = splitSertoGraphemes(word.suraytSerto);
-    const cycle: LessonStepType[] = [
+    const cycle: WordLessonStepType[] = [
       word.audioUrl ? "audio_only" : "serto_only_to_nl",
       "serto_only_to_nl",
       graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",
@@ -102,31 +103,31 @@ export class LessonQuizSession extends BaseQuizSession<LessonStep> {
   }
 }
 
-export class SpeakingCatchUpQuizSession extends BaseQuizSession<LessonStep> {
+export class SpeakingCatchUpQuizSession extends BaseQuizSession<WordLessonStep> {
   constructor(targetWords: WordRow[], distractorPool: WordRow[]) {
     super(buildWordSpeakingCatchUpSteps(targetWords, distractorPool));
   }
 }
 
-export class WordWritingQuizSession extends BaseQuizSession<LessonStep> {
+export class WordWritingQuizSession extends BaseQuizSession<WordLessonStep> {
   constructor(chapterWords: readonly WordRow[], maxCount = 5) {
     super(buildWordWritingSteps(chapterWords, maxCount));
   }
 }
 
-export class RefreshQuizSession extends BaseQuizSession<LessonStep> {
+export class RefreshQuizSession extends BaseQuizSession<WordLessonStep> {
   constructor(words: WordRow[], distractorPool: WordRow[], writingMuted = false) {
     super(buildQuizOnlySteps(words, distractorPool, writingMuted ? 0 : 2));
   }
 }
 
-export class RemediationQuizSession extends BaseQuizSession<LessonStep> {
+export class RemediationQuizSession extends BaseQuizSession<WordLessonStep> {
   constructor(missedWords: WordRow[], distractorPool: WordRow[]) {
     super(buildQuizOnlySteps(missedWords.slice(0, 5), distractorPool, 0));
   }
 }
 
-export class ReviewQuizSession extends BaseQuizSession<LessonStep> {
+export class ReviewQuizSession extends BaseQuizSession<WordLessonStep> {
   constructor(
     dueCards: DueReviewCard[],
     distractorPool: WordRow[],
