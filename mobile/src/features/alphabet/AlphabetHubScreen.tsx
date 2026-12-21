@@ -354,6 +354,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 8,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   tabBtn: {
     flex: 1,
@@ -367,6 +370,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 32,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   searchSortRow: {
     flexDirection: "row",

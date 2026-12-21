@@ -324,7 +324,14 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   headerChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    gap: 14,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+  },
   storyHeaderCard: {
     borderRadius: 16,
     borderWidth: 1,

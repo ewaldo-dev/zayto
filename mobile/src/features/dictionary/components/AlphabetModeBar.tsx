@@ -158,6 +158,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingBottom: 6,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
     gap: 8,
   },
   langToggleTrack: {

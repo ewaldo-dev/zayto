@@ -535,6 +535,9 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   progressTrack: {
     flex: 1,
@@ -554,6 +557,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 10,
     paddingBottom: 36,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   promptTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -686,6 +692,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   awardCircle: {
     width: 72,

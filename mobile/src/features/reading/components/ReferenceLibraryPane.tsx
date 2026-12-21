@@ -307,7 +307,14 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  searchWrap: { paddingHorizontal: 16, paddingBottom: 6, paddingTop: 4 },
+  searchWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 6,
+    paddingTop: 4,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+  },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -323,7 +330,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 0,
   },
-  scrollContent: { padding: 16, gap: 12 },
+  scrollContent: {
+    padding: 16,
+    gap: 12,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+  },
   introText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,

@@ -392,7 +392,14 @@ export default function ScriptExamScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   centerWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  reportScroll: { alignItems: "center", padding: 22, gap: 12 },
+  reportScroll: {
+    alignItems: "center",
+    padding: 22,
+    gap: 12,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+  },
   badgeCircle: {
     width: 72,
     height: 72,
@@ -488,7 +495,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   warningText: { flex: 1, fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
-  stage: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 18 },
+  stage: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 18,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+  },
   quizStage: { width: "100%", alignItems: "center", gap: 18 },
   promptWrap: { alignItems: "center", gap: 8 },
   promptTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 18, textAlign: "center" },

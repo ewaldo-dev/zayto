@@ -338,7 +338,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   storyBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollContent: { padding: 16, gap: 14 },
+  scrollContent: {
+    padding: 16,
+    gap: 14,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "baseline",

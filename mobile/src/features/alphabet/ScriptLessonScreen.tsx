@@ -389,6 +389,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 18,
     paddingVertical: 18,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   bottomDock: {
     paddingHorizontal: 18,

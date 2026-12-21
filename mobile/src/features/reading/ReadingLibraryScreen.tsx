@@ -117,6 +117,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 6,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   tabBtn: {
     flex: 1,

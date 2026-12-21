@@ -137,45 +137,50 @@ export default function DictionaryScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
-        <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
-        <View
-          style={[
-            styles.segmentTrack,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          {sectionTabs.map((tab) => {
-            const active = activeSection === tab.key;
-            const iconColor = active ? "#FFFFFF" : theme.textSecondary;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setActiveSection(tab.key);
-                }}
-                style={[
-                  styles.segmentBtn,
-                  { flex: tab.weight },
-                  active && { backgroundColor: theme.primary },
-                ]}
-              >
-                {tab.icon === "words" ? (
-                  <Search size={13} color={iconColor} />
-                ) : tab.icon === "readings" ? (
-                  <BookOpen size={13} color={iconColor} />
-                ) : (
-                  <BookText size={13} color={iconColor} />
-                )}
-                <Text
-                  style={[styles.segmentLabel, { color: active ? "#FFFFFF" : theme.textSecondary }]}
-                  numberOfLines={1}
+        <View style={styles.naslagBarInner}>
+          <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
+          <View
+            style={[
+              styles.segmentTrack,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            {sectionTabs.map((tab) => {
+              const active = activeSection === tab.key;
+              const iconColor = active ? "#FFFFFF" : theme.textSecondary;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setActiveSection(tab.key);
+                  }}
+                  style={[
+                    styles.segmentBtn,
+                    { flex: tab.weight },
+                    active && { backgroundColor: theme.primary },
+                  ]}
                 >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  {tab.icon === "words" ? (
+                    <Search size={13} color={iconColor} />
+                  ) : tab.icon === "readings" ? (
+                    <BookOpen size={13} color={iconColor} />
+                  ) : (
+                    <BookText size={13} color={iconColor} />
+                  )}
+                  <Text
+                    style={[
+                      styles.segmentLabel,
+                      { color: active ? "#FFFFFF" : theme.textSecondary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -299,8 +304,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 10,
-    gap: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  naslagBarInner: {
+    gap: 10,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   naslagTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -332,6 +342,9 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 24,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   listContentWithRail: {
     paddingRight: 46,

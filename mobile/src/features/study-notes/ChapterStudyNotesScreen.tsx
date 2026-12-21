@@ -220,6 +220,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 6,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   tabBtn: {
     flex: 1,
@@ -236,6 +239,9 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
     gap: 14,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   sectionCard: {
     borderRadius: 18,

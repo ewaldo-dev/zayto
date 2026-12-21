@@ -209,6 +209,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 8,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   titleRow: {
     flexDirection: "row",
