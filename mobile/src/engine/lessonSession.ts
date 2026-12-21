@@ -7,8 +7,17 @@ import {
 } from "../features/writing/engine/writingTargetBuilder";
 import { WritingStage } from "../features/writing/model/writingTypes";
 import { selectSpeakingTargets } from "./speakingEngine";
+import {
+  buildLengthMatchedDialogueOptions,
+  isSentenceShortEnough,
+  selectComprehensibleDialogueSentence,
+  selectComprehensibleDialogueWithSource,
+  SentenceSrsSummary,
+} from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
+
+export { selectComprehensibleDialogueSentence };
 
 export type LessonStepType =
   | "intro"
@@ -124,34 +133,6 @@ export function buildOptionsForWord(
   });
 }
 
-/**
- * Builds 4 options for a mini-dialogue listening question from chapter sentences.
- */
-function buildDialogueOptions(target: SentenceRow, allSentences: SentenceRow[]): LessonOption[] {
-  const seen = new Set<string>([target.translationNl.trim().toLowerCase()]);
-  const distractors: SentenceRow[] = [];
-
-  for (const s of shuffle(filterEligibleDialogueSentences(allSentences))) {
-    if (s.id === target.id) continue;
-    const key = s.translationNl.trim().toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    distractors.push(s);
-    if (distractors.length === 3) break;
-  }
-
-  if (distractors.length < 3) {
-    return [];
-  }
-
-  return shuffle([target, ...distractors]).map((s, idx) => ({
-    id: `${target.id}_dopt_${idx}_${s.id}`,
-    wordId: s.id,
-    labelPrimary: s.translationNl,
-    isCorrect: s.id === target.id,
-  }));
-}
-
 export interface LessonSpeakingOptions {
   mode: SpeakingMode;
   states: Readonly<Record<string, SpeakingItemRecord>>;
@@ -161,69 +142,9 @@ export interface LessonDialogueContext {
   learnedLessonWords: number;
   totalLessonWords: number;
   knownWordKeys: readonly string[];
-}
-
-function normalizeTokenForOverlap(raw: string): string {
-  return raw
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
-
-function extractSentenceTokens(sentence: SentenceRow): string[] {
-  try {
-    const parsed = JSON.parse(sentence.wordTokensJson);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.map((t) => normalizeTokenForOverlap(String(t))).filter((t) => t.length >= 2);
-    }
-  } catch {
-    // Fallback to raw Latin text tokenization
-  }
-  return sentence.suraytLat
-    .split(/[\s,.?!:;()/-]+/)
-    .map(normalizeTokenForOverlap)
-    .filter((t) => t.length >= 2);
-}
-
-/**
- * Selects the most comprehensible dialogue sentence based on vocabulary overlap
- * with the learner's already-known words. Returns null when no sentence meets
- * the minimum familiarity threshold (>= 2 known tokens or >= 40% token coverage).
- */
-export function selectComprehensibleDialogueSentence(
-  dialogueSentences: readonly SentenceRow[],
-  knownWordKeys: readonly string[]
-): SentenceRow | null {
-  if (dialogueSentences.length === 0 || knownWordKeys.length === 0) return null;
-  const knownSet = new Set(
-    knownWordKeys.map(normalizeTokenForOverlap).filter((t) => t.length >= 2)
-  );
-  if (knownSet.size === 0) return null;
-
-  const scored: { sentence: SentenceRow; coverage: number; matched: number; length: number }[] = [];
-  for (const sentence of dialogueSentences) {
-    const tokens = extractSentenceTokens(sentence);
-    if (tokens.length === 0) continue;
-    let matched = 0;
-    for (const tok of tokens) {
-      if (knownSet.has(tok)) matched += 1;
-    }
-    const coverage = matched / tokens.length;
-    if (matched >= 2 || coverage >= 0.4) {
-      scored.push({ sentence, coverage, matched, length: tokens.length });
-    }
-  }
-
-  if (scored.length === 0) return null;
-  scored.sort((a, b) => {
-    if (b.coverage !== a.coverage) return b.coverage - a.coverage;
-    if (b.matched !== a.matched) return b.matched - a.matched;
-    return a.length - b.length;
-  });
-  const bestCoverage = scored[0].coverage;
-  const topCandidates = scored.filter((item) => bestCoverage - item.coverage <= 0.15).slice(0, 4);
-  return shuffle(topCandidates)[0].sentence;
+  batchWordKeys?: readonly string[];
+  fallbackDialogueSentences?: readonly SentenceRow[];
+  sentenceSrsStates?: Readonly<Record<string, SentenceSrsSummary>>;
 }
 
 /**
@@ -370,24 +291,48 @@ export function buildLessonSteps(
     }
   });
 
-  // Block D: 1 mini-dialogue listening question once the learner has enough chapter vocabulary
+  // Block D: 1 short, comprehensible mini-dialogue listening question once vocabulary gate is met
   const eligibleDialogues = filterEligibleDialogueSentences(dialogueSentences);
-  if (eligibleDialogues.length >= 4) {
+  const fallbackPool = dialogueContext?.fallbackDialogueSentences
+    ? filterEligibleDialogueSentences(dialogueContext.fallbackDialogueSentences)
+    : [];
+  const combinedPool =
+    fallbackPool.length > 0
+      ? filterEligibleDialogueSentences([...eligibleDialogues, ...fallbackPool])
+      : eligibleDialogues;
+
+  if (combinedPool.length >= 4) {
     let picked: SentenceRow | null = null;
+    let isFallback = false;
     if (dialogueContext) {
       const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
       if (dialogueContext.learnedLessonWords >= minKnown) {
-        picked = selectComprehensibleDialogueSentence(
+        const result = selectComprehensibleDialogueWithSource(
           eligibleDialogues,
-          dialogueContext.knownWordKeys
+          dialogueContext.knownWordKeys,
+          {
+            batchWordKeys: dialogueContext.batchWordKeys,
+            fallbackCandidates: fallbackPool,
+            sentenceStates: dialogueContext.sentenceSrsStates,
+          }
         );
+        if (result) {
+          picked = result.sentence;
+          isFallback = result.isFallback;
+        }
       }
     } else {
-      picked = shuffle(eligibleDialogues)[0] ?? null;
+      const shortOwn = eligibleDialogues.filter(isSentenceShortEnough);
+      picked = shuffle(shortOwn.length > 0 ? shortOwn : eligibleDialogues)[0] ?? null;
     }
 
     if (picked) {
-      const options = buildDialogueOptions(picked, eligibleDialogues);
+      const optionPool = isFallback
+        ? combinedPool
+        : eligibleDialogues.length >= 4
+          ? eligibleDialogues
+          : combinedPool;
+      const options = buildLengthMatchedDialogueOptions(picked, optionPool, `${picked.id}_dopt`);
       if (options.length === 4) {
         seq += 1;
         steps.push({

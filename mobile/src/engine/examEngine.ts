@@ -1,5 +1,6 @@
 import { lessonRepository, wordRepository } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
+import { buildLengthMatchedDialogueOptions, isSentenceShortEnough } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
 import { LEARNING_PHASES } from "./learningPathMeta";
@@ -142,22 +143,7 @@ function buildDialogueExamOptions(
   allSentences: SentenceRow[],
   qSeq: number
 ): ExamOption[] {
-  const seen = new Set<string>([target.translationNl.trim().toLowerCase()]);
-  const distractors: SentenceRow[] = [];
-  for (const s of shuffle(allSentences)) {
-    if (s.id === target.id) continue;
-    const key = s.translationNl.trim().toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    distractors.push(s);
-    if (distractors.length === 3) break;
-  }
-  return shuffle([target, ...distractors]).map((s, idx) => ({
-    id: `exdopt_${qSeq}_${idx}_${s.id}`,
-    wordId: s.id,
-    labelPrimary: s.translationNl,
-    isCorrect: s.id === target.id,
-  }));
+  return buildLengthMatchedDialogueOptions(target, allSentences, `exdopt_${qSeq}`);
 }
 
 function pickExtraSertoDistractorTiles(target: WordRow, pool: WordRow[], count = 2): string[] {
@@ -349,9 +335,11 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     addUnique(w);
   }
 
-  const phaseSentences = filterEligibleDialogueSentences(
+  const rawPhaseSentences = filterEligibleDialogueSentences(
     lessonRepository.getDialogueSentencesForLessons(lessonIds)
   );
+  const shortPhaseSentences = rawPhaseSentences.filter(isSentenceShortEnough);
+  const phaseSentences = shortPhaseSentences.length >= 4 ? shortPhaseSentences : rawPhaseSentences;
   const hasDialogues = phaseSentences.length >= 4;
 
   const wordCount = hasDialogues ? 18 : 20;
@@ -399,14 +387,17 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     const pickedSents = shuffle(phaseSentences).slice(0, 2);
     pickedSents.forEach((sent, idx) => {
       const seq = questions.length + 1;
-      questions.push({
-        id: `q_${seq}_dialogue_${sent.id}_${idx}`,
-        type: "dialogue_listen",
-        pillar: "listening",
-        word: selected[0],
-        sentence: sent,
-        options: buildDialogueExamOptions(sent, phaseSentences, seq),
-      });
+      const options = buildDialogueExamOptions(sent, phaseSentences, seq);
+      if (options.length === 4) {
+        questions.push({
+          id: `q_${seq}_dialogue_${sent.id}_${idx}`,
+          type: "dialogue_listen",
+          pillar: "listening",
+          word: selected[0],
+          sentence: sent,
+          options,
+        });
+      }
     });
   }
 

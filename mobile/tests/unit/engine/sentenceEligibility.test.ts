@@ -11,7 +11,7 @@ function makeSentence(overrides: Partial<SentenceRow> & { id: string }): Sentenc
   return {
     lessonId: "lesson_03_slomo",
     sourceSection: "1.3.1",
-    suraytLat: "Mën kosaymitu harke?",
+    suraytLat: `Mën kosaymitu ${overrides.id}?`,
     suraytSerto: "ܡܷܢ ܟܳܣܰܝܡܺܝܬܽܘ ܗܰܪܟܶܐ؟",
     suraytSertoUnvocalized: "ܡܢ ܟܣܝܡܝܬܘ ܗܪܟܐ",
     translationNl: `Vertaling ${overrides.id}`,
@@ -131,25 +131,60 @@ describe("sentenceEligibility", () => {
     expect(isDialogueSentenceEligible(makeSentence({ id: "b7", audioBytes: 0 }))).toBe(true);
   });
 
-  it("deduplicates on audioUrl and normalized Dutch translation (ignoring invisible chars)", () => {
+  it("blocks numbered vocab-list items and short slash paradigms from lesson_07_suqo", () => {
+    expect(
+      isDialogueSentenceEligible(
+        makeSentence({
+          id: "v1",
+          lessonId: "lesson_07_suqo",
+          suraytLat: "4. cayno / cayne, caynoṯe",
+          translationNl: "oog",
+          audioBytes: 16_600,
+        })
+      )
+    ).toBe(false);
+    expect(
+      isDialogueSentenceEligible(
+        makeSentence({
+          id: "v2",
+          lessonId: "lesson_07_suqo",
+          suraytLat: "11. druco / drucone",
+          translationNl: "arm",
+          audioBytes: 15_346,
+        })
+      )
+    ).toBe(false);
+  });
+
+  it("deduplicates on audioUrl, normalized Dutch translation, and normalized Surayt Latin", () => {
     const dups: SentenceRow[] = [
       makeSentence({
         id: "d1",
+        suraytLat: "Tawdi ġalabe.",
         audioUrl: "https://textbook.surayt.com/files/21214.mp3",
         translationNl: "Dank je wel.",
       }),
       makeSentence({
         id: "d2",
+        suraytLat: "Andere zin.",
         audioUrl: "https://textbook.surayt.com/files/21214.mp3?v=2",
         translationNl: "Andere tekst",
       }),
       makeSentence({
         id: "d3",
+        suraytLat: "Nog een zin.",
         audioUrl: "https://textbook.surayt.com/files/99999.mp3",
         translationNl: "  dank \u200bje   wel. ",
       }),
       makeSentence({
+        id: "d3b",
+        suraytLat: "Tawdi galabe!",
+        audioUrl: "https://textbook.surayt.com/files/77777.mp3",
+        translationNl: "Heel erg bedankt.",
+      }),
+      makeSentence({
         id: "d4",
+        suraytLat: "Hat mayko koṯat?",
         audioUrl: "https://textbook.surayt.com/files/88888.mp3",
         translationNl: "Waar kom je vandaan?",
       }),

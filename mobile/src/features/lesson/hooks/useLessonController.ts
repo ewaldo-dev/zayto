@@ -111,11 +111,14 @@ export function useLessonController(
         refresherWordIds: [],
         distractorPool: pool,
         dialogueSentences: [],
+        fallbackDialogueSentences: [],
+        sentenceSrsStates: {},
         roundNumber: 1,
         totalRounds: 1,
         totalLessonWords: targetWords.length,
         learnedLessonWords: 0,
         knownWordKeys: [],
+        batchWordKeys: [],
       });
       setSteps(session.getSteps());
       setCurrentIdx(0);
@@ -202,6 +205,9 @@ export function useLessonController(
           learnedLessonWords: data.learnedLessonWords,
           totalLessonWords: data.totalLessonWords,
           knownWordKeys: data.knownWordKeys,
+          batchWordKeys: data.batchWordKeys,
+          fallbackDialogueSentences: data.fallbackDialogueSentences,
+          sentenceSrsStates: data.sentenceSrsStates,
         },
         data.refresherWordIds
       );
@@ -242,7 +248,8 @@ export function useLessonController(
 
   const currentStep = steps[currentIdx] ?? null;
   const currentStepKey = currentStep?.stepKey ?? null;
-  const currentWordId = currentStep?.word?.id;
+  const isDialogueStep = currentStep?.type === "dialogue_listen";
+  const currentWordId = isDialogueStep ? undefined : currentStep?.word?.id;
   const currentSentenceId = currentStep?.sentence?.id;
 
   useEffect(() => {
@@ -340,7 +347,10 @@ export function useLessonController(
       }
     } else {
       try {
-        const xp = await recordDialogueAttempt(isCorrect);
+        const xp = await recordDialogueAttempt(isCorrect, {
+          sentenceId: currentStep.sentence?.id,
+          responseTimeMs,
+        });
         setLastEarnedXp(xp);
         setSessionXp((prev) => prev + xp);
       } catch {

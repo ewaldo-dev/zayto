@@ -257,32 +257,111 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
   };
 }
 
+export interface RecordDialogueAttemptOptions {
+  sentenceId?: string;
+  responseTimeMs?: number;
+  xpReward?: number;
+}
+
 /**
- * Persists XP from a completed dialogue listening question to SQLite daily_activity.
+ * Persists a completed dialogue listening question to SQLite:
+ * - Updates srs_cards (itemType = "sentence") and srs_review_logs (listening pillar)
+ *   when sentenceId is provided so earlier-lesson fallback tracks mastery honestly.
+ * - Grants XP via daily_activity (10 XP in lessons, 0 XP in exams where exam XP applies).
  */
-export async function recordDialogueAttempt(isCorrect: boolean): Promise<number> {
+export async function recordDialogueAttempt(
+  isCorrect: boolean,
+  options?: RecordDialogueAttemptOptions
+): Promise<number> {
   const db = getDb();
+  const nowMs = Date.now();
   const todayIso = getTodayIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
-  const xpEarned = isCorrect ? 10 : 0;
+  const xpEarned = isCorrect ? (options?.xpReward ?? 10) : 0;
+  const responseTimeMs = Math.max(300, options?.responseTimeMs ?? 4000);
 
-  await db
-    .insert(dailyActivity)
-    .values({
-      dateIso: todayIso,
-      studySeconds: 8,
-      reviewsCompleted: 1,
-      lessonsCompleted: 0,
-      xpEarned,
-    })
-    .onConflictDoUpdate({
-      target: dailyActivity.dateIso,
-      set: {
-        studySeconds: sql`${dailyActivity.studySeconds} + 8`,
-        reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
-        xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
-      },
+  if (options?.sentenceId) {
+    const rating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
+    const existing = await db
+      .select()
+      .from(srsCards)
+      .where(eq(srsCards.itemId, options.sentenceId))
+      .limit(1);
+
+    const currentCard = existing[0] ?? {
+      itemId: options.sentenceId,
+      itemType: "sentence" as const,
+      status: "new" as const,
+      easinessFactor: 2.5,
+      stability: 0.0,
+      difficulty: 5.0,
+      intervalDays: 0,
+      repetitions: 0,
+      lapses: 0,
+      correctStreak: 0,
+      totalReviews: 0,
+      totalCorrect: 0,
+      avgResponseMs: 0,
+      lastReviewedAt: null,
+      nextReviewAt: 0,
+    };
+
+    const nextState = calculateNextSrsState({
+      card: currentCard,
+      rating,
+      responseTimeMs,
+      nowMs,
     });
+
+    // Sentences have a single skill channel (listening); never promote via 3-pillar word gate.
+    if (nextState.status === "mastered") {
+      nextState.status = "review";
+    }
+
+    await db
+      .insert(srsCards)
+      .values({
+        itemId: options.sentenceId,
+        itemType: "sentence",
+        ...nextState,
+      })
+      .onConflictDoUpdate({
+        target: srsCards.itemId,
+        set: {
+          itemType: "sentence",
+          ...nextState,
+        },
+      });
+
+    await db.insert(srsReviewLogs).values({
+      itemId: options.sentenceId,
+      skillPillar: "listening",
+      rating,
+      isCorrect: isCorrect ? 1 : 0,
+      responseTimeMs,
+      reviewedAt: nowMs,
+    });
+  }
+
+  if (xpEarned > 0 || options?.xpReward !== 0) {
+    await db
+      .insert(dailyActivity)
+      .values({
+        dateIso: todayIso,
+        studySeconds: 8,
+        reviewsCompleted: 1,
+        lessonsCompleted: 0,
+        xpEarned,
+      })
+      .onConflictDoUpdate({
+        target: dailyActivity.dateIso,
+        set: {
+          studySeconds: sql`${dailyActivity.studySeconds} + 8`,
+          reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
+          xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
+        },
+      });
+  }
 
   const synced = syncUserStatsFromDb();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);

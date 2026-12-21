@@ -94,4 +94,46 @@ describe("sentrySetup", () => {
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
     expect(Sentry.captureFeedback).toHaveBeenCalledTimes(1);
   });
+
+  test("tags sentence_id and flattens studyContext without leaking placeholder word_id", async () => {
+    const scopeMock = {
+      clearBreadcrumbs: jest.fn(),
+      addEventProcessor: jest.fn(),
+      setTag: jest.fn(),
+      setContext: jest.fn(),
+    };
+    (Sentry.withScope as jest.Mock).mockImplementationOnce((cb) => cb(scopeMock));
+
+    await sendFeedbackToSentry({
+      id: "fb_dialogue_1",
+      category: "bug",
+      message: "Long audio",
+      route: "/lesson/lesson_03_slomo",
+      context: {
+        appVersion: "1.0.0",
+        contentVersion: "20",
+        platform: "android",
+        platformVersion: "37",
+        screenWidth: 363,
+        screenHeight: 792,
+        studyContext: {
+          lessonId: "lesson_03_slomo",
+          sentenceId: "s_u03_34ee3f181d",
+        },
+      },
+      breadcrumbs: [],
+      screenshotBytes: null,
+    });
+
+    expect(scopeMock.setTag).toHaveBeenCalledWith("lesson_id", "lesson_03_slomo");
+    expect(scopeMock.setTag).toHaveBeenCalledWith("sentence_id", "s_u03_34ee3f181d");
+    expect(scopeMock.setTag).not.toHaveBeenCalledWith("word_id", expect.anything());
+    expect(scopeMock.setContext).toHaveBeenCalledWith(
+      "zayto_feedback",
+      expect.objectContaining({
+        lessonId: "lesson_03_slomo",
+        sentenceId: "s_u03_34ee3f181d",
+      })
+    );
+  });
 });

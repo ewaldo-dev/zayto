@@ -105,6 +105,16 @@ class TestClassifySentence:
         )
         assert classify_sentence("s_empty", "U šmo", "   ", 30_000) == "empty_translation"
 
+    def test_classifies_numbered_vocab_list_entries_as_instruction(self) -> None:
+        assert (
+            classify_sentence("s_u07_eye", "4. cayno / cayne, caynoṯe", "oog", 16_600)
+            == "instruction"
+        )
+        assert classify_sentence("s_u07_arm", "11. druco / drucone", "arm", 15_346) == "instruction"
+        assert (
+            classify_sentence("s_slash", "bayto / bote", "huis / huizen", 14_000) == "instruction"
+        )
+
     def test_override_takes_precedence_and_rejects_unknown_kind(self) -> None:
         assert (
             classify_sentence("s_ovr", "Šlomo", "Hallo", 359_443, overrides={"s_ovr": "dialogue"})

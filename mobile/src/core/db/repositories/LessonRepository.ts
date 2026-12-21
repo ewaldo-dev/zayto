@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, lt, lte, ne } from "drizzle-orm";
 import {
   examResults,
   LessonRow,
@@ -11,6 +11,11 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import {
+  isSentenceShortEnough,
+  normalizeTokenForOverlap,
+  SentenceSrsSummary,
+} from "../../../engine/dialogueSelector";
 import { filterEligibleDialogueSentences } from "../../../engine/sentenceEligibility";
 
 export type ChapterState =
@@ -33,11 +38,14 @@ export interface LessonRoundData {
   refresherWordIds: string[];
   distractorPool: WordRow[];
   dialogueSentences: SentenceRow[];
+  fallbackDialogueSentences: SentenceRow[];
+  sentenceSrsStates: Record<string, SentenceSrsSummary>;
   roundNumber: number;
   totalRounds: number;
   totalLessonWords: number;
   learnedLessonWords: number;
   knownWordKeys: string[];
+  batchWordKeys: string[];
 }
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -250,6 +258,104 @@ export class LessonRepository extends BaseRepository {
     return typeof limit === "number" ? validParents.slice(0, limit) : validParents;
   }
 
+  private extractWordKeys(wordList: readonly WordRow[]): string[] {
+    const keys = new Set<string>();
+    for (const w of wordList) {
+      const raw = w.suraytLatSearch || w.suraytLat;
+      for (const part of raw.split(/[\s,.?!:;()/-]+/)) {
+        const normalized = normalizeTokenForOverlap(part);
+        if (normalized.length >= 2) {
+          keys.add(normalized);
+        }
+      }
+    }
+    return Array.from(keys);
+  }
+
+  /**
+   * Collects normalized vocabulary keys from ALL learned words across every lesson
+   * (srs_cards with itemType = "word" and repetitions >= 1), merged with extraWords
+   * such as the current lesson's batchWords.
+   */
+  getCumulativeKnownWordKeys(extraWords: readonly WordRow[] = []): string[] {
+    const learnedRows = this.db
+      .select({ word: words })
+      .from(srsCards)
+      .innerJoin(words, eq(words.id, srsCards.itemId))
+      .where(and(eq(srsCards.itemType, "word"), gte(srsCards.repetitions, 1)))
+      .all();
+
+    return this.extractWordKeys([...learnedRows.map((r) => r.word), ...extraWords]);
+  }
+
+  /**
+   * Loads short, eligible dialogue sentences from earlier lessons in curriculum order
+   * (excluding sentences already in the current lesson pool) for unmastered fallback.
+   */
+  getFallbackDialogueSentencesForPriorLessons(
+    currentOrderIndex: number,
+    excludeIds: ReadonlySet<string>
+  ): SentenceRow[] {
+    if (currentOrderIndex <= 1) return [];
+    const priorLessons = this.db
+      .select({ id: lessons.id })
+      .from(lessons)
+      .where(lt(lessons.orderIndex, currentOrderIndex))
+      .orderBy(asc(lessons.orderIndex))
+      .all();
+    if (!priorLessons.length) return [];
+
+    const rows = this.db
+      .select()
+      .from(sentences)
+      .where(
+        and(
+          inArray(
+            sentences.lessonId,
+            priorLessons.map((l) => l.id)
+          ),
+          isNotNull(sentences.audioUrl),
+          eq(sentences.sentenceKind, "dialogue")
+        )
+      )
+      .all();
+
+    return filterEligibleDialogueSentences(rows).filter(
+      (s) => !excludeIds.has(s.id) && isSentenceShortEnough(s)
+    );
+  }
+
+  /**
+   * Loads SRS summary state for dialogue sentences (itemType = "sentence").
+   */
+  getSentenceSrsStates(sentenceIds: readonly string[]): Record<string, SentenceSrsSummary> {
+    if (!sentenceIds.length) return {};
+    const rows = this.db
+      .select({
+        itemId: srsCards.itemId,
+        status: srsCards.status,
+        repetitions: srsCards.repetitions,
+        lapses: srsCards.lapses,
+        correctStreak: srsCards.correctStreak,
+        intervalDays: srsCards.intervalDays,
+      })
+      .from(srsCards)
+      .where(and(eq(srsCards.itemType, "sentence"), inArray(srsCards.itemId, [...sentenceIds])))
+      .all();
+
+    const map: Record<string, SentenceSrsSummary> = {};
+    for (const r of rows) {
+      map[r.itemId] = {
+        status: r.status,
+        repetitions: r.repetitions,
+        lapses: r.lapses,
+        correctStreak: r.correctStreak,
+        intervalDays: r.intervalDays,
+      };
+    }
+    return map;
+  }
+
   getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {
     const lesson = this.getById(lessonId);
     if (!lesson) return null;
@@ -339,18 +445,21 @@ export class LessonRepository extends BaseRepository {
     const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
-    const knownWords = [...learned.map((r) => r.word), ...batchWords];
-    const knownWordKeys = Array.from(
-      new Set(
-        knownWords.flatMap((w) =>
-          (w.suraytLatSearch || w.suraytLat)
-            .toLowerCase()
-            .split(/[\s,.?!:;()/-]+/)
-            .map((t) => t.trim())
-            .filter((t) => t.length >= 2)
-        )
-      )
+    const ownSentenceIds = new Set(dialogueSentences.map((s) => s.id));
+    const fallbackDialogueSentences = this.getFallbackDialogueSentencesForPriorLessons(
+      lesson.orderIndex,
+      ownSentenceIds
     );
+    const allDialogueIds = [
+      ...dialogueSentences.map((s) => s.id),
+      ...fallbackDialogueSentences.map((s) => s.id),
+    ];
+    const sentenceSrsStates = this.getSentenceSrsStates(allDialogueIds);
+    const batchWordKeys = this.extractWordKeys(batchWords);
+    const knownWordKeys = this.getCumulativeKnownWordKeys([
+      ...learned.map((r) => r.word),
+      ...batchWords,
+    ]);
 
     return {
       lesson,
@@ -358,11 +467,14 @@ export class LessonRepository extends BaseRepository {
       refresherWordIds,
       distractorPool,
       dialogueSentences,
+      fallbackDialogueSentences,
+      sentenceSrsStates,
       roundNumber,
       totalRounds,
       totalLessonWords,
       learnedLessonWords,
       knownWordKeys,
+      batchWordKeys,
     };
   }
 

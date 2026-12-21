@@ -44,6 +44,16 @@ DEFAULT_DB_PATH = SCRAPER_DIR.parent / "mobile" / "assets" / "database" / "suray
 DEFAULT_CACHE_DIR = SCRAPER_DIR / "audio_cache"
 
 _META_RE = re.compile("|".join(META_INSTRUCTION_PATTERNS), re.IGNORECASE)
+_NUMBERED_LIST_RE = re.compile(r"^\d+\.\s")
+
+
+def _is_vocab_list_entry(lat: str) -> bool:
+    """Returns True for numbered vocab-list items or short slash-separated paradigms."""
+    if not lat:
+        return False
+    if _NUMBERED_LIST_RE.match(lat):
+        return True
+    return " / " in lat and len(lat.split()) <= 8
 
 
 def strip_invisible_chars(value: str | None) -> str:
@@ -126,7 +136,7 @@ def classify_sentence(
 
     if nl and (_META_RE.search(nl) or nl.endswith(":")):
         return "instruction"
-    if lat.endswith(":"):
+    if lat.endswith(":") or _is_vocab_list_entry(lat):
         return "instruction"
 
     if not nl:

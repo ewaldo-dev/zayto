@@ -11,6 +11,7 @@ export const TITLE_MIN_BYTES = 150_000;
 export const TITLE_BYTES_PER_WORD_THRESHOLD = 35_000;
 
 const INVISIBLE_CHARS_RE = /[\u00ad\u200b\ufeff]/g;
+const NUMBERED_LIST_RE = /^\d+\.\s/;
 
 const META_INSTRUCTION_PATTERNS: readonly RegExp[] = [
   /\bmuis\b/i,
@@ -26,14 +27,42 @@ const META_INSTRUCTION_PATTERNS: readonly RegExp[] = [
   /\bzoals\s*:/i,
 ];
 
-function cleanComparisonText(raw: string | null | undefined): string {
+export function cleanComparisonText(raw: string | null | undefined): string {
   if (!raw) return "";
   return raw.replace(INVISIBLE_CHARS_RE, "").replace(/\s+/g, " ").trim();
 }
 
-function normalizeAudioUrlKey(raw: string | null | undefined): string {
+export function normalizeAudioUrlKey(raw: string | null | undefined): string {
   if (!raw) return "";
   return raw.trim().split(/[?#]/, 1)[0].toLowerCase();
+}
+
+/**
+ * Produces a canonical punctuation-, diacritic-, and invisible-char-free key
+ * for deduplicating identical Surayt sentences across lessons.
+ */
+export function normalizeLatinSentenceKey(raw: string | null | undefined): string {
+  return cleanComparisonText(raw)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Detects numbered vocabulary-list items or short slash-separated paradigms
+ * (for example "4. cayno / cayne, caynoṯe" -> "oog") mistakenly tagged as dialogue.
+ */
+export function isVocabListEntry(lat: string): boolean {
+  const cleaned = cleanComparisonText(lat);
+  if (!cleaned) return false;
+  if (NUMBERED_LIST_RE.test(cleaned)) return true;
+  if (cleaned.includes(" / ") && cleaned.split(" ").filter(Boolean).length <= 8) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -61,6 +90,10 @@ export function isDialogueSentenceEligible(sentence: SentenceRow): boolean {
     return false;
   }
 
+  if (isVocabListEntry(lat)) {
+    return false;
+  }
+
   if (META_INSTRUCTION_PATTERNS.some((re) => re.test(nl))) {
     return false;
   }
@@ -85,23 +118,30 @@ export function isDialogueSentenceEligible(sentence: SentenceRow): boolean {
 }
 
 /**
- * Removes duplicate sentences sharing the same audio file or Dutch translation,
- * preserving the first eligible row encountered.
+ * Removes duplicate sentences sharing the same audio file, Dutch translation,
+ * or normalized Surayt Latin text, preserving the first eligible row encountered.
  */
 export function deduplicateDialogueSentences(sentences: readonly SentenceRow[]): SentenceRow[] {
   const seenAudio = new Set<string>();
   const seenNl = new Set<string>();
+  const seenLat = new Set<string>();
   const unique: SentenceRow[] = [];
 
   for (const sentence of sentences) {
     const audioKey = normalizeAudioUrlKey(sentence.audioUrl);
     const nlKey = cleanComparisonText(sentence.translationNl).toLowerCase();
+    const latKey = normalizeLatinSentenceKey(sentence.suraytLat);
     if (!nlKey) continue;
-    if ((audioKey && seenAudio.has(audioKey)) || seenNl.has(nlKey)) {
+    if (
+      (audioKey && seenAudio.has(audioKey)) ||
+      seenNl.has(nlKey) ||
+      (latKey && seenLat.has(latKey))
+    ) {
       continue;
     }
     if (audioKey) seenAudio.add(audioKey);
     seenNl.add(nlKey);
+    if (latKey) seenLat.add(latKey);
     unique.push(sentence);
   }
 

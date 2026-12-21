@@ -15,7 +15,11 @@ import {
 import { LEARNING_PHASES } from "../../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../../engine/learningProgress";
 import { suraytAudio } from "../../../engine/audio";
-import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
+import {
+  recordDialogueAttempt,
+  recordExerciseAttempt,
+  recordLessonCompletion,
+} from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
 
@@ -125,7 +129,19 @@ export function useExamController(examKey: string) {
 
       for (const ans of finalAnswers) {
         const q = finalQuestions.find((item) => item.id === ans.questionId);
-        if (!q || q.type === "dialogue_listen") continue;
+        if (!q) continue;
+        if (q.type === "dialogue_listen") {
+          if (q.sentence) {
+            try {
+              await recordDialogueAttempt(ans.isCorrect, {
+                sentenceId: q.sentence.id,
+                responseTimeMs: Math.max(400, ans.responseTimeMs),
+                xpReward: 0,
+              });
+            } catch {}
+          }
+          continue;
+        }
         const skillPillar =
           q.pillar === "serto_reading"
             ? "serto_reading"
