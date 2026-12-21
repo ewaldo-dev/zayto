@@ -54,7 +54,7 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
       </Text>
       {evaluation.tier === "pass" && earnedXp > 0 && (
         <View style={[styles.xpBadge, { backgroundColor: theme.goldSoft }]}>
-          <Text style={[styles.xpBadgeText, { color: theme.gold }]}>+{earnedXp} XP</Text>
+          <Text style={[styles.xpBadgeText, { color: theme.goldText }]}>+{earnedXp} XP</Text>
         </View>
       )}
     </View>

@@ -64,11 +64,11 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           ]}
         >
           <View style={styles.kickerRow}>
-            <Lock size={12} color={darkInk ? "#231F1C" : "rgba(255, 255, 255, 0.82)"} />
+            <Lock size={12} color={darkInk ? theme.onSaffron : theme.onTerracottaMuted} />
             <Text
               style={[
                 styles.secondaryEscapeText,
-                { color: darkInk ? "rgba(35, 31, 28, 0.84)" : "rgba(255, 255, 255, 0.86)" },
+                { color: darkInk ? theme.onSaffronMuted : theme.onTerracottaMuted },
               ]}
               numberOfLines={2}
             >
@@ -94,13 +94,13 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
         <Text
           style={[
             styles.secondaryEscapeText,
-            { color: darkInk ? "rgba(35, 31, 28, 0.84)" : "rgba(255, 255, 255, 0.86)" },
+            { color: darkInk ? theme.onSaffronMuted : theme.onPrimaryMuted },
           ]}
           numberOfLines={1}
         >
           Of ga alvast verder met {shortTitle}
         </Text>
-        <ArrowRight size={13} color={darkInk ? "#231F1C" : "rgba(255, 255, 255, 0.9)"} />
+        <ArrowRight size={13} color={darkInk ? theme.onSaffron : theme.onPrimary} />
       </Pressable>
     );
   };
@@ -245,8 +245,9 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
     }
 
     case "script_phase_exam": {
-      const darkInk = "#231F1C";
       const isRem = action.needsRemediation;
+      const ink = isRem ? theme.onTerracotta : theme.onSaffron;
+      const mutedInk = isRem ? theme.onTerracottaMuted : theme.onSaffronMuted;
       return (
         <View
           style={[
@@ -263,8 +264,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                {isRem ? <Lock size={13} color="#FFFFFF" /> : <Award size={13} color={darkInk} />}
-                <Text style={[styles.heroKicker, { color: isRem ? "#FFFFFF" : darkInk }]}>
+                {isRem ? <Lock size={13} color={ink} /> : <Award size={13} color={ink} />}
+                <Text style={[styles.heroKicker, { color: ink }]}>
                   {isRem ? "HERKANSING VEREIST" : "FASETOETS 1 KLAAR"}
                 </Text>
               </View>
@@ -274,36 +275,29 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                   { backgroundColor: isRem ? "rgba(255,255,255,0.22)" : "rgba(35,31,28,0.12)" },
                 ]}
               >
-                <Text style={[styles.heroPillText, { color: isRem ? "#FFFFFF" : darkInk }]}>
+                <Text style={[styles.heroPillText, { color: ink }]}>
                   {isRem ? "5 fouten" : "20 vragen"}
                 </Text>
               </View>
             </View>
 
-            <Text style={[styles.heroMainTitle, { color: isRem ? "#FFFFFF" : darkInk }]}>
-              Fasetoets 1: Het schrift
-            </Text>
-            <Text
-              style={[
-                styles.heroSubText,
-                { color: isRem ? "rgba(255,255,255,0.9)" : "rgba(35,31,28,0.8)" },
-              ]}
-            >
+            <Text style={[styles.heroMainTitle, { color: ink }]}>Fasetoets 1: Het schrift</Text>
+            <Text style={[styles.heroSubText, { color: mutedInk }]}>
               {isRem
                 ? "Oefen eerst je gemiste tekens om Fasetoets 1 opnieuw te doen."
                 : "Bewijs je schriftbeheersing op 4 pijlers en ontgrendel Deel 2."}
             </Text>
 
             <View style={styles.heroFooterRow}>
-              <Text
-                style={[
-                  styles.heroHint,
-                  { color: isRem ? "rgba(255,255,255,0.84)" : "rgba(35,31,28,0.72)" },
-                ]}
-              >
+              <Text style={[styles.heroHint, { color: mutedInk }]}>
                 Min. 80% totaal, 60% per pijler
               </Text>
-              <View style={[styles.heroCtaBtn, { backgroundColor: isRem ? "#FFFFFF" : darkInk }]}>
+              <View
+                style={[
+                  styles.heroCtaBtn,
+                  { backgroundColor: isRem ? "#FFFFFF" : theme.onSaffron },
+                ]}
+              >
                 <Text style={[styles.heroCtaText, { color: isRem ? theme.terracotta : "#FAF6F0" }]}>
                   {isRem ? "Fouten oefenen" : "Start toets"}
                 </Text>
@@ -316,7 +310,6 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
     }
 
     case "phase_exam": {
-      const darkInk = "#231F1C";
       const displayPhaseNum = getDisplayPhaseNumber(action.phase.id);
       const targetRoute = action.needsRemediation
         ? () =>
@@ -336,40 +329,34 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
-                <Award size={14} color={darkInk} />
-                <Text style={[styles.heroKicker, { color: "rgba(35, 31, 28, 0.8)" }]}>
+                <Award size={14} color={theme.onSaffron} />
+                <Text style={[styles.heroKicker, { color: theme.onSaffronMuted }]}>
                   {action.needsRemediation
                     ? `FASETOETS ${displayPhaseNum}: FOUTEN OEFENEN`
                     : `FASETOETS ${displayPhaseNum} KLAAR`}
                 </Text>
               </View>
               <View style={[styles.heroPill, { backgroundColor: "rgba(35, 31, 28, 0.14)" }]}>
-                <Text style={[styles.heroPillText, { color: darkInk }]}>
+                <Text style={[styles.heroPillText, { color: theme.onSaffron }]}>
                   {action.phase.cefrLabel}
                 </Text>
               </View>
             </View>
 
-            <Text style={[styles.heroMainTitle, { color: darkInk }]} numberOfLines={2}>
+            <Text style={[styles.heroMainTitle, { color: theme.onSaffron }]} numberOfLines={2}>
               Fase {displayPhaseNum}: {action.phase.title}
             </Text>
-            <Text
-              style={[styles.heroSubText, { color: "rgba(35, 31, 28, 0.82)" }]}
-              numberOfLines={2}
-            >
+            <Text style={[styles.heroSubText, { color: theme.onSaffronMuted }]} numberOfLines={2}>
               {action.needsRemediation
                 ? "Rond 5 fouten af om de fasetoets opnieuw vrij te spelen."
                 : action.phase.promise}
             </Text>
 
             <View style={styles.heroFooterRow}>
-              <Text
-                style={[styles.heroHint, { color: "rgba(35, 31, 28, 0.78)" }]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.heroHint, { color: theme.onSaffronMuted }]} numberOfLines={1}>
                 {action.needsRemediation ? "5 gerichte vragen" : "20 vragen (min. 80%)"}
               </Text>
-              <View style={[styles.heroCtaBtn, { backgroundColor: darkInk }]}>
+              <View style={[styles.heroCtaBtn, { backgroundColor: theme.onSaffron }]}>
                 <Text style={[styles.heroCtaText, { color: "#FAF6F0" }]}>
                   {action.needsRemediation ? "Oefen fouten" : "Start fasetoets"}
                 </Text>
@@ -413,8 +400,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               latin={lesson.titleSuraytLat}
               variant="xl"
               bold
-              color="#FFFFFF"
-              subtitleColor="rgba(255, 255, 255, 0.82)"
+              color={theme.onTerracotta}
+              subtitleColor={theme.onTerracottaMuted}
             />
 
             <Text style={styles.heroTitleNl} numberOfLines={1}>
@@ -428,7 +415,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               <Text style={styles.recoveryStepLabel} numberOfLines={1}>
                 5 fouten oefenen
               </Text>
-              <ArrowRight size={12} color="rgba(255, 255, 255, 0.65)" />
+              <ArrowRight size={12} color={theme.onTerracottaMuted} />
               <View style={styles.recoveryStepLocked}>
                 <Text style={styles.recoveryStepLockedNum}>2</Text>
               </View>

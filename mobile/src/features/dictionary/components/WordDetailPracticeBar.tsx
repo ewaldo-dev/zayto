@@ -62,7 +62,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
     itemState.status === "confident"
       ? theme.olive
       : itemState.status === "needs_practice"
-        ? theme.saffron
+        ? theme.saffronIndicator
         : null;
 
   return (

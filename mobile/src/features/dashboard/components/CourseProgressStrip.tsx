@@ -185,14 +185,16 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
               borderColor: phaseExamPassed
                 ? theme.olive
                 : phaseExamReady
-                  ? theme.saffron
+                  ? theme.saffronIndicator
                   : theme.border,
             },
           ]}
         >
           <Award
             size={11}
-            color={phaseExamPassed ? "#FFFFFF" : phaseExamReady ? "#231F1C" : theme.textMuted}
+            color={
+              phaseExamPassed ? theme.onOlive : phaseExamReady ? theme.onSaffron : theme.textMuted
+            }
           />
         </View>
       </View>

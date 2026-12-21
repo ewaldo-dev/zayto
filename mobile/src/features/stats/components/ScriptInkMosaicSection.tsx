@@ -34,7 +34,7 @@ const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = ({ group }) => {
 
   const getStoneFill = (item: InkMosaicItem): string => {
     if (item.inkState === "mastered") return theme.olive;
-    if (item.inkState === "learning") return theme.saffron;
+    if (item.inkState === "learning") return theme.saffronIndicator;
     return theme.surface;
   };
 
@@ -132,7 +132,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
           <Text style={[styles.legendText, { color: theme.textSecondary }]}>Beheerst</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendSwatch, { backgroundColor: theme.saffron }]} />
+          <View style={[styles.legendSwatch, { backgroundColor: theme.saffronIndicator }]} />
           <Text style={[styles.legendText, { color: theme.textSecondary }]}>Aan het leren</Text>
         </View>
         <View style={styles.legendItem}>
@@ -149,7 +149,11 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
             <View
               style={[
                 styles.legendSwatch,
-                { backgroundColor: theme.saffron, borderWidth: 1.8, borderColor: theme.primary },
+                {
+                  backgroundColor: theme.saffronIndicator,
+                  borderWidth: 1.8,
+                  borderColor: theme.primary,
+                },
               ]}
             />
             <Text style={[styles.legendText, { color: theme.textSecondary }]}>Herhalen</Text>
@@ -201,7 +205,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
                         styles.tileFill,
                         {
                           width: `${Math.round(ratio * 100)}%`,
-                          backgroundColor: theme.saffron,
+                          backgroundColor: theme.saffronIndicator,
                         },
                       ]}
                     />

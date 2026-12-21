@@ -25,21 +25,30 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
   const theme = useSuryoyeTheme();
 
   const isDarkInk = model.tone === "saffron";
-  const backgroundColor =
-    model.tone === "terracotta"
-      ? theme.terracotta
-      : model.tone === "saffron"
-        ? theme.saffron
-        : theme.primary;
+  const isTerracotta = model.tone === "terracotta";
+  const backgroundColor = isTerracotta
+    ? theme.terracotta
+    : isDarkInk
+      ? theme.saffron
+      : theme.primary;
 
-  const titleColor = isDarkInk ? "#231F1C" : "#FFFFFF";
-  const kickerColor = isDarkInk ? "rgba(35, 31, 28, 0.72)" : "rgba(255, 255, 255, 0.78)";
-  const subtitleColor = isDarkInk ? "rgba(35, 31, 28, 0.82)" : "rgba(255, 255, 255, 0.84)";
-  const sertoColor = isDarkInk ? "#231F1C" : "rgba(255, 255, 255, 0.96)";
-  const metaColor = isDarkInk ? "rgba(35, 31, 28, 0.76)" : "rgba(255, 255, 255, 0.8)";
-  const arrowColor = isDarkInk ? "rgba(35, 31, 28, 0.82)" : "rgba(255, 255, 255, 0.85)";
+  const titleColor = isDarkInk
+    ? theme.onSaffron
+    : isTerracotta
+      ? theme.onTerracotta
+      : theme.onPrimary;
+  const mutedInk = isDarkInk
+    ? theme.onSaffronMuted
+    : isTerracotta
+      ? theme.onTerracottaMuted
+      : theme.onPrimaryMuted;
+  const kickerColor = mutedInk;
+  const subtitleColor = mutedInk;
+  const sertoColor = titleColor;
+  const metaColor = mutedInk;
+  const arrowColor = mutedInk;
   const trackColor = isDarkInk ? "rgba(35, 31, 28, 0.16)" : "rgba(255, 255, 255, 0.22)";
-  const fillColor = isDarkInk ? "#231F1C" : "#FFFFFF";
+  const fillColor = titleColor;
 
   const hasProgress = typeof model.progressPercent === "number" && model.progressPercent > 0;
   const accessibilityLabel = model.kickerNl

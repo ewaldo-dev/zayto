@@ -267,7 +267,7 @@ export default function ScriptExamScreen() {
             <View
               style={[
                 styles.progressFill,
-                { backgroundColor: theme.saffron, width: `${progressPct}%` },
+                { backgroundColor: theme.saffronIndicator, width: `${progressPct}%` },
               ]}
             />
           </View>

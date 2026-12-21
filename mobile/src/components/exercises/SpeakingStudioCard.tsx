@@ -78,7 +78,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
     itemState.status === "confident"
       ? theme.olive
       : itemState.status === "needs_practice"
-        ? theme.saffron
+        ? theme.saffronText
         : theme.textSecondary;
 
   return (

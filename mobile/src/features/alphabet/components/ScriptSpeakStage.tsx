@@ -179,7 +179,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           <View
             style={[
               styles.warningBox,
-              { backgroundColor: theme.goldSoft, borderColor: theme.saffron },
+              { backgroundColor: theme.goldSoft, borderColor: theme.saffronIndicator },
             ]}
           >
             <Text style={[styles.warningText, { color: theme.textPrimary }]}>

@@ -33,7 +33,7 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
       learningState === "mastered"
         ? theme.success
         : learningState === "learning"
-          ? theme.saffron
+          ? theme.saffronIndicator
           : "transparent";
 
     return (

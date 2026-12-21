@@ -46,7 +46,7 @@ export function OnboardingProfileStep({
   return (
     <View style={styles.stepWrap}>
       <View style={[styles.iconBadge, { backgroundColor: theme.goldSoft }]}>
-        <GraduationCap size={26} color={theme.saffron} />
+        <GraduationCap size={26} color={theme.saffronText} />
       </View>
       <Text style={[styles.kicker, { color: theme.primary }]}>JOUW STARTPUNT</Text>
       <Text style={[styles.title, { color: theme.textPrimary }]}>

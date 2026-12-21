@@ -42,7 +42,7 @@ export const WordDetailChipSection: React.FC<WordDetailChipSectionProps> = ({
             item.learningState === "mastered"
               ? theme.success
               : item.learningState === "learning"
-                ? theme.saffron
+                ? theme.saffronIndicator
                 : theme.border;
           return (
             <Pressable

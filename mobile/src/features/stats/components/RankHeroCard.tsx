@@ -92,7 +92,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 cx={CENTER}
                 cy={CENTER}
                 r={INNER_R}
-                stroke={dailyGoalReached ? theme.primary : theme.saffron}
+                stroke={dailyGoalReached ? theme.primary : theme.saffronIndicator}
                 strokeWidth={3.5}
                 strokeLinecap="round"
                 strokeDasharray={`${INNER_CIRCUMFERENCE} ${INNER_CIRCUMFERENCE}`}
@@ -125,7 +125,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
           </Text>
 
           <View style={styles.dailyRow}>
-            <Target size={13} color={dailyGoalReached ? theme.primary : theme.saffron} />
+            <Target size={13} color={dailyGoalReached ? theme.primary : theme.saffronText} />
             <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
               Vandaag: {todayXp}/{dailyGoalXp} XP{dailyGoalReached ? " (doel behaald)" : ""}
             </Text>
@@ -135,7 +135,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
 
       <View style={[styles.statsFooter, { borderTopColor: theme.border }]}>
         <View style={[styles.statPill, { backgroundColor: theme.surface }]}>
-          <Flame size={15} color={theme.saffron} />
+          <Flame size={15} color={theme.saffronText} />
           <Text style={[styles.statPillValue, { color: theme.textPrimary }]} numberOfLines={1}>
             {streakLabel}
           </Text>

@@ -334,9 +334,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 ]}
               >
                 {summary.phaseExamNeedsRemediation ? (
-                  <Lock size={12} color="#FFFFFF" />
+                  <Lock size={12} color={theme.onTerracotta} />
                 ) : (
-                  <Award size={13} color="#231F1C" />
+                  <Award size={13} color={theme.onSaffron} />
                 )}
               </View>
             </View>
@@ -353,7 +353,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                   borderColor: summary.phaseExamPassed
                     ? theme.olive
                     : summary.isPhaseExamUnlocked
-                      ? theme.saffron
+                      ? theme.saffronIndicator
                       : theme.border,
                 },
               ]}
@@ -362,9 +362,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 size={13}
                 color={
                   summary.phaseExamPassed
-                    ? "#FFFFFF"
+                    ? theme.onOlive
                     : summary.isPhaseExamUnlocked
-                      ? "#231F1C"
+                      ? theme.onSaffron
                       : theme.textMuted
                 }
               />

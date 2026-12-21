@@ -142,14 +142,14 @@ export default function DashboardScreen() {
                 styles.statPill,
                 {
                   backgroundColor: dailyGoalReached ? theme.oliveSoft : theme.goldSoft,
-                  borderColor: dailyGoalReached ? theme.olive : theme.gold,
+                  borderColor: dailyGoalReached ? theme.olive : theme.goldBorder,
                 },
               ]}
             >
               <Flame
                 size={15}
-                color={dailyGoalReached ? theme.olive : theme.saffron}
-                fill={dailyGoalReached ? theme.olive : theme.saffron}
+                color={dailyGoalReached ? theme.olive : theme.saffronText}
+                fill={dailyGoalReached ? theme.olive : theme.saffronText}
               />
               <Text style={[styles.statPillText, { color: theme.textPrimary }]}>
                 {currentStreak}
@@ -299,14 +299,14 @@ export default function DashboardScreen() {
                 styles.bentoTile,
                 {
                   backgroundColor: theme.goldSoft,
-                  borderColor: theme.gold,
+                  borderColor: theme.goldBorder,
                   opacity: pressed ? 0.9 : 1,
                   transform: [{ scale: pressed ? 0.97 : 1 }],
                 },
               ]}
             >
               <View style={[styles.bentoIconWrap, { backgroundColor: theme.saffron }]}>
-                <BookOpen size={18} color="#FFFFFF" />
+                <BookOpen size={18} color={theme.onSaffron} />
               </View>
 
               {totalWordsLabel && (

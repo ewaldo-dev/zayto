@@ -181,7 +181,7 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
     isExpression && item.entry.learningState === "mastered"
       ? theme.success
       : isExpression && item.entry.learningState === "learning"
-        ? theme.saffron
+        ? theme.saffronIndicator
         : null;
 
   const content = (

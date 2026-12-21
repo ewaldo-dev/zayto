@@ -66,7 +66,7 @@ const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isTo
             rx={4.5}
             ry={2.6}
             transform="rotate(-28 23 13)"
-            fill={theme.saffron}
+            fill={theme.saffronIndicator}
           />
         </>
       )}

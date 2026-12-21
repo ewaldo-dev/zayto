@@ -208,7 +208,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                         backgroundColor: passed
                           ? theme.olive
                           : inProg
-                            ? theme.saffron
+                            ? theme.saffronIndicator
                             : theme.surface,
                       },
                     ]}
@@ -245,7 +245,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                   <View
                     style={[
                       styles.vocabSegment,
-                      { width: `${inProgressPct}%`, backgroundColor: theme.saffron },
+                      { width: `${inProgressPct}%`, backgroundColor: theme.saffronIndicator },
                     ]}
                   />
                 )}
@@ -263,7 +263,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                 </View>
 
                 <View style={styles.vocabLegendItem}>
-                  <View style={[styles.vocabDot, { backgroundColor: theme.saffron }]} />
+                  <View style={[styles.vocabDot, { backgroundColor: theme.saffronIndicator }]} />
                   <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
                     {inProgressWords}
                   </Text>

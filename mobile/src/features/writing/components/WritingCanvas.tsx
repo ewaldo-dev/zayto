@@ -220,13 +220,13 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               y1={baselineScreenY - 12}
               x2={rtlArrowLeftX + 5}
               y2={baselineScreenY - 12}
-              stroke={theme.gold}
+              stroke={theme.goldBorder}
               strokeWidth={2}
               strokeLinecap="round"
             />
             <Polygon
               points={`${rtlArrowLeftX},${baselineScreenY - 12} ${rtlArrowLeftX + 7},${baselineScreenY - 16} ${rtlArrowLeftX + 7},${baselineScreenY - 8}`}
-              fill={theme.gold}
+              fill={theme.goldBorder}
             />
           </>
         )}

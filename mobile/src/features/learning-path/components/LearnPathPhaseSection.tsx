@@ -358,7 +358,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           {isPhaseExamActive ? (
             <View style={[styles.nodeActiveRing, { backgroundColor: theme.goldSoft }]}>
               <View style={[styles.nodeActiveDot, { backgroundColor: theme.saffron }]}>
-                <Award size={13} color="#231F1C" />
+                <Award size={13} color={theme.onSaffron} />
               </View>
             </View>
           ) : (
@@ -374,14 +374,20 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                   borderColor: phasePassed
                     ? theme.olive
                     : allChaptersPassed
-                      ? theme.saffron
+                      ? theme.saffronIndicator
                       : theme.border,
                 },
               ]}
             >
               <Award
                 size={phasePassed ? 11 : 13}
-                color={phasePassed ? "#FFFFFF" : allChaptersPassed ? "#231F1C" : theme.textMuted}
+                color={
+                  phasePassed
+                    ? theme.onOlive
+                    : allChaptersPassed
+                      ? theme.onSaffron
+                      : theme.textMuted
+                }
               />
             </View>
           )}

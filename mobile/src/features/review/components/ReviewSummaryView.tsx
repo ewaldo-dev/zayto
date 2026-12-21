@@ -87,7 +87,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Text style={[styles.kpiNum, { color: theme.saffron }]}>+{sessionXp}</Text>
+            <Text style={[styles.kpiNum, { color: theme.saffronText }]}>+{sessionXp}</Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>XP</Text>
           </View>
         </View>
@@ -102,8 +102,8 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
             <View style={styles.goalLeft}>
               <Flame
                 size={15}
-                color={dailyGoalReached ? theme.olive : theme.saffron}
-                fill={dailyGoalReached ? theme.olive : theme.saffron}
+                color={dailyGoalReached ? theme.olive : theme.saffronText}
+                fill={dailyGoalReached ? theme.olive : theme.saffronText}
               />
               <Text style={[styles.goalTitle, { color: theme.textPrimary }]}>
                 Dagdoel ({currentStreak}d streak)
@@ -119,7 +119,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
                 styles.goalFill,
                 {
                   width: `${Math.max(dailyPct, todayXp > 0 ? 5 : 0)}%`,
-                  backgroundColor: dailyGoalReached ? theme.olive : theme.saffron,
+                  backgroundColor: dailyGoalReached ? theme.olive : theme.saffronIndicator,
                 },
               ]}
             />
@@ -133,10 +133,10 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
                 onPress={onNextRound}
                 style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
               >
-                <Text style={styles.primaryBtnText}>
+                <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
                   Nog een ronde ({Math.min(10, remainingDueCount)})
                 </Text>
-                <ArrowRight size={18} color="#FFFFFF" />
+                <ArrowRight size={18} color={theme.onOlive} />
               </Pressable>
               <Pressable
                 onPress={onFinish}

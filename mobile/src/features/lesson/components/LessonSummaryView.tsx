@@ -30,7 +30,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const isSaffron = primaryAction.tone === "saffron";
   const isOlive = primaryAction.tone === "olive";
   const primaryBg = isSaffron ? theme.saffron : isOlive ? theme.olive : theme.primary;
-  const primaryInk = isSaffron ? "#231F1C" : "#FFFFFF";
+  const primaryInk = isSaffron ? theme.onSaffron : isOlive ? theme.onOlive : theme.onPrimary;
 
   const badgeBg =
     primaryAction.kind === "start_remediation"
@@ -50,7 +50,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
       return <RotateCcw size={36} color={theme.primary} />;
     }
     if (primaryAction.kind === "resume_exam") {
-      return <ClipboardCheck size={38} color={theme.saffron} />;
+      return <ClipboardCheck size={38} color={theme.saffronText} />;
     }
     return <Sparkles size={38} color={theme.olive} />;
   };
@@ -109,7 +109,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.summaryNum, { color: theme.saffron }]}>+{sessionXp}</Text>
+              <Text style={[styles.summaryNum, { color: theme.saffronText }]}>+{sessionXp}</Text>
               <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>XP</Text>
             </View>
           </View>

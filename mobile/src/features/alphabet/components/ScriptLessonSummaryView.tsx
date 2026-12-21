@@ -50,7 +50,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           { backgroundColor: passedThisRun ? theme.oliveSoft : theme.goldSoft },
         ]}
       >
-        <Award size={36} color={passedThisRun ? theme.olive : theme.saffron} />
+        <Award size={36} color={passedThisRun ? theme.olive : theme.saffronText} />
       </View>
       <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
         {isSpeakingCatchUpMode
@@ -155,10 +155,10 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             { backgroundColor: theme.saffron, opacity: pressed ? 0.85 : 1 },
           ]}
         >
-          <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
+          <Text style={[styles.primaryBtnText, { color: theme.onSaffron }]}>
             Start fasetoets 1: Het schrift
           </Text>
-          <ArrowRight size={16} color="#231F1C" />
+          <ArrowRight size={16} color={theme.onSaffron} />
         </Pressable>
       ) : isWeakMode ? (
         <Pressable
@@ -169,7 +169,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           ]}
         >
           <Text style={styles.primaryBtnText}>Terug naar voortgang</Text>
-          <ArrowRight size={16} color="#FFFFFF" />
+          <ArrowRight size={16} color={theme.onOlive} />
         </Pressable>
       ) : passedThisRun && nextScriptLesson ? (
         <Pressable
@@ -180,7 +180,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           ]}
         >
           <Text style={styles.primaryBtnText}>Volgende: {nextScriptLesson.dashboardTitleNl}</Text>
-          <ArrowRight size={16} color="#FFFFFF" />
+          <ArrowRight size={16} color={theme.onPrimary} />
         </Pressable>
       ) : passedThisRun ? (
         <Pressable
@@ -190,10 +190,10 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             { backgroundColor: theme.saffron, opacity: pressed ? 0.85 : 1 },
           ]}
         >
-          <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
+          <Text style={[styles.primaryBtnText, { color: theme.onSaffron }]}>
             Start fasetoets 1: Het schrift
           </Text>
-          <ArrowRight size={16} color="#231F1C" />
+          <ArrowRight size={16} color={theme.onSaffron} />
         </Pressable>
       ) : (
         <Pressable
