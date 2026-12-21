@@ -1,0 +1,76 @@
+import React from "react";
+import { Text } from "react-native";
+import { fireEvent, render } from "@testing-library/react-native";
+import {
+  RootErrorBoundary,
+  RootErrorCatcher,
+} from "../../../src/components/suryoye-ui/RootErrorBoundary";
+
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+jest.mock("expo-haptics", () => ({
+  selectionAsync: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock("lucide-react-native", () => ({
+  AlertTriangle: () => null,
+  ExternalLink: () => null,
+  RotateCcw: () => null,
+}));
+
+function BrokenChild({ shouldThrow }: { shouldThrow: boolean }) {
+  if (shouldThrow) {
+    throw new Error("SECRET_INTERNAL_STACK_DETAIL");
+  }
+  return <Text>App werkt weer</Text>;
+}
+
+describe("RootErrorBoundary", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("logs the error, hides raw error text, and calls retry when pressed", async () => {
+    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const retry = jest.fn(() => Promise.resolve());
+
+    const { getByText, queryByText } = await render(
+      <RootErrorBoundary error={new Error("RAW_ENG_FAILURE")} retry={retry} />
+    );
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Unhandled route render error:",
+      expect.any(Error)
+    );
+    expect(getByText("Er ging iets mis")).toBeTruthy();
+    expect(getByText("Hulp en contact")).toBeTruthy();
+    expect(queryByText(/RAW_ENG_FAILURE/)).toBeNull();
+
+    await fireEvent.press(getByText("Opnieuw proberen"));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it("catches root render errors in RootErrorCatcher and recovers on retry", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    let shouldThrow = true;
+
+    function DynamicChild() {
+      return <BrokenChild shouldThrow={shouldThrow} />;
+    }
+
+    const { getByText, queryByText } = await render(
+      <RootErrorCatcher>
+        <DynamicChild />
+      </RootErrorCatcher>
+    );
+
+    expect(getByText("Er ging iets mis")).toBeTruthy();
+    expect(queryByText(/SECRET_INTERNAL_STACK_DETAIL/)).toBeNull();
+
+    shouldThrow = false;
+    await fireEvent.press(getByText("Opnieuw proberen"));
+    expect(getByText("App werkt weer")).toBeTruthy();
+  });
+});

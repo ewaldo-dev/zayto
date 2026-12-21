@@ -11,15 +11,20 @@ import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { useSuryoyeTheme } from "../theme/colors";
 import { AudioErrorBanner } from "../components/suryoye-ui/AudioErrorBanner";
+import { AppErrorView } from "../components/suryoye-ui/AppErrorView";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
+import { RootErrorCatcher } from "../components/suryoye-ui/RootErrorBoundary";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
 import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
 
+export { RootErrorBoundary as ErrorBoundary } from "../components/suryoye-ui/RootErrorBoundary";
+
 function RootLayout() {
   const theme = useSuryoyeTheme();
   const [dbReady, setDbReady] = useState(false);
-  const [dbError, setDbError] = useState<string | null>(null);
+  const [dbError, setDbError] = useState(false);
+  const [dbRetryToken, setDbRetryToken] = useState(0);
 
   const [fontsLoaded] = useFonts({
     "NotoSansSyriacWestern-Regular": require("../../assets/fonts/NotoSansSyriacWestern-Regular.ttf"),
@@ -67,13 +72,13 @@ function RootLayout() {
       })
       .catch((err) => {
         console.error("Failed to initialize surayt.db:", err);
-        if (mounted) setDbError(String(err));
+        if (mounted) setDbError(true);
       });
     return () => {
       mounted = false;
       feedbackSyncService.stopNetworkSync();
     };
-  }, []);
+  }, [dbRetryToken]);
 
   // Automatic midnight & foreground sync of todayXp, totalXp, and streak
   useEffect(() => {
@@ -93,11 +98,16 @@ function RootLayout() {
 
   if (dbError) {
     return (
-      <View style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <Text style={{ color: theme.error, fontSize: 16, textAlign: "center", padding: 24 }}>
-          Database fout: {dbError}
-        </Text>
-      </View>
+      <AppErrorView
+        title="De database kon niet worden geladen"
+        description="Zayto kon het lesmateriaal op dit toestel niet openen. Probeer het opnieuw. Blijft dit gebeuren, neem dan contact op via onze supportpagina."
+        onRetry={() => {
+          setDbError(false);
+          setDbRetryToken((n) => n + 1);
+        }}
+        showSupportLink
+        fontsLoaded={fontsLoaded}
+      />
     );
   }
 
@@ -118,24 +128,32 @@ function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.background }}>
-      <StatusBar style={theme.isDark ? "light" : "dark"} />
-      <FeedbackHost>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: theme.background },
-            animation: "fade_from_bottom",
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-          <Stack.Screen name="exam/[key]" options={{ headerShown: false, gestureEnabled: false }} />
-        </Stack>
-        <AudioErrorBanner />
-        <LevelUpModal />
-      </FeedbackHost>
-    </GestureHandlerRootView>
+    <RootErrorCatcher>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.background }}>
+        <StatusBar style={theme.isDark ? "light" : "dark"} />
+        <FeedbackHost>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: theme.background },
+              animation: "fade_from_bottom",
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="onboarding"
+              options={{ headerShown: false, gestureEnabled: false }}
+            />
+            <Stack.Screen
+              name="exam/[key]"
+              options={{ headerShown: false, gestureEnabled: false }}
+            />
+          </Stack>
+          <AudioErrorBanner />
+          <LevelUpModal />
+        </FeedbackHost>
+      </GestureHandlerRootView>
+    </RootErrorCatcher>
   );
 }
 
