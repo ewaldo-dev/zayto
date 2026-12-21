@@ -118,9 +118,71 @@ FORBIDDEN_TYPO_SUBSTRINGS: tuple[str, ...] = (
     "Die familiären Wurzeln",
     "traditi onell",
     "rawmoܪܰܘܡܐ",
+    # Calendar leaks (gram_4_12)
+    "Montag",
+    "Dienstag",
+    "Mittwoch",
+    "Donnerstag",
+    "Freitag",
+    "Samstag",
+    "Sonntag",
+    "März",
+    "Oktober",
+    "Dezember",
+    "Frühling",
+    "Sommer",
+    "Herbst",
+    "yamwe dë tre",
+    # Column headers, titles, and grammar/word/sentence German & English leaks
+    "Subjekt →",
+    "SubjeKt →",
+    "Objekt ↓",
+    "Dir. obj. ↓",
+    "Subject →",
+    "Subject Verleden tijd",
+    "Präsensbasis",
+    "Präsens (G.7b)",
+    "Imperfekt (G.12b)",
+    "Futur (G.7b)",
+    "Konditionalis (G.22b)",
+    "Plusquampräteritum",
+    "als dritten Wurzelkonsonanten",
+    "Akkusativ",
+    "Dativ",
+    "Wird nur verwendet",
+    "2. Intransitive Verben",
+    "huidige basis",
+    "in de preterite",
+    "preterite:",
+    "de preterite van",
+    "de preteritum",
+    "verbs of this category",
+    "“to do, maken”",
+    "3. f. ev.",
+    "2.f.ev.",
+    "1. rv.",
+    "sie zogen",
+    "du (m.) zogst",
+    "ihr zogt",
+    "ich zog",
+    "wir zogen",
+    "regelmäßig",
+    "das boek",
+    "Objectmarkerung",
+    "(mit L-Suffixen)",
+    "Nach sieben Jahren",
+    "In een paar Tagen",
+    "“wollen”",
+    "“wissen”",
+    "„achter“ und ṭaḥt",
+    "„kunnen“ und layb-",
+    "abhängig (von), bedürftig",
+    "Im Jahr gibt es vier Jahreszeiten",
 )
 
 _GRAMMAR_LABEL_MISSING_SPACE_RE = re.compile(r"(?m)^[a-z0-9]\)[A-ZÀ-ÿa-z]")
+# Whole-word match avoids false positives against English "January" / "February"
+_GERMAN_MONTH_WORD_RE = re.compile(r"\b(?:Januar|Februar)\b")
 _MIXED_QUOTE_SENTENCE_IDS = frozenset(
     {
         "s_u05_152ea3ef6b",
@@ -236,6 +298,9 @@ def validate_database_content(conn: sqlite3.Connection) -> list[str]:
                 for bad in FORBIDDEN_TYPO_SUBSTRINGS:
                     if bad in text:
                         issues.append(f"forbidden_substring({bad!r}): {loc}")
+
+                if _GERMAN_MONTH_WORD_RE.search(text):
+                    issues.append(f"forbidden_german_month: {loc} -> {text[:100]!r}")
 
     # Strict words table assertions
     for wid, _nl in conn.execute(

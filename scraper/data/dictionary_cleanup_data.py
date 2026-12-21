@@ -66,6 +66,9 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "surayt_lat": "lo … fayëš: nošo lo foraqwa fayëš d latyo Berlinayto",
         "translation_nl": "niet meer: niemand kon meer merken dat zij geen Berlijnse was",
     },
+    "w_u18_sniqoyod_a6fbb8": {
+        "translation_nl": "afhankelijk (van), behoeftig",
+    },
 }
 
 

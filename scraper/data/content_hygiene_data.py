@@ -165,6 +165,9 @@ SENTENCE_FIELD_FIXES: dict[str, dict[str, str]] = {
             'en ik genoodzaakt ben om weer te stoppen."'
         ),
     },
+    "s_u09_ce6c5862d9": {
+        "translation_nl": ("Een jaar heeft vier seizoenen. Elk seizoen bestaat uit drie maanden."),
+    },
     "s_u21_32d0081563": {
         "surayt_lat": (
             'Mërralle: "Kolozam qamayto maydat hërge du trafik w du qloco, miḏe d b Almanya '
@@ -486,6 +489,255 @@ REFERENCE_TEXT_REPLACEMENTS: tuple[TextReplacementSpec, ...] = (
         "1. Lesen und übersetzen Sie diese Einladungskarte.",
         "1. Lees en vertaal deze uitnodigingskaart.",
     ),
+    # 7. Exhaustive German/English leaks in Surcofo (4.x), course grammar, and column headers
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_1_8_2",
+        ("blocks_json",),
+        "2. Intransitive Verben",
+        "2. Onovergankelijke werkwoorden",
+    ),
+    TextReplacementSpec("grammar_sections", "gram_1_8_2", ("blocks_json",), "er zog", "hij trok"),
+    # Order invariant: "sie zogen" must precede "sie zog"
+    TextReplacementSpec(
+        "grammar_sections", "gram_1_8_2", ("blocks_json",), "sie zogen", "zij trokken"
+    ),
+    TextReplacementSpec("grammar_sections", "gram_1_8_2", ("blocks_json",), "sie zog", "zij trok"),
+    TextReplacementSpec(
+        "grammar_sections", "gram_1_8_2", ("blocks_json",), "du (m.) zogst", "jij (m.) trok"
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_1_8_2", ("blocks_json",), "ihr zogt", "jullie trokken"
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_1_8_2", ("blocks_json",), "du (f.) zogst", "jij (v.) trok"
+    ),
+    TextReplacementSpec("grammar_sections", "gram_1_8_2", ("blocks_json",), "ich zog", "ik trok"),
+    TextReplacementSpec(
+        "grammar_sections", "gram_1_8_2", ("blocks_json",), "wir zogen", "wij trokken"
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_1_11_2",
+        ("blocks_json",),
+        "„achter“ und ṭaḥt",
+        "„achter“ en ṭaḥt",
+    ),
+    TextReplacementSpec("grammar_sections", "gram_1_18", ("blocks_json",), "“wollen”", "“willen”"),
+    TextReplacementSpec("grammar_sections", "gram_1_18", ("blocks_json",), "“wissen”", "“weten”"),
+    TextReplacementSpec(
+        "grammar_sections", "gram_1_18", ("blocks_json",), "preterite:", "verleden tijd:"
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_2_1_3",
+        ("blocks_json",),
+        "(mit L-Suffixen)",
+        "(met L-suffixen)",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_2_1_3",
+        ("blocks_json",),
+        "Nach sieben Jahren worden ze een neues huis hebben/krijgen",
+        "Na zeven jaar zullen ze een nieuw huis hebben/krijgen",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_2_1_3",
+        ("blocks_json",),
+        "In een paar Tagen worden wij een Sohn hebben/krijgen",
+        "Over een paar dagen zullen wij een zoon hebben/krijgen",
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_2_2_3", ("blocks_json",), "regelmäßig", "regelmatig"
+    ),
+    TextReplacementSpec("grammar_sections", "gram_2_2_3", ("blocks_json",), "das boek", "het boek"),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_2_4_3",
+        ("blocks_json",),
+        "„kunnen“ und layb-",
+        "„kunnen“ en layb-",
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_2_5_3", ("blocks_json",), "Subject →", "Onderwerp →"
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_2_5_3",
+        ("blocks_json",),
+        "Subject Verleden tijd",
+        "Onderwerp Verleden tijd",
+    ),
+    TextReplacementSpec("grammar_sections", "gram_2_5_3", ("blocks_json",), "Subject", "Onderwerp"),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_2_6_3",
+        ("blocks_json",),
+        "Objectmarkerung",
+        "Objectmarkering",
+    ),
+    TextReplacementSpec("grammar_sections", "gram_2_6_3", ("blocks_json",), "2.f.ev.", "2.vr.ev."),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_2",
+        ("summary_nl", "blocks_json"),
+        "Wird nur verwendet, wenn das Nomen keine Possessivsuffixe annimmt; sonst entspricht "
+        "es dem prädikativ gebrauchten Possessivpronomen im Deutschen (meiner, meine, meines).",
+        "Wordt alleen gebruikt wanneer het zelfstandig naamwoord geen bezittelijke "
+        "achtervoegsels aanneemt; anders komt het overeen met het predicatief gebruikte "
+        "bezittelijk voornaamwoord in het Nederlands (de/het mijne).",
+    ),
+    TextReplacementSpec("grammar_sections", "gram_4_5", ("blocks_json",), "1. rv.", "1. vr."),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_6", ("blocks_json",), "“to do, maken”", "“maken, doen”"
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_6",
+        ("blocks_json",),
+        "Onregelmatig is alleen de preterite van transitieve werkwoorden:",
+        "Onregelmatig is alleen de verleden tijd van overgankelijke werkwoorden:",
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_6", ("blocks_json",), "preterite:", "verleden tijd:"
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_6",
+        ("blocks_json",),
+        "Onregelmatig is alleen de preteritum.",
+        "Onregelmatig is alleen de verleden tijd.",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_6",
+        ("blocks_json",),
+        "De vrouwelijke vormen van de huidige basis kunnen variëren:",
+        "De vrouwelijke vormen van de tegenwoordige stam kunnen variëren:",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_7",
+        ("blocks_json",),
+        "In stam IIp verbs of this category are regular.",
+        "In stam IIp zijn werkwoorden van deze categorie regelmatig.",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_8",
+        ("blocks_json",),
+        "2) Werkwoorden met /l/ ܠ\u200d als dritten Wurzelkonsonanten",
+        "2) Werkwoorden met /l/ ܠ als derde wortelmedeklinker",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_9",
+        ("blocks_json",),
+        "A = Akkusativ / direktes Objekt; D = Dativ / indirektes Objekt",
+        "A = accusatief / lijdend voorwerp; D = datief / meewerkend voorwerp",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_9",
+        ("blocks_json",),
+        "1) Objectmarkering in de huidige basis",
+        "1) Objectmarkering in de tegenwoordige stam",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_9",
+        ("blocks_json",),
+        "2) Objectmarkering in de preterite",
+        "2) Objectmarkering in de verleden tijd",
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_9", ("blocks_json",), "Subjekt →", "Onderwerp →"
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_9", ("blocks_json",), "SubjeKt →", "Onderwerp →"
+    ),
+    TextReplacementSpec("grammar_sections", "gram_4_9", ("blocks_json",), "Objekt ↓", "Object ↓"),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_9", ("blocks_json",), "Dir. obj. ↓", "Lijd. voorw. ↓"
+    ),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_9", ("blocks_json",), "3. f. ev.", "3. vr. ev."
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_10",
+        ("blocks_json",),
+        "Präsensbasis (G.7a)",
+        "Tegenwoordige stam (G.7a)",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_10",
+        ("blocks_json",),
+        "Präsens (G.7b)",
+        "Tegenwoordige tijd (G.7b)",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_10",
+        ("blocks_json",),
+        "Imperfekt (G.12b)",
+        "Onvoltooid verleden tijd (G.12b)",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_10",
+        ("blocks_json",),
+        "Futur (G.7b)",
+        "Toekomende tijd (G.7b)",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_10",
+        ("blocks_json",),
+        "Konditionalis (G.22b)",
+        "Voorwaardelijke wijs (G.22b)",
+    ),
+    TextReplacementSpec(
+        "grammar_sections",
+        "gram_4_10",
+        ("blocks_json",),
+        "Plusquampräteritum (G.12c)",
+        "Voltooid verleden tijd (G.12c)",
+    ),
+    # gram_4_12: Surayt typo + weekdays, months (both tables), seasons in Dutch sentence case
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_12", ("blocks_json",), "yamwe dë tre", "yawme dë tre"
+    ),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Montag", "maandag"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Dienstag", "dinsdag"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Mittwoch", "woensdag"),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_12", ("blocks_json",), "Donnerstag", "donderdag"
+    ),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Freitag", "vrijdag"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Samstag", "zaterdag"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Sonntag", "zondag"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Januar", "januari"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Februar", "februari"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "März", "maart"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "April", "april"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Mai", "mei"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Juni", "juni"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Juli", "juli"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "August", "augustus"),
+    TextReplacementSpec(
+        "grammar_sections", "gram_4_12", ("blocks_json",), "September", "september"
+    ),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Oktober", "oktober"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "November", "november"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Dezember", "december"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Winter", "winter"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Frühling", "lente"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Sommer", "zomer"),
+    TextReplacementSpec("grammar_sections", "gram_4_12", ("blocks_json",), "Herbst", "herfst"),
 )
 
 # Regex pattern fixing missing space after list-item label in grammar headings (e.g. "a)Het" -> "a) Het")
