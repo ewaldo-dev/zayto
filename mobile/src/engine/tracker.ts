@@ -4,6 +4,7 @@ import { dailyActivity, SkillPillar, srsCards, SrsItemType, srsReviewLogs } from
 import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
+import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -169,6 +170,7 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     avgResponseMs: 0,
     lastReviewedAt: null,
     nextReviewAt: 0,
+    meaningQualified: 0,
   };
 
   const nextState = calculateNextSrsState({
@@ -177,6 +179,12 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     responseTimeMs: params.responseTimeMs,
     nowMs,
   });
+
+  const nextMeaningQualified =
+    currentCard.meaningQualified === 1 ||
+    (params.isCorrect && isMeaningQualifyingPillar(params.skillPillar))
+      ? 1
+      : 0;
 
   // Multi-Channel Mastery Gate:
   // Words require >= 3 unique passed skill pillars; script letters/vowels require >= 2
@@ -213,11 +221,15 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
       .values({
         itemId: params.itemId,
         itemType: currentCard.itemType,
+        meaningQualified: nextMeaningQualified,
         ...nextState,
       })
       .onConflictDoUpdate({
         target: srsCards.itemId,
-        set: nextState,
+        set: {
+          meaningQualified: nextMeaningQualified,
+          ...nextState,
+        },
       })
       .run();
 
@@ -284,87 +296,103 @@ export async function recordDialogueAttempt(
   const xpEarned = isCorrect ? (options?.xpReward ?? 10) : 0;
   const responseTimeMs = Math.max(300, options?.responseTimeMs ?? 4000);
 
-  if (options?.sentenceId) {
-    const rating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
-    const existing = await db
-      .select()
-      .from(srsCards)
-      .where(eq(srsCards.itemId, options.sentenceId))
-      .limit(1);
+  const existingCard = options?.sentenceId
+    ? await db.select().from(srsCards).where(eq(srsCards.itemId, options.sentenceId)).limit(1)
+    : [];
 
-    const currentCard = existing[0] ?? {
-      itemId: options.sentenceId,
-      itemType: "sentence" as const,
-      status: "new" as const,
-      easinessFactor: 2.5,
-      stability: 0.0,
-      difficulty: 5.0,
-      intervalDays: 0,
-      repetitions: 0,
-      lapses: 0,
-      correctStreak: 0,
-      totalReviews: 0,
-      totalCorrect: 0,
-      avgResponseMs: 0,
-      lastReviewedAt: null,
-      nextReviewAt: 0,
-    };
+  const sentenceWrite = options?.sentenceId
+    ? (() => {
+        const rating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
+        const currentCard = existingCard[0] ?? {
+          itemId: options.sentenceId,
+          itemType: "sentence" as const,
+          status: "new" as const,
+          easinessFactor: 2.5,
+          stability: 0.0,
+          difficulty: 5.0,
+          intervalDays: 0,
+          repetitions: 0,
+          lapses: 0,
+          correctStreak: 0,
+          totalReviews: 0,
+          totalCorrect: 0,
+          avgResponseMs: 0,
+          lastReviewedAt: null,
+          nextReviewAt: 0,
+          meaningQualified: 0,
+        };
 
-    const nextState = calculateNextSrsState({
-      card: currentCard,
-      rating,
-      responseTimeMs,
-      nowMs,
+        const nextState = calculateNextSrsState({
+          card: currentCard,
+          rating,
+          responseTimeMs,
+          nowMs,
+        });
+
+        // Sentences have a single skill channel (listening); never promote via 3-pillar word gate.
+        if (nextState.status === "mastered") {
+          nextState.status = "review";
+        }
+        return {
+          sentenceId: options.sentenceId,
+          rating,
+          nextState,
+        };
+      })()
+    : null;
+
+  const shouldWriteActivity = xpEarned > 0 || options?.xpReward !== 0;
+
+  if (sentenceWrite || shouldWriteActivity) {
+    db.transaction((tx) => {
+      if (sentenceWrite) {
+        tx.insert(srsCards)
+          .values({
+            itemId: sentenceWrite.sentenceId,
+            itemType: "sentence",
+            ...sentenceWrite.nextState,
+          })
+          .onConflictDoUpdate({
+            target: srsCards.itemId,
+            set: {
+              itemType: "sentence",
+              ...sentenceWrite.nextState,
+            },
+          })
+          .run();
+
+        tx.insert(srsReviewLogs)
+          .values({
+            itemId: sentenceWrite.sentenceId,
+            skillPillar: "listening",
+            rating: sentenceWrite.rating,
+            isCorrect: isCorrect ? 1 : 0,
+            responseTimeMs,
+            reviewedAt: nowMs,
+          })
+          .run();
+      }
+
+      if (shouldWriteActivity) {
+        tx.insert(dailyActivity)
+          .values({
+            dateIso: todayIso,
+            studySeconds: 8,
+            reviewsCompleted: 1,
+            lessonsCompleted: 0,
+            xpEarned,
+          })
+          .onConflictDoUpdate({
+            target: dailyActivity.dateIso,
+            set: {
+              studySeconds: sql`${dailyActivity.studySeconds} + 8`,
+              reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
+              xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
+            },
+          })
+          .run();
+      }
     });
-
-    // Sentences have a single skill channel (listening); never promote via 3-pillar word gate.
-    if (nextState.status === "mastered") {
-      nextState.status = "review";
-    }
-
-    await db
-      .insert(srsCards)
-      .values({
-        itemId: options.sentenceId,
-        itemType: "sentence",
-        ...nextState,
-      })
-      .onConflictDoUpdate({
-        target: srsCards.itemId,
-        set: {
-          itemType: "sentence",
-          ...nextState,
-        },
-      });
-
-    await db.insert(srsReviewLogs).values({
-      itemId: options.sentenceId,
-      skillPillar: "listening",
-      rating,
-      isCorrect: isCorrect ? 1 : 0,
-      responseTimeMs,
-      reviewedAt: nowMs,
-    });
-  }
-
-  if (xpEarned > 0 || options?.xpReward !== 0) {
-    await db
-      .insert(dailyActivity)
-      .values({
-        dateIso: todayIso,
-        studySeconds: 8,
-        reviewsCompleted: 1,
-        lessonsCompleted: 0,
-        xpEarned,
-      })
-      .onConflictDoUpdate({
-        target: dailyActivity.dateIso,
-        set: {
-          studySeconds: sql`${dailyActivity.studySeconds} + 8`,
-          reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
-          xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
-        },
-      });
   }
 
   const synced = syncUserStatsFromDb();

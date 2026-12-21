@@ -251,6 +251,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 900,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_2",
@@ -260,6 +261,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 2,
           avgResponseMs: 4200,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_3",
@@ -269,6 +271,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 1,
           avgResponseMs: 3100,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_4",
@@ -278,6 +281,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 2500,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
       ])
       .run();
@@ -300,6 +304,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 800,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
         {
           itemId: "w_dyn_6",
@@ -309,6 +314,7 @@ describe("Spiral lesson repository integrity", () => {
           lapses: 0,
           avgResponseMs: 1200,
           nextReviewAt: 0,
+          meaningQualified: 1,
         },
       ])
       .run();
@@ -399,6 +405,7 @@ describe("Spiral lesson repository integrity", () => {
         status: "learning",
         repetitions: 1,
         nextReviewAt: 0,
+        meaningQualified: 1,
       })
       .run();
     expect(readAction()).toBe("next_round");
@@ -411,6 +418,7 @@ describe("Spiral lesson repository integrity", () => {
         status: "learning",
         repetitions: 1,
         nextReviewAt: 0,
+        meaningQualified: 1,
       })
       .run();
     expect(readAction()).toBe("start_exam");

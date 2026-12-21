@@ -4,7 +4,6 @@ import {
   countRawSpokenWords,
   isSentenceNeedingPractice,
   isSentenceShortEnough,
-  selectComprehensibleDialogueSentence,
   selectComprehensibleDialogueWithSource,
 } from "../../../src/engine/dialogueSelector";
 
@@ -47,7 +46,7 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
       "Šlomo šlomo šlomo šlomo drele aclayye bëṯër me dë mšayalle bu šlomo friši kul cwodayḏe.",
       "Hij begroette hen en na een lang gesprek ging iedereen naar zijn werk."
     );
-    expect(selectComprehensibleDialogueSentence([longRepeated], ["slomo"])).toBeNull();
+    expect(selectComprehensibleDialogueWithSource([longRepeated], ["slomo"])).toBeNull();
   });
 
   it("blocks the 1-letter-particle loophole (<=10 tokens but >10 raw spoken words)", () => {
@@ -61,7 +60,7 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     expect(countRawSpokenWords(particleHeavy)).toBe(13);
     expect(isSentenceShortEnough(particleHeavy)).toBe(false);
     expect(
-      selectComprehensibleDialogueSentence(
+      selectComprehensibleDialogueWithSource(
         [particleHeavy],
         ["yawmo", "afrem", "konofaq", "suqo", "aday", "saro"]
       )
@@ -97,14 +96,16 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
       "kk",
     ]);
 
-    expect(selectComprehensibleDialogueSentence([oneWord], ["tawwo"])).toBeNull();
-    expect(selectComprehensibleDialogueSentence([twoWord], ["tawdi", "galabe"])?.id).toBe("s_2");
+    expect(selectComprehensibleDialogueWithSource([oneWord], ["tawwo"])).toBeNull();
     expect(
-      selectComprehensibleDialogueSentence([tenWord], ["aa", "bb", "cc", "dd", "ee"])?.id
+      selectComprehensibleDialogueWithSource([twoWord], ["tawdi", "galabe"])?.sentence.id
+    ).toBe("s_2");
+    expect(
+      selectComprehensibleDialogueWithSource([tenWord], ["aa", "bb", "cc", "dd", "ee"])?.sentence.id
     ).toBe("s_10");
-    expect(selectComprehensibleDialogueSentence([tenWord], ["aa", "bb", "cc", "dd"])).toBeNull();
+    expect(selectComprehensibleDialogueWithSource([tenWord], ["aa", "bb", "cc", "dd"])).toBeNull();
     expect(
-      selectComprehensibleDialogueSentence(
+      selectComprehensibleDialogueWithSource(
         [elevenWord],
         ["aa", "bb", "cc", "dd", "ee", "ff", "gg", "hh", "ii", "jj", "kk"]
       )
@@ -116,7 +117,9 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
       "š\u00adlomo",
       "taw\u200bdi",
     ]);
-    expect(selectComprehensibleDialogueSentence([dirty], ["šlomo", "tawdi"])?.id).toBe("s_dirty");
+    expect(selectComprehensibleDialogueWithSource([dirty], ["šlomo", "tawdi"])?.sentence.id).toBe(
+      "s_dirty"
+    );
   });
 
   it("falls back to raw Latin tokenization when wordTokensJson is malformed or empty", () => {
@@ -126,10 +129,12 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     const emptyArr = makeSentence("s_empty_arr", "Tawdi, ġalabe!", "Heel erg bedankt!", undefined, {
       wordTokensJson: "[]",
     });
-    expect(selectComprehensibleDialogueSentence([broken], ["slomo", "afrem"])?.id).toBe("s_broken");
-    expect(selectComprehensibleDialogueSentence([emptyArr], ["tawdi", "galabe"])?.id).toBe(
-      "s_empty_arr"
+    expect(selectComprehensibleDialogueWithSource([broken], ["slomo", "afrem"])?.sentence.id).toBe(
+      "s_broken"
     );
+    expect(
+      selectComprehensibleDialogueWithSource([emptyArr], ["tawdi", "galabe"])?.sentence.id
+    ).toBe("s_empty_arr");
   });
 
   it("includes and prefers sentences containing current-round batchWords", () => {
@@ -144,11 +149,11 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
       "Hallo, heel erg bedankt.",
       ["slomo", "tawdi", "galabe"]
     );
-    const picked = selectComprehensibleDialogueSentence(
+    const picked = selectComprehensibleDialogueWithSource(
       [noBatch, withBatch],
       ["slomo", "ono", "tawdi", "galabe"],
       { batchWordKeys: ["tawdi"] }
-    );
+    )?.sentence;
     expect(picked?.id).toBe("s_with_batch");
   });
 

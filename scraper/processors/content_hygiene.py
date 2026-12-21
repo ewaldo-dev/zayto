@@ -40,6 +40,13 @@ SKIP_JSON_KEYS = frozenset(
 )
 ALLOWED_SENTENCE_COLUMNS = frozenset({"surayt_lat", "translation_nl"})
 _GRAMMAR_LABEL_RE = re.compile(GRAMMAR_LABEL_SPACING_PATTERN)
+_SENTENCE_TOKEN_SPLIT_RE = re.compile(r"[\s,.?!:;\"'“”„()/-]+")
+
+
+def _rebuild_sentence_tokens_json(surayt_lat: str) -> str:
+    """Rebuilds word_tokens_json from cleaned surayt_lat so overlap checks stay in sync."""
+    tokens = [tok.strip() for tok in _SENTENCE_TOKEN_SPLIT_RE.split(surayt_lat) if tok.strip()]
+    return json.dumps(tokens, ensure_ascii=False)
 
 
 def _apply_pairs_to_string(
@@ -144,10 +151,17 @@ def _clean_sentences(cur: sqlite3.Cursor, *, dry_run: bool) -> int:
         if new_lat != row[0] or new_nl != row[1]:
             changed += 1
             if not dry_run:
-                cur.execute(
-                    "UPDATE sentences SET surayt_lat = ?, translation_nl = ? WHERE id = ?",
-                    (new_lat, new_nl, sentence_id),
-                )
+                if new_lat != row[0]:
+                    cur.execute(
+                        "UPDATE sentences SET surayt_lat = ?, translation_nl = ?, "
+                        "word_tokens_json = ? WHERE id = ?",
+                        (new_lat, new_nl, _rebuild_sentence_tokens_json(new_lat), sentence_id),
+                    )
+                else:
+                    cur.execute(
+                        "UPDATE sentences SET translation_nl = ? WHERE id = ?",
+                        (new_nl, sentence_id),
+                    )
     return changed
 
 
@@ -205,8 +219,12 @@ def _update_reference_column(
 
 
 def _clean_reference_replacements(
-    cur: sqlite3.Cursor, *, apply_culture_overrides: bool, dry_run: bool
-) -> tuple[int, int]:
+    cur: sqlite3.Cursor,
+    *,
+    apply_culture_overrides: bool,
+    dry_run: bool,
+    warn_unused: bool = False,
+) -> tuple[int, int, int]:
     grouped: dict[tuple[str, str, str], list[tuple[str, str]]] = defaultdict(list)
     for spec in REFERENCE_TEXT_REPLACEMENTS:
         for col in spec.columns:
@@ -219,9 +237,13 @@ def _clean_reference_replacements(
 
     cells_updated = 0
     replacements_applied = 0
+    unmatched_specs = 0
     for (table, row_id, col), pair_list in grouped.items():
         current = _fetch_reference_column(cur, table, row_id, col)
         if current is None:
+            unmatched_specs += len(pair_list)
+            if warn_unused:
+                logger.warning("Missing reference target %s[%s].%s", table, row_id, col)
             continue
         updated, count = apply_replacements_to_value(current, tuple(pair_list))
         if count > 0 and updated != current:
@@ -229,7 +251,14 @@ def _clean_reference_replacements(
             replacements_applied += count
             if not dry_run:
                 _update_reference_column(cur, table, row_id, col, updated)
-    return cells_updated, replacements_applied
+        elif warn_unused:
+            for old, new in pair_list:
+                if old not in current and new not in current:
+                    unmatched_specs += 1
+                    logger.warning(
+                        "Unused replacement on %s[%s].%s: %r", table, row_id, col, old[:60]
+                    )
+    return cells_updated, replacements_applied, unmatched_specs
 
 
 def _clean_grammar_label_spacing(cur: sqlite3.Cursor, *, dry_run: bool) -> int:
@@ -264,20 +293,27 @@ def clean_content_hygiene(
     *,
     apply_culture_overrides: bool = True,
     dry_run: bool = False,
+    warn_unused: bool = False,
 ) -> dict[str, int]:
     """Runs all idempotent sentence and reference-content hygiene passes."""
     cur = conn.cursor()
     sentences_updated = _clean_sentences(cur, dry_run=dry_run)
-    cells_updated, replacements_applied = _clean_reference_replacements(
-        cur, apply_culture_overrides=apply_culture_overrides, dry_run=dry_run
+    cells_updated, replacements_applied, unmatched_replacements = _clean_reference_replacements(
+        cur,
+        apply_culture_overrides=apply_culture_overrides,
+        dry_run=dry_run,
+        warn_unused=warn_unused,
     )
     grammar_labels_fixed = _clean_grammar_label_spacing(cur, dry_run=dry_run)
-    return {
+    stats = {
         "sentences_updated": sentences_updated,
         "reference_cells_updated": cells_updated,
         "reference_replacements_applied": replacements_applied,
         "grammar_labels_fixed": grammar_labels_fixed,
     }
+    if warn_unused:
+        stats["unmatched_replacements"] = unmatched_replacements
+    return stats
 
 
 def main() -> int:
@@ -287,12 +323,13 @@ def main() -> int:
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
     parser.add_argument("--bump-version", type=str, default=None)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--warn-unused", action="store_true")
     args = parser.parse_args()
 
     conn = sqlite3.connect(str(args.db))
     try:
         conn.execute("PRAGMA foreign_keys = ON;")
-        stats = clean_content_hygiene(conn, dry_run=args.dry_run)
+        stats = clean_content_hygiene(conn, dry_run=args.dry_run, warn_unused=args.warn_unused)
         if not args.dry_run and args.bump_version:
             conn.execute(
                 "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",

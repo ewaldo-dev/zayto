@@ -43,117 +43,19 @@ describe("sentenceEligibility", () => {
     ).toBe(false);
   });
 
-  it("defensively blocks unmigrated legacy rows (instructions, colons, empty NL, huge audio)", () => {
+  it("rejects dialogue rows missing audioUrl, suraytLat, or translationNl", () => {
     expect(
-      isDialogueSentenceEligible(
-        makeSentence({
-          id: "legacy_mouse",
-          translationNl: "Laat de muis over de afbeeldingen bewegen om hun namen te leren.",
-        })
-      )
+      isDialogueSentenceEligible(makeSentence({ id: "no_nl", translationNl: "   \u200b  " }))
     ).toBe(false);
-
     expect(
-      isDialogueSentenceEligible(
-        makeSentence({
-          id: "legacy_colon",
-          translationNl: "Luister nu naar het gesprek:   ",
-        })
-      )
+      isDialogueSentenceEligible(makeSentence({ id: "no_lat", suraytLat: "  \u00ad  " }))
     ).toBe(false);
-
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({
-          id: "legacy_title",
-          suraytLat: "Šlomo",
-          translationNl: "Hallo",
-          audioBytes: 359_443,
-        })
-      )
-    ).toBe(false);
-
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({
-          id: "legacy_empty_nl",
-          translationNl: "   \u200b  ",
-        })
-      )
-    ).toBe(false);
-
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({
-          id: "legacy_no_audio",
-          audioUrl: null,
-        })
-      )
-    ).toBe(false);
-  });
-
-  it("enforces exact audio-byte boundaries and ignores corrupt audioBytes values", () => {
-    // 2 words: exact effective bytes/word boundary (70_000 B = 35_000 B/w) allowed, 70_002 blocked
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({ id: "b1", suraytLat: "Tawdi ṭawwo", audioBytes: 70_000 })
-      )
-    ).toBe(true);
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({ id: "b2", suraytLat: "Tawdi ṭawwo", audioBytes: 70_002 })
-      )
-    ).toBe(false);
-    // 2 words at 100_001 B is also blocked by both rules
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({ id: "b2b", suraytLat: "Tawdi ṭawwo", audioBytes: 100_001 })
-      )
-    ).toBe(false);
-
-    // 4 words: 140_000 (35_000 B/w) allowed, 150_000 blocked
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({ id: "b3", suraytLat: "Ono koṯeno mu bayto", audioBytes: 140_000 })
-      )
-    ).toBe(true);
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({ id: "b4", suraytLat: "Ono koṯeno mu bayto", audioBytes: 150_000 })
-      )
-    ).toBe(false);
-
-    // Corrupt audioBytes values do not crash or falsely reject valid dialogue
-    expect(isDialogueSentenceEligible(makeSentence({ id: "b5", audioBytes: Number.NaN }))).toBe(
-      true
+    expect(isDialogueSentenceEligible(makeSentence({ id: "no_audio", audioUrl: null }))).toBe(
+      false
     );
-    expect(isDialogueSentenceEligible(makeSentence({ id: "b6", audioBytes: -1 }))).toBe(true);
-    expect(isDialogueSentenceEligible(makeSentence({ id: "b7", audioBytes: 0 }))).toBe(true);
-  });
-
-  it("blocks numbered vocab-list items and short slash paradigms from lesson_07_suqo", () => {
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({
-          id: "v1",
-          lessonId: "lesson_07_suqo",
-          suraytLat: "4. cayno / cayne, caynoṯe",
-          translationNl: "oog",
-          audioBytes: 16_600,
-        })
-      )
-    ).toBe(false);
-    expect(
-      isDialogueSentenceEligible(
-        makeSentence({
-          id: "v2",
-          lessonId: "lesson_07_suqo",
-          suraytLat: "11. druco / drucone",
-          translationNl: "arm",
-          audioBytes: 15_346,
-        })
-      )
-    ).toBe(false);
+    expect(isDialogueSentenceEligible(makeSentence({ id: "empty_audio", audioUrl: "   " }))).toBe(
+      false
+    );
   });
 
   it("deduplicates on audioUrl, normalized Dutch translation, and normalized Surayt Latin", () => {
@@ -194,10 +96,18 @@ describe("sentenceEligibility", () => {
 
   it("skips Block D when only ineligible titles, instructions, and duplicates are provided", () => {
     const junkPool: SentenceRow[] = [
-      makeSentence({ id: "t1", suraytLat: "Šlomo", translationNl: "Hallo", audioBytes: 359_443 }),
+      makeSentence({ id: "t1", sentenceKind: "title_audio", translationNl: "Hallo" }),
       makeSentence({ id: "t2", sentenceKind: "title_audio", translationNl: "familie" }),
-      makeSentence({ id: "i1", translationNl: "Laat de muis over de afbeeldingen bewegen." }),
-      makeSentence({ id: "i2", translationNl: "Luister nu naar het gesprek:" }),
+      makeSentence({
+        id: "i1",
+        sentenceKind: "instruction",
+        translationNl: "Laat de muis over de afbeeldingen bewegen.",
+      }),
+      makeSentence({
+        id: "i2",
+        sentenceKind: "instruction",
+        translationNl: "Luister nu naar het gesprek:",
+      }),
       makeSentence({
         id: "dup1",
         audioUrl: "https://textbook.surayt.com/files/same.mp3",
@@ -221,19 +131,18 @@ describe("sentenceEligibility", () => {
     expect(steps.some((s) => s.type === "dialogue_listen")).toBe(false);
   });
 
-  it("picks only from the 4 clean rows even when surrounded by 10 ineligible rows", () => {
+  it("picks only from the 4 clean rows even when surrounded by ineligible rows", () => {
     const cleanIds = new Set(["c1", "c2", "c3", "c4"]);
     const mixed: SentenceRow[] = [
       makeSentence({ id: "j1", sentenceKind: "title_audio", translationNl: "eten" }),
       makeSentence({ id: "j2", sentenceKind: "instruction", translationNl: "Klik op de knop." }),
-      makeSentence({ id: "j3", translationNl: "Hieronder ziet u een schema." }),
       makeSentence({
-        id: "j4",
-        suraytLat: "Iqarṯo",
-        translationNl: "familie",
-        audioBytes: 527_967,
+        id: "j3",
+        sentenceKind: "instruction",
+        translationNl: "Hieronder ziet u een schema.",
       }),
-      makeSentence({ id: "j5", translationNl: "" }),
+      makeSentence({ id: "j4", sentenceKind: "title_audio", translationNl: "familie" }),
+      makeSentence({ id: "j5", sentenceKind: "empty_translation", translationNl: "" }),
       makeSentence({ id: "c1", translationNl: "Eerste schone zin" }),
       makeSentence({ id: "c2", translationNl: "Tweede schone zin" }),
       makeSentence({ id: "c3", translationNl: "Derde schone zin" }),

@@ -23,6 +23,7 @@ import { SCRIPT_LESSONS } from "../../../features/alphabet/engine/scriptCurricul
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptExamEngine";
 import { LEGAL_VERSION } from "../../config/legalUrls";
 import { BaseRepository } from "./BaseRepository";
+import { isMeaningQualifyingPillar } from "./wordQualification";
 
 const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
 const ONBOARDING_PREFS_KEY = "user_onboarding_prefs";
@@ -344,11 +345,26 @@ export class DevSeedRepository extends BaseRepository {
     }
 
     // Deduplicate canonical words shared across multiple seeded lessons (keep strongest progress)
+    const qualifiedItemIds = new Set<string>();
+    const itemsWithLogs = new Set<string>();
+    for (const log of logRows) {
+      itemsWithLogs.add(log.itemId);
+      if (log.isCorrect === 1 && isMeaningQualifyingPillar(log.skillPillar)) {
+        qualifiedItemIds.add(log.itemId);
+      }
+    }
+
     const dedupedCardsById = new Map<string, typeof srsCards.$inferInsert>();
     for (const card of cardRows) {
       const existing = dedupedCardsById.get(card.itemId);
       if (!existing || (card.repetitions ?? 0) > (existing.repetitions ?? 0)) {
-        dedupedCardsById.set(card.itemId, card);
+        const meaningQualified =
+          card.itemType === "word" &&
+          (card.repetitions ?? 0) >= 1 &&
+          (qualifiedItemIds.has(card.itemId) || !itemsWithLogs.has(card.itemId))
+            ? 1
+            : 0;
+        dedupedCardsById.set(card.itemId, { ...card, meaningQualified });
       }
     }
     const uniqueCardRows = Array.from(dedupedCardsById.values());

@@ -24,6 +24,8 @@ export interface DialogueSelectionOptions {
   batchWordKeys?: readonly string[];
   sentenceStates?: Readonly<Record<string, SentenceSrsSummary>>;
   fallbackCandidates?: readonly SentenceRow[];
+  /** Skip redundant eligibility/dedup passes when caller already filtered inputs. */
+  alreadyFiltered?: boolean;
 }
 
 export interface DialogueSelectionResult {
@@ -204,7 +206,9 @@ export function selectComprehensibleDialogueWithSource(
   );
   const sentenceStates = options.sentenceStates ?? {};
 
-  const primaryEligible = filterEligibleDialogueSentences(dialogueSentences);
+  const primaryEligible = options.alreadyFiltered
+    ? dialogueSentences
+    : filterEligibleDialogueSentences(dialogueSentences);
   const primaryScored = scoreCandidates(primaryEligible, knownSet, batchSet, sentenceStates, false);
   const primaryPick = pickTopScored(primaryScored);
   if (primaryPick) {
@@ -215,7 +219,9 @@ export function selectComprehensibleDialogueWithSource(
     return null;
   }
 
-  const fallbackEligible = filterEligibleDialogueSentences(options.fallbackCandidates);
+  const fallbackEligible = options.alreadyFiltered
+    ? options.fallbackCandidates
+    : filterEligibleDialogueSentences(options.fallbackCandidates);
   const fallbackScored = scoreCandidates(
     fallbackEligible,
     knownSet,
@@ -230,20 +236,6 @@ export function selectComprehensibleDialogueWithSource(
 }
 
 /**
- * Convenience wrapper returning only the chosen SentenceRow or null.
- */
-export function selectComprehensibleDialogueSentence(
-  dialogueSentences: readonly SentenceRow[],
-  knownWordKeys: readonly string[],
-  options: DialogueSelectionOptions = {}
-): SentenceRow | null {
-  return (
-    selectComprehensibleDialogueWithSource(dialogueSentences, knownWordKeys, options)?.sentence ??
-    null
-  );
-}
-
-/**
  * Builds 4 unique multiple-choice options for a dialogue listening question,
  * matching distractor word count closely to the target sentence.
  * Gracefully widens the length window (+/-2 -> +/-4 -> <=10 closest -> any closest)
@@ -252,7 +244,8 @@ export function selectComprehensibleDialogueSentence(
 export function buildLengthMatchedDialogueOptions(
   target: SentenceRow,
   candidatePool: readonly SentenceRow[],
-  idPrefix = target.id
+  idPrefix = target.id,
+  alreadyFiltered = false
 ): DialogueOptionItem[] {
   const targetRawWc = countRawSpokenWords(target);
   const seenNl = new Set<string>([cleanComparisonText(target.translationNl).toLowerCase()]);
@@ -264,7 +257,10 @@ export function buildLengthMatchedDialogueOptions(
   if (targetLatKey) seenLat.add(targetLatKey);
   if (targetAudioKey) seenAudio.add(targetAudioKey);
 
-  const uniqueCandidates = filterEligibleDialogueSentences(candidatePool)
+  const eligiblePool = alreadyFiltered
+    ? candidatePool
+    : filterEligibleDialogueSentences(candidatePool);
+  const uniqueCandidates = eligiblePool
     .filter((s) => s.id !== target.id)
     .map((s) => ({ sentence: s, rawWc: countRawSpokenWords(s) }));
 

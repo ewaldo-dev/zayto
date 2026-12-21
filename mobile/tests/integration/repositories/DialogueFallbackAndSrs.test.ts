@@ -109,6 +109,7 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
             correctStreak: 2,
             intervalDays: 4,
             nextReviewAt: 0,
+            meaningQualified: 1,
           },
           {
             itemId: "w_tawdi",
@@ -119,6 +120,7 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
             correctStreak: 1,
             intervalDays: 1,
             nextReviewAt: 0,
+            meaningQualified: 1,
           },
           // Partial quitter: 0 repetitions -> MUST NOT count as learned
           {
@@ -230,6 +232,10 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
         }
       );
       expect(secondPick).toBeNull();
+      // getSentenceSrsStates handles > 1000 IDs cleanly without SQLite bind-parameter limits
+      const manyIds = Array.from({ length: 1200 }, (_, i) => `s_bulk_${i}`);
+      manyIds.push("s_prior_1");
+      expect(lessonRepo.getSentenceSrsStates(manyIds)["s_prior_1"]?.correctStreak).toBe(2);
     } finally {
       sqlDb.close();
     }

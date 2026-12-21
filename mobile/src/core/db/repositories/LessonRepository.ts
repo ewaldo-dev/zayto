@@ -1,23 +1,26 @@
-import { and, asc, eq, gte, inArray, isNotNull, lt, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import {
   examResults,
   LessonRow,
   lessons,
   lessonWords,
   SentenceRow,
-  sentences,
   srsCards,
   WordRow,
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
-import { isWordLearnedForCurriculum, loadWordLogSummaryMap } from "./wordQualification";
+import { isWordLearnedForCurriculum } from "./wordQualification";
 import {
-  isSentenceShortEnough,
-  normalizeTokenForOverlap,
+  extractNormalizedWordKeys,
+  queryDialogueSentencesForLessons,
+  queryFallbackDialogueSentencesForPriorLessons,
+  querySentenceSrsStates,
+} from "./lessonDialogueQueries";
+import {
+  selectComprehensibleDialogueWithSource,
   SentenceSrsSummary,
 } from "../../../engine/dialogueSelector";
-import { filterEligibleDialogueSentences } from "../../../engine/sentenceEligibility";
 
 export type ChapterState =
   "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
@@ -87,14 +90,13 @@ export class LessonRepository extends BaseRepository {
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
-    const logMap = loadWordLogSummaryMap(this.db);
     const useJunction = this.hasLessonWordsMapping();
     const wordProgressRows = useJunction
       ? this.db
           .select({
             lessonId: lessonWords.lessonId,
-            wordId: words.id,
             repetitions: srsCards.repetitions,
+            meaningQualified: srsCards.meaningQualified,
             status: srsCards.status,
           })
           .from(lessonWords)
@@ -104,8 +106,8 @@ export class LessonRepository extends BaseRepository {
       : this.db
           .select({
             lessonId: words.lessonId,
-            wordId: words.id,
             repetitions: srsCards.repetitions,
+            meaningQualified: srsCards.meaningQualified,
             status: srsCards.status,
           })
           .from(words)
@@ -124,7 +126,7 @@ export class LessonRepository extends BaseRepository {
         mastered: 0,
       };
       cur.total += 1;
-      const isLearned = isWordLearnedForCurriculum(r.repetitions, logMap.get(r.wordId));
+      const isLearned = isWordLearnedForCurriculum(r.repetitions, r.meaningQualified);
       if (isLearned) cur.learned += 1;
       if (isLearned && r.status === "mastered") cur.mastered += 1;
       countsByLesson.set(r.lessonId, cur);
@@ -212,155 +214,41 @@ export class LessonRepository extends BaseRepository {
     return rows.map((r) => r.word);
   }
 
-  private resolveParentChapterLessonId(lessonId: string): string | null {
-    const match = /^lesson_(\d{2})[b-z]_/.exec(lessonId);
-    if (!match) return null;
-    const prefix = `lesson_${match[1]}_`;
-    const candidates = this.db.select({ id: lessons.id }).from(lessons).all();
-    return candidates.find((row) => row.id.startsWith(prefix))?.id ?? null;
-  }
-
   getDialogueSentencesForLessons(lessonIds: string[], limit?: number): SentenceRow[] {
-    if (!lessonIds.length) return [];
-    const rows = this.db
-      .select()
-      .from(sentences)
-      .where(
-        and(
-          inArray(sentences.lessonId, lessonIds),
-          isNotNull(sentences.audioUrl),
-          eq(sentences.sentenceKind, "dialogue")
-        )
-      )
-      .all();
-
-    const valid = filterEligibleDialogueSentences(rows);
-    if (valid.length > 0) {
-      return typeof limit === "number" ? valid.slice(0, limit) : valid;
-    }
-
-    const parentIds = Array.from(
-      new Set(
-        lessonIds
-          .map((id) => this.resolveParentChapterLessonId(id))
-          .filter((id): id is string => Boolean(id) && !lessonIds.includes(id as string))
-      )
-    );
-    if (!parentIds.length) return [];
-
-    const parentRows = this.db
-      .select()
-      .from(sentences)
-      .where(
-        and(
-          inArray(sentences.lessonId, parentIds),
-          isNotNull(sentences.audioUrl),
-          eq(sentences.sentenceKind, "dialogue")
-        )
-      )
-      .all();
-    const validParents = filterEligibleDialogueSentences(parentRows);
-    return typeof limit === "number" ? validParents.slice(0, limit) : validParents;
-  }
-
-  private extractWordKeys(wordList: readonly WordRow[]): string[] {
-    const keys = new Set<string>();
-    for (const w of wordList) {
-      const raw = w.suraytLatSearch || w.suraytLat;
-      for (const part of raw.split(/[\s,.?!:;()/-]+/)) {
-        const normalized = normalizeTokenForOverlap(part);
-        if (normalized.length >= 2) {
-          keys.add(normalized);
-        }
-      }
-    }
-    return Array.from(keys);
+    return queryDialogueSentencesForLessons(this.db, lessonIds, limit);
   }
 
   /**
    * Collects normalized vocabulary keys from ALL learned words across every lesson
-   * (srs_cards with itemType = "word" and repetitions >= 1), merged with extraWords
-   * such as the current lesson's batchWords.
+   * (srs_cards with itemType = "word", repetitions >= 1, meaningQualified = 1),
+   * merged with extraWords such as the current lesson's batchWords.
    */
   getCumulativeKnownWordKeys(extraWords: readonly WordRow[] = []): string[] {
-    const logMap = loadWordLogSummaryMap(this.db);
     const learnedRows = this.db
-      .select({ word: words, repetitions: srsCards.repetitions })
+      .select({ word: words })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(and(eq(srsCards.itemType, "word"), gte(srsCards.repetitions, 1)))
-      .all()
-      .filter((r) => isWordLearnedForCurriculum(r.repetitions, logMap.get(r.word.id)));
-
-    return this.extractWordKeys([...learnedRows.map((r) => r.word), ...extraWords]);
-  }
-
-  /**
-   * Loads short, eligible dialogue sentences from earlier lessons in curriculum order
-   * (excluding sentences already in the current lesson pool) for unmastered fallback.
-   */
-  getFallbackDialogueSentencesForPriorLessons(
-    currentOrderIndex: number,
-    excludeIds: ReadonlySet<string>
-  ): SentenceRow[] {
-    if (currentOrderIndex <= 1) return [];
-    const priorLessons = this.db
-      .select({ id: lessons.id })
-      .from(lessons)
-      .where(lt(lessons.orderIndex, currentOrderIndex))
-      .orderBy(asc(lessons.orderIndex))
-      .all();
-    if (!priorLessons.length) return [];
-
-    const rows = this.db
-      .select()
-      .from(sentences)
       .where(
         and(
-          inArray(
-            sentences.lessonId,
-            priorLessons.map((l) => l.id)
-          ),
-          isNotNull(sentences.audioUrl),
-          eq(sentences.sentenceKind, "dialogue")
+          eq(srsCards.itemType, "word"),
+          gte(srsCards.repetitions, 1),
+          eq(srsCards.meaningQualified, 1)
         )
       )
       .all();
 
-    return filterEligibleDialogueSentences(rows).filter(
-      (s) => !excludeIds.has(s.id) && isSentenceShortEnough(s)
-    );
+    return extractNormalizedWordKeys([...learnedRows.map((r) => r.word), ...extraWords]);
   }
 
-  /**
-   * Loads SRS summary state for dialogue sentences (itemType = "sentence").
-   */
-  getSentenceSrsStates(sentenceIds: readonly string[]): Record<string, SentenceSrsSummary> {
-    if (!sentenceIds.length) return {};
-    const rows = this.db
-      .select({
-        itemId: srsCards.itemId,
-        status: srsCards.status,
-        repetitions: srsCards.repetitions,
-        lapses: srsCards.lapses,
-        correctStreak: srsCards.correctStreak,
-        intervalDays: srsCards.intervalDays,
-      })
-      .from(srsCards)
-      .where(and(eq(srsCards.itemType, "sentence"), inArray(srsCards.itemId, [...sentenceIds])))
-      .all();
+  getFallbackDialogueSentencesForPriorLessons(
+    currentOrderIndex: number,
+    excludeIds: ReadonlySet<string>
+  ): SentenceRow[] {
+    return queryFallbackDialogueSentencesForPriorLessons(this.db, currentOrderIndex, excludeIds);
+  }
 
-    const map: Record<string, SentenceSrsSummary> = {};
-    for (const r of rows) {
-      map[r.itemId] = {
-        status: r.status,
-        repetitions: r.repetitions,
-        lapses: r.lapses,
-        correctStreak: r.correctStreak,
-        intervalDays: r.intervalDays,
-      };
-    }
-    return map;
+  getSentenceSrsStates(sentenceIds?: readonly string[]): Record<string, SentenceSrsSummary> {
+    return querySentenceSrsStates(this.db, sentenceIds);
   }
 
   getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {
@@ -377,6 +265,7 @@ export class LessonRepository extends BaseRepository {
             lapses: srsCards.lapses,
             avgResponseMs: srsCards.avgResponseMs,
             repetitions: srsCards.repetitions,
+            meaningQualified: srsCards.meaningQualified,
           })
           .from(lessonWords)
           .innerJoin(words, eq(words.id, lessonWords.wordId))
@@ -390,6 +279,7 @@ export class LessonRepository extends BaseRepository {
             lapses: srsCards.lapses,
             avgResponseMs: srsCards.avgResponseMs,
             repetitions: srsCards.repetitions,
+            meaningQualified: srsCards.meaningQualified,
           })
           .from(words)
           .leftJoin(srsCards, eq(srsCards.itemId, words.id))
@@ -397,13 +287,8 @@ export class LessonRepository extends BaseRepository {
           .all()
           .map((row) => ({ ...row, orderIndex: 1000 }));
 
-    const logMap = loadWordLogSummaryMap(
-      this.db,
-      joined.map((r) => r.word.id)
-    );
-
     const unlearned = joined
-      .filter((r) => !isWordLearnedForCurriculum(r.repetitions, logMap.get(r.word.id)))
+      .filter((r) => !isWordLearnedForCurriculum(r.repetitions, r.meaningQualified))
       .sort((a, b) => {
         const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
         if (tierDiff !== 0) return tierDiff;
@@ -413,7 +298,7 @@ export class LessonRepository extends BaseRepository {
       });
 
     const learned = joined
-      .filter((r) => isWordLearnedForCurriculum(r.repetitions, logMap.get(r.word.id)))
+      .filter((r) => isWordLearnedForCurriculum(r.repetitions, r.meaningQualified))
       .sort((a, b) => {
         const pA = STATUS_PRIORITY[a.status ?? "learning"] ?? 4;
         const pB = STATUS_PRIORITY[b.status ?? "learning"] ?? 4;
@@ -457,21 +342,28 @@ export class LessonRepository extends BaseRepository {
     const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
-    const ownSentenceIds = new Set(dialogueSentences.map((s) => s.id));
-    const fallbackDialogueSentences = this.getFallbackDialogueSentencesForPriorLessons(
-      lesson.orderIndex,
-      ownSentenceIds
-    );
-    const allDialogueIds = [
-      ...dialogueSentences.map((s) => s.id),
-      ...fallbackDialogueSentences.map((s) => s.id),
-    ];
-    const sentenceSrsStates = this.getSentenceSrsStates(allDialogueIds);
-    const batchWordKeys = this.extractWordKeys(batchWords);
+    const sentenceSrsStates = this.getSentenceSrsStates();
+    const batchWordKeys = extractNormalizedWordKeys(batchWords);
     const knownWordKeys = this.getCumulativeKnownWordKeys([
       ...learned.map((r) => r.word),
       ...batchWords,
     ]);
+
+    // Lazy fallback: only query earlier lessons when the current lesson yields no match or < 4 options
+    const primaryMatch =
+      dialogueSentences.length >= 4
+        ? selectComprehensibleDialogueWithSource(dialogueSentences, knownWordKeys, {
+            batchWordKeys,
+            sentenceStates: sentenceSrsStates,
+            alreadyFiltered: true,
+          })
+        : null;
+    const fallbackDialogueSentences = primaryMatch
+      ? []
+      : this.getFallbackDialogueSentencesForPriorLessons(
+          lesson.orderIndex,
+          new Set(dialogueSentences.map((s) => s.id))
+        );
 
     return {
       lesson,

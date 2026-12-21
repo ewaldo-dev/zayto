@@ -893,8 +893,8 @@ class SuraytDatabaseBuilder:
             )
 
         clean_dictionary_entries(conn)
-        apply_sentence_hygiene(conn, bump_version=False)
         clean_content_hygiene(conn)
+        apply_sentence_hygiene(conn, bump_version=False)
 
         cursor.execute("PRAGMA user_version = 2;")
 

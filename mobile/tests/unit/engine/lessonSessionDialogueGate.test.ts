@@ -1,8 +1,6 @@
 import { SentenceRow } from "../../../src/db/schema";
-import {
-  buildLessonSteps,
-  selectComprehensibleDialogueSentence,
-} from "../../../src/engine/lessonSession";
+import { selectComprehensibleDialogueWithSource } from "../../../src/engine/dialogueSelector";
+import { buildLessonSteps } from "../../../src/engine/lessonSession";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 function makeSentence(id: string, suraytLat: string, nl: string, tokens: string[]): SentenceRow {
@@ -87,11 +85,11 @@ describe("Block D dialogue listening gate and comprehensible selection", () => {
   });
 
   it("returns null when no dialogue sentence meets >=2 unique matches and >=50% coverage", () => {
-    const picked = selectComprehensibleDialogueSentence(SAMPLE_DIALOGUES, ["bayto", "maye"]);
+    const picked = selectComprehensibleDialogueWithSource(SAMPLE_DIALOGUES, ["bayto", "maye"]);
     expect(picked).toBeNull();
 
     // 1 match out of 4 content tokens (25%) must be rejected
-    expect(selectComprehensibleDialogueSentence([SAMPLE_DIALOGUES[0]], ["slomo"])).toBeNull();
+    expect(selectComprehensibleDialogueWithSource([SAMPLE_DIALOGUES[0]], ["slomo"])).toBeNull();
   });
 
   it("includes dialogue_listen with length-matched options when coverage >= 50%", () => {

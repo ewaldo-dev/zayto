@@ -105,6 +105,7 @@ describe("Word qualification and Option 1b SRS filtering", () => {
         totalCorrect: 1,
         lapses: 0,
         nextReviewAt: 0,
+        meaningQualified: 0,
       })
       .run();
     db.insert(srsReviewLogs)
@@ -184,6 +185,7 @@ describe("Word qualification and Option 1b SRS filtering", () => {
         totalCorrect: 1,
         lapses: 1,
         nextReviewAt: 0,
+        meaningQualified: 0,
       })
       .run();
     db.insert(srsReviewLogs)
@@ -236,6 +238,7 @@ describe("Word qualification and Option 1b SRS filtering", () => {
         totalReviews: 1,
         totalCorrect: 1,
         nextReviewAt: 0,
+        meaningQualified: 1,
       })
       .run();
     db.insert(srsReviewLogs)
@@ -261,6 +264,53 @@ describe("Word qualification and Option 1b SRS filtering", () => {
     db.update(srsCards).set({ repetitions: 0, lapses: 1 }).run();
     expect(lessonRepo.getRoundData(BASE_LESSON.id, 4)?.learnedLessonWords).toBe(0);
     expect(lessonRepo.getRoundData(BASE_LESSON.id, 4)?.refresherWordIds).toEqual([]);
+  });
+
+  test("legacy migrated card stays learned even after a subsequent grammar_roots write log", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(lessons).values([BASE_LESSON]).run();
+    const w = makeWord("w_legacy", BASE_LESSON.id, "cwodo", "werk");
+    db.insert(words).values([w]).run();
+    db.insert(lessonWords).values({ lessonId: BASE_LESSON.id, wordId: w.id, orderIndex: 1 }).run();
+
+    // Legacy card backfilled with meaningQualified = 1 and 0 logs
+    db.insert(srsCards)
+      .values({
+        itemId: w.id,
+        itemType: "word",
+        status: "review",
+        repetitions: 2,
+        totalReviews: 2,
+        totalCorrect: 2,
+        nextReviewAt: 0,
+        meaningQualified: 1,
+      })
+      .run();
+
+    // Later the user practices writing only (grammar_roots)
+    db.insert(srsReviewLogs)
+      .values({
+        itemId: w.id,
+        skillPillar: "grammar_roots",
+        rating: 3,
+        isCorrect: 1,
+        responseTimeMs: 1600,
+        reviewedAt: 5000,
+      })
+      .run();
+
+    const lessonRepo = new LessonRepository(db as any);
+    const analyticsRepo = new AnalyticsRepository(db as any);
+    const wordRepo = new WordRepository(db as any);
+
+    expect(lessonRepo.getAllWithProgress().find((l) => l.id === BASE_LESSON.id)?.learnedWords).toBe(
+      1
+    );
+    expect(lessonRepo.getRoundData(BASE_LESSON.id, 4)?.learnedLessonWords).toBe(1);
+    expect(analyticsRepo.getDueReviewQueue(10, 10000).map((c) => c.word.id)).toEqual([w.id]);
+    expect(wordRepo.getDictionaryCatalog().find((d) => d.word.id === w.id)?.learningState).toBe(
+      "learning"
+    );
   });
 
   test("buildReviewStepForCard forces surayt_to_nl when no meaning pillar has been passed yet", () => {

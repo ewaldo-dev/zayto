@@ -227,6 +227,7 @@ export const srsCards = sqliteTable(
     avgResponseMs: integer("avg_response_ms").notNull().default(0),
     lastReviewedAt: integer("last_reviewed_at"),
     nextReviewAt: integer("next_review_at").notNull(),
+    meaningQualified: integer("meaning_qualified").notNull().default(0),
   },
   (table) => ({
     nextReviewIdx: index("idx_srs_next_review").on(table.nextReviewAt),

@@ -54,11 +54,8 @@ export {
 } from "./FeedbackRepository";
 export {
   MEANING_QUALIFYING_PILLARS,
-  WordLogRow,
-  WordLogSummary,
-  buildWordLogSummaryMap,
+  isMeaningQualifyingPillar,
   isWordLearnedForCurriculum,
-  loadWordLogSummaryMap,
 } from "./wordQualification";
 export { WordRepository } from "./WordRepository";
 export {

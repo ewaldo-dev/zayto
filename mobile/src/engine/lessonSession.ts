@@ -10,14 +10,11 @@ import { selectSpeakingTargets } from "./speakingEngine";
 import {
   buildLengthMatchedDialogueOptions,
   isSentenceShortEnough,
-  selectComprehensibleDialogueSentence,
   selectComprehensibleDialogueWithSource,
   SentenceSrsSummary,
 } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
-
-export { selectComprehensibleDialogueSentence };
 
 export type WordLessonStepType =
   | "intro"
@@ -312,9 +309,7 @@ export function buildLessonSteps(
     ? filterEligibleDialogueSentences(dialogueContext.fallbackDialogueSentences)
     : [];
   const combinedPool =
-    fallbackPool.length > 0
-      ? filterEligibleDialogueSentences([...eligibleDialogues, ...fallbackPool])
-      : eligibleDialogues;
+    fallbackPool.length > 0 ? [...eligibleDialogues, ...fallbackPool] : eligibleDialogues;
 
   if (combinedPool.length >= 4) {
     let picked: SentenceRow | null = null;
@@ -329,6 +324,7 @@ export function buildLessonSteps(
             batchWordKeys: dialogueContext.batchWordKeys,
             fallbackCandidates: fallbackPool,
             sentenceStates: dialogueContext.sentenceSrsStates,
+            alreadyFiltered: true,
           }
         );
         if (result) {
@@ -347,7 +343,12 @@ export function buildLessonSteps(
         : eligibleDialogues.length >= 4
           ? eligibleDialogues
           : combinedPool;
-      const options = buildLengthMatchedDialogueOptions(picked, optionPool, `${picked.id}_dopt`);
+      const options = buildLengthMatchedDialogueOptions(
+        picked,
+        optionPool,
+        `${picked.id}_dopt`,
+        true
+      );
       if (options.length === 4) {
         seq += 1;
         steps.push({

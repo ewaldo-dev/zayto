@@ -11,7 +11,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
-import { isWordLearnedForCurriculum, loadWordLogSummaryMap } from "./wordQualification";
+import { isWordLearnedForCurriculum } from "./wordQualification";
 
 export interface DueReviewCard {
   word: WordRow;
@@ -137,7 +137,6 @@ export class AnalyticsRepository extends BaseRepository {
   }
 
   getDueReviewQueue(limit = 10, nowMs = Date.now()): DueReviewCard[] {
-    const logMap = loadWordLogSummaryMap(this.db);
     const joined = this.db
       .select({
         word: words,
@@ -149,11 +148,12 @@ export class AnalyticsRepository extends BaseRepository {
         and(
           eq(srsCards.itemType, "word"),
           ne(srsCards.status, "new"),
+          eq(srsCards.meaningQualified, 1),
           lte(srsCards.nextReviewAt, nowMs)
         )
       )
       .all()
-      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, logMap.get(r.word.id)));
+      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, r.card.meaningQualified));
 
     joined.sort((a, b) => {
       const sA = REVIEW_STATUS_ORDER[a.card.status] ?? 4;
@@ -170,7 +170,6 @@ export class AnalyticsRepository extends BaseRepository {
   }
 
   getLearnedPracticeQueue(limit = 10): DueReviewCard[] {
-    const logMap = loadWordLogSummaryMap(this.db);
     const joined = this.db
       .select({
         word: words,
@@ -178,9 +177,15 @@ export class AnalyticsRepository extends BaseRepository {
       })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(and(eq(srsCards.itemType, "word"), ne(srsCards.status, "new")))
+      .where(
+        and(
+          eq(srsCards.itemType, "word"),
+          ne(srsCards.status, "new"),
+          eq(srsCards.meaningQualified, 1)
+        )
+      )
       .all()
-      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, logMap.get(r.word.id)));
+      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, r.card.meaningQualified));
 
     joined.sort((a, b) => {
       const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
@@ -197,7 +202,6 @@ export class AnalyticsRepository extends BaseRepository {
   }
 
   getStruggleReviewCards(limit = 10): DueReviewCard[] {
-    const logMap = loadWordLogSummaryMap(this.db);
     const rows = this.db
       .select({
         word: words,
@@ -206,12 +210,17 @@ export class AnalyticsRepository extends BaseRepository {
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
       .where(
-        and(eq(srsCards.itemType, "word"), ne(srsCards.status, "new"), gt(srsCards.totalReviews, 0))
+        and(
+          eq(srsCards.itemType, "word"),
+          ne(srsCards.status, "new"),
+          eq(srsCards.meaningQualified, 1),
+          gt(srsCards.totalReviews, 0)
+        )
       )
       .all()
       .filter(
-        ({ word, card }) =>
-          isWordLearnedForCurriculum(card.repetitions, logMap.get(word.id)) &&
+        ({ card }) =>
+          isWordLearnedForCurriculum(card.repetitions, card.meaningQualified) &&
           (card.lapses > 0 || card.totalCorrect < card.totalReviews)
       );
 
@@ -227,7 +236,6 @@ export class AnalyticsRepository extends BaseRepository {
   }
 
   getVocabularyBreakdown(nowMs = Date.now()): VocabularyBreakdown {
-    const logMap = loadWordLogSummaryMap(this.db);
     const cards = this.db.select().from(srsCards).where(eq(srsCards.itemType, "word")).all();
     let newCount = 0;
     let learningCount = 0;
@@ -238,7 +246,7 @@ export class AnalyticsRepository extends BaseRepository {
     let msCount = 0;
 
     for (const c of cards) {
-      const isLearned = isWordLearnedForCurriculum(c.repetitions, logMap.get(c.itemId));
+      const isLearned = isWordLearnedForCurriculum(c.repetitions, c.meaningQualified);
       if (c.status === "new" || !isLearned) newCount += 1;
       else if (c.status === "learning") learningCount += 1;
       else if (c.status === "review") reviewCount += 1;

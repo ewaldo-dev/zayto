@@ -557,3 +557,45 @@ def test_bundled_db_passes_strict_json_and_typo_validation() -> None:
             assert cap not in gram_412, f"Unexpected capitalized {cap!r} left in gram_4_12"
     finally:
         conn.close()
+
+
+def test_clean_content_hygiene_rebuilds_word_tokens_json_when_surayt_lat_changes() -> None:
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        """
+        CREATE TABLE sentences (
+            id TEXT PRIMARY KEY,
+            surayt_lat TEXT NOT NULL,
+            translation_nl TEXT NOT NULL,
+            word_tokens_json TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE TABLE grammar_sections (id TEXT PRIMARY KEY, summary_nl TEXT, blocks_json TEXT)"
+    )
+    conn.execute("CREATE TABLE culture_notes (id TEXT PRIMARY KEY, body_nl TEXT, tables_json TEXT)")
+    conn.execute("CREATE TABLE reading_texts (id TEXT PRIMARY KEY, glossary_json TEXT)")
+    conn.execute(
+        "CREATE TABLE lesson_exercises (id TEXT PRIMARY KEY, instruction_nl TEXT, items_json TEXT)"
+    )
+    conn.execute(
+        "INSERT INTO sentences VALUES (?, ?, ?, ?)",
+        (
+            "s_u05_152ea3ef6b",
+            "Komšaylo u Aday: „Ayko yalifat Holandoyo?“",
+            "Ze vraagt Aday: „Waar heb je Nederlands geleerd?“",
+            '["old_token"]',
+        ),
+    )
+
+    stats = clean_content_hygiene(conn, apply_culture_overrides=False)
+    assert stats["sentences_updated"] == 1
+    row = conn.execute(
+        "SELECT surayt_lat, word_tokens_json FROM sentences WHERE id = 's_u05_152ea3ef6b'"
+    ).fetchone()
+    conn.close()
+    assert row is not None
+    assert row[0] == 'Komšaylo u Aday: "Ayko yalifat Holandoyo?"'
+    tokens = json.loads(row[1])
+    assert tokens == ["Komšaylo", "u", "Aday", "Ayko", "yalifat", "Holandoyo"]

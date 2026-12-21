@@ -116,6 +116,8 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
   `);
 
+  backfillSrsMeaningQualified(sqliteInstance);
+
   drizzleInstance = drizzle(sqliteInstance, { schema });
   return drizzleInstance;
 }
@@ -241,6 +243,7 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
     "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
     "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
+    "ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;",
   ];
   for (const ddl of additiveColumns) {
     try {
@@ -249,7 +252,46 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
       // Column already exists
     }
   }
+  backfillSrsMeaningQualified(db);
   db.execSync("PRAGMA user_version = 2;");
+}
+
+function backfillSrsMeaningQualified(db: SQLite.SQLiteDatabase): void {
+  try {
+    db.execSync("ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;");
+  } catch {
+    // Column already exists
+  }
+  const flagRow = db.getFirstSync<{ value: string }>(
+    "SELECT value FROM app_meta WHERE key = 'srs_meaning_qualified_backfilled';"
+  );
+  if (flagRow?.value === "1") {
+    return;
+  }
+  db.withTransactionSync(() => {
+    db.execSync(`
+      UPDATE srs_cards
+      SET meaning_qualified = 1
+      WHERE item_type = 'word'
+        AND repetitions >= 1
+        AND (
+          EXISTS (
+            SELECT 1 FROM srs_review_logs l
+            WHERE l.item_id = srs_cards.item_id
+              AND l.is_correct = 1
+              AND l.skill_pillar IN ('vocabulary', 'serto_reading', 'listening')
+          )
+          OR NOT EXISTS (
+            SELECT 1 FROM srs_review_logs l
+            WHERE l.item_id = srs_cards.item_id
+          )
+        );
+    `);
+    db.runSync(
+      `INSERT INTO app_meta (key, value) VALUES ('srs_meaning_qualified_backfilled', '1')
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+    );
+  });
 }
 
 /**

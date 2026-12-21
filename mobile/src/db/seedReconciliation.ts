@@ -57,6 +57,7 @@ interface ExistingWordWithCardRow {
   avg_response_ms: number | null;
   last_reviewed_at: number | null;
   next_review_at: number | null;
+  meaning_qualified: number | null;
 }
 
 interface SrsCardRow {
@@ -74,6 +75,7 @@ interface SrsCardRow {
   avg_response_ms: number;
   last_reviewed_at: number | null;
   next_review_at: number;
+  meaning_qualified: number;
 }
 
 const SRS_STATUS_RANK: Record<string, number> = {
@@ -108,6 +110,7 @@ function mergeStudiedCards(
   const oldAvgMs = oldCard.avg_response_ms ?? 0;
   const oldLastReviewed = oldCard.last_reviewed_at ?? null;
   const oldNextReview = oldCard.next_review_at ?? 0;
+  const oldMeaningQualified = oldCard.meaning_qualified ?? 0;
 
   if (!targetCard || !isCardStudied(targetCard)) {
     return {
@@ -124,6 +127,7 @@ function mergeStudiedCards(
       avg_response_ms: oldAvgMs,
       last_reviewed_at: oldLastReviewed,
       next_review_at: oldNextReview,
+      meaning_qualified: oldMeaningQualified,
     };
   }
 
@@ -164,6 +168,7 @@ function mergeStudiedCards(
     avg_response_ms: mergedAvgMs,
     last_reviewed_at: lastReviewed,
     next_review_at: nextReview,
+    meaning_qualified: Math.max(oldMeaningQualified, targetCard.meaning_qualified ?? 0),
   };
 }
 
@@ -286,7 +291,8 @@ export function syncAndReconcileWords(
        c.total_correct,
        c.avg_response_ms,
        c.last_reviewed_at,
-       c.next_review_at
+       c.next_review_at,
+       c.meaning_qualified
      FROM words w
      LEFT JOIN srs_cards c ON c.item_id = w.id AND c.item_type = 'word'`,
     []
@@ -320,7 +326,7 @@ export function syncAndReconcileWords(
 
     if (target) {
       const targetCard = db.getFirstSync<SrsCardRow>(
-        `SELECT item_id, status, easiness_factor, stability, difficulty, interval_days, repetitions, lapses, correct_streak, total_reviews, total_correct, avg_response_ms, last_reviewed_at, next_review_at
+        `SELECT item_id, status, easiness_factor, stability, difficulty, interval_days, repetitions, lapses, correct_streak, total_reviews, total_correct, avg_response_ms, last_reviewed_at, next_review_at, meaning_qualified
          FROM srs_cards
          WHERE item_id = ? AND item_type = 'word'`,
         [target.id]
@@ -328,8 +334,8 @@ export function syncAndReconcileWords(
       const merged = mergeStudiedCards(row, targetCard);
 
       db.runSync(
-        `INSERT INTO srs_cards (item_id, item_type, status, easiness_factor, stability, difficulty, interval_days, repetitions, lapses, correct_streak, total_reviews, total_correct, avg_response_ms, last_reviewed_at, next_review_at)
-         VALUES (?, 'word', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO srs_cards (item_id, item_type, status, easiness_factor, stability, difficulty, interval_days, repetitions, lapses, correct_streak, total_reviews, total_correct, avg_response_ms, last_reviewed_at, next_review_at, meaning_qualified)
+         VALUES (?, 'word', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(item_id) DO UPDATE SET
            status = excluded.status,
            easiness_factor = excluded.easiness_factor,
@@ -343,7 +349,8 @@ export function syncAndReconcileWords(
            total_correct = excluded.total_correct,
            avg_response_ms = excluded.avg_response_ms,
            last_reviewed_at = excluded.last_reviewed_at,
-           next_review_at = excluded.next_review_at`,
+           next_review_at = excluded.next_review_at,
+           meaning_qualified = excluded.meaning_qualified`,
         [
           target.id,
           merged.status,
@@ -359,6 +366,7 @@ export function syncAndReconcileWords(
           merged.avg_response_ms,
           merged.last_reviewed_at,
           merged.next_review_at,
+          merged.meaning_qualified,
         ]
       );
       db.runSync(`UPDATE srs_review_logs SET item_id = ? WHERE item_id = ?`, [target.id, row.id]);
