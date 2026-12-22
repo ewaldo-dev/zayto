@@ -21,15 +21,21 @@ function normalizeFileUri(rawUri: string): string {
   return `file://${trimmed}`;
 }
 
+export interface PersistedScreenshotResult {
+  uri: string;
+  bytes: Uint8Array;
+}
+
 /**
  * Persists a temporary captured JPEG file into the app's document/feedback folder
- * so it survives app restarts while offline.
+ * and returns both the saved URI and raw bytes so immediate online uploads avoid
+ * re-reading the file from disk.
  * Uses byte read/write instead of File.copy() to avoid Android Scoped Storage rejections.
  */
-export async function persistFeedbackScreenshot(
+export async function persistFeedbackScreenshotWithBytes(
   tempUri: string,
   feedbackId: string
-): Promise<string | null> {
+): Promise<PersistedScreenshotResult | null> {
   if (Platform.OS === "web" || !tempUri || !SAFE_ID_RE.test(feedbackId)) {
     return null;
   }
@@ -45,11 +51,23 @@ export async function persistFeedbackScreenshot(
     } catch {
       // Best-effort cleanup of temp file
     }
-    return target.uri;
+    return { uri: target.uri, bytes };
   } catch (err) {
     console.warn("Failed to persist feedback screenshot:", err);
     return null;
   }
+}
+
+/**
+ * Persists a temporary captured JPEG file into the app's document/feedback folder
+ * so it survives app restarts while offline.
+ */
+export async function persistFeedbackScreenshot(
+  tempUri: string,
+  feedbackId: string
+): Promise<string | null> {
+  const result = await persistFeedbackScreenshotWithBytes(tempUri, feedbackId);
+  return result ? result.uri : null;
 }
 
 /**

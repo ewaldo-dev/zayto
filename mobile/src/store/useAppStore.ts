@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/legalUrls";
+import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
 import type { ScriptSpeakingMode } from "../core/db/repositories";
 import { LevelUpEvent } from "../engine/levels";
 

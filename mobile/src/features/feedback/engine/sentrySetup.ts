@@ -1,18 +1,20 @@
 import * as Sentry from "@sentry/react-native";
-import { FeedbackCategory } from "../../../core/db/repositories";
-import { BreadcrumbEntry, FeedbackRuntimeContext } from "../model/feedbackTypes";
-import { normalizeStudyFeedbackContext, registerBreadcrumbSink } from "../model/breadcrumbTracker";
+import Constants from "expo-constants";
+import { registerBreadcrumbSink } from "../model/breadcrumbTracker";
+import { postFeedbackEnvelope, SentryFeedbackPayload } from "./sentryFeedbackTransport";
+
+export type { SentryFeedbackPayload };
 
 let initialized = false;
 let configured = false;
 let automaticCrashReportingEnabled = false;
 let legalConsentRecorded = false;
+let nativeClosedThisSession = false;
+let restartRequiredForCrashReporting = false;
+let lifecycleQueue: Promise<void> = Promise.resolve();
 
 export type SentryAppEnvironment = "development" | "preview" | "production";
-
-export interface InitSentryOptions {
-  automaticCrashReporting?: boolean;
-}
+export type FeedbackDeliveryReadiness = "ready" | "no_consent" | "unconfigured";
 
 export function resolveSentryEnvironment(
   rawEnv: string | undefined = process.env.EXPO_PUBLIC_APP_ENV,
@@ -25,16 +27,57 @@ export function resolveSentryEnvironment(
   return isDev ? "development" : "production";
 }
 
+export function resolveSentryRelease(): string {
+  const version = Constants.expoConfig?.version ?? "1.0.0";
+  const iosBuild = Constants.expoConfig?.ios?.buildNumber;
+  const androidBuild = Constants.expoConfig?.android?.versionCode;
+  const build = iosBuild ?? (androidBuild !== undefined ? String(androidBuild) : undefined);
+  return build ? `zayto@${version}+${build}` : `zayto@${version}`;
+}
+
 export function getSentryDsn(): string {
   return (process.env.EXPO_PUBLIC_SENTRY_DSN ?? "").trim();
 }
 
 export function isSentryConfigured(): boolean {
-  return configured || getSentryDsn().length > 0;
+  return getSentryDsn().length > 0;
+}
+
+export function isLegalConsentRecorded(): boolean {
+  return legalConsentRecorded;
 }
 
 export function isAutomaticCrashReportingEnabled(): boolean {
   return automaticCrashReportingEnabled;
+}
+
+export function needsRestartForCrashReporting(): boolean {
+  return restartRequiredForCrashReporting;
+}
+
+export function getFeedbackDeliveryReadiness(): FeedbackDeliveryReadiness {
+  if (!legalConsentRecorded) return "no_consent";
+  if (!isSentryConfigured()) return "unconfigured";
+  return "ready";
+}
+
+function enqueueLifecycle(task: () => void | Promise<void>): void {
+  lifecycleQueue = lifecycleQueue.then(task).catch((err) => {
+    console.warn("Sentry lifecycle transition failed:", err);
+  });
+}
+
+function closeSentrySdk(): void {
+  configured = false;
+  registerBreadcrumbSink(null);
+  try {
+    Sentry.getCurrentScope?.()?.clearBreadcrumbs?.();
+  } catch {
+    // Ignore scope cleanup errors during shutdown
+  }
+  enqueueLifecycle(async () => {
+    await Sentry.close();
+  });
 }
 
 /**
@@ -55,11 +98,10 @@ export function captureUnhandledError(error: unknown, source: "route" | "root"):
 }
 
 /**
- * Synchronizes Sentry SDK activation with legal consent and the user's crash reporting setting.
- * Never initializes Sentry before legal consent has been recorded or when crash reporting is off.
- * Keeps Sentry.init() strictly one-shot per process: toggling automatic crash reporting updates
- * the runtime gate for JS errors and breadcrumbs without racing native close()/init() calls.
- * Changes to native crash handling take effect on the next app start.
+ * Synchronizes the optional Sentry crash-reporting SDK with legal consent and user preference.
+ * Never initializes Sentry before consent or while automatic crash reporting is off.
+ * On withdrawal (ON -> OFF), immediately closes the SDK and marks nativeClosedThisSession
+ * so toggling back ON in the same session prompts for an app restart instead of re-initializing.
  */
 export function syncSentryActivation(
   legalAccepted: boolean,
@@ -67,21 +109,33 @@ export function syncSentryActivation(
 ): boolean {
   legalConsentRecorded = Boolean(legalAccepted);
   const allowAutomatic = Boolean(legalConsentRecorded && crashReportingEnabled);
-  automaticCrashReportingEnabled = allowAutomatic;
+
   if (!allowAutomatic) {
+    automaticCrashReportingEnabled = false;
+    restartRequiredForCrashReporting = false;
+    if (initialized) {
+      nativeClosedThisSession = true;
+      closeSentrySdk();
+    }
     return false;
   }
-  return initSentry({ automaticCrashReporting: true });
+
+  if (nativeClosedThisSession) {
+    automaticCrashReportingEnabled = false;
+    restartRequiredForCrashReporting = true;
+    return false;
+  }
+
+  automaticCrashReportingEnabled = true;
+  restartRequiredForCrashReporting = false;
+  return initSentry();
 }
 
 /**
- * Initializes Sentry safely. When EXPO_PUBLIC_SENTRY_DSN is not configured,
- * the app runs normally and queues user feedback locally until configured.
+ * Initializes the @sentry/react-native SDK exclusively for automatic crash reporting.
+ * Voluntary user feedback uses the direct envelope transport instead.
  */
-export function initSentry(options: InitSentryOptions = {}): boolean {
-  if (typeof options.automaticCrashReporting === "boolean") {
-    automaticCrashReportingEnabled = options.automaticCrashReporting;
-  }
+export function initSentry(): boolean {
   if (initialized) return configured;
   initialized = true;
 
@@ -101,19 +155,27 @@ export function initSentry(options: InitSentryOptions = {}): boolean {
       dsn,
       enabled: true,
       environment: resolveSentryEnvironment(),
+      release: resolveSentryRelease(),
       sendDefaultPii: false,
+      sendClientReports: false,
       maxBreadcrumbs: 50,
-      enableNative: automaticCrashReportingEnabled,
-      enableNativeCrashHandling: automaticCrashReportingEnabled,
+      enableNative: true,
+      enableNativeCrashHandling: true,
+      enableNativeNagger: false,
       enableAutoSessionTracking: false,
       enableNativeFramesTracking: false,
       tracesSampleRate: 0,
       beforeSend(event) {
-        const eventType = (event as { type?: string }).type;
-        if (!automaticCrashReportingEnabled && eventType !== "feedback") {
+        if (!automaticCrashReportingEnabled) {
           return null;
         }
         return event;
+      },
+      beforeBreadcrumb(breadcrumb) {
+        if (!automaticCrashReportingEnabled) {
+          return null;
+        }
+        return breadcrumb;
       },
       beforeSendTransaction() {
         return null;
@@ -145,136 +207,26 @@ export function resetSentrySetupForTests(): void {
   configured = false;
   automaticCrashReportingEnabled = false;
   legalConsentRecorded = false;
-}
-
-export interface SentryFeedbackPayload {
-  id: string;
-  category: FeedbackCategory;
-  message: string;
-  route: string;
-  context: FeedbackRuntimeContext | null;
-  breadcrumbs: BreadcrumbEntry[];
-  screenshotBytes: Uint8Array | null;
-}
-
-export interface SendFeedbackOptions {
-  flush?: boolean;
+  nativeClosedThisSession = false;
+  restartRequiredForCrashReporting = false;
+  lifecycleQueue = Promise.resolve();
+  registerBreadcrumbSink(null);
 }
 
 /**
- * Flushes the Sentry transport queue and throws if delivery times out.
+ * Sends a queued feedback entry and optional JPEG screenshot directly to Sentry's
+ * envelope endpoint so voluntary feedback never depends on the crash-reporting SDK.
  */
-export async function flushSentryTransport(): Promise<void> {
-  if (!configured) {
-    throw new Error("Sentry is not configured.");
-  }
-  const flushed = await Sentry.flush();
-  if (!flushed) {
-    throw new Error("Sentry transport flush timed out.");
-  }
-}
-
-/**
- * Sends a queued feedback entry and optional JPEG screenshot to Sentry.
- */
-export async function sendFeedbackToSentry(
-  payload: SentryFeedbackPayload,
-  options: SendFeedbackOptions = {}
-): Promise<void> {
+export async function sendFeedbackToSentry(payload: SentryFeedbackPayload): Promise<void> {
   if (!legalConsentRecorded) {
     throw new Error("Legal consent has not been recorded.");
   }
-  if (!configured) {
-    initSentry({ automaticCrashReporting: automaticCrashReportingEnabled });
-  }
-  if (!configured) {
+  const dsn = getSentryDsn();
+  if (!dsn) {
     throw new Error("Sentry is not configured.");
   }
-
-  const attachments = payload.screenshotBytes
-    ? [
-        {
-          filename: `zayto-feedback-${payload.id.slice(0, 8)}.jpg`,
-          data: payload.screenshotBytes,
-          contentType: "image/jpeg",
-        },
-      ]
-    : undefined;
-
-  const hasTrail = payload.breadcrumbs.length > 0;
-  const trailLines = hasTrail
-    ? payload.breadcrumbs
-        .slice(-25)
-        .map((b) => {
-          const time = new Date(b.ts).toISOString().slice(11, 19);
-          return `[${time}] ${b.screen} -> ${b.action}${b.detail ? ` (${b.detail})` : ""}`;
-        })
-        .join("\n")
-    : "";
-
-  const formattedMessage = `[${payload.category.toUpperCase()}] ${payload.message}`;
-
-  Sentry.withScope((scope) => {
-    if (!hasTrail) {
-      scope.clearBreadcrumbs();
-      scope.addEventProcessor((event) => {
-        delete event.breadcrumbs;
-        return event;
-      });
-    }
-    scope.setTag("feedback_id", payload.id);
-    scope.setTag("feedback_category", payload.category);
-    scope.setTag("feedback_route", payload.route);
-    scope.setTag("feedback_trail_included", hasTrail ? "yes" : "no");
-    if (payload.context?.contentVersion) {
-      scope.setTag("content_version", payload.context.contentVersion);
-    }
-    const studyCtx = normalizeStudyFeedbackContext(payload.context?.studyContext);
-    if (studyCtx.lessonId) {
-      scope.setTag("lesson_id", studyCtx.lessonId);
-    }
-    if (studyCtx.wordId) {
-      scope.setTag("word_id", studyCtx.wordId);
-    }
-    if (studyCtx.sentenceId) {
-      scope.setTag("sentence_id", studyCtx.sentenceId);
-    }
-    if (studyCtx.letterId) {
-      scope.setTag("letter_id", studyCtx.letterId);
-    }
-    if (studyCtx.stepType) {
-      scope.setTag("step_type", studyCtx.stepType);
-    }
-
-    scope.setContext("zayto_feedback", {
-      route: payload.route,
-      category: payload.category,
-      appVersion: payload.context?.appVersion,
-      contentVersion: payload.context?.contentVersion,
-      platform: payload.context?.platform,
-      platformVersion: payload.context?.platformVersion,
-      screenWidth: payload.context?.screenWidth,
-      screenHeight: payload.context?.screenHeight,
-      lessonId: studyCtx.lessonId,
-      wordId: studyCtx.wordId,
-      sentenceId: studyCtx.sentenceId,
-      letterId: studyCtx.letterId,
-      stepType: studyCtx.stepType,
-      breadcrumbTrail: hasTrail ? trailLines : "(not included: user declined consent)",
-    });
-
-    Sentry.captureFeedback(
-      {
-        message: formattedMessage,
-        name: `Zayto (${payload.category})`,
-      },
-      {
-        attachments,
-      }
-    );
+  await postFeedbackEnvelope(dsn, payload, {
+    environment: resolveSentryEnvironment(),
+    release: resolveSentryRelease(),
   });
-
-  if (options.flush !== false) {
-    await flushSentryTransport();
-  }
 }

@@ -49,7 +49,7 @@ describe("FeedbackSheetModal", () => {
     jest.clearAllMocks();
   });
 
-  test("renders PII and under-16 warning visibly and as accessibilityHint on description input", async () => {
+  test("renders PII and under-16 warning visibly with concise accessibilityHint", async () => {
     const { getByPlaceholderText, getByText } = await render(<FeedbackSheetModal {...baseProps} />);
 
     expect(
@@ -59,10 +59,7 @@ describe("FeedbackSheetModal", () => {
     ).toBeTruthy();
 
     const input = getByPlaceholderText("Vertel kort wat er niet klopt of beter kan");
-    expect(input.props.accessibilityHint).toContain(
-      "Deel geen naam, e-mailadres of andere persoonsgegevens."
-    );
-    expect(input.props.accessibilityHint).toContain("jonger dan 16 jaar");
+    expect(input.props.accessibilityHint).toBe("Deel geen persoonsgegevens.");
   });
 
   test("blocks submission for whitespace-only input and submits trimmed message with trail off by default", async () => {
@@ -104,18 +101,43 @@ describe("FeedbackSheetModal", () => {
     expect(onRetryError).toHaveBeenCalledTimes(1);
   });
 
-  test("shows saved confirmation when Sentry is unconfigured or offline", async () => {
-    const { getByText } = await render(
+  test("shows distinct copy for offline, unconfigured, and missing consent states", async () => {
+    const offline = await render(
       <FeedbackSheetModal
         {...baseProps}
-        submitResult={{ id: "fb_1", delivery: "queued_unconfigured" }}
+        submitResult={{ id: "fb_off", delivery: "queued_offline" }}
       />
     );
-
-    expect(getByText("Feedback opgeslagen")).toBeTruthy();
+    expect(offline.getByText("Feedback opgeslagen")).toBeTruthy();
     expect(
-      getByText(
+      offline.getByText(
         "Je melding staat veilig opgeslagen en wordt automatisch verstuurd zodra je internet hebt."
+      )
+    ).toBeTruthy();
+
+    const unconf = await render(
+      <FeedbackSheetModal
+        {...baseProps}
+        submitResult={{ id: "fb_unc", delivery: "queued_unconfigured" }}
+      />
+    );
+    expect(unconf.getByText("Feedback lokaal opgeslagen")).toBeTruthy();
+    expect(
+      unconf.getByText(
+        "Je melding staat lokaal opgeslagen. Verzending naar de server is in deze appversie nog niet ingeschakeld."
+      )
+    ).toBeTruthy();
+
+    const noConsent = await render(
+      <FeedbackSheetModal
+        {...baseProps}
+        submitResult={{ id: "fb_nc", delivery: "queued_no_consent" }}
+      />
+    );
+    expect(noConsent.getByText("Feedback wacht op akkoord")).toBeTruthy();
+    expect(
+      noConsent.getByText(
+        "Accepteer eerst de privacyverklaring en voorwaarden om je melding te kunnen versturen."
       )
     ).toBeTruthy();
   });

@@ -6,10 +6,8 @@ import {
   FeedbackOutboxRow,
   FeedbackOutboxStatus,
 } from "../../../db/schema";
-import { DEFAULT_CRASH_REPORTING_ENABLED } from "../../config/legalUrls";
+import { DEFAULT_CRASH_REPORTING_ENABLED } from "../../config/feedbackDefaults";
 import { BaseRepository } from "./BaseRepository";
-
-export { DEFAULT_CRASH_REPORTING_ENABLED };
 
 export type { FeedbackCategory, FeedbackOutboxRow, FeedbackOutboxStatus };
 
@@ -80,27 +78,29 @@ export class FeedbackRepository extends BaseRepository {
       .all();
   }
 
-  public countPending(maxAttempts: number = MAX_FEEDBACK_ATTEMPTS): number {
+  public getQueueCounts(maxAttempts: number = MAX_FEEDBACK_ATTEMPTS): {
+    pendingCount: number;
+    failedCount: number;
+  } {
     const row = this.db
-      .select({ count: sql<number>`count(*)` })
+      .select({
+        pendingCount: sql<number>`coalesce(sum(case when ${feedbackOutbox.status} in ('pending', 'sending', 'failed') and ${feedbackOutbox.attempts} < ${maxAttempts} then 1 else 0 end), 0)`,
+        failedCount: sql<number>`coalesce(sum(case when ${feedbackOutbox.status} = 'failed' and ${feedbackOutbox.attempts} >= ${maxAttempts} then 1 else 0 end), 0)`,
+      })
       .from(feedbackOutbox)
-      .where(
-        and(
-          inArray(feedbackOutbox.status, ["pending", "sending", "failed"]),
-          lt(feedbackOutbox.attempts, maxAttempts)
-        )
-      )
       .get();
-    return Number(row?.count ?? 0);
+    return {
+      pendingCount: Number(row?.pendingCount ?? 0),
+      failedCount: Number(row?.failedCount ?? 0),
+    };
+  }
+
+  public countPending(maxAttempts: number = MAX_FEEDBACK_ATTEMPTS): number {
+    return this.getQueueCounts(maxAttempts).pendingCount;
   }
 
   public countFailedPermanent(maxAttempts: number = MAX_FEEDBACK_ATTEMPTS): number {
-    const row = this.db
-      .select({ count: sql<number>`count(*)` })
-      .from(feedbackOutbox)
-      .where(and(eq(feedbackOutbox.status, "failed"), gte(feedbackOutbox.attempts, maxAttempts)))
-      .get();
-    return Number(row?.count ?? 0);
+    return this.getQueueCounts(maxAttempts).failedCount;
   }
 
   public retryFailed(maxAttempts: number = MAX_FEEDBACK_ATTEMPTS): number {
@@ -123,14 +123,6 @@ export class FeedbackRepository extends BaseRepository {
     return claimed.length > 0;
   }
 
-  public markSending(id: string): void {
-    this.db
-      .update(feedbackOutbox)
-      .set({ status: "sending" })
-      .where(eq(feedbackOutbox.id, id))
-      .run();
-  }
-
   public markSent(id: string, sentAtMs: number = Date.now()): void {
     this.db
       .update(feedbackOutbox)
@@ -145,13 +137,11 @@ export class FeedbackRepository extends BaseRepository {
   }
 
   public markFailed(id: string, errorMessage: string): void {
-    const existing = this.getById(id);
-    const nextAttempts = (existing?.attempts ?? 0) + 1;
     this.db
       .update(feedbackOutbox)
       .set({
         status: "failed",
-        attempts: nextAttempts,
+        attempts: sql`${feedbackOutbox.attempts} + 1`,
         lastError: errorMessage.slice(0, 500),
       })
       .where(eq(feedbackOutbox.id, id))
@@ -190,48 +180,42 @@ export class FeedbackRepository extends BaseRepository {
     return uris;
   }
 
-  public getShakeEnabled(): boolean {
+  private getMetaFlag(key: string, defaultValue: boolean, strictOptIn: boolean = false): boolean {
     const row = this.db
       .select({ value: appMeta.value })
       .from(appMeta)
-      .where(eq(appMeta.key, SHAKE_PREF_META_KEY))
+      .where(eq(appMeta.key, key))
       .get();
-    if (!row) return true;
-    return row.value !== "0";
+    if (!row) return defaultValue;
+    return strictOptIn ? row.value === "1" : row.value !== "0";
+  }
+
+  private setMetaFlag(key: string, enabled: boolean): void {
+    const value = enabled ? "1" : "0";
+    this.db
+      .insert(appMeta)
+      .values({ key, value })
+      .onConflictDoUpdate({
+        target: appMeta.key,
+        set: { value },
+      })
+      .run();
+  }
+
+  public getShakeEnabled(): boolean {
+    return this.getMetaFlag(SHAKE_PREF_META_KEY, true, false);
   }
 
   public setShakeEnabled(enabled: boolean): void {
-    const value = enabled ? "1" : "0";
-    this.db
-      .insert(appMeta)
-      .values({ key: SHAKE_PREF_META_KEY, value })
-      .onConflictDoUpdate({
-        target: appMeta.key,
-        set: { value },
-      })
-      .run();
+    this.setMetaFlag(SHAKE_PREF_META_KEY, enabled);
   }
 
   public getCrashReportingEnabled(): boolean {
-    const row = this.db
-      .select({ value: appMeta.value })
-      .from(appMeta)
-      .where(eq(appMeta.key, CRASH_REPORTING_PREF_META_KEY))
-      .get();
-    if (!row) return DEFAULT_CRASH_REPORTING_ENABLED;
-    return row.value === "1";
+    return this.getMetaFlag(CRASH_REPORTING_PREF_META_KEY, DEFAULT_CRASH_REPORTING_ENABLED, true);
   }
 
   public setCrashReportingEnabled(enabled: boolean): void {
-    const value = enabled ? "1" : "0";
-    this.db
-      .insert(appMeta)
-      .values({ key: CRASH_REPORTING_PREF_META_KEY, value })
-      .onConflictDoUpdate({
-        target: appMeta.key,
-        set: { value },
-      })
-      .run();
+    this.setMetaFlag(CRASH_REPORTING_PREF_META_KEY, enabled);
   }
 
   public getContentVersion(): string {

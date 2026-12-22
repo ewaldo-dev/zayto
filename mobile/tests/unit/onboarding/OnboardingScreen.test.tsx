@@ -1,6 +1,5 @@
 import { Linking } from "react-native";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { DEFAULT_CRASH_REPORTING_ENABLED } from "../../../src/core/db/repositories/FeedbackRepository";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../../src/core/config/legalUrls";
 import OnboardingScreen from "../../../src/features/onboarding/OnboardingScreen";
 
@@ -131,7 +130,7 @@ describe("OnboardingScreen", () => {
         legalAcceptedAt: expect.any(String),
       })
     );
-    expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, DEFAULT_CRASH_REPORTING_ENABLED);
+    expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, false);
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
   });

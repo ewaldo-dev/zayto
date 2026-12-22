@@ -52,7 +52,6 @@ export {
   FeedbackOutboxRow,
   FeedbackOutboxStatus,
   EnqueueFeedbackInput,
-  DEFAULT_CRASH_REPORTING_ENABLED,
   MAX_FEEDBACK_ATTEMPTS,
 } from "./FeedbackRepository";
 export {

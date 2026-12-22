@@ -82,7 +82,7 @@ export function OnboardingWelcomeStep({
               },
             ]}
           >
-            {legalAccepted && <Check size={14} color="#FFFFFF" strokeWidth={2.6} />}
+            {legalAccepted && <Check size={14} color={theme.onPrimary} strokeWidth={2.6} />}
           </View>
           <Text style={[styles.consentText, { color: theme.textPrimary }]}>
             Ik ga akkoord met de privacyverklaring en gebruikersvoorwaarden.
