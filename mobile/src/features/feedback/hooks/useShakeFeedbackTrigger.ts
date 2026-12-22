@@ -2,8 +2,13 @@ import { useEffect, useRef } from "react";
 import { AppState, Dimensions, Platform } from "react-native";
 import { Accelerometer } from "expo-sensors";
 
-export const SHAKE_G_THRESHOLD = 2.2;
-export const SHAKE_G_THRESHOLD_TABLET = 1.65;
+/**
+ * Net acceleration above gravity (1G) required to count a sample as a shake peak.
+ * Thresholds are net values: a resting device always reports magnitude ~1.0, so
+ * comparing raw magnitude would make laying the phone down look like a shake.
+ */
+export const SHAKE_NET_G_THRESHOLD = 1.2;
+export const SHAKE_NET_G_THRESHOLD_TABLET = 0.8;
 export const TABLET_SHORTEST_SIDE_DP = 600;
 export const SHAKE_SAMPLE_INTERVAL_MS = 50;
 export const SHAKE_WINDOW_MS = 900;
@@ -17,13 +22,13 @@ export interface ShakeDetectorState {
 }
 
 /**
- * Resolves the shake G-force threshold from physical screen dimensions so
+ * Resolves the net shake threshold from physical screen dimensions so
  * heavier tablets trigger reliably even when running in split-screen mode.
  */
 export function getShakeThresholdForScreen(width: number, height: number): number {
   return Math.min(width, height) >= TABLET_SHORTEST_SIDE_DP
-    ? SHAKE_G_THRESHOLD_TABLET
-    : SHAKE_G_THRESHOLD;
+    ? SHAKE_NET_G_THRESHOLD_TABLET
+    : SHAKE_NET_G_THRESHOLD;
 }
 
 /**
@@ -34,14 +39,15 @@ export function evaluateShakeSample(
   sample: { x: number; y: number; z: number },
   nowMs: number,
   state: ShakeDetectorState,
-  thresholdG: number = SHAKE_G_THRESHOLD
+  thresholdG: number = SHAKE_NET_G_THRESHOLD
 ): boolean {
   if (state.lastTriggeredAt > 0 && nowMs - state.lastTriggeredAt < SHAKE_COOLDOWN_MS) {
     return false;
   }
 
   const magnitude = Math.sqrt(sample.x * sample.x + sample.y * sample.y + sample.z * sample.z);
-  if (magnitude < thresholdG) {
+  const netAcceleration = Math.abs(magnitude - 1.0);
+  if (netAcceleration < thresholdG) {
     return false;
   }
 

@@ -41,7 +41,8 @@ export default function ExamScreen() {
     onConfirmAbort: ctrl.confirmAbort,
   });
 
-  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout } = useKeyboardHeight();
+  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef } =
+    useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
@@ -185,7 +186,12 @@ export default function ExamScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
-      <Animated.View style={[styles.container, keyboardLiftStyle]} onLayout={onContainerLayout}>
+      <Animated.View
+        ref={containerRef}
+        collapsable={false}
+        style={[styles.container, keyboardLiftStyle]}
+        onLayout={onContainerLayout}
+      >
         <View style={styles.topBar}>
           <Pressable onPress={ctrl.confirmAbort} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />

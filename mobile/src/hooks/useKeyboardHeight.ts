@@ -1,65 +1,118 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Keyboard, KeyboardEvent, LayoutChangeEvent, Platform } from "react-native";
+import { Dimensions, Keyboard, KeyboardEvent, Platform, View } from "react-native";
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
 
-const ORIENTATION_WIDTH_DELTA_DP = 40;
+/** Minimal view surface needed to measure the container inside its window. */
+export interface KeyboardMeasurableView {
+  measureInWindow: (
+    callback: (x: number, y: number, width: number, height: number) => void
+  ) => void;
+}
+
+type MeasurableHost = React.ComponentRef<typeof View>;
 
 /**
- * Computes the extra outer bottom padding needed above the soft keyboard.
- * - On iOS: returns the full keyboard height because iOS never resizes the window.
- * - On Android: subtracts any actual container height shrink already applied by
- *   adjustResize so classic devices never double-pad while edge-to-edge Android 15+
- *   devices lift properly above the IME. Returns 0 when container bounds are omitted.
+ * Computes the extra bottom padding a container needs to clear the soft keyboard.
+ *
+ * - iOS never resizes the window, so the full keyboard height applies.
+ * - Android measures the real overlap: the keyboard occupies the bottom
+ *   `keyboardHeight` pixels of the (possibly resized) window, so a container that
+ *   adjustResize already shrank above it needs 0 extra padding, while an edge-to-edge
+ *   container still extends under the IME and receives the measured overlap.
+ *   Because nothing here is derived from a historical maximum, mounting with an open
+ *   keyboard or running in split-screen yields the correct lift.
  */
-export function computeEffectiveKeyboardHeight(
+export function computeKeyboardLift(
   platformOs: string,
-  rawKeyboardHeight: number,
-  maxContainerHeight?: number,
-  currentContainerHeight?: number
+  keyboardHeight: number,
+  containerBottomInWindow?: number | null,
+  windowBottomInWindow?: number | null
 ): number {
-  const safeRaw = Math.max(0, Math.round(rawKeyboardHeight));
-  if (safeRaw === 0) return 0;
-  if (platformOs === "ios") return safeRaw;
+  const safeKeyboardHeight = Math.max(0, Math.round(keyboardHeight));
+  if (safeKeyboardHeight === 0) return 0;
+  if (platformOs === "ios") return safeKeyboardHeight;
+
   if (
-    typeof maxContainerHeight === "number" &&
-    typeof currentContainerHeight === "number" &&
-    maxContainerHeight > 0 &&
-    currentContainerHeight > 0
+    typeof containerBottomInWindow !== "number" ||
+    typeof windowBottomInWindow !== "number" ||
+    containerBottomInWindow <= 0 ||
+    windowBottomInWindow <= 0
   ) {
-    const actualShrink = Math.max(0, Math.round(maxContainerHeight - currentContainerHeight));
-    return Math.max(0, safeRaw - actualShrink);
+    return 0;
   }
-  return 0;
+
+  const keyboardTopInWindow = windowBottomInWindow - safeKeyboardHeight;
+  const overlap = Math.round(containerBottomInWindow - keyboardTopInWindow);
+  return Math.max(0, Math.min(safeKeyboardHeight, overlap));
+}
+
+export interface UseKeyboardHeightOptions {
+  /**
+   * Set when the measured container lives inside a `<Modal>`: the modal has its own
+   * window, so the modal root (attach `rootRef`) is measured as the window bottom
+   * instead of the app window height.
+   */
+  insideModal?: boolean;
 }
 
 /**
- * Cross-platform keyboard height hook providing a smooth Reanimated SharedValue
- * for keyboard lift, live isKeyboardVisible state, and an optional onContainerLayout
- * handler so Android edge-to-edge screens lift without double-padding adjustResize.
+ * Cross-platform keyboard lift hook. It measures the container with `measureInWindow`
+ * (attach `containerRef` with `collapsable={false}`) and re-measures on every keyboard
+ * event and container layout, so the lift always reflects the current overlap.
  */
-export function useKeyboardHeight() {
+export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
+  const insideModal = Boolean(options?.insideModal);
+
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const keyboardHeightSv = useSharedValue(0);
 
-  const lastWidthRef = useRef(0);
-  const maxContainerHeightRef = useRef(0);
-  const currentContainerHeightRef = useRef(0);
+  const containerRef = useRef<MeasurableHost | null>(null);
+  const rootRef = useRef<MeasurableHost | null>(null);
+  const containerBottomRef = useRef<number | null>(null);
+  const rootBottomRef = useRef<number | null>(null);
   const rawKeyboardHeightRef = useRef(0);
   const animDurationRef = useRef(0);
 
-  const syncEffectiveHeight = useCallback((durationMs?: number) => {
-    const raw = rawKeyboardHeightRef.current;
-    const effective = computeEffectiveKeyboardHeight(
-      Platform.OS,
-      raw,
-      maxContainerHeightRef.current,
-      currentContainerHeightRef.current
-    );
-    animDurationRef.current = durationMs ?? (Platform.OS === "ios" ? 220 : 0);
-    setIsKeyboardVisible(raw > 0);
-    setKeyboardHeight(effective);
-  }, []);
+  const applyLift = useCallback(
+    (durationMs?: number) => {
+      const raw = rawKeyboardHeightRef.current;
+      const windowBottom = insideModal ? rootBottomRef.current : Dimensions.get("window").height;
+      const lift = computeKeyboardLift(Platform.OS, raw, containerBottomRef.current, windowBottom);
+      animDurationRef.current = durationMs ?? (Platform.OS === "ios" ? 220 : 0);
+      setIsKeyboardVisible(raw > 0);
+      setKeyboardHeight(lift);
+    },
+    [insideModal]
+  );
+
+  const measureAndApply = useCallback(
+    (durationMs?: number) => {
+      const container = containerRef.current as KeyboardMeasurableView | null;
+      if (!container || typeof container.measureInWindow !== "function") {
+        applyLift(durationMs);
+        return;
+      }
+
+      container.measureInWindow((_x, y, _width, height) => {
+        containerBottomRef.current = y + height;
+        const root = rootRef.current as KeyboardMeasurableView | null;
+        if (insideModal && root && typeof root.measureInWindow === "function") {
+          root.measureInWindow((_rootX, rootY, _rootWidth, rootHeight) => {
+            rootBottomRef.current = rootY + rootHeight;
+            applyLift(durationMs);
+          });
+          return;
+        }
+        applyLift(durationMs);
+      });
+    },
+    [applyLift, insideModal]
+  );
+
+  const onContainerLayout = useCallback(() => {
+    measureAndApply(Platform.OS === "ios" ? 120 : 0);
+  }, [measureAndApply]);
 
   useEffect(() => {
     keyboardHeightSv.value = withTiming(keyboardHeight, {
@@ -68,37 +121,6 @@ export function useKeyboardHeight() {
     });
   }, [keyboardHeight, keyboardHeightSv]);
 
-  const onContainerLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const width = Math.round(event.nativeEvent.layout.width);
-      const height = Math.round(event.nativeEvent.layout.height);
-      if (height <= 0) return;
-
-      const widthChanged =
-        lastWidthRef.current > 0 &&
-        width > 0 &&
-        Math.abs(width - lastWidthRef.current) > ORIENTATION_WIDTH_DELTA_DP;
-
-      if (widthChanged) {
-        lastWidthRef.current = width;
-        maxContainerHeightRef.current = height;
-      } else {
-        if (width > 0 && lastWidthRef.current === 0) {
-          lastWidthRef.current = width;
-        }
-        if (height > maxContainerHeightRef.current) {
-          maxContainerHeightRef.current = height;
-        }
-      }
-
-      currentContainerHeightRef.current = height;
-      if (rawKeyboardHeightRef.current > 0) {
-        syncEffectiveHeight(Platform.OS === "ios" ? 120 : 0);
-      }
-    },
-    [syncEffectiveHeight]
-  );
-
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
@@ -106,28 +128,37 @@ export function useKeyboardHeight() {
     const onShow = (e: KeyboardEvent) => {
       rawKeyboardHeightRef.current = Math.max(0, Math.round(e.endCoordinates?.height ?? 0));
       const dur = Platform.OS === "ios" ? Math.min(260, e.duration || 220) : 0;
-      syncEffectiveHeight(dur);
+      measureAndApply(dur);
     };
 
     const onHide = (e?: KeyboardEvent) => {
       rawKeyboardHeightRef.current = 0;
       const dur = Platform.OS === "ios" ? Math.min(240, e?.duration || 200) : 0;
-      syncEffectiveHeight(dur);
+      applyLift(dur);
     };
 
     const showSub = Keyboard.addListener(showEvent, onShow);
     const hideSub = Keyboard.addListener(hideEvent, onHide);
 
+    // Mount with an already open keyboard (restored focus, split-screen): apply its metrics.
+    const metrics = Keyboard.metrics?.();
+    if (metrics && metrics.height > 0) {
+      rawKeyboardHeightRef.current = Math.round(metrics.height);
+      measureAndApply(0);
+    }
+
     return () => {
       showSub.remove();
       hideSub.remove();
     };
-  }, [syncEffectiveHeight]);
+  }, [applyLift, measureAndApply]);
 
   return {
     keyboardHeight,
     isKeyboardVisible,
     keyboardHeightSv,
+    containerRef,
+    rootRef,
     onContainerLayout,
   };
 }

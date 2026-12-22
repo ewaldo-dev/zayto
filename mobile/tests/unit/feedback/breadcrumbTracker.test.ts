@@ -18,8 +18,8 @@ import {
   evaluateShakeSample,
   getShakeThresholdForScreen,
   SHAKE_COOLDOWN_MS,
-  SHAKE_G_THRESHOLD,
-  SHAKE_G_THRESHOLD_TABLET,
+  SHAKE_NET_G_THRESHOLD,
+  SHAKE_NET_G_THRESHOLD_TABLET,
   ShakeDetectorState,
 } from "../../../src/features/feedback/hooks/useShakeFeedbackTrigger";
 
@@ -120,17 +120,17 @@ describe("formatFeedbackScreenName", () => {
 });
 
 describe("evaluateShakeSample", () => {
-  it("requires two strong acceleration peaks within the window and respects cooldown", () => {
+  it("requires two strong net peaks within the window and respects cooldown", () => {
     const state: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
 
-    // Normal gravity (~1G) does not trigger
+    // Normal gravity (~1G) is net 0G and never triggers
     expect(evaluateShakeSample({ x: 0, y: 0, z: 1.0 }, 1000, state)).toBe(false);
 
-    // First strong peak does not trigger alone
-    expect(evaluateShakeSample({ x: 2.5, y: 0.2, z: 0.2 }, 1100, state)).toBe(false);
+    // First strong peak (2.4G magnitude = 1.4G net) does not trigger alone
+    expect(evaluateShakeSample({ x: 2.4, y: 0, z: 0 }, 1100, state)).toBe(false);
 
-    // Second strong peak within 700ms triggers
-    expect(evaluateShakeSample({ x: -2.6, y: 0.1, z: 0.2 }, 1350, state)).toBe(true);
+    // Second strong peak within the window triggers
+    expect(evaluateShakeSample({ x: -2.5, y: 0, z: 0 }, 1350, state)).toBe(true);
 
     // Immediate peaks during cooldown are ignored
     expect(evaluateShakeSample({ x: 3.0, y: 0, z: 0 }, 1500, state)).toBe(false);
@@ -153,49 +153,69 @@ describe("evaluateShakeSample", () => {
   });
 
   it("selects tablet threshold from physical shortest side (>= 600dp)", () => {
-    expect(getShakeThresholdForScreen(390, 844)).toBe(SHAKE_G_THRESHOLD);
-    expect(getShakeThresholdForScreen(844, 390)).toBe(SHAKE_G_THRESHOLD);
-    expect(getShakeThresholdForScreen(1280, 800)).toBe(SHAKE_G_THRESHOLD_TABLET);
-    expect(getShakeThresholdForScreen(800, 1280)).toBe(SHAKE_G_THRESHOLD_TABLET);
+    expect(getShakeThresholdForScreen(390, 844)).toBe(SHAKE_NET_G_THRESHOLD);
+    expect(getShakeThresholdForScreen(844, 390)).toBe(SHAKE_NET_G_THRESHOLD);
+    expect(getShakeThresholdForScreen(1280, 800)).toBe(SHAKE_NET_G_THRESHOLD_TABLET);
+    expect(getShakeThresholdForScreen(800, 1280)).toBe(SHAKE_NET_G_THRESHOLD_TABLET);
   });
 
-  it("triggers on moderate tablet shakes (~1.75G) while ignoring tilts and single 50ms bumps", () => {
+  it("never triggers on resting gravity or laying the device down", () => {
+    const phoneState: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
+    const tabletState: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
+
+    // Resting device
+    expect(evaluateShakeSample({ x: 0, y: 0, z: 1.0 }, 1000, phoneState)).toBe(false);
+    expect(
+      evaluateShakeSample({ x: 0, y: 0, z: 1.0 }, 1000, tabletState, SHAKE_NET_G_THRESHOLD_TABLET)
+    ).toBe(false);
+
+    // Laying the device down produces a single ~1.65G reading (0.65G net) without a second peak
+    expect(evaluateShakeSample({ x: 1.65, y: 0, z: 0 }, 1200, phoneState)).toBe(false);
+    expect(
+      evaluateShakeSample({ x: 1.65, y: 0, z: 0 }, 1200, tabletState, SHAKE_NET_G_THRESHOLD_TABLET)
+    ).toBe(false);
+    expect(evaluateShakeSample({ x: 1.65, y: 0, z: 0 }, 1500, phoneState)).toBe(false);
+    expect(
+      evaluateShakeSample({ x: 1.65, y: 0, z: 0 }, 1500, tabletState, SHAKE_NET_G_THRESHOLD_TABLET)
+    ).toBe(false);
+
+    expect(phoneState.peakTimestamps).toEqual([]);
+    expect(tabletState.peakTimestamps).toEqual([]);
+  });
+
+  it("triggers on moderate tablet shakes (net >= 0.8G) while phones require more", () => {
     const tabletState: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
     const phoneState: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
 
-    // Resting gravity and gentle tilts stay below tablet threshold
+    // Gentle tilt stays below the tablet net threshold (magnitude ~1.4G, net 0.4G)
     expect(
-      evaluateShakeSample({ x: 0, y: 0, z: 1.0 }, 1000, tabletState, SHAKE_G_THRESHOLD_TABLET)
-    ).toBe(false);
-    expect(
-      evaluateShakeSample({ x: 1.0, y: 0.9, z: 0.4 }, 1200, tabletState, SHAKE_G_THRESHOLD_TABLET)
+      evaluateShakeSample(
+        { x: 1.0, y: 0.9, z: 0.4 },
+        1200,
+        tabletState,
+        SHAKE_NET_G_THRESHOLD_TABLET
+      )
     ).toBe(false);
 
-    // Same 1.75G peaks do NOT trigger under the phone threshold (2.2G)
-    expect(evaluateShakeSample({ x: 1.75, y: 0, z: 0 }, 2000, phoneState, SHAKE_G_THRESHOLD)).toBe(
-      false
-    );
-    expect(evaluateShakeSample({ x: -1.75, y: 0, z: 0 }, 2300, phoneState, SHAKE_G_THRESHOLD)).toBe(
-      false
-    );
+    // 1.9G peaks (0.9G net) stay below the phone threshold
+    expect(
+      evaluateShakeSample({ x: 1.9, y: 0, z: 0 }, 2000, phoneState, SHAKE_NET_G_THRESHOLD)
+    ).toBe(false);
+    expect(
+      evaluateShakeSample({ x: -1.9, y: 0, z: 0 }, 2300, phoneState, SHAKE_NET_G_THRESHOLD)
+    ).toBe(false);
 
-    // Rapid 50ms samples from a single bump (< 180ms gap) only register one peak
+    // Rapid 50ms samples from a single bump (< 180ms gap) only register one tablet peak
     expect(
-      evaluateShakeSample({ x: 1.75, y: 0, z: 0 }, 2000, tabletState, SHAKE_G_THRESHOLD_TABLET)
+      evaluateShakeSample({ x: 1.9, y: 0, z: 0 }, 2000, tabletState, SHAKE_NET_G_THRESHOLD_TABLET)
     ).toBe(false);
     expect(
-      evaluateShakeSample({ x: 1.72, y: 0, z: 0 }, 2050, tabletState, SHAKE_G_THRESHOLD_TABLET)
-    ).toBe(false);
-    expect(
-      evaluateShakeSample({ x: 1.7, y: 0, z: 0 }, 2100, tabletState, SHAKE_G_THRESHOLD_TABLET)
-    ).toBe(false);
-    expect(
-      evaluateShakeSample({ x: 1.68, y: 0, z: 0 }, 2150, tabletState, SHAKE_G_THRESHOLD_TABLET)
+      evaluateShakeSample({ x: 1.92, y: 0, z: 0 }, 2050, tabletState, SHAKE_NET_G_THRESHOLD_TABLET)
     ).toBe(false);
 
     // Slower second reversal at +850ms (within the 900ms window) triggers on tablet
     expect(
-      evaluateShakeSample({ x: -1.75, y: 0, z: 0 }, 2850, tabletState, SHAKE_G_THRESHOLD_TABLET)
+      evaluateShakeSample({ x: -1.9, y: 0, z: 0 }, 2850, tabletState, SHAKE_NET_G_THRESHOLD_TABLET)
     ).toBe(true);
   });
 });
