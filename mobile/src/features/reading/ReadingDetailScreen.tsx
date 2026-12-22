@@ -5,7 +5,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";

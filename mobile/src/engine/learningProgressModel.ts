@@ -1,8 +1,4 @@
-import {
-  ActiveExamSessionSummary,
-  ExamResultRow,
-  LessonWithProgress,
-} from "../core/db/repositories";
+import { ActiveExamSessionSummary, LessonWithProgress } from "../core/db/repositories";
 import {
   ScriptLessonDefinition,
   ScriptPhaseSummary,
