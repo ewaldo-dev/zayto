@@ -23,6 +23,13 @@ import {
   querySentenceWordLinks,
 } from "./lessonDialogueQueries";
 import {
+  partitionAndSortRoundWords,
+  queryLessonWordProgress,
+  queryRefreshWordsWithSrs,
+  queryRoundWordsWithSrs,
+  queryWordsOrderedByWeakness,
+} from "./lessonWordQueries";
+import {
   isSentenceShortEnough,
   selectComprehensibleDialogueWithSource,
   SentenceSrsSummary,
@@ -67,13 +74,6 @@ export interface LessonRoundData {
   knownDistractorWords: WordRow[];
 }
 
-const STATUS_PRIORITY: Record<string, number> = {
-  new: 1,
-  learning: 2,
-  review: 3,
-  mastered: 4,
-};
-
 export interface LessonQueryOptions {
   /**
    * Includes parked non-path lessons (`course_part = 0`, e.g. the alphabet textbook chapters
@@ -112,28 +112,7 @@ export class LessonRepository extends BaseRepository {
       .all();
 
     const useJunction = this.hasLessonWordsMapping();
-    const wordProgressRows = useJunction
-      ? this.db
-          .select({
-            lessonId: lessonWords.lessonId,
-            repetitions: srsCards.repetitions,
-            meaningQualified: srsCards.meaningQualified,
-            status: srsCards.status,
-          })
-          .from(lessonWords)
-          .innerJoin(words, eq(words.id, lessonWords.wordId))
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .all()
-      : this.db
-          .select({
-            lessonId: words.lessonId,
-            repetitions: srsCards.repetitions,
-            meaningQualified: srsCards.meaningQualified,
-            status: srsCards.status,
-          })
-          .from(words)
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .all();
+    const wordProgressRows = queryLessonWordProgress(this.db, useJunction);
 
     const allExams = this.db.select().from(examResults).all();
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
@@ -196,48 +175,7 @@ export class LessonRepository extends BaseRepository {
 
   getWordsOrderedByWeakness(lessonIds: string[]): WordRow[] {
     if (!lessonIds.length) return [];
-    const useJunction = this.hasLessonWordsMapping();
-    const rawRows = useJunction
-      ? this.db
-          .select({
-            word: words,
-            lapses: srsCards.lapses,
-            avgResponseMs: srsCards.avgResponseMs,
-            repetitions: srsCards.repetitions,
-          })
-          .from(lessonWords)
-          .innerJoin(words, eq(words.id, lessonWords.wordId))
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(inArray(lessonWords.lessonId, lessonIds))
-          .all()
-      : this.db
-          .select({
-            word: words,
-            lapses: srsCards.lapses,
-            avgResponseMs: srsCards.avgResponseMs,
-            repetitions: srsCards.repetitions,
-          })
-          .from(words)
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(inArray(words.lessonId, lessonIds))
-          .all();
-
-    const seenIds = new Set<string>();
-    const rows = rawRows.filter((r) => {
-      if (seenIds.has(r.word.id)) return false;
-      seenIds.add(r.word.id);
-      return true;
-    });
-
-    rows.sort((a, b) => {
-      const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
-      if (lapseDiff !== 0) return lapseDiff;
-      const msDiff = (b.avgResponseMs ?? 0) - (a.avgResponseMs ?? 0);
-      if (msDiff !== 0) return msDiff;
-      return (a.repetitions ?? 0) - (b.repetitions ?? 0);
-    });
-
-    return rows.map((r) => r.word);
+    return queryWordsOrderedByWeakness(this.db, lessonIds, this.hasLessonWordsMapping());
   }
 
   getDialogueSentencesForLessons(lessonIds: string[], limit?: number): SentenceRow[] {
@@ -309,66 +247,8 @@ export class LessonRepository extends BaseRepository {
     const lesson = this.getById(lessonId);
     if (!lesson) return null;
 
-    const useJunction = this.hasLessonWordsMapping();
-    const joined = useJunction
-      ? this.db
-          .select({
-            word: words,
-            orderIndex: lessonWords.orderIndex,
-            status: srsCards.status,
-            lapses: srsCards.lapses,
-            avgResponseMs: srsCards.avgResponseMs,
-            repetitions: srsCards.repetitions,
-            meaningQualified: srsCards.meaningQualified,
-          })
-          .from(lessonWords)
-          .innerJoin(words, eq(words.id, lessonWords.wordId))
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(eq(lessonWords.lessonId, lessonId))
-          .all()
-      : this.db
-          .select({
-            word: words,
-            status: srsCards.status,
-            lapses: srsCards.lapses,
-            avgResponseMs: srsCards.avgResponseMs,
-            repetitions: srsCards.repetitions,
-            meaningQualified: srsCards.meaningQualified,
-          })
-          .from(words)
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(eq(words.lessonId, lessonId))
-          .all()
-          .map((row) => ({ ...row, orderIndex: 1000 }));
-
-    const unlearned = joined
-      .filter((r) => !isWordLearnedForCurriculum(r.repetitions, r.meaningQualified))
-      .sort((a, b) => {
-        const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
-        if (tierDiff !== 0) return tierDiff;
-        const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
-        if (orderDiff !== 0) return orderDiff;
-        return a.word.id.localeCompare(b.word.id);
-      });
-
-    const learned = joined
-      .filter((r) => isWordLearnedForCurriculum(r.repetitions, r.meaningQualified))
-      .sort((a, b) => {
-        const pA = STATUS_PRIORITY[a.status ?? "learning"] ?? 4;
-        const pB = STATUS_PRIORITY[b.status ?? "learning"] ?? 4;
-        if (pA !== pB) return pA - pB;
-        const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
-        if (lapseDiff !== 0) return lapseDiff;
-        const msDiff = (b.avgResponseMs ?? 0) - (a.avgResponseMs ?? 0);
-        if (msDiff !== 0) return msDiff;
-        const repDiff = (a.repetitions ?? 0) - (b.repetitions ?? 0);
-        if (repDiff !== 0) return repDiff;
-        const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
-        if (tierDiff !== 0) return tierDiff;
-        const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
-        if (orderDiff !== 0) return orderDiff;
-        return a.word.id.localeCompare(b.word.id);
-      });
+    const joined = queryRoundWordsWithSrs(this.db, lessonId, this.hasLessonWordsMapping());
+    const { unlearned, learned } = partitionAndSortRoundWords(joined);
 
     const allLessonWords = [...unlearned, ...learned].map((r) => r.word);
     const totalLessonWords = allLessonWords.length;
@@ -495,41 +375,9 @@ export class LessonRepository extends BaseRepository {
   }
 
   getRefreshWords(lessonId: string, limit = 8): { words: WordRow[]; pool: WordRow[] } {
-    const useJunction = this.hasLessonWordsMapping();
-    const joined = useJunction
-      ? this.db
-          .select({
-            word: words,
-            lapses: srsCards.lapses,
-            nextReviewAt: srsCards.nextReviewAt,
-            repetitions: srsCards.repetitions,
-          })
-          .from(lessonWords)
-          .innerJoin(words, eq(words.id, lessonWords.wordId))
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(eq(lessonWords.lessonId, lessonId))
-          .all()
-      : this.db
-          .select({
-            word: words,
-            lapses: srsCards.lapses,
-            nextReviewAt: srsCards.nextReviewAt,
-            repetitions: srsCards.repetitions,
-          })
-          .from(words)
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(eq(words.lessonId, lessonId))
-          .all();
-
-    joined.sort((a, b) => {
-      const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
-      if (lapseDiff !== 0) return lapseDiff;
-      const nextDiff = (a.nextReviewAt ?? 0) - (b.nextReviewAt ?? 0);
-      if (nextDiff !== 0) return nextDiff;
-      return (a.repetitions ?? 0) - (b.repetitions ?? 0);
-    });
-
-    const all = joined.map((r) => r.word);
+    const all = queryRefreshWordsWithSrs(this.db, lessonId, this.hasLessonWordsMapping()).map(
+      (r) => r.word
+    );
     return {
       words: all.slice(0, limit),
       pool: all,
