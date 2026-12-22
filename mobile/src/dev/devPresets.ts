@@ -58,6 +58,17 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
     chapters: {},
     passedPhaseExams: [],
   },
+  p1_bayto_leak_test: {
+    level: 4,
+    todayXp: 60,
+    streakDays: 5,
+    scriptPhase: "all",
+    completedThroughChapter: 3,
+    chapters: {
+      35: "passed",
+    },
+    passedPhaseExams: [],
+  },
   mid_phase_1: {
     level: 3,
     todayXp: 55,

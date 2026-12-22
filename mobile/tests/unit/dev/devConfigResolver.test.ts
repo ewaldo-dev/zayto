@@ -89,6 +89,23 @@ describe("resolveDevExperienceConfig", () => {
     expect(scriptDone.scriptPhase.mastery).toBe("review");
     expect(scriptDone.chapters).toEqual({});
 
+    const baytoLeakTest = resolveDevExperienceConfig(
+      { enabled: true, preset: "p1_bayto_leak_test" },
+      {}
+    );
+    expect(baytoLeakTest.totalXp).toBe(totalXpForLevel(4));
+    expect(baytoLeakTest.todayXp).toBe(60);
+    expect(baytoLeakTest.streakDays).toBe(5);
+    expect(baytoLeakTest.scriptPhase.examState).toBe("passed");
+    expect(baytoLeakTest.chapters).toEqual({
+      1: "passed",
+      2: "passed",
+      3: "passed",
+      35: "passed",
+    });
+    expect(baytoLeakTest.passedPhaseExams).toEqual([]);
+    expect(computeProfileFingerprint(baytoLeakTest)).not.toBe(computeProfileFingerprint(scriptDone));
+
     const phase2Done = resolveDevExperienceConfig({ enabled: true, preset: "phase_2_done" }, {});
     expect(phase2Done.totalXp).toBe(totalXpForLevel(7));
     expect(phase2Done.streakDays).toBe(10);

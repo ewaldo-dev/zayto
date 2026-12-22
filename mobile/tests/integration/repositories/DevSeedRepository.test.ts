@@ -336,4 +336,86 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       legalVersion: null,
     });
   });
+
+  test("p1_bayto_leak_test seeds orders 1..3 and 35 (including plan) while leaving order 4 unlocked with no learned words", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleCurriculum(db);
+    seedSampleAlphabet(db);
+
+    // Add order 35 (lesson_01_olafbeth-1) containing w_u01_plan_5fc251 (priority_tier = 3)
+    db.insert(lessons)
+      .values({
+        id: "lesson_01_olafbeth-1",
+        slug: "lesson_01_olafbeth-1",
+        titleNl: "Bijzondere klanken",
+        titleSuraytLat: "Olafbeth 1",
+        titleSuraytSerto: "ܐܳܠܰܦܒܶܝܬ",
+        locationTheme: "Tur Abdin",
+        cefrLevel: "A1",
+        orderIndex: 35,
+        coursePart: 2,
+        sourceSection: "2.35",
+        descriptionNl: "Beschrijving 35",
+      })
+      .run();
+
+    db.insert(words)
+      .values({
+        id: "w_u01_plan_5fc251",
+        lessonId: "lesson_01_olafbeth-1",
+        suraytLat: "plan",
+        suraytLatSearch: "plan",
+        suraytSerto: "ܦܠܰܢ",
+        suraytSertoUnvocalized: "ܦܠܢ",
+        partOfSpeech: "noun",
+        translationNl: "plan, bouwplan",
+        translationEn: "plan",
+        translationDe: "Plan",
+        cefrLevel: "A1",
+        category: "alledaags",
+        priorityTier: 3,
+      })
+      .run();
+
+    const devRepo = new DevSeedRepository(db as any);
+    const lessonRepo = new LessonRepository(db as any);
+    const examRepo = new ExamRepository(db as any);
+    const studyRepo = new StudyContentRepository(db as any);
+
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "p1_bayto_leak_test" },
+      {}
+    );
+    devRepo.applyProfile(profile, computeProfileFingerprint(profile));
+
+    const allLessons = lessonRepo.getAllWithProgress();
+    const byOrder = new Map(allLessons.map((l) => [l.orderIndex, l]));
+    expect(byOrder.get(1)?.chapterState).toBe("passed");
+    expect(byOrder.get(2)?.chapterState).toBe("passed");
+    expect(byOrder.get(3)?.chapterState).toBe("passed");
+    expect(byOrder.get(35)?.chapterState).toBe("passed");
+    expect(byOrder.get(4)?.learnedWords).toBe(0);
+
+    const cards = db.select().from(srsCards).all();
+    const planCard = cards.find((c) => c.itemId === "w_u01_plan_5fc251");
+    expect(planCard).toBeDefined();
+    expect(planCard?.repetitions).toBeGreaterThanOrEqual(2);
+    expect(planCard?.meaningQualified).toBe(1);
+
+    const examResults = examRepo.getAllResults();
+    const scriptSummary = resolveScriptPhaseSummary(
+      studyRepo.getScriptLessonProgress(),
+      studyRepo.isScriptPhaseSkipped(),
+      examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+    );
+    const progress = resolveLearningProgress(
+      allLessons,
+      examResults,
+      examRepo.getActiveSessionSummaries(),
+      Date.now(),
+      scriptSummary
+    );
+    expect(progress.isScriptGateActive).toBe(false);
+    expect(progress.chapterLocks["lesson_04"]?.isLocked).toBe(false);
+  });
 });
