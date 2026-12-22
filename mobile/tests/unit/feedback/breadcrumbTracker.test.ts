@@ -16,7 +16,10 @@ import {
 } from "../../../src/features/feedback/model/feedbackTypes";
 import {
   evaluateShakeSample,
+  getShakeThresholdForScreen,
   SHAKE_COOLDOWN_MS,
+  SHAKE_G_THRESHOLD,
+  SHAKE_G_THRESHOLD_TABLET,
   ShakeDetectorState,
 } from "../../../src/features/feedback/hooks/useShakeFeedbackTrigger";
 
@@ -147,5 +150,52 @@ describe("evaluateShakeSample", () => {
     expect(evaluateShakeSample({ x: 2.5, y: 0, z: 0 }, 1100, state)).toBe(false);
     // A real second peak >= 180ms after the first peak still triggers
     expect(evaluateShakeSample({ x: -2.6, y: 0, z: 0 }, 1220, state)).toBe(true);
+  });
+
+  it("selects tablet threshold from physical shortest side (>= 600dp)", () => {
+    expect(getShakeThresholdForScreen(390, 844)).toBe(SHAKE_G_THRESHOLD);
+    expect(getShakeThresholdForScreen(844, 390)).toBe(SHAKE_G_THRESHOLD);
+    expect(getShakeThresholdForScreen(1280, 800)).toBe(SHAKE_G_THRESHOLD_TABLET);
+    expect(getShakeThresholdForScreen(800, 1280)).toBe(SHAKE_G_THRESHOLD_TABLET);
+  });
+
+  it("triggers on moderate tablet shakes (~1.75G) while ignoring tilts and single 50ms bumps", () => {
+    const tabletState: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
+    const phoneState: ShakeDetectorState = { peakTimestamps: [], lastTriggeredAt: 0 };
+
+    // Resting gravity and gentle tilts stay below tablet threshold
+    expect(
+      evaluateShakeSample({ x: 0, y: 0, z: 1.0 }, 1000, tabletState, SHAKE_G_THRESHOLD_TABLET)
+    ).toBe(false);
+    expect(
+      evaluateShakeSample({ x: 1.0, y: 0.9, z: 0.4 }, 1200, tabletState, SHAKE_G_THRESHOLD_TABLET)
+    ).toBe(false);
+
+    // Same 1.75G peaks do NOT trigger under the phone threshold (2.2G)
+    expect(evaluateShakeSample({ x: 1.75, y: 0, z: 0 }, 2000, phoneState, SHAKE_G_THRESHOLD)).toBe(
+      false
+    );
+    expect(evaluateShakeSample({ x: -1.75, y: 0, z: 0 }, 2300, phoneState, SHAKE_G_THRESHOLD)).toBe(
+      false
+    );
+
+    // Rapid 50ms samples from a single bump (< 180ms gap) only register one peak
+    expect(
+      evaluateShakeSample({ x: 1.75, y: 0, z: 0 }, 2000, tabletState, SHAKE_G_THRESHOLD_TABLET)
+    ).toBe(false);
+    expect(
+      evaluateShakeSample({ x: 1.72, y: 0, z: 0 }, 2050, tabletState, SHAKE_G_THRESHOLD_TABLET)
+    ).toBe(false);
+    expect(
+      evaluateShakeSample({ x: 1.7, y: 0, z: 0 }, 2100, tabletState, SHAKE_G_THRESHOLD_TABLET)
+    ).toBe(false);
+    expect(
+      evaluateShakeSample({ x: 1.68, y: 0, z: 0 }, 2150, tabletState, SHAKE_G_THRESHOLD_TABLET)
+    ).toBe(false);
+
+    // Slower second reversal at +850ms (within the 900ms window) triggers on tablet
+    expect(
+      evaluateShakeSample({ x: -1.75, y: 0, z: 0 }, 2850, tabletState, SHAKE_G_THRESHOLD_TABLET)
+    ).toBe(true);
   });
 });
