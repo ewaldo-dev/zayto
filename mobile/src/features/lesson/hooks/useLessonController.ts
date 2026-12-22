@@ -438,7 +438,7 @@ export function useLessonController(
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (isRemediationMode && examKey && id) {
       try {
-        const allLessons = lessonRepository.getAllWithProgress();
+        const allLessons = lessonRepository.getAllWithProgress({ includeNonPath: true });
         if (doesLessonMatchExamKey(id, examKey, allLessons)) {
           examRepository.clearRemediation(examKey);
         }

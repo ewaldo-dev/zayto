@@ -7,21 +7,6 @@ export interface LearningPhase {
   maxOrder: number;
 }
 
-export const NON_PATH_LESSON_IDS: ReadonlySet<string> = new Set([
-  "lesson_01_olafbeth-1",
-  "lesson_02_olafbeth-2",
-]);
-
-/**
- * Returns false for textbook alphabet chapters parked at course_part=0 / order_index 98-99.
- * They remain in SQLite to preserve grammar, exercise, and word foreign keys, but never
- * appear on the main learning path, in exams, or as dictionary chapter badges.
- */
-export function isPathLesson(lessonId: string | null | undefined): boolean {
-  if (!lessonId) return false;
-  return !NON_PATH_LESSON_IDS.has(lessonId);
-}
-
 export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 1,

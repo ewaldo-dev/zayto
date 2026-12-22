@@ -11,7 +11,6 @@ import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEng
 import {
   getDisplayPhaseNumber,
   getShortLessonTitle,
-  isPathLesson,
   LEARNING_PHASES,
   LearningPhase,
 } from "./learningPathMeta";
@@ -230,9 +229,9 @@ export function resolveLearningProgress(
   nowMs = Date.now(),
   scriptPhase: ScriptPhaseSummary | null = null
 ): LearningProgressSnapshot {
-  // Exclude empty lessons and parked non-path alphabet chapters from progression & gating
+  // Exclude empty lessons and parked non-path alphabet chapters (course_part = 0)
   const playableLessons = allLessons
-    .filter((l) => l.totalWords > 0 && isPathLesson(l.id))
+    .filter((l) => l.totalWords > 0 && l.coursePart > 0)
     .map((l) => ({
       ...l,
       chapterState: getEffectiveChapterState(l),

@@ -68,7 +68,7 @@ export function readLiveCompletionSnapshot(
   batchSize = 4,
   nowMs = Date.now()
 ): LessonCompletionSnapshot | null {
-  const allLessons = lessonRepository.getAllWithProgress();
+  const allLessons = lessonRepository.getAllWithProgress({ includeNonPath: true });
   const lesson = allLessons.find((l) => l.id === lessonId);
   if (!lesson) {
     return null;

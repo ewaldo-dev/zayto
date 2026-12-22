@@ -22,7 +22,6 @@ import {
   WordRow,
   words,
 } from "../../../db/schema";
-import { isPathLesson } from "../../../engine/learningPathMeta";
 import { BaseRepository } from "./BaseRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 
@@ -239,6 +238,10 @@ export class WordRepository extends BaseRepository {
   /**
    * Returns the complete offline dictionary catalog enriched with multi-lesson metadata,
    * honest SRS learning state, and verb conjugation availability.
+   *
+   * Chapter badges come exclusively from `lesson_words` links to path lessons
+   * (`lessons.course_part > 0`), never from `words.lesson_id`: a word can keep a parked
+   * alphabet chapter as its primary lesson while also belonging to a real path chapter.
    */
   getDictionaryCatalog(): DictionaryWordEntry[] {
     const conjRows = this.db
@@ -264,7 +267,6 @@ export class WordRepository extends BaseRepository {
 
     const lessonsByWordId = new Map<string, WordLessonRef[]>();
     for (const link of lessonLinkRows) {
-      if (!isPathLesson(link.lessonId)) continue;
       const list = lessonsByWordId.get(link.wordId) ?? [];
       list.push({
         lessonId: link.lessonId,
@@ -279,15 +281,11 @@ export class WordRepository extends BaseRepository {
     const rows = this.db
       .select({
         word: words,
-        lessonTitleNl: lessons.titleNl,
-        lessonOrderIndex: lessons.orderIndex,
-        lessonCefrLevel: lessons.cefrLevel,
         srsStatus: srsCards.status,
         repetitions: srsCards.repetitions,
         meaningQualified: srsCards.meaningQualified,
       })
       .from(words)
-      .leftJoin(lessons, eq(lessons.id, words.lessonId))
       .leftJoin(srsCards, eq(srsCards.itemId, words.id))
       .where(or(isNotNull(words.audioUrl), isNotNull(words.audioAltUrl)))
       .orderBy(asc(words.suraytLat))
@@ -304,31 +302,13 @@ export class WordRepository extends BaseRepository {
       }
 
       const linkedLessons = lessonsByWordId.get(row.word.id) ?? [];
-      const hasPathPrimary = isPathLesson(row.word.lessonId) && row.lessonOrderIndex !== null;
-      const fallbackLessons: WordLessonRef[] =
-        linkedLessons.length > 0
-          ? linkedLessons
-          : hasPathPrimary && row.word.lessonId && row.lessonOrderIndex !== null
-            ? [
-                {
-                  lessonId: row.word.lessonId,
-                  titleNl: row.lessonTitleNl ?? null,
-                  orderIndex: row.lessonOrderIndex,
-                  cefrLevel: row.lessonCefrLevel ?? row.word.cefrLevel,
-                  contextTranslationNl: null,
-                },
-              ]
-            : [];
-
-      const primaryLesson = fallbackLessons[0] ?? null;
+      const primaryLesson = linkedLessons[0] ?? null;
 
       return {
         word: row.word,
-        lessonTitleNl:
-          primaryLesson?.titleNl ?? (hasPathPrimary ? row.lessonTitleNl : null) ?? null,
-        lessonOrderIndex:
-          primaryLesson?.orderIndex ?? (hasPathPrimary ? row.lessonOrderIndex : null) ?? null,
-        lessons: fallbackLessons,
+        lessonTitleNl: primaryLesson?.titleNl ?? null,
+        lessonOrderIndex: primaryLesson?.orderIndex ?? null,
+        lessons: linkedLessons,
         learningState,
         repetitions,
         hasConjugations: conjugatedIds.has(row.word.id),

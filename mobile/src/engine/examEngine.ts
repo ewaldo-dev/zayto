@@ -8,7 +8,7 @@ import {
 } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
-import { isPathLesson, LEARNING_PHASES } from "./learningPathMeta";
+import { LEARNING_PHASES } from "./learningPathMeta";
 import {
   buildSertoTileChunks,
   pickPhonologicalDistractors,
@@ -334,9 +334,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
   if (!phase) return null;
 
-  const phaseLessons = lessonRepository
-    .getByPhaseRange(phase.minOrder, phase.maxOrder)
-    .filter((l) => isPathLesson(l.id));
+  const phaseLessons = lessonRepository.getByPhaseRange(phase.minOrder, phase.maxOrder);
   if (!phaseLessons.length) return null;
 
   const lessonIds = phaseLessons.map((l) => l.id);
@@ -481,9 +479,7 @@ export function buildReplacementQuestion(
     const phaseId = Number(targetId);
     const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
     if (phase) {
-      const phaseLessons = lessonRepository
-        .getByPhaseRange(phase.minOrder, phase.maxOrder)
-        .filter((l) => isPathLesson(l.id));
+      const phaseLessons = lessonRepository.getByPhaseRange(phase.minOrder, phase.maxOrder);
       pool = lessonRepository.getWordsOrderedByWeakness(phaseLessons.map((l) => l.id));
     }
   }

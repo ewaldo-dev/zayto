@@ -9,7 +9,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
-import { StudyTableCard } from "../study-notes/components/StudyTableCard";
+import { StudyTableCard } from "./components/StudyTableCard";
 import { cleanSurcofoHeading, getSurcofoQuickSummary } from "./model/surcofoDisplayModel";
 
 interface AbbreviationEntry {

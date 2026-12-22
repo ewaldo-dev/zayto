@@ -391,7 +391,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     const profile = resolveDevExperienceConfig({ enabled: true, preset: "p1_bayto_leak_test" }, {});
     devRepo.applyProfile(profile, computeProfileFingerprint(profile));
 
-    const allLessons = lessonRepo.getAllWithProgress();
+    const allLessons = lessonRepo.getAllWithProgress({ includeNonPath: true });
     const byOrder = new Map(allLessons.map((l) => [l.orderIndex, l]));
     expect(byOrder.get(1)?.chapterState).toBe("passed");
     expect(byOrder.get(2)?.chapterState).toBe("passed");
@@ -495,7 +495,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     const profile = resolveDevExperienceConfig({ enabled: true, preset: "story_stress_test" }, {});
     devRepo.applyProfile(profile, computeProfileFingerprint(profile), fixedNow);
 
-    const allLessons = lessonRepo.getAllWithProgress();
+    const allLessons = lessonRepo.getAllWithProgress({ includeNonPath: true });
     const byId = new Map(allLessons.map((l) => [l.id, l]));
     expect(byId.get("lesson_16_tlobo-w-gworo")?.chapterState).toBe("passed");
     expect(byId.get("lesson_01_olafbeth-1")?.learnedWords).toBe(0);

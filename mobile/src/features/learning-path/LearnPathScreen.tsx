@@ -33,7 +33,6 @@ import {
   buildCurriculumParts,
   buildLearnPathHeaderSubtitle,
   getActiveJumpTarget,
-  resolveChapterAlphabetAction,
 } from "./engine/learnPathLayoutModel";
 import { ChapterActionModal } from "./components/ChapterActionModal";
 import { LearnPathPartSection } from "./components/LearnPathPartSection";
@@ -81,9 +80,6 @@ export default function LearnPathScreen() {
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
   const [chapterWords, setChapterWords] = useState<WordRow[]>([]);
-  const [alphabetQuizBest, setAlphabetQuizBest] = useState<number | null>(() =>
-    studyContentRepository.getAlphabetQuizBestScore()
-  );
   const [completedStories, setCompletedStories] = useState<Record<string, ChapterStoryProgress>>(
     () => chapterStoryRepository.getCompletedStories()
   );
@@ -197,11 +193,6 @@ export default function LearnPathScreen() {
     [selectedChapterWords]
   );
 
-  const selectedChapterAlphabetAction = useMemo(
-    () => resolveChapterAlphabetAction(selectedChapter?.id, alphabetQuizBest),
-    [selectedChapter?.id, alphabetQuizBest]
-  );
-
   const selectedChapterStory = useMemo(
     () => getChapterStoryAfterLesson(selectedChapter?.id),
     [selectedChapter?.id]
@@ -228,7 +219,6 @@ export default function LearnPathScreen() {
         total: nextMastery.totalItems,
       });
       setProgress(next);
-      setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
       setCompletedStories(chapterStoryRepository.getCompletedStories());
     }, [])
   );
@@ -463,8 +453,6 @@ export default function LearnPathScreen() {
         wordListMode={wordListMode}
         chapterWords={chapterWords}
         writableWordCount={selectedChapterWritableCount}
-        alphabetActionLabel={selectedChapterAlphabetAction?.labelNl ?? null}
-        alphabetActionSub={selectedChapterAlphabetAction?.subtitleNl ?? null}
         chapterStoryTitleNl={selectedChapterStory?.titleNl ?? null}
         onClose={closeModal}
         onOpenChapterStory={
@@ -494,13 +482,6 @@ export default function LearnPathScreen() {
           Haptics.selectionAsync();
           setChapterWords(selectedChapterWords);
           setWordListMode(true);
-        }}
-        onOpenAlphabet={() => {
-          if (!selectedChapterAlphabetAction) return;
-          const { targetTab } = selectedChapterAlphabetAction;
-          closeModal();
-          Haptics.selectionAsync();
-          router.push(`/alphabet?tab=${targetTab}` as any);
         }}
       />
       <ScriptLessonActionModal

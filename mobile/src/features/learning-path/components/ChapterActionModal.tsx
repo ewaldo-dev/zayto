@@ -15,15 +15,12 @@ interface ChapterActionModalProps {
   wordListMode: boolean;
   chapterWords: WordRow[];
   writableWordCount?: number;
-  alphabetActionLabel?: string | null;
-  alphabetActionSub?: string | null;
   chapterStoryTitleNl?: string | null;
   onClose: () => void;
   onRefresh: (lessonId: string) => void;
   onStartWriting?: (lessonId: string) => void;
   onRetakeExam: (lessonId: string) => void;
   onOpenWordList: () => void;
-  onOpenAlphabet?: () => void;
   onOpenChapterStory?: () => void;
 }
 
@@ -32,15 +29,12 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   wordListMode,
   chapterWords,
   writableWordCount = 0,
-  alphabetActionLabel = null,
-  alphabetActionSub = null,
   chapterStoryTitleNl = null,
   onClose,
   onRefresh,
   onStartWriting,
   onRetakeExam,
   onOpenWordList,
-  onOpenAlphabet,
   onOpenChapterStory,
 }) => {
   const theme = useSuryoyeTheme();
@@ -217,30 +211,6 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                     </Text>
                     <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
                       Begeleid luisteren, meelezen en 2 begripsvragen
-                    </Text>
-                  </View>
-                </Pressable>
-              )}
-
-              {alphabetActionLabel && onOpenAlphabet && (
-                <Pressable
-                  onPress={onOpenAlphabet}
-                  style={({ pressed }) => [
-                    styles.sheetAction,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <BookOpen size={20} color={theme.primaryText} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
-                      {alphabetActionLabel}
-                    </Text>
-                    <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
-                      {alphabetActionSub ?? "Letters, verbindingsvormen, klinkers & audio"}
                     </Text>
                   </View>
                 </Pressable>

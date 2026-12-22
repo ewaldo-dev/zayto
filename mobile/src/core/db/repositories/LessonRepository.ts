@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, lte, ne } from "drizzle-orm";
 import {
   examResults,
   LessonRow,
@@ -74,18 +74,23 @@ const STATUS_PRIORITY: Record<string, number> = {
   mastered: 4,
 };
 
+export interface LessonQueryOptions {
+  /**
+   * Includes parked non-path lessons (`course_part = 0`, e.g. the alphabet textbook chapters
+   * at order_index 98-99). Off by default so learning-path callers never see them.
+   */
+  includeNonPath?: boolean;
+}
+
 export class LessonRepository extends BaseRepository {
   getById(lessonId: string): LessonRow | null {
     return this.db.select().from(lessons).where(eq(lessons.id, lessonId)).get() ?? null;
   }
 
-  getByPhaseRange(minOrder: number, maxOrder: number): LessonRow[] {
-    return this.db
-      .select()
-      .from(lessons)
-      .where(and(gte(lessons.orderIndex, minOrder), lte(lessons.orderIndex, maxOrder)))
-      .orderBy(asc(lessons.orderIndex))
-      .all();
+  getByPhaseRange(minOrder: number, maxOrder: number, opts?: LessonQueryOptions): LessonRow[] {
+    const rangeCond = and(gte(lessons.orderIndex, minOrder), lte(lessons.orderIndex, maxOrder));
+    const where = opts?.includeNonPath ? rangeCond : and(rangeCond, gt(lessons.coursePart, 0));
+    return this.db.select().from(lessons).where(where).orderBy(asc(lessons.orderIndex)).all();
   }
 
   getLatestLessonIdForPhase(minOrder: number, maxOrder: number): string {
@@ -98,10 +103,11 @@ export class LessonRepository extends BaseRepository {
     return Boolean(sample);
   }
 
-  getAllWithProgress(): LessonWithProgress[] {
-    const allLessons = this.db
-      .select()
-      .from(lessons)
+  getAllWithProgress(opts?: LessonQueryOptions): LessonWithProgress[] {
+    const baseQuery = this.db.select().from(lessons);
+    const allLessons = (
+      opts?.includeNonPath ? baseQuery : baseQuery.where(gt(lessons.coursePart, 0))
+    )
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
