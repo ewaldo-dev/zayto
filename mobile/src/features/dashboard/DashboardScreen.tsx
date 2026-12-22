@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers } from "lucide-react-native";
+import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers, Settings } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
@@ -118,15 +118,32 @@ export default function DashboardScreen() {
     router.push("/(tabs)/review" as any);
   };
 
+  const openSettings = () => {
+    void Haptics.selectionAsync();
+    router.push("/settings" as any);
+  };
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Compact Top Header: Greeting + Streak & Level Badge */}
+        {/* 1. Compact Top Header: Greeting label + Settings icon, then Surayt greeting + Streak & Level Pills */}
+        <View style={styles.greetingTopRow}>
+          <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
+            {greeting.nl.toUpperCase()}
+          </Text>
+          <Pressable
+            onPress={openSettings}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Instellingen"
+            style={({ pressed }) => [styles.settingsBtn, { opacity: pressed ? 0.65 : 1 }]}
+          >
+            <Settings size={21} color={theme.textSecondary} />
+          </Pressable>
+        </View>
+
         <View style={styles.heroHeader}>
           <View style={styles.greetingWrap}>
-            <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
-              {greeting.nl.toUpperCase()}
-            </Text>
             <DualScriptText
               serto={greeting.serto}
               latin={greeting.latin}
@@ -340,6 +357,19 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 28,
   },
+  greetingTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 2,
+  },
+  settingsBtn: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
   heroHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -348,13 +378,13 @@ const styles = StyleSheet.create({
   },
   greetingWrap: {
     flex: 1,
+    minWidth: 0,
     paddingRight: 10,
   },
   greetingNl: {
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
     letterSpacing: 1.1,
-    marginBottom: 2,
   },
   headerPills: {
     flexDirection: "row",

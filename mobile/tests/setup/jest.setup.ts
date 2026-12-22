@@ -70,3 +70,10 @@ jest.mock("expo-blur", () => ({
   BlurView: ({ children, ...props }: { children?: mockReact.ReactNode; [key: string]: unknown }) =>
     mockReact.createElement(mockView, props, children),
 }));
+
+jest.mock("expo-web-browser", () => ({
+  openBrowserAsync: jest.fn(async () => ({ type: "opened" })),
+  WebBrowserPresentationStyle: {
+    PAGE_SHEET: "pageSheet",
+  },
+}));

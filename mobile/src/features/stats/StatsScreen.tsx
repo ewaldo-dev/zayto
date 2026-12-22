@@ -1,7 +1,9 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { Settings } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -9,7 +11,6 @@ import { OliveBranchWeekCard } from "./components/OliveBranchWeekCard";
 import { PassportStageCard } from "./components/PassportStageCard";
 import { RankHeroCard } from "./components/RankHeroCard";
 import { useStatsController } from "./hooks/useStatsController";
-import { FeedbackSettingsCard } from "../feedback/components/FeedbackSettingsCard";
 
 export default function StatsScreen() {
   const theme = useSuryoyeTheme();
@@ -19,7 +20,21 @@ export default function StatsScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Voortgang</Text>
+        <View style={styles.headerRow}>
+          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Voortgang</Text>
+          <Pressable
+            onPress={() => {
+              void Haptics.selectionAsync();
+              router.push("/settings" as any);
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Instellingen"
+            style={({ pressed }) => [styles.settingsBtn, { opacity: pressed ? 0.65 : 1 }]}
+          >
+            <Settings size={22} color={theme.textPrimary} />
+          </Pressable>
+        </View>
 
         <RankHeroCard
           levelProgress={ctrl.levelProgress}
@@ -71,8 +86,6 @@ export default function StatsScreen() {
             />
           );
         })}
-
-        <FeedbackSettingsCard />
       </ScrollView>
     </SafeAreaView>
   );
@@ -88,10 +101,22 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 32,
   },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
   screenTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 24,
-    marginBottom: 14,
+  },
+  settingsBtn: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
   },
   passportHeader: {
     marginTop: 4,

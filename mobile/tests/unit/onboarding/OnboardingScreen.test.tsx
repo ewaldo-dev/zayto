@@ -1,4 +1,5 @@
 import { Linking } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../../src/core/config/legalUrls";
 import OnboardingScreen from "../../../src/features/onboarding/OnboardingScreen";
@@ -83,7 +84,7 @@ describe("OnboardingScreen", () => {
   });
 
   test("requires explicit legal consent on step 1, opens legal URLs without toggling consent, and hides skip", async () => {
-    const openUrlSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true as never);
+    (WebBrowser.openBrowserAsync as jest.Mock).mockClear();
     const { getByLabelText, getByText, queryByText } = await render(<OnboardingScreen />);
 
     expect(getByText("Leer stap voor stap Surayt lezen")).toBeTruthy();
@@ -97,14 +98,18 @@ describe("OnboardingScreen", () => {
     // Tapping legal links opens the published GitHub Pages URLs without toggling checkbox
     await fireEvent.press(getByText("Privacyverklaring"));
     await fireEvent.press(getByText("Gebruikersvoorwaarden"));
-    expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.privacyPolicy);
-    expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.termsOfUse);
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+      LEGAL_URLS.privacyPolicy,
+      expect.any(Object)
+    );
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+      LEGAL_URLS.termsOfUse,
+      expect.any(Object)
+    );
     expect(
       getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden").props
         .accessibilityState
     ).toEqual({ checked: false });
-
-    openUrlSpy.mockRestore();
   });
 
   test("shows only legal consent step for existing users and returns to dashboard without overwriting preferences", async () => {
