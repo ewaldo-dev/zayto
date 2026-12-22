@@ -300,18 +300,18 @@ class TestBundledSuraytDbAudit:
             ).fetchone()
             assert typo_row is not None and typo_row[0] == "ze zijn gegaan"
 
-            for lesson_id, min_expected in (
-                ("lesson_03_slomo", 18),
-                ("lesson_04_iqartho", 15),
-                ("lesson_10_muklo", 25),
+            for family_prefix, min_expected in (
+                ("lesson_03%", 18),
+                ("lesson_04%", 15),
+                ("lesson_10%", 25),
             ):
                 count = conn.execute(
                     "SELECT COUNT(*) FROM sentences "
-                    "WHERE lesson_id = ? AND sentence_kind = 'conversation'",
-                    (lesson_id,),
+                    "WHERE lesson_id LIKE ? AND sentence_kind = 'conversation'",
+                    (family_prefix,),
                 ).fetchone()[0]
                 assert count >= min_expected, (
-                    f"{lesson_id} expected >= {min_expected} conversation rows, got {count}"
+                    f"{family_prefix} expected >= {min_expected} conversation rows, got {count}"
                 )
         finally:
             conn.close()

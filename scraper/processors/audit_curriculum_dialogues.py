@@ -9,6 +9,7 @@ unknown core words under linear progression (`order_index <= current`).
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sqlite3
 import sys
@@ -241,6 +242,135 @@ def audit_database(db_path: Path, max_print_order: int = 47) -> list[str]:
         ).fetchone()
         if not s6 or s6["sentence_kind"] != "narrative":
             violations.append(f"s_u06_30303a16ba expected 'narrative', got {s6}.")
+
+        # Phase 2: build_chunks_json integrity & per-round anchor simulation
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(sentences)").fetchall()}
+        if "build_chunks_json" in cols:
+            chunk_rows = conn.execute(
+                "SELECT id, lesson_id, surayt_lat, build_chunks_json FROM sentences "
+                "WHERE sentence_kind = 'conversation' AND audio_url IS NOT NULL"
+            ).fetchall()
+            short_total = 0
+            chunked_total = 0
+            for cr in chunk_rows:
+                wc = _raw_word_count(cr["surayt_lat"])
+                if 2 <= wc <= 10:
+                    short_total += 1
+                    raw_chunks = cr["build_chunks_json"]
+                    if raw_chunks:
+                        try:
+                            parsed = json.loads(raw_chunks)
+                        except (TypeError, ValueError):
+                            violations.append(f"Invalid build_chunks_json on {cr['id']}")
+                            continue
+                        if not (3 <= len(parsed) <= 7):
+                            violations.append(
+                                f"Out-of-range chunk count ({len(parsed)}) on {cr['id']}"
+                            )
+                        chunked_total += 1
+            print(
+                f"\n=== PHASE 2 BUILD CHUNKS ===\n"
+                f"  Short conversation (2-10w): {short_total}, "
+                f"with 3-7 build_chunks_json: {chunked_total}"
+            )
+
+            # Simulate Round 1..N per lesson (order_index <= 15) to inspect late-round coverage
+            print("\n=== PHASE 2 PER-ROUND ANCHOR SIMULATION (order 1..15) ===")
+            print(
+                "ord | lesson_id                     | rounds | own_anchor_rounds | d2_ready_rounds"
+            )
+            cum_known: set[str] = set()
+            for lesson in lessons:
+                lid = lesson["id"]
+                ord_i = lesson["order_index"]
+                lw_rows = conn.execute(
+                    "SELECT lw.word_id, COALESCE(w.priority_tier, 2) AS pt, lw.order_index "
+                    "FROM lesson_words lw JOIN words w ON w.id = lw.word_id "
+                    "WHERE lw.lesson_id = ? "
+                    "ORDER BY COALESCE(w.priority_tier, 2), lw.order_index, lw.word_id",
+                    (lid,),
+                ).fetchall()
+                unlearned = [r for r in lw_rows if r["pt"] != 3]
+                own_pool = short_conv_by_lesson.get(lid, [])
+                if not own_pool:
+                    parent_id = _resolve_parent_lesson_id(lid, all_lesson_ids)
+                    if parent_id:
+                        own_pool = short_conv_by_lesson.get(parent_id, [])
+
+                chunk_ready_ids = {
+                    r["id"]
+                    for r in conn.execute(
+                        "SELECT id FROM sentences WHERE build_chunks_json IS NOT NULL"
+                    ).fetchall()
+                }
+                used_sents: set[str] = set()
+                rounds = 0
+                own_anchor_rounds = 0
+                d2_ready_rounds = 0
+                lesson_known = set(cum_known)
+
+                while unlearned:
+                    rounds += 1
+                    unlearned_ids = {r["word_id"] for r in unlearned}
+                    has_tier1 = any(r["pt"] == 1 for r in unlearned)
+                    tier_by_wid = {r["word_id"]: r["pt"] for r in unlearned}
+
+                    best_sent_id: str | None = None
+                    best_missing: list[str] = []
+                    for s in own_pool:
+                        if s["id"] in used_sents:
+                            continue
+                        tok_map = sw_by_sentence.get(s["id"], {})
+                        core_items = [(t, wids) for t, (c, wids) in tok_map.items() if c == 1]
+                        if not core_items:
+                            continue
+                        missing: list[str] = []
+                        ok = True
+                        for _t, wids in core_items:
+                            if not wids:
+                                ok = False
+                                break
+                            if any(w in lesson_known for w in wids):
+                                continue
+                            in_unl = [w for w in wids if w in unlearned_ids]
+                            if not in_unl:
+                                ok = False
+                                break
+                            in_unl.sort(key=lambda w: tier_by_wid.get(w, 2))
+                            if in_unl[0] not in missing:
+                                missing.append(in_unl[0])
+                        if not ok or not (1 <= len(missing) <= 5):
+                            continue
+                        if has_tier1 and not any(tier_by_wid.get(w, 2) == 1 for w in missing):
+                            continue
+                        best_sent_id = s["id"]
+                        best_missing = missing
+                        break
+
+                    if best_sent_id:
+                        own_anchor_rounds += 1
+                        used_sents.add(best_sent_id)
+                        if best_sent_id in chunk_ready_ids:
+                            d2_ready_rounds += 1
+                        batch_ids = list(best_missing)
+                        for r in unlearned:
+                            if len(batch_ids) >= max(4, len(best_missing)):
+                                break
+                            if r["word_id"] not in batch_ids:
+                                batch_ids.append(r["word_id"])
+                    else:
+                        batch_ids = [r["word_id"] for r in unlearned[:4]]
+
+                    batch_set = set(batch_ids)
+                    lesson_known |= batch_set
+                    unlearned = [r for r in unlearned if r["word_id"] not in batch_set]
+
+                if ord_i <= 15:
+                    print(
+                        f"{ord_i:3d} | {lid:29s} | {rounds:6d} | "
+                        f"{own_anchor_rounds:17d} | {d2_ready_rounds:15d}"
+                    )
+                cum_known |= {r["word_id"] for r in lw_rows if r["pt"] != 3}
 
     finally:
         conn.close()

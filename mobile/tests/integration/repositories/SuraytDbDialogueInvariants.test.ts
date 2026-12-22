@@ -144,6 +144,8 @@ describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
               lessonOrderById: round.lessonOrderById,
               fallbackDialogueSentences: round.fallbackDialogueSentences,
               sentenceSrsStates: round.sentenceSrsStates,
+              anchorSentenceId: round.anchorSentenceId,
+              knownDistractorWords: round.knownDistractorWords,
             },
             round.refresherWordIds
           );
@@ -192,6 +194,59 @@ describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
             .run();
         }
       }
+    } finally {
+      sqlDb.close();
+    }
+  });
+
+  test("Phase 2 invariants: lesson_06_bayto title, valid 3-7 build_chunks_json, and Round 1 anchor unlock on lesson_03_slomo", async () => {
+    const { db, sqlDb } = await openReadOnlyBundledDb();
+    try {
+      const lessonRepo = new LessonRepository(db);
+      const bayto = lessonRepo.getById("lesson_06_bayto");
+      expect(bayto?.titleNl).toBe("Een huis bouwen");
+
+      const allSentences = db.select().from(schema.sentences).all();
+      const chunked = allSentences.filter((s) => Boolean(s.buildChunksJson));
+      expect(chunked.length).toBeGreaterThanOrEqual(120);
+      for (const s of chunked) {
+        const parsed = JSON.parse(s.buildChunksJson!) as { serto: string; latin: string }[];
+        expect(parsed.length).toBeGreaterThanOrEqual(3);
+        expect(parsed.length).toBeLessThanOrEqual(7);
+        for (const c of parsed) {
+          expect(c.serto.length).toBeGreaterThan(0);
+          expect(c.latin.length).toBeGreaterThan(0);
+          expect(/[.,?!:;،؟؛]$/.test(c.latin)).toBe(false);
+        }
+      }
+
+      // Fresh learner on Round 1 of lesson_03_slomo unlocks an anchor sentence with D2 immediately
+      const round1 = lessonRepo.getRoundData("lesson_03_slomo", 4);
+      expect(round1).not.toBeNull();
+      expect(round1!.anchorSentenceId).not.toBeNull();
+      const steps = buildLessonSteps(
+        round1!.batchWords,
+        round1!.distractorPool,
+        round1!.dialogueSentences,
+        { mode: "silent", states: {} },
+        true,
+        {
+          learnedLessonWords: round1!.learnedLessonWords,
+          totalLessonWords: round1!.totalLessonWords,
+          knownWordKeys: round1!.knownWordKeys,
+          batchWordKeys: round1!.batchWordKeys,
+          knownWordIds: round1!.knownWordIds,
+          batchWordIds: round1!.batchWordIds,
+          sentenceWordLinks: round1!.sentenceWordLinks,
+          lessonOrderById: round1!.lessonOrderById,
+          fallbackDialogueSentences: round1!.fallbackDialogueSentences,
+          sentenceSrsStates: round1!.sentenceSrsStates,
+          anchorSentenceId: round1!.anchorSentenceId,
+          knownDistractorWords: round1!.knownDistractorWords,
+        },
+        round1!.refresherWordIds
+      );
+      expect(steps.some((s) => s.type === "sentence_build")).toBe(true);
     } finally {
       sqlDb.close();
     }

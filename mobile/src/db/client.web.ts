@@ -228,6 +228,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
     "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
     "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
+    "ALTER TABLE sentences ADD COLUMN build_chunks_json TEXT;",
     "ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;",
   ]) {
     try {

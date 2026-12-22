@@ -27,6 +27,7 @@ import {
   SentenceSrsSummary,
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
+import { planAnchorGuidedBatch } from "../../../engine/anchorBatchPlanner";
 
 export type ChapterState =
   "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
@@ -61,6 +62,8 @@ export interface LessonRoundData {
   batchWordIds: string[];
   sentenceWordLinks: Record<string, SentenceWordLink[]>;
   lessonOrderById: Record<string, number>;
+  anchorSentenceId: string | null;
+  knownDistractorWords: WordRow[];
 }
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -365,11 +368,33 @@ export class LessonRepository extends BaseRepository {
     const totalLessonWords = allLessonWords.length;
     const learnedLessonWords = learned.length;
 
-    const selectedNew = unlearned.slice(0, batchSize);
-    const neededRefreshers = Math.max(0, batchSize - selectedNew.length);
-    const paddedLearned = learned.slice(0, neededRefreshers);
-    const batchWords = [...selectedNew, ...paddedLearned].map((r) => r.word);
-    const refresherWordIds = paddedLearned.map((r) => r.word.id);
+    const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
+    const sentenceSrsStates = this.getSentenceSrsStates();
+    const ownLinks = querySentenceWordLinks(
+      this.db,
+      dialogueSentences.map((s) => s.id)
+    );
+    const learnedCurrentWords = learned.map((r) => r.word);
+    const priorKnownWordIds = queryEligibleKnownWordIds(
+      this.db,
+      lesson.orderIndex,
+      lessonId,
+      learnedCurrentWords
+    );
+
+    const planned = planAnchorGuidedBatch({
+      unlearned,
+      learned,
+      priorKnownWordIds,
+      dialogueSentences,
+      sentenceWordLinks: ownLinks,
+      sentenceSrsStates,
+      baseBatchSize: batchSize,
+      maxAnchorBatchSize: Math.max(batchSize, 5),
+    });
+    const batchWords = planned.batchWords;
+    const refresherWordIds = planned.refresherWordIds;
+    const anchorSentenceId = planned.anchorSentenceId;
 
     let distractorPool = [...allLessonWords];
 
@@ -386,11 +411,8 @@ export class LessonRepository extends BaseRepository {
     const totalRounds = Math.max(1, Math.ceil(totalLessonWords / batchSize));
     const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
-    const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
-    const sentenceSrsStates = this.getSentenceSrsStates();
     const batchWordKeys = extractNormalizedWordKeys(batchWords);
     const batchWordIds = batchWords.filter((w) => w.priorityTier !== 3).map((w) => w.id);
-    const learnedCurrentWords = learned.map((r) => r.word);
     const knownWordIds = queryEligibleKnownWordIds(this.db, lesson.orderIndex, lessonId, [
       ...learnedCurrentWords,
       ...batchWords,
@@ -401,11 +423,14 @@ export class LessonRepository extends BaseRepository {
       lessonId
     );
 
+    // Strictly known words for Block D2 (sentence_build) distractors: batchWords + prior knownWordIds.
+    const knownIdsForFetch = knownWordIds.slice(0, 80);
+    const knownDistractorWords =
+      knownIdsForFetch.length > 0
+        ? this.db.select().from(words).where(inArray(words.id, knownIdsForFetch)).all()
+        : [...batchWords];
+
     const ownShortCount = dialogueSentences.filter(isSentenceShortEnough).length;
-    const ownLinks = querySentenceWordLinks(
-      this.db,
-      dialogueSentences.map((s) => s.id)
-    );
 
     const primaryMatch =
       ownShortCount > 0
@@ -455,6 +480,8 @@ export class LessonRepository extends BaseRepository {
       batchWordIds,
       sentenceWordLinks,
       lessonOrderById,
+      anchorSentenceId,
+      knownDistractorWords,
     };
   }
 

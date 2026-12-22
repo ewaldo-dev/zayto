@@ -26,6 +26,7 @@ function makeSentence(overrides: Partial<SentenceRow> & { id: string }): Sentenc
     wordTokensJson: '["men","kosaymitu","harke"]',
     sentenceKind: "dialogue",
     audioBytes: 35_000,
+    buildChunksJson: null,
     ...overrides,
   };
 }

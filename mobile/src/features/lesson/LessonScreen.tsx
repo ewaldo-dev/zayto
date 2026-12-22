@@ -8,11 +8,13 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
+import { SentenceWordBuilder } from "../../components/exercises/SentenceWordBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { SpeakShadowStep } from "../../components/exercises/SpeakShadowStep";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { isSentenceLessonStep } from "../../engine/lessonSession";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
@@ -177,6 +179,7 @@ export default function LessonScreen() {
       word_write: "Schrijf het woord in Serto",
       audio_only: "Luister goed en kies de vertaling",
       dialogue_listen: "Dialoog: wat hoor je?",
+      sentence_build: "Bouw de Surayt-zin",
     };
     const baseLabel = labels[step.type];
     if (step.isRefresher) {
@@ -274,6 +277,21 @@ export default function LessonScreen() {
               word={step.word}
               disabled={ctrl.isAnswered}
               onSubmit={ctrl.handleTileSubmit}
+            />
+          )}
+
+          {step?.type === "sentence_build" && (
+            <SentenceWordBuilder
+              key={step.stepKey}
+              sentence={step.sentence}
+              payload={step.sentenceBuild}
+              picked={ctrl.sentenceBuildPicked}
+              contextLabel={step.dialogueContextLabel}
+              disabled={ctrl.isAnswered}
+              onPlayHintAudio={() => ctrl.handlePlayAudio(1.0)}
+              onPickChip={ctrl.handlePickSentenceChip}
+              onRemoveChip={ctrl.handleRemoveSentenceChip}
+              onBackspace={ctrl.handleBackspaceSentenceChip}
             />
           )}
 
@@ -406,7 +424,9 @@ export default function LessonScreen() {
           )}
         </ScrollView>
 
-        {(step?.type === "intro" || ctrl.isAnswered) && (
+        {(step?.type === "intro" ||
+          (step?.type === "sentence_build" && !ctrl.isAnswered) ||
+          ctrl.isAnswered) && (
           <View
             style={[
               styles.bottomDock,
@@ -418,8 +438,48 @@ export default function LessonScreen() {
                 onPress={ctrl.handleContinue}
                 style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
               >
-                <Text style={styles.primaryBtnText}>Begrepen</Text>
-                <ArrowRight size={18} color="#FFFFFF" />
+                <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Begrepen</Text>
+                <ArrowRight size={18} color={theme.onPrimary} />
+              </Pressable>
+            )}
+
+            {step?.type === "sentence_build" && !ctrl.isAnswered && (
+              <Pressable
+                disabled={
+                  ctrl.sentenceBuildPicked.length !== step.sentenceBuild.targetChunks.length
+                }
+                onPress={ctrl.handleCheckSentenceBuild}
+                style={[
+                  styles.primaryBtn,
+                  {
+                    backgroundColor:
+                      ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
+                        ? theme.primary
+                        : theme.surface,
+                    borderColor:
+                      ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
+                        ? theme.primary
+                        : theme.border,
+                    borderWidth:
+                      ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
+                        ? 0
+                        : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.primaryBtnText,
+                    {
+                      color:
+                        ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
+                          ? theme.onPrimary
+                          : theme.textMuted,
+                    },
+                  ]}
+                >
+                  Controleer
+                </Text>
               </Pressable>
             )}
 
@@ -428,10 +488,10 @@ export default function LessonScreen() {
                 isCorrect={Boolean(ctrl.isLastCorrect)}
                 earnedXp={ctrl.lastEarnedXp}
                 feedbackNote={ctrl.feedbackNote}
-                word={step.type === "dialogue_listen" ? undefined : step.word}
-                dialogueSentence={step.type === "dialogue_listen" ? step.sentence : undefined}
+                word={isSentenceLessonStep(step) ? undefined : step.word}
+                dialogueSentence={isSentenceLessonStep(step) ? step.sentence : undefined}
                 onReplayAudio={
-                  step.type === "dialogue_listen" ? () => ctrl.handlePlayAudio(1.0) : undefined
+                  isSentenceLessonStep(step) ? () => ctrl.handlePlayAudio(1.0) : undefined
                 }
                 onNext={ctrl.handleContinue}
               />

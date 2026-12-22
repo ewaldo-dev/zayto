@@ -681,4 +681,19 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
       expect(snap.primaryAction.examKey).toBe("chapter_lesson_04");
     }
   });
+
+  test("28. Passed chapter stays passed and never re-locks later chapters if 2A-3 adds words (learnedWords < totalWords)", () => {
+    const lessons = makeCourse16({
+      1: { learnedWords: 20, totalWords: 24, examPassed: true, bestExamScore: 92 },
+      2: { learnedWords: 23, totalWords: 24, examPassed: true, bestExamScore: 88 },
+      3: { learnedWords: 4, totalWords: 27, examPassed: false },
+    });
+
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
+    const ch1 = snap.phases[0].lessons.find((l) => l.id === "lesson_01");
+    const ch2 = snap.phases[0].lessons.find((l) => l.id === "lesson_02");
+    expect(ch1?.chapterState).toBe("passed");
+    expect(ch2?.chapterState).toBe("passed");
+    expect(snap.chapterLocks["lesson_03"].isLocked).toBe(false);
+  });
 });

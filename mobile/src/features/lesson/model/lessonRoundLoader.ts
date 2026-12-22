@@ -57,6 +57,8 @@ function makeMinimalRoundData(
     batchWordIds: [],
     sentenceWordLinks: {},
     lessonOrderById: {},
+    anchorSentenceId: null,
+    knownDistractorWords: [],
   };
 }
 
@@ -278,6 +280,8 @@ function loadNormalRound(lessonId: string): LoadedLessonRound {
       lessonOrderById: data.lessonOrderById,
       fallbackDialogueSentences: data.fallbackDialogueSentences,
       sentenceSrsStates: data.sentenceSrsStates,
+      anchorSentenceId: data.anchorSentenceId,
+      knownDistractorWords: data.knownDistractorWords,
     },
     data.refresherWordIds
   );

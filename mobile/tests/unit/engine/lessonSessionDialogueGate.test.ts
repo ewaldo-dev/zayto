@@ -1,6 +1,10 @@
 import { SentenceRow } from "../../../src/db/schema";
 import { selectComprehensibleDialogueWithSource } from "../../../src/engine/dialogueSelector";
-import { buildLessonSteps, isDialogueLessonStep } from "../../../src/engine/lessonSession";
+import {
+  buildLessonSteps,
+  isDialogueLessonStep,
+  isSentenceLessonStep,
+} from "../../../src/engine/lessonSession";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 function makeSentence(
@@ -29,6 +33,7 @@ function makeSentence(
     wordTokensJson: JSON.stringify(tokens),
     sentenceKind: "conversation",
     audioBytes: 42_000,
+    buildChunksJson: null,
     ...overrides,
   };
 }
@@ -154,5 +159,105 @@ describe("Block D dialogue listening gate and 0-unknown-core selection", () => {
       }
     );
     expect(sparseSteps.some(isDialogueLessonStep)).toBe(false);
+  });
+
+  test("interleaves Block C between D1 (dialogue_listen) and D2 (sentence_build) from Round 1 when sentenceWordLinks prove 0 unknown core words", () => {
+    const chunkedDialogues = SAMPLE_DIALOGUES.map((s, idx) => ({
+      ...s,
+      buildChunksJson:
+        idx === 0
+          ? JSON.stringify([
+              { serto: "ܫܠܳܡܐ", latin: "šlomo" },
+              { serto: "ܐܳܢܐ", latin: "ono" },
+              { serto: "ܐܷܫܡܝ", latin: "ëšmi" },
+              { serto: "ܐܰܦܪܶܡ", latin: "Afrem" },
+            ])
+          : null,
+    }));
+
+    const steps = buildLessonSteps(
+      SAMPLE_WORDS,
+      SAMPLE_WORDS,
+      chunkedDialogues,
+      { mode: "silent", states: {} },
+      true,
+      {
+        learnedLessonWords: 0, // Round 1!
+        totalLessonWords: 24,
+        knownWordKeys: ["slomo", "ono", "esmi", "afrem", "yo"],
+        knownWordIds: ["w1", "w2", "w3", "w4"],
+        batchWordIds: ["w1", "w2", "w3", "w4"],
+        anchorSentenceId: "s1",
+        knownDistractorWords: SAMPLE_WORDS,
+        sentenceWordLinks: {
+          s1: [
+            { tokenNorm: "slomo", wordId: "w1", isCore: true },
+            { tokenNorm: "ono", wordId: "w2", isCore: true },
+          ],
+        },
+      }
+    );
+
+    const d1Idx = steps.findIndex((s) => s.type === "dialogue_listen");
+    const d2Idx = steps.findIndex((s) => s.type === "sentence_build");
+    const blockCIdx = steps.findIndex(
+      (s) =>
+        s.type === "audio_only" ||
+        s.type === "serto_only_to_nl" ||
+        s.type === "serto_tile_build" ||
+        s.type === "nl_to_surayt_type"
+    );
+
+    expect(d1Idx).toBeGreaterThan(-1);
+    expect(blockCIdx).toBeGreaterThan(d1Idx);
+    expect(d2Idx).toBeGreaterThan(blockCIdx);
+
+    const d1Step = steps[d1Idx];
+    const d2Step = steps[d2Idx];
+    expect(d1Step.type === "dialogue_listen" && d1Step.deferredSrsUpdate).toBe(true);
+    expect(d2Step.type === "sentence_build" && d2Step.pairedWithDialogueListen).toBe(true);
+    expect(isSentenceLessonStep(d1Step)).toBe(true);
+    expect(isSentenceLessonStep(d2Step)).toBe(true);
+  });
+
+  test("skips D1 on sparse option pool (<4 options) and goes directly to D2 sentence_build (1B-1)", () => {
+    const singleChunked = [
+      {
+        ...SAMPLE_DIALOGUES[0],
+        buildChunksJson: JSON.stringify([
+          { serto: "ܫܠܳܡܐ", latin: "šlomo" },
+          { serto: "ܐܳܢܐ", latin: "ono" },
+          { serto: "ܐܷܫܡܝ", latin: "ëšmi" },
+        ]),
+      },
+    ];
+
+    const steps = buildLessonSteps(
+      SAMPLE_WORDS,
+      SAMPLE_WORDS,
+      singleChunked,
+      { mode: "silent", states: {} },
+      true,
+      {
+        learnedLessonWords: 0,
+        totalLessonWords: 20,
+        knownWordKeys: ["slomo", "ono"],
+        knownWordIds: ["w1", "w2"],
+        batchWordIds: ["w1", "w2"],
+        anchorSentenceId: "s1",
+        knownDistractorWords: SAMPLE_WORDS,
+        sentenceWordLinks: {
+          s1: [
+            { tokenNorm: "slomo", wordId: "w1", isCore: true },
+            { tokenNorm: "ono", wordId: "w2", isCore: true },
+          ],
+        },
+      }
+    );
+
+    expect(steps.some((s) => s.type === "dialogue_listen")).toBe(false);
+    const d2Step = steps.find((s) => s.type === "sentence_build");
+    expect(d2Step).toBeDefined();
+    expect(d2Step?.type === "sentence_build" && d2Step.pairedWithDialogueListen).toBe(false);
   });
 });

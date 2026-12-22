@@ -277,12 +277,17 @@ export interface RecordDialogueAttemptOptions {
   sentenceId?: string;
   responseTimeMs?: number;
   xpReward?: number;
+  skillPillar?: SkillPillar;
+  /** When true, logs srs_review_logs + XP without updating srs_cards (avoids D1+D2 double-count). */
+  skipSrsCardUpdate?: boolean;
+  /** Optional composite pass outcome for srs_cards (e.g. d1Correct && d2Correct). */
+  srsCardIsCorrect?: boolean;
 }
 
 /**
- * Persists a completed dialogue listening question to SQLite:
- * - Updates srs_cards (itemType = "sentence") and srs_review_logs (listening pillar)
- *   when sentenceId is provided so earlier-lesson fallback tracks mastery honestly.
+ * Persists a completed dialogue listening (D1) or sentence build (D2) question to SQLite:
+ * - Updates srs_cards (itemType = "sentence") unless skipSrsCardUpdate is true,
+ *   and always logs srs_review_logs with the step's skillPillar ("listening" or "grammar_roots").
  * - Grants XP via daily_activity (10 XP in lessons, 0 XP in exams where exam XP applies).
  */
 export async function recordDialogueAttempt(
@@ -295,55 +300,62 @@ export async function recordDialogueAttempt(
   const oldTotalXp = useAppStore.getState().totalXp;
   const xpEarned = isCorrect ? (options?.xpReward ?? 10) : 0;
   const responseTimeMs = Math.max(300, options?.responseTimeMs ?? 4000);
+  const skillPillar: SkillPillar = options?.skillPillar ?? "listening";
+  const skipSrsCardUpdate = Boolean(options?.skipSrsCardUpdate);
+  const effectiveCardCorrect = options?.srsCardIsCorrect ?? isCorrect;
 
-  const existingCard = options?.sentenceId
-    ? await db.select().from(srsCards).where(eq(srsCards.itemId, options.sentenceId)).limit(1)
-    : [];
+  const existingCard =
+    options?.sentenceId && !skipSrsCardUpdate
+      ? await db.select().from(srsCards).where(eq(srsCards.itemId, options.sentenceId)).limit(1)
+      : [];
 
-  const sentenceWrite = options?.sentenceId
-    ? (() => {
-        const rating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
-        const currentCard = existingCard[0] ?? {
-          itemId: options.sentenceId,
-          itemType: "sentence" as const,
-          status: "new" as const,
-          easinessFactor: 2.5,
-          stability: 0.0,
-          difficulty: 5.0,
-          intervalDays: 0,
-          repetitions: 0,
-          lapses: 0,
-          correctStreak: 0,
-          totalReviews: 0,
-          totalCorrect: 0,
-          avgResponseMs: 0,
-          lastReviewedAt: null,
-          nextReviewAt: 0,
-          meaningQualified: 0,
-        };
+  const logRating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
 
-        const nextState = calculateNextSrsState({
-          card: currentCard,
-          rating,
-          responseTimeMs,
-          nowMs,
-        });
+  const sentenceWrite =
+    options?.sentenceId && !skipSrsCardUpdate
+      ? (() => {
+          const cardRating = deriveRatingFromPerformance(effectiveCardCorrect, responseTimeMs);
+          const currentCard = existingCard[0] ?? {
+            itemId: options.sentenceId,
+            itemType: "sentence" as const,
+            status: "new" as const,
+            easinessFactor: 2.5,
+            stability: 0.0,
+            difficulty: 5.0,
+            intervalDays: 0,
+            repetitions: 0,
+            lapses: 0,
+            correctStreak: 0,
+            totalReviews: 0,
+            totalCorrect: 0,
+            avgResponseMs: 0,
+            lastReviewedAt: null,
+            nextReviewAt: 0,
+            meaningQualified: 0,
+          };
 
-        // Sentences have a single skill channel (listening); never promote via 3-pillar word gate.
-        if (nextState.status === "mastered") {
-          nextState.status = "review";
-        }
-        return {
-          sentenceId: options.sentenceId,
-          rating,
-          nextState,
-        };
-      })()
-    : null;
+          const nextState = calculateNextSrsState({
+            card: currentCard,
+            rating: cardRating,
+            responseTimeMs,
+            nowMs,
+          });
 
+          // Sentences never promote via the 3-pillar word mastery gate.
+          if (nextState.status === "mastered") {
+            nextState.status = "review";
+          }
+          return {
+            sentenceId: options.sentenceId,
+            nextState,
+          };
+        })()
+      : null;
+
+  const shouldWriteLog = Boolean(options?.sentenceId);
   const shouldWriteActivity = xpEarned > 0 || options?.xpReward !== 0;
 
-  if (sentenceWrite || shouldWriteActivity) {
+  if (sentenceWrite || shouldWriteLog || shouldWriteActivity) {
     db.transaction((tx) => {
       if (sentenceWrite) {
         tx.insert(srsCards)
@@ -360,12 +372,14 @@ export async function recordDialogueAttempt(
             },
           })
           .run();
+      }
 
+      if (shouldWriteLog && options?.sentenceId) {
         tx.insert(srsReviewLogs)
           .values({
-            itemId: sentenceWrite.sentenceId,
-            skillPillar: "listening",
-            rating: sentenceWrite.rating,
+            itemId: options.sentenceId,
+            skillPillar,
+            rating: logRating,
             isCorrect: isCorrect ? 1 : 0,
             responseTimeMs,
             reviewedAt: nowMs,

@@ -426,8 +426,8 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     ),
     "lesson_06_bayto": (
         4,
-        "In en om het huis",
-        "Alledaagse woorden voor kamers, spullen en het leven thuis.",
+        "Een huis bouwen",
+        "Woorden rond bouwen, grond, huur, tuin en keuken, plus veelvoorkomende werkwoorden.",
     ),
     # Phase 2 (Display Fase 3): Eerste Zinnen & Praatjes (5-8)
     "lesson_03b_voorstellen": (
@@ -739,3 +739,21 @@ SPIRAL_SPLIT_GROUPS: list[tuple[str, list[tuple[str, int | None, bool]]]] = [
         ],
     ),
 ]
+
+# Phase 2 (2A-3): Curated high-frequency core words pulled from sibling b/c sublessons
+# into early a-lessons so Round 1-3 immediately unlock own short conversational anchor
+# sentences without waiting for later sublessons.
+EARLY_ANCHOR_WORD_MOVES: dict[str, str] = {
+    # lesson_03_slomo: unlocks "U Gabriyel ste tawwo yo", "Galabe tawwo",
+    # "Hat mayko kotat?", "Koteno mu bayto" (and helps "E, tawdi galabe" in lesson 10)
+    "w_u03_awwomev_35339a": "lesson_03_slomo",
+    "w_u03_alabe_c6ddb6": "lesson_03_slomo",
+    "w_u03_koat_e8270b": "lesson_03_slomo",
+    "w_u03_koeno_d32b83": "lesson_03_slomo",
+    # lesson_04_iqartho: brings "iqarto" (familie) into lesson 4a itself
+    "w_u04_iqaro_7916fc": "lesson_04_iqartho",
+    # lesson_10_muklo: unlocks "Fqud. Men hreno?" and "Zan ucdo li qasa."
+    "w_u10_fqu_2d94bb": "lesson_10_muklo",
+    "w_u10_zan_ed785e": "lesson_10_muklo",
+    "w_u10_qaa_95f11f": "lesson_10_muklo",
+}

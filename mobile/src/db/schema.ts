@@ -119,6 +119,7 @@ export const sentences = sqliteTable("sentences", {
   wordTokensJson: text("word_tokens_json").notNull(),
   sentenceKind: text("sentence_kind").$type<SentenceKind>().notNull().default("conversation"),
   audioBytes: integer("audio_bytes"),
+  buildChunksJson: text("build_chunks_json"),
 });
 
 export const sentenceWords = sqliteTable(

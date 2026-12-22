@@ -152,7 +152,13 @@ describe("Word qualification and Option 1b SRS filtering", () => {
       steps.some((s) => s.type === "intro" && !isDialogueLessonStep(s) && s.word.id === cwodo.id)
     ).toBe(true);
     expect(
-      steps.some((s) => s.isRefresher && !isDialogueLessonStep(s) && s.word.id === cwodo.id)
+      steps.some(
+        (s) =>
+          s.isRefresher &&
+          s.type !== "dialogue_listen" &&
+          s.type !== "sentence_build" &&
+          s.word.id === cwodo.id
+      )
     ).toBe(false);
 
     // Option 1b: SRS queues and due badge must exclude write-only words
@@ -368,6 +374,7 @@ describe("Word qualification and Option 1b SRS filtering", () => {
       wordTokensJson: JSON.stringify(lat.split(" ")),
       sentenceKind: "dialogue" as const,
       audioBytes: 12000,
+      buildChunksJson: null,
     });
     const sents = [
       mkSent("s_1", "šlomo tawdi", "hallo bedankt"),

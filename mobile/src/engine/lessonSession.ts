@@ -9,12 +9,14 @@ import { WritingStage } from "../features/writing/model/writingTypes";
 import { selectSpeakingTargets } from "./speakingEngine";
 import {
   buildLengthMatchedDialogueOptions,
+  evaluateSentenceCoreKnowledge,
   isSentenceShortEnough,
   MAX_DISTRACTOR_WORD_DELTA,
   selectComprehensibleDialogueWithSource,
   SentenceSrsSummary,
   SentenceWordLink,
 } from "./dialogueSelector";
+import { buildSentenceBuildExercise, SentenceBuildPayload } from "./sentenceBuildBuilder";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
 
@@ -29,7 +31,7 @@ export type WordLessonStepType =
   | "word_write"
   | "audio_only";
 
-export type LessonStepType = WordLessonStepType | "dialogue_listen";
+export type LessonStepType = WordLessonStepType | "dialogue_listen" | "sentence_build";
 
 export interface LessonOption {
   id: string;
@@ -61,12 +63,29 @@ export interface DialogueLessonStep extends BaseLessonStep {
   sentence: SentenceRow;
   dialogueContextLabel?: string;
   isFallbackDialogue?: boolean;
+  /** True when a paired D2 sentence_build step in this round will perform the SRS card update. */
+  deferredSrsUpdate?: boolean;
 }
 
-export type LessonStep = WordLessonStep | DialogueLessonStep;
+export interface SentenceBuildLessonStep extends BaseLessonStep {
+  type: "sentence_build";
+  sentence: SentenceRow;
+  sentenceBuild: SentenceBuildPayload;
+  dialogueContextLabel?: string;
+  isFallbackDialogue?: boolean;
+  /** True when D1 dialogue_listen ran earlier in this round on the same sentence. */
+  pairedWithDialogueListen?: boolean;
+}
+
+export type SentenceLessonStep = DialogueLessonStep | SentenceBuildLessonStep;
+export type LessonStep = WordLessonStep | SentenceLessonStep;
 
 export function isDialogueLessonStep(step: LessonStep): step is DialogueLessonStep {
   return step.type === "dialogue_listen";
+}
+
+export function isSentenceLessonStep(step: LessonStep): step is SentenceLessonStep {
+  return step.type === "dialogue_listen" || step.type === "sentence_build";
 }
 
 /**
@@ -165,6 +184,8 @@ export interface LessonDialogueContext {
   lessonOrderById?: Readonly<Record<string, number>>;
   fallbackDialogueSentences?: readonly SentenceRow[];
   sentenceSrsStates?: Readonly<Record<string, SentenceSrsSummary>>;
+  anchorSentenceId?: string | null;
+  knownDistractorWords?: readonly WordRow[];
 }
 
 /**
@@ -291,6 +312,113 @@ export function buildLessonSteps(
     for (const w of selectBlockSpeakWords(groupB)) pushStep("speak_shadow", w);
   }
 
+  // Resolve Block D target sentence (0 unknown core words, preferring backward-design anchor)
+  const eligibleDialogues = filterEligibleDialogueSentences(dialogueSentences);
+  const shortOwnDialogues = eligibleDialogues.filter(isSentenceShortEnough);
+  const fallbackPool = dialogueContext?.fallbackDialogueSentences
+    ? filterEligibleDialogueSentences(dialogueContext.fallbackDialogueSentences).filter(
+        isSentenceShortEnough
+      )
+    : [];
+  const combinedShortPool =
+    fallbackPool.length > 0 ? [...shortOwnDialogues, ...fallbackPool] : shortOwnDialogues;
+
+  let pickedSentence: SentenceRow | null = null;
+  let isFallbackSentence = false;
+
+  if (combinedShortPool.length > 0) {
+    if (dialogueContext) {
+      const hasSentenceWordLinks = Boolean(
+        dialogueContext.sentenceWordLinks &&
+        Object.keys(dialogueContext.sentenceWordLinks).length > 0
+      );
+      const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
+      const passesRoundGate =
+        hasSentenceWordLinks || dialogueContext.learnedLessonWords >= minKnown;
+
+      if (passesRoundGate) {
+        if (dialogueContext.anchorSentenceId) {
+          const anchor = shortOwnDialogues.find((s) => s.id === dialogueContext.anchorSentenceId);
+          const anchorLinks = anchor ? dialogueContext.sentenceWordLinks?.[anchor.id] : undefined;
+          if (anchor && anchorLinks && anchorLinks.length > 0) {
+            const evalRes = evaluateSentenceCoreKnowledge(
+              anchorLinks,
+              new Set(dialogueContext.knownWordIds ?? []),
+              new Set(dialogueContext.batchWordIds ?? [])
+            );
+            if (evalRes.allCoreKnown) {
+              pickedSentence = anchor;
+              isFallbackSentence = false;
+            }
+          }
+        }
+
+        if (!pickedSentence) {
+          const result = selectComprehensibleDialogueWithSource(
+            shortOwnDialogues,
+            dialogueContext.knownWordKeys,
+            {
+              knownWordIds: dialogueContext.knownWordIds,
+              batchWordIds: dialogueContext.batchWordIds,
+              batchWordKeys: dialogueContext.batchWordKeys,
+              sentenceWordLinks: dialogueContext.sentenceWordLinks,
+              fallbackCandidates: fallbackPool,
+              sentenceStates: dialogueContext.sentenceSrsStates,
+              alreadyFiltered: true,
+            }
+          );
+          if (result) {
+            pickedSentence = result.sentence;
+            isFallbackSentence = result.isFallback;
+          }
+        }
+      }
+    } else if (combinedShortPool.length >= 4) {
+      pickedSentence = shuffle(shortOwnDialogues)[0] ?? null;
+    }
+  }
+
+  const d1Options =
+    pickedSentence && combinedShortPool.length >= 4
+      ? buildLengthMatchedDialogueOptions(
+          pickedSentence,
+          !isFallbackSentence && shortOwnDialogues.length >= 4
+            ? shortOwnDialogues
+            : combinedShortPool,
+          `${pickedSentence.id}_dopt`,
+          true,
+          MAX_DISTRACTOR_WORD_DELTA
+        )
+      : [];
+
+  const knownWordsForD2 = dialogueContext?.knownDistractorWords ?? batchWords;
+  const d2Payload = pickedSentence
+    ? buildSentenceBuildExercise(pickedSentence, knownWordsForD2)
+    : null;
+
+  const sourceOrder = pickedSentence?.lessonId
+    ? dialogueContext?.lessonOrderById?.[pickedSentence.lessonId]
+    : undefined;
+  const hasD1 = Boolean(pickedSentence && d1Options.length === 4);
+  const hasD2 = Boolean(pickedSentence && d2Payload);
+
+  // Block D1 (before Block C so Block C acts as natural interleaving lag before D2)
+  if (pickedSentence && hasD1) {
+    const d1ContextLabel =
+      isFallbackSentence && sourceOrder ? `Herhaling uit les ${sourceOrder}` : "Herken de zin";
+    seq += 1;
+    steps.push({
+      stepKey: `step_${seq}_dialogue_${pickedSentence.id}`,
+      type: "dialogue_listen",
+      sentence: pickedSentence,
+      options: d1Options,
+      skillPillar: "listening",
+      dialogueContextLabel: d1ContextLabel,
+      isFallbackDialogue: isFallbackSentence,
+      deferredSrsUpdate: hasD2,
+    });
+  }
+
   // Block C: 1 question per word across rotating harder modalities (+1 guided word_write replacing 1 production step)
   const mixed = shuffle(batchWords);
   let placedWriteStep = false;
@@ -311,73 +439,22 @@ export function buildLessonSteps(
     }
   });
 
-  // Block D: 1 short, 100%-comprehensible conversational listening question
-  const eligibleDialogues = filterEligibleDialogueSentences(dialogueSentences);
-  const shortOwnDialogues = eligibleDialogues.filter(isSentenceShortEnough);
-  const fallbackPool = dialogueContext?.fallbackDialogueSentences
-    ? filterEligibleDialogueSentences(dialogueContext.fallbackDialogueSentences).filter(
-        isSentenceShortEnough
-      )
-    : [];
-  const combinedShortPool =
-    fallbackPool.length > 0 ? [...shortOwnDialogues, ...fallbackPool] : shortOwnDialogues;
-
-  if (combinedShortPool.length >= 4) {
-    let picked: SentenceRow | null = null;
-    let isFallback = false;
-    if (dialogueContext) {
-      const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
-      if (dialogueContext.learnedLessonWords >= minKnown) {
-        const result = selectComprehensibleDialogueWithSource(
-          shortOwnDialogues,
-          dialogueContext.knownWordKeys,
-          {
-            knownWordIds: dialogueContext.knownWordIds,
-            batchWordIds: dialogueContext.batchWordIds,
-            batchWordKeys: dialogueContext.batchWordKeys,
-            sentenceWordLinks: dialogueContext.sentenceWordLinks,
-            fallbackCandidates: fallbackPool,
-            sentenceStates: dialogueContext.sentenceSrsStates,
-            alreadyFiltered: true,
-          }
-        );
-        if (result) {
-          picked = result.sentence;
-          isFallback = result.isFallback;
-        }
-      }
-    } else {
-      picked = shuffle(shortOwnDialogues)[0] ?? null;
-    }
-
-    if (picked) {
-      const optionPool =
-        !isFallback && shortOwnDialogues.length >= 4 ? shortOwnDialogues : combinedShortPool;
-      const options = buildLengthMatchedDialogueOptions(
-        picked,
-        optionPool,
-        `${picked.id}_dopt`,
-        true,
-        MAX_DISTRACTOR_WORD_DELTA
-      );
-      if (options.length === 4) {
-        const sourceOrder = picked.lessonId
-          ? dialogueContext?.lessonOrderById?.[picked.lessonId]
-          : undefined;
-        const dialogueContextLabel =
-          isFallback && sourceOrder ? `Herhaling uit les ${sourceOrder}` : "Herken de zin";
-        seq += 1;
-        steps.push({
-          stepKey: `step_${seq}_dialogue_${picked.id}`,
-          type: "dialogue_listen",
-          sentence: picked,
-          options,
-          skillPillar: "listening",
-          dialogueContextLabel,
-          isFallbackDialogue: isFallback,
-        });
-      }
-    }
+  // Block D2 (after Block C interleaving): productive sentence building from 3-7 precomputed chunks
+  if (pickedSentence && d2Payload) {
+    const d2ContextLabel =
+      isFallbackSentence && sourceOrder ? `Herhaling uit les ${sourceOrder}` : "Bouw de zin";
+    seq += 1;
+    steps.push({
+      stepKey: `step_${seq}_sentence_build_${pickedSentence.id}`,
+      type: "sentence_build",
+      sentence: pickedSentence,
+      options: [],
+      sentenceBuild: d2Payload,
+      skillPillar: "grammar_roots",
+      dialogueContextLabel: d2ContextLabel,
+      isFallbackDialogue: isFallbackSentence,
+      pairedWithDialogueListen: hasD1,
+    });
   }
 
   return steps;

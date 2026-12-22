@@ -9,9 +9,13 @@ import {
 import {
   buildOptionsForWord,
   convertWordWriteStepToFallback,
-  isDialogueLessonStep,
+  isSentenceLessonStep,
   LessonStep,
 } from "../../../engine/lessonSession";
+import {
+  evaluateSentenceBuildAnswer,
+  SentenceBuildChip,
+} from "../../../engine/sentenceBuildBuilder";
 import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
@@ -64,6 +68,7 @@ export function useLessonController(
   const [currentIdx, setCurrentIdx] = useState(0);
 
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const [sentenceBuildPicked, setSentenceBuildPicked] = useState<SentenceBuildChip[]>([]);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isLastCorrect, setIsLastCorrect] = useState<boolean | null>(null);
   const [feedbackNote, setFeedbackNote] = useState<string | null>(null);
@@ -84,14 +89,17 @@ export function useLessonController(
   const stepStartRef = useRef<number>(0);
   const inFlightAnswerRef = useRef<Promise<void> | null>(null);
   const completingRef = useRef<boolean>(false);
+  const d1OutcomeBySentenceRef = useRef<Record<string, boolean>>({});
 
   const applyLoadedRound = useCallback((loaded: ReturnType<typeof loadLessonRoundForMode>) => {
     completingRef.current = false;
     inFlightAnswerRef.current = null;
+    d1OutcomeBySentenceRef.current = {};
     setRoundData(loaded.roundData);
     setSteps(loaded.steps);
     setCurrentIdx(0);
     setSelectedOptionId(null);
+    setSentenceBuildPicked([]);
     setIsAnswered(false);
     setIsLastCorrect(null);
     setFeedbackNote(null);
@@ -114,6 +122,7 @@ export function useLessonController(
     setSteps(loaded.steps);
     setCurrentIdx(0);
     setSelectedOptionId(null);
+    setSentenceBuildPicked([]);
     setIsAnswered(false);
     setIsLastCorrect(null);
     setFeedbackNote(null);
@@ -141,7 +150,7 @@ export function useLessonController(
   const currentStep = steps[currentIdx] ?? null;
   const currentStepKey = currentStep?.stepKey ?? null;
   const currentWordId =
-    currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
+    currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
   const currentSentenceId = currentStep?.sentence?.id;
   const currentStepType = currentStep?.type;
 
@@ -165,6 +174,7 @@ export function useLessonController(
   if (currentStepKey !== trackedStepKey) {
     setTrackedStepKey(currentStepKey);
     setLatinHintRevealed(false);
+    setSentenceBuildPicked([]);
     if (currentStep?.type === "intro") {
       setShowIntroLatin(false);
     }
@@ -194,7 +204,7 @@ export function useLessonController(
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;
-    if (isDialogueLessonStep(currentStep)) {
+    if (isSentenceLessonStep(currentStep)) {
       suraytAudio.playPronunciation(
         currentStep.sentence.id,
         currentStep.sentence.audioUrl,
@@ -233,7 +243,7 @@ export function useLessonController(
     }
 
     const persistPromise = (async () => {
-      if (!isDialogueLessonStep(currentStep)) {
+      if (!isSentenceLessonStep(currentStep)) {
         try {
           const result = await recordExerciseAttempt({
             itemId: currentStep.word.id,
@@ -248,11 +258,31 @@ export function useLessonController(
         } catch {
           setLastEarnedXp(0);
         }
-      } else {
+      } else if (currentStep.type === "dialogue_listen") {
+        d1OutcomeBySentenceRef.current[currentStep.sentence.id] = isCorrect;
         try {
           const xp = await recordDialogueAttempt(isCorrect, {
             sentenceId: currentStep.sentence.id,
             responseTimeMs,
+            skillPillar: "listening",
+            skipSrsCardUpdate: Boolean(currentStep.deferredSrsUpdate),
+          });
+          setLastEarnedXp(xp);
+          setSessionXp((prev) => prev + xp);
+        } catch {
+          setLastEarnedXp(0);
+        }
+      } else {
+        // Block D2 (sentence_build): log grammar_roots and apply composite D1+D2 SRS card update once.
+        const d1Passed = currentStep.pairedWithDialogueListen
+          ? (d1OutcomeBySentenceRef.current[currentStep.sentence.id] ?? true)
+          : true;
+        try {
+          const xp = await recordDialogueAttempt(isCorrect, {
+            sentenceId: currentStep.sentence.id,
+            responseTimeMs,
+            skillPillar: "grammar_roots",
+            srsCardIsCorrect: d1Passed && isCorrect,
           });
           setLastEarnedXp(xp);
           setSessionXp((prev) => prev + xp);
@@ -271,7 +301,8 @@ export function useLessonController(
       }
     }
 
-    if (!isCorrect && !isDialogueLessonStep(currentStep)) {
+    // Explicitly suppress retry re-queuing for both dialogue_listen and sentence_build.
+    if (!isCorrect && !isSentenceLessonStep(currentStep)) {
       const isOptionStep = currentStep.options.length > 0;
       const optMode = currentStep.type === "nl_to_surayt" ? "surayt" : "nl";
       const retryStep: LessonStep = {
@@ -300,6 +331,32 @@ export function useLessonController(
 
   const handleTileSubmit = async (isCorrect: boolean) => {
     if (isAnswered) return;
+    await finalizeAnswer(isCorrect);
+  };
+
+  const handlePickSentenceChip = (chip: SentenceBuildChip) => {
+    if (isAnswered || currentStep?.type !== "sentence_build") return;
+    const maxLen = currentStep.sentenceBuild.targetChunks.length;
+    setSentenceBuildPicked((prev) => {
+      if (prev.length >= maxLen || prev.some((c) => c.id === chip.id)) return prev;
+      return [...prev, chip];
+    });
+  };
+
+  const handleRemoveSentenceChip = (chipId: string) => {
+    if (isAnswered) return;
+    setSentenceBuildPicked((prev) => prev.filter((c) => c.id !== chipId));
+  };
+
+  const handleBackspaceSentenceChip = () => {
+    if (isAnswered) return;
+    setSentenceBuildPicked((prev) => prev.slice(0, -1));
+  };
+
+  const handleCheckSentenceBuild = async () => {
+    if (isAnswered || currentStep?.type !== "sentence_build") return;
+    if (sentenceBuildPicked.length !== currentStep.sentenceBuild.targetChunks.length) return;
+    const isCorrect = evaluateSentenceBuildAnswer(sentenceBuildPicked, currentStep.sentenceBuild);
     await finalizeAnswer(isCorrect);
   };
 
@@ -392,7 +449,7 @@ export function useLessonController(
 
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
     const wordId =
-      currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
+      currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
 
     if (wordId) {
@@ -440,6 +497,7 @@ export function useLessonController(
     currentStep,
     loading: false,
     selectedOptionId,
+    sentenceBuildPicked,
     isAnswered,
     isLastCorrect,
     feedbackNote,
@@ -460,6 +518,10 @@ export function useLessonController(
     handlePlayAudio,
     handleSelectOption,
     handleTileSubmit,
+    handlePickSentenceChip,
+    handleRemoveSentenceChip,
+    handleBackspaceSentenceChip,
+    handleCheckSentenceBuild,
     handleTypingSubmit,
     handleWritingComplete,
     handleSkipWritingSession,
