@@ -112,12 +112,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
   },
   settingsBtn: {
-    width: 44,
-    height: 44,
+    width: 28,
+    height: 28,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    marginRight: -8,
+    borderRadius: 8,
   },
   passportHeader: {
     marginTop: 4,

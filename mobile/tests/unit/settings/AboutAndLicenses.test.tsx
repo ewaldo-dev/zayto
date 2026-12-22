@@ -86,7 +86,7 @@ describe("AboutScreen and LicensesScreen", () => {
 
     const openSourceTitle = "Open source";
     const openSourceBody =
-      "De broncode van de Zayto-app is open source (GPL-3.0) en openbaar in te zien op GitHub. Dit geldt alleen voor de app-software; het Šlomo Surayt-lesmateriaal en de audio-opnames hierboven vallen onder de hierboven genoemde licentie en toestemming van de makers.";
+      "De broncode van de Zayto-app is open source (GPL-3.0) en openbaar in te zien op GitHub. Dit geldt alleen voor de app-software; het Šlomo Surayt-lesmateriaal en de audio-opnames vallen onder de hierboven genoemde licentie en toestemming.";
     const githubRowLabel = "github.com/ewaldo-dev/zayto";
     const githubRowSub = "Broncode van Zayto op GitHub";
 
@@ -133,6 +133,18 @@ describe("AboutScreen and LicensesScreen", () => {
 
     expect(new Set(listedDeps).size).toBe(listedDeps.length);
     expect([...listedDeps].sort()).toEqual(expectedDeps);
+  });
+
+  test("licensesData covers every .ttf font file in mobile/assets/fonts exactly once", () => {
+    const fontsDir = path.resolve(__dirname, "../../../assets/fonts");
+    const expectedFonts = fs
+      .readdirSync(fontsDir)
+      .filter((file) => file.toLowerCase().endsWith(".ttf"))
+      .sort();
+    const listedFonts = FONT_LICENSES.flatMap((font) => font.sourceFiles);
+
+    expect(new Set(listedFonts).size).toBe(listedFonts.length);
+    expect([...listedFonts].sort()).toEqual(expectedFonts);
   });
 
   test("licensesData omits forbidden punctuation and uses flowing paragraphs", () => {

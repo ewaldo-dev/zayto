@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Href, useRouter } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -9,18 +10,34 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 interface SettingsTopBarProps {
   title: string;
   subtitle?: string;
-  onBack: () => void;
+  onBack?: () => void;
+  fallbackHref?: Href;
 }
 
 /**
  * Shared sub-screen header matching Zayto's custom ArrowLeft navigation bar.
+ * Defaults to router.back() or replaces to fallbackHref ("/(tabs)") on deep links.
  */
-export function SettingsTopBar({ title, subtitle, onBack }: SettingsTopBarProps) {
+export function SettingsTopBar({
+  title,
+  subtitle,
+  onBack,
+  fallbackHref = "/(tabs)",
+}: SettingsTopBarProps) {
   const theme = useSuryoyeTheme();
+  const router = useRouter();
 
   const handleBack = () => {
     void Haptics.selectionAsync();
-    onBack();
+    if (onBack) {
+      onBack();
+      return;
+    }
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace(fallbackHref);
   };
 
   return (

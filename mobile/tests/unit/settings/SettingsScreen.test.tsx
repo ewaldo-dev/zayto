@@ -130,6 +130,21 @@ describe("SettingsScreen", () => {
     warnSpy.mockRestore();
   });
 
+  test("avoids store desync when shake feedback DB persistence fails", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSetShakeEnabled.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+
+    const { getByLabelText } = await render(<SettingsScreen />);
+    await fireEvent(getByLabelText("Schudden voor feedback"), "valueChange", false);
+    expect(useAppStore.getState().feedbackShakeEnabled).toBe(true);
+    expect(mockSetShakeEnabled).toHaveBeenCalledWith(false);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+
+    warnSpy.mockRestore();
+  });
+
   test("opens privacy policy, terms of use, and support URLs via in-app browser", async () => {
     const { getByText } = await render(<SettingsScreen />);
 

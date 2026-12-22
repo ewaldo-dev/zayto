@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { feedbackRepository } from "../../../core/db/repositories";
-import { openExternalUrl } from "../../../core/utils/openExternalUrl";
+import { openThemedExternalUrl } from "../../../core/utils/openExternalUrl";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { feedbackSyncService } from "../../feedback/engine/feedbackSyncService";
@@ -36,9 +36,9 @@ export function useSettingsController() {
   const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 
   const handleToggleShake = (nextValue: boolean) => {
-    setShakeEnabled(nextValue);
     try {
       feedbackRepository.setShakeEnabled(nextValue);
+      setShakeEnabled(nextValue);
     } catch (err) {
       console.warn("Failed to persist shake feedback preference:", err);
     }
@@ -69,18 +69,7 @@ export function useSettingsController() {
   };
 
   const openUrl = (url: string) => {
-    void openExternalUrl(url, {
-      toolbarColor: theme.surfaceElevated,
-      controlsColor: theme.primaryText,
-    });
-  };
-
-  const goBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace("/(tabs)/stats" as any);
+    void openThemedExternalUrl(url, theme);
   };
 
   const openAbout = () => {
@@ -105,7 +94,6 @@ export function useSettingsController() {
     handleToggleCrashReporting,
     handleRetryFailed,
     openUrl,
-    goBack,
     openAbout,
     openLicenses,
   };

@@ -43,6 +43,7 @@ export function AppErrorView({
 
   const handleOpenSupport = () => {
     setSupportOpenFailed(false);
+    // Keep core Linking.openURL here as a safer fallback during error recovery.
     void Linking.openURL(LEGAL_URLS.support).catch((err) => {
       console.warn("Failed to open support URL:", err);
       setSupportOpenFailed(true);

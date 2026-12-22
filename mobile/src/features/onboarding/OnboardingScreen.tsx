@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
-import { openExternalUrl } from "../../core/utils/openExternalUrl";
+import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { LearnerProfile, studyContentRepository } from "../../core/db/repositories";
 import { resolveDevExperienceConfig } from "../../dev/devConfigResolver";
 import { DevOnboardingMicMode } from "../../dev/devProfileTypes";
@@ -76,10 +76,7 @@ export default function OnboardingScreen() {
   const currentStep = steps[stepIndex] ?? "profile";
 
   const openLegalUrl = (url: string) => {
-    void openExternalUrl(url, {
-      toolbarColor: theme.surfaceElevated,
-      controlsColor: theme.primaryText,
-    });
+    void openThemedExternalUrl(url, theme);
   };
 
   const persistLegalConsent = () => {

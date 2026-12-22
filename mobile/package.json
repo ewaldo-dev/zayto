@@ -10,6 +10,8 @@
     "stage:audio:ios": "python ../scraper/bundle_offline_audio.py --seed ../scraper/surayt_seed.json --cache-dir ../scraper/audio_cache --out-dir ios/audio --manifest ios/audio/bundledAudioManifest.json",
     "typecheck": "tsc --noEmit",
     "check:arch": "node scripts/check-architecture.mjs",
+    "licenses:gen": "node scripts/generate-licenses.mjs",
+    "licenses:check": "node scripts/generate-licenses.mjs --check",
     "lint": "eslint src tests scripts",
     "lint:fix": "eslint --fix src tests scripts",
     "format": "prettier --write src tests scripts",

@@ -1,7 +1,6 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -15,22 +14,13 @@ import { FONT_LICENSES, RUNTIME_LICENSE_GROUPS } from "./model/licensesData";
  */
 export default function LicensesScreen() {
   const theme = useSuryoyeTheme();
-  const router = useRouter();
-
-  const goBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace("/settings" as any);
-  };
 
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <SettingsTopBar title="Open-source licenties" onBack={goBack} />
+      <SettingsTopBar title="Open-source licenties" fallbackHref="/settings/index" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Text style={[styles.intro, { color: theme.textSecondary }]}>

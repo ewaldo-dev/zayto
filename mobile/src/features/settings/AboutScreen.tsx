@@ -1,11 +1,10 @@
-import React from "react";
+import React, { ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
-import { useRouter } from "expo-router";
 import { ExternalLink, MessageSquarePlus } from "lucide-react-native";
 import { SOURCE_URLS } from "../../core/config/legalUrls";
-import { openExternalUrl } from "../../core/utils/openExternalUrl";
+import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -13,29 +12,89 @@ import { SURAYT_FONTS } from "../../theme/typography";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 
+interface AboutLinkItem {
+  url: string;
+  label: string;
+  sublabel: string;
+}
+
+const ABOUT_SOURCE_LINKS: readonly AboutLinkItem[] = [
+  {
+    url: SOURCE_URLS.slomoSuraytTextbook,
+    label: "textbook.surayt.com",
+    sublabel: "Šlomo Surayt lesmateriaal",
+  },
+  {
+    url: SOURCE_URLS.saopCorpus,
+    label: "corpus.surayt.com",
+    sublabel: "SAOP corpusportaal",
+  },
+  {
+    url: SOURCE_URLS.aramaicOnlineProject,
+    label: "Aramaic-Online Project",
+    sublabel: "Freie Universität Berlin",
+  },
+  {
+    url: SOURCE_URLS.morEphremMonastery,
+    label: "morephrem.com",
+    sublabel: "St. Ephrem Monastery en Bar Hebraeus Verlag",
+  },
+  {
+    url: SOURCE_URLS.ccBy40Nl,
+    label: "CC BY 4.0 licentie",
+    sublabel: "Creative Commons Attribution 4.0",
+  },
+];
+
+interface AboutLinkRowProps {
+  label: string;
+  sublabel: string;
+  onPress: () => void;
+  showDivider?: boolean;
+  leadingIcon?: ReactNode;
+}
+
+function AboutLinkRow({
+  label,
+  sublabel,
+  onPress,
+  showDivider = false,
+  leadingIcon,
+}: AboutLinkRowProps) {
+  const theme = useSuryoyeTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      style={({ pressed }) => [
+        styles.linkRow,
+        leadingIcon ? styles.iconLinkRow : undefined,
+        showDivider ? [styles.linkDivider, { borderTopColor: theme.border }] : undefined,
+        { opacity: pressed ? 0.72 : 1 },
+      ]}
+    >
+      {leadingIcon}
+      <View style={styles.linkTextCol}>
+        <Text style={[styles.linkText, { color: theme.primaryText }]}>{label}</Text>
+        <Text style={[styles.linkSub, { color: theme.textMuted }]}>{sublabel}</Text>
+      </View>
+      <ExternalLink size={16} color={theme.primaryText} />
+    </Pressable>
+  );
+}
+
 /**
  * About Zayto and sources screen (/settings/about) explaining the standardized
  * Šlomo Surayt course variant and displaying approved attribution links.
  */
 export default function AboutScreen() {
   const theme = useSuryoyeTheme();
-  const router = useRouter();
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
   const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 
-  const goBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace("/settings" as any);
-  };
-
   const openUrl = (url: string) => {
-    void openExternalUrl(url, {
-      toolbarColor: theme.surfaceElevated,
-      controlsColor: theme.primaryText,
-    });
+    void openThemedExternalUrl(url, theme);
   };
 
   return (
@@ -43,7 +102,7 @@ export default function AboutScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <SettingsTopBar title="Over Zayto en bronnen" onBack={goBack} />
+      <SettingsTopBar title="Over Zayto en bronnen" fallbackHref="/settings/index" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.brandAnchor}>
@@ -138,93 +197,15 @@ export default function AboutScreen() {
           </Text>
 
           <View style={[styles.linksWrap, { borderTopColor: theme.border }]}>
-            <Pressable
-              onPress={() => openUrl(SOURCE_URLS.slomoSuraytTextbook)}
-              accessibilityRole="link"
-              style={({ pressed }) => [styles.linkRow, { opacity: pressed ? 0.72 : 1 }]}
-            >
-              <View style={styles.linkTextCol}>
-                <Text style={[styles.linkText, { color: theme.primaryText }]}>
-                  textbook.surayt.com
-                </Text>
-                <Text style={[styles.linkSub, { color: theme.textMuted }]}>
-                  Šlomo Surayt lesmateriaal
-                </Text>
-              </View>
-              <ExternalLink size={16} color={theme.primaryText} />
-            </Pressable>
-            <Pressable
-              onPress={() => openUrl(SOURCE_URLS.saopCorpus)}
-              accessibilityRole="link"
-              style={({ pressed }) => [
-                styles.linkRow,
-                styles.linkDivider,
-                { borderTopColor: theme.border, opacity: pressed ? 0.72 : 1 },
-              ]}
-            >
-              <View style={styles.linkTextCol}>
-                <Text style={[styles.linkText, { color: theme.primaryText }]}>
-                  corpus.surayt.com
-                </Text>
-                <Text style={[styles.linkSub, { color: theme.textMuted }]}>SAOP corpusportaal</Text>
-              </View>
-              <ExternalLink size={16} color={theme.primaryText} />
-            </Pressable>
-            <Pressable
-              onPress={() => openUrl(SOURCE_URLS.aramaicOnlineProject)}
-              accessibilityRole="link"
-              style={({ pressed }) => [
-                styles.linkRow,
-                styles.linkDivider,
-                { borderTopColor: theme.border, opacity: pressed ? 0.72 : 1 },
-              ]}
-            >
-              <View style={styles.linkTextCol}>
-                <Text style={[styles.linkText, { color: theme.primaryText }]}>
-                  Aramaic-Online Project
-                </Text>
-                <Text style={[styles.linkSub, { color: theme.textMuted }]}>
-                  Freie Universität Berlin
-                </Text>
-              </View>
-              <ExternalLink size={16} color={theme.primaryText} />
-            </Pressable>
-            <Pressable
-              onPress={() => openUrl(SOURCE_URLS.morEphremMonastery)}
-              accessibilityRole="link"
-              style={({ pressed }) => [
-                styles.linkRow,
-                styles.linkDivider,
-                { borderTopColor: theme.border, opacity: pressed ? 0.72 : 1 },
-              ]}
-            >
-              <View style={styles.linkTextCol}>
-                <Text style={[styles.linkText, { color: theme.primaryText }]}>morephrem.com</Text>
-                <Text style={[styles.linkSub, { color: theme.textMuted }]}>
-                  St. Ephrem Monastery en Bar Hebraeus Verlag
-                </Text>
-              </View>
-              <ExternalLink size={16} color={theme.primaryText} />
-            </Pressable>
-            <Pressable
-              onPress={() => openUrl(SOURCE_URLS.ccBy40Nl)}
-              accessibilityRole="link"
-              style={({ pressed }) => [
-                styles.linkRow,
-                styles.linkDivider,
-                { borderTopColor: theme.border, opacity: pressed ? 0.72 : 1 },
-              ]}
-            >
-              <View style={styles.linkTextCol}>
-                <Text style={[styles.linkText, { color: theme.primaryText }]}>
-                  CC BY 4.0 licentie
-                </Text>
-                <Text style={[styles.linkSub, { color: theme.textMuted }]}>
-                  Creative Commons Attribution 4.0
-                </Text>
-              </View>
-              <ExternalLink size={16} color={theme.primaryText} />
-            </Pressable>
+            {ABOUT_SOURCE_LINKS.map((link, index) => (
+              <AboutLinkRow
+                key={link.url}
+                label={link.label}
+                sublabel={link.sublabel}
+                showDivider={index > 0}
+                onPress={() => openUrl(link.url)}
+              />
+            ))}
           </View>
         </View>
 
@@ -238,29 +219,15 @@ export default function AboutScreen() {
           <Text style={[styles.body, { color: theme.textSecondary }]}>
             De broncode van de Zayto-app is open source (GPL-3.0) en openbaar in te zien op GitHub.
             Dit geldt alleen voor de app-software; het Šlomo Surayt-lesmateriaal en de audio-opnames
-            hierboven vallen onder de hierboven genoemde licentie en toestemming van de makers.
+            vallen onder de hierboven genoemde licentie en toestemming.
           </Text>
           <View style={[styles.linksWrap, { borderTopColor: theme.border }]}>
-            <Pressable
+            <AboutLinkRow
+              label="github.com/ewaldo-dev/zayto"
+              sublabel="Broncode van Zayto op GitHub"
+              leadingIcon={<GitHubIcon color={theme.textSecondary} />}
               onPress={() => openUrl(SOURCE_URLS.githubRepo)}
-              accessibilityRole="link"
-              style={({ pressed }) => [
-                styles.linkRow,
-                styles.iconLinkRow,
-                { opacity: pressed ? 0.72 : 1 },
-              ]}
-            >
-              <GitHubIcon color={theme.textSecondary} />
-              <View style={styles.linkTextCol}>
-                <Text style={[styles.linkText, { color: theme.primaryText }]}>
-                  github.com/ewaldo-dev/zayto
-                </Text>
-                <Text style={[styles.linkSub, { color: theme.textMuted }]}>
-                  Broncode van Zayto op GitHub
-                </Text>
-              </View>
-              <ExternalLink size={16} color={theme.primaryText} />
-            </Pressable>
+            />
           </View>
         </View>
       </ScrollView>

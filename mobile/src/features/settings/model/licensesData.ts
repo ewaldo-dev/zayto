@@ -4,6 +4,7 @@ export interface FontLicenseNotice {
   id: string;
   title: string;
   licenseLabel: string;
+  sourceFiles: readonly string[];
   copyrightLines: readonly string[];
   licenseParagraphs: readonly string[];
 }
@@ -29,7 +30,7 @@ const SIL_OFL_1_1_PARAGRAPHS: readonly string[] = [
   "4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.",
   "5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.",
   "TERMINATION: This license becomes null and void if any of the above conditions are not met.",
-  'DISCLAIMER: THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.',
+  'DISCLAIMER: THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
 ];
 
 const APACHE_2_0_PARAGRAPHS: readonly string[] = [
@@ -40,7 +41,7 @@ const APACHE_2_0_PARAGRAPHS: readonly string[] = [
   "4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that: (a) You give any other recipients of the Work or Derivative Works a copy of this License; (b) You cause any modified files to carry prominent notices stating that You changed the files; (c) You retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work; and (d) if the Work includes a NOTICE text file as part of its distribution, You include a readable copy of the attribution notices contained within such NOTICE file.",
   "5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions.",
   "6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.",
-  '7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE.',
+  '7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE.',
   "8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any kind arising as a result of this License or out of the use or inability to use the Work.",
   "9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations consistent with this License, solely on Your own behalf and on Your sole responsibility.",
 ];
@@ -55,7 +56,7 @@ const LUCIDE_DUAL_PARAGRAPHS: readonly string[] = [
   'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:',
   "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
   'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
-  "Feather-derived icons used in lucide-react-native include: airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-left, arrow-left-circle, arrow-right, arrow-right-circle, arrow-up, arrow-up-circle, arrow-up-left, arrow-up-right, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link, link-2, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus, minus-circle, minus-square, monitor, moon, more-horizontal, more-vertical, move, music, navigation, navigation-2, octagon, pause-circle, percent, plus, plus-circle, plus-square, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash, trash-2, triangle, tv, type, upload, x, x-circle, x-octagon, x-square, zoom-in, zoom-out.",
+  "Feather-derived icons used in lucide-react-native include: airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out.",
 ];
 
 const MIT_PARAGRAPHS: readonly string[] = [
@@ -73,6 +74,12 @@ export const FONT_LICENSES: readonly FontLicenseNotice[] = [
     id: "google-noto-fonts",
     title: "Google Noto Fonts",
     licenseLabel: "SIL OFL 1.1",
+    sourceFiles: [
+      "NotoSans-Bold.ttf",
+      "NotoSans-Regular.ttf",
+      "NotoSansSyriacWestern-Bold.ttf",
+      "NotoSansSyriacWestern-Regular.ttf",
+    ],
     copyrightLines: [
       "Noto Sans (Regular, Bold): Copyright 2015-2021 Google LLC. All Rights Reserved.",
       "Noto Sans Syriac Western (Regular, Bold): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/syriac).",
@@ -126,7 +133,7 @@ export const RUNTIME_LICENSE_GROUPS: readonly RuntimeLicenseGroup[] = [
       { name: "expo-font", copyright: EXPO_COPYRIGHT },
       { name: "expo-haptics", copyright: EXPO_COPYRIGHT },
       { name: "expo-linking", copyright: EXPO_COPYRIGHT },
-      { name: "expo-router", copyright: EXPO_COPYRIGHT },
+      { name: "expo-router", copyright: "Copyright 650 Industries, Inc." },
       { name: "expo-screen-capture", copyright: EXPO_COPYRIGHT },
       { name: "expo-sensors", copyright: EXPO_COPYRIGHT },
       { name: "expo-sqlite", copyright: EXPO_COPYRIGHT },
@@ -153,13 +160,13 @@ export const RUNTIME_LICENSE_GROUPS: readonly RuntimeLicenseGroup[] = [
       {
         name: "react-native-web",
         copyright:
-          "Copyright (c) Nicolas Gallagher; Copyright (c) Meta Platforms, Inc. and affiliates.",
+          "Copyright (c) Nicolas Gallagher.; Copyright (c) Meta Platforms, Inc. and affiliates.",
       },
       { name: "react-native-worklets", copyright: "Copyright (c) 2024 nobody" },
       {
         name: "sql.js",
         copyright:
-          "Copyright (c) 2017 sql.js authors (see AUTHORS); Copyright 2017 Ryusei Yamaguchi (Makefile portions)",
+          "Copyright (c) 2017 sql.js authors (see AUTHORS); Copyright 2017 Ryusei Yamaguchi; COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER",
       },
       { name: "zustand", copyright: "Copyright (c) 2019 Paul Henschel" },
     ],

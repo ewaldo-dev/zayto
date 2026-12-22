@@ -36,7 +36,7 @@ export default function SettingsScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <SettingsTopBar title="Instellingen" onBack={ctrl.goBack} />
+      <SettingsTopBar title="Instellingen" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <SettingsSection title="Feedback en hulp">
