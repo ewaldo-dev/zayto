@@ -33,6 +33,7 @@ from data.sentence_chunks_data import (  # noqa: E402
     MIN_BUILD_CHUNKS,
     PROPER_NOUN_KEEP_CAPITALS,
     SENTENCE_CHUNK_OVERRIDES,
+    SERTO_BASE_PROCLITICS,
     SERTO_PROCLITICS_BARE,
 )
 from data.sentence_hygiene_data import INVISIBLE_CHARS  # noqa: E402
@@ -43,9 +44,11 @@ logger = logging.getLogger(__name__)
 DEFAULT_DB_PATH = SCRAPER_DIR.parent / "mobile" / "assets" / "database" / "surayt.db"
 
 _SPEAKER_PREFIX_RE = re.compile(r"^[^\s:]{2,25}:\s+")
-_PUNCT_STRIP_RE = re.compile(r'^[.,?!:;"\'()\[\]«»“”‘’،؟؛—–\-]+|[.,?!:;"\'()\[\]«»“”‘’،؟؛—–\-]+$')
-_SERTO_VOWELS_RE = re.compile(r"[\u0730-\u074A\u0640]")
-_SERTO_PTOHO_CHAR = "\u0732"
+_PUNCT_STRIP_RE = re.compile(
+    r'^[.,?!:;"\'()\[\]«»“”‘’،؟؛\u2014–\-]+|[.,?!:;"\'()\[\]«»“”‘’،؟؛\u2014–\-]+$'
+)
+_SERTO_VOWELS_RE = re.compile(r"[\u0730-\u074A\u0640\u200C]")
+_SERTO_PTOHO_CHARS = ("\u0730", "\u0731", "\u0732")
 
 
 def _strip_invisible(text: str | None) -> str:
@@ -75,29 +78,16 @@ def _is_serto_proclitic(token: str) -> bool:
     bare = _SERTO_VOWELS_RE.sub("", cleaned)
     if not bare:
         return True
-    if bare in {
-        "ܕ",
-        "ܒ",
-        "ܠ",
-        "ܘ",
-        "ܐܘ",
-        "ܐܝ",
-        "ܕܘ",
-        "ܕܝ",
-        "ܒܘ",
-        "ܒܝ",
-        "ܠܘ",
-        "ܠܝ",
-        "ܘܐܘ",
-        "ܘܐܝ",
-        "ܡܘ",
-        "ܡܝ",
-    }:
+    if bare in SERTO_BASE_PROCLITICS:
         return True
-    # Assimilated plural articles (ܐܰC, ܕܰC, ܒܰC, ܠܰC) carry ptoho (U+0732) on the first letter
-    # or match the bare proclitic set when length == 2.
-    if len(bare) == 2 and bare in SERTO_PROCLITICS_BARE:
-        if _SERTO_PTOHO_CHAR in cleaned or bare in {
+    # Allow a single leading waw (ܘ) attached directly to a 2-letter base/assimilated proclitic.
+    candidate = bare[1:] if len(bare) == 3 and bare.startswith("ܘ") else bare
+    if candidate in SERTO_BASE_PROCLITICS:
+        return True
+    # Assimilated plural articles (ܐܰC, ܕܰC, ܒܰC, ܠܰC) carry Western ptoho (U+0730) on the first
+    # letter or match the bare proclitic set when length == 2.
+    if len(candidate) == 2 and candidate in SERTO_PROCLITICS_BARE:
+        if any(ch in cleaned for ch in _SERTO_PTOHO_CHARS) or candidate in {
             "ܐܢ",
             "ܐܬ",
             "ܐܣ",
@@ -228,14 +218,22 @@ def ensure_build_chunks_column(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE sentences ADD COLUMN build_chunks_json TEXT")
 
 
-def rebuild_sentence_chunks(db_path: Path) -> dict[str, int]:
+def rebuild_sentence_chunks(
+    db_path: Path,
+    conn: sqlite3.Connection | None = None,
+) -> dict[str, int]:
     """Populates `sentences.build_chunks_json` idempotently for all sentences."""
-    conn = sqlite3.connect(str(db_path))
-    conn.row_factory = sqlite3.Row
+    owns_conn = conn is None
+    active_conn = conn
+    if active_conn is None:
+        active_conn = sqlite3.connect(str(db_path))
+        active_conn.execute("PRAGMA foreign_keys = ON")
+        active_conn.row_factory = sqlite3.Row
     try:
-        ensure_build_chunks_column(conn)
-        rows = conn.execute(
-            "SELECT id, sentence_kind, audio_url, surayt_serto, surayt_lat FROM sentences"
+        ensure_build_chunks_column(active_conn)
+        rows = active_conn.execute(
+            "SELECT id, sentence_kind, audio_url, surayt_serto, surayt_lat, build_chunks_json "
+            "FROM sentences"
         ).fetchall()
 
         total_conv = 0
@@ -244,31 +242,35 @@ def rebuild_sentence_chunks(db_path: Path) -> dict[str, int]:
         updates: list[tuple[str | None, str]] = []
 
         for row in rows:
+            existing_json = row["build_chunks_json"]
+            next_json: str | None = None
             if row["sentence_kind"] == "conversation" and row["audio_url"]:
                 total_conv += 1
                 chunks = build_sentence_chunks(row["id"], row["surayt_serto"], row["surayt_lat"])
                 if chunks is not None:
-                    updates.append((json.dumps(chunks, ensure_ascii=False), row["id"]))
+                    next_json = json.dumps(chunks, ensure_ascii=False)
                     populated += 1
                 else:
-                    updates.append((None, row["id"]))
                     cleared += 1
-            else:
-                updates.append((None, row["id"]))
+            if next_json != existing_json:
+                updates.append((next_json, row["id"]))
 
-        with conn:
-            conn.executemany(
-                "UPDATE sentences SET build_chunks_json = ? WHERE id = ?",
-                updates,
-            )
+        if updates:
+            with active_conn:
+                active_conn.executemany(
+                    "UPDATE sentences SET build_chunks_json = ? WHERE id = ?",
+                    updates,
+                )
 
         return {
             "total_conversation_with_audio": total_conv,
             "populated": populated,
             "cleared": cleared,
+            "updated": len(updates),
         }
     finally:
-        conn.close()
+        if owns_conn:
+            active_conn.close()
 
 
 def main(argv: list[str] | None = None) -> int:

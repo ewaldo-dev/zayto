@@ -9,8 +9,8 @@ import {
 
 export const MIN_DIALOGUE_WORDS = 2;
 export const MAX_DIALOGUE_WORDS = 10;
-export const MIN_UNIQUE_MATCHES = 2;
-export const MIN_COVERAGE_RATIO = 1.0;
+const MIN_UNIQUE_MATCHES = 2;
+const MIN_COVERAGE_RATIO = 1.0;
 export const MAX_DISTRACTOR_WORD_DELTA = 3;
 
 export interface SentenceSrsSummary {

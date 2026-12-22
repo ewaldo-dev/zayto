@@ -325,13 +325,12 @@ export function buildLessonSteps(
 
   let pickedSentence: SentenceRow | null = null;
   let isFallbackSentence = false;
+  const hasSentenceWordLinks = Boolean(
+    dialogueContext?.sentenceWordLinks && Object.keys(dialogueContext.sentenceWordLinks).length > 0
+  );
 
   if (combinedShortPool.length > 0) {
     if (dialogueContext) {
-      const hasSentenceWordLinks = Boolean(
-        dialogueContext.sentenceWordLinks &&
-        Object.keys(dialogueContext.sentenceWordLinks).length > 0
-      );
       const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
       const passesRoundGate =
         hasSentenceWordLinks || dialogueContext.learnedLessonWords >= minKnown;
@@ -378,23 +377,73 @@ export function buildLessonSteps(
     }
   }
 
-  const d1Options =
-    pickedSentence && combinedShortPool.length >= 4
-      ? buildLengthMatchedDialogueOptions(
-          pickedSentence,
-          !isFallbackSentence && shortOwnDialogues.length >= 4
-            ? shortOwnDialogues
-            : combinedShortPool,
-          `${pickedSentence.id}_dopt`,
-          true,
-          MAX_DISTRACTOR_WORD_DELTA
-        )
-      : [];
-
   const knownWordsForD2 = dialogueContext?.knownDistractorWords ?? batchWords;
-  const d2Payload = pickedSentence
-    ? buildSentenceBuildExercise(pickedSentence, knownWordsForD2)
+
+  const tryBuildRenderableDialogue = (
+    candidate: SentenceRow,
+    fallbackFlag: boolean
+  ): {
+    sentence: SentenceRow;
+    isFallback: boolean;
+    d1Options: ReturnType<typeof buildLengthMatchedDialogueOptions>;
+    d2Payload: ReturnType<typeof buildSentenceBuildExercise>;
+  } | null => {
+    const options =
+      combinedShortPool.length >= 4
+        ? buildLengthMatchedDialogueOptions(
+            candidate,
+            !fallbackFlag && shortOwnDialogues.length >= 4 ? shortOwnDialogues : combinedShortPool,
+            `${candidate.id}_dopt`,
+            true,
+            MAX_DISTRACTOR_WORD_DELTA
+          )
+        : [];
+    const payload = buildSentenceBuildExercise(candidate, knownWordsForD2);
+    if (options.length === 4 || payload) {
+      return {
+        sentence: candidate,
+        isFallback: fallbackFlag,
+        d1Options: options,
+        d2Payload: payload,
+      };
+    }
+    return null;
+  };
+
+  let resolvedBlockD = pickedSentence
+    ? tryBuildRenderableDialogue(pickedSentence, isFallbackSentence)
     : null;
+
+  if (!resolvedBlockD && pickedSentence) {
+    const triedIds = new Set([pickedSentence.id]);
+    for (const poolEntry of [
+      ...shortOwnDialogues.map((s) => ({ s, isFallback: false })),
+      ...fallbackPool.map((s) => ({ s, isFallback: true })),
+    ]) {
+      if (triedIds.has(poolEntry.s.id)) continue;
+      triedIds.add(poolEntry.s.id);
+      if (dialogueContext && hasSentenceWordLinks) {
+        const links = dialogueContext.sentenceWordLinks?.[poolEntry.s.id];
+        if (!links || links.length === 0) continue;
+        const ok = evaluateSentenceCoreKnowledge(
+          links,
+          new Set(dialogueContext.knownWordIds ?? []),
+          new Set(dialogueContext.batchWordIds ?? [])
+        ).allCoreKnown;
+        if (!ok) continue;
+      }
+      const attempt = tryBuildRenderableDialogue(poolEntry.s, poolEntry.isFallback);
+      if (attempt) {
+        resolvedBlockD = attempt;
+        break;
+      }
+    }
+  }
+
+  pickedSentence = resolvedBlockD?.sentence ?? null;
+  isFallbackSentence = resolvedBlockD?.isFallback ?? false;
+  const d1Options = resolvedBlockD?.d1Options ?? [];
+  const d2Payload = resolvedBlockD?.d2Payload ?? null;
 
   const sourceOrder = pickedSentence?.lessonId
     ? dialogueContext?.lessonOrderById?.[pickedSentence.lessonId]

@@ -177,12 +177,9 @@ export function buildStorySentenceViewModel(
   }
   const sertoEntryMap = buildSertoGlossMap(tokenEntries);
 
-  // Split Latin text preserving whitespace and punctuation segments
-  const latinSegments = sentence.suraytLat.split(/(\s+)/).filter((seg) => seg.length > 0);
+  // Split Latin text into non-whitespace word tokens (layout uses columnGap).
+  const latinSegments = sentence.suraytLat.split(/\s+/).filter((seg) => seg.length > 0);
   const latinTokens: StoryTextToken[] = latinSegments.map((seg) => {
-    if (/^\s+$/.test(seg)) {
-      return { text: seg, isWord: false, gloss: null, isUnknownCore: false };
-    }
     const norm = normalizeTokenForOverlap(seg);
     const entry = norm ? latinEntryMap.get(norm) : undefined;
     const gloss = entry?.primaryGloss ?? null;

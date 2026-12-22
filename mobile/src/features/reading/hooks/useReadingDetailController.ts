@@ -47,11 +47,6 @@ export function useReadingDetailController(
     return map;
   }, [story]);
 
-  const audioIndex = useMemo(
-    () => buildOfflineWordAudioIndex(wordRepository.getWordsWithAudio()),
-    []
-  );
-
   const alignedParagraphs = useMemo<AlignedParagraphEntry[]>(
     () =>
       (story?.paragraphs ?? []).map((para, pIdx) => ({
@@ -93,6 +88,11 @@ export function useReadingDetailController(
     id ? studyContentRepository.getCompletedReadingIds().has(id) : false
   );
 
+  const audioIndex = useMemo(() => {
+    if (!glossaryOpen || !story || story.glossary.length === 0) return new Map();
+    return buildOfflineWordAudioIndex(wordRepository.getWordsWithAudio());
+  }, [glossaryOpen, story]);
+
   const playbackSnapshot = useSyncExternalStore(
     suraytAudio.subscribe,
     suraytAudio.getPlaybackState,
@@ -104,17 +104,28 @@ export function useReadingDetailController(
     playbackRateRef.current = playbackRate;
   }, [playbackRate]);
 
-  const setPausedIdx = useCallback((next: number | null) => {
-    setPausedParaIdx(next);
+  // Clear pausedParaIdx if another audio item (e.g. a glossary word) replaced the paused player.
+  useEffect(() => {
+    if (pausedParaIdx === null || !story) return;
+    const pausedItemId = `${story.id}_para_${pausedParaIdx}`;
+    if (playbackSnapshot.activeItemId !== pausedItemId || playbackSnapshot.status === "idle") {
+      setPausedParaIdx(null);
+    }
+  }, [pausedParaIdx, story, playbackSnapshot.activeItemId, playbackSnapshot.status]);
+
+  const stopAudio = useCallback(() => {
+    setPausedParaIdx(null);
+    suraytAudio.stop();
   }, []);
+
+  const setPausedIdx = setPausedParaIdx;
 
   useFocusEffect(
     useCallback(() => {
       return () => {
-        setPausedParaIdx(null);
-        suraytAudio.stop();
+        stopAudio();
       };
-    }, [])
+    }, [stopAudio])
   );
 
   const hasAnyNlTranslation = useMemo(
@@ -139,11 +150,14 @@ export function useReadingDetailController(
       setCurrentParaIdx(clamped);
       studyContentRepository.setReadingBookmark(story.id, clamped);
       if (alignedParagraphs[clamped]?.para.audioUrl) {
+        if (pausedParaIdx !== null && pausedParaIdx !== clamped) {
+          stopAudio();
+        }
         setActiveAudioParaIdx(clamped);
       }
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     },
-    [story, alignedParagraphs, scrollRef]
+    [story, alignedParagraphs, scrollRef, pausedParaIdx, stopAudio]
   );
 
   const playbackAdvanceRef = useRef<{
@@ -261,44 +275,51 @@ export function useReadingDetailController(
     }
   };
 
-  const toggleSentenceNl = (sentKey: string) => {
+  const toggleSentenceNl = useCallback((sentKey: string) => {
     setRevealedSentNl((prev) => ({ ...prev, [sentKey]: !prev[sentKey] }));
-  };
+  }, []);
 
-  const toggleSentencePeek = (sentKey: string) => {
+  const toggleSentencePeek = useCallback((sentKey: string) => {
     setPeekedSentences((prev) => ({ ...prev, [sentKey]: !prev[sentKey] }));
-  };
+  }, []);
 
-  const openGlossary = (item: ReadingGlossaryItem | null, paraNums: number[] | null) => {
-    const snapshot = suraytAudio.getPlaybackState();
-    if (story && snapshot.activeItemId?.startsWith(`${story.id}_para_`)) {
-      if (snapshot.status === "playing") {
-        const playingParaIdx = Number.parseInt(
-          snapshot.activeItemId.slice(`${story.id}_para_`.length),
-          10
-        );
-        const paused = suraytAudio.pause();
-        if (paused && Number.isFinite(playingParaIdx)) {
-          setPausedIdx(playingParaIdx);
-          setActiveAudioParaIdx(playingParaIdx);
+  const openGlossary = useCallback(
+    (item: ReadingGlossaryItem | null, paraNums: number[] | null) => {
+      const snapshot = suraytAudio.getPlaybackState();
+      if (story && snapshot.activeItemId?.startsWith(`${story.id}_para_`)) {
+        if (snapshot.status === "playing") {
+          const playingParaIdx = Number.parseInt(
+            snapshot.activeItemId.slice(`${story.id}_para_`.length),
+            10
+          );
+          const paused = suraytAudio.pause();
+          if (paused && Number.isFinite(playingParaIdx)) {
+            setPausedIdx(playingParaIdx);
+            setActiveAudioParaIdx(playingParaIdx);
+          }
+        } else if (snapshot.status === "loading") {
+          setPausedIdx(null);
+          suraytAudio.stop();
         }
-      } else if (snapshot.status === "loading") {
-        setPausedIdx(null);
-        suraytAudio.stop();
       }
-    }
-    setSelectedGlossary(item);
-    setActiveParaNums(paraNums);
-    setGlossaryOpen(true);
-  };
+      setSelectedGlossary(item);
+      setActiveParaNums(paraNums);
+      setGlossaryOpen(true);
+    },
+    [story, setPausedIdx]
+  );
 
-  const closeGlossary = () => {
-    const snapshot = suraytAudio.getPlaybackState();
-    if (story && snapshot.activeItemId?.startsWith(`${story.id}_gloss_`)) {
-      suraytAudio.stop();
-    }
+  const openParagraphGlossary = useCallback(
+    (paraNums: number[]) => {
+      openGlossary(null, paraNums);
+    },
+    [openGlossary]
+  );
+
+  const closeGlossary = useCallback(() => {
+    suraytAudio.stopPreview();
     setGlossaryOpen(false);
-  };
+  }, []);
 
   return {
     story,
@@ -331,7 +352,9 @@ export function useReadingDetailController(
     toggleSentenceNl,
     toggleSentencePeek,
     openGlossary,
+    openParagraphGlossary,
     setSelectedGlossary,
     closeGlossary,
+    stopAudio,
   };
 }

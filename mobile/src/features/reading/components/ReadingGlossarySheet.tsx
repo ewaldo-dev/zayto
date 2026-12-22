@@ -91,7 +91,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
           <Pressable
             onPress={() => {
               Haptics.selectionAsync();
-              suraytAudio.playPronunciation(
+              suraytAudio.playPreview(
                 `${storyId}_gloss_${item.num}`,
                 matchAudio.audioUrl,
                 1.0,
@@ -168,7 +168,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                 <Pressable
                   onPress={() => {
                     Haptics.selectionAsync();
-                    suraytAudio.playPronunciation(
+                    suraytAudio.playPreview(
                       `${storyId}_gloss_${selectedItem.num}`,
                       selectedAudio.audioUrl,
                       1.0,

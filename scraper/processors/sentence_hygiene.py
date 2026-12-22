@@ -155,11 +155,6 @@ def classify_sentence(
         ):
             return "title_audio"
 
-    if nl and (_META_RE.search(nl) or nl.endswith(":")):
-        return "instruction"
-    if lat.endswith(":") or _is_vocab_list_entry(lat):
-        return "instruction"
-
     if not nl:
         return "empty_translation"
 
@@ -167,8 +162,13 @@ def classify_sentence(
         return "fragment"
 
     sec = (source_section or "").strip()
-    if sec in NARRATIVE_SOURCE_SECTIONS:
+    if sec in NARRATIVE_SOURCE_SECTIONS and not _META_RE.search(nl):
         return "narrative"
+
+    if _META_RE.search(nl) or nl.endswith(":"):
+        return "instruction"
+    if lat.endswith(":") or _is_vocab_list_entry(lat):
+        return "instruction"
 
     if word_count > 10 and _NARRATIVE_NL_RE.search(nl):
         return "narrative"
@@ -268,7 +268,7 @@ def _deduplicate_sentences(cur: sqlite3.Cursor, dry_run: bool) -> int:
         ).fetchall()
 
     def _row_rank(r: tuple[Any, ...]) -> tuple[int, int, int, str]:
-        sid, _lid, lat, _nl, url, verified = r
+        sid, _lid, _lat, _nl, url, verified = r
         # Prefer verified audio, canonical /files/ path (non-/en/files/), then deterministic id.
         is_canonical_files = 1 if (url and "/files/" in url and "/en/files/" not in url) else 0
         has_url = 1 if url else 0
@@ -362,6 +362,7 @@ def apply_sentence_hygiene(
     text_cleaned_rows = 0
     audio_bytes_populated = 0
 
+    updates: list[tuple[str, str, str, str, int | None, str]] = []
     for row in rows:
         sid, raw_lat, raw_nl, raw_tokens, audio_url, source_section, cur_kind, cur_bytes = row
         clean_lat = strip_invisible_chars(raw_lat)
@@ -394,18 +395,21 @@ def apply_sentence_hygiene(
         if text_changed or meta_changed:
             changed_rows += 1
             if not dry_run:
-                cur.execute(
-                    """
-                    UPDATE sentences
-                    SET surayt_lat = ?,
-                        translation_nl = ?,
-                        word_tokens_json = ?,
-                        sentence_kind = ?,
-                        audio_bytes = ?
-                    WHERE id = ?
-                    """,
-                    (clean_lat, clean_nl, clean_tokens, next_kind, next_bytes, sid),
-                )
+                updates.append((clean_lat, clean_nl, clean_tokens, next_kind, next_bytes, sid))
+
+    if not dry_run and updates:
+        cur.executemany(
+            """
+            UPDATE sentences
+            SET surayt_lat = ?,
+                translation_nl = ?,
+                word_tokens_json = ?,
+                sentence_kind = ?,
+                audio_bytes = ?
+            WHERE id = ?
+            """,
+            updates,
+        )
 
     source_order_updated = _populate_source_order(cur, dry_run=dry_run)
 
@@ -455,6 +459,7 @@ def main() -> int:
 
     cache_dir = args.cache_dir if args.cache_dir.is_dir() else None
     conn = sqlite3.connect(str(args.db))
+    conn.execute("PRAGMA foreign_keys = ON")
     try:
         report = apply_sentence_hygiene(
             conn,

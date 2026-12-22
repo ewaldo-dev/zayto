@@ -100,28 +100,34 @@ export type SentenceKind =
   | "instruction"
   | "empty_translation";
 
-export const sentences = sqliteTable("sentences", {
-  id: text("id").primaryKey().notNull(),
-  lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
-  sourceSection: text("source_section"),
-  suraytLat: text("surayt_lat").notNull(),
-  suraytSerto: text("surayt_serto").notNull(),
-  suraytSertoUnvocalized: text("surayt_serto_unvocalized").notNull(),
-  translationNl: text("translation_nl").notNull(),
-  translationEn: text("translation_en").notNull(),
-  translationDe: text("translation_de").notNull(),
-  cefrLevel: text("cefr_level").notNull().default("A1"),
-  category: text("category").notNull(),
-  audioUrl: text("audio_url"),
-  audioAltUrl: text("audio_alt_url"),
-  audioVerified: integer("audio_verified").notNull().default(0),
-  audioLocal: text("audio_local"),
-  wordTokensJson: text("word_tokens_json").notNull(),
-  sentenceKind: text("sentence_kind").$type<SentenceKind>().notNull().default("conversation"),
-  audioBytes: integer("audio_bytes"),
-  buildChunksJson: text("build_chunks_json"),
-  sourceOrder: integer("source_order").notNull().default(0),
-});
+export const sentences = sqliteTable(
+  "sentences",
+  {
+    id: text("id").primaryKey().notNull(),
+    lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+    sourceSection: text("source_section"),
+    suraytLat: text("surayt_lat").notNull(),
+    suraytSerto: text("surayt_serto").notNull(),
+    suraytSertoUnvocalized: text("surayt_serto_unvocalized").notNull(),
+    translationNl: text("translation_nl").notNull(),
+    translationEn: text("translation_en").notNull(),
+    translationDe: text("translation_de").notNull(),
+    cefrLevel: text("cefr_level").notNull().default("A1"),
+    category: text("category").notNull(),
+    audioUrl: text("audio_url"),
+    audioAltUrl: text("audio_alt_url"),
+    audioVerified: integer("audio_verified").notNull().default(0),
+    audioLocal: text("audio_local"),
+    wordTokensJson: text("word_tokens_json").notNull(),
+    sentenceKind: text("sentence_kind").$type<SentenceKind>().notNull().default("conversation"),
+    audioBytes: integer("audio_bytes"),
+    buildChunksJson: text("build_chunks_json"),
+    sourceOrder: integer("source_order").notNull().default(0),
+  },
+  (table) => ({
+    lessonKindIdx: index("idx_sentences_lesson_kind").on(table.lessonId, table.sentenceKind),
+  })
+);
 
 export const sentenceWords = sqliteTable(
   "sentence_words",

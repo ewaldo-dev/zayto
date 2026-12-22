@@ -12,7 +12,6 @@ import type { ActiveGlossModalState } from "../hooks/useChapterStoryController";
 
 interface StoryWordGlossModalProps {
   modalState: ActiveGlossModalState | null;
-  sentenceTranslationNl?: string | null;
   allowSentenceNlHint?: boolean;
   onClose: () => void;
 }
@@ -25,7 +24,6 @@ interface StoryWordGlossModalProps {
  */
 export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
   modalState,
-  sentenceTranslationNl,
   allowSentenceNlHint = false,
   onClose,
 }) => {
@@ -43,11 +41,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
 
   const selected = modalState?.selectedGloss ?? null;
   const listItems = modalState?.sentenceGlosses ?? [];
-  const effectiveTranslationNl = (
-    sentenceTranslationNl ??
-    modalState?.sentenceTranslationNl ??
-    ""
-  ).trim();
+  const effectiveTranslationNl = (modalState?.sentenceTranslationNl ?? "").trim();
   const showSentenceNlSection = allowSentenceNlHint && effectiveTranslationNl.length > 0;
 
   const headerTitle = selected
@@ -59,7 +53,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
   const handlePlayWord = (gloss: StoryWordGloss) => {
     if (!gloss.audioUrl) return;
     Haptics.selectionAsync();
-    void suraytAudio.playPronunciation(`story_gloss_${gloss.wordId}`, gloss.audioUrl);
+    void suraytAudio.playPreview(`story_gloss_${gloss.wordId}`, gloss.audioUrl);
   };
 
   return (

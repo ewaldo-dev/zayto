@@ -64,7 +64,7 @@ def _apply_early_word_moves(conn: sqlite3.Connection) -> int:
 
         already_in_target = any(r["lesson_id"] == target_lesson_id for r in existing_links)
         if already_in_target:
-            # Ensure no duplicate link remains in a later sibling of the same chapter family.
+            # Ensure no duplicate link remains in a later sibling and words.lesson_id stays aligned.
             for r in existing_links:
                 if (
                     r["lesson_id"] != target_lesson_id
@@ -74,6 +74,10 @@ def _apply_early_word_moves(conn: sqlite3.Connection) -> int:
                         "DELETE FROM lesson_words WHERE lesson_id = ? AND word_id = ?",
                         (r["lesson_id"], word_id),
                     )
+            conn.execute(
+                "UPDATE words SET lesson_id = ? WHERE id = ? AND lesson_id != ?",
+                (target_lesson_id, word_id, target_lesson_id),
+            )
             continue
 
         sibling_row = next(
@@ -169,7 +173,7 @@ def _align_sentences_to_sublessons(conn: sqlite3.Connection) -> int:
         "WHERE sentence_kind = 'conversation' AND audio_url IS NOT NULL"
     ).fetchall()
 
-    reassigned = 0
+    reassignments: list[tuple[str, str]] = []
     for s in sents:
         cur_lid = s["lesson_id"]
         fam = _chapter_family(cur_lid)
@@ -200,18 +204,17 @@ def _align_sentences_to_sublessons(conn: sqlite3.Connection) -> int:
         siblings = sorted(family_lessons[fam])
         target_lid = next((lid for ord_idx, lid in siblings if ord_idx >= required_order), None)
         if target_lid and target_lid != cur_lid and target_lid in order_by_lesson:
-            conn.execute(
-                "UPDATE sentences SET lesson_id = ? WHERE id = ?",
-                (target_lid, s["id"]),
-            )
-            reassigned += 1
+            reassignments.append((target_lid, s["id"]))
 
-    return reassigned
+    if reassignments:
+        conn.executemany("UPDATE sentences SET lesson_id = ? WHERE id = ?", reassignments)
+    return len(reassignments)
 
 
 def run_phase2_alignment(db_path: Path, bump_version: bool = False) -> dict[str, int]:
     """Runs 2A-3, 2C-2, rebuilds sentence_words, runs 2A-1, rebuilds build_chunks_json."""
     conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys = ON")
     conn.row_factory = sqlite3.Row
     try:
         with conn:
@@ -220,7 +223,15 @@ def run_phase2_alignment(db_path: Path, bump_version: bool = False) -> dict[str,
         sw_stats = build_sentence_words(conn, dry_run=False, bump_version=False)
         with conn:
             reassigned_sentences = _align_sentences_to_sublessons(conn)
-            if bump_version:
+        chunk_stats = rebuild_sentence_chunks(db_path, conn=conn)
+        has_changes = (
+            moved_words > 0
+            or updated_titles > 0
+            or reassigned_sentences > 0
+            or chunk_stats.get("updated", 0) > 0
+        )
+        if bump_version and has_changes:
+            with conn:
                 row = conn.execute(
                     "SELECT value FROM app_meta WHERE key = 'content_version'"
                 ).fetchone()
@@ -233,13 +244,13 @@ def run_phase2_alignment(db_path: Path, bump_version: bool = False) -> dict[str,
     finally:
         conn.close()
 
-    chunk_stats = rebuild_sentence_chunks(db_path)
     return {
         "moved_words": moved_words,
         "updated_titles": updated_titles,
         "reassigned_sentences": reassigned_sentences,
         "sentence_word_rows": int(sw_stats.get("rows_written", 0)),
         "chunks_populated": chunk_stats.get("populated", 0),
+        "chunks_updated": chunk_stats.get("updated", 0),
     }
 
 

@@ -46,8 +46,8 @@ import { DevExperienceConfig } from "./devProfileTypes";
  *   cd mobile && npm run dev:reset-mic
  */
 export const DEV_STARTUP_CONFIG: DevExperienceConfig = {
-  enabled: true,
-  applyMode: "always", // set to "always" to reset on every reload
+  enabled: false,
+  applyMode: "on_change", // set to "always" to reset on every reload
   preset: "fresh",
   onboardingMicMode: "system",
 };

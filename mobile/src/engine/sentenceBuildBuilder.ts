@@ -2,8 +2,10 @@ import { SentenceRow, WordRow } from "../db/schema";
 import { shuffle } from "../core/utils/arrayUtils";
 import { normalizeTokenForOverlap } from "./dialogueSelector";
 
-export const MIN_SENTENCE_BUILD_CHUNKS = 3;
-export const MAX_SENTENCE_BUILD_CHUNKS = 7;
+import { cleanSertoDisplay } from "./suraytLinguistics";
+
+const MIN_SENTENCE_BUILD_CHUNKS = 3;
+const MAX_SENTENCE_BUILD_CHUNKS = 7;
 
 export interface SentenceBuildChip {
   id: string;
@@ -24,8 +26,8 @@ interface RawPrecomputedChunk {
   latin: string;
 }
 
-const TRAILING_PUNCT_RE = /[.,?!:;"'()[\]«»“”‘’،؟؛—–-]+$/g;
-const LEADING_PUNCT_RE = /^[.,?!:;"'()[\]«»“”‘’،؟؛—–-]+/g;
+const TRAILING_PUNCT_RE = /[.,?!:;"'()[\]«»“”‘’،؟؛\u2014–-]+$/g;
+const LEADING_PUNCT_RE = /^[.,?!:;"'()[\]«»“”‘’،؟؛\u2014–-]+/g;
 const PARENS_RE = /\([^)]*\)/;
 const UPPERCASE_START_RE = /^[A-ZŠṢṬḤǦČÄÖÜ]/;
 
@@ -123,14 +125,15 @@ export function buildSentenceBuildExercise(
     if (distractors.length >= distractorTarget) break;
     if (word.priorityTier === 3) continue;
     const rawLat = word.suraytLat.trim();
-    const rawSerto = word.suraytSerto.trim();
+    const rawSerto = cleanSertoDisplay(word.suraytSerto.trim());
     if (!rawLat || !rawSerto) continue;
     if (PARENS_RE.test(rawLat) || rawLat.includes("/") || rawLat.includes(",")) continue;
-    if (UPPERCASE_START_RE.test(rawLat)) continue;
+    if (PARENS_RE.test(word.suraytSerto)) continue;
 
     const latClean = stripEdgePunct(rawLat);
     const sertoClean = stripEdgePunct(rawSerto);
     if (!latClean || !sertoClean) continue;
+    if (UPPERCASE_START_RE.test(latClean.replace(/^[ʾʿ]+/, ""))) continue;
     // Only single-word distractors
     if (latClean.includes(" ") || sertoClean.includes(" ")) continue;
 

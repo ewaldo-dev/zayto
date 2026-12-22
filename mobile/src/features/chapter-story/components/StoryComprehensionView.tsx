@@ -51,7 +51,10 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
 
     return (
       <View style={styles.completeWrap}>
-        <View style={styles.completeBody}>
+        <ScrollView
+          contentContainerStyle={styles.completeBody}
+          showsVerticalScrollIndicator={false}
+        >
           <View
             style={[
               styles.completeIcon,
@@ -83,7 +86,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
               ? "Je hebt de rode draad en details van dit Surayt-verhaal goed begrepen."
               : "Je hebt het hele verhaal doorgenomen. Lees het gerust nog eens rustig na met de audio erbij."}
           </Text>
-        </View>
+        </ScrollView>
 
         <View style={styles.completeActions}>
           <Pressable

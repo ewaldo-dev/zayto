@@ -116,7 +116,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           ]}
         >
           <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
-            <Check size={11} color="#FFFFFF" strokeWidth={3} />
+            <Check size={11} color={theme.onOlive} strokeWidth={3} />
           </View>
           <Text
             style={[styles.collapsedPhaseTitle, { color: theme.textPrimary }]}
@@ -213,7 +213,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                 />
                 {isPassed ? (
                   <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
-                    <Check size={11} color="#FFFFFF" strokeWidth={3} />
+                    <Check size={11} color={theme.onOlive} strokeWidth={3} />
                   </View>
                 ) : isCurrent ? (
                   <View
@@ -235,11 +235,13 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                       ]}
                     >
                       {isNeedsRemediation ? (
-                        <Lock size={12} color="#FFFFFF" />
+                        <Lock size={12} color={theme.onTerracotta} />
                       ) : isReadyForExam ? (
-                        <ClipboardCheck size={13} color="#FFFFFF" />
+                        <ClipboardCheck size={13} color={theme.onPrimary} />
                       ) : (
-                        <Text style={styles.nodeActiveNum}>{lesson.orderIndex}</Text>
+                        <Text style={[styles.nodeActiveNum, { color: theme.onPrimary }]}>
+                          {lesson.orderIndex}
+                        </Text>
                       )}
                     </View>
                   </View>
@@ -603,7 +605,6 @@ const styles = StyleSheet.create({
   nodeActiveNum: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
-    color: "#FFFFFF",
   },
   contentCol: {
     flex: 1,

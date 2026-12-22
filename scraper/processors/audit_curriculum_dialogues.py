@@ -280,6 +280,12 @@ def audit_database(db_path: Path, max_print_order: int = 47) -> list[str]:
                 "ord | lesson_id                     | rounds | own_anchor_rounds | d2_ready_rounds"
             )
             cum_known: set[str] = set()
+            chunk_ready_ids = {
+                r["id"]
+                for r in conn.execute(
+                    "SELECT id FROM sentences WHERE build_chunks_json IS NOT NULL"
+                ).fetchall()
+            }
             for lesson in lessons:
                 lid = lesson["id"]
                 ord_i = lesson["order_index"]
@@ -297,12 +303,6 @@ def audit_database(db_path: Path, max_print_order: int = 47) -> list[str]:
                     if parent_id:
                         own_pool = short_conv_by_lesson.get(parent_id, [])
 
-                chunk_ready_ids = {
-                    r["id"]
-                    for r in conn.execute(
-                        "SELECT id FROM sentences WHERE build_chunks_json IS NOT NULL"
-                    ).fetchall()
-                }
                 used_sents: set[str] = set()
                 rounds = 0
                 own_anchor_rounds = 0

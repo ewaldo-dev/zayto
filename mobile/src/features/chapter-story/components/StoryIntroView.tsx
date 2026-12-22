@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, BookOpen, Clock, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -30,7 +30,7 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={styles.bodyWrap}>
+      <ScrollView contentContainerStyle={styles.bodyWrap} showsVerticalScrollIndicator={false}>
         <View
           style={[
             styles.iconCircle,
@@ -97,7 +97,7 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
           Luister en lees op eigen tempo mee. Tik op een onderstreept woord voor directe uitleg, en
           beantwoord daarna 2 korte begripsvragen.
         </Text>
-      </View>
+      </ScrollView>
 
       <View style={styles.footerActions}>
         <Pressable

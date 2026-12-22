@@ -117,6 +117,7 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
   `);
 
+    ensureSentenceSchema(sqliteInstance);
     backfillSrsMeaningQualified(sqliteInstance);
 
     drizzleInstance = drizzle(sqliteInstance, { schema });
@@ -137,6 +138,35 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
  * Applies idempotent DDL upgrades (new tables & additive columns) so older on-device
  * databases can safely receive content_version >= 3 UPSERTs without losing user progress.
  */
+export const BUNDLED_CONTENT_VERSION = 29;
+
+function ensureSentenceSchema(db: SQLite.SQLiteDatabase): void {
+  db.execSync(`
+    CREATE TABLE IF NOT EXISTS sentence_words (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sentence_id TEXT NOT NULL REFERENCES sentences(id) ON DELETE CASCADE,
+      token_norm TEXT NOT NULL,
+      word_id TEXT REFERENCES words(id) ON DELETE CASCADE,
+      is_core INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
+    CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
+    CREATE INDEX IF NOT EXISTS idx_sentences_lesson_kind ON sentences(lesson_id, sentence_kind);
+  `);
+  for (const ddl of [
+    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'conversation';",
+    "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
+    "ALTER TABLE sentences ADD COLUMN build_chunks_json TEXT;",
+    "ALTER TABLE sentences ADD COLUMN source_order INTEGER NOT NULL DEFAULT 0;",
+  ]) {
+    try {
+      db.execSync(ddl);
+    } catch {
+      // Column already exists
+    }
+  }
+}
+
 function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
   db.execSync(`
     CREATE TABLE IF NOT EXISTS alphabet_letters (
@@ -261,7 +291,7 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     "ALTER TABLE reading_texts ADD COLUMN glossary_json TEXT NOT NULL DEFAULT '[]';",
     "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
-    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
+    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'conversation';",
     "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
     "ALTER TABLE sentences ADD COLUMN build_chunks_json TEXT;",
     "ALTER TABLE sentences ADD COLUMN source_order INTEGER NOT NULL DEFAULT 0;",
@@ -274,6 +304,7 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
       // Column already exists
     }
   }
+  ensureSentenceSchema(db);
   backfillSrsMeaningQualified(db);
   db.execSync("PRAGMA user_version = 2;");
 }
@@ -321,6 +352,23 @@ function backfillSrsMeaningQualified(db: SQLite.SQLiteDatabase): void {
  * Runs a non-destructive JS-driven withTransactionSync UPSERT when a newer version is bundled.
  */
 async function syncBundledContentIfNeeded(): Promise<void> {
+  // Fast path: check local content_version against JS constant before copying the 10.6 MB seed DB.
+  const precheckDb = SQLite.openDatabaseSync(DB_NAME);
+  let precheckVer = 0;
+  try {
+    const row = precheckDb.getFirstSync<{ value: string }>(
+      "SELECT value FROM main.app_meta WHERE key = 'content_version'"
+    );
+    precheckVer = parseInt(row?.value ?? "0", 10);
+  } catch {
+    precheckVer = 0;
+  } finally {
+    precheckDb.closeSync();
+  }
+  if (precheckVer >= BUNDLED_CONTENT_VERSION) {
+    return;
+  }
+
   const SEED_DB_NAME = "surayt_seed_tmp.db";
   await SQLite.importDatabaseFromAssetAsync(SEED_DB_NAME, {
     assetId: require("../../assets/database/surayt.db"),

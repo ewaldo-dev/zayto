@@ -102,8 +102,12 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         onPress={onNext}
         style={[styles.primaryBtn, { backgroundColor: isCorrect ? theme.olive : theme.primary }]}
       >
-        <Text style={styles.primaryBtnText}>Volgende</Text>
-        <ArrowRight size={18} color="#FFFFFF" />
+        <Text
+          style={[styles.primaryBtnText, { color: isCorrect ? theme.onOlive : theme.onPrimary }]}
+        >
+          Volgende
+        </Text>
+        <ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />
       </Pressable>
     </View>
   );
@@ -124,6 +128,9 @@ const styles = StyleSheet.create({
   feedbackSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",
     fontSize: 22,
+    lineHeight: Math.round(22 * 1.55),
+    paddingHorizontal: 2,
+    includeFontPadding: true,
     writingDirection: "rtl",
   },
   dialogueRecapCard: {
@@ -164,7 +171,6 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     fontFamily: "NotoSans-Bold",
-    color: "#FFFFFF",
     fontSize: 16,
   },
 });

@@ -4,6 +4,7 @@ import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
 import { eq } from "drizzle-orm";
 import * as schema from "../../../src/db/schema";
+import { BUNDLED_CONTENT_VERSION } from "../../../src/db/client";
 import { LessonRepository } from "../../../src/core/db/repositories/LessonRepository";
 import {
   countRawSpokenWords,
@@ -35,6 +36,14 @@ describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
   it("enforces data hygiene, blocks s_u06_30303a16ba in lesson_06_bayto, and guarantees 0 unknown core + delta <= 3 across all lessons", async () => {
     const { db, sqlDb } = await openReadOnlyBundledDb();
     try {
+      // 0. Bundled JS content version must exactly match app_meta.content_version in surayt.db
+      const versionRow = db
+        .select()
+        .from(schema.appMeta)
+        .where(eq(schema.appMeta.key, "content_version"))
+        .get();
+      expect(Number(versionRow?.value)).toBe(BUNDLED_CONTENT_VERSION);
+
       // 1. Verified typo fix and fragment/narrative classifications
       const typoWord = db
         .select()

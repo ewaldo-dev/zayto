@@ -73,7 +73,7 @@ def extract_headword_keys(surayt_lat: str, surayt_lat_search: str | None = None)
         if not text:
             return
         without_parens = _PARENS_RE.sub(" ", text)
-        for clause in without_parens.split(","):
+        for clause in re.split(r"[,/]", without_parens):
             raw_parts = [normalize_token(p) for p in _SPLIT_RE.split(clause) if p.strip()]
             raw_parts = [p for p in raw_parts if p and p not in GRAMMAR_TAG_NOISE_TOKENS]
             if not raw_parts:
@@ -195,7 +195,7 @@ def build_sentence_words(
     for sid, surayt_lat, word_tokens_json in sentence_rows:
         tokens = extract_sentence_tokens(surayt_lat, word_tokens_json)
         for tok in tokens:
-            is_core = 0 if tok in NON_CORE_TOKENS else 1
+            is_core = 0 if (tok in NON_CORE_TOKENS or tok.isdigit()) else 1
             matched_word_ids = words_by_key.get(tok, [])
             if is_core == 0:
                 non_core_tokens += 1
@@ -257,6 +257,7 @@ def main() -> int:
     args = parser.parse_args()
 
     conn = sqlite3.connect(str(args.db))
+    conn.execute("PRAGMA foreign_keys = ON")
     try:
         report = build_sentence_words(conn, dry_run=args.dry_run, bump_version=args.bump_version)
     finally:

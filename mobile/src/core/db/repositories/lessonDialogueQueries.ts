@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, lt, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, like, lt, lte, ne } from "drizzle-orm";
 import {
   lessons,
   lessonWords,
@@ -23,13 +23,27 @@ import { SuraytDrizzleDb } from "./BaseRepository";
 
 const PARENS_ANNOTATION_RE = /\([^)]*\)/g;
 const GRAMMAR_NOISE_KEYS = new Set(["ev", "mv", "vr", "mn", "sg", "pl", "imp", "inf"]);
+export const SQLITE_IN_CHUNK_SIZE = 400;
+
+export function chunkArray<T>(items: readonly T[], size = SQLITE_IN_CHUNK_SIZE): T[][] {
+  if (items.length <= size) return items.length > 0 ? [[...items]] : [];
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
+}
 
 export function resolveParentChapterLessonId(db: SuraytDrizzleDb, lessonId: string): string | null {
   const match = /^lesson_(\d{2})[b-z]_/.exec(lessonId);
   if (!match) return null;
-  const prefix = `lesson_${match[1]}_`;
-  const candidates = db.select({ id: lessons.id }).from(lessons).all();
-  return candidates.find((row) => row.id.startsWith(prefix))?.id ?? null;
+  const row = db
+    .select({ id: lessons.id })
+    .from(lessons)
+    .where(like(lessons.id, `lesson_${match[1]}_%`))
+    .limit(1)
+    .get();
+  return row?.id ?? null;
 }
 
 /**
@@ -147,42 +161,56 @@ export function querySentenceWordLinks(
   sentenceIds?: readonly string[]
 ): Record<string, SentenceWordLink[]> {
   if (sentenceIds && sentenceIds.length === 0) return {};
-  const filterSet = sentenceIds ? new Set(sentenceIds) : null;
-  let rows: {
-    sentenceId: string;
-    tokenNorm: string;
-    wordId: string | null;
-    isCore: number;
-  }[] = [];
+  const map: Record<string, SentenceWordLink[]> = {};
+  const appendRows = (
+    rows: { sentenceId: string; tokenNorm: string; wordId: string | null; isCore: number }[]
+  ) => {
+    for (const r of rows) {
+      let list = map[r.sentenceId];
+      if (!list) {
+        list = [];
+        map[r.sentenceId] = list;
+      }
+      list.push({
+        tokenNorm: r.tokenNorm,
+        wordId: r.wordId,
+        isCore: r.isCore === 1,
+      });
+    }
+  };
+
   try {
-    rows = db
-      .select({
-        sentenceId: sentenceWords.sentenceId,
-        tokenNorm: sentenceWords.tokenNorm,
-        wordId: sentenceWords.wordId,
-        isCore: sentenceWords.isCore,
-      })
-      .from(sentenceWords)
-      .all();
+    if (!sentenceIds) {
+      const rows = db
+        .select({
+          sentenceId: sentenceWords.sentenceId,
+          tokenNorm: sentenceWords.tokenNorm,
+          wordId: sentenceWords.wordId,
+          isCore: sentenceWords.isCore,
+        })
+        .from(sentenceWords)
+        .all();
+      appendRows(rows);
+      return map;
+    }
+
+    for (const chunk of chunkArray(sentenceIds)) {
+      const rows = db
+        .select({
+          sentenceId: sentenceWords.sentenceId,
+          tokenNorm: sentenceWords.tokenNorm,
+          wordId: sentenceWords.wordId,
+          isCore: sentenceWords.isCore,
+        })
+        .from(sentenceWords)
+        .where(inArray(sentenceWords.sentenceId, chunk))
+        .all();
+      appendRows(rows);
+    }
+    return map;
   } catch {
     return {};
   }
-
-  const map: Record<string, SentenceWordLink[]> = {};
-  for (const r of rows) {
-    if (filterSet && !filterSet.has(r.sentenceId)) continue;
-    let list = map[r.sentenceId];
-    if (!list) {
-      list = [];
-      map[r.sentenceId] = list;
-    }
-    list.push({
-      tokenNorm: r.tokenNorm,
-      wordId: r.wordId,
-      isCore: r.isCore === 1,
-    });
-  }
-  return map;
 }
 
 /**

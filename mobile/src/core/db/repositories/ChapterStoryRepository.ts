@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, like, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, like, ne, notInArray, sql } from "drizzle-orm";
 import {
   dailyActivity,
   SentenceKind,
@@ -97,26 +97,32 @@ export class ChapterStoryRepository extends BaseRepository {
     familyLessonPrefix: string
   ): Record<string, StoryTokenGlossEntry[]> {
     if (sentenceIds.length === 0) return {};
-    const filterSet = new Set(sentenceIds);
 
-    const rows = this.db
-      .select({
-        sentenceId: sentenceWords.sentenceId,
-        tokenNorm: sentenceWords.tokenNorm,
-        isCore: sentenceWords.isCore,
-        wordId: sentenceWords.wordId,
-        suraytLat: words.suraytLat,
-        suraytSerto: words.suraytSerto,
-        suraytSertoUnvocalized: words.suraytSertoUnvocalized,
-        translationNl: words.translationNl,
-        partOfSpeech: words.partOfSpeech,
-        audioUrl: words.audioUrl,
-        lessonId: words.lessonId,
-        priorityTier: words.priorityTier,
-      })
-      .from(sentenceWords)
-      .leftJoin(words, eq(words.id, sentenceWords.wordId))
-      .all();
+    const rows = [];
+    for (let i = 0; i < sentenceIds.length; i += 400) {
+      const chunk = sentenceIds.slice(i, i + 400);
+      rows.push(
+        ...this.db
+          .select({
+            sentenceId: sentenceWords.sentenceId,
+            tokenNorm: sentenceWords.tokenNorm,
+            isCore: sentenceWords.isCore,
+            wordId: sentenceWords.wordId,
+            suraytLat: words.suraytLat,
+            suraytSerto: words.suraytSerto,
+            suraytSertoUnvocalized: words.suraytSertoUnvocalized,
+            translationNl: words.translationNl,
+            partOfSpeech: words.partOfSpeech,
+            audioUrl: words.audioUrl,
+            lessonId: words.lessonId,
+            priorityTier: words.priorityTier,
+          })
+          .from(sentenceWords)
+          .leftJoin(words, eq(words.id, sentenceWords.wordId))
+          .where(inArray(sentenceWords.sentenceId, chunk))
+          .all()
+      );
+    }
 
     const grouped = new Map<
       string,
@@ -124,7 +130,6 @@ export class ChapterStoryRepository extends BaseRepository {
     >();
 
     for (const r of rows) {
-      if (!filterSet.has(r.sentenceId)) continue;
       let tokenMap = grouped.get(r.sentenceId);
       if (!tokenMap) {
         tokenMap = new Map();
@@ -210,11 +215,17 @@ export class ChapterStoryRepository extends BaseRepository {
         completedAt: studyMilestones.completedAt,
       })
       .from(studyMilestones)
-      .where(like(studyMilestones.key, `${CHAPTER_STORY_MILESTONE_PREFIX}%`))
+      .where(
+        and(
+          like(studyMilestones.key, `${CHAPTER_STORY_MILESTONE_PREFIX}%`),
+          eq(studyMilestones.status, "completed")
+        )
+      )
       .all();
 
     const out: Record<string, ChapterStoryProgress> = {};
     for (const row of rows) {
+      if (!row.key.startsWith(CHAPTER_STORY_MILESTONE_PREFIX)) continue;
       const storyId = row.key.slice(CHAPTER_STORY_MILESTONE_PREFIX.length);
       if (!storyId) continue;
       out[storyId] = {

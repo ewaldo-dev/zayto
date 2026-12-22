@@ -9,6 +9,8 @@ and lists grammatical tag noise stripped from vocabulary entries.
 
 from __future__ import annotations
 
+from data.sentence_chunks_data import PROPER_NOUN_KEEP_CAPITALS
+
 # Leading definite/assimilated articles stripped from single-noun vocabulary cards
 # (e.g., "u bayto" -> "bayto", "i madrasto" -> "madrasto", "an nacime" -> "nacime")
 # before checking whether the card represents a single lexical headword.
@@ -280,4 +282,5 @@ NON_CORE_TOKENS: frozenset[str] = frozenset(
         "holandayto",
         "englisoyo",
     }
+    | PROPER_NOUN_KEEP_CAPITALS
 )

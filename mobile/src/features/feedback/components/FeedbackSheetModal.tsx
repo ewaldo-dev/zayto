@@ -236,7 +236,7 @@ export function FeedbackSheetModal({
 }: FeedbackSheetModalProps) {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
-  const { keyboardHeightSv } = useKeyboardHeight();
+  const { keyboardHeightSv, onContainerLayout } = useKeyboardHeight();
   const bottomSafePad = Math.max(insets.bottom, 16) + 12;
 
   const animatedBottomStyle = useAnimatedStyle(() => ({
@@ -256,7 +256,7 @@ export function FeedbackSheetModal({
       onRequestClose={handleRequestClose}
       statusBarTranslucent
     >
-      <View style={styles.backdrop}>
+      <View style={styles.backdrop} onLayout={onContainerLayout}>
         <Pressable
           style={styles.backdropDismiss}
           onPress={handleRequestClose}

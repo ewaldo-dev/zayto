@@ -88,6 +88,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
   const SQL = await initSqlJs({ wasmBinary });
 
   sqlJsDbInstance = new SQL.Database(new Uint8Array(dbBuffer));
+  sqlJsDbInstance.exec("PRAGMA foreign_keys = ON;");
 
   // 4. Build synchronous adapter compatible with expo-sqlite's SQLiteDatabase interface
   rawSqliteAdapter = {
@@ -221,12 +222,13 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     );
     CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
     CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
+    CREATE INDEX IF NOT EXISTS idx_sentences_lesson_kind ON sentences(lesson_id, sentence_kind);
   `);
 
   for (const ddl of [
     "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
-    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
+    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'conversation';",
     "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
     "ALTER TABLE sentences ADD COLUMN build_chunks_json TEXT;",
     "ALTER TABLE sentences ADD COLUMN source_order INTEGER NOT NULL DEFAULT 0;",

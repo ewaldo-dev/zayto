@@ -49,7 +49,7 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
 - **Line Width:** `<= 100` chars (Prettier/Ruff enforced). Keep Markdown concise (prefer tables/lists over prose).
 - **Naming & Placement:**
   - Feature dirs: `mobile/src/features/<kebab-case>/` (add `components/`, `hooks/`, `model/`, `engine/`, `sessions/` only when multiple files of that role exist).
-  - Routes: `kebab-case` (`review-session.tsx`, `chapter-notes/[lessonId].tsx`) + Expo tokens (`index.tsx`, `_layout.tsx`, `[param].tsx`).
+  - Routes: `kebab-case` (`review-session.tsx`, `chapter-story/[id].tsx`) + Expo tokens (`index.tsx`, `_layout.tsx`, `[param].tsx`).
   - Components (`.tsx`): `PascalCase` + role suffix (`*Screen`, `*Card`, `*Modal`, `*Sheet`, `*View`, `*Bar`, `*Row`, `*Section`, `*List`).
   - Hooks: `camelCase` `use*` (`use<Domain>Controller.ts`), placed under `hooks/`, not `engine/`.
   - Models/engines: `camelCase` (`<domain>Model.ts`, `<domain>Formatters.ts`, `<domain>Engine.ts`), zero React/JSX imports.

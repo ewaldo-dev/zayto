@@ -13,41 +13,45 @@ MAX_BUILD_CHUNKS = 7
 # Latin Surayt proclitics that attach to the following word on a single chip.
 # Includes definite articles (u, i), prepositions/conjunctions (d, b, l, w, du, di, bu, bi,
 # lu, li, aw), and assimilated plural definite articles (an/at/as/... and d/b/l + aC).
-_ASSIM_CONSONANTS = "bcdfghjklmnpqrstvwxz"
+_ASSIM_CONSONANTS = "bcdfghjklmnpqrstvwxyz"
+_LATIN_PROCLITIC_EXCLUDES: frozenset[str] = frozenset({"bas", "bar"})
 LATIN_PROCLITICS: frozenset[str] = frozenset(
-    {
-        "u",
-        "i",
-        "d",
-        "de",
-        "b",
-        "be",
-        "l",
-        "le",
-        "w",
-        "we",
-        "du",
-        "di",
-        "bu",
-        "bi",
-        "lu",
-        "li",
-        "aw",
-        "bay",
-        "day",
-        "lay",
-        "mu",
-        "mi",
-    }
-    | {f"a{c}" for c in _ASSIM_CONSONANTS}
-    | {f"da{c}" for c in _ASSIM_CONSONANTS}
-    | {f"ba{c}" for c in _ASSIM_CONSONANTS}
-    | {f"la{c}" for c in _ASSIM_CONSONANTS}
+    (
+        {
+            "u",
+            "i",
+            "d",
+            "de",
+            "b",
+            "be",
+            "l",
+            "le",
+            "w",
+            "we",
+            "du",
+            "di",
+            "bu",
+            "bi",
+            "lu",
+            "li",
+            "aw",
+            "bay",
+            "day",
+            "lay",
+            "mu",
+            "mi",
+        }
+        | {f"a{c}" for c in _ASSIM_CONSONANTS}
+        | {f"da{c}" for c in _ASSIM_CONSONANTS}
+        | {f"ba{c}" for c in _ASSIM_CONSONANTS}
+        | {f"la{c}" for c in _ASSIM_CONSONANTS}
+    )
+    - _LATIN_PROCLITIC_EXCLUDES
 )
 
 # Bare (unvocalized) Serto single-letter and two-letter proclitics.
 _SERTO_CONSONANTS = "ܒܓܕܗܘܙܚܛܝܟܠܡܢܣܥܦܨܩܪܫܬ"
-SERTO_PROCLITICS_BARE: frozenset[str] = frozenset(
+SERTO_BASE_PROCLITICS: frozenset[str] = frozenset(
     {
         "ܕ",
         "ܒ",
@@ -66,6 +70,9 @@ SERTO_PROCLITICS_BARE: frozenset[str] = frozenset(
         "ܡܘ",
         "ܡܝ",
     }
+)
+SERTO_PROCLITICS_BARE: frozenset[str] = frozenset(
+    SERTO_BASE_PROCLITICS
     | {f"ܐ{c}" for c in _SERTO_CONSONANTS if c not in {"ܐ", "ܘ", "ܝ"}}
     | {f"ܕ{c}" for c in _SERTO_CONSONANTS}
     | {f"ܒ{c}" for c in _SERTO_CONSONANTS}

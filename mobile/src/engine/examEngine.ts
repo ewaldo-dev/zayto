@@ -322,7 +322,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   return {
     examKey: `chapter_${lessonId}`,
     examType: "chapter",
-    title: `Hoofdstuktoets: Les ${lesson.orderIndex}`,
+    title: `Hoofdstuktoets: les ${lesson.orderIndex}`,
     subtitle: lesson.titleNl,
     timeLimitSec: 240,
     targetLessonId: lessonId,
@@ -372,9 +372,10 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     shortPhaseSentences.map((s) => s.id)
   );
   const phaseWordIdSet = new Set(lessonRepository.getCurriculumWordIdsUpToOrder(phase.maxOrder));
+  const hasAnyPhaseLinks = Object.keys(phaseSentenceLinks).length > 0;
   const phaseSentences = shortPhaseSentences.filter((sent) => {
     const links = phaseSentenceLinks[sent.id];
-    if (!links || links.length === 0) return true;
+    if (!links || links.length === 0) return !hasAnyPhaseLinks;
     return evaluateSentenceCoreKnowledge(links, phaseWordIdSet).allCoreKnown;
   });
 
@@ -487,20 +488,28 @@ export function buildReplacementQuestion(
     }
   }
 
+  if (pool.length === 0) {
+    pool = wordRepository.getDistractorPool(16);
+  }
   const currentWordId = isDialogueExamQuestion(current) ? null : current.word.id;
   const freshWord =
     shuffle(pool).find((w) => !usedWordIds.has(w.id)) ??
     shuffle(pool).find((w) => w.id !== currentWordId) ??
     (isDialogueExamQuestion(current) ? pool[0] : current.word);
 
+  if (!freshWord) {
+    throw new Error(`No replacement word available for exam '${examType}:${targetId}'.`);
+  }
+
   const replacementType: WordExamQuestionType = isDialogueExamQuestion(current)
     ? "audio_only"
     : current.type;
 
+  const optionPool = pool.length > 3 ? pool : [...pool, ...wordRepository.getDistractorPool(16)];
   return buildQuestionForWord(
     freshWord,
     replacementType,
-    pool.length > 3 ? pool : [freshWord],
+    optionPool.length > 0 ? optionPool : [freshWord],
     new Set<string>(),
     Date.now()
   );

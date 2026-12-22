@@ -12,6 +12,7 @@ import {
 import { BaseRepository } from "./BaseRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 import {
+  chunkArray,
   extractNormalizedWordKeys,
   queryCurriculumWordIdsUpToOrder,
   queryDialogueSentencesForLessons,
@@ -255,11 +256,10 @@ export class LessonRepository extends BaseRepository {
         extraWords
       );
       if (eligibleIds.length === 0) return [];
-      const eligibleWords = this.db
-        .select()
-        .from(words)
-        .where(inArray(words.id, eligibleIds))
-        .all();
+      const eligibleWords: WordRow[] = [];
+      for (const chunk of chunkArray(eligibleIds)) {
+        eligibleWords.push(...this.db.select().from(words).where(inArray(words.id, chunk)).all());
+      }
       return extractNormalizedWordKeys(eligibleWords);
     }
 
@@ -413,15 +413,7 @@ export class LessonRepository extends BaseRepository {
 
     const batchWordKeys = extractNormalizedWordKeys(batchWords);
     const batchWordIds = batchWords.filter((w) => w.priorityTier !== 3).map((w) => w.id);
-    const knownWordIds = queryEligibleKnownWordIds(this.db, lesson.orderIndex, lessonId, [
-      ...learnedCurrentWords,
-      ...batchWords,
-    ]);
-    const knownWordKeys = this.getCumulativeKnownWordKeys(
-      [...learnedCurrentWords, ...batchWords],
-      lesson.orderIndex,
-      lessonId
-    );
+    const knownWordIds = Array.from(new Set([...priorKnownWordIds, ...batchWordIds]));
 
     // Strictly known words for Block D2 (sentence_build) distractors: batchWords + prior knownWordIds.
     const knownIdsForFetch = knownWordIds.slice(0, 80);
@@ -429,6 +421,15 @@ export class LessonRepository extends BaseRepository {
       knownIdsForFetch.length > 0
         ? this.db.select().from(words).where(inArray(words.id, knownIdsForFetch)).all()
         : [...batchWords];
+
+    const hasOwnLinks = Object.keys(ownLinks).length > 0;
+    const knownWordKeys = hasOwnLinks
+      ? extractNormalizedWordKeys(knownDistractorWords)
+      : this.getCumulativeKnownWordKeys(
+          [...learnedCurrentWords, ...batchWords],
+          lesson.orderIndex,
+          lessonId
+        );
 
     const ownShortCount = dialogueSentences.filter(isSentenceShortEnough).length;
 
@@ -453,12 +454,14 @@ export class LessonRepository extends BaseRepository {
         )
       : [];
 
-    const allCandidateIds = [
-      ...dialogueSentences.map((s) => s.id),
-      ...fallbackDialogueSentences.map((s) => s.id),
-    ];
     const sentenceWordLinks = needsPriorPool
-      ? querySentenceWordLinks(this.db, allCandidateIds)
+      ? {
+          ...ownLinks,
+          ...querySentenceWordLinks(
+            this.db,
+            fallbackDialogueSentences.map((s) => s.id)
+          ),
+        }
       : ownLinks;
     const lessonOrderById = queryLessonOrderMap(this.db);
 

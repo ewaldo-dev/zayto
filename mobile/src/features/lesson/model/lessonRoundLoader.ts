@@ -104,7 +104,10 @@ export function readLiveCompletionSnapshot(
 
   const lock = progress.chapterLocks[lessonId];
   const totalRounds = Math.max(1, Math.ceil(lesson.totalWords / batchSize));
-  const roundNumber = Math.min(totalRounds, Math.floor(lesson.learnedWords / batchSize) + 1);
+  const roundNumber = Math.max(
+    1,
+    Math.min(totalRounds, Math.ceil(lesson.learnedWords / batchSize))
+  );
 
   return {
     lessonId: lesson.id,
@@ -218,20 +221,39 @@ function loadRefreshRound(lessonId: string): LoadedLessonRound {
 }
 
 function loadNormalRound(lessonId: string): LoadedLessonRound {
+  // Entry guard before running the heavy anchor/dialogue pipeline: never start an unrequested
+  // refresher loop when the chapter exam was already attempted/requires remediation.
+  const lessonMeta = lessonRepository.getById(lessonId);
+  if (!lessonMeta) {
+    return { roundData: null, steps: [], isCompleted: false, completionResolution: null };
+  }
+  const existingExam = examRepository.getResult(`chapter_${lessonId}`);
+  const hasExamGateState =
+    Boolean(existingExam?.needsRemediation) || Boolean(existingExam && existingExam.attempts > 0);
+  if (hasExamGateState) {
+    const liveSnapshot = readLiveCompletionSnapshot(lessonId, lessonMeta.titleNl, 4);
+    const entryResolution = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: liveSnapshot,
+      fallbackTitleNl: lessonMeta.titleNl,
+      isEntryShortcut: true,
+    });
+    if (entryResolution.primaryAction.kind !== "next_round") {
+      return {
+        roundData: null,
+        steps: [],
+        isCompleted: true,
+        completionResolution: entryResolution,
+      };
+    }
+  }
+
   const data = lessonRepository.getRoundData(lessonId, 4);
   if (!data) {
     return { roundData: null, steps: [], isCompleted: false, completionResolution: null };
   }
 
-  // Entry guard in normal mode: never start an unrequested refresher loop when already at 100%
-  // or when the chapter exam was already attempted/requires remediation.
-  const existingExam = examRepository.getResult(`chapter_${lessonId}`);
-  const hasExamGateState =
-    Boolean(existingExam?.needsRemediation) || Boolean(existingExam && existingExam.attempts > 0);
-  if (
-    (data.totalLessonWords > 0 && data.learnedLessonWords >= data.totalLessonWords) ||
-    hasExamGateState
-  ) {
+  if (data.totalLessonWords > 0 && data.learnedLessonWords >= data.totalLessonWords) {
     const liveSnapshot = readLiveCompletionSnapshot(lessonId, data.lesson.titleNl, 4);
     const entryResolution = resolveLessonCompletionState({
       mode: "normal",

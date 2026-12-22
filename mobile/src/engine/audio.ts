@@ -80,9 +80,12 @@ const IDLE_SNAPSHOT: AudioPlaybackSnapshot = {
 export class SuraytAudioManager {
   private currentPlayer: any = null;
   private playerSubscription: { remove?: () => void } | null = null;
+  private previewPlayer: any = null;
+  private previewSubscription: { remove?: () => void } | null = null;
   private isConfigured = false;
   private cacheDir: Directory | null = null;
   private activeRequestId = 0;
+  private previewRequestId = 0;
   private currentPlaybackRate = 1.0;
   private appliedPlaybackRate = 1.0;
   private state: AudioPlaybackSnapshot = IDLE_SNAPSHOT;
@@ -136,11 +139,124 @@ export class SuraytAudioManager {
     }
   }
 
+  private disposePreviewPlayer(): void {
+    if (this.previewSubscription) {
+      try {
+        this.previewSubscription.remove?.();
+      } catch {}
+      this.previewSubscription = null;
+    }
+
+    if (this.previewPlayer) {
+      try {
+        if (typeof this.previewPlayer.pause === "function") {
+          this.previewPlayer.pause();
+        }
+        if (typeof this.previewPlayer.release === "function") {
+          this.previewPlayer.release();
+        } else if (typeof this.previewPlayer.remove === "function") {
+          this.previewPlayer.remove();
+        }
+      } catch {}
+      this.previewPlayer = null;
+    }
+  }
+
+  /**
+   * Stops any active one-shot preview clip without disturbing the main (possibly paused) player.
+   */
+  public stopPreview(): void {
+    this.previewRequestId += 1;
+    this.disposePreviewPlayer();
+  }
+
+  /**
+   * Plays a one-shot preview clip (e.g. a word gloss inside a modal) on a separate player
+   * so a paused story or reading clip stays alive for exact resume().
+   */
+  public async playPreview(
+    itemId: string,
+    remoteAudioUrl?: string | null,
+    playbackRate = 1.0,
+    fallbackAudioUrl?: string | null
+  ): Promise<boolean> {
+    const requestId = ++this.previewRequestId;
+    this.disposePreviewPlayer();
+    try {
+      await this.ensureConfigured();
+      if (requestId !== this.previewRequestId) return false;
+
+      let sourceUri = await this.resolveSourceUri(itemId, remoteAudioUrl);
+      if (requestId !== this.previewRequestId) return false;
+      if (!sourceUri && fallbackAudioUrl && fallbackAudioUrl !== remoteAudioUrl) {
+        sourceUri = await this.resolveSourceUri(`${itemId}_alt`, fallbackAudioUrl);
+        if (requestId !== this.previewRequestId) return false;
+      }
+      if (!sourceUri) return false;
+
+      if (Platform.OS === "web") {
+        if (typeof window !== "undefined" && window.Audio) {
+          const webAudio = new window.Audio();
+          webAudio.src = sourceUri;
+          webAudio.playbackRate = playbackRate;
+          webAudio.onended = () => {
+            if (requestId === this.previewRequestId) {
+              this.previewPlayer = null;
+            }
+          };
+          webAudio.onerror = () => {
+            if (requestId === this.previewRequestId) {
+              this.previewPlayer = null;
+            }
+          };
+          await webAudio.play();
+          if (requestId !== this.previewRequestId) {
+            try {
+              webAudio.pause();
+            } catch {}
+            return false;
+          }
+          this.previewPlayer = webAudio;
+          return true;
+        }
+        return false;
+      }
+
+      const player = createAudioPlayer(sourceUri);
+      if (requestId !== this.previewRequestId) {
+        try {
+          player.release?.();
+        } catch {}
+        return false;
+      }
+      if (typeof player.addListener === "function") {
+        this.previewSubscription = player.addListener("playbackStatusUpdate", (status: any) => {
+          if (requestId !== this.previewRequestId) return;
+          if (status?.didJustFinish || status?.error || status?.playbackState === "failed") {
+            this.disposePreviewPlayer();
+          }
+        });
+      }
+      if (typeof player.setPlaybackRate === "function" && playbackRate !== 1.0) {
+        player.setPlaybackRate(playbackRate);
+      }
+      player.play();
+      this.previewPlayer = player;
+      return true;
+    } catch {
+      if (requestId === this.previewRequestId) {
+        this.disposePreviewPlayer();
+      }
+      return false;
+    }
+  }
+
   /**
    * Stops any active or pending audio playback and resets playback state to idle.
    */
   public stop(): void {
     this.activeRequestId += 1;
+    this.stopPreview();
     this.disposeCurrentPlayer();
     this.setState(IDLE_SNAPSHOT);
   }
@@ -205,6 +321,7 @@ export class SuraytAudioManager {
    * queued while paused. Returns false if no paused player is available.
    */
   public async resume(rateOverride?: number): Promise<boolean> {
+    this.stopPreview();
     if (!this.currentPlayer || this.state.status !== "paused" || !this.state.activeItemId) {
       return false;
     }
@@ -369,6 +486,7 @@ export class SuraytAudioManager {
     onFinished?: () => void
   ): Promise<boolean> {
     const requestId = ++this.activeRequestId;
+    this.stopPreview();
     this.currentPlaybackRate = playbackRate;
     this.appliedPlaybackRate = 1.0;
     this.disposeCurrentPlayer();
@@ -459,6 +577,11 @@ export class SuraytAudioManager {
       if (typeof player.addListener === "function") {
         this.playerSubscription = player.addListener("playbackStatusUpdate", (status: any) => {
           if (requestId !== this.activeRequestId) return;
+          if (status?.error || status?.playbackState === "failed") {
+            this.disposeCurrentPlayer();
+            this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+            return;
+          }
           if (status?.didJustFinish) {
             this.disposeCurrentPlayer();
             this.setState(IDLE_SNAPSHOT);

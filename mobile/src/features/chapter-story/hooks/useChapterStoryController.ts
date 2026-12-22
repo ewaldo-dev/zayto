@@ -70,7 +70,6 @@ export function useChapterStoryController(
   const [playbackRate, setPlaybackRate] = useState<0.75 | 1.0>(initialPrefs.playbackRate);
   const [showAllPostReviewNl, setShowAllPostReviewNl] = useState(false);
   const [openPostReviewIds, setOpenPostReviewIds] = useState<Set<string>>(() => new Set());
-  const [activeSentenceIdx, setActiveSentenceIdx] = useState<number | null>(null);
   const [pausedSentenceIdx, setPausedSentenceIdx] = useState<number | null>(null);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [glossModal, setGlossModal] = useState<ActiveGlossModalState | null>(null);
@@ -83,6 +82,7 @@ export function useChapterStoryController(
   const [completionResult, setCompletionResult] = useState<StoryCompletionResult | null>(null);
 
   const isAutoPlayingRef = useRef(false);
+  const activeSentenceIdxRef = useRef<number | null>(null);
   const pausedSentenceIdxRef = useRef<number | null>(null);
   const playbackRateRef = useRef<0.75 | 1.0>(playbackRate);
   const cardYMapRef = useRef<Record<number, number>>({});
@@ -91,6 +91,14 @@ export function useChapterStoryController(
   useEffect(() => {
     playbackRateRef.current = playbackRate;
   }, [playbackRate]);
+
+  const setActiveIdx = useCallback(
+    (next: number | null | ((cur: number | null) => number | null)) => {
+      activeSentenceIdxRef.current =
+        typeof next === "function" ? next(activeSentenceIdxRef.current) : next;
+    },
+    []
+  );
 
   const setPausedIdx = useCallback((next: number | null) => {
     pausedSentenceIdxRef.current = next;
@@ -103,25 +111,31 @@ export function useChapterStoryController(
     suraytAudio.getPlaybackState
   );
 
+  // Clear pausedSentenceIdx only if the main player itself transitioned away or returned to idle.
+  useEffect(() => {
+    const pausedIdx = pausedSentenceIdxRef.current;
+    if (pausedIdx === null) return;
+    const pausedModel = sentenceModels[pausedIdx];
+    const pausedItemId = pausedModel ? `story_sent_${pausedModel.sentence.id}` : null;
+    if (playbackSnapshot.activeItemId !== pausedItemId || playbackSnapshot.status === "idle") {
+      setPausedIdx(null);
+    }
+  }, [playbackSnapshot.activeItemId, playbackSnapshot.status, sentenceModels, setPausedIdx]);
+
   const stopAndResetAudio = useCallback(() => {
     isAutoPlayingRef.current = false;
     setIsAutoPlaying(false);
-    setActiveSentenceIdx(null);
+    setActiveIdx(null);
     setPausedIdx(null);
     suraytAudio.stop();
-  }, [setPausedIdx]);
+  }, [setPausedIdx, setActiveIdx]);
 
   useFocusEffect(
     useCallback(() => {
       return () => {
-        isAutoPlayingRef.current = false;
-        setIsAutoPlaying(false);
-        setActiveSentenceIdx(null);
-        pausedSentenceIdxRef.current = null;
-        setPausedSentenceIdx(null);
-        suraytAudio.stop();
+        stopAndResetAudio();
       };
-    }, [])
+    }, [stopAndResetAudio])
   );
 
   const registerSentenceCardY = useCallback((index: number, y: number) => {
@@ -149,7 +163,7 @@ export function useChapterStoryController(
         } else {
           isAutoPlayingRef.current = false;
           setIsAutoPlaying(false);
-          setActiveSentenceIdx(null);
+          setActiveIdx(null);
           setPausedIdx(null);
         }
         return;
@@ -159,35 +173,44 @@ export function useChapterStoryController(
       const rate = playbackRateRef.current;
 
       setPausedIdx(null);
-      setActiveSentenceIdx(index);
+      setActiveIdx(index);
       if (autoScroll) {
         scrollToSentence(index);
       }
 
-      void suraytAudio.playPronunciation(
-        itemId,
-        model.sentence.audioUrl,
-        rate,
-        model.sentence.audioAltUrl,
-        () => {
-          if (isAutoPlayingRef.current) {
-            const nextIdx = index + 1;
-            if (nextIdx < sentenceModels.length) {
-              playSentenceRef.current(nextIdx, true);
+      void suraytAudio
+        .playPronunciation(
+          itemId,
+          model.sentence.audioUrl,
+          rate,
+          model.sentence.audioAltUrl,
+          () => {
+            if (isAutoPlayingRef.current) {
+              const nextIdx = index + 1;
+              if (nextIdx < sentenceModels.length) {
+                playSentenceRef.current(nextIdx, true);
+              } else {
+                isAutoPlayingRef.current = false;
+                setIsAutoPlaying(false);
+                setActiveIdx(null);
+                setPausedIdx(null);
+              }
             } else {
-              isAutoPlayingRef.current = false;
-              setIsAutoPlaying(false);
-              setActiveSentenceIdx(null);
+              setActiveIdx((cur) => (cur === index ? null : cur));
               setPausedIdx(null);
             }
-          } else {
-            setActiveSentenceIdx((cur) => (cur === index ? null : cur));
+          }
+        )
+        .then((started) => {
+          if (!started && suraytAudio.getPlaybackState().status === "error") {
+            isAutoPlayingRef.current = false;
+            setIsAutoPlaying(false);
+            setActiveIdx((cur) => (cur === index ? null : cur));
             setPausedIdx(null);
           }
-        }
-      );
+        });
     },
-    [sentenceModels, scrollToSentence, setPausedIdx]
+    [sentenceModels, scrollToSentence, setPausedIdx, setActiveIdx]
   );
 
   useEffect(() => {
@@ -211,7 +234,7 @@ export function useChapterStoryController(
         setIsAutoPlaying(false);
         const paused = suraytAudio.pause();
         setPausedIdx(paused ? index : null);
-        setActiveSentenceIdx(paused ? index : null);
+        setActiveIdx(paused ? index : null);
         return;
       }
 
@@ -224,7 +247,7 @@ export function useChapterStoryController(
         isAutoPlayingRef.current = false;
         setIsAutoPlaying(false);
         setPausedIdx(null);
-        setActiveSentenceIdx(index);
+        setActiveIdx(index);
         void suraytAudio.resume(playbackRateRef.current).then((ok) => {
           if (!ok) {
             playSentenceAt(index, false);
@@ -247,13 +270,14 @@ export function useChapterStoryController(
     const pausedModel = pausedIdx !== null ? sentenceModels[pausedIdx] : undefined;
     const pausedItemId = pausedModel ? `story_sent_${pausedModel.sentence.id}` : null;
 
+    const currentActiveIdx = activeSentenceIdxRef.current;
     const action = resolveSequenceToggleAction({
       isAutoPlaying: isAutoPlayingRef.current,
       audioStatus: snapshot.status,
       activeAudioItemId: snapshot.activeItemId,
       pausedIndex: pausedIdx,
       pausedItemId,
-      fallbackStartIndex: activeSentenceIdx ?? 0,
+      fallbackStartIndex: currentActiveIdx ?? 0,
       itemCount: sentenceModels.length,
     });
 
@@ -261,11 +285,11 @@ export function useChapterStoryController(
       isAutoPlayingRef.current = false;
       setIsAutoPlaying(false);
       const paused = suraytAudio.pause();
-      if (paused && activeSentenceIdx !== null) {
-        setPausedIdx(activeSentenceIdx);
+      if (paused && currentActiveIdx !== null) {
+        setPausedIdx(currentActiveIdx);
       } else {
         setPausedIdx(null);
-        setActiveSentenceIdx(null);
+        setActiveIdx(null);
       }
       return;
     }
@@ -279,7 +303,7 @@ export function useChapterStoryController(
       isAutoPlayingRef.current = true;
       setIsAutoPlaying(true);
       setPausedIdx(null);
-      setActiveSentenceIdx(pausedIdx);
+      setActiveIdx(pausedIdx);
       scrollToSentence(pausedIdx);
       void suraytAudio.resume(playbackRateRef.current).then((ok) => {
         if (!ok && isAutoPlayingRef.current) {
@@ -296,10 +320,10 @@ export function useChapterStoryController(
     }
   }, [
     sentenceModels,
-    activeSentenceIdx,
     playSentenceAt,
     scrollToSentence,
     setPausedIdx,
+    setActiveIdx,
     stopAndResetAudio,
   ]);
 
@@ -372,7 +396,7 @@ export function useChapterStoryController(
           const paused = suraytAudio.pause();
           if (paused && playingIdx >= 0) {
             setPausedIdx(playingIdx);
-            setActiveSentenceIdx(playingIdx);
+            setActiveIdx(playingIdx);
           }
         } else if (snapshot.status === "loading") {
           stopAndResetAudio();
@@ -384,10 +408,7 @@ export function useChapterStoryController(
   );
 
   const closeGlossModal = useCallback(() => {
-    const snapshot = suraytAudio.getPlaybackState();
-    if (snapshot.activeItemId?.startsWith("story_gloss_")) {
-      suraytAudio.stop();
-    }
+    suraytAudio.stopPreview();
     setGlossModal(null);
   }, []);
 
@@ -488,7 +509,6 @@ export function useChapterStoryController(
     showAllPostReviewNl,
     openPostReviewIds,
     allPostReviewNlOpen,
-    activeSentenceIdx,
     pausedSentenceIdx,
     isAutoPlaying,
     playbackSnapshot,

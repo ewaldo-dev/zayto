@@ -74,10 +74,7 @@ NARRATIVE_NL_PATTERNS: tuple[str, ...] = (
 )
 
 # Explicit per-sentence classification overrides for true corpus edge cases.
-SENTENCE_KIND_OVERRIDES: dict[str, str] = {
-    # Second half of colon-split enumeration following instruction s_u06_6c70a439df.
-    "s_u06_e8131cd0f0": "fragment",
-}
+SENTENCE_KIND_OVERRIDES: dict[str, str] = {}
 
 # Verified Dutch translation typo corrections applied idempotently during hygiene runs.
 WORD_TRANSLATION_FIXES: dict[str, str] = {

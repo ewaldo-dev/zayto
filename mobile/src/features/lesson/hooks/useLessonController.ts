@@ -118,6 +118,11 @@ export function useLessonController(
   if (routeKey !== trackedRouteKey) {
     setTrackedRouteKey(routeKey);
     const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
+    completingRef.current = false;
+    inFlightAnswerRef.current = null;
+    d1OutcomeBySentenceRef.current = {};
+    stepStartRef.current = Date.now();
+    suraytAudio.stop();
     setRoundData(loaded.roundData);
     setSteps(loaded.steps);
     setCurrentIdx(0);
@@ -292,16 +297,8 @@ export function useLessonController(
       }
     })();
 
-    inFlightAnswerRef.current = persistPromise;
-    try {
-      await persistPromise;
-    } finally {
-      if (inFlightAnswerRef.current === persistPromise) {
-        inFlightAnswerRef.current = null;
-      }
-    }
-
-    // Explicitly suppress retry re-queuing for both dialogue_listen and sentence_build.
+    // Queue retry step synchronously before awaiting persistence so fast taps on "Volgende"
+    // on the final question can never skip the retry.
     if (!isCorrect && !isSentenceLessonStep(currentStep)) {
       const isOptionStep = currentStep.options.length > 0;
       const optMode = currentStep.type === "nl_to_surayt" ? "surayt" : "nl";
@@ -320,6 +317,15 @@ export function useLessonController(
             : [],
       };
       setSteps((prev) => [...prev, retryStep]);
+    }
+
+    inFlightAnswerRef.current = persistPromise;
+    try {
+      await persistPromise;
+    } finally {
+      if (inFlightAnswerRef.current === persistPromise) {
+        inFlightAnswerRef.current = null;
+      }
     }
   };
 
@@ -487,7 +493,6 @@ export function useLessonController(
   };
 
   return {
-    isRefreshMode,
     isRemediationMode,
     isSpeakingCatchUpMode,
     isWriteTrainingMode,
@@ -495,7 +500,6 @@ export function useLessonController(
     steps,
     currentIdx,
     currentStep,
-    loading: false,
     selectedOptionId,
     sentenceBuildPicked,
     isAnswered,

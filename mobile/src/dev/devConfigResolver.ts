@@ -399,12 +399,20 @@ export function resolveDevExperienceConfig(
   // Phase exams
   const envPassedPhases = parseEnvPhaseList(env.EXPO_PUBLIC_DEV_PASSED_PHASES);
   const validPhaseIds = new Set(LEARNING_PHASES.map((p) => p.id));
+  const hasChapterOverride =
+    envCompletedThrough !== undefined ||
+    Object.keys(envChapterOverrides).length > 0 ||
+    fileConfig.chapters !== undefined;
   let passedPhaseExams: number[];
   if (envPassedPhases !== undefined) {
     passedPhaseExams = envPassedPhases;
   } else if (Array.isArray(fileConfig.passedPhaseExams)) {
     passedPhaseExams = Array.from(
       new Set(fileConfig.passedPhaseExams.filter((id) => validPhaseIds.has(id)))
+    ).sort((a, b) => a - b);
+  } else if (!hasChapterOverride && Array.isArray(presetBase?.passedPhaseExams)) {
+    passedPhaseExams = Array.from(
+      new Set(presetBase.passedPhaseExams.filter((id) => validPhaseIds.has(id)))
     ).sort((a, b) => a - b);
   } else {
     passedPhaseExams = derivePassedPhasesFromChapters(chapters);

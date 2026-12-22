@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -66,14 +66,6 @@ export default function LessonScreen() {
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
-
-  if (ctrl.loading) {
-    return (
-      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primaryText} />
-      </SafeAreaView>
-    );
-  }
 
   if (ctrl.isCompleted && ctrl.completionResolution) {
     const resolution = ctrl.completionResolution;
@@ -152,7 +144,7 @@ export default function LessonScreen() {
           onPress={safeBack}
           style={[styles.primaryBtn, { backgroundColor: theme.primary, marginTop: 16 }]}
         >
-          <Text style={styles.primaryBtnText}>Terug</Text>
+          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Terug</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -601,5 +593,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 14,
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 16 },
+  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 16 },
 });

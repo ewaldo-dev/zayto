@@ -72,7 +72,7 @@ export default function ReviewSessionScreen() {
           onPress={() => router.back()}
           style={[styles.backBtn, { backgroundColor: theme.olive }]}
         >
-          <Text style={styles.backBtnText}>Terug</Text>
+          <Text style={[styles.backBtnText, { color: theme.onOlive }]}>Terug</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 12,
   },
-  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15, color: "#FFFFFF" },
+  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",

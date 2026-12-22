@@ -17,8 +17,8 @@ export interface SequenceToggleInput {
 }
 
 /**
- * Pure decision helper for sequential "Play All / Pause / Resume" controls shared
- * by Chapter Story Mode and Naslag Qëryono reading screens.
+ * Pure decision helper for sequential "Play All / Pause / Resume" controls used
+ * by Chapter Story Mode.
  */
 export function resolveSequenceToggleAction(input: SequenceToggleInput): SequenceToggleAction {
   const {

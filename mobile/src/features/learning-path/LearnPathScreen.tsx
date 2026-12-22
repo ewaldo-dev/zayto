@@ -386,7 +386,7 @@ export default function LearnPathScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         onScroll={handleScroll}
-        scrollEventThrottle={16}
+        scrollEventThrottle={64}
         onLayout={(e) => {
           viewportHeightRef.current = e.nativeEvent.layout.height;
           tryPerformInitialAutoScroll();
@@ -447,11 +447,11 @@ export default function LearnPathScreen() {
             ]}
           >
             {jumpDirection === "up" ? (
-              <ArrowUp size={14} color="#FFFFFF" strokeWidth={2.5} />
+              <ArrowUp size={14} color={theme.onPrimary} strokeWidth={2.5} />
             ) : (
-              <ArrowDown size={14} color="#FFFFFF" strokeWidth={2.5} />
+              <ArrowDown size={14} color={theme.onPrimary} strokeWidth={2.5} />
             )}
-            <Text style={styles.jumpPillText} numberOfLines={1}>
+            <Text style={[styles.jumpPillText, { color: theme.onPrimary }]} numberOfLines={1}>
               {activeJumpTarget.labelNl}
             </Text>
           </Pressable>
@@ -555,7 +555,6 @@ const styles = StyleSheet.create({
   jumpPillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-    color: "#FFFFFF",
     flexShrink: 1,
   },
 });

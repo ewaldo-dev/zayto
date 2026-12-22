@@ -14,7 +14,7 @@ Applies:
    to priority_tier=1 and demotes Alphabet I/II phonetic examples to priority_tier=3.
 6. Merges 5.1 Glossary linguistic metadata (part_of_speech, gender, plural_lat,
    root_radicals), sanitizes polluted plurals, aligns words.lesson_id with spiral splits,
-   and bumps app_meta.content_version to '18'.
+   and bumps app_meta.content_version.
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ def enrich_surayt_database(
             "tier3_words": 0,
         }
 
-        # 1. Upsert spiral extra lessons and reorder all lessons (1..31)
+        # 1. Upsert spiral extra lessons and reorder all lessons (47 lessons across 9 phases)
         existing_lessons = {r[0] for r in cur.execute("SELECT id FROM lessons").fetchall()}
         for extra in SPIRAL_EXTRA_LESSONS:
             # Only insert spiral extra lessons when their parent chapter exists in this DB
@@ -318,6 +318,19 @@ def enrich_surayt_database(
         tier1_wids: list[tuple[str]] = []
         tier1_lw_updates: list[tuple[int, int, str]] = []
         tier3_wids: list[tuple[str]] = []
+
+        def _matches_key_set(
+            lat_search: str, lat_raw: str, key_set: set[str] | frozenset[str]
+        ) -> bool:
+            tokens = lat_search.split()
+            if tokens and tokens[0] in key_set:
+                return True
+            if lat_search in key_set:
+                return True
+            base = re.sub(r"\([^)]*\)", "", lat_raw).strip().lower()
+            base_tokens = base.split()
+            return bool(base_tokens and base_tokens[0] in key_set)
+
         for row in cur.execute(
             "SELECT id, lesson_id, surayt_lat, surayt_lat_search FROM words"
         ).fetchall():
@@ -328,7 +341,7 @@ def enrich_surayt_database(
                 (row[3] or "").strip().lower(),
             )
             is_multi_word = len(lat_raw.split()) > 1
-            if lat_search in CORE_SPOKEN_SEARCH_KEYS:
+            if _matches_key_set(lat_search, lat_raw, CORE_SPOKEN_SEARCH_KEYS):
                 tier1_wids.append((wid,))
                 target_ord = 155 if is_multi_word else 40
                 tier1_lw_updates.append((1 if is_multi_word else 0, target_ord, wid))
@@ -500,7 +513,7 @@ def enrich_surayt_database(
                         is_h6_const = (
                             1
                             if _parent == "lesson_06_bayto"
-                            and search in H6_CONSTRUCTION_SEARCH_KEYS
+                            and _matches_key_set(search, lat, H6_CONSTRUCTION_SEARCH_KEYS)
                             else 0
                         )
                         if _prefer_phrases:

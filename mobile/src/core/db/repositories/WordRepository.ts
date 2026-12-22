@@ -1,4 +1,17 @@
-import { and, asc, eq, gt, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  lt,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import {
   lessons,
   lessonWords,
@@ -86,21 +99,27 @@ export class WordRepository extends BaseRepository {
 
   getExtraPoolByCefr(excludeLessonId: string, cefrLevel: string, limit = 40): WordRow[] {
     if (this.hasLessonWordsMapping()) {
-      const excludedIds = new Set(
-        this.db
-          .select({ wordId: lessonWords.wordId })
-          .from(lessonWords)
-          .where(eq(lessonWords.lessonId, excludeLessonId))
-          .all()
-          .map((r) => r.wordId)
-      );
-      return this.db
-        .select()
-        .from(words)
-        .where(eq(words.cefrLevel, cefrLevel))
+      const excludedIds = this.db
+        .select({ wordId: lessonWords.wordId })
+        .from(lessonWords)
+        .where(eq(lessonWords.lessonId, excludeLessonId))
         .all()
-        .filter((w) => !excludedIds.has(w.id))
-        .slice(0, limit);
+        .map((r) => r.wordId);
+      const condition =
+        excludedIds.length > 0 && excludedIds.length <= 400
+          ? and(eq(words.cefrLevel, cefrLevel), notInArray(words.id, excludedIds))
+          : eq(words.cefrLevel, cefrLevel);
+      if (excludedIds.length > 400) {
+        const excludedSet = new Set(excludedIds);
+        return this.db
+          .select()
+          .from(words)
+          .where(condition)
+          .all()
+          .filter((w) => !excludedSet.has(w.id))
+          .slice(0, limit);
+      }
+      return this.db.select().from(words).where(condition).limit(limit).all();
     }
 
     return this.db
@@ -112,6 +131,7 @@ export class WordRepository extends BaseRepository {
   }
 
   getSpiralReviewWords(maxOrderIndex: number, limit = 3): WordRow[] {
+    const queryLimit = Math.max(limit * 4, 12);
     const rawRows = this.hasLessonWordsMapping()
       ? this.db
           .select({
@@ -123,6 +143,8 @@ export class WordRepository extends BaseRepository {
           .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
           .leftJoin(srsCards, eq(srsCards.itemId, words.id))
           .where(lt(lessons.orderIndex, maxOrderIndex))
+          .orderBy(desc(srsCards.lapses))
+          .limit(queryLimit)
           .all()
       : this.db
           .select({
@@ -133,30 +155,41 @@ export class WordRepository extends BaseRepository {
           .innerJoin(lessons, eq(lessons.id, words.lessonId))
           .leftJoin(srsCards, eq(srsCards.itemId, words.id))
           .where(lt(lessons.orderIndex, maxOrderIndex))
+          .orderBy(desc(srsCards.lapses))
+          .limit(queryLimit)
           .all();
 
     const seenIds = new Set<string>();
-    const rows = rawRows.filter((r) => {
-      if (seenIds.has(r.word.id)) return false;
+    const out: WordRow[] = [];
+    for (const r of rawRows) {
+      if (seenIds.has(r.word.id)) continue;
       seenIds.add(r.word.id);
-      return true;
-    });
-
-    rows.sort((a, b) => (b.lapses ?? 0) - (a.lapses ?? 0));
-    return rows.slice(0, limit).map((r) => r.word);
+      out.push(r.word);
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   getWordOfTheDay(date = new Date()): WordRow | null {
-    const allAudioWords = this.db
-      .select()
+    const countRow = this.db
+      .select({ total: sql<number>`count(*)` })
       .from(words)
       .where(isNotNull(words.audioUrl))
-      .orderBy(asc(words.id))
-      .all();
-
-    if (!allAudioWords.length) return null;
+      .get();
+    const total = Number(countRow?.total ?? 0);
+    if (total <= 0) return null;
     const daySeed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
-    return allAudioWords[daySeed % allAudioWords.length];
+    const offset = daySeed % total;
+    return (
+      this.db
+        .select()
+        .from(words)
+        .where(isNotNull(words.audioUrl))
+        .orderBy(asc(words.id))
+        .limit(1)
+        .offset(offset)
+        .get() ?? null
+    );
   }
 
   searchDictionary(query: string, categoryFilter?: string | null, limit = 60): WordRow[] {

@@ -233,24 +233,9 @@ export default function ChapterStoryScreen() {
                   canToggleNl={isSentenceNlToggleAllowed}
                   canOpenSentenceHelp={canUseModalSentenceNl}
                   onLayoutY={ctrl.registerSentenceCardY}
-                  onPressPlay={() => ctrl.handleToggleSingleSentence(idx)}
-                  onToggleNl={() => ctrl.handleToggleSentenceNl(model.sentence.id)}
-                  onPressWordGloss={(gloss) =>
-                    ctrl.openGlossModal(
-                      model.sentence.id,
-                      gloss,
-                      model.sentenceGlosses,
-                      model.sentence.translationNl
-                    )
-                  }
-                  onOpenSentenceWords={() =>
-                    ctrl.openGlossModal(
-                      model.sentence.id,
-                      null,
-                      model.sentenceGlosses,
-                      model.sentence.translationNl
-                    )
-                  }
+                  onPressPlay={ctrl.handleToggleSingleSentence}
+                  onToggleNl={ctrl.handleToggleSentenceNl}
+                  onPressWordGloss={ctrl.openGlossModal}
                 />
               );
             })}
@@ -432,7 +417,6 @@ export default function ChapterStoryScreen() {
 
       <StoryWordGlossModal
         modalState={ctrl.glossModal}
-        sentenceTranslationNl={ctrl.glossModal?.sentenceTranslationNl}
         allowSentenceNlHint={canUseModalSentenceNl}
         onClose={ctrl.closeGlossModal}
       />
