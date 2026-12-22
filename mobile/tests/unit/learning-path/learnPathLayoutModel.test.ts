@@ -40,6 +40,7 @@ function makeLesson(
     examPassed: false,
     bestExamScore: null,
     needsRemediation: false,
+    hasAttemptedExam: false,
     chapterState: "upcoming",
     ...overrides,
   };

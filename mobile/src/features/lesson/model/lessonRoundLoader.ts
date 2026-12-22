@@ -109,6 +109,7 @@ export function readLiveCompletionSnapshot(
     learnedWords: lesson.learnedWords,
     examPassed: lesson.examPassed || lesson.chapterState === "passed",
     needsRemediation: !lesson.examPassed && lesson.needsRemediation,
+    hasAttemptedExam: lesson.hasAttemptedExam,
     isLocked: Boolean(lock?.isLocked),
     lockMessageNl: lock?.messageNl ?? null,
     activeExamSession,
@@ -216,8 +217,15 @@ function loadNormalRound(lessonId: string): LoadedLessonRound {
     return { roundData: null, steps: [], isCompleted: false, completionResolution: null };
   }
 
-  // Entry guard in normal mode: never start an unrequested refresher loop when already at 100%.
-  if (data.totalLessonWords > 0 && data.learnedLessonWords >= data.totalLessonWords) {
+  // Entry guard in normal mode: never start an unrequested refresher loop when already at 100%
+  // or when the chapter exam was already attempted/requires remediation.
+  const existingExam = examRepository.getResult(`chapter_${lessonId}`);
+  const hasExamGateState =
+    Boolean(existingExam?.needsRemediation) || Boolean(existingExam && existingExam.attempts > 0);
+  if (
+    (data.totalLessonWords > 0 && data.learnedLessonWords >= data.totalLessonWords) ||
+    hasExamGateState
+  ) {
     const liveSnapshot = readLiveCompletionSnapshot(lessonId, data.lesson.titleNl, 4);
     const entryResolution = resolveLessonCompletionState({
       mode: "normal",

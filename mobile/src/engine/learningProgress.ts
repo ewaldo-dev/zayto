@@ -138,7 +138,10 @@ function getEffectiveChapterState(lesson: LessonWithProgress): LessonWithProgres
   if (lesson.examPassed || lesson.chapterState === "passed") {
     return "passed";
   }
-  if (lesson.totalWords > 0 && lesson.learnedWords >= lesson.totalWords) {
+  if (
+    lesson.totalWords > 0 &&
+    (lesson.learnedWords >= lesson.totalWords || lesson.needsRemediation || lesson.hasAttemptedExam)
+  ) {
     return lesson.needsRemediation ? "needs_remediation" : "ready_for_exam";
   }
   if (lesson.learnedWords > 0) {

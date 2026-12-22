@@ -33,6 +33,7 @@ export interface LessonWithProgress extends LessonRow {
   examPassed: boolean;
   bestExamScore: number | null;
   needsRemediation: boolean;
+  hasAttemptedExam: boolean;
   chapterState: ChapterState;
 }
 
@@ -144,11 +145,15 @@ export class LessonRepository extends BaseRepository {
       const examPassed = Boolean(exam?.passed);
       const bestExamScore = exam ? exam.bestScore : null;
       const needsRemediation = Boolean(exam?.needsRemediation);
+      const hasAttemptedExam = Boolean(exam && exam.attempts > 0);
 
       let chapterState: ChapterState = "upcoming";
       if (examPassed) {
         chapterState = "passed";
-      } else if (counts.total > 0 && counts.learned >= counts.total) {
+      } else if (
+        counts.total > 0 &&
+        (counts.learned >= counts.total || needsRemediation || hasAttemptedExam)
+      ) {
         chapterState = needsRemediation ? "needs_remediation" : "ready_for_exam";
       } else if (counts.learned > 0) {
         chapterState = "in_progress";
@@ -163,6 +168,7 @@ export class LessonRepository extends BaseRepository {
         examPassed,
         bestExamScore,
         needsRemediation,
+        hasAttemptedExam,
         chapterState,
       };
     });

@@ -60,7 +60,7 @@ export default function LessonScreen() {
       extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
     return buildWordTarget(part);
   }, [activeWriteWord]);
-  const { keyboardHeightSv, isKeyboardVisible } = useKeyboardHeight();
+  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout } = useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
@@ -157,6 +157,7 @@ export default function LessonScreen() {
   }
 
   const step = ctrl.currentStep;
+  const isTypingStep = step?.type === "nl_to_surayt_type";
   const progressPct = Math.round(
     ((ctrl.currentIdx + (ctrl.isAnswered ? 1 : 0)) / ctrl.steps.length) * 100
   );
@@ -189,7 +190,7 @@ export default function LessonScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
-      <Animated.View style={[styles.container, keyboardLiftStyle]}>
+      <Animated.View style={[styles.container, keyboardLiftStyle]} onLayout={onContainerLayout}>
         <View style={styles.topBar}>
           <Pressable onPress={safeBack} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />
@@ -234,8 +235,11 @@ export default function LessonScreen() {
         </View>
 
         <ScrollView
-          contentContainerStyle={styles.stageContent}
-          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.stageContent,
+            (isTypingStep || isKeyboardVisible) && styles.stageContentTopAnchored,
+          ]}
+          showsVerticalScrollIndicator={isKeyboardVisible}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!isDrawing}
         >
@@ -460,6 +464,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 18,
     paddingVertical: 16,
+  },
+  stageContentTopAnchored: {
+    justifyContent: "flex-start",
+    paddingTop: 12,
+    paddingBottom: 28,
   },
   promptLabel: {
     fontFamily: "NotoSans-Bold",

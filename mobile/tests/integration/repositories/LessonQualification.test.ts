@@ -10,6 +10,7 @@ import {
   isDialogueLessonStep,
 } from "../../../src/engine/lessonSession";
 import {
+  examResults,
   lessons,
   lessonWords,
   srsCards,
@@ -379,5 +380,73 @@ describe("Word qualification and Option 1b SRS filtering", () => {
     expect(dialogueStep).toBeDefined();
     expect("word" in dialogueStep!).toBe(false);
     expect(dialogueStep?.sentence.id).toBeTruthy();
+  });
+
+  test("chapter keeps needs_remediation state when an exam word lapses to repetitions = 0", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(lessons).values([BASE_LESSON]).run();
+    const w1 = makeWord("w_exam_1", BASE_LESSON.id, "šlomo", "hallo");
+    const w2 = makeWord("w_exam_2", BASE_LESSON.id, "tawdi", "bedankt");
+    db.insert(words).values([w1, w2]).run();
+    db.insert(lessonWords)
+      .values([
+        { lessonId: BASE_LESSON.id, wordId: w1.id, orderIndex: 1 },
+        { lessonId: BASE_LESSON.id, wordId: w2.id, orderIndex: 2 },
+      ])
+      .run();
+
+    // w1 stays learned, w2 lapsed during exam (repetitions = 0, lapses = 1)
+    db.insert(srsCards)
+      .values([
+        {
+          itemId: w1.id,
+          itemType: "word",
+          status: "learning",
+          repetitions: 1,
+          totalReviews: 1,
+          totalCorrect: 1,
+          nextReviewAt: 0,
+          meaningQualified: 1,
+        },
+        {
+          itemId: w2.id,
+          itemType: "word",
+          status: "learning",
+          repetitions: 0,
+          lapses: 1,
+          totalReviews: 2,
+          totalCorrect: 1,
+          nextReviewAt: 0,
+          meaningQualified: 1,
+        },
+      ])
+      .run();
+
+    db.insert(examResults)
+      .values({
+        examKey: `chapter_${BASE_LESSON.id}`,
+        examType: "chapter",
+        passed: 0,
+        bestScore: 67,
+        attempts: 1,
+        needsRemediation: 1,
+        remediationWordIdsJson: JSON.stringify([w2.id]),
+        passedAt: null,
+      })
+      .run();
+
+    const lessonRepo = new LessonRepository(db as any);
+    const chapter = lessonRepo.getAllWithProgress().find((l) => l.id === BASE_LESSON.id);
+    expect(chapter?.learnedWords).toBe(1);
+    expect(chapter?.totalWords).toBe(2);
+    expect(chapter?.hasAttemptedExam).toBe(true);
+    expect(chapter?.chapterState).toBe("needs_remediation");
+
+    // Once remediation clears, prior exam attempt keeps chapter in ready_for_exam (not in_progress)
+    db.update(examResults).set({ needsRemediation: 0 }).run();
+    const afterRemediation = lessonRepo.getAllWithProgress().find((l) => l.id === BASE_LESSON.id);
+    expect(afterRemediation?.learnedWords).toBe(1);
+    expect(afterRemediation?.hasAttemptedExam).toBe(true);
+    expect(afterRemediation?.chapterState).toBe("ready_for_exam");
   });
 });

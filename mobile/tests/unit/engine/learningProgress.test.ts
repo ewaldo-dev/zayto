@@ -52,6 +52,7 @@ function makeLesson(
     examPassed,
     bestExamScore: examPassed ? 90 : null,
     needsRemediation,
+    hasAttemptedExam: overrides.hasAttemptedExam ?? (examPassed || needsRemediation),
     chapterState,
     ...overrides,
   };
@@ -618,6 +619,66 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         isLocked: true,
         reason: "previous_phase_exam",
       });
+    }
+  });
+
+  test("26. Chapter with needsRemediation stays needs_remediation even when learnedWords drops below totalWords", () => {
+    const lessons = makeCourse16({
+      4: {
+        learnedWords: 23,
+        totalWords: 24,
+        needsRemediation: true,
+        hasAttemptedExam: true,
+        bestExamScore: 67,
+      },
+    });
+    const lessonsPassedFirst3 = lessons.map((l) =>
+      l.orderIndex <= 3
+        ? makeLesson(l.orderIndex, {
+            learnedWords: 10,
+            totalWords: 10,
+            examPassed: true,
+            bestExamScore: 90,
+          })
+        : l
+    );
+
+    const snap = resolveLearningProgress(lessonsPassedFirst3, {}, [], 1_000_000);
+    const ch4 = snap.phases[0].lessons.find((l) => l.id === "lesson_04");
+    expect(ch4?.chapterState).toBe("needs_remediation");
+    expect(snap.primaryAction?.kind).toBe("remediate_exam");
+    if (snap.primaryAction?.kind === "remediate_exam") {
+      expect(snap.primaryAction.examKey).toBe("chapter_lesson_04");
+    }
+  });
+
+  test("27. Chapter with prior exam attempt stays ready_for_exam even when learnedWords drops below totalWords", () => {
+    const lessons = makeCourse16({
+      4: {
+        learnedWords: 23,
+        totalWords: 24,
+        needsRemediation: false,
+        hasAttemptedExam: true,
+        bestExamScore: 67,
+      },
+    });
+    const lessonsPassedFirst3 = lessons.map((l) =>
+      l.orderIndex <= 3
+        ? makeLesson(l.orderIndex, {
+            learnedWords: 10,
+            totalWords: 10,
+            examPassed: true,
+            bestExamScore: 90,
+          })
+        : l
+    );
+
+    const snap = resolveLearningProgress(lessonsPassedFirst3, {}, [], 1_000_000);
+    const ch4 = snap.phases[0].lessons.find((l) => l.id === "lesson_04");
+    expect(ch4?.chapterState).toBe("ready_for_exam");
+    expect(snap.primaryAction?.kind).toBe("chapter_exam");
+    if (snap.primaryAction?.kind === "chapter_exam") {
+      expect(snap.primaryAction.examKey).toBe("chapter_lesson_04");
     }
   });
 });
