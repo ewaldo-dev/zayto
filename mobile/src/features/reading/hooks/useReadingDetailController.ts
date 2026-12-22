@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -11,8 +11,7 @@ import {
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
-import { suraytAudio } from "../../../engine/audio";
-import { resolveSingleItemToggleAction } from "../../../engine/audioSequenceModel";
+import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
 import {
   AlignedSentencePair,
   alignParagraphSentences,
@@ -72,12 +71,10 @@ export function useReadingDetailController(
 
   const [scriptMode, setScriptMode] = useState<ReadingScriptMode>(initialPrefs.scriptMode);
   const [viewMode, setViewMode] = useState<ReadingViewMode>(initialPrefs.viewMode);
-  const [playbackRate, setPlaybackRate] = useState<0.75 | 1.0>(initialPrefs.playbackRate);
   const [currentParaIdx, setCurrentParaIdx] = useState<number>(initialBookmark);
   const [activeAudioParaIdx, setActiveAudioParaIdx] = useState<number>(
     audioParaIndices.includes(initialBookmark) ? initialBookmark : (audioParaIndices[0] ?? 0)
   );
-  const [pausedParaIdx, setPausedParaIdx] = useState<number | null>(null);
   const [showAllTranslations, setShowAllTranslations] = useState(false);
   const [revealedSentNl, setRevealedSentNl] = useState<Record<string, boolean>>({});
   const [peekedSentences, setPeekedSentences] = useState<Record<string, boolean>>({});
@@ -93,32 +90,41 @@ export function useReadingDetailController(
     return buildOfflineWordAudioIndex(wordRepository.getWordsWithAudio());
   }, [glossaryOpen, story]);
 
-  const playbackSnapshot = useSyncExternalStore(
-    suraytAudio.subscribe,
-    suraytAudio.getPlaybackState,
-    suraytAudio.getPlaybackState
+  const audioItems = useMemo(
+    () =>
+      story
+        ? alignedParagraphs.map((entry) => ({
+            itemId: `${story.id}_para_${entry.pIdx}`,
+            audioUrl: entry.para.audioUrl,
+            audioAltUrl: entry.para.audioAltUrl,
+          }))
+        : [],
+    [story, alignedParagraphs]
   );
 
-  const playbackRateRef = useRef<0.75 | 1.0>(playbackRate);
-  useEffect(() => {
-    playbackRateRef.current = playbackRate;
-  }, [playbackRate]);
+  const goToParagraphRef = useRef<(nextIdx: number) => void>(() => {});
 
-  // Clear pausedParaIdx if another audio item (e.g. a glossary word) replaced the paused player.
-  useEffect(() => {
-    if (pausedParaIdx === null || !story) return;
-    const pausedItemId = `${story.id}_para_${pausedParaIdx}`;
-    if (playbackSnapshot.activeItemId !== pausedItemId || playbackSnapshot.status === "idle") {
-      setPausedParaIdx(null);
-    }
-  }, [pausedParaIdx, story, playbackSnapshot.activeItemId, playbackSnapshot.status]);
+  const player = useAudioSequencePlayer({
+    items: audioItems,
+    resetKey: story?.id ?? null,
+    initialRate: initialPrefs.playbackRate,
+    onRateChange: (rate) => {
+      studyContentRepository.setReadingPreferences({ playbackRate: rate as 0.75 | 1.0 });
+    },
+    onItemStart: (index, mode) => {
+      setActiveAudioParaIdx(index);
+      if (mode === "fresh" && viewMode === "paged" && index !== currentParaIdx) {
+        goToParagraphRef.current(index);
+      }
+    },
+    onSequenceEnd: () => {
+      setActiveAudioParaIdx(audioParaIndices[0] ?? 0);
+    },
+  });
 
-  const stopAudio = useCallback(() => {
-    setPausedParaIdx(null);
-    suraytAudio.stop();
-  }, []);
-
-  const setPausedIdx = setPausedParaIdx;
+  const stopAudio = player.stop;
+  const { toggleSingle, toggleRate: handleToggleSpeed, pauseActive, stopPreview } = player;
+  const { playbackSnapshot, pausedIdx: pausedParaIdx, rate: playbackRate } = player;
 
   useFocusEffect(
     useCallback(() => {
@@ -160,109 +166,19 @@ export function useReadingDetailController(
     [story, alignedParagraphs, scrollRef, pausedParaIdx, stopAudio]
   );
 
-  const playbackAdvanceRef = useRef<{
-    playFresh: (pIdx: number) => void;
-  }>({
-    playFresh: () => {},
-  });
-
-  const startParagraphFresh = useCallback(
-    (pIdx: number) => {
-      if (!story) return;
-      const entry = alignedParagraphs[pIdx];
-      if (!entry?.para.audioUrl) return;
-      const itemId = `${story.id}_para_${pIdx}`;
-
-      setPausedIdx(null);
-      setActiveAudioParaIdx(pIdx);
-      if (viewMode === "paged" && pIdx !== currentParaIdx) {
-        goToParagraph(pIdx);
-      }
-
-      const nextAudioPos = audioParaIndices.indexOf(pIdx) + 1;
-      const nextAudioIdx =
-        nextAudioPos > 0 && nextAudioPos < audioParaIndices.length
-          ? audioParaIndices[nextAudioPos]
-          : null;
-
-      void suraytAudio.playPronunciation(
-        itemId,
-        entry.para.audioUrl,
-        playbackRateRef.current,
-        entry.para.audioAltUrl,
-        () => {
-          if (nextAudioIdx !== null) {
-            playbackAdvanceRef.current.playFresh(nextAudioIdx);
-          } else {
-            setPausedIdx(null);
-            setActiveAudioParaIdx(audioParaIndices[0] ?? 0);
-          }
-        }
-      );
-    },
-    [
-      story,
-      alignedParagraphs,
-      viewMode,
-      currentParaIdx,
-      goToParagraph,
-      audioParaIndices,
-      setPausedIdx,
-    ]
-  );
-
   useEffect(() => {
-    playbackAdvanceRef.current = { playFresh: startParagraphFresh };
-  }, [startParagraphFresh]);
+    goToParagraphRef.current = goToParagraph;
+  }, [goToParagraph]);
 
   const playParagraphAudio = useCallback(
     (pIdx: number) => {
       if (!story) return;
       const entry = alignedParagraphs[pIdx];
       if (!entry?.para.audioUrl) return;
-      const itemId = `${story.id}_para_${pIdx}`;
-      const snapshot = suraytAudio.getPlaybackState();
-      const action = resolveSingleItemToggleAction({
-        targetItemId: itemId,
-        activeAudioItemId: snapshot.activeItemId,
-        audioStatus: snapshot.status,
-      });
-
-      if (action === "pause") {
-        const paused = suraytAudio.pause();
-        setPausedIdx(paused ? pIdx : null);
-        return;
-      }
-
-      if (action === "stop_loading") {
-        setPausedIdx(null);
-        suraytAudio.stop();
-        return;
-      }
-
-      if (action === "resume_exact") {
-        setPausedIdx(null);
-        setActiveAudioParaIdx(pIdx);
-        void suraytAudio.resume(playbackRateRef.current).then((ok) => {
-          if (!ok) {
-            startParagraphFresh(pIdx);
-          }
-        });
-        return;
-      }
-
-      startParagraphFresh(pIdx);
+      toggleSingle(pIdx, true);
     },
-    [story, alignedParagraphs, setPausedIdx, startParagraphFresh]
+    [story, alignedParagraphs, toggleSingle]
   );
-
-  const handleToggleSpeed = () => {
-    const nextRate: 0.75 | 1.0 = playbackRate === 1.0 ? 0.75 : 1.0;
-    setPlaybackRate(nextRate);
-    playbackRateRef.current = nextRate;
-    studyContentRepository.setReadingPreferences({ playbackRate: nextRate });
-    suraytAudio.setPlaybackRate(nextRate);
-  };
 
   const handleToggleCompleted = () => {
     if (!story) return;
@@ -285,28 +201,15 @@ export function useReadingDetailController(
 
   const openGlossary = useCallback(
     (item: ReadingGlossaryItem | null, paraNums: number[] | null) => {
-      const snapshot = suraytAudio.getPlaybackState();
-      if (story && snapshot.activeItemId?.startsWith(`${story.id}_para_`)) {
-        if (snapshot.status === "playing") {
-          const playingParaIdx = Number.parseInt(
-            snapshot.activeItemId.slice(`${story.id}_para_`.length),
-            10
-          );
-          const paused = suraytAudio.pause();
-          if (paused && Number.isFinite(playingParaIdx)) {
-            setPausedIdx(playingParaIdx);
-            setActiveAudioParaIdx(playingParaIdx);
-          }
-        } else if (snapshot.status === "loading") {
-          setPausedIdx(null);
-          suraytAudio.stop();
-        }
+      const pausedIdx = pauseActive();
+      if (pausedIdx !== null) {
+        setActiveAudioParaIdx(pausedIdx);
       }
       setSelectedGlossary(item);
       setActiveParaNums(paraNums);
       setGlossaryOpen(true);
     },
-    [story, setPausedIdx]
+    [pauseActive]
   );
 
   const openParagraphGlossary = useCallback(
@@ -317,9 +220,9 @@ export function useReadingDetailController(
   );
 
   const closeGlossary = useCallback(() => {
-    suraytAudio.stopPreview();
+    stopPreview();
     setGlossaryOpen(false);
-  }, []);
+  }, [stopPreview]);
 
   return {
     story,
@@ -329,7 +232,7 @@ export function useReadingDetailController(
     audioParaIndices,
     scriptMode,
     viewMode,
-    playbackRate,
+    playbackRate: playbackRate as 0.75 | 1.0,
     currentParaIdx,
     activeAudioParaIdx,
     pausedParaIdx,

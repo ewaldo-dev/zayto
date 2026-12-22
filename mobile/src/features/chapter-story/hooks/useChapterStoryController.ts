@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -9,12 +9,8 @@ import {
   StoryWordGloss,
   studyContentRepository,
 } from "../../../core/db/repositories";
-import { suraytAudio } from "../../../engine/audio";
-import {
-  resolveSequenceToggleAction,
-  resolveSingleItemToggleAction,
-} from "../../../engine/audioSequenceModel";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
+import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
 import {
   buildShuffledStoryQuestions,
   buildStorySentenceViewModel,
@@ -67,11 +63,8 @@ export function useChapterStoryController(
   const [phase, setPhase] = useState<ChapterStoryPhase>("intro");
   const [readingMode, setReadingMode] = useState<StoryReadingMode>("reading");
   const [scriptMode, setScriptMode] = useState<ReadingScriptMode>(initialPrefs.scriptMode);
-  const [playbackRate, setPlaybackRate] = useState<0.75 | 1.0>(initialPrefs.playbackRate);
   const [showAllPostReviewNl, setShowAllPostReviewNl] = useState(false);
   const [openPostReviewIds, setOpenPostReviewIds] = useState<Set<string>>(() => new Set());
-  const [pausedSentenceIdx, setPausedSentenceIdx] = useState<number | null>(null);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [glossModal, setGlossModal] = useState<ActiveGlossModalState | null>(null);
 
   const [shuffledQuestions, setShuffledQuestions] = useState<ShuffledStoryQuestion[]>(() =>
@@ -81,62 +74,8 @@ export function useChapterStoryController(
   const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<string, string>>({});
   const [completionResult, setCompletionResult] = useState<StoryCompletionResult | null>(null);
 
-  const isAutoPlayingRef = useRef(false);
-  const activeSentenceIdxRef = useRef<number | null>(null);
-  const pausedSentenceIdxRef = useRef<number | null>(null);
-  const playbackRateRef = useRef<0.75 | 1.0>(playbackRate);
   const cardYMapRef = useRef<Record<number, number>>({});
   const isSubmittingRef = useRef(false);
-
-  useEffect(() => {
-    playbackRateRef.current = playbackRate;
-  }, [playbackRate]);
-
-  const setActiveIdx = useCallback(
-    (next: number | null | ((cur: number | null) => number | null)) => {
-      activeSentenceIdxRef.current =
-        typeof next === "function" ? next(activeSentenceIdxRef.current) : next;
-    },
-    []
-  );
-
-  const setPausedIdx = useCallback((next: number | null) => {
-    pausedSentenceIdxRef.current = next;
-    setPausedSentenceIdx(next);
-  }, []);
-
-  const playbackSnapshot = useSyncExternalStore(
-    suraytAudio.subscribe,
-    suraytAudio.getPlaybackState,
-    suraytAudio.getPlaybackState
-  );
-
-  // Clear pausedSentenceIdx only if the main player itself transitioned away or returned to idle.
-  useEffect(() => {
-    const pausedIdx = pausedSentenceIdxRef.current;
-    if (pausedIdx === null) return;
-    const pausedModel = sentenceModels[pausedIdx];
-    const pausedItemId = pausedModel ? `story_sent_${pausedModel.sentence.id}` : null;
-    if (playbackSnapshot.activeItemId !== pausedItemId || playbackSnapshot.status === "idle") {
-      setPausedIdx(null);
-    }
-  }, [playbackSnapshot.activeItemId, playbackSnapshot.status, sentenceModels, setPausedIdx]);
-
-  const stopAndResetAudio = useCallback(() => {
-    isAutoPlayingRef.current = false;
-    setIsAutoPlaying(false);
-    setActiveIdx(null);
-    setPausedIdx(null);
-    suraytAudio.stop();
-  }, [setPausedIdx, setActiveIdx]);
-
-  useFocusEffect(
-    useCallback(() => {
-      return () => {
-        stopAndResetAudio();
-      };
-    }, [stopAndResetAudio])
-  );
 
   const registerSentenceCardY = useCallback((index: number, y: number) => {
     cardYMapRef.current[index] = y;
@@ -152,188 +91,57 @@ export function useChapterStoryController(
     [scrollRef]
   );
 
-  const playSentenceRef = useRef<(index: number, autoScroll: boolean) => void>(() => {});
-
-  const playSentenceAt = useCallback(
-    (index: number, autoScroll: boolean) => {
-      const model = sentenceModels[index];
-      if (!model?.sentence.audioUrl) {
-        if (isAutoPlayingRef.current && index + 1 < sentenceModels.length) {
-          playSentenceRef.current(index + 1, true);
-        } else {
-          isAutoPlayingRef.current = false;
-          setIsAutoPlaying(false);
-          setActiveIdx(null);
-          setPausedIdx(null);
-        }
-        return;
-      }
-
-      const itemId = `story_sent_${model.sentence.id}`;
-      const rate = playbackRateRef.current;
-
-      setPausedIdx(null);
-      setActiveIdx(index);
-      if (autoScroll) {
-        scrollToSentence(index);
-      }
-
-      void suraytAudio
-        .playPronunciation(
-          itemId,
-          model.sentence.audioUrl,
-          rate,
-          model.sentence.audioAltUrl,
-          () => {
-            if (isAutoPlayingRef.current) {
-              const nextIdx = index + 1;
-              if (nextIdx < sentenceModels.length) {
-                playSentenceRef.current(nextIdx, true);
-              } else {
-                isAutoPlayingRef.current = false;
-                setIsAutoPlaying(false);
-                setActiveIdx(null);
-                setPausedIdx(null);
-              }
-            } else {
-              setActiveIdx((cur) => (cur === index ? null : cur));
-              setPausedIdx(null);
-            }
-          }
-        )
-        .then((started) => {
-          if (!started && suraytAudio.getPlaybackState().status === "error") {
-            isAutoPlayingRef.current = false;
-            setIsAutoPlaying(false);
-            setActiveIdx((cur) => (cur === index ? null : cur));
-            setPausedIdx(null);
-          }
-        });
-    },
-    [sentenceModels, scrollToSentence, setPausedIdx, setActiveIdx]
+  const audioItems = useMemo(
+    () =>
+      sentenceModels.map((model) => ({
+        itemId: `story_sent_${model.sentence.id}`,
+        audioUrl: model.sentence.audioUrl,
+        audioAltUrl: model.sentence.audioAltUrl,
+      })),
+    [sentenceModels]
   );
 
-  useEffect(() => {
-    playSentenceRef.current = playSentenceAt;
-  }, [playSentenceAt]);
+  const player = useAudioSequencePlayer({
+    items: audioItems,
+    resetKey: story?.id ?? null,
+    initialRate: initialPrefs.playbackRate,
+    onRateChange: (rate) => {
+      studyContentRepository.setReadingPreferences({ playbackRate: rate as 0.75 | 1.0 });
+    },
+    onItemStart: (index, _mode, autoAdvance) => {
+      if (autoAdvance) {
+        scrollToSentence(index);
+      }
+    },
+  });
+
+  const {
+    playbackSnapshot,
+    pausedIdx: pausedSentenceIdx,
+    isAutoPlaying,
+    rate: playbackRate,
+    toggleSingle,
+    toggleSequence: handleToggleAutoPlay,
+    toggleRate: handleTogglePlaybackRate,
+    pauseActive,
+    stopPreview,
+    stop: stopAndResetAudio,
+  } = player;
 
   const handleToggleSingleSentence = useCallback(
     (index: number) => {
-      const model = sentenceModels[index];
-      if (!model) return;
-      const itemId = `story_sent_${model.sentence.id}`;
-      const snapshot = suraytAudio.getPlaybackState();
-      const action = resolveSingleItemToggleAction({
-        targetItemId: itemId,
-        activeAudioItemId: snapshot.activeItemId,
-        audioStatus: snapshot.status,
-      });
-
-      if (action === "pause") {
-        isAutoPlayingRef.current = false;
-        setIsAutoPlaying(false);
-        const paused = suraytAudio.pause();
-        setPausedIdx(paused ? index : null);
-        setActiveIdx(paused ? index : null);
-        return;
-      }
-
-      if (action === "stop_loading") {
-        stopAndResetAudio();
-        return;
-      }
-
-      if (action === "resume_exact") {
-        isAutoPlayingRef.current = false;
-        setIsAutoPlaying(false);
-        setPausedIdx(null);
-        setActiveIdx(index);
-        void suraytAudio.resume(playbackRateRef.current).then((ok) => {
-          if (!ok) {
-            playSentenceAt(index, false);
-          }
-        });
-        return;
-      }
-
-      isAutoPlayingRef.current = false;
-      setIsAutoPlaying(false);
-      playSentenceAt(index, false);
+      toggleSingle(index);
     },
-    [sentenceModels, playSentenceAt, setPausedIdx, stopAndResetAudio]
+    [toggleSingle]
   );
 
-  const handleToggleAutoPlay = useCallback(() => {
-    if (sentenceModels.length === 0) return;
-    const snapshot = suraytAudio.getPlaybackState();
-    const pausedIdx = pausedSentenceIdxRef.current;
-    const pausedModel = pausedIdx !== null ? sentenceModels[pausedIdx] : undefined;
-    const pausedItemId = pausedModel ? `story_sent_${pausedModel.sentence.id}` : null;
-
-    const currentActiveIdx = activeSentenceIdxRef.current;
-    const action = resolveSequenceToggleAction({
-      isAutoPlaying: isAutoPlayingRef.current,
-      audioStatus: snapshot.status,
-      activeAudioItemId: snapshot.activeItemId,
-      pausedIndex: pausedIdx,
-      pausedItemId,
-      fallbackStartIndex: currentActiveIdx ?? 0,
-      itemCount: sentenceModels.length,
-    });
-
-    if (action.type === "pause") {
-      isAutoPlayingRef.current = false;
-      setIsAutoPlaying(false);
-      const paused = suraytAudio.pause();
-      if (paused && currentActiveIdx !== null) {
-        setPausedIdx(currentActiveIdx);
-      } else {
-        setPausedIdx(null);
-        setActiveIdx(null);
-      }
-      return;
-    }
-
-    if (action.type === "stop_loading") {
-      stopAndResetAudio();
-      return;
-    }
-
-    if (action.type === "resume_exact" && pausedIdx !== null) {
-      isAutoPlayingRef.current = true;
-      setIsAutoPlaying(true);
-      setPausedIdx(null);
-      setActiveIdx(pausedIdx);
-      scrollToSentence(pausedIdx);
-      void suraytAudio.resume(playbackRateRef.current).then((ok) => {
-        if (!ok && isAutoPlayingRef.current) {
-          playSentenceAt(pausedIdx, true);
-        }
-      });
-      return;
-    }
-
-    if (action.type === "play_from_index") {
-      isAutoPlayingRef.current = true;
-      setIsAutoPlaying(true);
-      playSentenceAt(action.index, true);
-    }
-  }, [
-    sentenceModels,
-    playSentenceAt,
-    scrollToSentence,
-    setPausedIdx,
-    setActiveIdx,
-    stopAndResetAudio,
-  ]);
-
-  const handleTogglePlaybackRate = useCallback(() => {
-    const nextRate: 0.75 | 1.0 = playbackRate === 1.0 ? 0.75 : 1.0;
-    setPlaybackRate(nextRate);
-    playbackRateRef.current = nextRate;
-    studyContentRepository.setReadingPreferences({ playbackRate: nextRate });
-    suraytAudio.setPlaybackRate(nextRate);
-  }, [playbackRate]);
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        stopAndResetAudio();
+      };
+    }, [stopAndResetAudio])
+  );
 
   const handleChangeScriptMode = useCallback((next: ReadingScriptMode) => {
     setScriptMode(next);
@@ -385,32 +193,16 @@ export function useChapterStoryController(
       sentenceTranslationNl: string
     ) => {
       // Pause active sentence audio while inspecting a gloss so Resume picks up where the learner left off
-      const snapshot = suraytAudio.getPlaybackState();
-      if (snapshot.activeItemId?.startsWith("story_sent_")) {
-        if (snapshot.status === "playing") {
-          const playingIdx = sentenceModels.findIndex(
-            (m) => `story_sent_${m.sentence.id}` === snapshot.activeItemId
-          );
-          isAutoPlayingRef.current = false;
-          setIsAutoPlaying(false);
-          const paused = suraytAudio.pause();
-          if (paused && playingIdx >= 0) {
-            setPausedIdx(playingIdx);
-            setActiveIdx(playingIdx);
-          }
-        } else if (snapshot.status === "loading") {
-          stopAndResetAudio();
-        }
-      }
+      pauseActive();
       setGlossModal({ sentenceId, selectedGloss, sentenceGlosses, sentenceTranslationNl });
     },
-    [sentenceModels, setPausedIdx, stopAndResetAudio]
+    [pauseActive]
   );
 
   const closeGlossModal = useCallback(() => {
-    suraytAudio.stopPreview();
+    stopPreview();
     setGlossModal(null);
-  }, []);
+  }, [stopPreview]);
 
   const startReading = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -505,7 +297,7 @@ export function useChapterStoryController(
     phase,
     readingMode,
     scriptMode,
-    playbackRate,
+    playbackRate: playbackRate as 0.75 | 1.0,
     showAllPostReviewNl,
     openPostReviewIds,
     allPostReviewNlOpen,
