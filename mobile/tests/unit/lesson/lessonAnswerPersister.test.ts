@@ -97,4 +97,45 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
       srsCardIsCorrect: true,
     });
   });
+
+  test("warns and defaults d1Passed to false when paired D1 outcome is missing", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockedRecordDialogueAttempt.mockResolvedValueOnce(0);
+
+    const d2Step: LessonStep = {
+      stepKey: "s_pair_missing_d2",
+      type: "sentence_build",
+      skillPillar: "grammar_roots",
+      sentence: { ...MOCK_SENTENCE, id: "s_pair_missing" },
+      options: [],
+      sentenceBuild: {
+        targetChunks: [],
+        bankChips: [],
+        expectedLatinNorm: "slomo ono afrem yo",
+        expectedSertoNorm: "ܫܠܡܐ ܐܢܐ ܐܦܪܡ ܝܐ",
+      },
+      pairedWithDialogueListen: true,
+    };
+
+    try {
+      await persistLessonStepAttempt({
+        step: d2Step,
+        isCorrect: true,
+        responseTimeMs: 2100,
+        d1OutcomesBySentence: {},
+      });
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Missing paired D1 outcome for sentence s_pair_missing")
+      );
+      expect(mockedRecordDialogueAttempt).toHaveBeenCalledWith(true, {
+        sentenceId: "s_pair_missing",
+        responseTimeMs: 2100,
+        skillPillar: "grammar_roots",
+        srsCardIsCorrect: false,
+      });
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 });

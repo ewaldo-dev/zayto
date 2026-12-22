@@ -111,7 +111,17 @@ describe("planAnchorGuidedBatch", () => {
       makeWord("w6", "six", 1),
     ];
     const unlearned = words.map((w, idx) => ({ word: w, orderIndex: idx + 1 }));
-    const anchor = makeSentence("s_five", "one two three four five");
+    const anchor = makeSentence(
+      "s_five",
+      "one two three four five",
+      JSON.stringify([
+        { serto: "ܚܰܕ", latin: "one" },
+        { serto: "ܬܪܶܝ", latin: "two" },
+        { serto: "ܬܠܳܬܐ", latin: "three" },
+        { serto: "ܐܰܪܒܥܐ", latin: "four" },
+        { serto: "ܚܰܡܫܐ", latin: "five" },
+      ])
+    );
     const links: Record<string, SentenceWordLink[]> = {
       s_five: ["w1", "w2", "w3", "w4", "w5"].map((wid, i) => ({
         tokenNorm: `tok${i}`,
@@ -165,5 +175,40 @@ describe("planAnchorGuidedBatch", () => {
     // Must fall back to standard priority_tier order rather than letting tier-2 push tier-1 back
     expect(plan.anchorSentenceId).toBeNull();
     expect(plan.batchWords.map((w) => w.id)).toEqual(["t1_a", "t1_b", "t2_a", "t2_b"]);
+  });
+
+  test("skips unrenderable anchor sentences with malformed buildChunksJson and no D1 distractor pool", () => {
+    const words = [
+      makeWord("w1", "one", 1),
+      makeWord("w2", "two", 1),
+      makeWord("w3", "three", 1),
+      makeWord("w4", "four", 1),
+      makeWord("w5", "five", 1),
+      makeWord("w6", "six", 1),
+    ];
+    const unlearned = words.map((w, idx) => ({ word: w, orderIndex: idx + 1 }));
+    const unrenderableAnchor = makeSentence("s_bad", "one two three four five", "{bad-json");
+    const links: Record<string, SentenceWordLink[]> = {
+      s_bad: ["w1", "w2", "w3", "w4", "w5"].map((wid, i) => ({
+        tokenNorm: `tok${i}`,
+        wordId: wid,
+        isCore: true,
+      })),
+    };
+
+    const plan = planAnchorGuidedBatch({
+      unlearned,
+      learned: [],
+      priorKnownWordIds: [],
+      dialogueSentences: [unrenderableAnchor],
+      sentenceWordLinks: links,
+      sentenceSrsStates: {},
+      baseBatchSize: 4,
+      maxAnchorBatchSize: 5,
+    });
+
+    expect(plan.anchorSentenceId).toBeNull();
+    expect(plan.batchWords).toHaveLength(4);
+    expect(plan.batchWords.map((w) => w.id)).toEqual(["w1", "w2", "w3", "w4"]);
   });
 });

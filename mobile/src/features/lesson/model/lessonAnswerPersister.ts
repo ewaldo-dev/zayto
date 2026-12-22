@@ -58,9 +58,18 @@ export async function persistLessonStepAttempt({
   }
 
   // Block D2 (sentence_build): log grammar_roots and apply composite D1+D2 SRS card update once.
-  const d1Passed = step.pairedWithDialogueListen
-    ? (d1OutcomesBySentence[step.sentence.id] ?? true)
-    : true;
+  let d1Passed = true;
+  if (step.pairedWithDialogueListen) {
+    const recordedD1 = d1OutcomesBySentence[step.sentence.id];
+    if (recordedD1 === undefined) {
+      console.warn(
+        `Missing paired D1 outcome for sentence ${step.sentence.id}; defaulting d1Passed to false.`
+      );
+      d1Passed = false;
+    } else {
+      d1Passed = recordedD1;
+    }
+  }
   try {
     return await recordDialogueAttempt(isCorrect, {
       sentenceId: step.sentence.id,

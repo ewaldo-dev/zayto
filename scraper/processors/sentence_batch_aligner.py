@@ -211,27 +211,44 @@ def _align_sentences_to_sublessons(conn: sqlite3.Connection) -> int:
     return len(reassignments)
 
 
+def apply_phase2_alignment(conn: sqlite3.Connection) -> dict[str, int]:
+    """
+    Runs 2A-3, 2C-2, rebuilds sentence_words, runs 2A-1, and rebuilds build_chunks_json
+    within the caller's existing transaction (never calls commit internally).
+    """
+    moved_words = _apply_early_word_moves(conn)
+    updated_titles = _sync_lesson_titles(conn)
+    sw_stats = build_sentence_words(conn, dry_run=False, bump_version=False, commit=False)
+    reassigned_sentences = _align_sentences_to_sublessons(conn)
+    chunk_stats = rebuild_sentence_chunks(DEFAULT_DB_PATH, conn=conn, commit=False)
+    sw_changed = int(sw_stats.get("changed", 0))
+    return {
+        "moved_words": moved_words,
+        "updated_titles": updated_titles,
+        "reassigned_sentences": reassigned_sentences,
+        "sentence_word_rows": int(sw_stats.get("rows_written", 0)),
+        "sentence_words_changed": sw_changed,
+        "chunks_populated": chunk_stats.get("populated", 0),
+        "chunks_updated": chunk_stats.get("updated", 0),
+    }
+
+
 def run_phase2_alignment(db_path: Path, bump_version: bool = False) -> dict[str, int]:
-    """Runs 2A-3, 2C-2, rebuilds sentence_words, runs 2A-1, rebuilds build_chunks_json."""
+    """Runs Phase 2 alignment atomically in one transaction with diff-based version bumping."""
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys = ON")
     conn.row_factory = sqlite3.Row
     try:
         with conn:
-            moved_words = _apply_early_word_moves(conn)
-            updated_titles = _sync_lesson_titles(conn)
-        sw_stats = build_sentence_words(conn, dry_run=False, bump_version=False)
-        with conn:
-            reassigned_sentences = _align_sentences_to_sublessons(conn)
-        chunk_stats = rebuild_sentence_chunks(db_path, conn=conn)
-        has_changes = (
-            moved_words > 0
-            or updated_titles > 0
-            or reassigned_sentences > 0
-            or chunk_stats.get("updated", 0) > 0
-        )
-        if bump_version and has_changes:
-            with conn:
+            stats = apply_phase2_alignment(conn)
+            has_changes = (
+                stats["moved_words"] > 0
+                or stats["updated_titles"] > 0
+                or stats["reassigned_sentences"] > 0
+                or stats["sentence_words_changed"] > 0
+                or stats["chunks_updated"] > 0
+            )
+            if bump_version and has_changes:
                 row = conn.execute(
                     "SELECT value FROM app_meta WHERE key = 'content_version'"
                 ).fetchone()
@@ -244,14 +261,7 @@ def run_phase2_alignment(db_path: Path, bump_version: bool = False) -> dict[str,
     finally:
         conn.close()
 
-    return {
-        "moved_words": moved_words,
-        "updated_titles": updated_titles,
-        "reassigned_sentences": reassigned_sentences,
-        "sentence_word_rows": int(sw_stats.get("rows_written", 0)),
-        "chunks_populated": chunk_stats.get("populated", 0),
-        "chunks_updated": chunk_stats.get("updated", 0),
-    }
+    return stats
 
 
 def main(argv: list[str] | None = None) -> int:

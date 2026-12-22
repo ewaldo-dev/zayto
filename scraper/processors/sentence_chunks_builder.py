@@ -221,6 +221,7 @@ def ensure_build_chunks_column(conn: sqlite3.Connection) -> None:
 def rebuild_sentence_chunks(
     db_path: Path,
     conn: sqlite3.Connection | None = None,
+    commit: bool = True,
 ) -> dict[str, int]:
     """Populates `sentences.build_chunks_json` idempotently for all sentences."""
     owns_conn = conn is None
@@ -256,7 +257,13 @@ def rebuild_sentence_chunks(
                 updates.append((next_json, row["id"]))
 
         if updates:
-            with active_conn:
+            if commit:
+                with active_conn:
+                    active_conn.executemany(
+                        "UPDATE sentences SET build_chunks_json = ? WHERE id = ?",
+                        updates,
+                    )
+            else:
                 active_conn.executemany(
                     "UPDATE sentences SET build_chunks_json = ? WHERE id = ?",
                     updates,

@@ -183,6 +183,7 @@ def build_sentence_words(
     conn: sqlite3.Connection,
     dry_run: bool = False,
     bump_version: bool = False,
+    commit: bool = True,
 ) -> dict[str, Any]:
     """Rebuilds `sentence_words` deterministically from `words` and `sentences`."""
     cur = conn.cursor()
@@ -240,16 +241,33 @@ def build_sentence_words(
                 insert_rows.append((sid, tok, None, 1))
 
     new_version: int | None = None
+    changed = False
     if not dry_run:
-        cur.execute("DELETE FROM sentence_words")
-        cur.executemany(
-            """
-            INSERT INTO sentence_words (sentence_id, token_norm, word_id, is_core)
-            VALUES (?, ?, ?, ?)
-            """,
+        prev_rows = [
+            (str(r[0]), str(r[1]), None if r[2] is None else str(r[2]), int(r[3]))
+            for r in cur.execute(
+                """
+                SELECT sentence_id, token_norm, word_id, is_core
+                FROM sentence_words
+                ORDER BY sentence_id, token_norm, COALESCE(word_id, ''), is_core
+                """
+            ).fetchall()
+        ]
+        next_rows = sorted(
             insert_rows,
+            key=lambda r: (r[0], r[1], r[2] or "", r[3]),
         )
-        if bump_version:
+        changed = prev_rows != next_rows
+        if changed:
+            cur.execute("DELETE FROM sentence_words")
+            cur.executemany(
+                """
+                INSERT INTO sentence_words (sentence_id, token_norm, word_id, is_core)
+                VALUES (?, ?, ?, ?)
+                """,
+                insert_rows,
+            )
+        if bump_version and changed:
             row = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()
             current_version = int(row[0]) if row and str(row[0]).isdigit() else 0
             new_version = current_version + 1
@@ -260,12 +278,14 @@ def build_sentence_words(
                 """,
                 (str(new_version),),
             )
-        conn.commit()
+        if commit:
+            conn.commit()
 
     return {
         "sentences_processed": len(sentence_rows),
         "indexed_word_keys": len(words_by_key),
         "rows_written": len(insert_rows),
+        "changed": 1 if changed else 0,
         "linked_core_tokens": linked_core_tokens,
         "unlinked_core_tokens": unlinked_core_tokens,
         "non_core_tokens": non_core_tokens,

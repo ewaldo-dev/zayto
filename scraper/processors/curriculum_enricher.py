@@ -45,6 +45,7 @@ from data.spiral_curriculum_data import (  # noqa: E402
 from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.db_builder import MOBILE_DB_PATH, SuraytDatabaseBuilder  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
+from processors.sentence_batch_aligner import apply_phase2_alignment  # noqa: E402
 from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.extractors.course_extractors import make_sentence_id  # noqa: E402
@@ -79,6 +80,7 @@ def _make_phrase_word_id(chapter_num: int, surayt_lat: str) -> str:
 def enrich_surayt_database(
     db_path: Path = MOBILE_DB_PATH,
     staging_path: Path = TRANSLATED_STAGING_PATH,
+    bump_version: bool = False,
 ) -> dict[str, int]:
     """Applies the family-first curriculum, translated dialogues/phrases, and 5.1 metadata."""
     normalizer = SuraytUnicodeNormalizer()
@@ -567,16 +569,41 @@ def enrich_surayt_database(
         sentence_hygiene_stats = apply_sentence_hygiene(conn, bump_version=False)
         stats["sentence_hygiene_changed"] = sentence_hygiene_stats["changed"]
 
-        # Bump content_version without ever downgrading a higher version already in app_meta
+        # Re-apply Phase 2 alignment in the same transaction so SPIRAL_SPLIT_GROUPS
+        # never leaves EARLY_ANCHOR_WORD_MOVES, sentence_words, or build_chunks_json stale.
+        prev_row_factory = conn.row_factory
+        conn.row_factory = sqlite3.Row
+        try:
+            align_stats = apply_phase2_alignment(conn)
+        finally:
+            conn.row_factory = prev_row_factory
+        stats.update(align_stats)
+
+        # Bump content_version only when the DB changed or is below NEW_CONTENT_VERSION.
         cur_ver_row = cur.execute(
             "SELECT value FROM app_meta WHERE key = 'content_version'"
         ).fetchone()
         cur_ver = int(cur_ver_row[0]) if cur_ver_row and str(cur_ver_row[0]).isdigit() else 0
-        next_ver = str(max(cur_ver, int(NEW_CONTENT_VERSION)))
-        cur.execute(
-            "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",
-            (next_ver,),
+        has_diff = (
+            stats["lessons_reordered"] > 0
+            or stats["dialogues_upserted"] > 0
+            or stats["phrases_upserted"] > 0
+            or stats["metadata_upgraded"] > 0
+            or stats["sentence_hygiene_changed"] > 0
+            or align_stats["moved_words"] > 0
+            or align_stats["updated_titles"] > 0
+            or align_stats["reassigned_sentences"] > 0
+            or align_stats["sentence_words_changed"] > 0
+            or align_stats["chunks_updated"] > 0
         )
+        target_ver = int(NEW_CONTENT_VERSION)
+        bumped_cur = cur_ver + (1 if bump_version and has_diff and cur_ver >= target_ver else 0)
+        next_ver = str(max(bumped_cur, target_ver))
+        if next_ver != str(cur_ver):
+            cur.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",
+                (next_ver,),
+            )
         stats["content_version"] = next_ver
 
         stats["tier1_words"] = cur.execute(

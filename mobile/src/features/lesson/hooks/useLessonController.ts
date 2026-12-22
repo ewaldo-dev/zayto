@@ -57,7 +57,6 @@ export function useLessonController(
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
 
   const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey));
-  const [trackedRouteKey, setTrackedRouteKey] = useState(routeKey);
   const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -81,6 +80,7 @@ export function useLessonController(
   const [completionResolution, setCompletionResolution] =
     useState<LessonCompletionResolution | null>(initialLoaded.completionResolution);
 
+  const mountedRouteKeyRef = useRef<string>(routeKey);
   const stepStartRef = useRef<number>(0);
   const inFlightAnswerRef = useRef<Promise<void> | null>(null);
   const completingRef = useRef<boolean>(false);
@@ -109,36 +109,17 @@ export function useLessonController(
     stepStartRef.current = Date.now();
   }, []);
 
-  // Sync route param changes without triggering setState inside an effect;
-  // refs and audio side effects reset in the effect below.
-  if (routeKey !== trackedRouteKey) {
-    setTrackedRouteKey(routeKey);
-    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
-    setRoundData(loaded.roundData);
-    setSteps(loaded.steps);
-    setCurrentIdx(0);
-    setSelectedOptionId(null);
-    setSentenceBuildPicked([]);
-    setIsAnswered(false);
-    setIsLastCorrect(null);
-    setFeedbackNote(null);
-    setLastEarnedXp(0);
-    setTotalQuizAttempts(0);
-    setCorrectQuizAttempts(0);
-    setSessionXp(0);
-    setSpokenCountThisRun(0);
-    setSessionSpeakingMuted(false);
-    setCompletionResolution(loaded.completionResolution);
-    setIsCompleted(loaded.isCompleted);
-  }
-
   useEffect(() => {
-    completingRef.current = false;
-    inFlightAnswerRef.current = null;
-    d1OutcomeBySentenceRef.current = {};
-    stepStartRef.current = Date.now();
+    // Initial mount was already hydrated lazily in useState above.
+    if (mountedRouteKeyRef.current === routeKey) {
+      suraytAudio.stop();
+      return;
+    }
+    mountedRouteKeyRef.current = routeKey;
+    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
+    applyLoadedRound(loaded);
     suraytAudio.stop();
-  }, [routeKey]);
+  }, [routeKey, id, sessionMode, examKey, applyLoadedRound]);
 
   const loadRound = useCallback(async () => {
     const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
@@ -174,15 +155,18 @@ export function useLessonController(
     };
   }, [isCompleted, id, currentWordId, currentSentenceId, currentStepType]);
 
-  const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
-  if (currentStepKey !== trackedStepKey) {
-    setTrackedStepKey(currentStepKey);
+  const mountedStepKeyRef = useRef<string | null>(currentStepKey);
+  useEffect(() => {
+    if (mountedStepKeyRef.current === currentStepKey) {
+      return;
+    }
+    mountedStepKeyRef.current = currentStepKey;
     setLatinHintRevealed(false);
     setSentenceBuildPicked([]);
-    if (currentStep?.type === "intro") {
+    if (currentStepType === "intro") {
       setShowIntroLatin(false);
     }
-  }
+  }, [currentStepKey, currentStepType]);
 
   useEffect(() => {
     if (!currentStep || isCompleted) return;

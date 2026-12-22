@@ -3,9 +3,12 @@ import {
   countRawSpokenWords,
   isSentenceNeedingPractice,
   isSentenceShortEnough,
+  MAX_DISTRACTOR_WORD_DELTA,
   SentenceSrsSummary,
   SentenceWordLink,
 } from "./dialogueSelector";
+import { parsePrecomputedBuildChunks } from "./sentenceBuildBuilder";
+import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 
 export interface OrderedLessonWord {
   word: WordRow;
@@ -77,10 +80,39 @@ export function planAnchorGuidedBatch(input: AnchorBatchPlanInput): AnchorBatchP
   });
 
   const hasUnlearnedTier1 = input.unlearned.some((entry) => entry.word.priorityTier === 1);
+  const eligibleShortSentences = filterEligibleDialogueSentences(input.dialogueSentences).filter(
+    isSentenceShortEnough
+  );
+  const sentenceWordCounts = new Map<string, number>();
+  const sentenceNlKeys = new Map<string, string>();
+  for (const s of eligibleShortSentences) {
+    sentenceWordCounts.set(s.id, countRawSpokenWords(s));
+    sentenceNlKeys.set(s.id, s.translationNl.trim().toLowerCase());
+  }
+
+  const hasLengthMatchedD1Pool = (target: SentenceRow): boolean => {
+    const targetWords = sentenceWordCounts.get(target.id) ?? 0;
+    const targetNl = sentenceNlKeys.get(target.id) ?? "";
+    const seenNl = new Set<string>(targetNl ? [targetNl] : []);
+    let distractorCount = 0;
+    for (const candidate of eligibleShortSentences) {
+      if (candidate.id === target.id) continue;
+      const candWords = sentenceWordCounts.get(candidate.id) ?? 0;
+      if (Math.abs(candWords - targetWords) > MAX_DISTRACTOR_WORD_DELTA) continue;
+      const nlKey = sentenceNlKeys.get(candidate.id) ?? "";
+      if (!nlKey || seenNl.has(nlKey)) continue;
+      seenNl.add(nlKey);
+      distractorCount += 1;
+      if (distractorCount >= 3) return true;
+    }
+    return false;
+  };
+
   const candidates: AnchorCandidate[] = [];
 
-  for (const sentence of input.dialogueSentences) {
-    if (!isSentenceShortEnough(sentence)) continue;
+  for (const sentence of eligibleShortSentences) {
+    const hasBuildChunks = parsePrecomputedBuildChunks(sentence.buildChunksJson) !== null;
+    if (!hasBuildChunks && !hasLengthMatchedD1Pool(sentence)) continue;
     const links = input.sentenceWordLinks[sentence.id];
     if (!links || links.length === 0) continue;
 
@@ -138,8 +170,7 @@ export function planAnchorGuidedBatch(input: AnchorBatchPlanInput): AnchorBatchP
     }
 
     const needsPractice = isSentenceNeedingPractice(input.sentenceSrsStates[sentence.id]);
-    const hasBuildChunks = Boolean(sentence.buildChunksJson);
-    const rawWords = countRawSpokenWords(sentence);
+    const rawWords = sentenceWordCounts.get(sentence.id) ?? countRawSpokenWords(sentence);
     const inSweetSpotLength = rawWords >= 4 && rawWords <= 9;
     const allTier1 = tier1Count === missingWordIds.length;
     const avgRank =

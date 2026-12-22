@@ -14,6 +14,7 @@ if str(SCRAPER_DIR) not in sys.path:
 
 from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
+from processors.sentence_batch_aligner import apply_phase2_alignment  # noqa: E402
 from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.audio_downloader import SuraytAudioDownloader  # noqa: E402
@@ -910,6 +911,12 @@ class SuraytDatabaseBuilder:
         clean_dictionary_entries(conn)
         clean_content_hygiene(conn)
         apply_sentence_hygiene(conn, bump_version=False)
+        prev_row_factory = conn.row_factory
+        conn.row_factory = sqlite3.Row
+        try:
+            apply_phase2_alignment(conn)
+        finally:
+            conn.row_factory = prev_row_factory
 
         cursor.execute("PRAGMA user_version = 2;")
 

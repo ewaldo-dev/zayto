@@ -157,3 +157,29 @@ def test_apply_early_word_moves_handles_null_lesson_id_and_multiple_siblings(tmp
         assert [r["lesson_id"] for r in lw_rows] == ["lesson_03_slomo"]
     finally:
         conn.close()
+
+
+def test_phase2_alignment_bumps_version_when_only_sentence_words_change(tmp_path: Path):
+    db_path = tmp_path / "phase2_sw_diff.db"
+    _create_fixture_db(db_path)
+
+    # First run brings everything into sync and bumps 25 -> 26
+    run_phase2_alignment(db_path, bump_version=True)
+
+    # Mutate sentence_words directly so only sentence_words differs on the next run
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("DELETE FROM sentence_words")
+    conn.commit()
+    conn.close()
+
+    stats = run_phase2_alignment(db_path, bump_version=True)
+    assert stats["moved_words"] == 0
+    assert stats["updated_titles"] == 0
+    assert stats["reassigned_sentences"] == 0
+    assert stats["chunks_updated"] == 0
+    assert stats["sentence_words_changed"] == 1
+
+    conn = sqlite3.connect(str(db_path))
+    ver = conn.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()
+    conn.close()
+    assert ver[0] == "27"
