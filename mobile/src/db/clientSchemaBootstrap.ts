@@ -98,7 +98,6 @@ export function ensureSentenceSchema(db: RawSqliteDb): void {
     );
     CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
     CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
-    CREATE INDEX IF NOT EXISTS idx_sentences_lesson_kind ON sentences(lesson_id, sentence_kind);
   `);
   for (const ddl of [
     "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'conversation';",
@@ -112,6 +111,9 @@ export function ensureSentenceSchema(db: RawSqliteDb): void {
       // Column already exists
     }
   }
+  db.execSync(
+    "CREATE INDEX IF NOT EXISTS idx_sentences_lesson_kind ON sentences(lesson_id, sentence_kind);"
+  );
 }
 
 export function backfillSrsMeaningQualified(db: RawSqliteDb): void {

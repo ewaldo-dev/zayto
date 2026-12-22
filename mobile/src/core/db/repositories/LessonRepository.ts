@@ -299,7 +299,8 @@ export class LessonRepository extends BaseRepository {
 
     const batchWordKeys = extractNormalizedWordKeys(batchWords);
     const batchWordIds = batchWords.filter((w) => w.priorityTier !== 3).map((w) => w.id);
-    const knownWordIds = Array.from(new Set([...priorKnownWordIds, ...batchWordIds]));
+    // Keep current-round batchWordIds first so the 80-word distractor cap never drops them.
+    const knownWordIds = Array.from(new Set([...batchWordIds, ...priorKnownWordIds]));
 
     // Strictly known words for Block D2 (sentence_build) distractors: batchWords + prior knownWordIds.
     const knownIdsForFetch = knownWordIds.slice(0, 80);
@@ -309,13 +310,24 @@ export class LessonRepository extends BaseRepository {
         : [...batchWords];
 
     const hasOwnLinks = Object.keys(ownLinks).length > 0;
-    const knownWordKeys = hasOwnLinks
-      ? extractNormalizedWordKeys(knownDistractorWords)
-      : this.getCumulativeKnownWordKeys(
-          [...learnedCurrentWords, ...batchWords],
-          lesson.orderIndex,
-          lessonId
-        );
+    let knownWordKeys: string[];
+    if (hasOwnLinks) {
+      if (knownWordIds.length <= knownIdsForFetch.length) {
+        knownWordKeys = extractNormalizedWordKeys(knownDistractorWords);
+      } else {
+        const allKnownWords: WordRow[] = [];
+        for (const chunk of chunkArray(knownWordIds)) {
+          allKnownWords.push(...this.db.select().from(words).where(inArray(words.id, chunk)).all());
+        }
+        knownWordKeys = extractNormalizedWordKeys(allKnownWords);
+      }
+    } else {
+      knownWordKeys = this.getCumulativeKnownWordKeys(
+        [...learnedCurrentWords, ...batchWords],
+        lesson.orderIndex,
+        lessonId
+      );
+    }
 
     const ownShortCount = dialogueSentences.filter(isSentenceShortEnough).length;
 

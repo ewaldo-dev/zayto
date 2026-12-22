@@ -30,6 +30,9 @@ class TestExtractHeadwordKeys:
     def test_blocks_multiword_phrases_from_leaking_subtokens(self) -> None:
         assert extract_headword_keys("hula alle", "hula alle") == []
         assert extract_headword_keys("fsoso lu tëcmiro", "fsoso lu tecmiro") == []
+        keys = extract_headword_keys("taxtor / osyo d bayto", "taxtor / osyo d bayto")
+        assert "bayto" not in keys
+        assert "taxtor" in keys
 
 
 class TestBuildSentenceWords:

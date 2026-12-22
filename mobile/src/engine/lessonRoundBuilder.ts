@@ -11,6 +11,7 @@ import {
   buildLengthMatchedDialogueOptions,
   DialogueOptionItem,
   evaluateSentenceCoreKnowledge,
+  isSentenceNeedingPractice,
   isSentenceShortEnough,
   MAX_DISTRACTOR_WORD_DELTA,
   selectComprehensibleDialogueWithSource,
@@ -344,27 +345,38 @@ export function resolveLessonDialogueRound(
     : null;
 
   if (!resolvedBlockD && pickedSentence) {
-    const triedIds = new Set([pickedSentence.id]);
-    for (const poolEntry of [
-      ...shortOwnDialogues.map((s) => ({ s, isFallback: false })),
-      ...fallbackPool.map((s) => ({ s, isFallback: true })),
-    ]) {
-      if (triedIds.has(poolEntry.s.id)) continue;
-      triedIds.add(poolEntry.s.id);
-      if (dialogueContext && hasSentenceWordLinks) {
-        const links = dialogueContext.sentenceWordLinks?.[poolEntry.s.id];
-        if (!links || links.length === 0) continue;
-        const ok = evaluateSentenceCoreKnowledge(
-          links,
-          new Set(dialogueContext.knownWordIds ?? []),
-          new Set(dialogueContext.batchWordIds ?? [])
-        ).allCoreKnown;
-        if (!ok) continue;
-      }
-      const attempt = tryBuildRenderableDialogue(poolEntry.s, poolEntry.isFallback);
-      if (attempt) {
-        resolvedBlockD = attempt;
-        break;
+    const canScanFallback = !dialogueContext || hasSentenceWordLinks;
+    if (canScanFallback) {
+      const triedIds = new Set([pickedSentence.id]);
+      const knownWordIdSet = new Set(dialogueContext?.knownWordIds ?? []);
+      const batchWordIdSet = new Set(dialogueContext?.batchWordIds ?? []);
+      for (const poolEntry of [
+        ...shortOwnDialogues.map((s) => ({ s, isFallback: false })),
+        ...fallbackPool.map((s) => ({ s, isFallback: true })),
+      ]) {
+        if (triedIds.has(poolEntry.s.id)) continue;
+        triedIds.add(poolEntry.s.id);
+        if (
+          poolEntry.isFallback &&
+          !isSentenceNeedingPractice(dialogueContext?.sentenceSrsStates?.[poolEntry.s.id])
+        ) {
+          continue;
+        }
+        if (dialogueContext && hasSentenceWordLinks) {
+          const links = dialogueContext.sentenceWordLinks?.[poolEntry.s.id];
+          if (!links || links.length === 0) continue;
+          const ok = evaluateSentenceCoreKnowledge(
+            links,
+            knownWordIdSet,
+            batchWordIdSet
+          ).allCoreKnown;
+          if (!ok) continue;
+        }
+        const attempt = tryBuildRenderableDialogue(poolEntry.s, poolEntry.isFallback);
+        if (attempt) {
+          resolvedBlockD = attempt;
+          break;
+        }
       }
     }
   }

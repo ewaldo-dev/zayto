@@ -1,0 +1,100 @@
+import { persistLessonStepAttempt } from "../../../src/features/lesson/model/lessonAnswerPersister";
+import { recordDialogueAttempt } from "../../../src/engine/tracker";
+import type { SentenceRow } from "../../../src/db/schema";
+import type { LessonStep } from "../../../src/engine/lessonSession";
+
+jest.mock("../../../src/engine/tracker", () => ({
+  recordDialogueAttempt: jest.fn(),
+  recordExerciseAttempt: jest.fn(),
+}));
+
+const mockedRecordDialogueAttempt = recordDialogueAttempt as jest.MockedFunction<
+  typeof recordDialogueAttempt
+>;
+
+const MOCK_SENTENCE: SentenceRow = {
+  id: "s_pair_1",
+  lessonId: "lesson_03_slomo",
+  cefrLevel: "A1",
+  sourceSection: "1.3.1",
+  suraytLat: "Šlomo, ono Afrem yo.",
+  suraytSerto: "ܫܠܳܡܐ، ܐܳܢܐ ܐܰܦܪܶܡ ܝܐ.",
+  suraytSertoUnvocalized: "ܫܠܡܐ، ܐܢܐ ܐܦܪܡ ܝܐ.",
+  translationNl: "Hallo, ik ben Afrem.",
+  translationEn: "Hello, I am Afrem.",
+  translationDe: "Hallo, ich bin Afrem.",
+  category: "dialogue",
+  audioUrl: "https://textbook.surayt.com/en/files/1.mp3",
+  audioAltUrl: null,
+  audioVerified: 1,
+  audioLocal: null,
+  wordTokensJson: '["Šlomo","ono","Afrem","yo"]',
+  sentenceKind: "conversation",
+  audioBytes: 25000,
+  buildChunksJson: null,
+  sourceOrder: 1,
+};
+
+describe("persistLessonStepAttempt paired Block D1+D2", () => {
+  beforeEach(() => {
+    mockedRecordDialogueAttempt.mockReset();
+  });
+
+  test("passes xpReward: 0 on deferred D1 and awards default XP once on paired D2", async () => {
+    mockedRecordDialogueAttempt.mockResolvedValueOnce(0).mockResolvedValueOnce(10);
+
+    const d1Outcomes: Record<string, boolean> = {};
+
+    const d1Step: LessonStep = {
+      stepKey: "s_pair_1_d1",
+      type: "dialogue_listen",
+      skillPillar: "listening",
+      sentence: { ...MOCK_SENTENCE },
+      options: [],
+      deferredSrsUpdate: true,
+    };
+
+    const d2Step: LessonStep = {
+      stepKey: "s_pair_1_d2",
+      type: "sentence_build",
+      skillPillar: "grammar_roots",
+      sentence: { ...MOCK_SENTENCE },
+      options: [],
+      sentenceBuild: {
+        targetChunks: [],
+        bankChips: [],
+        expectedLatinNorm: "slomo ono afrem yo",
+        expectedSertoNorm: "ܫܠܡܐ ܐܢܐ ܐܦܪܡ ܝܐ",
+      },
+      pairedWithDialogueListen: true,
+    };
+
+    const xp1 = await persistLessonStepAttempt({
+      step: d1Step,
+      isCorrect: true,
+      responseTimeMs: 2500,
+      d1OutcomesBySentence: d1Outcomes,
+    });
+    const xp2 = await persistLessonStepAttempt({
+      step: d2Step,
+      isCorrect: true,
+      responseTimeMs: 3200,
+      d1OutcomesBySentence: d1Outcomes,
+    });
+
+    expect(xp1 + xp2).toBe(10);
+    expect(mockedRecordDialogueAttempt).toHaveBeenNthCalledWith(1, true, {
+      sentenceId: "s_pair_1",
+      responseTimeMs: 2500,
+      skillPillar: "listening",
+      skipSrsCardUpdate: true,
+      xpReward: 0,
+    });
+    expect(mockedRecordDialogueAttempt).toHaveBeenNthCalledWith(2, true, {
+      sentenceId: "s_pair_1",
+      responseTimeMs: 3200,
+      skillPillar: "grammar_roots",
+      srsCardIsCorrect: true,
+    });
+  });
+});

@@ -50,6 +50,24 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
             ),
             ("w_u03_slomo", "lesson_03_slomo", "šlomo", "slomo", "ܫܠܳܡܐ", "ܫܠܡܐ", "hallo"),
             ("w_u18_maye", "lesson_10_muklo", "maye", "maye", "ܡܰܝܶܐ", "ܡܝܐ", "water"),
+            (
+                "w_u18_mayemaluhe",
+                "lesson_10_muklo",
+                "maye maluḥe",
+                "maye maluhe",
+                "ܡܰܝܶܐ ܡܰܠܘܚܶܐ",
+                "ܡܝܐ ܡܠܘܚܐ",
+                "zout water",
+            ),
+            (
+                "w_u22_lokomajro",
+                "lesson_10_muklo",
+                "lo komajro",
+                "lo komajro",
+                "ܠܐ ܟܐ ܡܰܓ̰ܪܐ",
+                "ܠܐ ܟܐ ܡܓܪܐ",
+                "het werkt niet",
+            ),
         ],
     )
     conn.executemany(
@@ -122,6 +140,8 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     tiers = dict(cur.execute("SELECT id, priority_tier FROM words").fetchall())
     assert tiers["w_u03_slomo"] == 1
     assert tiers["w_u18_maye"] == 1
+    assert tiers["w_u18_mayemaluhe"] != 1
+    assert tiers["w_u22_lokomajro"] != 1
     assert tiers["w_u01_ferdayso"] == 3
 
     pos, root, plural = cur.execute(
@@ -139,7 +159,7 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert any(w == "Ëšmi Afrem yo" for _, w in lw_rows)
 
     cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
-    assert cv == "24"
+    assert cv == "29"
     conn.close()
 
 

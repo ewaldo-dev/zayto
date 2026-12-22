@@ -101,8 +101,10 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
             }}
             style={[styles.resumeBtn, { backgroundColor: theme.primary }]}
           >
-            <Play size={13} color="#FFFFFF" />
-            <Text style={styles.resumeBtnText}>Ga verder waar je was</Text>
+            <Play size={13} color={theme.onPrimary} />
+            <Text style={[styles.resumeBtnText, { color: theme.onPrimary }]}>
+              Ga verder waar je was
+            </Text>
           </Pressable>
         )}
       </View>
@@ -299,7 +301,6 @@ const styles = StyleSheet.create({
   resumeBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12.5,
-    color: "#FFFFFF",
   },
   tabRow: {
     flexDirection: "row",

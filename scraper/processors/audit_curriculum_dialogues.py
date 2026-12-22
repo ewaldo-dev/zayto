@@ -1,9 +1,9 @@
 """
 Read-only curriculum audit for dialogue sentences and `sentence_words` in surayt.db.
 
-Verifies data hygiene invariants across all lessons (`order_index 1..47`) and prints
-a concise per-lesson breakdown of short `conversation` sentences that achieve 0
-unknown core words under linear progression (`order_index <= current`).
+Verifies data hygiene invariants across all lessons (active path `order_index 1..45`, parked
+alphabet chapters at `98-99`) and prints a concise per-lesson breakdown of short `conversation`
+sentences that achieve 0 unknown core words under linear progression (`order_index <= current`).
 """
 
 from __future__ import annotations
@@ -131,7 +131,7 @@ def audit_database(db_path: Path, max_print_order: int = 47) -> list[str]:
                 f"priority_tier=3 words linked in sentence_words: {tier3_links} rows."
             )
 
-        # 5. Linear curriculum simulation (order_index 1..47) for conversation sentences
+        # 5. Linear curriculum simulation (active path 1..45, parked alphabet 98-99) for conversation sentences
         lessons = list(
             conn.execute("SELECT id, order_index, title_nl FROM lessons ORDER BY order_index, id")
         )

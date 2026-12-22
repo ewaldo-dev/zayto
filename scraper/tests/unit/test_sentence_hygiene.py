@@ -101,6 +101,16 @@ class TestClassifySentence:
             )
             == "fragment"
         )
+        assert (
+            classify_sentence(
+                "s_u07_07213da3ac",
+                "4. cayno / cayne, caynoṯe",
+                "oog / ogen",
+                35_000,
+                source_section="1.7.1",
+            )
+            == "instruction"
+        )
 
     def test_classifies_web_instructions_and_leadins(self) -> None:
         assert (

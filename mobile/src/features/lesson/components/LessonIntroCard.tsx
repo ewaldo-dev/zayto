@@ -73,7 +73,7 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
             },
           ]}
         >
-          <Volume2 size={26} color="#FFFFFF" />
+          <Volume2 size={26} color={theme.onPrimary} />
         </Pressable>
       </View>
     </View>

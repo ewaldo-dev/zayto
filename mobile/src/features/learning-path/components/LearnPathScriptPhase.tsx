@@ -211,12 +211,14 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
               {isActive ? (
                 <View style={[styles.nodeActiveRing, { backgroundColor: theme.primarySoft }]}>
                   <View style={[styles.nodeActiveDot, { backgroundColor: theme.primary }]}>
-                    <Text style={styles.nodeActiveNum}>S{item.lesson.order}</Text>
+                    <Text style={[styles.nodeActiveNum, { color: theme.onPrimary }]}>
+                      S{item.lesson.order}
+                    </Text>
                   </View>
                 </View>
               ) : isPassed ? (
                 <View style={[styles.nodeDone, { backgroundColor: theme.olive }]}>
-                  <Check size={13} color="#FFFFFF" strokeWidth={3} />
+                  <Check size={13} color={theme.onOlive} strokeWidth={3} />
                 </View>
               ) : (
                 <View
@@ -489,7 +491,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  nodeActiveNum: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, color: "#FFFFFF" },
+  nodeActiveNum: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
   contentCol: { flex: 1, justifyContent: "center", paddingVertical: 4 },
   plainRow: {
     flexDirection: "row",

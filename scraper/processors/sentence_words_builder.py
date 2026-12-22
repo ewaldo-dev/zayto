@@ -89,23 +89,40 @@ def extract_headword_keys(surayt_lat: str, surayt_lat_search: str | None = None)
                 candidates.append(key)
 
     _collect_from(surayt_lat)
-    # Also index ASCII/search spelling variants when surayt_lat_search is single-headword.
+    # Also index ASCII/search spelling variants when surayt_lat_search clauses are single-headword.
     if surayt_lat_search:
         # surayt_lat_search may contain space-separated phonetic aliases for a single word
-        # (e.g. "safec shafec" for "šafëc"). Only index aliases when surayt_lat itself
-        # yielded a valid single headword.
+        # (e.g. "safec shafec" for "šafëc"), or multi-word phrases like "taxtor / osyo d bayto".
+        # Apply the same single-headword clause guard so multi-word phrases never leak sub-tokens.
         if candidates:
             without_parens = _PARENS_RE.sub(" ", surayt_lat_search)
-            for part in _SPLIT_RE.split(without_parens):
-                key = normalize_token(part)
-                if (
-                    len(key) >= 2
-                    and key not in LEADING_ARTICLE_TOKENS
-                    and key not in GRAMMAR_TAG_NOISE_TOKENS
-                    and key not in seen
+            for clause in re.split(r"[,/]", without_parens):
+                raw_parts = [normalize_token(p) for p in _SPLIT_RE.split(clause) if p.strip()]
+                raw_parts = [
+                    p
+                    for p in raw_parts
+                    if p and p not in GRAMMAR_TAG_NOISE_TOKENS and p not in LEADING_ARTICLE_TOKENS
+                ]
+                if not raw_parts:
+                    continue
+                if len(raw_parts) > 2:
+                    continue
+                # Only treat multi-token clauses as phonetic aliases when they share the headword
+                # skeleton (or when surayt_lat itself is a single word without multi-word clauses).
+                if len(raw_parts) == 2 and re.search(
+                    r"\s", _PARENS_RE.sub(" ", surayt_lat or "").strip()
                 ):
-                    seen.add(key)
-                    candidates.append(key)
+                    lat_clauses = [
+                        c.strip()
+                        for c in re.split(r"[,/]", _PARENS_RE.sub(" ", surayt_lat or ""))
+                        if c.strip()
+                    ]
+                    if any(len(_SPLIT_RE.split(c)) > 2 for c in lat_clauses):
+                        continue
+                for key in raw_parts:
+                    if len(key) >= 2 and key not in seen:
+                        seen.add(key)
+                        candidates.append(key)
         else:
             _collect_from(surayt_lat_search)
 

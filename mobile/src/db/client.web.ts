@@ -222,7 +222,6 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     );
     CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
     CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
-    CREATE INDEX IF NOT EXISTS idx_sentences_lesson_kind ON sentences(lesson_id, sentence_kind);
   `);
 
   for (const ddl of [
@@ -240,6 +239,10 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
       // Column already exists
     }
   }
+
+  sqlJsDbInstance.exec(
+    "CREATE INDEX IF NOT EXISTS idx_sentences_lesson_kind ON sentences(lesson_id, sentence_kind);"
+  );
 
   // One-time idempotent backfill for meaning_qualified on existing word cards
   try {

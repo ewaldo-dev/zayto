@@ -50,6 +50,7 @@ export async function persistLessonStepAttempt({
         responseTimeMs,
         skillPillar: "listening",
         skipSrsCardUpdate: Boolean(step.deferredSrsUpdate),
+        xpReward: step.deferredSrsUpdate ? 0 : undefined,
       });
     } catch {
       return 0;

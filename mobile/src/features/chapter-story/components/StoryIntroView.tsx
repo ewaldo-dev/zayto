@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, BookOpen, Clock, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import type { ChapterStoryDefinition } from "../model/chapterStoryCurriculum";
 import { estimateStoryMinutes } from "../model/chapterStoryModel";
@@ -46,7 +47,7 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
 
         {Boolean(story.titleSuraytSerto) && (
           <Text style={[styles.titleSerto, { color: theme.textPrimary }]}>
-            {padSertoText(story.titleSuraytSerto)}
+            {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
           </Text>
         )}
 

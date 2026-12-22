@@ -161,13 +161,16 @@ def classify_sentence(
     if _is_fragment(lat, nl):
         return "fragment"
 
+    if _is_vocab_list_entry(lat):
+        return "instruction"
+
     sec = (source_section or "").strip()
     if sec in NARRATIVE_SOURCE_SECTIONS and not _META_RE.search(nl):
         return "narrative"
 
     if _META_RE.search(nl) or nl.endswith(":"):
         return "instruction"
-    if lat.endswith(":") or _is_vocab_list_entry(lat):
+    if lat.endswith(":"):
         return "instruction"
 
     if word_count > 10 and _NARRATIVE_NL_RE.search(nl):

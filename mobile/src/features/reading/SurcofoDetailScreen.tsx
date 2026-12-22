@@ -82,7 +82,7 @@ export default function SurcofoDetailScreen() {
             onPress={() => router.back()}
             style={[styles.backPill, { backgroundColor: theme.primary }]}
           >
-            <Text style={styles.backPillText}>Terug</Text>
+            <Text style={[styles.backPillText, { color: theme.onPrimary }]}>Terug</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -161,7 +161,7 @@ export default function SurcofoDetailScreen() {
                   <Text
                     style={[
                       styles.jumpChipText,
-                      { color: isActive ? "#FFFFFF" : theme.textSecondary },
+                      { color: isActive ? theme.onPrimary : theme.textSecondary },
                     ]}
                     numberOfLines={1}
                   >
@@ -560,6 +560,5 @@ const styles = StyleSheet.create({
   backPillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
-    color: "#FFFFFF",
   },
 });

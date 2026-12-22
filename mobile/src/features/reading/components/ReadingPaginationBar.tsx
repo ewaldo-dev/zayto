@@ -80,8 +80,8 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
             }}
             style={[styles.navBtnPrimary, { backgroundColor: theme.primary }]}
           >
-            <ClipboardList size={15} color="#FFFFFF" />
-            <Text style={styles.navTextPrimary}>Naar oefeningen</Text>
+            <ClipboardList size={15} color={theme.onPrimary} />
+            <Text style={[styles.navTextPrimary, { color: theme.onPrimary }]}>Naar oefeningen</Text>
           </Pressable>
         ) : (
           <Pressable
@@ -101,10 +101,15 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
               },
             ]}
           >
-            <Text style={[styles.navTextPrimary, isLast && { color: theme.textSecondary }]}>
+            <Text
+              style={[
+                styles.navTextPrimary,
+                { color: isLast ? theme.textSecondary : theme.onPrimary },
+              ]}
+            >
               Volgende
             </Text>
-            <ChevronRight size={16} color={isLast ? theme.textSecondary : "#FFFFFF"} />
+            <ChevronRight size={16} color={isLast ? theme.textSecondary : theme.onPrimary} />
           </Pressable>
         )}
       </View>
@@ -159,5 +164,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
-  navTextPrimary: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, color: "#FFFFFF" },
+  navTextPrimary: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
 });

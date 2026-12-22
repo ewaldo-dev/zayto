@@ -241,7 +241,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                     <Text
                       style={[
                         styles.filterChipText,
-                        { color: !onlyCurrentParagraph ? "#FFFFFF" : theme.textSecondary },
+                        { color: !onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
                       ]}
                     >
                       Hele verhaal ({glossary.length})
@@ -260,7 +260,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                     <Text
                       style={[
                         styles.filterChipText,
-                        { color: onlyCurrentParagraph ? "#FFFFFF" : theme.textSecondary },
+                        { color: onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
                       ]}
                     >
                       Deze alinea ({activeSet.size})

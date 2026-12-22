@@ -364,7 +364,6 @@ const styles = StyleSheet.create({
   },
   unknownUnderline: {
     borderBottomWidth: 1.5,
-    borderStyle: "dotted",
     paddingBottom: 1,
   },
   actionRow: {

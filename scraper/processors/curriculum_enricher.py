@@ -53,7 +53,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "24"
+# Note: target version is bumped dynamically by downstream enrichment/alignment steps.
+NEW_CONTENT_VERSION = "29"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 
@@ -322,14 +323,21 @@ def enrich_surayt_database(
         def _matches_key_set(
             lat_search: str, lat_raw: str, key_set: set[str] | frozenset[str]
         ) -> bool:
-            tokens = lat_search.split()
-            if tokens and tokens[0] in key_set:
-                return True
             if lat_search in key_set:
                 return True
             base = re.sub(r"\([^)]*\)", "", lat_raw).strip().lower()
+            if base in key_set:
+                return True
+            # Only allow first-token alias matching for single-word headwords (e.g. "atto athto").
+            raw_is_single = len(lat_raw.split()) == 1
             base_tokens = base.split()
-            return bool(base_tokens and base_tokens[0] in key_set)
+            if raw_is_single:
+                tokens = lat_search.split()
+                if tokens and tokens[0] in key_set:
+                    return True
+            if len(base_tokens) == 1 and base_tokens[0] in key_set:
+                return True
+            return False
 
         for row in cur.execute(
             "SELECT id, lesson_id, surayt_lat, surayt_lat_search FROM words"

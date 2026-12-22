@@ -7,6 +7,7 @@ import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { ReadingAudioBar } from "./components/ReadingAudioBar";
 import { ReadingGlossarySheet } from "./components/ReadingGlossarySheet";
@@ -156,7 +157,7 @@ export default function ReadingDetailScreen() {
           >
             {Boolean(story.titleSuraytSerto) && (
               <Text style={[styles.storyHeaderSerto, { color: theme.textPrimary }]}>
-                {padSertoText(story.titleSuraytSerto)}
+                {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
               </Text>
             )}
             <Text style={[styles.storyHeaderLat, { color: theme.textPrimary }]}>
@@ -222,7 +223,7 @@ export default function ReadingDetailScreen() {
             <Text style={[styles.colophonLabel, { color: theme.textMuted }]}>Auteur</Text>
             {Boolean(story.authorSerto) && (
               <Text style={[styles.colophonSerto, { color: theme.textSecondary }]}>
-                {padSertoText(story.authorSerto)}
+                {padSertoText(cleanSertoDisplay(story.authorSerto))}
               </Text>
             )}
             {Boolean(story.authorLat) && (
