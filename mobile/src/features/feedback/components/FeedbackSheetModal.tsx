@@ -104,7 +104,9 @@ function FeedbackFormContent({
               accessibilityRole="button"
               accessibilityState={{ selected }}
             >
-              <Text style={[styles.chipText, { color: selected ? "#FFFFFF" : theme.textPrimary }]}>
+              <Text
+                style={[styles.chipText, { color: selected ? theme.onPrimary : theme.textPrimary }]}
+              >
                 {opt.labelNl}
               </Text>
             </Pressable>
@@ -112,27 +114,34 @@ function FeedbackFormContent({
         })}
       </View>
 
-      <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Omschrijving</Text>
-      <TextInput
-        value={message}
-        onChangeText={setMessage}
-        onFocus={() => setInputFocused(true)}
-        onBlur={() => setInputFocused(false)}
-        editable={!submitting}
-        placeholder="Vertel kort wat er niet klopt of beter kan"
-        placeholderTextColor={theme.textMuted}
-        multiline
-        maxLength={1000}
-        textAlignVertical="top"
-        style={[
-          styles.textArea,
-          {
-            backgroundColor: theme.surfaceElevated,
-            color: theme.textPrimary,
-            borderColor: inputFocused ? theme.primary : theme.border,
-          },
-        ]}
-      />
+      <View style={styles.descriptionGroup}>
+        <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Omschrijving</Text>
+        <Text style={[styles.piiWarning, { color: theme.textSecondary }]}>
+          Deel geen naam, e-mailadres of andere persoonsgegevens. Ben je jonger dan 16 jaar? Vraag
+          eerst toestemming aan een ouder of verzorger.
+        </Text>
+        <TextInput
+          value={message}
+          onChangeText={setMessage}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
+          editable={!submitting}
+          placeholder="Vertel kort wat er niet klopt of beter kan"
+          placeholderTextColor={theme.textMuted}
+          accessibilityHint="Deel geen persoonsgegevens."
+          multiline
+          maxLength={1000}
+          textAlignVertical="top"
+          style={[
+            styles.textArea,
+            {
+              backgroundColor: theme.surfaceElevated,
+              color: theme.textPrimary,
+              borderColor: inputFocused ? theme.primary : theme.border,
+            },
+          ]}
+        />
+      </View>
 
       {screenshotUri ? (
         <View
@@ -159,7 +168,7 @@ function FeedbackFormContent({
             onValueChange={setIncludeScreenshot}
             disabled={submitting}
             trackColor={{ false: theme.border, true: theme.primary }}
-            thumbColor="#FFFFFF"
+            thumbColor={theme.onPrimary}
           />
         </View>
       ) : null}
@@ -183,7 +192,7 @@ function FeedbackFormContent({
           onValueChange={setIncludeActivityTrail}
           disabled={submitting}
           trackColor={{ false: theme.border, true: theme.primary }}
-          thumbColor="#FFFFFF"
+          thumbColor={theme.onPrimary}
         />
       </View>
 
@@ -200,14 +209,14 @@ function FeedbackFormContent({
         accessibilityState={{ disabled: !canSubmit }}
       >
         {submitting ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
+          <ActivityIndicator size="small" color={theme.onPrimary} />
         ) : (
           <View style={styles.primaryBtnInner}>
-            <Send size={16} color={canSubmit ? "#FFFFFF" : theme.textSecondary} />
+            <Send size={16} color={canSubmit ? theme.onPrimary : theme.textSecondary} />
             <Text
               style={[
                 styles.primaryBtnText,
-                { color: canSubmit ? "#FFFFFF" : theme.textSecondary },
+                { color: canSubmit ? theme.onPrimary : theme.textSecondary },
               ]}
             >
               Verstuur feedback
@@ -379,6 +388,9 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },
+  descriptionGroup: {
+    gap: 6,
+  },
   textArea: {
     minHeight: 96,
     maxHeight: 160,
@@ -389,6 +401,11 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     lineHeight: 20,
+  },
+  piiWarning: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
   },
   screenshotCard: {
     flexDirection: "row",
@@ -455,6 +472,5 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
-    color: "#FFFFFF",
   },
 });

@@ -22,7 +22,7 @@ describe("FeedbackRepository", () => {
     expect(repo.countPending()).toBe(1);
     expect(repo.listDeliverable()).toHaveLength(1);
 
-    repo.markSending("fb_1");
+    expect(repo.claimForSending("fb_1")).toBe(true);
     expect(repo.getById("fb_1")?.status).toBe("sending");
 
     // Startup recovery resets stuck sending entries back to pending
@@ -102,6 +102,7 @@ describe("FeedbackRepository", () => {
     }
     expect(repo.countPending(5)).toBe(0);
     expect(repo.countFailedPermanent(5)).toBe(1);
+    expect(repo.getQueueCounts(5)).toEqual({ pendingCount: 0, failedCount: 1 });
 
     expect(repo.retryFailed(5)).toBe(1);
     expect(repo.countFailedPermanent(5)).toBe(0);
@@ -110,14 +111,14 @@ describe("FeedbackRepository", () => {
     expect(repo.getById("fb_atomic")?.status).toBe("pending");
   });
 
-  test("persists crash reporting preference with default enabled", async () => {
+  test("defaults crash reporting preference to false and persists changes", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new FeedbackRepository(db as any);
 
-    expect(repo.getCrashReportingEnabled()).toBe(true);
-    repo.setCrashReportingEnabled(false);
     expect(repo.getCrashReportingEnabled()).toBe(false);
     repo.setCrashReportingEnabled(true);
     expect(repo.getCrashReportingEnabled()).toBe(true);
+    repo.setCrashReportingEnabled(false);
+    expect(repo.getCrashReportingEnabled()).toBe(false);
   });
 });

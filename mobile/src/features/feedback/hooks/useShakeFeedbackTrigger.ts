@@ -51,18 +51,25 @@ export function evaluateShakeSample(
     return false;
   }
 
-  const recent = state.peakTimestamps.filter((ts) => nowMs - ts <= SHAKE_WINDOW_MS);
-  const lastPeakTs = recent[recent.length - 1];
+  let writeIdx = 0;
+  for (let i = 0; i < state.peakTimestamps.length; i += 1) {
+    const ts = state.peakTimestamps[i];
+    if (nowMs - ts <= SHAKE_WINDOW_MS) {
+      state.peakTimestamps[writeIdx] = ts;
+      writeIdx += 1;
+    }
+  }
+  state.peakTimestamps.length = writeIdx;
+
+  const lastPeakTs = writeIdx > 0 ? state.peakTimestamps[writeIdx - 1] : undefined;
   if (lastPeakTs !== undefined && nowMs - lastPeakTs < SHAKE_MIN_PEAK_GAP_MS) {
-    state.peakTimestamps = recent;
     return false;
   }
 
-  recent.push(nowMs);
-  state.peakTimestamps = recent;
+  state.peakTimestamps.push(nowMs);
 
-  if (recent.length >= SHAKE_REQUIRED_PEAKS) {
-    state.peakTimestamps = [];
+  if (state.peakTimestamps.length >= SHAKE_REQUIRED_PEAKS) {
+    state.peakTimestamps.length = 0;
     state.lastTriggeredAt = nowMs;
     return true;
   }

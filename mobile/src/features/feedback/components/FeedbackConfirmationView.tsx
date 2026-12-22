@@ -24,18 +24,28 @@ export function FeedbackConfirmationView({
   const theme = useSuryoyeTheme();
   const isSent = submitResult.delivery === "sent";
   const isError = submitResult.delivery === "error";
+  const isUnconfigured = submitResult.delivery === "queued_unconfigured";
+  const isNoConsent = submitResult.delivery === "queued_no_consent";
 
   const iconBg = isSent ? theme.oliveSoft : isError ? theme.primarySoft : theme.goldSoft;
   const title = isSent
     ? "Bedankt voor je feedback"
     : isError
       ? "Opslaan mislukt"
-      : "Feedback opgeslagen";
+      : isUnconfigured
+        ? "Feedback lokaal opgeslagen"
+        : isNoConsent
+          ? "Feedback wacht op akkoord"
+          : "Feedback opgeslagen";
   const body = isSent
     ? "Je melding is direct verstuurd. Bedankt voor het helpen verbeteren van Zayto."
     : isError
       ? "Je melding kon niet worden opgeslagen. Probeer het opnieuw."
-      : "Je melding staat veilig opgeslagen en wordt automatisch verstuurd zodra je internet hebt.";
+      : isUnconfigured
+        ? "Je melding staat lokaal opgeslagen. Verzending naar de server is in deze appversie nog niet ingeschakeld."
+        : isNoConsent
+          ? "Accepteer eerst de privacyverklaring en voorwaarden om je melding te kunnen versturen."
+          : "Je melding staat veilig opgeslagen en wordt automatisch verstuurd zodra je internet hebt.";
 
   return (
     <View style={[styles.confirmationBox, { paddingBottom: bottomSafePad }]}>
@@ -56,7 +66,7 @@ export function FeedbackConfirmationView({
           style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
           accessibilityRole="button"
         >
-          <Text style={styles.primaryBtnText}>Probeer opnieuw</Text>
+          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Probeer opnieuw</Text>
         </Pressable>
       ) : (
         <Pressable
@@ -64,7 +74,7 @@ export function FeedbackConfirmationView({
           style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
           accessibilityRole="button"
         >
-          <Text style={styles.primaryBtnText}>Sluiten</Text>
+          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Sluiten</Text>
         </Pressable>
       )}
     </View>
@@ -108,6 +118,5 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
-    color: "#FFFFFF",
   },
 });

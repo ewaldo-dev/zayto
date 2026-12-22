@@ -1,28 +1,38 @@
 import * as Sentry from "@sentry/react-native";
 import {
   captureUnhandledError,
+  getFeedbackDeliveryReadiness,
   isAutomaticCrashReportingEnabled,
+  needsRestartForCrashReporting,
   resetSentrySetupForTests,
   sendFeedbackToSentry,
   syncSentryActivation,
 } from "../../../src/features/feedback/engine/sentrySetup";
+import { postFeedbackEnvelope } from "../../../src/features/feedback/engine/sentryFeedbackTransport";
+
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: {
+    expoConfig: {
+      version: "1.2.3",
+      android: { versionCode: 42 },
+    },
+  },
+}));
 
 jest.mock("@sentry/react-native", () => ({
   init: jest.fn(),
   addBreadcrumb: jest.fn(),
-  withScope: jest.fn((cb: (scope: Record<string, jest.Mock>) => void) =>
-    cb({
-      clearBreadcrumbs: jest.fn(),
-      addEventProcessor: jest.fn(),
-      setTag: jest.fn(),
-      setContext: jest.fn(),
-    })
-  ),
   captureException: jest.fn(),
   captureFeedback: jest.fn(),
+  getCurrentScope: jest.fn(() => ({ clearBreadcrumbs: jest.fn() })),
   close: jest.fn().mockResolvedValue(undefined),
   flush: jest.fn().mockResolvedValue(true),
   wrap: jest.fn((comp: unknown) => comp),
+}));
+
+jest.mock("../../../src/features/feedback/engine/sentryFeedbackTransport", () => ({
+  postFeedbackEnvelope: jest.fn().mockResolvedValue(undefined),
 }));
 
 describe("sentrySetup", () => {
@@ -42,145 +52,108 @@ describe("sentrySetup", () => {
     }
   });
 
-  test("does not initialize Sentry before legal consent or when crash reporting is disabled", () => {
+  test("does not initialize Sentry before legal consent or when crash reporting is off", () => {
     expect(syncSentryActivation(false, true)).toBe(false);
+    expect(getFeedbackDeliveryReadiness()).toBe("no_consent");
     expect(Sentry.init).not.toHaveBeenCalled();
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
 
+    // First-time OFF state must NOT mark nativeClosedThisSession
     expect(syncSentryActivation(true, false)).toBe(false);
+    expect(getFeedbackDeliveryReadiness()).toBe("ready");
     expect(Sentry.init).not.toHaveBeenCalled();
-    expect(isAutomaticCrashReportingEnabled()).toBe(false);
-  });
+    expect(needsRestartForCrashReporting()).toBe(false);
 
-  test("initializes Sentry after legal consent and closes SDK when toggled off", () => {
+    // Subsequent first-time OFF -> ON after startup initializes immediately without restart notice
     expect(syncSentryActivation(true, true)).toBe(true);
     expect(Sentry.init).toHaveBeenCalledTimes(1);
     expect(isAutomaticCrashReportingEnabled()).toBe(true);
+    expect(needsRestartForCrashReporting()).toBe(false);
+  });
+
+  test("configures privacy-hardened Sentry options and cleanly closes on ON -> OFF -> ON", async () => {
+    expect(syncSentryActivation(true, true)).toBe(true);
+    expect(Sentry.init).toHaveBeenCalledTimes(1);
 
     const initArgs = (Sentry.init as jest.Mock).mock.calls[0][0];
     expect(initArgs.sendDefaultPii).toBe(false);
+    expect(initArgs.sendClientReports).toBe(false);
+    expect(initArgs.enableNative).toBe(true);
     expect(initArgs.enableNativeCrashHandling).toBe(true);
-    expect(typeof initArgs.beforeSend).toBe("function");
+    expect(initArgs.enableNativeNagger).toBe(false);
+    expect(initArgs.enableAutoSessionTracking).toBe(false);
+    expect(initArgs.tracesSampleRate).toBe(0);
+    expect(initArgs.release).toBe("zayto@1.2.3+42");
+    expect(initArgs.beforeSendTransaction()).toBeNull();
 
     const crashEvent = { event_id: "err_1" };
-    const feedbackEvent = { event_id: "fb_1", type: "feedback" };
-
-    // Enabled: automatic crash events pass through
+    const crumb = { category: "console", message: "hello" };
     expect(initArgs.beforeSend(crashEvent)).toBe(crashEvent);
+    expect(initArgs.beforeBreadcrumb(crumb)).toBe(crumb);
 
-    // Toggled off: closes SDK so native crash handlers stop and JS beforeSend drops crashes
+    // ON -> OFF: immediately gates JS errors/breadcrumbs and closes Sentry SDK
     expect(syncSentryActivation(true, false)).toBe(false);
-    expect(isAutomaticCrashReportingEnabled()).toBe(false);
+    await Promise.resolve();
     expect(Sentry.close).toHaveBeenCalledTimes(1);
+    expect(isAutomaticCrashReportingEnabled()).toBe(false);
+    expect(needsRestartForCrashReporting()).toBe(false);
     expect(initArgs.beforeSend(crashEvent)).toBeNull();
-    expect(initArgs.beforeSend(feedbackEvent)).toBe(feedbackEvent);
+    expect(initArgs.beforeBreadcrumb(crumb)).toBeNull();
+
+    captureUnhandledError(new Error("Suppressed boom"), "route");
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+
+    // ON -> OFF -> ON: stays closed for the rest of the session and flags restart notice
+    expect(syncSentryActivation(true, true)).toBe(false);
+    expect(Sentry.init).toHaveBeenCalledTimes(1);
+    expect(isAutomaticCrashReportingEnabled()).toBe(false);
+    expect(needsRestartForCrashReporting()).toBe(true);
   });
 
-  test("initializes on demand for explicit user feedback with native crash handling disabled", async () => {
-    expect(syncSentryActivation(true, false)).toBe(false);
-    expect(Sentry.init).not.toHaveBeenCalled();
+  test("refuses feedback upload before legal consent is recorded", async () => {
+    await expect(
+      sendFeedbackToSentry({
+        id: "fb_no_consent",
+        category: "bug",
+        message: "Should stay queued",
+        route: "/onboarding",
+        context: null,
+        breadcrumbs: [],
+        screenshotBytes: null,
+      })
+    ).rejects.toThrow("Legal consent has not been recorded.");
 
-    await sendFeedbackToSentry({
+    expect(Sentry.init).not.toHaveBeenCalled();
+    expect(postFeedbackEnvelope).not.toHaveBeenCalled();
+  });
+
+  test("always uses direct envelope transport for feedback whether SDK is off or on", async () => {
+    const payload = {
       id: "fb_12345678",
-      category: "bug",
+      category: "bug" as const,
       message: "Typo in lesson 3",
       route: "/lesson/lesson_03_slomo",
       context: null,
       breadcrumbs: [],
       screenshotBytes: null,
-    });
+    };
 
-    expect(Sentry.init).toHaveBeenCalledTimes(1);
-    const initArgs = (Sentry.init as jest.Mock).mock.calls[0][0];
-    expect(initArgs.enableNativeCrashHandling).toBe(false);
-    expect(isAutomaticCrashReportingEnabled()).toBe(false);
-    expect(Sentry.captureFeedback).toHaveBeenCalledTimes(1);
+    syncSentryActivation(true, false);
+    await sendFeedbackToSentry(payload);
+    expect(Sentry.init).not.toHaveBeenCalled();
+    expect(Sentry.captureFeedback).not.toHaveBeenCalled();
+    expect(postFeedbackEnvelope).toHaveBeenCalledTimes(1);
+
+    syncSentryActivation(true, true);
+    await sendFeedbackToSentry(payload);
+    expect(Sentry.captureFeedback).not.toHaveBeenCalled();
+    expect(postFeedbackEnvelope).toHaveBeenCalledTimes(2);
   });
 
-  test("tags sentence_id and flattens studyContext without leaking placeholder word_id", async () => {
-    const scopeMock = {
-      clearBreadcrumbs: jest.fn(),
-      addEventProcessor: jest.fn(),
-      setTag: jest.fn(),
-      setContext: jest.fn(),
-    };
-    (Sentry.withScope as jest.Mock).mockImplementationOnce((cb) => cb(scopeMock));
-
-    await sendFeedbackToSentry({
-      id: "fb_dialogue_1",
-      category: "bug",
-      message: "Long audio",
-      route: "/lesson/lesson_03_slomo",
-      context: {
-        appVersion: "1.0.0",
-        contentVersion: "20",
-        platform: "android",
-        platformVersion: "37",
-        screenWidth: 363,
-        screenHeight: 792,
-        studyContext: {
-          lessonId: "lesson_03_slomo",
-          sentenceId: "s_u03_34ee3f181d",
-        },
-      },
-      breadcrumbs: [],
-      screenshotBytes: null,
-    });
-
-    expect(scopeMock.setTag).toHaveBeenCalledWith("lesson_id", "lesson_03_slomo");
-    expect(scopeMock.setTag).toHaveBeenCalledWith("sentence_id", "s_u03_34ee3f181d");
-    expect(scopeMock.setTag).not.toHaveBeenCalledWith("word_id", expect.anything());
-    expect(scopeMock.setContext).toHaveBeenCalledWith(
-      "zayto_feedback",
-      expect.objectContaining({
-        lessonId: "lesson_03_slomo",
-        sentenceId: "s_u03_34ee3f181d",
-      })
-    );
-  });
-
-  test("tags step_type and strips leaked placeholder word_id on replayed dialogue_listen payloads", async () => {
-    const scopeMock = {
-      clearBreadcrumbs: jest.fn(),
-      addEventProcessor: jest.fn(),
-      setTag: jest.fn(),
-      setContext: jest.fn(),
-    };
-    (Sentry.withScope as jest.Mock).mockImplementationOnce((cb) => cb(scopeMock));
-
-    await sendFeedbackToSentry({
-      id: "fb_dialogue_replay",
-      category: "language",
-      message: "Replayed report from outbox",
-      route: "/lesson/lesson_03_slomo",
-      context: {
-        appVersion: "1.0.0",
-        contentVersion: "22",
-        platform: "android",
-        platformVersion: "37",
-        screenWidth: 363,
-        screenHeight: 792,
-        studyContext: {
-          lessonId: "lesson_03_slomo",
-          wordId: "w_u04_laan_122b53",
-          sentenceId: "s_u03_34ee3f181d",
-          stepType: "dialogue_listen",
-        },
-      },
-      breadcrumbs: [],
-      screenshotBytes: null,
-    });
-
-    expect(scopeMock.setTag).toHaveBeenCalledWith("step_type", "dialogue_listen");
-    expect(scopeMock.setTag).toHaveBeenCalledWith("sentence_id", "s_u03_34ee3f181d");
-    expect(scopeMock.setTag).not.toHaveBeenCalledWith("word_id", expect.anything());
-    expect(scopeMock.setContext).toHaveBeenCalledWith(
-      "zayto_feedback",
-      expect.objectContaining({
-        stepType: "dialogue_listen",
-        sentenceId: "s_u03_34ee3f181d",
-      })
-    );
+  test("reports unconfigured readiness when DSN is missing", () => {
+    delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+    syncSentryActivation(true, false);
+    expect(getFeedbackDeliveryReadiness()).toBe("unconfigured");
   });
 
   test("captureUnhandledError sends exceptions only when crash reporting is active", () => {

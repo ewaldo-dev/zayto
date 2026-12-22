@@ -13,7 +13,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { feedbackSyncService } from "../engine/feedbackSyncService";
-import { syncSentryActivation } from "../engine/sentrySetup";
+import { needsRestartForCrashReporting, syncSentryActivation } from "../engine/sentrySetup";
 
 /**
  * Compact feedback card for StatsScreen allowing users to open the feedback
@@ -31,6 +31,7 @@ export function FeedbackSettingsCard() {
   const setCrashReportingEnabled = useAppStore((s) => s.setCrashReportingEnabled);
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
   const [retrying, setRetrying] = useState(false);
+  const [needsRestart, setNeedsRestart] = useState(() => needsRestartForCrashReporting());
 
   const handleToggleShake = (nextValue: boolean) => {
     setShakeEnabled(nextValue);
@@ -42,13 +43,21 @@ export function FeedbackSettingsCard() {
   };
 
   const handleToggleCrashReporting = (nextValue: boolean) => {
-    setCrashReportingEnabled(nextValue);
     try {
       feedbackRepository.setCrashReportingEnabled(nextValue);
-      syncSentryActivation(legalAccepted, nextValue);
+      setCrashReportingEnabled(nextValue);
     } catch (err) {
       console.warn("Failed to persist crash reporting preference:", err);
+      // Always honor in-memory opt-out immediately even if SQLite persistence fails.
+      if (!nextValue) {
+        setCrashReportingEnabled(false);
+        syncSentryActivation(legalAccepted, false);
+        setNeedsRestart(false);
+      }
+      return;
     }
+    const activated = syncSentryActivation(legalAccepted, nextValue);
+    setNeedsRestart(nextValue && legalAccepted && !activated && needsRestartForCrashReporting());
   };
 
   const openExternalUrl = (url: string) => {
@@ -87,8 +96,10 @@ export function FeedbackSettingsCard() {
         style={[styles.reportBtn, { backgroundColor: theme.primary }]}
         accessibilityRole="button"
       >
-        <MessageSquarePlus size={17} color="#FFFFFF" />
-        <Text style={styles.reportBtnText}>Feedback of fout melden</Text>
+        <MessageSquarePlus size={17} color={theme.onPrimary} />
+        <Text style={[styles.reportBtnText, { color: theme.onPrimary }]}>
+          Feedback of fout melden
+        </Text>
       </Pressable>
 
       {!isWeb ? (
@@ -103,7 +114,7 @@ export function FeedbackSettingsCard() {
             value={shakeEnabled}
             onValueChange={handleToggleShake}
             trackColor={{ false: theme.border, true: theme.primary }}
-            thumbColor="#FFFFFF"
+            thumbColor={theme.onPrimary}
           />
         </View>
       ) : null}
@@ -118,13 +129,21 @@ export function FeedbackSettingsCard() {
             <Text style={[styles.toggleSublabel, { color: theme.textMuted }]}>
               Helpt fouten oplossen via Sentry EU (zonder persoonsgegevens)
             </Text>
+            <Text style={[styles.helperNotice, { color: theme.textSecondary }]}>
+              Ben je jonger dan 16 jaar? Vraag eerst toestemming aan een ouder of verzorger.
+            </Text>
+            {needsRestart ? (
+              <Text style={[styles.helperNotice, { color: theme.terracottaText }]}>
+                Volledige crashrapportage is actief na opnieuw opstarten van de app.
+              </Text>
+            ) : null}
           </View>
         </View>
         <Switch
           value={crashReportingEnabled}
           onValueChange={handleToggleCrashReporting}
           trackColor={{ false: theme.border, true: theme.primary }}
-          thumbColor="#FFFFFF"
+          thumbColor={theme.onPrimary}
           accessibilityLabel="Anonieme crashrapporten"
         />
       </View>
@@ -221,7 +240,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   reportBtnText: {
-    color: "#FFFFFF",
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
   },
@@ -251,6 +269,12 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
     lineHeight: 15,
+  },
+  helperNotice: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 2,
   },
   pendingRow: {
     flexDirection: "row",

@@ -1,10 +1,7 @@
-import * as Sentry from "@sentry/react-native";
 import { FeedbackRepository } from "../../../src/core/db/repositories/FeedbackRepository";
 import { FeedbackSyncService } from "../../../src/features/feedback/engine/feedbackSyncService";
 import {
-  initSentry,
   resolveSentryEnvironment,
-  sendFeedbackToSentry,
   SentryFeedbackPayload,
 } from "../../../src/features/feedback/engine/sentrySetup";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
@@ -33,7 +30,7 @@ describe("FeedbackSyncService", () => {
 
     const service = new FeedbackSyncService({
       repository: repo,
-      isConfigured: () => true,
+      getReadiness: () => "ready",
       isOnline: async () => online,
       sendToSentry,
       persistScreenshot,
@@ -59,7 +56,6 @@ describe("FeedbackSyncService", () => {
     expect(repo.countPending()).toBe(1);
     expect(pendingListener).toHaveBeenLastCalledWith(1);
 
-    // Network returns -> flush delivers the queued item and cleans up screenshot
     online = true;
     const sentCount = await service.flushPending();
     expect(sentCount).toBe(1);
@@ -70,14 +66,51 @@ describe("FeedbackSyncService", () => {
     expect(pendingListener).toHaveBeenLastCalledWith(0);
   });
 
-  it("keeps items queued locally without throwing when Sentry DSN is not configured", async () => {
+  it("reuses persisted screenshot bytes on immediate online submit without re-reading disk", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new FeedbackRepository(db as any);
+    const sendToSentry = jest.fn<Promise<void>, [SentryFeedbackPayload]>(async () => undefined);
+    const readScreenshotBytes = jest.fn(async () => new Uint8Array([9, 9]));
+    const cachedBytes = new Uint8Array([4, 5, 6]);
+
+    const service = new FeedbackSyncService({
+      repository: repo,
+      getReadiness: () => "ready",
+      isOnline: async () => true,
+      sendToSentry,
+      persistScreenshot: () => null,
+      persistScreenshotWithBytes: async (_tmp, id) => ({
+        uri: `file:///feedback/${id}.jpg`,
+        bytes: cachedBytes,
+      }),
+      readScreenshotBytes,
+      deleteScreenshot: jest.fn(),
+    });
+
+    const res = await service.submit({
+      category: "bug",
+      message: "Direct verzenden",
+      route: "/learn",
+      context: baseContext,
+      breadcrumbs: [],
+      tempScreenshotUri: "file:///tmp/shot.jpg",
+      includeScreenshot: true,
+    });
+
+    expect(res.delivery).toBe("sent");
+    expect(readScreenshotBytes).not.toHaveBeenCalled();
+    expect(sendToSentry.mock.calls[0]?.[0].screenshotBytes).toBe(cachedBytes);
+  });
+
+  it("keeps items queued without burning attempts before legal consent or when DSN is missing", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new FeedbackRepository(db as any);
     const sendToSentry = jest.fn(async () => undefined);
 
+    let readiness: "ready" | "no_consent" | "unconfigured" = "no_consent";
     const service = new FeedbackSyncService({
       repository: repo,
-      isConfigured: () => false,
+      getReadiness: () => readiness,
       isOnline: async () => true,
       sendToSentry,
       persistScreenshot: (_tmp, id) => `file:///feedback/${id}.jpg`,
@@ -85,9 +118,9 @@ describe("FeedbackSyncService", () => {
       deleteScreenshot: jest.fn(),
     });
 
-    const res = await service.submit({
+    const noConsentRes = await service.submit({
       category: "idea",
-      message: "Donkere modus knop",
+      message: "Voor akkoord",
       route: "/(tabs)/stats",
       context: baseContext,
       breadcrumbs: [],
@@ -95,112 +128,71 @@ describe("FeedbackSyncService", () => {
       includeScreenshot: false,
     });
 
-    expect(res.delivery).toBe("queued_unconfigured");
+    expect(noConsentRes.delivery).toBe("queued_no_consent");
     expect(await service.flushPending()).toBe(0);
+    expect(repo.getById(noConsentRes.id)?.attempts).toBe(0);
+
+    readiness = "unconfigured";
+    const unconfRes = await service.submit({
+      category: "idea",
+      message: "Zonder DSN",
+      route: "/(tabs)/stats",
+      context: baseContext,
+      breadcrumbs: [],
+      tempScreenshotUri: null,
+      includeScreenshot: false,
+    });
+
+    expect(unconfRes.delivery).toBe("queued_unconfigured");
+    expect(await service.flushPending()).toBe(0);
+    expect(repo.getById(unconfRes.id)?.attempts).toBe(0);
     expect(sendToSentry).not.toHaveBeenCalled();
-    expect(repo.countPending()).toBe(1);
+    expect(repo.countPending()).toBe(2);
   });
 
-  it("preserves screenshot and increments attempts when Sentry delivery fails", async () => {
+  it("preserves screenshot and increments attempts only for the failing item in a batch", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new FeedbackRepository(db as any);
     const deleteScreenshot = jest.fn();
 
+    for (const id of ["fb_ok", "fb_fail"]) {
+      repo.enqueue({
+        id,
+        category: "bug",
+        message: `Melding ${id}`,
+        route: "/review-session",
+        contextJson: JSON.stringify(baseContext),
+        breadcrumbsJson: "[]",
+        screenshotUri: `file:///feedback/${id}.jpg`,
+        includeScreenshot: true,
+        createdAt: id === "fb_ok" ? 1000 : 2000,
+      });
+    }
+
     const service = new FeedbackSyncService({
       repository: repo,
-      isConfigured: () => true,
+      getReadiness: () => "ready",
       isOnline: async () => true,
-      sendToSentry: jest.fn(async () => {
-        throw new Error("503 Service Unavailable");
+      sendToSentry: jest.fn(async (payload) => {
+        if (payload.id === "fb_fail") {
+          throw new Error("503 Service Unavailable");
+        }
       }),
       persistScreenshot: (_tmp, id) => `file:///feedback/${id}.jpg`,
       readScreenshotBytes: async () => new Uint8Array([9, 9]),
       deleteScreenshot,
     });
 
-    const res = await service.submit({
-      category: "bug",
-      message: "Scherm bevriest",
-      route: "/review-session",
-      context: baseContext,
-      breadcrumbs: [],
-      tempScreenshotUri: "file:///tmp/shot2.jpg",
-      includeScreenshot: true,
-    });
+    const sent = await service.flushPending();
+    expect(sent).toBe(1);
+    expect(repo.getById("fb_ok")?.status).toBe("sent");
+    expect(deleteScreenshot).toHaveBeenCalledWith("file:///feedback/fb_ok.jpg");
+    expect(deleteScreenshot).not.toHaveBeenCalledWith("file:///feedback/fb_fail.jpg");
 
-    expect(res.delivery).toBe("queued_offline");
-    expect(deleteScreenshot).not.toHaveBeenCalled();
-    const stored = repo.getById(res.id);
-    expect(stored?.status).toBe("failed");
-    expect(stored?.attempts).toBe(1);
-    expect(stored?.screenshotUri).toBe(`file:///feedback/${res.id}.jpg`);
-  });
-
-  it("strips Sentry breadcrumbs via scoped event processor when user declines activity trail consent", async () => {
-    const prevDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
-    process.env.EXPO_PUBLIC_SENTRY_DSN = "https://public@example.ingest.sentry.io/123";
-
-    const clearBreadcrumbs = jest.fn();
-    const addEventProcessor = jest.fn();
-    const setTag = jest.fn();
-    const setContext = jest.fn();
-    (Sentry.withScope as jest.Mock).mockImplementation((cb) =>
-      cb({ clearBreadcrumbs, addEventProcessor, setTag, setContext })
-    );
-
-    try {
-      initSentry();
-
-      await sendFeedbackToSentry({
-        id: "fb_no_trail",
-        category: "bug",
-        message: "Zonder klikgeschiedenis",
-        route: "/",
-        context: baseContext,
-        breadcrumbs: [],
-        screenshotBytes: null,
-      });
-
-      expect(clearBreadcrumbs).toHaveBeenCalledTimes(1);
-      expect(addEventProcessor).toHaveBeenCalledTimes(1);
-      expect(setTag).toHaveBeenCalledWith("feedback_trail_included", "no");
-
-      const processor = addEventProcessor.mock.calls[0]?.[0] as (
-        event: Record<string, unknown>
-      ) => Record<string, unknown>;
-      const processed = processor({
-        breadcrumbs: [{ category: "navigation", message: "screen_view" }],
-        tags: { feedback_id: "fb_no_trail" },
-        contexts: { zayto_feedback: { route: "/" } },
-      });
-      expect(processed.breadcrumbs).toBeUndefined();
-      expect(processed.tags).toEqual({ feedback_id: "fb_no_trail" });
-      expect(processed.contexts).toEqual({ zayto_feedback: { route: "/" } });
-
-      clearBreadcrumbs.mockClear();
-      addEventProcessor.mockClear();
-      setTag.mockClear();
-
-      await sendFeedbackToSentry({
-        id: "fb_with_trail",
-        category: "bug",
-        message: "Met klikgeschiedenis",
-        route: "/",
-        context: baseContext,
-        breadcrumbs: [{ ts: 1000, kind: "navigation", screen: "/", action: "screen_view" }],
-        screenshotBytes: null,
-      });
-
-      expect(clearBreadcrumbs).not.toHaveBeenCalled();
-      expect(addEventProcessor).not.toHaveBeenCalled();
-      expect(setTag).toHaveBeenCalledWith("feedback_trail_included", "yes");
-    } finally {
-      if (prevDsn === undefined) {
-        delete process.env.EXPO_PUBLIC_SENTRY_DSN;
-      } else {
-        process.env.EXPO_PUBLIC_SENTRY_DSN = prevDsn;
-      }
-    }
+    const failed = repo.getById("fb_fail");
+    expect(failed?.status).toBe("failed");
+    expect(failed?.attempts).toBe(1);
+    expect(failed?.screenshotUri).toBe("file:///feedback/fb_fail.jpg");
   });
 
   it("resolves Sentry environment from EXPO_PUBLIC_APP_ENV with safe fallbacks", () => {
@@ -239,7 +231,7 @@ describe("FeedbackSyncService", () => {
 
     const service = new FeedbackSyncService({
       repository: repo,
-      isConfigured: () => true,
+      getReadiness: () => "ready",
       isOnline,
       sendToSentry,
       persistScreenshot: () => null,
@@ -258,44 +250,25 @@ describe("FeedbackSyncService", () => {
     expect(repo.countPending()).toBe(0);
   });
 
-  it("flushes Sentry transport once per multi-item batch and retries permanently failed rows", async () => {
+  it("uses a single getQueueCounts query per notifyPendingCount call", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new FeedbackRepository(db as any);
-
-    const sendToSentry = jest.fn(async () => undefined);
-    const flushSentry = jest.fn(async () => undefined);
+    const spy = jest.spyOn(repo, "getQueueCounts");
     const statusListener = jest.fn();
-
-    for (const id of ["fb_b1", "fb_b2"]) {
-      repo.enqueue({
-        id,
-        category: "idea",
-        message: `Melding ${id}`,
-        route: "/stats",
-        contextJson: JSON.stringify(baseContext),
-        breadcrumbsJson: "[]",
-        screenshotUri: null,
-        includeScreenshot: false,
-        createdAt: 1000,
-      });
-    }
 
     const service = new FeedbackSyncService({
       repository: repo,
-      isConfigured: () => true,
+      getReadiness: () => "ready",
       isOnline: async () => true,
-      sendToSentry,
-      flushSentry,
+      sendToSentry: jest.fn(async () => undefined),
       persistScreenshot: () => null,
       readScreenshotBytes: async () => null,
       deleteScreenshot: jest.fn(),
       onQueueStatusChange: statusListener,
     });
 
-    const sent = await service.flushPending();
-    expect(sent).toBe(2);
-    expect(sendToSentry).toHaveBeenCalledTimes(2);
-    expect(flushSentry).toHaveBeenCalledTimes(1);
-    expect(statusListener).toHaveBeenLastCalledWith({ pendingCount: 0, failedCount: 0 });
+    service.notifyPendingCount();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(statusListener).toHaveBeenCalledWith({ pendingCount: 0, failedCount: 0 });
   });
 });

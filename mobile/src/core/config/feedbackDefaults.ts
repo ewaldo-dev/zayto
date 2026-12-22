@@ -1,0 +1,1 @@
+export const DEFAULT_CRASH_REPORTING_ENABLED = false;

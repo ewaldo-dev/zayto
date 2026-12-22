@@ -130,7 +130,7 @@ describe("OnboardingScreen", () => {
         legalAcceptedAt: expect.any(String),
       })
     );
-    expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, true);
+    expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, false);
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
   });

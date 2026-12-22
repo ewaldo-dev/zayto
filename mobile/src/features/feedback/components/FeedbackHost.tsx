@@ -39,6 +39,7 @@ interface FeedbackHostProps {
  */
 export function FeedbackHost({ children }: FeedbackHostProps) {
   const pathname = usePathname() || "/";
+  const legalAccepted = useAppStore((s) => s.legalAccepted);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
   const manualRequestSeq = useAppStore((s) => s.feedbackModalRequestSeq);
 
@@ -54,7 +55,8 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState<FeedbackSubmitResult | null>(null);
 
-  const triggersAllowed = !isExamRoute(pathname) && !isOnboardingRoute(pathname) && !modalVisible;
+  const triggersAllowed =
+    legalAccepted && !isExamRoute(pathname) && !isOnboardingRoute(pathname) && !modalVisible;
 
   useEffect(() => {
     recordNavigationBreadcrumb(pathname);
@@ -139,9 +141,10 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   useEffect(() => {
     if (manualRequestSeq !== lastHandledSeqRef.current) {
       lastHandledSeqRef.current = manualRequestSeq;
+      if (!legalAccepted) return;
       void openModalWithCapture("manual");
     }
-  }, [manualRequestSeq, openModalWithCapture]);
+  }, [legalAccepted, manualRequestSeq, openModalWithCapture]);
 
   useEffect(() => {
     return () => clearBannerTimer();
