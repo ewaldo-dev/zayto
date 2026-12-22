@@ -1,25 +1,23 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Award, Check, ChevronDown, ChevronUp, ClipboardCheck, Lock } from "lucide-react-native";
+import { Award, Check, ChevronDown, ChevronUp, Lock } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
-import {
-  getDisplayPhaseNumber,
-  getLessonRoundMeta,
-  getShortLessonTitle,
-} from "../../../engine/learningPathMeta";
+import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { ChapterLockInfo, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
-import {
-  getChapterStoryAfterLesson,
-  resolveChapterStoryStatus,
-} from "../../chapter-story/model/chapterStoryModel";
 import { shouldCollapsePhaseByDefault } from "../engine/learnPathLayoutModel";
+import {
+  buildChapterNodeModel,
+  buildCollapsedPhaseAccessibilityLabel,
+  buildCollapsedPhaseScoreText,
+  resolvePhaseLockedForDisplay,
+} from "../engine/learnPathPhaseModel";
 import { ActivePathCard } from "./ActivePathCard";
-import { buildChapterActiveCardModel, buildPhaseExamActiveCardModel } from "./activePathCardModel";
-import { ChapterStoryPathRow } from "./ChapterStoryPathRow";
+import { buildPhaseExamActiveCardModel } from "./activePathCardModel";
+import { LearnPathChapterNode } from "./LearnPathChapterNode";
 
 interface LearnPathPhaseSectionProps {
   phaseSummary: PhaseProgressSummary;
@@ -80,7 +78,11 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   } = phaseSummary;
 
   const displayPhaseNum = getDisplayPhaseNumber(phase.id);
-  const isPhaseLockedForDisplay = !isPhaseUnlocked || (phase.id === 1 && isScriptGateActive);
+  const isPhaseLockedForDisplay = resolvePhaseLockedForDisplay(
+    phase.id,
+    isPhaseUnlocked,
+    isScriptGateActive
+  );
   const isPhaseExamActive = activePhaseExamKey === phaseExamKey;
   const lastPhaseLessonId = phaseLessons[phaseLessons.length - 1]?.id ?? "";
 
@@ -93,7 +95,11 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   const isExpanded = !isCollapsedByDefault || manualExpanded;
 
   if (!isExpanded) {
-    const scoreText = `${passedChapters}/${totalChapters}, toets ${phaseExamBestScore ?? 100}%`;
+    const scoreText = buildCollapsedPhaseScoreText(
+      passedChapters,
+      totalChapters,
+      phaseExamBestScore
+    );
     return (
       <View
         style={styles.collapsedPhaseWrap}
@@ -105,7 +111,11 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
             setManualExpanded(true);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Fase ${displayPhaseNum}: ${phase.title}, ${scoreText}. Tik om uit te klappen`}
+          accessibilityLabel={buildCollapsedPhaseAccessibilityLabel(
+            displayPhaseNum,
+            phase.title,
+            scoreText
+          )}
           style={({ pressed }) => [
             styles.collapsedPhaseRow,
             {
@@ -167,205 +177,22 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
         )}
       </View>
 
-      {phaseLessons.map((lesson, idx) => {
-        const lockInfo = chapterLocks[lesson.id];
-        const isLocked = Boolean(lockInfo?.isLocked);
-        const isPassed = lesson.chapterState === "passed";
-        const isNeedsRemediation = lesson.chapterState === "needs_remediation";
-        const isReadyForExam = lesson.chapterState === "ready_for_exam" || isNeedsRemediation;
-        const isCurrent = activeLessonId === lesson.id && !isPassed;
-        const isFirst = idx === 0;
-        const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
-        const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
-        const anchoredStory = getChapterStoryAfterLesson(lesson.id);
-        const anchoredStoryState = anchoredStory
-          ? resolveChapterStoryStatus(anchoredStory, lesson, completedStories)
-          : null;
-
-        return (
-          <React.Fragment key={lesson.id}>
-            <View
-              style={styles.stopRow}
-              onLayout={
-                isCurrent
-                  ? (e) =>
-                      onMeasureActiveRow?.(
-                        phase.id,
-                        e.nativeEvent.layout.y,
-                        e.nativeEvent.layout.height
-                      )
-                  : undefined
-              }
-            >
-              <View style={styles.railCol}>
-                <View
-                  style={[
-                    styles.railHalf,
-                    {
-                      backgroundColor: isFirst
-                        ? "transparent"
-                        : isPassed || isCurrent || isReadyForExam
-                          ? theme.olive
-                          : theme.border,
-                      opacity: isPassed ? 0.55 : 1,
-                    },
-                  ]}
-                />
-                {isPassed ? (
-                  <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
-                    <Check size={11} color={theme.onOlive} strokeWidth={3} />
-                  </View>
-                ) : isCurrent ? (
-                  <View
-                    style={[
-                      styles.nodeActiveRing,
-                      {
-                        backgroundColor: isNeedsRemediation
-                          ? theme.terracottaSoft
-                          : theme.primarySoft,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.nodeActiveDot,
-                        {
-                          backgroundColor: isNeedsRemediation ? theme.terracotta : theme.primary,
-                        },
-                      ]}
-                    >
-                      {isNeedsRemediation ? (
-                        <Lock size={12} color={theme.onTerracotta} />
-                      ) : isReadyForExam ? (
-                        <ClipboardCheck size={13} color={theme.onPrimary} />
-                      ) : (
-                        <Text style={[styles.nodeActiveNum, { color: theme.onPrimary }]}>
-                          {lesson.orderIndex}
-                        </Text>
-                      )}
-                    </View>
-                  </View>
-                ) : (
-                  <View
-                    style={[
-                      styles.nodeSmall,
-                      {
-                        backgroundColor: isLocked ? theme.surface : theme.background,
-                        borderColor: isLocked
-                          ? theme.border
-                          : isNeedsRemediation
-                            ? theme.terracotta
-                            : isReadyForExam
-                              ? theme.primary
-                              : theme.border,
-                      },
-                    ]}
-                  >
-                    {isLocked ? (
-                      <Lock size={11} color={theme.textMuted} />
-                    ) : (
-                      <Text
-                        style={[
-                          styles.nodeUpcomingNum,
-                          {
-                            color: isNeedsRemediation
-                              ? theme.terracottaText
-                              : isReadyForExam
-                                ? theme.primaryText
-                                : theme.textMuted,
-                          },
-                        ]}
-                      >
-                        {lesson.orderIndex}
-                      </Text>
-                    )}
-                  </View>
-                )}
-                <View
-                  style={[
-                    styles.railHalf,
-                    {
-                      backgroundColor: isPassed ? theme.olive : theme.border,
-                      opacity: isPassed ? 0.55 : 1,
-                    },
-                  ]}
-                />
-              </View>
-
-              <View style={[styles.contentCol, isPassed && styles.contentColCompact]}>
-                {isCurrent ? (
-                  <ActivePathCard
-                    model={buildChapterActiveCardModel({
-                      orderIndex: lesson.orderIndex,
-                      shortTitle,
-                      titleSuraytSerto: lesson.titleSuraytSerto,
-                      titleSuraytLat: lesson.titleSuraytLat,
-                      learnedWords: lesson.learnedWords,
-                      totalWords: lesson.totalWords,
-                      progressPercent: lesson.progressPercent,
-                      roundMeta,
-                      isReadyForExam,
-                      isNeedsRemediation,
-                    })}
-                    onPress={() => onTapChapter(lesson)}
-                  />
-                ) : (
-                  <Pressable
-                    onPress={() => onTapChapter(lesson)}
-                    style={({ pressed }) => [
-                      isPassed ? styles.passedRow : styles.plainRow,
-                      { opacity: pressed ? 0.65 : isLocked ? 0.65 : 1 },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        isPassed ? styles.passedTitle : styles.plainTitle,
-                        {
-                          color: isLocked
-                            ? theme.textMuted
-                            : isPassed
-                              ? theme.textMuted
-                              : theme.textPrimary,
-                        },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {shortTitle}
-                    </Text>
-
-                    {isPassed && lesson.bestExamScore !== null && (
-                      <Text style={[styles.tagCompact, { color: theme.oliveText }]}>
-                        {lesson.bestExamScore}%
-                      </Text>
-                    )}
-                    {!isLocked && isNeedsRemediation && (
-                      <Text style={[styles.tag, { color: theme.terracottaText }]}>Fouten</Text>
-                    )}
-                    {!isLocked && !isNeedsRemediation && isReadyForExam && (
-                      <Text style={[styles.tag, { color: theme.primaryText }]}>Toets</Text>
-                    )}
-                    {!isLocked && !isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
-                      <Text style={[styles.tag, { color: theme.primaryText }]}>
-                        {lesson.progressPercent}%
-                      </Text>
-                    )}
-                  </Pressable>
-                )}
-              </View>
-            </View>
-            {anchoredStory && anchoredStoryState && (
-              <ChapterStoryPathRow
-                story={anchoredStory}
-                state={anchoredStoryState}
-                progress={completedStories[anchoredStory.id]}
-                onPress={() =>
-                  onTapChapterStory(anchoredStory, anchoredStoryState !== "locked", shortTitle)
-                }
-              />
-            )}
-          </React.Fragment>
-        );
-      })}
+      {phaseLessons.map((lesson, idx) => (
+        <LearnPathChapterNode
+          key={lesson.id}
+          model={buildChapterNodeModel({
+            lesson,
+            lockInfo: chapterLocks[lesson.id],
+            isFirst: idx === 0,
+            activeLessonId,
+            completedStories,
+          })}
+          phaseId={phase.id}
+          onTapChapter={onTapChapter}
+          onTapChapterStory={onTapChapterStory}
+          onMeasureActiveRow={onMeasureActiveRow}
+        />
+      ))}
 
       <View
         style={styles.stopRow}
@@ -584,10 +411,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  nodeUpcomingNum: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-  },
   nodeActiveRing: {
     width: 34,
     height: 34,
@@ -602,10 +425,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  nodeActiveNum: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-  },
   contentCol: {
     flex: 1,
     justifyContent: "center",
@@ -614,24 +433,12 @@ const styles = StyleSheet.create({
   contentColCompact: {
     paddingVertical: 2,
   },
-  plainRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 11,
-    paddingRight: 6,
-  },
   passedRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 8,
     paddingRight: 6,
-  },
-  plainTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    flex: 1,
   },
   passedTitle: {
     fontFamily: SURAYT_FONTS.latinRegular,

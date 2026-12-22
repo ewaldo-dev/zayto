@@ -1,0 +1,102 @@
+import type { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
+import {
+  getLessonRoundMeta,
+  getShortLessonTitle,
+  LessonRoundMeta,
+} from "../../../engine/learningPathMeta";
+import type { ChapterLockInfo } from "../../../engine/learningProgress";
+import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
+import type { ChapterStoryRailState } from "../../chapter-story/model/chapterStoryModel";
+import {
+  getChapterStoryAfterLesson,
+  resolveChapterStoryStatus,
+} from "../../chapter-story/model/chapterStoryModel";
+
+const CHAPTER_ROUND_BATCH_SIZE = 4;
+
+export interface ChapterNodeModel {
+  lesson: LessonWithProgress;
+  shortTitle: string;
+  roundMeta: LessonRoundMeta;
+  isLocked: boolean;
+  isPassed: boolean;
+  isNeedsRemediation: boolean;
+  isReadyForExam: boolean;
+  isCurrent: boolean;
+  isFirst: boolean;
+  anchoredStory: ChapterStoryDefinition | null;
+  anchoredStoryState: ChapterStoryRailState | null;
+  anchoredStoryProgress: ChapterStoryProgress | undefined;
+}
+
+export interface ChapterNodeModelInput {
+  lesson: LessonWithProgress;
+  lockInfo: ChapterLockInfo | undefined;
+  isFirst: boolean;
+  activeLessonId: string | null;
+  completedStories: Record<string, ChapterStoryProgress>;
+}
+
+/**
+ * Resolves the rail state, round metadata, and anchored chapter story for a single
+ * chapter node so the component only renders precomputed state.
+ */
+export function buildChapterNodeModel(input: ChapterNodeModelInput): ChapterNodeModel {
+  const { lesson, lockInfo, isFirst, activeLessonId, completedStories } = input;
+
+  const isPassed = lesson.chapterState === "passed";
+  const isNeedsRemediation = lesson.chapterState === "needs_remediation";
+  const isReadyForExam = lesson.chapterState === "ready_for_exam" || isNeedsRemediation;
+  const anchoredStory = getChapterStoryAfterLesson(lesson.id);
+
+  return {
+    lesson,
+    shortTitle: getShortLessonTitle(lesson.orderIndex, lesson.titleNl),
+    roundMeta: getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, CHAPTER_ROUND_BATCH_SIZE),
+    isLocked: Boolean(lockInfo?.isLocked),
+    isPassed,
+    isNeedsRemediation,
+    isReadyForExam,
+    isCurrent: activeLessonId === lesson.id && !isPassed,
+    isFirst,
+    anchoredStory,
+    anchoredStoryState: anchoredStory
+      ? resolveChapterStoryStatus(anchoredStory, lesson, completedStories)
+      : null,
+    anchoredStoryProgress: anchoredStory ? completedStories[anchoredStory.id] : undefined,
+  };
+}
+
+/**
+ * A phase renders as locked when it is not unlocked yet, or when Phase 1 is still
+ * behind the Part 1 script gate.
+ */
+export function resolvePhaseLockedForDisplay(
+  phaseId: number,
+  isPhaseUnlocked: boolean,
+  isScriptGateActive: boolean
+): boolean {
+  return !isPhaseUnlocked || (phaseId === 1 && isScriptGateActive);
+}
+
+/**
+ * Compact progress meta line for a collapsed (fully passed) phase row.
+ */
+export function buildCollapsedPhaseScoreText(
+  passedChapters: number,
+  totalChapters: number,
+  phaseExamBestScore: number | null
+): string {
+  return `${passedChapters}/${totalChapters}, toets ${phaseExamBestScore ?? 100}%`;
+}
+
+/**
+ * Dutch screen-reader label for the collapsed phase row.
+ */
+export function buildCollapsedPhaseAccessibilityLabel(
+  displayPhaseNum: number,
+  phaseTitle: string,
+  scoreText: string
+): string {
+  return `Fase ${displayPhaseNum}: ${phaseTitle}, ${scoreText}. Tik om uit te klappen`;
+}
