@@ -3,25 +3,15 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowRight, Eye, MicOff, PenOff, Volume2, X } from "lucide-react-native";
+import { MicOff, PenOff, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { DualScriptText } from "../../components/typography/DualScriptText";
-import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
-import { SentenceWordBuilder } from "../../components/exercises/SentenceWordBuilder";
-import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
-import { SpeakShadowStep } from "../../components/exercises/SpeakShadowStep";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
-import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
-import { isSentenceLessonStep } from "../../engine/lessonSession";
-import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
-import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
-import { QuizOptionList } from "../quiz/components/QuizOptionList";
-import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
-import { LessonIntroCard } from "./components/LessonIntroCard";
 import { LessonSummaryView } from "./components/LessonSummaryView";
+import { LessonStageView } from "./components/LessonStageView";
+import { LessonFooterBar } from "./components/LessonFooterBar";
 import { useLessonController } from "./hooks/useLessonController";
 
 export default function LessonScreen() {
@@ -156,30 +146,6 @@ export default function LessonScreen() {
   const progressPct = Math.round(
     ((ctrl.currentIdx + (ctrl.isAnswered ? 1 : 0)) / ctrl.steps.length) * 100
   );
-  const reps = step?.repetitions ?? 0;
-
-  const getPromptLabel = () => {
-    if (!step) return "";
-    if (step.isRetry) return "Nog een keer proberen";
-    const labels: Record<typeof step.type, string> = {
-      intro: "Nieuw woord: luister eerst",
-      speak_shadow: "Spreek na & vergelijk",
-      surayt_to_nl: "Kies de juiste vertaling",
-      serto_only_to_nl: "Lees het Serto en kies de vertaling",
-      nl_to_surayt: "Welk Surayt-woord is dit?",
-      nl_to_surayt_type: "Typ het Surayt-woord (fonetisch)",
-      serto_tile_build: "Bouw het woord in Serto",
-      word_write: "Schrijf het woord in Serto",
-      audio_only: "Luister goed en kies de vertaling",
-      dialogue_listen: "Dialoog: wat hoor je?",
-      sentence_build: "Bouw de Surayt-zin",
-    };
-    const baseLabel = labels[step.type];
-    if (step.isRefresher) {
-      return `Opfrisser: ${baseLabel.charAt(0).toLowerCase()}${baseLabel.slice(1)}`;
-    }
-    return baseLabel;
-  };
 
   return (
     <SafeAreaView
@@ -244,258 +210,15 @@ export default function LessonScreen() {
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!isDrawing}
         >
-          <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>
-            {getPromptLabel()}
-          </Text>
-
-          {step?.type === "intro" && (
-            <LessonIntroCard
-              word={step.word}
-              showLatin={ctrl.showIntroLatin}
-              onPlayAudio={ctrl.handlePlayAudio}
-            />
-          )}
-
-          {step?.type === "speak_shadow" && (
-            <SpeakShadowStep
-              key={step.stepKey}
-              word={step.word}
-              silentOptions={step.options}
-              spokenCountThisRun={ctrl.spokenCountThisRun}
-              silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
-              onComplete={ctrl.handleSpeakingComplete}
-              onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
-              onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
-            />
-          )}
-
-          {step?.type === "serto_tile_build" && (
-            <SertoTileBuilder
-              key={step.stepKey}
-              word={step.word}
-              disabled={ctrl.isAnswered}
-              onSubmit={ctrl.handleTileSubmit}
-            />
-          )}
-
-          {step?.type === "sentence_build" && (
-            <SentenceWordBuilder
-              key={step.stepKey}
-              sentence={step.sentence}
-              payload={step.sentenceBuild}
-              picked={ctrl.sentenceBuildPicked}
-              contextLabel={step.dialogueContextLabel}
-              disabled={ctrl.isAnswered}
-              onPlayHintAudio={() => ctrl.handlePlayAudio(1.0)}
-              onPickChip={ctrl.handlePickSentenceChip}
-              onRemoveChip={ctrl.handleRemoveSentenceChip}
-              onBackspace={ctrl.handleBackspaceSentenceChip}
-            />
-          )}
-
-          {step?.type === "word_write" && activeWriteTarget && (
-            <WritingExerciseStep
-              key={step.stepKey}
-              target={activeWriteTarget}
-              stage={step.writingStage ?? "guided"}
-              promptTitleNl={step.word.translationNl}
-              promptSubtitleNl={cleanLatinDisplay(step.word.suraytLat)}
-              hideSubtitleInFreehand
-              audioItemId={step.word.id}
-              audioUrl={step.word.audioUrl}
-              audioAltUrl={step.word.audioAltUrl}
-              silentMode={ctrl.silentMode}
-              disabled={ctrl.isAnswered}
-              onComplete={ctrl.handleWritingComplete}
-              onSkipWritingSession={
-                ctrl.isWriteTrainingMode ? undefined : ctrl.handleSkipWritingSession
-              }
-              onDrawingStateChange={setIsDrawing}
-            />
-          )}
-
-          {step?.type === "nl_to_surayt_type" && (
-            <PhoneticTypeInput
-              key={step.stepKey}
-              word={step.word}
-              disabled={ctrl.isAnswered}
-              onSubmit={ctrl.handleTypingSubmit}
-            />
-          )}
-
-          {step && step.type !== "speak_shadow" && step.options.length > 0 && (
-            <View style={styles.quizWrapper}>
-              {step.type === "surayt_to_nl" && (
-                <View
-                  style={[
-                    styles.stimulusCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
-                    },
-                  ]}
-                >
-                  <DualScriptText
-                    serto={step.word.suraytSerto}
-                    latin={reps <= 1 || ctrl.latinHintRevealed ? step.word.suraytLat : undefined}
-                    forceMode={reps <= 1 || ctrl.latinHintRevealed ? "dual" : "serto_only"}
-                    variant="2xl"
-                    bold
-                    align="center"
-                  />
-
-                  {reps === 2 && !ctrl.latinHintRevealed && (
-                    <Pressable
-                      onPress={() => ctrl.setLatinHintRevealed(true)}
-                      style={[styles.inlineAudioPill, { backgroundColor: theme.surface }]}
-                    >
-                      <Eye size={14} color={theme.textSecondary} />
-                      <Text style={[styles.audioSlowText, { color: theme.textSecondary }]}>
-                        Uitspraak-hint
-                      </Text>
-                    </Pressable>
-                  )}
-
-                  <Pressable
-                    onPress={() => ctrl.handlePlayAudio(1.0)}
-                    style={[styles.inlineAudioPill, { backgroundColor: theme.primarySoft }]}
-                  >
-                    <Volume2 size={16} color={theme.primaryText} />
-                    <Text style={[styles.inlineAudioText, { color: theme.primaryText }]}>
-                      Opnieuw horen
-                    </Text>
-                  </Pressable>
-                </View>
-              )}
-
-              {step.type === "serto_only_to_nl" && (
-                <View
-                  style={[
-                    styles.stimulusCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
-                    },
-                  ]}
-                >
-                  <DualScriptText
-                    serto={
-                      step.useUnvocalizedSerto && step.word.suraytSertoUnvocalized
-                        ? step.word.suraytSertoUnvocalized
-                        : step.word.suraytSerto
-                    }
-                    forceMode="serto_only"
-                    variant="hero"
-                    bold
-                    align="center"
-                  />
-                </View>
-              )}
-
-              {step.type === "dialogue_listen" && (
-                <View
-                  style={[
-                    styles.dialogueContextBadge,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.dialogueContextBadgeText, { color: theme.textSecondary }]}>
-                    {step.dialogueContextLabel ?? "Herken de zin"}
-                  </Text>
-                </View>
-              )}
-
-              {(step.type === "audio_only" || step.type === "dialogue_listen") && (
-                <AudioPromptCard
-                  onPlayNormal={() => ctrl.handlePlayAudio(1.0)}
-                  onPlaySlow={() => ctrl.handlePlayAudio(0.75)}
-                />
-              )}
-
-              <QuizOptionList
-                options={step.options}
-                isAnswered={ctrl.isAnswered}
-                selectedOptionId={ctrl.selectedOptionId}
-                onSelect={ctrl.handleSelectOption}
-              />
-            </View>
-          )}
+          <LessonStageView
+            step={step}
+            ctrl={ctrl}
+            activeWriteTarget={activeWriteTarget}
+            onDrawingStateChange={setIsDrawing}
+          />
         </ScrollView>
 
-        {(step?.type === "intro" ||
-          (step?.type === "sentence_build" && !ctrl.isAnswered) ||
-          ctrl.isAnswered) && (
-          <View
-            style={[
-              styles.bottomDock,
-              { borderTopColor: theme.border, backgroundColor: theme.background },
-            ]}
-          >
-            {step?.type === "intro" && (
-              <Pressable
-                onPress={ctrl.handleContinue}
-                style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-              >
-                <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Begrepen</Text>
-                <ArrowRight size={18} color={theme.onPrimary} />
-              </Pressable>
-            )}
-
-            {step?.type === "sentence_build" && !ctrl.isAnswered && (
-              <Pressable
-                disabled={
-                  ctrl.sentenceBuildPicked.length !== step.sentenceBuild.targetChunks.length
-                }
-                onPress={ctrl.handleCheckSentenceBuild}
-                style={[
-                  styles.primaryBtn,
-                  {
-                    backgroundColor:
-                      ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
-                        ? theme.primary
-                        : theme.surface,
-                    borderColor:
-                      ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
-                        ? theme.primary
-                        : theme.border,
-                    borderWidth:
-                      ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
-                        ? 0
-                        : 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.primaryBtnText,
-                    {
-                      color:
-                        ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
-                          ? theme.onPrimary
-                          : theme.textMuted,
-                    },
-                  ]}
-                >
-                  Controleer
-                </Text>
-              </Pressable>
-            )}
-
-            {step && step.type !== "intro" && ctrl.isAnswered && (
-              <QuizFeedbackDock
-                isCorrect={Boolean(ctrl.isLastCorrect)}
-                earnedXp={ctrl.lastEarnedXp}
-                feedbackNote={ctrl.feedbackNote}
-                word={isSentenceLessonStep(step) ? undefined : step.word}
-                dialogueSentence={isSentenceLessonStep(step) ? step.sentence : undefined}
-                onReplayAudio={
-                  isSentenceLessonStep(step) ? () => ctrl.handlePlayAudio(1.0) : undefined
-                }
-                onNext={ctrl.handleContinue}
-              />
-            )}
-          </View>
-        )}
+        <LessonFooterBar step={step} ctrl={ctrl} />
       </Animated.View>
     </SafeAreaView>
   );
@@ -543,52 +266,6 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     paddingTop: 12,
     paddingBottom: 28,
-  },
-  promptLabel: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 13,
-    textAlign: "center",
-    marginBottom: 16,
-  },
-  dialogueContextBadge: {
-    alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  dialogueContextBadgeText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-  },
-  quizWrapper: { flex: 1 },
-  stimulusCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  inlineAudioPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    marginTop: 12,
-  },
-  inlineAudioText: { fontFamily: "NotoSans-Bold", fontSize: 13 },
-  audioSlowText: { fontFamily: "NotoSans-Bold", fontSize: 13 },
-  bottomDock: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-    borderTopWidth: 1,
-    minHeight: 74,
-    justifyContent: "center",
   },
   primaryBtn: {
     flexDirection: "row",

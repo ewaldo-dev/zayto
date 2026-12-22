@@ -7,7 +7,6 @@ import {
   speakingProgressRepository,
 } from "../../../core/db/repositories";
 import {
-  buildOptionsForWord,
   convertWordWriteStepToFallback,
   isSentenceLessonStep,
   LessonStep,
@@ -23,12 +22,7 @@ import {
 import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
-import {
-  recordDialogueAttempt,
-  recordExerciseAttempt,
-  recordLessonCompletion,
-  recordSpeakingPractice,
-} from "../../../engine/tracker";
+import { recordLessonCompletion, recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
@@ -37,6 +31,7 @@ import {
   clearActiveStudyContext,
   setActiveStudyContext,
 } from "../../feedback/model/breadcrumbTracker";
+import { buildRetryLessonStep, persistLessonStepAttempt } from "../model/lessonAnswerPersister";
 import {
   LessonCompletionResolution,
   resolveLessonCompletionState,
@@ -114,15 +109,11 @@ export function useLessonController(
     stepStartRef.current = Date.now();
   }, []);
 
-  // Sync route param changes without triggering setState inside an effect
+  // Sync route param changes without triggering setState inside an effect;
+  // refs and audio side effects reset in the effect below.
   if (routeKey !== trackedRouteKey) {
     setTrackedRouteKey(routeKey);
     const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
-    completingRef.current = false;
-    inFlightAnswerRef.current = null;
-    d1OutcomeBySentenceRef.current = {};
-    stepStartRef.current = Date.now();
-    suraytAudio.stop();
     setRoundData(loaded.roundData);
     setSteps(loaded.steps);
     setCurrentIdx(0);
@@ -140,6 +131,14 @@ export function useLessonController(
     setCompletionResolution(loaded.completionResolution);
     setIsCompleted(loaded.isCompleted);
   }
+
+  useEffect(() => {
+    completingRef.current = false;
+    inFlightAnswerRef.current = null;
+    d1OutcomeBySentenceRef.current = {};
+    stepStartRef.current = Date.now();
+    suraytAudio.stop();
+  }, [routeKey]);
 
   const loadRound = useCallback(async () => {
     const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
@@ -247,76 +246,26 @@ export function useLessonController(
       handlePlayAudio(1.0);
     }
 
-    const persistPromise = (async () => {
-      if (!isSentenceLessonStep(currentStep)) {
-        try {
-          const result = await recordExerciseAttempt({
-            itemId: currentStep.word.id,
-            skillPillar: currentStep.skillPillar,
-            isCorrect,
-            responseTimeMs,
-            explicitRating,
-            isRetry: currentStep.isRetry,
-          });
-          setLastEarnedXp(result.xpEarned);
-          setSessionXp((prev) => prev + result.xpEarned);
-        } catch {
-          setLastEarnedXp(0);
-        }
-      } else if (currentStep.type === "dialogue_listen") {
-        d1OutcomeBySentenceRef.current[currentStep.sentence.id] = isCorrect;
-        try {
-          const xp = await recordDialogueAttempt(isCorrect, {
-            sentenceId: currentStep.sentence.id,
-            responseTimeMs,
-            skillPillar: "listening",
-            skipSrsCardUpdate: Boolean(currentStep.deferredSrsUpdate),
-          });
-          setLastEarnedXp(xp);
-          setSessionXp((prev) => prev + xp);
-        } catch {
-          setLastEarnedXp(0);
-        }
-      } else {
-        // Block D2 (sentence_build): log grammar_roots and apply composite D1+D2 SRS card update once.
-        const d1Passed = currentStep.pairedWithDialogueListen
-          ? (d1OutcomeBySentenceRef.current[currentStep.sentence.id] ?? true)
-          : true;
-        try {
-          const xp = await recordDialogueAttempt(isCorrect, {
-            sentenceId: currentStep.sentence.id,
-            responseTimeMs,
-            skillPillar: "grammar_roots",
-            srsCardIsCorrect: d1Passed && isCorrect,
-          });
-          setLastEarnedXp(xp);
-          setSessionXp((prev) => prev + xp);
-        } catch {
-          setLastEarnedXp(0);
-        }
+    const persistPromise = persistLessonStepAttempt({
+      step: currentStep,
+      isCorrect,
+      responseTimeMs,
+      explicitRating,
+      d1OutcomesBySentence: d1OutcomeBySentenceRef.current,
+    }).then((earnedXp) => {
+      setLastEarnedXp(earnedXp);
+      if (earnedXp > 0) {
+        setSessionXp((prev) => prev + earnedXp);
       }
-    })();
+    });
 
     // Queue retry step synchronously before awaiting persistence so fast taps on "Volgende"
     // on the final question can never skip the retry.
-    if (!isCorrect && !isSentenceLessonStep(currentStep)) {
-      const isOptionStep = currentStep.options.length > 0;
-      const optMode = currentStep.type === "nl_to_surayt" ? "surayt" : "nl";
-      const retryStep: LessonStep = {
-        ...currentStep,
-        stepKey: `${currentStep.stepKey}_retry_${Date.now()}`,
-        isRetry: true,
-        options:
-          isOptionStep && roundData
-            ? buildOptionsForWord(
-                currentStep.word,
-                roundData.distractorPool,
-                optMode,
-                currentStep.type === "audio_only"
-              )
-            : [],
-      };
-      setSteps((prev) => [...prev, retryStep]);
+    if (!isCorrect) {
+      const retryStep = buildRetryLessonStep(currentStep, roundData?.distractorPool ?? null);
+      if (retryStep) {
+        setSteps((prev) => [...prev, retryStep]);
+      }
     }
 
     inFlightAnswerRef.current = persistPromise;
