@@ -80,6 +80,7 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
   * **Legal/privacy changes (update immediately):** If you add, change, or remove permissions, data storage, privacy/telemetry controls, or third-party services, update the matching NL/EN privacy policy and terms of use in `site/` in the same change.
   * **Other feature/UI changes (flag only):** Do not edit `site/` overview/FAQ during routine feature work unless requested; list the required `site/` updates at the end of your reply.
   * Keep internal follow-up TODOs in `docs/`, never in public HTML comments.
+* **Open-source licenses (`licensesData.ts`):** Whenever you add, upgrade, or remove a runtime dependency in `mobile/package.json` `dependencies` or a bundled font/asset in `mobile/assets/`, update `mobile/src/features/settings/model/licensesData.ts` in the same change. Verify the actual license, copyright line(s), and any `NOTICE` file in `node_modules/` (or font metadata) instead of assuming MIT, omit version numbers, avoid hard 80-char line wraps inside paragraphs, and keep `mobile/tests/unit/settings/AboutAndLicenses.test.tsx` passing.
 * **Visual Device Verification (Opt-in Only):** Run `cd mobile && npm run verify:devices -- --headless` (or `npm run verify:android`) and inspect `.verify/latest/` PNGs/`report.json` **only when explicitly requested by the user or during a pre-release visual audit**.
 
 ## 7. Simplicity & UI Rules
