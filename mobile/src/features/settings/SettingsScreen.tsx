@@ -13,10 +13,11 @@ import {
   ShieldCheck,
   Smartphone,
 } from "lucide-react-native";
-import { LEGAL_URLS } from "../../core/config/legalUrls";
+import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { GitHubIcon } from "./components/GitHubIcon";
 import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
@@ -145,6 +146,15 @@ export default function SettingsScreen() {
             icon={<BookOpen size={19} color={theme.textSecondary} />}
             label="Open-source licenties"
             onPress={ctrl.openLicenses}
+            showDivider
+          />
+          <SettingsActionRow
+            icon={<GitHubIcon color={theme.textSecondary} />}
+            label="Broncode op GitHub"
+            sublabel="Zayto is open source"
+            onPress={() => ctrl.openUrl(SOURCE_URLS.githubRepo)}
+            trailing="external"
+            accessibilityRole="link"
             showDivider
           />
         </SettingsSection>

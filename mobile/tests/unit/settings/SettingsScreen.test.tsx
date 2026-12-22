@@ -1,6 +1,6 @@
 import * as WebBrowser from "expo-web-browser";
 import { fireEvent, render } from "@testing-library/react-native";
-import { LEGAL_URLS } from "../../../src/core/config/legalUrls";
+import { LEGAL_URLS, SOURCE_URLS } from "../../../src/core/config/legalUrls";
 import SettingsScreen from "../../../src/features/settings/SettingsScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
 
@@ -164,6 +164,18 @@ describe("SettingsScreen", () => {
 
     await fireEvent.press(getByText("Open-source licenties"));
     expect(mockPush).toHaveBeenCalledWith("/settings/licenses");
+
+    const githubLabel = "Broncode op GitHub";
+    const githubSublabel = "Zayto is open source";
+    expect(getByText(githubLabel)).toBeTruthy();
+    expect(getByText(githubSublabel)).toBeTruthy();
+    expect(githubLabel + githubSublabel).not.toMatch(/[\u00b7\u2014]/);
+
+    await fireEvent.press(getByText(githubLabel));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+      SOURCE_URLS.githubRepo,
+      expect.any(Object)
+    );
   });
 
   test("renders offline queue banners and retries failed submissions", async () => {

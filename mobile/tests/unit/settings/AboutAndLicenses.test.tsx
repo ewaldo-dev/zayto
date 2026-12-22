@@ -83,6 +83,25 @@ describe("AboutScreen and LicensesScreen", () => {
       SOURCE_URLS.ccBy40Nl,
       expect.any(Object)
     );
+
+    const openSourceTitle = "Open source";
+    const openSourceBody =
+      "De broncode van de Zayto-app is open source (GPL-3.0) en openbaar in te zien op GitHub. Dit geldt alleen voor de app-software; het Šlomo Surayt-lesmateriaal en de audio-opnames hierboven vallen onder de hierboven genoemde licentie en toestemming van de makers.";
+    const githubRowLabel = "github.com/ewaldo-dev/zayto";
+    const githubRowSub = "Broncode van Zayto op GitHub";
+
+    expect(getByText(openSourceTitle)).toBeTruthy();
+    expect(getByText(openSourceBody)).toBeTruthy();
+    expect(getByText(githubRowSub)).toBeTruthy();
+    expect(openSourceTitle + openSourceBody + githubRowLabel + githubRowSub).not.toMatch(
+      /[\u00b7\u2014]/
+    );
+
+    await fireEvent.press(getByText(githubRowLabel));
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+      SOURCE_URLS.githubRepo,
+      expect.any(Object)
+    );
   });
 
   test("LicensesScreen renders Noto copyrights and mounts full license text only when expanded", async () => {

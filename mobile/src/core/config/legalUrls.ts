@@ -13,4 +13,5 @@ export const SOURCE_URLS = {
     "https://www.geschkult.fu-berlin.de/e/semiarab/semitistik/forschung/abgeschlossene-forschungsprojekte/aramaic-online-project/aop.html",
   morEphremMonastery: "https://morephrem.com",
   ccBy40Nl: "https://creativecommons.org/licenses/by/4.0/deed.nl",
+  githubRepo: "https://github.com/ewaldo-dev/zayto",
 } as const;

@@ -10,6 +10,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { GitHubIcon } from "./components/GitHubIcon";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 
 /**
@@ -226,6 +227,42 @@ export default function AboutScreen() {
             </Pressable>
           </View>
         </View>
+
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Open source</Text>
+          <Text style={[styles.body, { color: theme.textSecondary }]}>
+            De broncode van de Zayto-app is open source (GPL-3.0) en openbaar in te zien op GitHub.
+            Dit geldt alleen voor de app-software; het Šlomo Surayt-lesmateriaal en de audio-opnames
+            hierboven vallen onder de hierboven genoemde licentie en toestemming van de makers.
+          </Text>
+          <View style={[styles.linksWrap, { borderTopColor: theme.border }]}>
+            <Pressable
+              onPress={() => openUrl(SOURCE_URLS.githubRepo)}
+              accessibilityRole="link"
+              style={({ pressed }) => [
+                styles.linkRow,
+                styles.iconLinkRow,
+                { opacity: pressed ? 0.72 : 1 },
+              ]}
+            >
+              <GitHubIcon color={theme.textSecondary} />
+              <View style={styles.linkTextCol}>
+                <Text style={[styles.linkText, { color: theme.primaryText }]}>
+                  github.com/ewaldo-dev/zayto
+                </Text>
+                <Text style={[styles.linkSub, { color: theme.textMuted }]}>
+                  Broncode van Zayto op GitHub
+                </Text>
+              </View>
+              <ExternalLink size={16} color={theme.primaryText} />
+            </Pressable>
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -305,6 +342,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 10,
+  },
+  iconLinkRow: {
+    gap: 12,
   },
   linkDivider: {
     borderTopWidth: 1,

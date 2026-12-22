@@ -91,3 +91,14 @@ All deep technical specifications, Mermaid diagrams, and Architecture Decision R
   Apple App Store and Google Play. Changes: adapted into lessons and exercises, Dutch translations
   added, audio bundled offline.
 - **Fonts:** Google Noto Sans & Noto Sans Syriac Western (SIL Open Font License).
+
+## License
+
+The source code of Zayto is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+
+This license applies **only** to the Zayto application source code. It does **not** cover:
+
+- **Šlomo Surayt course material** (`surayt.db`, course texts, translations, and bundled MP3 audio recordings), which remain covered by CC BY 4.0 or written permission from Prof. Dr. Shabo Talay / AOP/SAOP for non-commercial educational distribution.
+- **Google Noto Fonts** (`Noto Sans` and `Noto Sans Syriac Western`), which are licensed under the SIL Open Font License 1.1 (OFL-1.1).
+
+By submitting a pull request to this repository, external contributors grant permission for their contributions to be distributed as part of Zayto via the Apple App Store and Google Play Store.
