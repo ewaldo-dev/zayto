@@ -1,6 +1,6 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { BookOpen, Eye, EyeOff, Pause, Volume2 } from "lucide-react-native";
+import { BookOpen, Eye, EyeOff, HelpCircle, Pause, Play, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import type { ReadingScriptMode, StoryWordGloss } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -11,10 +11,12 @@ interface StorySentenceCardProps {
   index: number;
   model: StorySentenceViewModel;
   scriptMode: ReadingScriptMode;
-  isActiveAudio: boolean;
+  isPlayingAudio: boolean;
+  isPausedAudio: boolean;
   isLoadingAudio: boolean;
   isSentenceNlVisible: boolean;
   canToggleNl: boolean;
+  canOpenSentenceHelp: boolean;
   onLayoutY: (index: number, y: number) => void;
   onPressPlay: () => void;
   onToggleNl: () => void;
@@ -32,10 +34,12 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
   index,
   model,
   scriptMode,
-  isActiveAudio,
+  isPlayingAudio,
+  isPausedAudio,
   isLoadingAudio,
   isSentenceNlVisible,
   canToggleNl,
+  canOpenSentenceHelp,
   onLayoutY,
   onPressPlay,
   onToggleNl,
@@ -48,6 +52,9 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
   const showSerto = (scriptMode === "both" || scriptMode === "serto") && sertoTokens.length > 0;
   const showLatin = (scriptMode === "both" || scriptMode === "latin") && latinTokens.length > 0;
   const hasAudio = Boolean(sentence.audioUrl);
+  const isHighlightedAudio = isPlayingAudio || isLoadingAudio || isPausedAudio;
+  const showHelpPill = sentenceGlosses.length === 0 && canOpenSentenceHelp;
+  const showActionRow = sentenceGlosses.length > 0 || showHelpPill || canToggleNl;
 
   return (
     <View
@@ -56,8 +63,8 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
         styles.card,
         {
           backgroundColor: theme.surfaceElevated,
-          borderColor: isActiveAudio ? theme.primary : theme.border,
-          borderWidth: isActiveAudio ? 1.5 : 1,
+          borderColor: isHighlightedAudio ? theme.primary : theme.border,
+          borderWidth: isHighlightedAudio ? 1.5 : 1,
         },
       ]}
     >
@@ -72,19 +79,28 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={
-              isActiveAudio ? `Pauzeer zin ${index + 1}` : `Speel zin ${index + 1}`
+              isPlayingAudio || isLoadingAudio
+                ? `Pauzeer zin ${index + 1}`
+                : isPausedAudio
+                  ? `Hervat zin ${index + 1}`
+                  : `Speel zin ${index + 1}`
             }
             style={[
               styles.audioBtn,
               {
-                backgroundColor: isActiveAudio ? theme.primary : theme.primarySoft,
+                backgroundColor:
+                  isPlayingAudio || isLoadingAudio ? theme.primary : theme.primarySoft,
+                borderWidth: isPausedAudio ? 1 : 0,
+                borderColor: isPausedAudio ? theme.primary : "transparent",
               },
             ]}
           >
             {isLoadingAudio ? (
               <ActivityIndicator size="small" color={theme.onPrimary} />
-            ) : isActiveAudio ? (
+            ) : isPlayingAudio ? (
               <Pause size={14} color={theme.onPrimary} />
+            ) : isPausedAudio ? (
+              <Play size={14} color={theme.primaryText} />
             ) : (
               <Volume2 size={14} color={theme.primaryText} />
             )}
@@ -192,7 +208,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
         </View>
       )}
 
-      {(sentenceGlosses.length > 0 || canToggleNl) && (
+      {showActionRow && (
         <View style={styles.actionRow}>
           {sentenceGlosses.length > 0 && (
             <Pressable
@@ -215,6 +231,25 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
             </Pressable>
           )}
 
+          {showHelpPill && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                onOpenSentenceWords();
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Zinshulp voor zin ${index + 1}`}
+              style={[
+                styles.wordsPill,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <HelpCircle size={12} color={theme.textSecondary} />
+              <Text style={[styles.wordsPillText, { color: theme.textSecondary }]}>Hulp</Text>
+            </Pressable>
+          )}
+
           {canToggleNl && (
             <Pressable
               onPress={() => {
@@ -224,9 +259,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={
-                isSentenceNlVisible
-                  ? "Verberg Nederlandse vertaling"
-                  : "Zinscheck in het Nederlands"
+                isSentenceNlVisible ? "Verberg Nederlandse vertaling" : "Toon Nederlandse vertaling"
               }
               style={[
                 styles.nlGhostBtn,
@@ -247,7 +280,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
                   { color: isSentenceNlVisible ? theme.textSecondary : theme.textMuted },
                 ]}
               >
-                {isSentenceNlVisible ? "Verberg NL" : "Zinscheck (NL)"}
+                {isSentenceNlVisible ? "Verberg NL" : "Toon NL"}
               </Text>
             </Pressable>
           )}

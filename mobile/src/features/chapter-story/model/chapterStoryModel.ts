@@ -17,18 +17,20 @@ export type ChapterStoryRailState = "locked" | "available" | "completed";
 export type StoryReadingMode = "reading" | "question_review" | "post_completion_review";
 
 export function canToggleSentenceNl(mode: StoryReadingMode): boolean {
-  return mode !== "question_review";
+  return mode === "post_completion_review";
+}
+
+export function canShowModalSentenceNl(mode: StoryReadingMode): boolean {
+  return mode === "reading";
 }
 
 export function resolveSentenceNlVisibility(
   mode: StoryReadingMode,
   sentenceId: string,
-  activeHintSentenceId: string | null,
   showAllPostReviewNl: boolean,
   openPostReviewIds: ReadonlySet<string>
 ): boolean {
-  if (mode === "question_review") return false;
-  if (mode === "reading") return activeHintSentenceId === sentenceId;
+  if (mode !== "post_completion_review") return false;
   return showAllPostReviewNl || openPostReviewIds.has(sentenceId);
 }
 

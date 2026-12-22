@@ -12,6 +12,7 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
+import { resolveSingleItemToggleAction } from "../../../engine/audioSequenceModel";
 import {
   AlignedSentencePair,
   alignParagraphSentences,
@@ -81,6 +82,7 @@ export function useReadingDetailController(
   const [activeAudioParaIdx, setActiveAudioParaIdx] = useState<number>(
     audioParaIndices.includes(initialBookmark) ? initialBookmark : (audioParaIndices[0] ?? 0)
   );
+  const [pausedParaIdx, setPausedParaIdx] = useState<number | null>(null);
   const [showAllTranslations, setShowAllTranslations] = useState(false);
   const [revealedSentNl, setRevealedSentNl] = useState<Record<string, boolean>>({});
   const [peekedSentences, setPeekedSentences] = useState<Record<string, boolean>>({});
@@ -97,9 +99,19 @@ export function useReadingDetailController(
     suraytAudio.getPlaybackState
   );
 
+  const playbackRateRef = useRef<0.75 | 1.0>(playbackRate);
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+  }, [playbackRate]);
+
+  const setPausedIdx = useCallback((next: number | null) => {
+    setPausedParaIdx(next);
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       return () => {
+        setPausedParaIdx(null);
         suraytAudio.stop();
       };
     }, [])
@@ -135,30 +147,19 @@ export function useReadingDetailController(
   );
 
   const playbackAdvanceRef = useRef<{
-    play: (pIdx: number, rateOverride?: 0.75 | 1.0) => void;
-    rate: 0.75 | 1.0;
+    playFresh: (pIdx: number) => void;
   }>({
-    play: () => {},
-    rate: playbackRate,
+    playFresh: () => {},
   });
 
-  const playParagraphAudio = useCallback(
-    (pIdx: number, rateOverride?: 0.75 | 1.0) => {
+  const startParagraphFresh = useCallback(
+    (pIdx: number) => {
       if (!story) return;
       const entry = alignedParagraphs[pIdx];
       if (!entry?.para.audioUrl) return;
       const itemId = `${story.id}_para_${pIdx}`;
-      const rate = rateOverride ?? playbackRate;
 
-      if (
-        playbackSnapshot.activeItemId === itemId &&
-        (playbackSnapshot.status === "playing" || playbackSnapshot.status === "loading") &&
-        rateOverride === undefined
-      ) {
-        suraytAudio.stop();
-        return;
-      }
-
+      setPausedIdx(null);
       setActiveAudioParaIdx(pIdx);
       if (viewMode === "paged" && pIdx !== currentParaIdx) {
         goToParagraph(pIdx);
@@ -170,14 +171,17 @@ export function useReadingDetailController(
           ? audioParaIndices[nextAudioPos]
           : null;
 
-      suraytAudio.playPronunciation(
+      void suraytAudio.playPronunciation(
         itemId,
         entry.para.audioUrl,
-        rate,
+        playbackRateRef.current,
         entry.para.audioAltUrl,
         () => {
           if (nextAudioIdx !== null) {
-            playbackAdvanceRef.current.play(nextAudioIdx, playbackAdvanceRef.current.rate);
+            playbackAdvanceRef.current.playFresh(nextAudioIdx);
+          } else {
+            setPausedIdx(null);
+            setActiveAudioParaIdx(audioParaIndices[0] ?? 0);
           }
         }
       );
@@ -185,34 +189,65 @@ export function useReadingDetailController(
     [
       story,
       alignedParagraphs,
-      playbackRate,
-      playbackSnapshot.activeItemId,
-      playbackSnapshot.status,
       viewMode,
       currentParaIdx,
       goToParagraph,
       audioParaIndices,
+      setPausedIdx,
     ]
   );
 
   useEffect(() => {
-    playbackAdvanceRef.current = {
-      play: playParagraphAudio,
-      rate: playbackRate,
-    };
-  }, [playParagraphAudio, playbackRate]);
+    playbackAdvanceRef.current = { playFresh: startParagraphFresh };
+  }, [startParagraphFresh]);
+
+  const playParagraphAudio = useCallback(
+    (pIdx: number) => {
+      if (!story) return;
+      const entry = alignedParagraphs[pIdx];
+      if (!entry?.para.audioUrl) return;
+      const itemId = `${story.id}_para_${pIdx}`;
+      const snapshot = suraytAudio.getPlaybackState();
+      const action = resolveSingleItemToggleAction({
+        targetItemId: itemId,
+        activeAudioItemId: snapshot.activeItemId,
+        audioStatus: snapshot.status,
+      });
+
+      if (action === "pause") {
+        const paused = suraytAudio.pause();
+        setPausedIdx(paused ? pIdx : null);
+        return;
+      }
+
+      if (action === "stop_loading") {
+        setPausedIdx(null);
+        suraytAudio.stop();
+        return;
+      }
+
+      if (action === "resume_exact") {
+        setPausedIdx(null);
+        setActiveAudioParaIdx(pIdx);
+        void suraytAudio.resume(playbackRateRef.current).then((ok) => {
+          if (!ok) {
+            startParagraphFresh(pIdx);
+          }
+        });
+        return;
+      }
+
+      startParagraphFresh(pIdx);
+    },
+    [story, alignedParagraphs, setPausedIdx, startParagraphFresh]
+  );
 
   const handleToggleSpeed = () => {
     const nextRate: 0.75 | 1.0 = playbackRate === 1.0 ? 0.75 : 1.0;
     setPlaybackRate(nextRate);
+    playbackRateRef.current = nextRate;
     studyContentRepository.setReadingPreferences({ playbackRate: nextRate });
-    if (
-      story &&
-      playbackSnapshot.activeItemId === `${story.id}_para_${activeAudioParaIdx}` &&
-      playbackSnapshot.status === "playing"
-    ) {
-      playParagraphAudio(activeAudioParaIdx, nextRate);
-    }
+    suraytAudio.setPlaybackRate(nextRate);
   };
 
   const handleToggleCompleted = () => {
@@ -235,9 +270,34 @@ export function useReadingDetailController(
   };
 
   const openGlossary = (item: ReadingGlossaryItem | null, paraNums: number[] | null) => {
+    const snapshot = suraytAudio.getPlaybackState();
+    if (story && snapshot.activeItemId?.startsWith(`${story.id}_para_`)) {
+      if (snapshot.status === "playing") {
+        const playingParaIdx = Number.parseInt(
+          snapshot.activeItemId.slice(`${story.id}_para_`.length),
+          10
+        );
+        const paused = suraytAudio.pause();
+        if (paused && Number.isFinite(playingParaIdx)) {
+          setPausedIdx(playingParaIdx);
+          setActiveAudioParaIdx(playingParaIdx);
+        }
+      } else if (snapshot.status === "loading") {
+        setPausedIdx(null);
+        suraytAudio.stop();
+      }
+    }
     setSelectedGlossary(item);
     setActiveParaNums(paraNums);
     setGlossaryOpen(true);
+  };
+
+  const closeGlossary = () => {
+    const snapshot = suraytAudio.getPlaybackState();
+    if (story && snapshot.activeItemId?.startsWith(`${story.id}_gloss_`)) {
+      suraytAudio.stop();
+    }
+    setGlossaryOpen(false);
   };
 
   return {
@@ -251,6 +311,7 @@ export function useReadingDetailController(
     playbackRate,
     currentParaIdx,
     activeAudioParaIdx,
+    pausedParaIdx,
     showAllTranslations,
     revealedSentNl,
     peekedSentences,
@@ -271,6 +332,6 @@ export function useReadingDetailController(
     toggleSentencePeek,
     openGlossary,
     setSelectedGlossary,
-    closeGlossary: () => setGlossaryOpen(false),
+    closeGlossary,
   };
 }

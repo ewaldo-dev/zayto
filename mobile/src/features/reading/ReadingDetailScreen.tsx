@@ -61,6 +61,8 @@ export default function ReadingDetailScreen() {
   const isAudioBarLoading =
     ctrl.playbackSnapshot.activeItemId === activeAudioItemId &&
     ctrl.playbackSnapshot.status === "loading";
+  const isAudioBarPaused =
+    !isAudioBarPlaying && !isAudioBarLoading && ctrl.pausedParaIdx === ctrl.activeAudioParaIdx;
 
   const visibleParagraphs =
     ctrl.viewMode === "paged"
@@ -180,6 +182,7 @@ export default function ReadingDetailScreen() {
             ctrl.playbackSnapshot.activeItemId === paraAudioId &&
             (ctrl.playbackSnapshot.status === "playing" ||
               ctrl.playbackSnapshot.status === "loading");
+          const isThisParaPaused = !isThisParaPlaying && ctrl.pausedParaIdx === pIdx;
 
           return (
             <ReadingParagraphCard
@@ -191,6 +194,7 @@ export default function ReadingDetailScreen() {
               scriptMode={ctrl.scriptMode}
               glossaryByNum={ctrl.glossaryByNum}
               isPlaying={isThisParaPlaying}
+              isPaused={isThisParaPaused}
               showAllTranslations={ctrl.showAllTranslations}
               revealedSentNl={ctrl.revealedSentNl}
               peekedSentences={ctrl.peekedSentences}
@@ -267,6 +271,7 @@ export default function ReadingDetailScreen() {
           hasPrevAudio={currentAudioPos > 0}
           hasNextAudio={currentAudioPos >= 0 && currentAudioPos < ctrl.audioParaIndices.length - 1}
           isPlaying={isAudioBarPlaying}
+          isPaused={isAudioBarPaused}
           isLoading={isAudioBarLoading}
           playbackRate={ctrl.playbackRate}
           onTogglePlay={() => ctrl.playParagraphAudio(ctrl.activeAudioParaIdx)}

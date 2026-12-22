@@ -20,6 +20,7 @@ interface ReadingParagraphCardProps {
   scriptMode: ReadingScriptMode;
   glossaryByNum: Map<number, ReadingGlossaryItem>;
   isPlaying: boolean;
+  isPaused?: boolean;
   showAllTranslations: boolean;
   revealedSentNl: Record<string, boolean>;
   peekedSentences: Record<string, boolean>;
@@ -42,6 +43,7 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = ({
   scriptMode,
   glossaryByNum,
   isPlaying,
+  isPaused = false,
   showAllTranslations,
   revealedSentNl,
   peekedSentences,
@@ -60,7 +62,7 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = ({
         styles.paraCard,
         {
           backgroundColor: theme.surfaceElevated,
-          borderColor: isPlaying ? theme.primary : theme.border,
+          borderColor: isPlaying || isPaused ? theme.primary : theme.border,
         },
       ]}
     >
@@ -85,14 +87,17 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = ({
               ]}
             >
               {isPlaying ? (
-                <Pause size={12} color="#FFFFFF" />
+                <Pause size={12} color={theme.onPrimary} />
               ) : (
                 <Play size={12} color={theme.primaryText} />
               )}
               <Text
-                style={[styles.paraChipText, { color: isPlaying ? "#FFFFFF" : theme.primaryText }]}
+                style={[
+                  styles.paraChipText,
+                  { color: isPlaying ? theme.onPrimary : theme.primaryText },
+                ]}
               >
-                {isPlaying ? "Stop" : "Luister"}
+                {isPlaying ? "Pauzeer" : isPaused ? "Hervat" : "Luister"}
               </Text>
             </Pressable>
           )}

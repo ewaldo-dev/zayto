@@ -11,6 +11,7 @@ jest.mock("../../../src/engine/offlineAudioResolver", () => ({
 describe("SuraytAudioManager playback state and race-condition safety", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (createAudioPlayer as jest.Mock).mockReset();
   });
 
   test("transitions through loading -> playing -> idle when playback finishes", async () => {
@@ -148,5 +149,112 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     } finally {
       g.__DEV__ = previousDev;
     }
+  });
+
+  test("pauses and resumes active clip without recreating player and preserves onFinished", async () => {
+    const capture: { cb: ((status: { didJustFinish?: boolean }) => void) | null } = { cb: null };
+    const onFinished = jest.fn();
+    const mockPlayer = {
+      play: jest.fn(),
+      pause: jest.fn(),
+      release: jest.fn(),
+      setPlaybackRate: jest.fn(),
+      addListener: jest.fn((_event: string, cb: (status: { didJustFinish?: boolean }) => void) => {
+        capture.cb = cb;
+        return { remove: jest.fn() };
+      }),
+    };
+    (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+    const manager = new SuraytAudioManager();
+    await manager.playPronunciation(
+      "story_sent_5",
+      "https://textbook.surayt.com/ok5.mp3",
+      1.0,
+      null,
+      onFinished
+    );
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+
+    // Pause keeps the player alive without calling release()
+    expect(manager.pause()).toBe(true);
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.release).not.toHaveBeenCalled();
+    expect(manager.getPlaybackState()).toEqual({
+      activeItemId: "story_sent_5",
+      status: "paused",
+      errorItemId: null,
+    });
+
+    // Resume continues the exact same player instance
+    expect(await manager.resume()).toBe(true);
+    expect(createAudioPlayer).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.play).toHaveBeenCalledTimes(2);
+    expect(manager.getPlaybackState().status).toBe("playing");
+
+    // Completion callback still fires on the resumed player
+    capture.cb?.({ didJustFinish: true });
+    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(manager.getPlaybackState().status).toBe("idle");
+  });
+
+  test("defers setPlaybackRate while paused to prevent iOS AVPlayer auto-play and applies on resume", async () => {
+    const mockPlayer = {
+      play: jest.fn(),
+      pause: jest.fn(),
+      release: jest.fn(),
+      setPlaybackRate: jest.fn(),
+      addListener: jest.fn(() => ({ remove: jest.fn() })),
+    };
+    (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+    const manager = new SuraytAudioManager();
+    await manager.playPronunciation("para_1", "https://textbook.surayt.com/ok1.mp3", 1.0);
+    expect(mockPlayer.setPlaybackRate).not.toHaveBeenCalled();
+
+    // Switching speed while paused must NOT touch the native player
+    manager.pause();
+    manager.setPlaybackRate(0.75);
+    expect(mockPlayer.setPlaybackRate).not.toHaveBeenCalled();
+
+    // New rate is applied only when resume() runs
+    await manager.resume();
+    expect(mockPlayer.setPlaybackRate).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.setPlaybackRate).toHaveBeenCalledWith(0.75);
+    expect(mockPlayer.play).toHaveBeenCalledTimes(2);
+  });
+
+  test("releases paused player cleanly when a different URL starts playing", async () => {
+    const pausedPlayer = {
+      play: jest.fn(),
+      pause: jest.fn(),
+      release: jest.fn(),
+      setPlaybackRate: jest.fn(),
+      addListener: jest.fn(() => ({ remove: jest.fn() })),
+    };
+    const glossPlayer = {
+      play: jest.fn(),
+      pause: jest.fn(),
+      release: jest.fn(),
+      setPlaybackRate: jest.fn(),
+      addListener: jest.fn(() => ({ remove: jest.fn() })),
+    };
+    (createAudioPlayer as jest.Mock)
+      .mockReturnValueOnce(pausedPlayer)
+      .mockReturnValueOnce(glossPlayer);
+
+    const manager = new SuraytAudioManager();
+    await manager.playPronunciation("story_sent_5", "https://textbook.surayt.com/ok5.mp3");
+    manager.pause();
+    expect(pausedPlayer.release).not.toHaveBeenCalled();
+
+    await manager.playPronunciation("story_gloss_w1", "https://textbook.surayt.com/ok1.mp3");
+    expect(pausedPlayer.release).toHaveBeenCalledTimes(1);
+    expect(glossPlayer.play).toHaveBeenCalledTimes(1);
+    expect(manager.getPlaybackState()).toEqual({
+      activeItemId: "story_gloss_w1",
+      status: "playing",
+      errorItemId: null,
+    });
   });
 });

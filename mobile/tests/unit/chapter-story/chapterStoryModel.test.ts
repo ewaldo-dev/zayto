@@ -9,6 +9,7 @@ import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapt
 import {
   buildShuffledStoryQuestions,
   buildStorySentenceViewModel,
+  canShowModalSentenceNl,
   canToggleSentenceNl,
   estimateStoryMinutes,
   getChapterStoryAfterLesson,
@@ -207,31 +208,28 @@ describe("chapterStoryModel", () => {
     expect(estimateStoryMinutes(33)).toBe(7);
   });
 
-  it("enforces Progressive Friction NL visibility and toggle rules across all reading modes", () => {
+  it("enforces graduated scaffolding NL visibility across card and modal helpers", () => {
     const openSet = new Set(["s1", "s2"]);
 
-    expect(canToggleSentenceNl("reading")).toBe(true);
+    // Card-level inline NL toggle is exclusive to post_completion_review
+    expect(canToggleSentenceNl("reading")).toBe(false);
     expect(canToggleSentenceNl("question_review")).toBe(false);
     expect(canToggleSentenceNl("post_completion_review")).toBe(true);
 
-    // "reading": strictly at most 1 active hint sentence, ignores post-review flags
-    expect(resolveSentenceNlVisibility("reading", "s1", "s1", true, openSet)).toBe(true);
-    expect(resolveSentenceNlVisibility("reading", "s2", "s1", true, openSet)).toBe(false);
-    expect(resolveSentenceNlVisibility("reading", "s1", null, true, openSet)).toBe(false);
+    // Modal-level sentence NL emergency brake is exclusive to reading
+    expect(canShowModalSentenceNl("reading")).toBe(true);
+    expect(canShowModalSentenceNl("question_review")).toBe(false);
+    expect(canShowModalSentenceNl("post_completion_review")).toBe(false);
 
-    // "question_review": never shows Dutch sentence translations under any state
-    expect(resolveSentenceNlVisibility("question_review", "s1", "s1", true, openSet)).toBe(false);
-    expect(resolveSentenceNlVisibility("question_review", "s2", "s2", false, openSet)).toBe(false);
+    // "reading" and "question_review": never show inline Dutch sentence cards
+    expect(resolveSentenceNlVisibility("reading", "s1", true, openSet)).toBe(false);
+    expect(resolveSentenceNlVisibility("reading", "s2", false, openSet)).toBe(false);
+    expect(resolveSentenceNlVisibility("question_review", "s1", true, openSet)).toBe(false);
+    expect(resolveSentenceNlVisibility("question_review", "s2", false, openSet)).toBe(false);
 
     // "post_completion_review": supports show-all and per-sentence open set
-    expect(resolveSentenceNlVisibility("post_completion_review", "s3", null, true, new Set())).toBe(
-      true
-    );
-    expect(resolveSentenceNlVisibility("post_completion_review", "s1", null, false, openSet)).toBe(
-      true
-    );
-    expect(resolveSentenceNlVisibility("post_completion_review", "s3", null, false, openSet)).toBe(
-      false
-    );
+    expect(resolveSentenceNlVisibility("post_completion_review", "s3", true, new Set())).toBe(true);
+    expect(resolveSentenceNlVisibility("post_completion_review", "s1", false, openSet)).toBe(true);
+    expect(resolveSentenceNlVisibility("post_completion_review", "s3", false, openSet)).toBe(false);
   });
 });

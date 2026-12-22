@@ -13,7 +13,11 @@ import { StoryIntroView } from "./components/StoryIntroView";
 import { StorySentenceCard } from "./components/StorySentenceCard";
 import { StoryWordGlossModal } from "./components/StoryWordGlossModal";
 import { useChapterStoryController } from "./hooks/useChapterStoryController";
-import { canToggleSentenceNl, resolveSentenceNlVisibility } from "./model/chapterStoryModel";
+import {
+  canShowModalSentenceNl,
+  canToggleSentenceNl,
+  resolveSentenceNlVisibility,
+} from "./model/chapterStoryModel";
 
 const SCRIPT_OPTIONS: readonly { mode: ReadingScriptMode; label: string }[] = [
   { mode: "both", label: "Beide" },
@@ -63,6 +67,8 @@ export default function ChapterStoryScreen() {
       ? "Nabespreking"
       : `Stap ${activeStepNum}/3`;
   const isSentenceNlToggleAllowed = canToggleSentenceNl(ctrl.readingMode);
+  const canUseModalSentenceNl = canShowModalSentenceNl(ctrl.readingMode);
+  const isSequencePaused = !ctrl.isAutoPlaying && ctrl.pausedSentenceIdx !== null;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -208,10 +214,11 @@ export default function ChapterStoryScreen() {
               const isSentenceNlVisible = resolveSentenceNlVisibility(
                 ctrl.readingMode,
                 model.sentence.id,
-                ctrl.activeHintSentenceId,
                 ctrl.showAllPostReviewNl,
                 ctrl.openPostReviewIds
               );
+              const isPausedThis =
+                !isPlayingThis && !isLoadingThis && ctrl.pausedSentenceIdx === idx;
 
               return (
                 <StorySentenceCard
@@ -219,15 +226,31 @@ export default function ChapterStoryScreen() {
                   index={idx}
                   model={model}
                   scriptMode={ctrl.scriptMode}
-                  isActiveAudio={isPlayingThis || isLoadingThis || ctrl.activeSentenceIdx === idx}
+                  isPlayingAudio={isPlayingThis}
+                  isPausedAudio={isPausedThis}
                   isLoadingAudio={isLoadingThis}
                   isSentenceNlVisible={isSentenceNlVisible}
                   canToggleNl={isSentenceNlToggleAllowed}
+                  canOpenSentenceHelp={canUseModalSentenceNl}
                   onLayoutY={ctrl.registerSentenceCardY}
                   onPressPlay={() => ctrl.handleToggleSingleSentence(idx)}
                   onToggleNl={() => ctrl.handleToggleSentenceNl(model.sentence.id)}
-                  onPressWordGloss={(gloss) => ctrl.openGlossModal(gloss, model.sentenceGlosses)}
-                  onOpenSentenceWords={() => ctrl.openGlossModal(null, model.sentenceGlosses)}
+                  onPressWordGloss={(gloss) =>
+                    ctrl.openGlossModal(
+                      model.sentence.id,
+                      gloss,
+                      model.sentenceGlosses,
+                      model.sentence.translationNl
+                    )
+                  }
+                  onOpenSentenceWords={() =>
+                    ctrl.openGlossModal(
+                      model.sentence.id,
+                      null,
+                      model.sentenceGlosses,
+                      model.sentence.translationNl
+                    )
+                  }
                 />
               );
             })}
@@ -281,12 +304,20 @@ export default function ChapterStoryScreen() {
                   style={[
                     styles.playAllBtn,
                     {
-                      backgroundColor: ctrl.isAutoPlaying ? theme.primarySoft : theme.surface,
-                      borderColor: ctrl.isAutoPlaying ? theme.primary : theme.border,
+                      backgroundColor:
+                        ctrl.isAutoPlaying || isSequencePaused ? theme.primarySoft : theme.surface,
+                      borderColor:
+                        ctrl.isAutoPlaying || isSequencePaused ? theme.primary : theme.border,
                     },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel={ctrl.isAutoPlaying ? "Pauzeer verhaal" : "Speel alles af"}
+                  accessibilityLabel={
+                    ctrl.isAutoPlaying
+                      ? "Pauzeer verhaal"
+                      : isSequencePaused
+                        ? "Hervat verhaal"
+                        : "Speel alles af"
+                  }
                 >
                   {ctrl.isAutoPlaying ? (
                     <Pause size={15} color={theme.primaryText} />
@@ -297,7 +328,7 @@ export default function ChapterStoryScreen() {
                     numberOfLines={1}
                     style={[styles.playAllText, { color: theme.primaryText }]}
                   >
-                    {ctrl.isAutoPlaying ? "Pauzeer" : "Speel alles"}
+                    {ctrl.isAutoPlaying ? "Pauzeer" : isSequencePaused ? "Hervat" : "Speel alles"}
                   </Text>
                 </Pressable>
 
@@ -399,7 +430,12 @@ export default function ChapterStoryScreen() {
         </View>
       )}
 
-      <StoryWordGlossModal modalState={ctrl.glossModal} onClose={ctrl.closeGlossModal} />
+      <StoryWordGlossModal
+        modalState={ctrl.glossModal}
+        sentenceTranslationNl={ctrl.glossModal?.sentenceTranslationNl}
+        allowSentenceNlHint={canUseModalSentenceNl}
+        onClose={ctrl.closeGlossModal}
+      />
     </SafeAreaView>
   );
 }
