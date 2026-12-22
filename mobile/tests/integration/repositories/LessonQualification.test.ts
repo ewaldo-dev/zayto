@@ -375,6 +375,7 @@ describe("Word qualification and Option 1b SRS filtering", () => {
       sentenceKind: "dialogue" as const,
       audioBytes: 12000,
       buildChunksJson: null,
+      sourceOrder: 0,
     });
     const sents = [
       mkSent("s_1", "šlomo tawdi", "hallo bedankt"),

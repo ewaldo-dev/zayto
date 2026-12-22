@@ -184,6 +184,47 @@ def _ensure_columns(cur: sqlite3.Cursor) -> None:
         )
     if "audio_bytes" not in existing:
         cur.execute("ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;")
+    if "source_order" not in existing:
+        cur.execute("ALTER TABLE sentences ADD COLUMN source_order INTEGER NOT NULL DEFAULT 0;")
+
+
+def _populate_source_order(cur: sqlite3.Cursor, dry_run: bool) -> int:
+    """Assigns idempotent 1-based `source_order` per `source_section` preserving textbook order."""
+    cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
+    if "source_order" not in cols:
+        return 0
+    has_source_section = "source_section" in cols
+    if has_source_section:
+        rows = cur.execute(
+            """
+            SELECT id, COALESCE(source_section, '') AS sec, source_order
+            FROM sentences
+            ORDER BY sec,
+                     CASE WHEN source_order > 0 THEN source_order ELSE rowid END,
+                     rowid
+            """
+        ).fetchall()
+    else:
+        rows = cur.execute(
+            """
+            SELECT id, '' AS sec, source_order
+            FROM sentences
+            ORDER BY CASE WHEN source_order > 0 THEN source_order ELSE rowid END,
+                     rowid
+            """
+        ).fetchall()
+
+    counters: dict[str, int] = defaultdict(int)
+    updates: list[tuple[int, str]] = []
+    for sid, sec, cur_order in rows:
+        counters[sec] += 1
+        next_order = counters[sec]
+        if cur_order != next_order:
+            updates.append((next_order, sid))
+
+    if updates and not dry_run:
+        cur.executemany("UPDATE sentences SET source_order = ? WHERE id = ?", updates)
+    return len(updates)
 
 
 def _apply_word_translation_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
@@ -366,7 +407,14 @@ def apply_sentence_hygiene(
                     (clean_lat, clean_nl, clean_tokens, next_kind, next_bytes, sid),
                 )
 
-    any_mutation = changed_rows > 0 or duplicates_removed > 0 or word_fixes_applied > 0
+    source_order_updated = _populate_source_order(cur, dry_run=dry_run)
+
+    any_mutation = (
+        changed_rows > 0
+        or duplicates_removed > 0
+        or word_fixes_applied > 0
+        or source_order_updated > 0
+    )
     new_version: int | None = None
     if not dry_run and bump_version and any_mutation:
         row = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()
@@ -390,6 +438,7 @@ def apply_sentence_hygiene(
         "audio_bytes_populated": audio_bytes_populated,
         "duplicates_removed": duplicates_removed,
         "word_fixes_applied": word_fixes_applied,
+        "source_order_updated": source_order_updated,
         "counts": counts,
         "new_content_version": new_version,
         "dry_run": dry_run,

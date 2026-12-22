@@ -50,6 +50,7 @@ function makeSentence(id: string, lat: string, buildChunksJson: string | null = 
     sentenceKind: "conversation",
     audioBytes: 9000,
     buildChunksJson,
+    sourceOrder: 0,
   };
 }
 

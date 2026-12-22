@@ -264,6 +264,7 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
     "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
     "ALTER TABLE sentences ADD COLUMN build_chunks_json TEXT;",
+    "ALTER TABLE sentences ADD COLUMN source_order INTEGER NOT NULL DEFAULT 0;",
     "ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;",
   ];
   for (const ddl of additiveColumns) {
@@ -440,8 +441,8 @@ async function syncBundledContentIfNeeded(): Promise<void> {
 
         for (const s of seedSentences) {
           db.runSync(
-            `INSERT INTO sentences (id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized, translation_nl, translation_en, translation_de, cefr_level, category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json, sentence_kind, audio_bytes, build_chunks_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO sentences (id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized, translation_nl, translation_en, translation_de, cefr_level, category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json, sentence_kind, audio_bytes, build_chunks_json, source_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                lesson_id = excluded.lesson_id,
                source_section = COALESCE(excluded.source_section, sentences.source_section),
@@ -460,7 +461,8 @@ async function syncBundledContentIfNeeded(): Promise<void> {
                word_tokens_json = excluded.word_tokens_json,
                sentence_kind = excluded.sentence_kind,
                audio_bytes = COALESCE(excluded.audio_bytes, sentences.audio_bytes),
-               build_chunks_json = excluded.build_chunks_json`,
+               build_chunks_json = excluded.build_chunks_json,
+               source_order = excluded.source_order`,
             [
               s.id,
               s.lesson_id,
@@ -481,6 +483,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
               s.sentence_kind ?? "conversation",
               s.audio_bytes ?? null,
               s.build_chunks_json ?? null,
+              s.source_order ?? 0,
             ]
           );
         }

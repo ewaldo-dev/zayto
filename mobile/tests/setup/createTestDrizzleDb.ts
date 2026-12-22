@@ -86,7 +86,8 @@ CREATE TABLE IF NOT EXISTS sentences (
   word_tokens_json TEXT NOT NULL,
   sentence_kind TEXT NOT NULL DEFAULT 'conversation',
   audio_bytes INTEGER,
-  build_chunks_json TEXT
+  build_chunks_json TEXT,
+  source_order INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS sentence_words (

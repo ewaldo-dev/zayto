@@ -18,6 +18,8 @@ import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import {
   analyticsRepository,
+  chapterStoryRepository,
+  ChapterStoryProgress,
   examRepository,
   lessonRepository,
   LessonWithProgress,
@@ -44,6 +46,8 @@ import {
   ScriptPhaseSummary,
 } from "../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
+import type { ChapterStoryDefinition } from "../chapter-story/model/chapterStoryCurriculum";
+import { getChapterStoryAfterLesson } from "../chapter-story/model/chapterStoryModel";
 
 function readLearnPathSnapshot(scriptSummary: ScriptPhaseSummary): LearningProgressSnapshot {
   const lessons = lessonRepository.getAllWithProgress();
@@ -79,6 +83,9 @@ export default function LearnPathScreen() {
   const [chapterWords, setChapterWords] = useState<WordRow[]>([]);
   const [alphabetQuizBest, setAlphabetQuizBest] = useState<number | null>(() =>
     studyContentRepository.getAlphabetQuizBestScore()
+  );
+  const [completedStories, setCompletedStories] = useState<Record<string, ChapterStoryProgress>>(
+    () => chapterStoryRepository.getCompletedStories()
   );
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -195,6 +202,11 @@ export default function LearnPathScreen() {
     [selectedChapter?.id, alphabetQuizBest]
   );
 
+  const selectedChapterStory = useMemo(
+    () => getChapterStoryAfterLesson(selectedChapter?.id),
+    [selectedChapter?.id]
+  );
+
   const hasFocusedOnceRef = useRef(false);
 
   useFocusEffect(
@@ -217,6 +229,7 @@ export default function LearnPathScreen() {
       });
       setProgress(next);
       setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
+      setCompletedStories(chapterStoryRepository.getCompletedStories());
     }, [])
   );
 
@@ -229,6 +242,23 @@ export default function LearnPathScreen() {
   const openExam = async (examKey: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push(`/exam/${examKey}` as any);
+  };
+
+  const handleTapChapterStory = async (
+    story: ChapterStoryDefinition,
+    isUnlocked: boolean,
+    anchorTitleNl: string
+  ) => {
+    if (!isUnlocked) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert(
+        "Hoofdstukverhaal vergrendeld",
+        `Rond eerst "${anchorTitleNl}" af om dit verhaal vrij te spelen.`
+      );
+      return;
+    }
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(`/chapter-story/${story.id}` as any);
   };
 
   const handleOpenScriptLesson = async (lessonId: ScriptLessonId) => {
@@ -392,7 +422,9 @@ export default function LearnPathScreen() {
             activeLessonId={progress.activeLessonId}
             activePhaseExamKey={progress.activePhaseExamKey}
             isScriptGateActive={progress.isScriptGateActive}
+            completedStories={completedStories}
             onTapChapter={handleTapChapter}
+            onTapChapterStory={handleTapChapterStory}
             onTapPhaseExam={handleTapPhaseExam}
             onMeasurePartLayout={handleMeasurePartLayout}
             onMeasureActiveInPart={handleMeasureActiveInPart}
@@ -433,7 +465,18 @@ export default function LearnPathScreen() {
         writableWordCount={selectedChapterWritableCount}
         alphabetActionLabel={selectedChapterAlphabetAction?.labelNl ?? null}
         alphabetActionSub={selectedChapterAlphabetAction?.subtitleNl ?? null}
+        chapterStoryTitleNl={selectedChapterStory?.titleNl ?? null}
         onClose={closeModal}
+        onOpenChapterStory={
+          selectedChapterStory
+            ? () => {
+                const storyId = selectedChapterStory.id;
+                closeModal();
+                Haptics.selectionAsync();
+                router.push(`/chapter-story/${storyId}` as any);
+              }
+            : undefined
+        }
         onRefresh={(id) => {
           closeModal();
           router.push(`/lesson/${id}?mode=refresh` as any);

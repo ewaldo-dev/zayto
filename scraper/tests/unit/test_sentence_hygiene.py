@@ -244,7 +244,15 @@ class TestApplySentenceHygiene:
             # Idempotency: second run changes nothing and does not bump content_version again
             second = apply_sentence_hygiene(conn, cache_dir=cache_dir, bump_version=True)
             assert second["changed"] == 0
+            assert second["source_order_updated"] == 0
             assert second["new_content_version"] is None
+            orders = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT source_order FROM sentences ORDER BY source_order"
+                ).fetchall()
+            ]
+            assert orders == [1, 2, 3, 4, 5]
             ver = conn.execute(
                 "SELECT value FROM app_meta WHERE key = 'content_version'"
             ).fetchone()[0]
@@ -312,6 +320,37 @@ class TestBundledSuraytDbAudit:
                 ).fetchone()[0]
                 assert count >= min_expected, (
                     f"{family_prefix} expected >= {min_expected} conversation rows, got {count}"
+                )
+
+            story_sections = (
+                "1.4.1",
+                "1.6.1",
+                "1.7.1",
+                "1.5.1",
+                "1.11.1",
+                "1.13.1",
+                "1.15.1",
+                "1.16.1",
+                "2.1.1",
+                "2.3.1",
+                "2.4.1",
+                "2.5.1",
+            )
+            for sec in story_sections:
+                orders = [
+                    r[0]
+                    for r in conn.execute(
+                        "SELECT source_order FROM sentences "
+                        "WHERE source_section = ? "
+                        "AND sentence_kind NOT IN ('title_audio','instruction','fragment','empty_translation') "
+                        "ORDER BY source_order, id",
+                        (sec,),
+                    ).fetchall()
+                ]
+                assert len(orders) >= 16, f"{sec} expected >= 16 story rows, got {len(orders)}"
+                assert all(o > 0 for o in orders), f"{sec} has non-positive source_order"
+                assert orders == sorted(orders) and len(orders) == len(set(orders)), (
+                    f"{sec} source_order not strictly increasing"
                 )
         finally:
             conn.close()

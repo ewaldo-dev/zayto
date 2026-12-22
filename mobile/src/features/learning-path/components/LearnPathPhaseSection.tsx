@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, Check, ChevronDown, ChevronUp, ClipboardCheck, Lock } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { LessonWithProgress } from "../../../core/db/repositories";
+import { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
 import {
   getDisplayPhaseNumber,
   getLessonRoundMeta,
@@ -11,9 +11,15 @@ import {
 import { ChapterLockInfo, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
+import {
+  getChapterStoryAfterLesson,
+  resolveChapterStoryStatus,
+} from "../../chapter-story/model/chapterStoryModel";
 import { shouldCollapsePhaseByDefault } from "../engine/learnPathLayoutModel";
 import { ActivePathCard } from "./ActivePathCard";
 import { buildChapterActiveCardModel, buildPhaseExamActiveCardModel } from "./activePathCardModel";
+import { ChapterStoryPathRow } from "./ChapterStoryPathRow";
 
 interface LearnPathPhaseSectionProps {
   phaseSummary: PhaseProgressSummary;
@@ -21,7 +27,13 @@ interface LearnPathPhaseSectionProps {
   activeLessonId: string | null;
   activePhaseExamKey: string | null;
   isScriptGateActive: boolean;
+  completedStories: Record<string, ChapterStoryProgress>;
   onTapChapter: (lesson: LessonWithProgress) => void;
+  onTapChapterStory: (
+    story: ChapterStoryDefinition,
+    isUnlocked: boolean,
+    anchorTitleNl: string
+  ) => void;
   onTapPhaseExam: (
     phaseExamKey: string,
     isPhaseExamUnlocked: boolean,
@@ -44,7 +56,9 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   activeLessonId,
   activePhaseExamKey,
   isScriptGateActive,
+  completedStories,
   onTapChapter,
+  onTapChapterStory,
   onTapPhaseExam,
   onMeasurePhaseLayout,
   onMeasureActiveRow,
@@ -163,176 +177,191 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
         const isFirst = idx === 0;
         const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
         const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
+        const anchoredStory = getChapterStoryAfterLesson(lesson.id);
+        const anchoredStoryState = anchoredStory
+          ? resolveChapterStoryStatus(anchoredStory, lesson, completedStories)
+          : null;
 
         return (
-          <View
-            key={lesson.id}
-            style={styles.stopRow}
-            onLayout={
-              isCurrent
-                ? (e) =>
-                    onMeasureActiveRow?.(
-                      phase.id,
-                      e.nativeEvent.layout.y,
-                      e.nativeEvent.layout.height
-                    )
-                : undefined
-            }
-          >
-            <View style={styles.railCol}>
-              <View
-                style={[
-                  styles.railHalf,
-                  {
-                    backgroundColor: isFirst
-                      ? "transparent"
-                      : isPassed || isCurrent || isReadyForExam
-                        ? theme.olive
-                        : theme.border,
-                    opacity: isPassed ? 0.55 : 1,
-                  },
-                ]}
-              />
-              {isPassed ? (
-                <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
-                  <Check size={11} color="#FFFFFF" strokeWidth={3} />
-                </View>
-              ) : isCurrent ? (
+          <React.Fragment key={lesson.id}>
+            <View
+              style={styles.stopRow}
+              onLayout={
+                isCurrent
+                  ? (e) =>
+                      onMeasureActiveRow?.(
+                        phase.id,
+                        e.nativeEvent.layout.y,
+                        e.nativeEvent.layout.height
+                      )
+                  : undefined
+              }
+            >
+              <View style={styles.railCol}>
                 <View
                   style={[
-                    styles.nodeActiveRing,
+                    styles.railHalf,
                     {
-                      backgroundColor: isNeedsRemediation
-                        ? theme.terracottaSoft
-                        : theme.primarySoft,
+                      backgroundColor: isFirst
+                        ? "transparent"
+                        : isPassed || isCurrent || isReadyForExam
+                          ? theme.olive
+                          : theme.border,
+                      opacity: isPassed ? 0.55 : 1,
                     },
                   ]}
-                >
+                />
+                {isPassed ? (
+                  <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
+                    <Check size={11} color="#FFFFFF" strokeWidth={3} />
+                  </View>
+                ) : isCurrent ? (
                   <View
                     style={[
-                      styles.nodeActiveDot,
+                      styles.nodeActiveRing,
                       {
-                        backgroundColor: isNeedsRemediation ? theme.terracotta : theme.primary,
+                        backgroundColor: isNeedsRemediation
+                          ? theme.terracottaSoft
+                          : theme.primarySoft,
                       },
                     ]}
                   >
-                    {isNeedsRemediation ? (
-                      <Lock size={12} color="#FFFFFF" />
-                    ) : isReadyForExam ? (
-                      <ClipboardCheck size={13} color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.nodeActiveNum}>{lesson.orderIndex}</Text>
-                    )}
-                  </View>
-                </View>
-              ) : (
-                <View
-                  style={[
-                    styles.nodeSmall,
-                    {
-                      backgroundColor: isLocked ? theme.surface : theme.background,
-                      borderColor: isLocked
-                        ? theme.border
-                        : isNeedsRemediation
-                          ? theme.terracotta
-                          : isReadyForExam
-                            ? theme.primary
-                            : theme.border,
-                    },
-                  ]}
-                >
-                  {isLocked ? (
-                    <Lock size={11} color={theme.textMuted} />
-                  ) : (
-                    <Text
+                    <View
                       style={[
-                        styles.nodeUpcomingNum,
+                        styles.nodeActiveDot,
                         {
-                          color: isNeedsRemediation
-                            ? theme.terracottaText
-                            : isReadyForExam
-                              ? theme.primaryText
-                              : theme.textMuted,
+                          backgroundColor: isNeedsRemediation ? theme.terracotta : theme.primary,
                         },
                       ]}
                     >
-                      {lesson.orderIndex}
-                    </Text>
-                  )}
-                </View>
-              )}
-              <View
-                style={[
-                  styles.railHalf,
-                  {
-                    backgroundColor: isPassed ? theme.olive : theme.border,
-                    opacity: isPassed ? 0.55 : 1,
-                  },
-                ]}
-              />
-            </View>
-
-            <View style={[styles.contentCol, isPassed && styles.contentColCompact]}>
-              {isCurrent ? (
-                <ActivePathCard
-                  model={buildChapterActiveCardModel({
-                    orderIndex: lesson.orderIndex,
-                    shortTitle,
-                    titleSuraytSerto: lesson.titleSuraytSerto,
-                    titleSuraytLat: lesson.titleSuraytLat,
-                    learnedWords: lesson.learnedWords,
-                    totalWords: lesson.totalWords,
-                    progressPercent: lesson.progressPercent,
-                    roundMeta,
-                    isReadyForExam,
-                    isNeedsRemediation,
-                  })}
-                  onPress={() => onTapChapter(lesson)}
-                />
-              ) : (
-                <Pressable
-                  onPress={() => onTapChapter(lesson)}
-                  style={({ pressed }) => [
-                    isPassed ? styles.passedRow : styles.plainRow,
-                    { opacity: pressed ? 0.65 : isLocked ? 0.65 : 1 },
-                  ]}
-                >
-                  <Text
+                      {isNeedsRemediation ? (
+                        <Lock size={12} color="#FFFFFF" />
+                      ) : isReadyForExam ? (
+                        <ClipboardCheck size={13} color="#FFFFFF" />
+                      ) : (
+                        <Text style={styles.nodeActiveNum}>{lesson.orderIndex}</Text>
+                      )}
+                    </View>
+                  </View>
+                ) : (
+                  <View
                     style={[
-                      isPassed ? styles.passedTitle : styles.plainTitle,
+                      styles.nodeSmall,
                       {
-                        color: isLocked
-                          ? theme.textMuted
-                          : isPassed
-                            ? theme.textMuted
-                            : theme.textPrimary,
+                        backgroundColor: isLocked ? theme.surface : theme.background,
+                        borderColor: isLocked
+                          ? theme.border
+                          : isNeedsRemediation
+                            ? theme.terracotta
+                            : isReadyForExam
+                              ? theme.primary
+                              : theme.border,
                       },
                     ]}
-                    numberOfLines={1}
                   >
-                    {shortTitle}
-                  </Text>
+                    {isLocked ? (
+                      <Lock size={11} color={theme.textMuted} />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.nodeUpcomingNum,
+                          {
+                            color: isNeedsRemediation
+                              ? theme.terracottaText
+                              : isReadyForExam
+                                ? theme.primaryText
+                                : theme.textMuted,
+                          },
+                        ]}
+                      >
+                        {lesson.orderIndex}
+                      </Text>
+                    )}
+                  </View>
+                )}
+                <View
+                  style={[
+                    styles.railHalf,
+                    {
+                      backgroundColor: isPassed ? theme.olive : theme.border,
+                      opacity: isPassed ? 0.55 : 1,
+                    },
+                  ]}
+                />
+              </View>
 
-                  {isPassed && lesson.bestExamScore !== null && (
-                    <Text style={[styles.tagCompact, { color: theme.oliveText }]}>
-                      {lesson.bestExamScore}%
+              <View style={[styles.contentCol, isPassed && styles.contentColCompact]}>
+                {isCurrent ? (
+                  <ActivePathCard
+                    model={buildChapterActiveCardModel({
+                      orderIndex: lesson.orderIndex,
+                      shortTitle,
+                      titleSuraytSerto: lesson.titleSuraytSerto,
+                      titleSuraytLat: lesson.titleSuraytLat,
+                      learnedWords: lesson.learnedWords,
+                      totalWords: lesson.totalWords,
+                      progressPercent: lesson.progressPercent,
+                      roundMeta,
+                      isReadyForExam,
+                      isNeedsRemediation,
+                    })}
+                    onPress={() => onTapChapter(lesson)}
+                  />
+                ) : (
+                  <Pressable
+                    onPress={() => onTapChapter(lesson)}
+                    style={({ pressed }) => [
+                      isPassed ? styles.passedRow : styles.plainRow,
+                      { opacity: pressed ? 0.65 : isLocked ? 0.65 : 1 },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        isPassed ? styles.passedTitle : styles.plainTitle,
+                        {
+                          color: isLocked
+                            ? theme.textMuted
+                            : isPassed
+                              ? theme.textMuted
+                              : theme.textPrimary,
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {shortTitle}
                     </Text>
-                  )}
-                  {!isLocked && isNeedsRemediation && (
-                    <Text style={[styles.tag, { color: theme.terracottaText }]}>Fouten</Text>
-                  )}
-                  {!isLocked && !isNeedsRemediation && isReadyForExam && (
-                    <Text style={[styles.tag, { color: theme.primaryText }]}>Toets</Text>
-                  )}
-                  {!isLocked && !isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
-                    <Text style={[styles.tag, { color: theme.primaryText }]}>
-                      {lesson.progressPercent}%
-                    </Text>
-                  )}
-                </Pressable>
-              )}
+
+                    {isPassed && lesson.bestExamScore !== null && (
+                      <Text style={[styles.tagCompact, { color: theme.oliveText }]}>
+                        {lesson.bestExamScore}%
+                      </Text>
+                    )}
+                    {!isLocked && isNeedsRemediation && (
+                      <Text style={[styles.tag, { color: theme.terracottaText }]}>Fouten</Text>
+                    )}
+                    {!isLocked && !isNeedsRemediation && isReadyForExam && (
+                      <Text style={[styles.tag, { color: theme.primaryText }]}>Toets</Text>
+                    )}
+                    {!isLocked && !isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
+                      <Text style={[styles.tag, { color: theme.primaryText }]}>
+                        {lesson.progressPercent}%
+                      </Text>
+                    )}
+                  </Pressable>
+                )}
+              </View>
             </View>
-          </View>
+            {anchoredStory && anchoredStoryState && (
+              <ChapterStoryPathRow
+                story={anchoredStory}
+                state={anchoredStoryState}
+                progress={completedStories[anchoredStory.id]}
+                onPress={() =>
+                  onTapChapterStory(anchoredStory, anchoredStoryState !== "locked", shortTitle)
+                }
+              />
+            )}
+          </React.Fragment>
         );
       })}
 

@@ -120,6 +120,7 @@ export const sentences = sqliteTable("sentences", {
   sentenceKind: text("sentence_kind").$type<SentenceKind>().notNull().default("conversation"),
   audioBytes: integer("audio_bytes"),
   buildChunksJson: text("build_chunks_json"),
+  sourceOrder: integer("source_order").notNull().default(0),
 });
 
 export const sentenceWords = sqliteTable(

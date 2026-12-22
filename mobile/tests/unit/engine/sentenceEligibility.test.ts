@@ -27,6 +27,7 @@ function makeSentence(overrides: Partial<SentenceRow> & { id: string }): Sentenc
     sentenceKind: "dialogue",
     audioBytes: 35_000,
     buildChunksJson: null,
+    sourceOrder: 0,
     ...overrides,
   };
 }

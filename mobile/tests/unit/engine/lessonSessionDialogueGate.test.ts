@@ -34,6 +34,7 @@ function makeSentence(
     sentenceKind: "conversation",
     audioBytes: 42_000,
     buildChunksJson: null,
+    sourceOrder: 0,
     ...overrides,
   };
 }

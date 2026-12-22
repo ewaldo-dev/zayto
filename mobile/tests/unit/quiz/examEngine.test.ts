@@ -113,6 +113,7 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
         sentenceKind: "dialogue" as const,
         audioBytes: 25_000,
         buildChunksJson: null,
+        sourceOrder: 0,
       },
       options: [],
     };

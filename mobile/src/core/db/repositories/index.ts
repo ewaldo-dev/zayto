@@ -1,5 +1,6 @@
 import { AlphabetRepository } from "./AlphabetRepository";
 import { AnalyticsRepository } from "./AnalyticsRepository";
+import { ChapterStoryRepository } from "./ChapterStoryRepository";
 import { DevSeedRepository } from "./DevSeedRepository";
 import { ExamRepository } from "./ExamRepository";
 import { FeedbackRepository } from "./FeedbackRepository";
@@ -76,6 +77,13 @@ export {
 } from "./AnalyticsRepository";
 
 export {
+  ChapterStoryRepository,
+  ChapterStoryProgress,
+  StoryCompletionResult,
+  StoryTokenGlossEntry,
+  StoryWordGloss,
+} from "./ChapterStoryRepository";
+export {
   SpeakingProgressRepository,
   SpeakingItemKind,
   SpeakingStatus,
@@ -100,6 +108,7 @@ export const feedbackRepository = new FeedbackRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const analyticsRepository = new AnalyticsRepository();
+export const chapterStoryRepository = new ChapterStoryRepository();
 export const devSeedRepository = new DevSeedRepository();
 export const speakingProgressRepository = new SpeakingProgressRepository();
 export const scriptSpeakingRepository = new ScriptSpeakingRepository();
