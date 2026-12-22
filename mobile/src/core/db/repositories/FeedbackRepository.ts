@@ -6,7 +6,10 @@ import {
   FeedbackOutboxRow,
   FeedbackOutboxStatus,
 } from "../../../db/schema";
+import { DEFAULT_CRASH_REPORTING_ENABLED } from "../../config/legalUrls";
 import { BaseRepository } from "./BaseRepository";
+
+export { DEFAULT_CRASH_REPORTING_ENABLED };
 
 export type { FeedbackCategory, FeedbackOutboxRow, FeedbackOutboxStatus };
 
@@ -215,8 +218,8 @@ export class FeedbackRepository extends BaseRepository {
       .from(appMeta)
       .where(eq(appMeta.key, CRASH_REPORTING_PREF_META_KEY))
       .get();
-    if (!row) return true;
-    return row.value !== "0";
+    if (!row) return DEFAULT_CRASH_REPORTING_ENABLED;
+    return row.value === "1";
   }
 
   public setCrashReportingEnabled(enabled: boolean): void {

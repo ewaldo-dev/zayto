@@ -6,6 +6,7 @@ import { normalizeStudyFeedbackContext, registerBreadcrumbSink } from "../model/
 let initialized = false;
 let configured = false;
 let automaticCrashReportingEnabled = false;
+let legalConsentRecorded = false;
 
 export type SentryAppEnvironment = "development" | "preview" | "production";
 
@@ -56,23 +57,18 @@ export function captureUnhandledError(error: unknown, source: "route" | "root"):
 /**
  * Synchronizes Sentry SDK activation with legal consent and the user's crash reporting setting.
  * Never initializes Sentry before legal consent has been recorded or when crash reporting is off.
- * Closes an already-initialized SDK when automatic crash reporting is disabled so native crash
- * handlers stop immediately for the remainder of the session.
+ * Keeps Sentry.init() strictly one-shot per process: toggling automatic crash reporting updates
+ * the runtime gate for JS errors and breadcrumbs without racing native close()/init() calls.
+ * Changes to native crash handling take effect on the next app start.
  */
 export function syncSentryActivation(
   legalAccepted: boolean,
   crashReportingEnabled: boolean
 ): boolean {
-  const allowAutomatic = Boolean(legalAccepted && crashReportingEnabled);
+  legalConsentRecorded = Boolean(legalAccepted);
+  const allowAutomatic = Boolean(legalConsentRecorded && crashReportingEnabled);
   automaticCrashReportingEnabled = allowAutomatic;
   if (!allowAutomatic) {
-    if (configured) {
-      initialized = false;
-      configured = false;
-      void Promise.resolve(Sentry.close()).catch((err) => {
-        console.warn("Failed to close Sentry SDK:", err);
-      });
-    }
     return false;
   }
   return initSentry({ automaticCrashReporting: true });
@@ -107,14 +103,20 @@ export function initSentry(options: InitSentryOptions = {}): boolean {
       environment: resolveSentryEnvironment(),
       sendDefaultPii: false,
       maxBreadcrumbs: 50,
-      enableNativeFramesTracking: false,
+      enableNative: automaticCrashReportingEnabled,
       enableNativeCrashHandling: automaticCrashReportingEnabled,
+      enableAutoSessionTracking: false,
+      enableNativeFramesTracking: false,
+      tracesSampleRate: 0,
       beforeSend(event) {
         const eventType = (event as { type?: string }).type;
         if (!automaticCrashReportingEnabled && eventType !== "feedback") {
           return null;
         }
         return event;
+      },
+      beforeSendTransaction() {
+        return null;
       },
     });
 
@@ -142,6 +144,7 @@ export function resetSentrySetupForTests(): void {
   initialized = false;
   configured = false;
   automaticCrashReportingEnabled = false;
+  legalConsentRecorded = false;
 }
 
 export interface SentryFeedbackPayload {
@@ -178,6 +181,9 @@ export async function sendFeedbackToSentry(
   payload: SentryFeedbackPayload,
   options: SendFeedbackOptions = {}
 ): Promise<void> {
+  if (!legalConsentRecorded) {
+    throw new Error("Legal consent has not been recorded.");
+  }
   if (!configured) {
     initSentry({ automaticCrashReporting: automaticCrashReportingEnabled });
   }

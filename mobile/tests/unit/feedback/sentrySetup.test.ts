@@ -52,15 +52,19 @@ describe("sentrySetup", () => {
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
   });
 
-  test("initializes Sentry after legal consent and closes SDK when toggled off", () => {
+  test("initializes Sentry once after legal consent and suppresses JS crashes when toggled off", () => {
     expect(syncSentryActivation(true, true)).toBe(true);
     expect(Sentry.init).toHaveBeenCalledTimes(1);
     expect(isAutomaticCrashReportingEnabled()).toBe(true);
 
     const initArgs = (Sentry.init as jest.Mock).mock.calls[0][0];
     expect(initArgs.sendDefaultPii).toBe(false);
+    expect(initArgs.enableNative).toBe(true);
     expect(initArgs.enableNativeCrashHandling).toBe(true);
+    expect(initArgs.enableAutoSessionTracking).toBe(false);
+    expect(initArgs.tracesSampleRate).toBe(0);
     expect(typeof initArgs.beforeSend).toBe("function");
+    expect(initArgs.beforeSendTransaction()).toBeNull();
 
     const crashEvent = { event_id: "err_1" };
     const feedbackEvent = { event_id: "fb_1", type: "feedback" };
@@ -68,15 +72,41 @@ describe("sentrySetup", () => {
     // Enabled: automatic crash events pass through
     expect(initArgs.beforeSend(crashEvent)).toBe(crashEvent);
 
-    // Toggled off: closes SDK so native crash handlers stop and JS beforeSend drops crashes
+    // Toggled off: updates runtime gate immediately without re-initializing or calling close()
     expect(syncSentryActivation(true, false)).toBe(false);
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
-    expect(Sentry.close).toHaveBeenCalledTimes(1);
+    expect(Sentry.close).not.toHaveBeenCalled();
     expect(initArgs.beforeSend(crashEvent)).toBeNull();
     expect(initArgs.beforeSend(feedbackEvent)).toBe(feedbackEvent);
+
+    captureUnhandledError(new Error("Suppressed boom"), "route");
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+
+    // Toggled back on: resumes JS crash reporting without re-initializing native SDK
+    expect(syncSentryActivation(true, true)).toBe(true);
+    expect(Sentry.init).toHaveBeenCalledTimes(1);
+    expect(isAutomaticCrashReportingEnabled()).toBe(true);
+    expect(initArgs.beforeSend(crashEvent)).toBe(crashEvent);
   });
 
-  test("initializes on demand for explicit user feedback with native crash handling disabled", async () => {
+  test("refuses on-demand feedback initialization before legal consent is recorded", async () => {
+    await expect(
+      sendFeedbackToSentry({
+        id: "fb_no_consent",
+        category: "bug",
+        message: "Should stay queued",
+        route: "/onboarding",
+        context: null,
+        breadcrumbs: [],
+        screenshotBytes: null,
+      })
+    ).rejects.toThrow("Legal consent has not been recorded.");
+
+    expect(Sentry.init).not.toHaveBeenCalled();
+    expect(Sentry.captureFeedback).not.toHaveBeenCalled();
+  });
+
+  test("initializes on demand for explicit user feedback with native and session telemetry disabled", async () => {
     expect(syncSentryActivation(true, false)).toBe(false);
     expect(Sentry.init).not.toHaveBeenCalled();
 
@@ -92,12 +122,17 @@ describe("sentrySetup", () => {
 
     expect(Sentry.init).toHaveBeenCalledTimes(1);
     const initArgs = (Sentry.init as jest.Mock).mock.calls[0][0];
+    expect(initArgs.enableNative).toBe(false);
     expect(initArgs.enableNativeCrashHandling).toBe(false);
+    expect(initArgs.enableAutoSessionTracking).toBe(false);
+    expect(initArgs.tracesSampleRate).toBe(0);
+    expect(initArgs.beforeSendTransaction()).toBeNull();
     expect(isAutomaticCrashReportingEnabled()).toBe(false);
     expect(Sentry.captureFeedback).toHaveBeenCalledTimes(1);
   });
 
   test("tags sentence_id and flattens studyContext without leaking placeholder word_id", async () => {
+    syncSentryActivation(true, false);
     const scopeMock = {
       clearBreadcrumbs: jest.fn(),
       addEventProcessor: jest.fn(),
@@ -140,6 +175,7 @@ describe("sentrySetup", () => {
   });
 
   test("tags step_type and strips leaked placeholder word_id on replayed dialogue_listen payloads", async () => {
+    syncSentryActivation(true, false);
     const scopeMock = {
       clearBreadcrumbs: jest.fn(),
       addEventProcessor: jest.fn(),

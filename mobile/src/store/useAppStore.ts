@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/legalUrls";
 import type { ScriptSpeakingMode } from "../core/db/repositories";
 import { LevelUpEvent } from "../engine/levels";
 
@@ -81,7 +82,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   legalAccepted: false,
   feedbackShakeEnabled: true,
-  crashReportingEnabled: true,
+  crashReportingEnabled: DEFAULT_CRASH_REPORTING_ENABLED,
   pendingFeedbackCount: 0,
   failedFeedbackCount: 0,
   feedbackModalRequestSeq: 0,

@@ -41,17 +41,21 @@ describe("FeedbackSettingsCard", () => {
     useAppStore.setState({
       legalAccepted: true,
       feedbackShakeEnabled: true,
-      crashReportingEnabled: true,
+      crashReportingEnabled: false,
       pendingFeedbackCount: 0,
       failedFeedbackCount: 0,
     });
   });
 
-  test("persists crash reporting opt-out and synchronizes Sentry activation", async () => {
+  test("persists crash reporting opt-in and opt-out and synchronizes Sentry activation", async () => {
     const { getByLabelText } = await render(<FeedbackSettingsCard />);
 
-    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", false);
+    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", true);
+    expect(useAppStore.getState().crashReportingEnabled).toBe(true);
+    expect(mockSetCrashReportingEnabled).toHaveBeenCalledWith(true);
+    expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, true);
 
+    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", false);
     expect(useAppStore.getState().crashReportingEnabled).toBe(false);
     expect(mockSetCrashReportingEnabled).toHaveBeenCalledWith(false);
     expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, false);

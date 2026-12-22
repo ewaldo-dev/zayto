@@ -2,10 +2,11 @@ import * as Sentry from "@sentry/react-native";
 import { FeedbackRepository } from "../../../src/core/db/repositories/FeedbackRepository";
 import { FeedbackSyncService } from "../../../src/features/feedback/engine/feedbackSyncService";
 import {
-  initSentry,
+  resetSentrySetupForTests,
   resolveSentryEnvironment,
   sendFeedbackToSentry,
   SentryFeedbackPayload,
+  syncSentryActivation,
 } from "../../../src/features/feedback/engine/sentrySetup";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 
@@ -149,7 +150,8 @@ describe("FeedbackSyncService", () => {
     );
 
     try {
-      initSentry();
+      resetSentrySetupForTests();
+      syncSentryActivation(true, false);
 
       await sendFeedbackToSentry({
         id: "fb_no_trail",
