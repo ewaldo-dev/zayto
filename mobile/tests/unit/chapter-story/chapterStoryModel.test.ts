@@ -106,6 +106,31 @@ describe("chapterStoryModel", () => {
   it("normalizes Serto tokens by stripping Zow'e vowels and edge punctuation", () => {
     expect(normalizeSertoToken("ܒܒܰܝܬܐ.")).toBe("ܒܒܝܬܐ");
     expect(normalizeSertoToken("ܟܳܝܷܬܘܝ")).toBe("ܟܝܬܘܝ");
+    expect(normalizeSertoToken("(1-4-1995)")).toBe("");
+  });
+
+  it("keeps embedded RTL date tokens intact without attaching spurious word glosses", () => {
+    const dateSentence: SentenceRow = {
+      ...SAMPLE_SENTENCE,
+      id: "s_u19_71a6aa32e6",
+      suraytLat: "Maṭën l Berlin (1995).",
+      suraytSerto: "ܡܰܛܷܢ ܠܒܶܪܠܝܢ (1-4-1995).",
+      suraytSertoUnvocalized: "ܡܛܢ ܠܒܪܠܝܢ (1-4-1995).",
+    };
+    const entries: StoryTokenGlossEntry[] = [
+      {
+        tokenNorm: "bayto",
+        isCore: true,
+        linkedWordIds: ["w_u06_bayto"],
+        primaryGloss: BAYTO_GLOSS,
+      },
+    ];
+
+    const vm = buildStorySentenceViewModel(dateSentence, entries, new Set());
+    const dateToken = vm.sertoTokens.find((t) => t.text.includes("1-4-1995"));
+    expect(dateToken?.text).toBe("(1-4-1995).");
+    expect(dateToken?.gloss).toBeNull();
+    expect(dateToken?.isUnknownCore).toBe(false);
   });
 
   it("resolves tappable Latin and proclitic-prefixed Serto tokens and flags unknown core words", () => {

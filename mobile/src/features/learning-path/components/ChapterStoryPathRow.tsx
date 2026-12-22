@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BookOpen, Check, Lock } from "lucide-react-native";
+import { BookOpen, Lock } from "lucide-react-native";
 import type { ChapterStoryProgress } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -55,7 +55,7 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
           ]}
         >
           {isCompleted ? (
-            <Check size={11} color={theme.onOlive} strokeWidth={3} />
+            <BookOpen size={11} color={theme.onOlive} strokeWidth={2.5} />
           ) : isAvailable ? (
             <BookOpen size={12} color={theme.primaryText} />
           ) : (
@@ -105,7 +105,7 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
               ]}
               numberOfLines={1}
             >
-              Verhaal: {story.titleNl}
+              {story.titleNl}
             </Text>
             {isAvailable && (
               <Text style={[styles.availableSub, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -116,7 +116,9 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
 
           {isCompleted ? (
             <Text style={[styles.tagDone, { color: theme.oliveText }]}>
-              {typeof progress?.bestScore === "number" ? `${progress.bestScore}%` : "Gelezen"}
+              {typeof progress?.bestScore === "number"
+                ? `Verhaal (${progress.bestScore}%)`
+                : "Gelezen"}
             </Text>
           ) : isAvailable ? (
             <View style={[styles.startBadge, { backgroundColor: theme.primarySoft }]}>

@@ -7,7 +7,7 @@ import { WordRow } from "../db/schema";
 export function cleanSertoDisplay(raw?: string | null): string {
   if (!raw) return "";
   return raw
-    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/\s*\((?![\d.,\-+/\s]+\))[^)]*\)/g, "")
     .replace(/\u0640/g, "")
     .replace(/(?:^|\s)[IVXLCDM]+(?=\s|$)/g, " ")
     .replace(/\s{2,}/g, " ")

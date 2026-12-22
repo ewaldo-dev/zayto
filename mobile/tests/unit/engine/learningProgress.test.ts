@@ -696,4 +696,82 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(ch2?.chapterState).toBe("passed");
     expect(snap.chapterLocks["lesson_03"].isLocked).toBe(false);
   });
+
+  test("29. Parked olafbeth-1/2 chapters never block Phase 7 exam or transition to Part 3 (order 35)", () => {
+    const lessons = Array.from({ length: 35 }, (_, i) => {
+      const ord = i + 1;
+      const passed = ord <= 34;
+      return makeLesson(ord, {
+        id: ord === 35 ? "lesson_17_mazlo-l-turabdin" : `lesson_${String(ord).padStart(2, "0")}`,
+        coursePart: ord <= 34 ? 1 : 2,
+        learnedWords: passed ? 10 : 0,
+        totalWords: 10,
+        examPassed: passed,
+        bestExamScore: passed ? 90 : null,
+      });
+    });
+    const lessonsWithParked = [
+      ...lessons,
+      makeLesson(98, {
+        id: "lesson_01_olafbeth-1",
+        coursePart: 0,
+        learnedWords: 0,
+        totalWords: 17,
+        examPassed: false,
+      }),
+      makeLesson(99, {
+        id: "lesson_02_olafbeth-2",
+        coursePart: 0,
+        learnedWords: 0,
+        totalWords: 31,
+        examPassed: false,
+      }),
+    ];
+
+    const passedThrough6: Record<string, ExamResultRow> = {};
+    for (let pid = 1; pid <= 6; pid += 1) {
+      passedThrough6[`phase_${pid}`] = {
+        examKey: `phase_${pid}`,
+        examType: "phase",
+        passed: true,
+        bestScore: 90,
+        attempts: 1,
+        needsRemediation: false,
+        remediationWordIds: [],
+        passedAt: 1000,
+      };
+    }
+
+    const beforePhase7Exam = resolveLearningProgress(
+      lessonsWithParked,
+      passedThrough6,
+      [],
+      1_000_000
+    );
+    expect(beforePhase7Exam.totalChaptersCount).toBe(35);
+    const phase7 = beforePhase7Exam.phases.find((p) => p.phase.id === 7);
+    expect(phase7?.totalChapters).toBe(4);
+    expect(phase7?.isPhaseExamReady).toBe(true);
+    expect(beforePhase7Exam.chapterLocks["lesson_17_mazlo-l-turabdin"].isLocked).toBe(true);
+
+    const afterPhase7Exam = resolveLearningProgress(
+      lessonsWithParked,
+      {
+        ...passedThrough6,
+        phase_7: {
+          examKey: "phase_7",
+          examType: "phase",
+          passed: true,
+          bestScore: 88,
+          attempts: 1,
+          needsRemediation: false,
+          remediationWordIds: [],
+          passedAt: 2000,
+        },
+      },
+      [],
+      1_000_000
+    );
+    expect(afterPhase7Exam.chapterLocks["lesson_17_mazlo-l-turabdin"].isLocked).toBe(false);
+  });
 });

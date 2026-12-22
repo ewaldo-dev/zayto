@@ -373,7 +373,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
         "title_surayt_serto": "ܡܘܛܳܝܐ",
         "location_theme": "Diaspora",
         "cefr_level": "B2",
-        "order_index": 45,
+        "order_index": 43,
         "course_part": 2,
         "source_section": "2.8.2",
         "description_nl": "Woordenschat rond smartphones, apps en digitaal contact.",
@@ -386,7 +386,7 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
         "title_surayt_serto": "ܡܘܛܳܝܐ",
         "location_theme": "Diaspora",
         "cefr_level": "B2",
-        "order_index": 46,
+        "order_index": 44,
         "course_part": 2,
         "source_section": "2.8.4",
         "description_nl": "Uitdrukkingen voor nieuws bespreken en gesprekken voeren.",
@@ -399,14 +399,14 @@ SPIRAL_EXTRA_LESSONS: list[dict[str, object]] = [
         "title_surayt_serto": "ܡܘܛܳܝܐ",
         "location_theme": "Diaspora",
         "cefr_level": "B2",
-        "order_index": 47,
+        "order_index": 45,
         "course_part": 2,
         "source_section": "2.8.6",
         "description_nl": "Verdieping in media, communicatie en maatschappelijke thema's.",
     },
 ]
 
-# Complete 47-lesson order_index map (preserving all 31 existing lesson IDs)
+# Complete 45-lesson active path order_index map (alphabet chapters parked at 98/99)
 SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
     # Phase 1 (Display Fase 2): Eerste Gesprekken (1-4)
     "lesson_03_slomo": (
@@ -586,53 +586,53 @@ SPIRAL_LESSON_ORDER: dict[str, tuple[int, str, str]] = {
         "Felicitaties, verloving, bruiloft en tradities.",
     ),
     "lesson_01_olafbeth-1": (
-        35,
+        98,
         "Bijzondere klanken",
         "Verdieping in bijzondere klanken, begadkefat-varianten en klassieke uitspraakwoorden.",
     ),
     "lesson_02_olafbeth-2": (
-        36,
+        99,
         "Leenwoorden & uitspraak",
         "Verdieping in leenwoorden, klinkernuances en extra uitspraakvoorbeelden.",
     ),
-    # Phase 8 (Display Fase 9): Reizen & Wereld (B1, 37-40)
+    # Phase 8 (Display Fase 9): Reizen & Wereld (B1, 35-38)
     "lesson_17_mazlo-l-turabdin": (
-        37,
+        35,
         "Reis naar Tur Abdin",
         "Reizen en familiebezoek in Tur Abdin.",
     ),
-    "lesson_18_muzogo-w-maye": (38, "Klimaat & water", "Het weer, klimaat en natuur."),
+    "lesson_18_muzogo-w-maye": (36, "Klimaat & water", "Het weer, klimaat en natuur."),
     "lesson_19_me-turabdin-l-berlin": (
-        39,
+        37,
         "Van Tur Abdin naar Berlijn",
         "Geschiedenis en verhalen uit de diaspora.",
     ),
-    "lesson_20_yulfono": (40, "Studie & opleiding", "Hoger onderwijs, beroep en toekomst."),
-    # Phase 9 (Display Fase 10): Vloeiend Spreken (B2, 41-47)
-    "lesson_21_sohdutho-du-qloco": (41, "Rijbewijs & verkeer", "Onderweg, rijden en verkeer."),
+    "lesson_20_yulfono": (38, "Studie & opleiding", "Hoger onderwijs, beroep en toekomst."),
+    # Phase 9 (Display Fase 10): Vloeiend Spreken (B2, 39-45)
+    "lesson_21_sohdutho-du-qloco": (39, "Rijbewijs & verkeer", "Onderweg, rijden en verkeer."),
     "lesson_22_zabno-xalyo": (
-        42,
+        40,
         "Vrije tijd II",
         "Uitgebreid praten over vrije tijd en cultuur.",
     ),
-    "lesson_23_muklo-w-mastyo": (43, "Eten & drinken II", "Uitgebreide keuken en recepten."),
+    "lesson_23_muklo-w-mastyo": (41, "Eten & drinken II", "Uitgebreide keuken en recepten."),
     "lesson_24_mutoyo": (
-        44,
+        42,
         "Media & nieuws",
         "De kernwoorden voor media, nieuws en moderne communicatie.",
     ),
     "lesson_24b_digitaal": (
-        45,
+        43,
         "Apps & berichten",
         "Woordenschat rond smartphones, apps en digitaal contact.",
     ),
     "lesson_24c_gesprek_media": (
-        46,
+        44,
         "Contact & gesprekken",
         "Uitdrukkingen voor nieuws bespreken en gesprekken voeren.",
     ),
     "lesson_24d_communicatie_verdieping": (
-        47,
+        45,
         "Moderne communicatie",
         "Verdieping in media, communicatie en maatschappelijke thema's.",
     ),

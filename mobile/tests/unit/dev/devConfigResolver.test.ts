@@ -101,7 +101,7 @@ describe("resolveDevExperienceConfig", () => {
       1: "passed",
       2: "passed",
       3: "passed",
-      35: "passed",
+      98: "passed",
     });
     expect(baytoLeakTest.passedPhaseExams).toEqual([]);
     expect(computeProfileFingerprint(baytoLeakTest)).not.toBe(
@@ -120,17 +120,33 @@ describe("resolveDevExperienceConfig", () => {
     expect(part2Done.totalXp).toBe(totalXpForLevel(12));
     expect(part2Done.streakDays).toBe(18);
     expect(part2Done.scriptPhase.examState).toBe("passed");
-    expect(Object.keys(part2Done.chapters)).toHaveLength(36);
-    expect(part2Done.chapters[36]).toBe("passed");
+    expect(Object.keys(part2Done.chapters)).toHaveLength(34);
+    expect(part2Done.chapters[34]).toBe("passed");
+    expect(part2Done.chapters[35]).toBeUndefined();
     expect(part2Done.passedPhaseExams).toEqual([1, 2, 3, 4, 5, 6, 7]);
+
+    const storyStress = resolveDevExperienceConfig(
+      { enabled: true, preset: "story_stress_test" },
+      {}
+    );
+    expect(storyStress.totalXp).toBe(totalXpForLevel(11));
+    expect(storyStress.todayXp).toBe(0);
+    expect(storyStress.streakDays).toBe(0);
+    expect(storyStress.scriptPhase.completedIds).toHaveLength(6);
+    expect(storyStress.scriptPhase.examState).toBe("passed");
+    expect(Object.keys(storyStress.chapters)).toHaveLength(34);
+    expect(storyStress.chapters[34]).toBe("passed");
+    expect(storyStress.chapters[35]).toBeUndefined();
+    expect(storyStress.passedPhaseExams).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(computeProfileFingerprint(storyStress)).not.toBe(computeProfileFingerprint(part2Done));
 
     const almostDone = resolveDevExperienceConfig({ enabled: true, preset: "almost_done" }, {});
     expect(almostDone.totalXp).toBe(totalXpForLevel(15));
     expect(almostDone.streakDays).toBe(25);
     expect(almostDone.scriptPhase.examState).toBe("passed");
     expect(almostDone.scriptPhase.mastery).toBe("mastered");
-    expect(almostDone.chapters[46]).toBe("passed");
-    expect(almostDone.chapters[47]).toBe("ready_for_exam");
+    expect(almostDone.chapters[44]).toBe("passed");
+    expect(almostDone.chapters[45]).toBe("ready_for_exam");
     expect(almostDone.passedPhaseExams).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 

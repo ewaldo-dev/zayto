@@ -16,6 +16,7 @@ export type DevPresetName =
   | "phase_1_done"
   | "phase_2_done"
   | "mid_course"
+  | "story_stress_test"
   | "part_2_done"
   | "almost_done"
   | "advanced_all";

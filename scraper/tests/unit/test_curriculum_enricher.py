@@ -115,7 +115,9 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert orders["lesson_03_slomo"] == 1
     assert orders["lesson_10_muklo"] == 3
     assert orders["lesson_03b_voorstellen"] == 5
-    assert orders["lesson_01_olafbeth-1"] == 35
+    assert orders["lesson_01_olafbeth-1"] == 98
+    parts = dict(cur.execute("SELECT id, course_part FROM lessons").fetchall())
+    assert parts["lesson_01_olafbeth-1"] == 0
 
     tiers = dict(cur.execute("SELECT id, priority_tier FROM words").fetchall())
     assert tiers["w_u03_slomo"] == 1

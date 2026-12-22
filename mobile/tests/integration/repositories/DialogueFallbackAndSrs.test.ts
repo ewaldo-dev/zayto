@@ -98,7 +98,7 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
       seedLesson(db, "lesson_03_slomo", 1);
       seedLesson(db, "lesson_06_bayto", 4);
       seedLesson(db, "lesson_06b_wonen", 11);
-      seedLesson(db, "lesson_01_olafbeth-1", 35);
+      seedLesson(db, "lesson_01_olafbeth-1", 98);
 
       seedWord(db, "w_slomo", "lesson_03_slomo", "šlomo", 1, 1);
       seedWord(db, "w_tawdi", "lesson_03_slomo", "tawdi", 2, 1);

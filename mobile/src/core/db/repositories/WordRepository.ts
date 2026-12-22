@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import {
   lessons,
   lessonWords,
@@ -9,6 +9,7 @@ import {
   WordRow,
   words,
 } from "../../../db/schema";
+import { isPathLesson } from "../../../engine/learningPathMeta";
 import { BaseRepository } from "./BaseRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 
@@ -224,11 +225,13 @@ export class WordRepository extends BaseRepository {
       })
       .from(lessonWords)
       .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
+      .where(gt(lessons.coursePart, 0))
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
     const lessonsByWordId = new Map<string, WordLessonRef[]>();
     for (const link of lessonLinkRows) {
+      if (!isPathLesson(link.lessonId)) continue;
       const list = lessonsByWordId.get(link.wordId) ?? [];
       list.push({
         lessonId: link.lessonId,
@@ -268,10 +271,11 @@ export class WordRepository extends BaseRepository {
       }
 
       const linkedLessons = lessonsByWordId.get(row.word.id) ?? [];
+      const hasPathPrimary = isPathLesson(row.word.lessonId) && row.lessonOrderIndex !== null;
       const fallbackLessons: WordLessonRef[] =
         linkedLessons.length > 0
           ? linkedLessons
-          : row.word.lessonId && row.lessonOrderIndex !== null
+          : hasPathPrimary && row.word.lessonId && row.lessonOrderIndex !== null
             ? [
                 {
                   lessonId: row.word.lessonId,
@@ -287,8 +291,10 @@ export class WordRepository extends BaseRepository {
 
       return {
         word: row.word,
-        lessonTitleNl: primaryLesson?.titleNl ?? row.lessonTitleNl ?? null,
-        lessonOrderIndex: primaryLesson?.orderIndex ?? row.lessonOrderIndex ?? null,
+        lessonTitleNl:
+          primaryLesson?.titleNl ?? (hasPathPrimary ? row.lessonTitleNl : null) ?? null,
+        lessonOrderIndex:
+          primaryLesson?.orderIndex ?? (hasPathPrimary ? row.lessonOrderIndex : null) ?? null,
         lessons: fallbackLessons,
         learningState,
         repetitions,

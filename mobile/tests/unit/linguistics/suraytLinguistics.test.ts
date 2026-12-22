@@ -14,6 +14,8 @@ describe("suraytLinguistics", () => {
     expect(cleanSertoDisplay("ܫܠܳܡܐ")).toBe("ܫܠܳܡܐ");
     expect(cleanSertoDisplay("ܐܳܠܰܦܒܶܝܬ I")).toBe("ܐܳܠܰܦܒܶܝܬ");
     expect(cleanSertoDisplay("ܒܰܝܬܐ II")).toBe("ܒܰܝܬܐ");
+    expect(cleanSertoDisplay("ܡܰܛܷܢ ܠܒܶܪܠܝܢ (1-4-1995).")).toBe("ܡܰܛܷܢ ܠܒܶܪܠܝܢ (1-4-1995).");
+    expect(cleanSertoDisplay("ܐܘ ܙܰܒܢܐ (42,95)")).toBe("ܐܘ ܙܰܒܢܐ (42,95)");
   });
 
   test("cleanLatinDisplay strips dictionary annotations such as (f.)", () => {

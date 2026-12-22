@@ -67,7 +67,7 @@ describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
         seenMp3.add(fname);
       }
 
-      // 3. Simulate linear progression order_index 1..47 (plus completed Alphabet I at ord=35)
+      // 3. Simulate linear progression order_index 1..45 (plus completed Alphabet I parked at ord=98)
       const allLessons = db
         .select()
         .from(schema.lessons)

@@ -143,14 +143,24 @@ def enrich_surayt_database(
         for lid, (new_order, new_title, new_desc) in SPIRAL_LESSON_ORDER.items():
             if lid not in existing_lessons:
                 continue
-            cur.execute(
-                """
-                UPDATE lessons
-                SET order_index = ?, title_nl = ?, description_nl = ?
-                WHERE id = ?
-                """,
-                (new_order, new_title, new_desc, lid),
-            )
+            if lid in ALPHABET_LESSON_IDS:
+                cur.execute(
+                    """
+                    UPDATE lessons
+                    SET order_index = ?, course_part = 0, title_nl = ?, description_nl = ?
+                    WHERE id = ?
+                    """,
+                    (new_order, new_title, new_desc, lid),
+                )
+            else:
+                cur.execute(
+                    """
+                    UPDATE lessons
+                    SET order_index = ?, title_nl = ?, description_nl = ?
+                    WHERE id = ?
+                    """,
+                    (new_order, new_title, new_desc, lid),
+                )
             stats["lessons_reordered"] += 1
 
         # 2. Upsert all validated spoken dialogue lines into sentences

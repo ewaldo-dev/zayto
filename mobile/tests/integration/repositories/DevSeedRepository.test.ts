@@ -1,6 +1,7 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import {
   AnalyticsRepository,
+  ChapterStoryRepository,
   DevSeedRepository,
   ExamRepository,
   LessonRepository,
@@ -13,6 +14,7 @@ import {
   lessons,
   srsCards,
   srsReviewLogs,
+  studyMilestones,
   words,
 } from "../../../src/db/schema";
 import {
@@ -23,6 +25,10 @@ import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import { getLevelProgress, totalXpForLevel } from "../../../src/engine/levels";
 import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../src/features/alphabet/engine/scriptExamEngine";
+import {
+  getChapterStoryById,
+  resolveChapterStoryStatus,
+} from "../../../src/features/chapter-story/model/chapterStoryModel";
 
 function seedSampleAlphabet(db: any) {
   for (let order = 1; order <= 31; order++) {
@@ -337,12 +343,12 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     });
   });
 
-  test("p1_bayto_leak_test seeds orders 1..3 and 35 (including plan) while leaving order 4 unlocked with no learned words", async () => {
+  test("p1_bayto_leak_test seeds orders 1..3 and parked 98 (including plan) while leaving order 4 unlocked with no learned words", async () => {
     const { db } = await createTestDrizzleDb();
     seedSampleCurriculum(db);
     seedSampleAlphabet(db);
 
-    // Add order 35 (lesson_01_olafbeth-1) containing w_u01_plan_5fc251 (priority_tier = 3)
+    // Add parked order 98 (lesson_01_olafbeth-1) containing w_u01_plan_5fc251 (priority_tier = 3)
     db.insert(lessons)
       .values({
         id: "lesson_01_olafbeth-1",
@@ -352,10 +358,10 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
         titleSuraytSerto: "ܐܳܠܰܦܒܶܝܬ",
         locationTheme: "Tur Abdin",
         cefrLevel: "A1",
-        orderIndex: 35,
-        coursePart: 2,
-        sourceSection: "2.35",
-        descriptionNl: "Beschrijving 35",
+        orderIndex: 98,
+        coursePart: 0,
+        sourceSection: "1.1",
+        descriptionNl: "Beschrijving 98",
       })
       .run();
 
@@ -390,7 +396,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(byOrder.get(1)?.chapterState).toBe("passed");
     expect(byOrder.get(2)?.chapterState).toBe("passed");
     expect(byOrder.get(3)?.chapterState).toBe("passed");
-    expect(byOrder.get(35)?.chapterState).toBe("passed");
+    expect(byOrder.get(98)?.chapterState).toBe("passed");
     expect(byOrder.get(4)?.learnedWords).toBe(0);
 
     const cards = db.select().from(srsCards).all();
@@ -414,5 +420,103 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     );
     expect(progress.isScriptGateActive).toBe(false);
     expect(progress.chapterLocks["lesson_04"]?.isLocked).toBe(false);
+  });
+
+  test("story_stress_test unlocks story_16_tlobo-w-gworo, leaves parked 98 and ch 35 untouched, clears story milestones, and omits today's daily_activity row", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleAlphabet(db);
+
+    const sampleLessons = [
+      {
+        id: "lesson_16_tlobo-w-gworo",
+        orderIndex: 34,
+        coursePart: 1,
+        titleNl: "Liefde & huwelijk",
+      },
+      { id: "lesson_01_olafbeth-1", orderIndex: 98, coursePart: 0, titleNl: "Bijzondere klanken" },
+      {
+        id: "lesson_17_mazlo-l-turabdin",
+        orderIndex: 35,
+        coursePart: 2,
+        titleNl: "Reis naar Tur Abdin",
+      },
+    ];
+    for (const item of sampleLessons) {
+      db.insert(lessons)
+        .values({
+          id: item.id,
+          slug: item.id,
+          titleNl: item.titleNl,
+          titleSuraytLat: item.id,
+          titleSuraytSerto: "ܕܰܪܣܐ",
+          locationTheme: "Tur Abdin",
+          cefrLevel: "A2",
+          orderIndex: item.orderIndex,
+          coursePart: item.coursePart,
+          sourceSection: `1.${item.orderIndex}`,
+          descriptionNl: item.titleNl,
+        })
+        .run();
+
+      db.insert(words)
+        .values({
+          id: `${item.id}_w1`,
+          lessonId: item.id,
+          suraytLat: "word",
+          suraytLatSearch: "word",
+          suraytSerto: "ܡܶܠܬܐ",
+          suraytSertoUnvocalized: "ܡܠܬܐ",
+          partOfSpeech: "noun",
+          translationNl: "woord",
+          translationEn: "word",
+          translationDe: "Wort",
+          cefrLevel: "A2",
+          category: "alledaags",
+          priorityTier: item.orderIndex === 98 ? 3 : 2,
+        })
+        .run();
+    }
+
+    // Pre-seed a completed milestone for story_16 to confirm reset wipes it
+    db.insert(studyMilestones)
+      .values({
+        key: "chapter_story_story_16_tlobo-w-gworo",
+        status: "completed",
+        bestScore: 100,
+        completedAt: 1000,
+      })
+      .run();
+
+    const devRepo = new DevSeedRepository(db as any);
+    const lessonRepo = new LessonRepository(db as any);
+    const storyRepo = new ChapterStoryRepository(db as any);
+
+    const fixedNow = new Date(2026, 11, 22, 13, 30, 0);
+    const profile = resolveDevExperienceConfig({ enabled: true, preset: "story_stress_test" }, {});
+    devRepo.applyProfile(profile, computeProfileFingerprint(profile), fixedNow);
+
+    const allLessons = lessonRepo.getAllWithProgress();
+    const byId = new Map(allLessons.map((l) => [l.id, l]));
+    expect(byId.get("lesson_16_tlobo-w-gworo")?.chapterState).toBe("passed");
+    expect(byId.get("lesson_01_olafbeth-1")?.learnedWords).toBe(0);
+    expect(byId.get("lesson_17_mazlo-l-turabdin")?.learnedWords).toBe(0);
+
+    const completedStories = storyRepo.getCompletedStories();
+    expect(completedStories).toEqual({});
+
+    const story16 = getChapterStoryById("story_16_tlobo-w-gworo")!;
+    const story17 = getChapterStoryById("story_17_mazlo-l-turabdin")!;
+    expect(
+      resolveChapterStoryStatus(story16, byId.get("lesson_16_tlobo-w-gworo"), completedStories)
+    ).toBe("available");
+    expect(
+      resolveChapterStoryStatus(story17, byId.get("lesson_17_mazlo-l-turabdin"), completedStories)
+    ).toBe("locked");
+
+    const activityRows = db.select().from(dailyActivity).all();
+    expect(activityRows.find((r) => r.dateIso === "2026-12-22")).toBeUndefined();
+    expect(activityRows.find((r) => r.dateIso === "2026-12-19")?.xpEarned).toBe(
+      totalXpForLevel(11)
+    );
   });
 });
