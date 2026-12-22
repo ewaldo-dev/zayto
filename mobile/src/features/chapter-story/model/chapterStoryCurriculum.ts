@@ -18,6 +18,11 @@ export interface ChapterStoryDefinition {
   questions: readonly [StoryComprehensionQuestion, StoryComprehensionQuestion];
 }
 
+/**
+ * Anti-spoiler invariant: each story's single-sentence `contextIntroNl` activates
+ * the learner's top-down schema (who, general situation) and must never reveal or
+ * hint at the answer to either of its two comprehension questions.
+ */
 export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
   {
     id: "story_04_iqartho",
@@ -65,7 +70,7 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     titleSuraytLat: "Bayto",
     titleSuraytSerto: "ܒܰܝܬܐ",
     contextIntroNl:
-      "Saro en Aday vinden hun huur te hoog en gaan via een architect, de gemeente en een bouwbedrijf zelf een huis bouwen.",
+      "Saro en Aday maken plannen om zelf een eigen huis te laten bouwen en regelen alle stappen voor de bouw.",
     questions: [
       {
         id: "q_06_1",
@@ -138,8 +143,7 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     titleNl: "Sport en beweging",
     titleSuraytLat: "Spor",
     titleSuraytSerto: "ܣܦ݁ܳܪ",
-    contextIntroNl:
-      "Student Gabriyel zoekt naast zijn studie in Groningen een sport om fit te blijven en ontspant door te kijken wat bij hem past.",
+    contextIntroNl: "Gabriyel denkt erover na om een sport te kiezen die goed bij hem past.",
     questions: [
       {
         id: "q_15_1",
@@ -288,7 +292,7 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     titleSuraytLat: "Ṭlobo w Gworo",
     titleSuraytSerto: "ܛܠܳܒܐ ܘܓܘܳܪܐ",
     contextIntroNl:
-      "Maryam ontmoet Yohannes op de Universiteit van Amsterdam en vraagt om een traditionele verloving waarbij beide families samenkomen.",
+      "Maryam en Yohannes leren elkaar kennen en besluiten zich met beide families volgens traditie te verloven.",
     questions: [
       {
         id: "q_16_1",
@@ -325,7 +329,7 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     titleSuraytLat: "Lhiqoye ne l Ṭurcabdin",
     titleSuraytSerto: "ܠܗܝܩܳܝܶܐ ܢܶܐ ܠܛܘܪܥܰܒܕܝܢ",
     contextIntroNl:
-      "De achttienjarige Simon ziet bij de vereniging een aankondiging voor een groepsreis naar Tur Abdin en mag van zijn ouders mee.",
+      "De achttienjarige Simon hoort over een groepsreis naar Tur Abdin en wil er graag bij zijn.",
     questions: [
       {
         id: "q_17_1",
@@ -363,7 +367,7 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     titleSuraytLat: "U Barṣawmo u Awrupa",
     titleSuraytSerto: "ܐܘ ܒܰܪܨܰܘܡܐ ܘ ܐܰܘܪܘܦ݁ܰܐ",
     contextIntroNl:
-      "Saro's broer Barsawmo verhuist in 1995 met zijn gezin naar Berlijn en opent met hulp van familie een eigen juwelierszaak.",
+      "Saro's broer Barsawmo verhuist met zijn gezin naar Duitsland en bouwt daar een nieuw bestaan op.",
     questions: [
       {
         id: "q_19_1",

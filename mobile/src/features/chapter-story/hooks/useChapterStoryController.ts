@@ -16,6 +16,7 @@ import {
   buildStorySentenceViewModel,
   getChapterStoryById,
   ShuffledStoryQuestion,
+  StoryReadingMode,
   StorySentenceViewModel,
 } from "../model/chapterStoryModel";
 
@@ -52,13 +53,18 @@ export function useChapterStoryController(
   }, [story]);
 
   const initialPrefs = useMemo(() => studyContentRepository.getReadingPreferences(), []);
+  const isPreviouslyCompleted = useMemo(
+    () => (story ? chapterStoryRepository.isStoryCompleted(story.id) : false),
+    [story]
+  );
 
   const [phase, setPhase] = useState<ChapterStoryPhase>("intro");
-  const [hasEnteredRead, setHasEnteredRead] = useState(false);
+  const [readingMode, setReadingMode] = useState<StoryReadingMode>("reading");
   const [scriptMode, setScriptMode] = useState<ReadingScriptMode>(initialPrefs.scriptMode);
   const [playbackRate, setPlaybackRate] = useState<0.75 | 1.0>(initialPrefs.playbackRate);
-  const [showAllTranslations, setShowAllTranslations] = useState(false);
-  const [revealedNlById, setRevealedNlById] = useState<Record<string, boolean>>({});
+  const [activeHintSentenceId, setActiveHintSentenceId] = useState<string | null>(null);
+  const [showAllPostReviewNl, setShowAllPostReviewNl] = useState(false);
+  const [openPostReviewIds, setOpenPostReviewIds] = useState<Set<string>>(() => new Set());
   const [activeSentenceIdx, setActiveSentenceIdx] = useState<number | null>(null);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [glossModal, setGlossModal] = useState<ActiveGlossModalState | null>(null);
@@ -137,6 +143,8 @@ export function useChapterStoryController(
       const itemId = `story_sent_${model.sentence.id}`;
       const rate = rateOverride ?? playbackRateRef.current;
 
+      // Auto-collapse any open reading hint once playback moves to another sentence
+      setActiveHintSentenceId((cur) => (cur && cur !== model.sentence.id ? null : cur));
       setActiveSentenceIdx(index);
       if (continueAfter) {
         scrollToSentence(index);
@@ -222,9 +230,46 @@ export function useChapterStoryController(
     studyContentRepository.setReadingPreferences({ scriptMode: next });
   }, []);
 
-  const handleToggleSentenceNl = useCallback((sentenceId: string) => {
-    setRevealedNlById((prev) => ({ ...prev, [sentenceId]: !prev[sentenceId] }));
-  }, []);
+  const allPostReviewNlOpen =
+    showAllPostReviewNl ||
+    (sentenceModels.length > 0 && openPostReviewIds.size === sentenceModels.length);
+
+  const handleToggleSentenceNl = useCallback(
+    (sentenceId: string) => {
+      if (readingMode === "question_review") return;
+      if (readingMode === "reading") {
+        setActiveHintSentenceId((cur) => (cur === sentenceId ? null : sentenceId));
+        return;
+      }
+      if (showAllPostReviewNl) {
+        setShowAllPostReviewNl(false);
+        setOpenPostReviewIds(
+          new Set(sentenceModels.map((m) => m.sentence.id).filter((id) => id !== sentenceId))
+        );
+        return;
+      }
+      setOpenPostReviewIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(sentenceId)) {
+          next.delete(sentenceId);
+        } else {
+          next.add(sentenceId);
+        }
+        return next;
+      });
+    },
+    [readingMode, showAllPostReviewNl, sentenceModels]
+  );
+
+  const handleToggleAllPostReviewNl = useCallback(() => {
+    if (allPostReviewNlOpen) {
+      setShowAllPostReviewNl(false);
+      setOpenPostReviewIds(new Set());
+      return;
+    }
+    setShowAllPostReviewNl(true);
+    setOpenPostReviewIds(new Set());
+  }, [allPostReviewNlOpen]);
 
   const openGlossModal = useCallback(
     (selectedGloss: StoryWordGloss | null, sentenceGlosses: StoryWordGloss[]) => {
@@ -246,20 +291,35 @@ export function useChapterStoryController(
 
   const startReading = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setHasEnteredRead(true);
+    setReadingMode("reading");
+    setActiveHintSentenceId(null);
     setPhase("read");
   }, []);
 
   const goToQuestions = useCallback(() => {
     Haptics.selectionAsync();
     stopAutoPlay();
+    setActiveHintSentenceId(null);
     setPhase("questions");
   }, [stopAutoPlay]);
 
   const returnToStoryFromQuestions = useCallback(() => {
     Haptics.selectionAsync();
+    setReadingMode("question_review");
+    setActiveHintSentenceId(null);
     setPhase("read");
   }, []);
+
+  const handleOpenPostCompletionReview = useCallback(() => {
+    Haptics.selectionAsync();
+    stopAutoPlay();
+    setReadingMode("post_completion_review");
+    setActiveHintSentenceId(null);
+    setShowAllPostReviewNl(true);
+    setOpenPostReviewIds(new Set());
+    setPhase("read");
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [stopAutoPlay, scrollRef]);
 
   const handleSelectAnswer = useCallback((questionId: string, optionNl: string) => {
     setAnswersByQuestionId((prev) => {
@@ -303,6 +363,10 @@ export function useChapterStoryController(
     Haptics.selectionAsync();
     stopAutoPlay();
     isSubmittingRef.current = false;
+    setReadingMode("reading");
+    setActiveHintSentenceId(null);
+    setShowAllPostReviewNl(false);
+    setOpenPostReviewIds(new Set());
     setAnswersByQuestionId({});
     setQuestionIndex(0);
     setCompletionResult(null);
@@ -319,12 +383,15 @@ export function useChapterStoryController(
   return {
     story,
     sentenceModels,
+    isPreviouslyCompleted,
     phase,
-    hasEnteredRead,
+    readingMode,
     scriptMode,
     playbackRate,
-    showAllTranslations,
-    revealedNlById,
+    activeHintSentenceId,
+    showAllPostReviewNl,
+    openPostReviewIds,
+    allPostReviewNlOpen,
     activeSentenceIdx,
     isAutoPlaying,
     playbackSnapshot,
@@ -334,18 +401,19 @@ export function useChapterStoryController(
     answersByQuestionId,
     correctAnswersCount,
     completionResult,
-    setShowAllTranslations,
     registerSentenceCardY,
     handleToggleSingleSentence,
     handleToggleAutoPlay,
     handleTogglePlaybackRate,
     handleChangeScriptMode,
     handleToggleSentenceNl,
+    handleToggleAllPostReviewNl,
     openGlossModal,
     closeGlossModal,
     startReading,
     goToQuestions,
     returnToStoryFromQuestions,
+    handleOpenPostCompletionReview,
     handleSelectAnswer,
     handleAdvanceQuestion,
     handleRestartStory,

@@ -9,7 +9,9 @@ import { estimateStoryMinutes } from "../model/chapterStoryModel";
 interface StoryIntroViewProps {
   story: ChapterStoryDefinition;
   sentenceCount: number;
+  isPreviouslyCompleted: boolean;
   onStart: () => void;
+  onOpenPostReview: () => void;
 }
 
 /**
@@ -19,7 +21,9 @@ interface StoryIntroViewProps {
 export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
   story,
   sentenceCount,
+  isPreviouslyCompleted,
   onStart,
+  onOpenPostReview,
 }) => {
   const theme = useSuryoyeTheme();
   const minutes = estimateStoryMinutes(sentenceCount);
@@ -95,18 +99,41 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
         </Text>
       </View>
 
-      <Pressable
-        onPress={onStart}
-        accessibilityRole="button"
-        accessibilityLabel="Start verhaal"
-        style={({ pressed }) => [
-          styles.primaryBtn,
-          { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-        ]}
-      >
-        <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Start verhaal</Text>
-        <ArrowRight size={18} color={theme.onPrimary} />
-      </Pressable>
+      <View style={styles.footerActions}>
+        <Pressable
+          onPress={onStart}
+          accessibilityRole="button"
+          accessibilityLabel="Start verhaal"
+          style={({ pressed }) => [
+            styles.primaryBtn,
+            { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
+          ]}
+        >
+          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Start verhaal</Text>
+          <ArrowRight size={18} color={theme.onPrimary} />
+        </Pressable>
+
+        {isPreviouslyCompleted && (
+          <Pressable
+            onPress={onOpenPostReview}
+            accessibilityRole="button"
+            accessibilityLabel="Teruglezen met vertaling"
+            style={({ pressed }) => [
+              styles.secondaryBtn,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <BookOpen size={15} color={theme.textSecondary} />
+            <Text style={[styles.secondaryBtnText, { color: theme.textSecondary }]}>
+              Teruglezen met vertaling
+            </Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 };
@@ -203,6 +230,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 8,
   },
+  footerActions: {
+    gap: 10,
+  },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -216,5 +246,19 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 16,
+  },
+  secondaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+  },
+  secondaryBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13.5,
   },
 });

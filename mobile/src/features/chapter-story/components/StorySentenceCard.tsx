@@ -13,7 +13,8 @@ interface StorySentenceCardProps {
   scriptMode: ReadingScriptMode;
   isActiveAudio: boolean;
   isLoadingAudio: boolean;
-  isNlRevealed: boolean;
+  isSentenceNlVisible: boolean;
+  canToggleNl: boolean;
   onLayoutY: (index: number, y: number) => void;
   onPressPlay: () => void;
   onToggleNl: () => void;
@@ -33,7 +34,8 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
   scriptMode,
   isActiveAudio,
   isLoadingAudio,
-  isNlRevealed,
+  isSentenceNlVisible,
+  canToggleNl,
   onLayoutY,
   onPressPlay,
   onToggleNl,
@@ -190,61 +192,69 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = ({
         </View>
       )}
 
-      <View style={styles.actionRow}>
-        <Pressable
-          onPress={() => {
-            Haptics.selectionAsync();
-            onToggleNl();
-          }}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={isNlRevealed ? "Verberg Nederlandse vertaling" : "Toon vertaling"}
-          style={[
-            styles.actionPill,
-            {
-              backgroundColor: isNlRevealed ? theme.primarySoft : theme.surface,
-              borderColor: isNlRevealed ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          {isNlRevealed ? (
-            <EyeOff size={12} color={theme.primaryText} />
-          ) : (
-            <Eye size={12} color={theme.textMuted} />
+      {(sentenceGlosses.length > 0 || canToggleNl) && (
+        <View style={styles.actionRow}>
+          {sentenceGlosses.length > 0 && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                onOpenSentenceWords();
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Bekijk ${sentenceGlosses.length} woorden uit zin ${index + 1}`}
+              style={[
+                styles.wordsPill,
+                { backgroundColor: theme.primarySoft, borderColor: theme.border },
+              ]}
+            >
+              <BookOpen size={12} color={theme.primaryText} />
+              <Text style={[styles.wordsPillText, { color: theme.primaryText }]}>
+                Woorden ({sentenceGlosses.length})
+              </Text>
+            </Pressable>
           )}
-          <Text
-            style={[
-              styles.actionText,
-              { color: isNlRevealed ? theme.primaryText : theme.textMuted },
-            ]}
-          >
-            {isNlRevealed ? "Verberg NL" : "Vertaling"}
-          </Text>
-        </Pressable>
 
-        {sentenceGlosses.length > 0 && (
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              onOpenSentenceWords();
-            }}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={`Bekijk ${sentenceGlosses.length} woorden uit zin ${index + 1}`}
-            style={[
-              styles.actionPill,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <BookOpen size={12} color={theme.primaryText} />
-            <Text style={[styles.actionText, { color: theme.primaryText }]}>
-              Woorden ({sentenceGlosses.length})
-            </Text>
-          </Pressable>
-        )}
-      </View>
+          {canToggleNl && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                onToggleNl();
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isSentenceNlVisible
+                  ? "Verberg Nederlandse vertaling"
+                  : "Zinscheck in het Nederlands"
+              }
+              style={[
+                styles.nlGhostBtn,
+                {
+                  backgroundColor: isSentenceNlVisible ? theme.surface : "transparent",
+                  borderColor: isSentenceNlVisible ? theme.border : "transparent",
+                },
+              ]}
+            >
+              {isSentenceNlVisible ? (
+                <EyeOff size={12} color={theme.textSecondary} />
+              ) : (
+                <Eye size={12} color={theme.textMuted} />
+              )}
+              <Text
+                style={[
+                  styles.nlGhostText,
+                  { color: isSentenceNlVisible ? theme.textSecondary : theme.textMuted },
+                ]}
+              >
+                {isSentenceNlVisible ? "Verberg NL" : "Zinscheck (NL)"}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
 
-      {isNlRevealed && (
+      {isSentenceNlVisible && (
         <View
           style={[styles.nlBox, { backgroundColor: theme.surface, borderLeftColor: theme.primary }]}
         >
@@ -321,7 +331,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 2,
   },
-  actionPill: {
+  wordsPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -330,8 +340,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  actionText: {
+  wordsPillText: {
     fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11.5,
+  },
+  nlGhostBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  nlGhostText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11.5,
   },
   nlBox: {

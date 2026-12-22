@@ -18,6 +18,7 @@ interface StoryComprehensionViewProps {
   onAdvance: () => void;
   onReturnToStory: () => void;
   onFinishToPath: () => void;
+  onOpenPostReview: () => void;
   onRestartStory: () => void;
 }
 
@@ -38,6 +39,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
   onAdvance,
   onReturnToStory,
   onFinishToPath,
+  onOpenPostReview,
   onRestartStory,
 }) => {
   const theme = useSuryoyeTheme();
@@ -100,9 +102,9 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           </Pressable>
 
           <Pressable
-            onPress={onRestartStory}
+            onPress={onOpenPostReview}
             accessibilityRole="button"
-            accessibilityLabel="Verhaal opnieuw lezen"
+            accessibilityLabel="Teruglezen met vertaling"
             style={({ pressed }) => [
               styles.secondaryBtn,
               {
@@ -112,9 +114,21 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
               },
             ]}
           >
-            <RotateCcw size={16} color={theme.textPrimary} />
+            <BookOpen size={16} color={theme.textPrimary} />
             <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-              Verhaal opnieuw lezen
+              Teruglezen met vertaling
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={onRestartStory}
+            accessibilityRole="button"
+            accessibilityLabel="Verhaal opnieuw oefenen"
+            style={({ pressed }) => [styles.tertiaryBtn, { opacity: pressed ? 0.65 : 1 }]}
+          >
+            <RotateCcw size={15} color={theme.textSecondary} />
+            <Text style={[styles.tertiaryBtnText, { color: theme.textSecondary }]}>
+              Verhaal opnieuw oefenen
             </Text>
           </Pressable>
         </View>
@@ -387,4 +401,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   secondaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  tertiaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  tertiaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
 });

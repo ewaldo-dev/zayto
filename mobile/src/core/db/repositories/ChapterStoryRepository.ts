@@ -191,6 +191,17 @@ export class ChapterStoryRepository extends BaseRepository {
     return new Set(rows.map((r) => r.wordId));
   }
 
+  public isStoryCompleted(storyId: string): boolean {
+    if (!storyId) return false;
+    const key = `${CHAPTER_STORY_MILESTONE_PREFIX}${storyId}`;
+    const row = this.db
+      .select({ status: studyMilestones.status })
+      .from(studyMilestones)
+      .where(eq(studyMilestones.key, key))
+      .get();
+    return row?.status === "completed";
+  }
+
   public getCompletedStories(): Record<string, ChapterStoryProgress> {
     const rows = this.db
       .select({

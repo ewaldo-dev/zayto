@@ -9,11 +9,13 @@ import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapt
 import {
   buildShuffledStoryQuestions,
   buildStorySentenceViewModel,
+  canToggleSentenceNl,
   estimateStoryMinutes,
   getChapterStoryAfterLesson,
   getChapterStoryById,
   normalizeSertoToken,
   resolveChapterStoryStatus,
+  resolveSentenceNlVisibility,
 } from "../../../src/features/chapter-story/model/chapterStoryModel";
 
 const SAMPLE_SENTENCE: SentenceRow = {
@@ -79,6 +81,8 @@ describe("chapterStoryCurriculum invariants", () => {
       expect(getChapterStoryAfterLesson(story.afterLessonId)).toBe(story);
       expect(story.titleNl.length).toBeGreaterThan(3);
       expect(story.contextIntroNl.length).toBeGreaterThan(20);
+      expect(story.contextIntroNl.endsWith(".")).toBe(true);
+      expect(story.contextIntroNl.includes(". ")).toBe(false);
       expect(story.questions).toHaveLength(2);
 
       const textBundle = [
@@ -93,6 +97,7 @@ describe("chapterStoryCurriculum invariants", () => {
       ].join(" ");
       expect(textBundle).not.toContain("\u00B7");
       expect(textBundle).not.toContain("\u2014");
+      expect(/\p{Extended_Pictographic}/u.test(textBundle)).toBe(false);
 
       for (const q of story.questions) {
         expect(q.distractorsNl).toHaveLength(3);
@@ -200,5 +205,33 @@ describe("chapterStoryModel", () => {
     expect(resolveChapterStoryStatus(story, baseLesson, completed)).toBe("completed");
     expect(estimateStoryMinutes(16)).toBe(4);
     expect(estimateStoryMinutes(33)).toBe(7);
+  });
+
+  it("enforces Progressive Friction NL visibility and toggle rules across all reading modes", () => {
+    const openSet = new Set(["s1", "s2"]);
+
+    expect(canToggleSentenceNl("reading")).toBe(true);
+    expect(canToggleSentenceNl("question_review")).toBe(false);
+    expect(canToggleSentenceNl("post_completion_review")).toBe(true);
+
+    // "reading": strictly at most 1 active hint sentence, ignores post-review flags
+    expect(resolveSentenceNlVisibility("reading", "s1", "s1", true, openSet)).toBe(true);
+    expect(resolveSentenceNlVisibility("reading", "s2", "s1", true, openSet)).toBe(false);
+    expect(resolveSentenceNlVisibility("reading", "s1", null, true, openSet)).toBe(false);
+
+    // "question_review": never shows Dutch sentence translations under any state
+    expect(resolveSentenceNlVisibility("question_review", "s1", "s1", true, openSet)).toBe(false);
+    expect(resolveSentenceNlVisibility("question_review", "s2", "s2", false, openSet)).toBe(false);
+
+    // "post_completion_review": supports show-all and per-sentence open set
+    expect(resolveSentenceNlVisibility("post_completion_review", "s3", null, true, new Set())).toBe(
+      true
+    );
+    expect(resolveSentenceNlVisibility("post_completion_review", "s1", null, false, openSet)).toBe(
+      true
+    );
+    expect(resolveSentenceNlVisibility("post_completion_review", "s3", null, false, openSet)).toBe(
+      false
+    );
   });
 });
