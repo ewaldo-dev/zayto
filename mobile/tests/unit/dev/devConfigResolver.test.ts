@@ -104,7 +104,9 @@ describe("resolveDevExperienceConfig", () => {
       35: "passed",
     });
     expect(baytoLeakTest.passedPhaseExams).toEqual([]);
-    expect(computeProfileFingerprint(baytoLeakTest)).not.toBe(computeProfileFingerprint(scriptDone));
+    expect(computeProfileFingerprint(baytoLeakTest)).not.toBe(
+      computeProfileFingerprint(scriptDone)
+    );
 
     const phase2Done = resolveDevExperienceConfig({ enabled: true, preset: "phase_2_done" }, {});
     expect(phase2Done.totalXp).toBe(totalXpForLevel(7));

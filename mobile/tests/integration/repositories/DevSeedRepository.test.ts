@@ -382,10 +382,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     const examRepo = new ExamRepository(db as any);
     const studyRepo = new StudyContentRepository(db as any);
 
-    const profile = resolveDevExperienceConfig(
-      { enabled: true, preset: "p1_bayto_leak_test" },
-      {}
-    );
+    const profile = resolveDevExperienceConfig({ enabled: true, preset: "p1_bayto_leak_test" }, {});
     devRepo.applyProfile(profile, computeProfileFingerprint(profile));
 
     const allLessons = lessonRepo.getAllWithProgress();
