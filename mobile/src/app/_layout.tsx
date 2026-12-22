@@ -148,6 +148,18 @@ function RootLayout() {
               name="exam/[key]"
               options={{ headerShown: false, gestureEnabled: false }}
             />
+            <Stack.Screen
+              name="settings/index"
+              options={{ headerShown: false, animation: "slide_from_right" }}
+            />
+            <Stack.Screen
+              name="settings/about"
+              options={{ headerShown: false, animation: "slide_from_right" }}
+            />
+            <Stack.Screen
+              name="settings/licenses"
+              options={{ headerShown: false, animation: "slide_from_right" }}
+            />
           </Stack>
           <AudioErrorBanner />
           <LevelUpModal />

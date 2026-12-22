@@ -1,21 +1,48 @@
-import { Linking } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import { fireEvent, render } from "@testing-library/react-native";
 import { LEGAL_URLS } from "../../../src/core/config/legalUrls";
-import { FeedbackSettingsCard } from "../../../src/features/feedback/components/FeedbackSettingsCard";
+import SettingsScreen from "../../../src/features/settings/SettingsScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("lucide-react-native", () => ({
   AlertTriangle: () => null,
+  ArrowLeft: () => null,
+  BookOpen: () => null,
+  ChevronRight: () => null,
   CloudUpload: () => null,
+  ExternalLink: () => null,
+  FileText: () => null,
+  Info: () => null,
+  LifeBuoy: () => null,
   MessageSquarePlus: () => null,
+  Scale: () => null,
   ShieldCheck: () => null,
   Smartphone: () => null,
+}));
+
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: { expoConfig: { version: "1.0.0" } },
+}));
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+
+jest.mock("expo-router", () => ({
+  useRouter: () => ({
+    push: mockPush,
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: () => true,
+  }),
 }));
 
 const mockSetShakeEnabled = jest.fn();
 const mockSetCrashReportingEnabled = jest.fn();
 const mockSyncSentryActivation = jest.fn();
 const mockNeedsRestartForCrashReporting = jest.fn(() => false);
+const mockRetryFailed = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("../../../src/core/db/repositories", () => ({
   feedbackRepository: {
@@ -31,27 +58,27 @@ jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
 
 jest.mock("../../../src/features/feedback/engine/feedbackSyncService", () => ({
   feedbackSyncService: {
-    retryFailed: jest.fn().mockResolvedValue(undefined),
+    retryFailed: (...args: unknown[]) => mockRetryFailed(...args),
   },
 }));
 
-describe("FeedbackSettingsCard", () => {
+describe("SettingsScreen", () => {
   beforeEach(() => {
-    mockSetShakeEnabled.mockReset();
-    mockSetCrashReportingEnabled.mockReset();
-    mockSyncSentryActivation.mockReset().mockReturnValue(true);
-    mockNeedsRestartForCrashReporting.mockReset().mockReturnValue(false);
+    jest.clearAllMocks();
+    mockSyncSentryActivation.mockReturnValue(true);
+    mockNeedsRestartForCrashReporting.mockReturnValue(false);
     useAppStore.setState({
       legalAccepted: true,
       feedbackShakeEnabled: true,
       crashReportingEnabled: false,
       pendingFeedbackCount: 0,
       failedFeedbackCount: 0,
+      feedbackModalRequestSeq: 0,
     });
   });
 
   test("persists crash reporting opt-in and opt-out and renders under-16 reminder", async () => {
-    const { getByLabelText, getByText } = await render(<FeedbackSettingsCard />);
+    const { getByLabelText, getByText } = await render(<SettingsScreen />);
 
     expect(
       getByText("Ben je jonger dan 16 jaar? Vraag eerst toestemming aan een ouder of verzorger.")
@@ -70,7 +97,7 @@ describe("FeedbackSettingsCard", () => {
   });
 
   test("shows restart notice when toggling crash reporting back on after closing SDK", async () => {
-    const { getByLabelText, getByText } = await render(<FeedbackSettingsCard />);
+    const { getByLabelText, getByText } = await render(<SettingsScreen />);
 
     mockSyncSentryActivation.mockReturnValueOnce(false);
     mockNeedsRestartForCrashReporting.mockReturnValueOnce(true);
@@ -87,7 +114,7 @@ describe("FeedbackSettingsCard", () => {
       throw new Error("disk full");
     });
 
-    const { getByLabelText } = await render(<FeedbackSettingsCard />);
+    const { getByLabelText } = await render(<SettingsScreen />);
     await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", true);
     expect(useAppStore.getState().crashReportingEnabled).toBe(false);
     expect(mockSyncSentryActivation).not.toHaveBeenCalled();
@@ -103,18 +130,50 @@ describe("FeedbackSettingsCard", () => {
     warnSpy.mockRestore();
   });
 
-  test("opens privacy policy, terms of use, and support URLs", async () => {
-    const openUrlSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true as never);
-    const { getByText } = await render(<FeedbackSettingsCard />);
+  test("opens privacy policy, terms of use, and support URLs via in-app browser", async () => {
+    const { getByText } = await render(<SettingsScreen />);
 
     await fireEvent.press(getByText("Privacyverklaring"));
-    await fireEvent.press(getByText("Voorwaarden"));
+    await fireEvent.press(getByText("Gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Ondersteuning"));
 
-    expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.privacyPolicy);
-    expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.termsOfUse);
-    expect(openUrlSpy).toHaveBeenCalledWith(LEGAL_URLS.support);
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+      LEGAL_URLS.privacyPolicy,
+      expect.any(Object)
+    );
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+      LEGAL_URLS.termsOfUse,
+      expect.any(Object)
+    );
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+      LEGAL_URLS.support,
+      expect.any(Object)
+    );
+  });
 
-    openUrlSpy.mockRestore();
+  test("navigates to about and licenses sub-screens, opens feedback modal, and shows version", async () => {
+    const { getByText } = await render(<SettingsScreen />);
+
+    expect(getByText("Zayto versie 1.0.0")).toBeTruthy();
+
+    await fireEvent.press(getByText("Feedback of fout melden"));
+    expect(useAppStore.getState().feedbackModalRequestSeq).toBe(1);
+
+    await fireEvent.press(getByText("Over Zayto en bronnen"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/about");
+
+    await fireEvent.press(getByText("Open-source licenties"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/licenses");
+  });
+
+  test("renders offline queue banners and retries failed submissions", async () => {
+    useAppStore.setState({ pendingFeedbackCount: 2, failedFeedbackCount: 1 });
+    const { getByText } = await render(<SettingsScreen />);
+
+    expect(getByText("2 meldingen wachten op internet")).toBeTruthy();
+    expect(getByText("1 melding kon niet worden verstuurd")).toBeTruthy();
+
+    await fireEvent.press(getByText("Opnieuw"));
+    expect(mockRetryFailed).toHaveBeenCalledTimes(1);
   });
 });

@@ -54,7 +54,8 @@
           "microphonePermission": "Zayto gebruikt de microfoon optioneel voor uitspraakoefeningen. Opnames blijven lokaal op je apparaat."
         }
       ],
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
+import { openExternalUrl } from "../../core/utils/openExternalUrl";
 import { LearnerProfile, studyContentRepository } from "../../core/db/repositories";
 import { resolveDevExperienceConfig } from "../../dev/devConfigResolver";
 import { DevOnboardingMicMode } from "../../dev/devProfileTypes";
@@ -75,8 +76,9 @@ export default function OnboardingScreen() {
   const currentStep = steps[stepIndex] ?? "profile";
 
   const openLegalUrl = (url: string) => {
-    void Linking.openURL(url).catch((err) => {
-      console.warn("Failed to open legal URL:", err);
+    void openExternalUrl(url, {
+      toolbarColor: theme.surfaceElevated,
+      controlsColor: theme.primaryText,
     });
   };
 
