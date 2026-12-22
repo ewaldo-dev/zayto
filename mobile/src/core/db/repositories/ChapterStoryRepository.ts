@@ -243,18 +243,25 @@ export class ChapterStoryRepository extends BaseRepository {
     firstCompletionXp = 25,
     todayIso = getTodayIsoDate()
   ): StoryCompletionResult {
+    const trimmedStoryId = storyId.trim();
+    if (!trimmedStoryId) {
+      throw new Error("storyId must be a non-empty string.");
+    }
     const clampedScore = Math.max(0, Math.min(100, Math.round(scorePct)));
-    const key = `${CHAPTER_STORY_MILESTONE_PREFIX}${storyId}`;
+    const key = `${CHAPTER_STORY_MILESTONE_PREFIX}${trimmedStoryId}`;
     const nowMs = Date.now();
 
     return this.db.transaction((tx) => {
       const existing = tx
-        .select({ bestScore: studyMilestones.bestScore })
+        .select({
+          status: studyMilestones.status,
+          bestScore: studyMilestones.bestScore,
+        })
         .from(studyMilestones)
         .where(eq(studyMilestones.key, key))
         .get();
 
-      const isFirstCompletion = !existing;
+      const isFirstCompletion = existing?.status !== "completed";
       const bestScore = Math.max(existing?.bestScore ?? 0, clampedScore);
 
       tx.insert(studyMilestones)

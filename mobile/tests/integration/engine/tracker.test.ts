@@ -370,6 +370,27 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(useAppStore.getState().longestStreak).toBe(6);
   });
 
+  test("preserves historical longestStreak when store is unhydrated before activity", async () => {
+    const db = await setupDb();
+    for (let d = 14; d >= 9; d -= 1) {
+      db.insert(dailyActivity)
+        .values({
+          dateIso: isoDaysAgo(d),
+          studySeconds: 60,
+          reviewsCompleted: 1,
+          lessonsCompleted: 0,
+          xpEarned: 10,
+        })
+        .run();
+    }
+
+    expect(useAppStore.getState().longestStreak).toBe(0);
+    await recordSpeakingPractice(5);
+
+    expect(useAppStore.getState().currentStreak).toBe(1);
+    expect(useAppStore.getState().longestStreak).toBe(6);
+  });
+
   test("recomputes the same card state as the pure SRS model", async () => {
     const db = await setupDb();
 

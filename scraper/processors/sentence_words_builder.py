@@ -153,8 +153,8 @@ def extract_sentence_tokens(surayt_lat: str, word_tokens_json: str | None) -> li
 
 
 def ensure_sentence_words_table(cur: sqlite3.Cursor) -> None:
-    """Creates the `sentence_words` table and indexes idempotently."""
-    cur.executescript(
+    """Creates the `sentence_words` table and indexes idempotently without implicit commits."""
+    cur.execute(
         """
         CREATE TABLE IF NOT EXISTS sentence_words (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -162,11 +162,19 @@ def ensure_sentence_words_table(cur: sqlite3.Cursor) -> None:
           token_norm TEXT NOT NULL,
           word_id TEXT REFERENCES words(id) ON DELETE CASCADE,
           is_core INTEGER NOT NULL DEFAULT 1
-        );
+        )
+        """
+    )
+    cur.execute(
+        """
         CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence
-          ON sentence_words(sentence_id);
+          ON sentence_words(sentence_id)
+        """
+    )
+    cur.execute(
+        """
         CREATE INDEX IF NOT EXISTS idx_sentence_words_word
-          ON sentence_words(word_id);
+          ON sentence_words(word_id)
         """
     )
 

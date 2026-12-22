@@ -117,3 +117,43 @@ def test_phase2_alignment_is_idempotent_and_applies_2a1_2a3_2c2(tmp_path: Path):
     assert stats2["moved_words"] == 0
     assert stats2["updated_titles"] == 0
     assert stats2["reassigned_sentences"] == 0
+
+
+def test_apply_early_word_moves_handles_null_lesson_id_and_multiple_siblings(tmp_path: Path):
+    from processors.sentence_batch_aligner import _apply_early_word_moves
+
+    db_path = tmp_path / "phase2_null_siblings.db"
+    _create_fixture_db(db_path)
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    try:
+        conn.execute(
+            "INSERT INTO lessons VALUES ('lesson_03b_familie', 8, 'Familie', 'Old desc b')"
+        )
+        # Case 1: word already in target, but words.lesson_id is NULL
+        conn.execute(
+            "INSERT INTO lesson_words VALUES "
+            "('lesson_03_slomo', 'w_u03_awwomev_35339a', '1.3', NULL, 5)"
+        )
+        conn.execute("UPDATE words SET lesson_id = NULL WHERE id = 'w_u03_awwomev_35339a'")
+        _apply_early_word_moves(conn)
+        word_row = conn.execute(
+            "SELECT lesson_id FROM words WHERE id = 'w_u03_awwomev_35339a'"
+        ).fetchone()
+        assert word_row["lesson_id"] == "lesson_03_slomo"
+
+        # Case 2: word NOT in target, linked to TWO siblings in the same family
+        conn.execute("DELETE FROM lesson_words WHERE word_id = 'w_u03_awwomev_35339a'")
+        conn.execute(
+            "INSERT INTO lesson_words VALUES "
+            "('lesson_03b_familie', 'w_u03_awwomev_35339a', '1.3b', 'ctx b', 1), "
+            "('lesson_03c_kennismaken', 'w_u03_awwomev_35339a', '1.3c', 'ctx c', 2)"
+        )
+        moved = _apply_early_word_moves(conn)
+        assert moved == 1
+        lw_rows = conn.execute(
+            "SELECT lesson_id FROM lesson_words WHERE word_id = 'w_u03_awwomev_35339a'"
+        ).fetchall()
+        assert [r["lesson_id"] for r in lw_rows] == ["lesson_03_slomo"]
+    finally:
+        conn.close()

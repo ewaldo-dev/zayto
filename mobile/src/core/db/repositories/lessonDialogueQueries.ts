@@ -40,7 +40,8 @@ export function resolveParentChapterLessonId(db: SuraytDrizzleDb, lessonId: stri
   const row = db
     .select({ id: lessons.id })
     .from(lessons)
-    .where(like(lessons.id, `lesson_${match[1]}_%`))
+    .where(and(like(lessons.id, `lesson_${match[1]}_%`), ne(lessons.id, lessonId)))
+    .orderBy(asc(lessons.orderIndex))
     .limit(1)
     .get();
   return row?.id ?? null;

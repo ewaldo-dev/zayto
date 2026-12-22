@@ -272,4 +272,71 @@ describe("useAudioSequencePlayer", () => {
     expect(result.current.pausedIdx).toBe(0);
     expect(result.current.isAutoPlaying).toBe(false);
   });
+
+  it("does not restart an old item when resume() resolves false after stop()", async () => {
+    let resolveResume!: (ok: boolean) => void;
+    mockResume.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveResume = resolve;
+        })
+    );
+
+    const { result } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    expect(result.current.pausedIdx).toBe(0);
+
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    expect(mockResume).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      result.current.stop();
+      resolveResume(false);
+    });
+
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
+    expect(result.current.activeIdx).toBeNull();
+    expect(result.current.isAutoPlaying).toBe(false);
+  });
+
+  it("ignores error states scoped to a different itemId", async () => {
+    mockPlayPronunciation.mockImplementationOnce(async () => {
+      mockSetState({ activeItemId: "item_0", status: "error", errorItemId: "other_item" });
+      return false;
+    });
+
+    const { result } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+
+    await act(async () => {
+      result.current.toggleSingle(0, true);
+    });
+
+    expect(result.current.activeIdx).toBe(0);
+    expect(result.current.isAutoPlaying).toBe(true);
+  });
+
+  it("clears activeIdx and isAutoPlaying on external idle or item switch", async () => {
+    const { result } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    expect(result.current.activeIdx).toBe(0);
+    expect(result.current.isAutoPlaying).toBe(true);
+
+    await act(async () => {
+      mockSetState({ activeItemId: null, status: "idle", errorItemId: null });
+    });
+
+    expect(result.current.activeIdx).toBeNull();
+    expect(result.current.isAutoPlaying).toBe(false);
+  });
 });

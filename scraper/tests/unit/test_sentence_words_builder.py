@@ -12,6 +12,7 @@ if str(SCRAPER_DIR) not in sys.path:
 
 from processors.sentence_words_builder import (  # noqa: E402
     build_sentence_words,
+    ensure_sentence_words_table,
     extract_headword_keys,
 )
 
@@ -81,5 +82,22 @@ class TestBuildSentenceWords:
             assert by_tok["rsemle"] == (None, 1)
             # 'alle' is non-core and must not link to multi-word phrase 'hula alle'
             assert by_tok["alle"] == (None, 0)
+        finally:
+            conn.close()
+
+    def test_ensure_sentence_words_table_does_not_commit_open_transaction(self) -> None:
+        conn = sqlite3.connect(":memory:")
+        try:
+            conn.execute("CREATE TABLE sentences (id TEXT PRIMARY KEY NOT NULL)")
+            conn.execute("CREATE TABLE words (id TEXT PRIMARY KEY NOT NULL)")
+            conn.execute("INSERT INTO words VALUES ('w_pending')")
+            assert conn.in_transaction is True
+
+            ensure_sentence_words_table(conn.cursor())
+            assert conn.in_transaction is True
+
+            conn.rollback()
+            count = conn.execute("SELECT COUNT(*) FROM words").fetchone()[0]
+            assert count == 0
         finally:
             conn.close()

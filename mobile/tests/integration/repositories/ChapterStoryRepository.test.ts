@@ -144,4 +144,36 @@ describe("ChapterStoryRepository against bundled surayt.db", () => {
       sqlDb.close();
     }
   });
+
+  it("awards first-completion XP when upgrading an in_progress milestone and rejects empty storyId", async () => {
+    const { db, sqlDb } = await openInMemoryCopyOfBundledDb();
+    try {
+      const repo = new ChapterStoryRepository(db);
+      expect(() => repo.recordStoryCompletionWithXp("   ", 100)).toThrow(
+        "storyId must be a non-empty string."
+      );
+
+      db.insert(schema.studyMilestones)
+        .values({
+          key: "chapter_story:story_03_slomo",
+          status: "in_progress",
+          bestScore: 20,
+          completedAt: 1_700_000_000_000,
+        })
+        .run();
+
+      const testDate = "2099-01-16";
+      const result = repo.recordStoryCompletionWithXp("story_03_slomo", 80, 25, testDate);
+      expect(result).toEqual({ isFirstCompletion: true, bestScore: 80, awardedXp: 25 });
+
+      const activityRow = db
+        .select()
+        .from(schema.dailyActivity)
+        .where(eq(schema.dailyActivity.dateIso, testDate))
+        .get();
+      expect(activityRow?.xpEarned).toBe(25);
+    } finally {
+      sqlDb.close();
+    }
+  });
 });

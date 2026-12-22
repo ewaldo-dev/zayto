@@ -76,6 +76,7 @@ export function useAudioSequencePlayer(
   const startFreshRef = useRef<StartFreshFn | null>(null);
   const finishedRef = useRef<ItemFinishedFn | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const playGenRef = useRef(0);
 
   // Keep refs fresh without touching them during render.
   useEffect(() => {
@@ -111,6 +112,7 @@ export function useAudioSequencePlayer(
   }, []);
 
   const stop = useCallback(() => {
+    playGenRef.current += 1;
     setAutoPlaying(false);
     setActiveIdx(null);
     setPausedIdx(null);
@@ -159,6 +161,7 @@ export function useAudioSequencePlayer(
         return;
       }
 
+      const gen = ++playGenRef.current;
       setPausedIdx(null);
       setActiveIdx(index);
       optionsRef.current.onItemStart?.(index, "fresh", autoAdvance);
@@ -174,7 +177,13 @@ export function useAudioSequencePlayer(
           }
         )
         .then((started) => {
-          if (!started && suraytAudio.getPlaybackState().status === "error") {
+          const state = suraytAudio.getPlaybackState();
+          if (
+            !started &&
+            playGenRef.current === gen &&
+            state.status === "error" &&
+            state.errorItemId === item.itemId
+          ) {
             setAutoPlaying(false);
             setActiveIdx((cur) => (cur === index ? null : cur));
             setPausedIdx(null);
@@ -203,6 +212,7 @@ export function useAudioSequencePlayer(
       });
 
       if (action === "pause") {
+        playGenRef.current += 1;
         setAutoPlaying(false);
         const paused = suraytAudio.pause();
         setPausedIdx(paused ? index : null);
@@ -216,12 +226,13 @@ export function useAudioSequencePlayer(
       }
 
       if (action === "resume_exact") {
+        const gen = ++playGenRef.current;
         setAutoPlaying(autoAdvance);
         setPausedIdx(null);
         setActiveIdx(index);
         optionsRef.current.onItemStart?.(index, "resume", autoAdvance);
         void suraytAudio.resume(rateRef.current).then((ok) => {
-          if (!ok) {
+          if (!ok && playGenRef.current === gen) {
             startFreshRef.current?.(index, autoAdvance);
           }
         });
@@ -254,6 +265,7 @@ export function useAudioSequencePlayer(
     });
 
     if (action.type === "pause") {
+      playGenRef.current += 1;
       setAutoPlaying(false);
       const paused = suraytAudio.pause();
       if (paused && currentActiveIdx !== null) {
@@ -271,12 +283,13 @@ export function useAudioSequencePlayer(
     }
 
     if (action.type === "resume_exact" && pausedIndex !== null) {
+      const gen = ++playGenRef.current;
       setAutoPlaying(true);
       setPausedIdx(null);
       setActiveIdx(pausedIndex);
       optionsRef.current.onItemStart?.(pausedIndex, "resume", true);
       void suraytAudio.resume(rateRef.current).then((ok) => {
-        if (!ok && isAutoPlayingRef.current) {
+        if (!ok && playGenRef.current === gen && isAutoPlayingRef.current) {
           startFreshRef.current?.(pausedIndex, true);
         }
       });
@@ -317,16 +330,45 @@ export function useAudioSequencePlayer(
     optionsRef.current.onRateChange?.(nextRate);
   }, []);
 
-  // Clear the paused index only when the main player itself moved away or returned to idle.
-  // One-shot previews use a separate player and must not clear it.
+  // Clear paused/active indices when the main player moves away, errors on this item,
+  // or returns to idle. One-shot previews use a separate player and must not clear them.
   useEffect(() => {
-    const index = pausedIdxRef.current;
-    if (index === null) return;
-    const pausedItemId = itemsRef.current[index]?.itemId ?? null;
-    if (playbackSnapshot.activeItemId !== pausedItemId || playbackSnapshot.status === "idle") {
-      setPausedIdx(null);
+    const pausedIndex = pausedIdxRef.current;
+    if (pausedIndex !== null) {
+      const pausedItemId = itemsRef.current[pausedIndex]?.itemId ?? null;
+      const isPausedError =
+        playbackSnapshot.status === "error" && playbackSnapshot.errorItemId === pausedItemId;
+      if (
+        playbackSnapshot.activeItemId !== pausedItemId ||
+        playbackSnapshot.status === "idle" ||
+        isPausedError
+      ) {
+        setPausedIdx(null);
+      }
     }
-  }, [playbackSnapshot.activeItemId, playbackSnapshot.status, setPausedIdx]);
+
+    const currentActiveIndex = activeIdxRef.current;
+    if (currentActiveIndex !== null) {
+      const activeItemId = itemsRef.current[currentActiveIndex]?.itemId ?? null;
+      const isActiveError =
+        playbackSnapshot.status === "error" && playbackSnapshot.errorItemId === activeItemId;
+      if (
+        playbackSnapshot.status === "idle" ||
+        isActiveError ||
+        (playbackSnapshot.activeItemId !== null && playbackSnapshot.activeItemId !== activeItemId)
+      ) {
+        setActiveIdx(null);
+        setAutoPlaying(false);
+      }
+    }
+  }, [
+    playbackSnapshot.activeItemId,
+    playbackSnapshot.errorItemId,
+    playbackSnapshot.status,
+    setActiveIdx,
+    setAutoPlaying,
+    setPausedIdx,
+  ]);
 
   const resetKeyRef = useRef(resetKey);
   useEffect(() => {

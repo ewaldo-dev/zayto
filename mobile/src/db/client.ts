@@ -27,15 +27,21 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
   }
 
   let isPopulated = false;
+  let checkDb: SQLite.SQLiteDatabase | null = null;
   try {
-    const checkDb = SQLite.openDatabaseSync(DB_NAME);
+    checkDb = SQLite.openDatabaseSync(DB_NAME);
     const row = checkDb.getFirstSync<{ count: number }>(
       "SELECT count(*) as count FROM sqlite_master WHERE type='table' AND name='lessons';"
     );
-    checkDb.closeSync();
     isPopulated = (row?.count ?? 0) > 0;
   } catch {
     isPopulated = false;
+  } finally {
+    try {
+      checkDb?.closeSync();
+    } catch {
+      // Ignore secondary close error on probe handle.
+    }
   }
 
   if (!isPopulated) {
@@ -101,41 +107,46 @@ async function syncBundledContentIfNeeded(): Promise<void> {
   });
 
   try {
-    const seedDb = SQLite.openDatabaseSync(SEED_DB_NAME);
-    const bundledVersionRow = seedDb.getFirstSync<{ value: string }>(
-      "SELECT value FROM app_meta WHERE key = 'content_version'"
-    );
-    seedDb.closeSync();
-
-    const db = SQLite.openDatabaseSync(DB_NAME);
-    let localVersionRow: { value: string } | null = null;
+    let seedDb: SQLite.SQLiteDatabase | null = null;
+    let db: SQLite.SQLiteDatabase | null = null;
     try {
-      localVersionRow = db.getFirstSync<{ value: string }>(
-        "SELECT value FROM main.app_meta WHERE key = 'content_version'"
+      seedDb = SQLite.openDatabaseSync(SEED_DB_NAME);
+      const bundledVersionRow = seedDb.getFirstSync<{ value: string }>(
+        "SELECT value FROM app_meta WHERE key = 'content_version'"
       );
-    } catch {}
 
-    const localVer = parseInt(localVersionRow?.value ?? "0", 10);
-    const bundledVer = parseInt(bundledVersionRow?.value ?? "1", 10);
+      db = SQLite.openDatabaseSync(DB_NAME);
+      let localVersionRow: { value: string } | null = null;
+      try {
+        localVersionRow = db.getFirstSync<{ value: string }>(
+          "SELECT value FROM main.app_meta WHERE key = 'content_version'"
+        );
+      } catch {}
 
-    if (bundledVer <= localVer) {
-      db.closeSync();
-      return;
-    }
+      const localVer = parseInt(localVersionRow?.value ?? "0", 10);
+      const bundledVer = parseInt(bundledVersionRow?.value ?? "1", 10);
 
-    const rawDb = db as unknown as RawSqliteDb;
-    ensureSchemaV2(rawDb);
+      if (bundledVer <= localVer) {
+        return;
+      }
 
-    const seedDbForRead = SQLite.openDatabaseSync(SEED_DB_NAME);
-    const seedTables = readSeedContentTables(seedDbForRead as unknown as RawSqliteDb);
-    seedDbForRead.closeSync();
+      const rawDb = db as unknown as RawSqliteDb;
+      ensureSchemaV2(rawDb);
 
-    try {
-      upsertBundledContent(rawDb, seedTables, bundledVer);
-    } catch (migrateErr) {
-      console.warn("Failed to complete database migration:", migrateErr);
+      const seedTables = readSeedContentTables(seedDb as unknown as RawSqliteDb);
+
+      try {
+        upsertBundledContent(rawDb, seedTables, bundledVer);
+      } catch (migrateErr) {
+        console.warn("Failed to complete database migration:", migrateErr);
+      }
     } finally {
-      db.closeSync();
+      try {
+        seedDb?.closeSync();
+      } catch {}
+      try {
+        db?.closeSync();
+      } catch {}
     }
   } finally {
     try {

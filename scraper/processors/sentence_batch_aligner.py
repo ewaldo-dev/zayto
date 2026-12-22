@@ -75,28 +75,28 @@ def _apply_early_word_moves(conn: sqlite3.Connection) -> int:
                         (r["lesson_id"], word_id),
                     )
             conn.execute(
-                "UPDATE words SET lesson_id = ? WHERE id = ? AND lesson_id != ?",
+                "UPDATE words SET lesson_id = ? WHERE id = ? AND lesson_id IS NOT ?",
                 (target_lesson_id, word_id, target_lesson_id),
             )
             continue
 
-        sibling_row = next(
-            (r for r in existing_links if _chapter_family(r["lesson_id"]) == target_family),
-            None,
-        )
+        sibling_rows = [
+            r for r in existing_links if _chapter_family(r["lesson_id"]) == target_family
+        ]
         max_order_row = conn.execute(
             "SELECT COALESCE(MAX(order_index), 0) AS max_ord FROM lesson_words WHERE lesson_id = ?",
             (target_lesson_id,),
         ).fetchone()
         next_order = int(max_order_row["max_ord"]) + 1
 
-        if sibling_row is not None:
-            conn.execute(
-                "DELETE FROM lesson_words WHERE lesson_id = ? AND word_id = ?",
-                (sibling_row["lesson_id"], word_id),
-            )
-            source_section = sibling_row["source_section"]
-            context_nl = sibling_row["context_translation_nl"]
+        if sibling_rows:
+            for r in sibling_rows:
+                conn.execute(
+                    "DELETE FROM lesson_words WHERE lesson_id = ? AND word_id = ?",
+                    (r["lesson_id"], word_id),
+                )
+            source_section = sibling_rows[0]["source_section"]
+            context_nl = sibling_rows[0]["context_translation_nl"]
         else:
             source_section = None
             context_nl = None

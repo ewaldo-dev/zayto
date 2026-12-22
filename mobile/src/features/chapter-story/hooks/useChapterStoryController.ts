@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -76,6 +76,25 @@ export function useChapterStoryController(
 
   const cardYMapRef = useRef<Record<number, number>>({});
   const isSubmittingRef = useRef(false);
+  const answersByQuestionIdRef = useRef<Record<string, string>>({});
+  const prevStoryIdRef = useRef<string | undefined>(story?.id);
+
+  useEffect(() => {
+    if (prevStoryIdRef.current === story?.id) return;
+    prevStoryIdRef.current = story?.id;
+    cardYMapRef.current = {};
+    isSubmittingRef.current = false;
+    answersByQuestionIdRef.current = {};
+    setPhase("intro");
+    setReadingMode("reading");
+    setShowAllPostReviewNl(false);
+    setOpenPostReviewIds(new Set());
+    setGlossModal(null);
+    setShuffledQuestions(story ? buildShuffledStoryQuestions(story.questions) : []);
+    setQuestionIndex(0);
+    setAnswersByQuestionId({});
+    setCompletionResult(null);
+  }, [story]);
 
   const registerSentenceCardY = useCallback((index: number, y: number) => {
     cardYMapRef.current[index] = y;
@@ -233,11 +252,11 @@ export function useChapterStoryController(
   }, [stopAndResetAudio, scrollRef]);
 
   const handleSelectAnswer = useCallback((questionId: string, optionNl: string) => {
-    setAnswersByQuestionId((prev) => {
-      if (prev[questionId]) return prev;
-      Haptics.selectionAsync();
-      return { ...prev, [questionId]: optionNl };
-    });
+    if (answersByQuestionIdRef.current[questionId]) return;
+    Haptics.selectionAsync();
+    const next = { ...answersByQuestionIdRef.current, [questionId]: optionNl };
+    answersByQuestionIdRef.current = next;
+    setAnswersByQuestionId(next);
   }, []);
 
   const handleAdvanceQuestion = useCallback(() => {
@@ -274,6 +293,7 @@ export function useChapterStoryController(
     Haptics.selectionAsync();
     stopAndResetAudio();
     isSubmittingRef.current = false;
+    answersByQuestionIdRef.current = {};
     setReadingMode("reading");
     setShowAllPostReviewNl(false);
     setOpenPostReviewIds(new Set());

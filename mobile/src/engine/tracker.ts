@@ -32,12 +32,18 @@ export function syncUserStatsFromDb(): SyncedUserStats {
  * are re-read, while the longest streak keeps its stored maximum.
  */
 function refreshStatsAfterActivity(): SyncedUserStats {
-  const quick = trackerRepository.getQuickStats(getTodayIsoDate());
+  const todayIso = getTodayIsoDate();
   const storedLongest = useAppStore.getState().longestStreak;
-  const stats: SyncedUserStats = {
-    ...quick,
-    longestStreak: Math.max(storedLongest, quick.currentStreak),
-  };
+  const stats: SyncedUserStats =
+    storedLongest === 0
+      ? trackerRepository.getStatsSnapshot(todayIso)
+      : (() => {
+          const quick = trackerRepository.getQuickStats(todayIso);
+          return {
+            ...quick,
+            longestStreak: Math.max(storedLongest, quick.currentStreak),
+          };
+        })();
   useAppStore.getState().hydrateStatsFromDb(stats);
   return stats;
 }
