@@ -18,6 +18,8 @@
 | ADR-013 | Script Foundation First, Communicative Family-First Part 2 & SRS Core-Phrase Prioritization | Accepted |
 | ADR-014 | Evidence-Based Feature Guardrails (Excluded Gamification & UX Anti-Patterns) | Accepted |
 | ADR-015 | Phased Platform Rollout Order (`Android phones & tablets -> iPhone -> iPad`) | Accepted |
+| ADR-016 | Stored `srs_cards.meaning_qualified` Flag instead of Log Table Scans | Accepted |
+| ADR-017 | Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate | Accepted |
 
 ---
 
@@ -135,3 +137,13 @@
 - **Context:** Computing meaning-recall qualification by scanning `srs_review_logs` in JS caused full-table scans on every tab/queue/lesson read and regressed legacy zero-log learned cards back to "new" after a single `grammar_roots` write exercise.
 - **Decision:** Store `meaning_qualified INTEGER NOT NULL DEFAULT 0` directly on `srs_cards`, run a one-time idempotent SQL backfill (`app_meta` key `srs_meaning_qualified_backfilled = '1'`) in both `client.ts` and `client.web.ts` (preserving legacy `repetitions >= 1` zero-log cards as `1`), and update the flag atomically inside `recordExerciseAttempt()` and `syncAndReconcileWords()`.
 - **Consequences:** Eliminates unbounded `srs_review_logs` scans, guarantees legacy cards never lose learned status after writing practice, and keeps `AnalyticsRepository`, `LessonRepository`, and `WordRepository` fast at scale.
+
+---
+
+## ADR-017: Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate
+- **Context:** Under the legacy `sentence_kind = 'dialogue'` catch-all (95.1% of rows) and 50% token-overlap threshold, learners in early chapters such as `lesson_06_bayto` (`order_index = 4`) received blind audio-only sentences from continuous third-person textbook stories (`1.6.1`, e.g., `s_u06_30303a16ba`) whose core lexical words live in `lesson_06b_wonen` (`order_index = 11`), unlocked by alphabet phonetic examples (`plan` in `lesson_01_olafbeth-1`) or parenthetical noise keys (`karyo(m.ev.)` -> `ev`). Sparse chapters (`< 4` short sentences) also triggered Tier 4 distractor widening to 13+ word sentences.
+- **Decision:**
+  1. Split `sentences.sentence_kind` into `conversation`, `narrative`, `fragment`, `title_audio`, `instruction`, and `empty_translation` in `scraper/processors/sentence_hygiene.py`, deduplicating MP3 filename and within-lesson Dutch duplicates and cleaning verified word typos (`content_version` bump).
+  2. Added precomputed table `sentence_words(id, sentence_id, token_norm, word_id, is_core)` synced non-destructively in `client.ts` / `client.web.ts` (cleaning orphaned `srs_cards` when duplicate sentences are removed). Leading Surayt articles (`u`, `i`, `an`, assimilated `a*`) are stripped before single-headword matching, `priority_tier = 3` alphabet examples are excluded, and unlinked core tokens emit `word_id IS NULL` sentinel rows.
+  3. Enforced `order_index <= current`, `repetitions >= 2` for earlier-lesson words, **0 unknown core words**, `conversation`-only eligibility, and strict `maxDeltaWords = 3` (no Tier 4) across both `lessonSession.ts` and `examEngine.ts`, paired with a calm context badge in `LessonScreen.tsx` and compact full-sentence Serto + Latin + Dutch + audio recap in `QuizFeedbackDock.tsx`.
+- **Consequences:** Learners never encounter unexplained story sentences or unlearned core words in blind listening questions, while `narrative` sentences remain cleanly preserved for Story Mode (Phase 3).

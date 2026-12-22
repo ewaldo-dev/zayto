@@ -1,6 +1,13 @@
 import { AnalyticsRepository } from "../../../src/core/db/repositories/AnalyticsRepository";
 import { LessonRepository } from "../../../src/core/db/repositories/LessonRepository";
-import { lessonWords, lessons, sentences, srsCards, words } from "../../../src/db/schema";
+import {
+  lessonWords,
+  lessons,
+  sentences,
+  sentenceWords,
+  srsCards,
+  words,
+} from "../../../src/db/schema";
 import { selectComprehensibleDialogueWithSource } from "../../../src/engine/dialogueSelector";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 
@@ -31,7 +38,8 @@ function seedWord(
   id: string,
   lessonId: string,
   suraytLat: string,
-  orderIndex = 1
+  orderIndex = 1,
+  priorityTier = 1
 ) {
   db.insert(words)
     .values({
@@ -47,7 +55,7 @@ function seedWord(
       translationDe: "",
       cefrLevel: "A1",
       category: "alledaags",
-      priorityTier: 1,
+      priorityTier,
     })
     .run();
   db.insert(lessonWords).values({ lessonId, wordId: id, orderIndex }).run();
@@ -77,29 +85,33 @@ function seedSentence(
       audioUrl: `https://textbook.surayt.com/files/${id}.mp3`,
       audioVerified: 1,
       wordTokensJson: JSON.stringify(tokens),
-      sentenceKind: "dialogue",
+      sentenceKind: "conversation",
       audioBytes: 38_000,
     })
     .run();
 }
 
-describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () => {
-  it("tracks cumulative vocabulary across jumped lessons and isolates sentence SRS from analytics", async () => {
+describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation", () => {
+  it("enforces order_index <= current, repetitions >= 2 for prior lessons, excludes tier 3, and isolates sentence SRS", async () => {
     const { db, sqlDb } = await createTestDrizzleDb();
     try {
       seedLesson(db, "lesson_03_slomo", 1);
       seedLesson(db, "lesson_06_bayto", 4);
-      seedLesson(db, "lesson_10_muklo", 3);
+      seedLesson(db, "lesson_06b_wonen", 11);
+      seedLesson(db, "lesson_01_olafbeth-1", 35);
 
-      // Learner learned šlomo and tawdi in Lesson 3, skipped Lesson 10, jumped to Lesson 6
-      seedWord(db, "w_slomo", "lesson_03_slomo", "šlomo", 1);
-      seedWord(db, "w_tawdi", "lesson_03_slomo", "tawdi", 2);
-      seedWord(db, "w_bayto", "lesson_06_bayto", "bayto", 1);
-      seedWord(db, "w_arco", "lesson_06_bayto", "arco", 2);
-      seedWord(db, "w_unseen", "lesson_06_bayto", "šafëc", 3);
+      seedWord(db, "w_slomo", "lesson_03_slomo", "šlomo", 1, 1);
+      seedWord(db, "w_tawdi", "lesson_03_slomo", "tawdi", 2, 1);
+      seedWord(db, "w_bayto", "lesson_06_bayto", "bayto", 1, 1);
+      seedWord(db, "w_karyo", "lesson_06_bayto", "karyo(m.ev.)", 2, 2);
+      seedWord(db, "w_unseen", "lesson_06_bayto", "šafëc", 3, 2);
+      // Future lesson word + Alphabet tier-3 word MUST NOT leak into Lesson 6
+      seedWord(db, "w_future_arsitakt", "lesson_06b_wonen", "aršitakt", 1, 2);
+      seedWord(db, "w_alpha_plan", "lesson_01_olafbeth-1", "plan", 1, 3);
 
       db.insert(srsCards)
         .values([
+          // Prior lesson word with repetitions >= 2 -> eligible
           {
             itemId: "w_slomo",
             itemType: "word",
@@ -111,6 +123,7 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
             nextReviewAt: 0,
             meaningQualified: 1,
           },
+          // Prior lesson word with only repetitions = 1 -> NOT yet eligible for earlier-lesson gate
           {
             itemId: "w_tawdi",
             itemType: "word",
@@ -119,6 +132,30 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
             lapses: 0,
             correctStreak: 1,
             intervalDays: 1,
+            nextReviewAt: 0,
+            meaningQualified: 1,
+          },
+          // Future lesson word (ord=11 > 4) -> MUST NOT leak into Lesson 6
+          {
+            itemId: "w_future_arsitakt",
+            itemType: "word",
+            status: "review",
+            repetitions: 3,
+            lapses: 0,
+            correctStreak: 3,
+            intervalDays: 10,
+            nextReviewAt: 0,
+            meaningQualified: 1,
+          },
+          // Alphabet tier-3 word -> MUST NOT leak
+          {
+            itemId: "w_alpha_plan",
+            itemType: "word",
+            status: "review",
+            repetitions: 3,
+            lapses: 0,
+            correctStreak: 3,
+            intervalDays: 10,
             nextReviewAt: 0,
             meaningQualified: 1,
           },
@@ -136,16 +173,10 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
         ])
         .run();
 
-      // Seed prior-lesson sentence (matchable via Lesson 3 cumulative vocab)
-      seedSentence(
-        db,
-        "s_prior_1",
-        "lesson_03_slomo",
-        "Šlomo, tawdi ġalabe.",
-        "Hallo, heel erg bedankt.",
-        ["slomo", "tawdi", "galabe"]
-      );
-      // Seed Lesson 6 sentence that has ZERO overlap with known words
+      seedSentence(db, "s_prior_1", "lesson_03_slomo", "Šlomo, bayto!", "Hallo, huis!", [
+        "slomo",
+        "bayto",
+      ]);
       seedSentence(
         db,
         "s_own_hard",
@@ -155,6 +186,15 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
         ["markawwe", "recyonatte", "cal", "tecmiro"]
       );
 
+      db.insert(sentenceWords)
+        .values([
+          { sentenceId: "s_prior_1", tokenNorm: "slomo", wordId: "w_slomo", isCore: 1 },
+          { sentenceId: "s_prior_1", tokenNorm: "bayto", wordId: "w_bayto", isCore: 1 },
+          { sentenceId: "s_own_hard", tokenNorm: "markawwe", wordId: null, isCore: 1 },
+          { sentenceId: "s_own_hard", tokenNorm: "tecmiro", wordId: null, isCore: 1 },
+        ])
+        .run();
+
       const lessonRepo = new LessonRepository(db as any);
       const analyticsRepo = new AnalyticsRepository(db as any);
 
@@ -162,7 +202,6 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
       const beforeDue = analyticsRepo.getDueReviewQueue(20);
       const beforeStruggles = analyticsRepo.getStruggleWords(20);
 
-      // Record sentence SRS rows (1 unmastered, 1 retired)
       db.insert(srsCards)
         .values([
           {
@@ -192,24 +231,29 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
         ])
         .run();
 
-      // Analytics MUST stay 100% isolated from sentence SRS rows
       expect(analyticsRepo.getVocabularyBreakdown()).toEqual(beforeVocab);
       expect(analyticsRepo.getDueReviewQueue(20)).toEqual(beforeDue);
       expect(analyticsRepo.getStruggleWords(20)).toEqual(beforeStruggles);
 
-      // Round data in Lesson 6 sees Lesson 3 words cumulatively + unmastered fallback
       const round = lessonRepo.getRoundData("lesson_06_bayto", 2);
       expect(round).not.toBeNull();
-      expect(round!.knownWordKeys).toContain("slomo");
-      expect(round!.knownWordKeys).toContain("tawdi");
-      expect(round!.knownWordKeys).not.toContain("safec"); // unlearned word not in batch (batchSize=2)
+      expect(round!.knownWordIds).toContain("w_slomo");
+      expect(round!.knownWordIds).toContain("w_bayto");
+      expect(round!.knownWordIds).not.toContain("w_tawdi"); // prior lesson with repetitions < 2
+      expect(round!.knownWordIds).not.toContain("w_future_arsitakt"); // order_index > 4
+      expect(round!.knownWordIds).not.toContain("w_alpha_plan"); // priority_tier = 3
+      expect(round!.knownWordKeys).not.toContain("ev"); // stripped from karyo(m.ev.)
+      expect(round!.knownWordKeys).toContain("karyo");
       expect(round!.fallbackDialogueSentences.map((s) => s.id)).toContain("s_prior_1");
 
       const firstPick = selectComprehensibleDialogueWithSource(
         round!.dialogueSentences,
         round!.knownWordKeys,
         {
+          knownWordIds: round!.knownWordIds,
+          batchWordIds: round!.batchWordIds,
           batchWordKeys: round!.batchWordKeys,
+          sentenceWordLinks: round!.sentenceWordLinks,
           fallbackCandidates: round!.fallbackDialogueSentences,
           sentenceStates: round!.sentenceSrsStates,
         }
@@ -226,12 +270,16 @@ describe("Dialogue fallback, cumulative vocab, and sentence SRS isolation", () =
         roundAfterMastery!.dialogueSentences,
         roundAfterMastery!.knownWordKeys,
         {
+          knownWordIds: roundAfterMastery!.knownWordIds,
+          batchWordIds: roundAfterMastery!.batchWordIds,
           batchWordKeys: roundAfterMastery!.batchWordKeys,
+          sentenceWordLinks: roundAfterMastery!.sentenceWordLinks,
           fallbackCandidates: roundAfterMastery!.fallbackDialogueSentences,
           sentenceStates: roundAfterMastery!.sentenceSrsStates,
         }
       );
       expect(secondPick).toBeNull();
+
       // getSentenceSrsStates handles > 1000 IDs cleanly without SQLite bind-parameter limits
       const manyIds = Array.from({ length: 1200 }, (_, i) => `s_bulk_${i}`);
       manyIds.push("s_prior_1");

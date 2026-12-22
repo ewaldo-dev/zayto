@@ -234,6 +234,15 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     );
     CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
     CREATE INDEX IF NOT EXISTS idx_lesson_words_word ON lesson_words(word_id);
+    CREATE TABLE IF NOT EXISTS sentence_words (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sentence_id TEXT NOT NULL REFERENCES sentences(id) ON DELETE CASCADE,
+      token_norm TEXT NOT NULL,
+      word_id TEXT REFERENCES words(id) ON DELETE CASCADE,
+      is_core INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
+    CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
   `);
 
   const additiveColumns = [
@@ -355,6 +364,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
     const seedWords = readOptional("words");
     const seedLessonWords = readOptional("lesson_words");
     const seedSentences = readOptional("sentences");
+    const seedSentenceWords = readOptional("sentence_words");
     const seedConjugations = readOptional("verb_conjugations");
     const seedAlphabetLetters = readOptional("alphabet_letters");
     const seedAlphabetVowels = readOptional("alphabet_vowels");
@@ -466,7 +476,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
               s.audio_verified ?? 0,
               s.audio_local,
               s.word_tokens_json,
-              s.sentence_kind ?? "dialogue",
+              s.sentence_kind ?? "conversation",
               s.audio_bytes ?? null,
             ]
           );
@@ -477,8 +487,22 @@ async function syncBundledContentIfNeeded(): Promise<void> {
           const existingSentences = db.getAllSync<{ id: string }>(`SELECT id FROM sentences`);
           for (const existing of existingSentences) {
             if (!seedSentenceIds.has(existing.id)) {
+              db.runSync(`DELETE FROM srs_cards WHERE item_type = 'sentence' AND item_id = ?`, [
+                existing.id,
+              ]);
               db.runSync(`DELETE FROM sentences WHERE id = ?`, [existing.id]);
             }
+          }
+        }
+
+        if (seedSentenceWords.length > 0) {
+          db.runSync(`DELETE FROM sentence_words`);
+          for (const sw of seedSentenceWords) {
+            db.runSync(
+              `INSERT INTO sentence_words (sentence_id, token_norm, word_id, is_core)
+               VALUES (?, ?, ?, ?)`,
+              [sw.sentence_id, sw.token_norm, sw.word_id ?? null, sw.is_core ?? 1]
+            );
           }
         }
 

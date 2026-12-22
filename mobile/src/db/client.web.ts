@@ -212,6 +212,15 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
       sent_at INTEGER
     );
     CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
+    CREATE TABLE IF NOT EXISTS sentence_words (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sentence_id TEXT NOT NULL REFERENCES sentences(id) ON DELETE CASCADE,
+      token_norm TEXT NOT NULL,
+      word_id TEXT REFERENCES words(id) ON DELETE CASCADE,
+      is_core INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
+    CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
   `);
 
   for (const ddl of [

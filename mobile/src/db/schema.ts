@@ -91,7 +91,14 @@ export const verbConjugations = sqliteTable(
   })
 );
 
-export type SentenceKind = "dialogue" | "title_audio" | "instruction" | "empty_translation";
+export type SentenceKind =
+  | "conversation"
+  | "narrative"
+  | "fragment"
+  | "dialogue"
+  | "title_audio"
+  | "instruction"
+  | "empty_translation";
 
 export const sentences = sqliteTable("sentences", {
   id: text("id").primaryKey().notNull(),
@@ -110,9 +117,27 @@ export const sentences = sqliteTable("sentences", {
   audioVerified: integer("audio_verified").notNull().default(0),
   audioLocal: text("audio_local"),
   wordTokensJson: text("word_tokens_json").notNull(),
-  sentenceKind: text("sentence_kind").$type<SentenceKind>().notNull().default("dialogue"),
+  sentenceKind: text("sentence_kind").$type<SentenceKind>().notNull().default("conversation"),
   audioBytes: integer("audio_bytes"),
 });
+
+export const sentenceWords = sqliteTable(
+  "sentence_words",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    sentenceId: text("sentence_id")
+      .notNull()
+      .references(() => sentences.id, { onDelete: "cascade" }),
+    tokenNorm: text("token_norm").notNull(),
+    wordId: text("word_id").references(() => words.id, { onDelete: "cascade" }),
+    isCore: integer("is_core").notNull().default(1),
+  },
+  (table) => ({
+    sentenceIdx: index("idx_sentence_words_sentence").on(table.sentenceId),
+    wordIdx: index("idx_sentence_words_word").on(table.wordId),
+  })
+);
+export type SentenceWordRow = typeof sentenceWords.$inferSelect;
 
 export const alphabetLetters = sqliteTable("alphabet_letters", {
   id: text("id").primaryKey().notNull(),

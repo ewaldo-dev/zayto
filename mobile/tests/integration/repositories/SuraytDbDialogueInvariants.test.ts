@@ -1,0 +1,199 @@
+import fs from "fs";
+import path from "path";
+import initSqlJs from "sql.js";
+import { drizzle } from "drizzle-orm/sql-js";
+import { eq } from "drizzle-orm";
+import * as schema from "../../../src/db/schema";
+import { LessonRepository } from "../../../src/core/db/repositories/LessonRepository";
+import {
+  countRawSpokenWords,
+  evaluateSentenceCoreKnowledge,
+  MAX_DIALOGUE_WORDS,
+  MAX_DISTRACTOR_WORD_DELTA,
+} from "../../../src/engine/dialogueSelector";
+import { buildLessonSteps, isDialogueLessonStep } from "../../../src/engine/lessonSession";
+import { normalizeAudioFilenameKey } from "../../../src/engine/sentenceEligibility";
+
+const BUNDLED_DB_PATH = path.resolve(__dirname, "../../../assets/database/surayt.db");
+
+async function openReadOnlyBundledDb() {
+  const SQL = await initSqlJs({
+    locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
+  });
+  const fileBuffer = fs.readFileSync(BUNDLED_DB_PATH);
+  const sqlDb = new SQL.Database(fileBuffer);
+  try {
+    sqlDb.run("ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;");
+  } catch {
+    // Column already exists
+  }
+  const db = drizzle(sqlDb, { schema });
+  return { db, sqlDb };
+}
+
+describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
+  it("enforces data hygiene, blocks s_u06_30303a16ba in lesson_06_bayto, and guarantees 0 unknown core + delta <= 3 across all lessons", async () => {
+    const { db, sqlDb } = await openReadOnlyBundledDb();
+    try {
+      // 1. Verified typo fix and fragment/narrative classifications
+      const typoWord = db
+        .select()
+        .from(schema.words)
+        .where(eq(schema.words.id, "w_u06_azzn_bccd27"))
+        .get();
+      expect(typoWord?.translationNl).toBe("ze zijn gegaan");
+
+      const architectSent = db
+        .select()
+        .from(schema.sentences)
+        .where(eq(schema.sentences.id, "s_u06_30303a16ba"))
+        .get();
+      expect(architectSent?.sentenceKind).toBe("narrative");
+
+      const fragmentSent = db
+        .select()
+        .from(schema.sentences)
+        .where(eq(schema.sentences.id, "s_u06_e8131cd0f0"))
+        .get();
+      expect(fragmentSent?.sentenceKind).toBe("fragment");
+
+      // 2. Zero duplicate MP3 basenames across sentences
+      const allSentences = db.select().from(schema.sentences).all();
+      const seenMp3 = new Set<string>();
+      for (const s of allSentences) {
+        const fname = normalizeAudioFilenameKey(s.audioUrl);
+        if (!fname) continue;
+        expect(seenMp3.has(fname)).toBe(false);
+        seenMp3.add(fname);
+      }
+
+      // 3. Simulate linear progression order_index 1..47 (plus completed Alphabet I at ord=35)
+      const allLessons = db
+        .select()
+        .from(schema.lessons)
+        .all()
+        .sort((a, b) => a.orderIndex - b.orderIndex || a.id.localeCompare(b.id));
+      const allLessonWords = db.select().from(schema.lessonWords).all();
+      const wordsByLesson = new Map<string, string[]>();
+      for (const lw of allLessonWords) {
+        const list = wordsByLesson.get(lw.lessonId) ?? [];
+        list.push(lw.wordId);
+        wordsByLesson.set(lw.lessonId, list);
+      }
+
+      // Mark Alphabet I (including "plan") as mastered to verify tier-3 never leaks
+      for (const wid of wordsByLesson.get("lesson_01_olafbeth-1") ?? []) {
+        db.insert(schema.srsCards)
+          .values({
+            itemId: wid,
+            itemType: "word",
+            status: "review",
+            repetitions: 3,
+            correctStreak: 3,
+            lapses: 0,
+            intervalDays: 10,
+            nextReviewAt: 0,
+            meaningQualified: 1,
+          })
+          .onConflictDoNothing()
+          .run();
+      }
+
+      const repo = new LessonRepository(db as any);
+      const sentenceById = new Map(allSentences.map((s) => [s.id, s]));
+
+      for (const lesson of allLessons) {
+        const lessonWordIds = wordsByLesson.get(lesson.id) ?? [];
+        // Learn first 8 words of current lesson so Block D gate is open
+        for (const wid of lessonWordIds.slice(0, 8)) {
+          db.insert(schema.srsCards)
+            .values({
+              itemId: wid,
+              itemType: "word",
+              status: "learning",
+              repetitions: 1,
+              correctStreak: 1,
+              lapses: 0,
+              intervalDays: 1,
+              nextReviewAt: 0,
+              meaningQualified: 1,
+            })
+            .onConflictDoUpdate({
+              target: schema.srsCards.itemId,
+              set: { repetitions: 1, meaningQualified: 1 },
+            })
+            .run();
+        }
+
+        const round = repo.getRoundData(lesson.id, 4);
+        if (round && round.batchWords.length > 0) {
+          const steps = buildLessonSteps(
+            round.batchWords,
+            round.distractorPool,
+            round.dialogueSentences,
+            { mode: "silent", states: {} },
+            true,
+            {
+              learnedLessonWords: round.learnedLessonWords,
+              totalLessonWords: round.totalLessonWords,
+              knownWordKeys: round.knownWordKeys,
+              batchWordKeys: round.batchWordKeys,
+              knownWordIds: round.knownWordIds,
+              batchWordIds: round.batchWordIds,
+              sentenceWordLinks: round.sentenceWordLinks,
+              lessonOrderById: round.lessonOrderById,
+              fallbackDialogueSentences: round.fallbackDialogueSentences,
+              sentenceSrsStates: round.sentenceSrsStates,
+            },
+            round.refresherWordIds
+          );
+
+          const dialogueStep = steps.find(isDialogueLessonStep);
+          if (dialogueStep) {
+            expect(dialogueStep.sentence.id).not.toBe("s_u06_30303a16ba");
+            expect(dialogueStep.sentence.sentenceKind).toBe("conversation");
+
+            // Every core token of the chosen sentence MUST be in round.knownWordIds
+            const links = round.sentenceWordLinks[dialogueStep.sentence.id] ?? [];
+            const knownSet = new Set(round.knownWordIds);
+            expect(evaluateSentenceCoreKnowledge(links, knownSet).allCoreKnown).toBe(true);
+
+            // Every option MUST be <= 10 words and within +/-3 words of target (no Tier 4)
+            const targetWc = countRawSpokenWords(dialogueStep.sentence);
+            expect(targetWc).toBeLessThanOrEqual(MAX_DIALOGUE_WORDS);
+            for (const opt of dialogueStep.options) {
+              const optSent = sentenceById.get(opt.wordId);
+              expect(optSent).toBeDefined();
+              const optWc = countRawSpokenWords(optSent!);
+              expect(optWc).toBeLessThanOrEqual(MAX_DIALOGUE_WORDS);
+              expect(Math.abs(optWc - targetWc)).toBeLessThanOrEqual(MAX_DISTRACTOR_WORD_DELTA);
+            }
+          }
+        }
+
+        // Complete all words of this lesson with repetitions = 2 before moving to next lesson
+        for (const wid of lessonWordIds) {
+          db.insert(schema.srsCards)
+            .values({
+              itemId: wid,
+              itemType: "word",
+              status: "review",
+              repetitions: 2,
+              correctStreak: 2,
+              lapses: 0,
+              intervalDays: 4,
+              nextReviewAt: 0,
+              meaningQualified: 1,
+            })
+            .onConflictDoUpdate({
+              target: schema.srsCards.itemId,
+              set: { repetitions: 2, meaningQualified: 1 },
+            })
+            .run();
+        }
+      }
+    } finally {
+      sqlDb.close();
+    }
+  });
+});

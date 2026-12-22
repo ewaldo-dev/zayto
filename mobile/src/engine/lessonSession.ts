@@ -10,8 +10,10 @@ import { selectSpeakingTargets } from "./speakingEngine";
 import {
   buildLengthMatchedDialogueOptions,
   isSentenceShortEnough,
+  MAX_DISTRACTOR_WORD_DELTA,
   selectComprehensibleDialogueWithSource,
   SentenceSrsSummary,
+  SentenceWordLink,
 } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
@@ -57,6 +59,8 @@ export interface WordLessonStep extends BaseLessonStep {
 export interface DialogueLessonStep extends BaseLessonStep {
   type: "dialogue_listen";
   sentence: SentenceRow;
+  dialogueContextLabel?: string;
+  isFallbackDialogue?: boolean;
 }
 
 export type LessonStep = WordLessonStep | DialogueLessonStep;
@@ -155,6 +159,10 @@ export interface LessonDialogueContext {
   totalLessonWords: number;
   knownWordKeys: readonly string[];
   batchWordKeys?: readonly string[];
+  knownWordIds?: readonly string[];
+  batchWordIds?: readonly string[];
+  sentenceWordLinks?: Readonly<Record<string, readonly SentenceWordLink[]>>;
+  lessonOrderById?: Readonly<Record<string, number>>;
   fallbackDialogueSentences?: readonly SentenceRow[];
   sentenceSrsStates?: Readonly<Record<string, SentenceSrsSummary>>;
 }
@@ -303,25 +311,31 @@ export function buildLessonSteps(
     }
   });
 
-  // Block D: 1 short, comprehensible mini-dialogue listening question once vocabulary gate is met
+  // Block D: 1 short, 100%-comprehensible conversational listening question
   const eligibleDialogues = filterEligibleDialogueSentences(dialogueSentences);
+  const shortOwnDialogues = eligibleDialogues.filter(isSentenceShortEnough);
   const fallbackPool = dialogueContext?.fallbackDialogueSentences
-    ? filterEligibleDialogueSentences(dialogueContext.fallbackDialogueSentences)
+    ? filterEligibleDialogueSentences(dialogueContext.fallbackDialogueSentences).filter(
+        isSentenceShortEnough
+      )
     : [];
-  const combinedPool =
-    fallbackPool.length > 0 ? [...eligibleDialogues, ...fallbackPool] : eligibleDialogues;
+  const combinedShortPool =
+    fallbackPool.length > 0 ? [...shortOwnDialogues, ...fallbackPool] : shortOwnDialogues;
 
-  if (combinedPool.length >= 4) {
+  if (combinedShortPool.length >= 4) {
     let picked: SentenceRow | null = null;
     let isFallback = false;
     if (dialogueContext) {
       const minKnown = Math.min(8, Math.ceil(dialogueContext.totalLessonWords * 0.4));
       if (dialogueContext.learnedLessonWords >= minKnown) {
         const result = selectComprehensibleDialogueWithSource(
-          eligibleDialogues,
+          shortOwnDialogues,
           dialogueContext.knownWordKeys,
           {
+            knownWordIds: dialogueContext.knownWordIds,
+            batchWordIds: dialogueContext.batchWordIds,
             batchWordKeys: dialogueContext.batchWordKeys,
+            sentenceWordLinks: dialogueContext.sentenceWordLinks,
             fallbackCandidates: fallbackPool,
             sentenceStates: dialogueContext.sentenceSrsStates,
             alreadyFiltered: true,
@@ -333,23 +347,25 @@ export function buildLessonSteps(
         }
       }
     } else {
-      const shortOwn = eligibleDialogues.filter(isSentenceShortEnough);
-      picked = shuffle(shortOwn.length > 0 ? shortOwn : eligibleDialogues)[0] ?? null;
+      picked = shuffle(shortOwnDialogues)[0] ?? null;
     }
 
     if (picked) {
-      const optionPool = isFallback
-        ? combinedPool
-        : eligibleDialogues.length >= 4
-          ? eligibleDialogues
-          : combinedPool;
+      const optionPool =
+        !isFallback && shortOwnDialogues.length >= 4 ? shortOwnDialogues : combinedShortPool;
       const options = buildLengthMatchedDialogueOptions(
         picked,
         optionPool,
         `${picked.id}_dopt`,
-        true
+        true,
+        MAX_DISTRACTOR_WORD_DELTA
       );
       if (options.length === 4) {
+        const sourceOrder = picked.lessonId
+          ? dialogueContext?.lessonOrderById?.[picked.lessonId]
+          : undefined;
+        const dialogueContextLabel =
+          isFallback && sourceOrder ? `Herhaling uit les ${sourceOrder}` : "Herken de zin";
         seq += 1;
         steps.push({
           stepKey: `step_${seq}_dialogue_${picked.id}`,
@@ -357,6 +373,8 @@ export function buildLessonSteps(
           sentence: picked,
           options,
           skillPillar: "listening",
+          dialogueContextLabel,
+          isFallbackDialogue: isFallback,
         });
       }
     }

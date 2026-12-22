@@ -69,15 +69,37 @@ class TestClassifySentence:
 
     def test_keeps_legitimate_short_replies_and_normal_sentences(self) -> None:
         # Largest real 1-word reply in corpus ("Ḥamšacsar." = 22.1 KB)
-        assert classify_sentence("s_num", "Ḥamšacsar.", "Vijftien.", 22_142) == "dialogue"
-        # 2 words at exact effective bytes/word boundary (70_000 B = 35_000 B/w) stays dialogue
-        assert classify_sentence("s_edge", "Tawdi ṭawwo", "Dank goed", 70_000) == "dialogue"
+        assert classify_sentence("s_num", "Ḥamšacsar.", "Vijftien.", 22_142) == "conversation"
+        # 2 words at exact effective bytes/word boundary (70_000 B = 35_000 B/w) stays conversation
+        assert classify_sentence("s_edge", "Tawdi ṭawwo", "Dank goed", 70_000) == "conversation"
         # 2 words just above bytes/word boundary becomes title_audio
         assert classify_sentence("s_edge_over", "Tawdi ṭawwo", "Dank goed", 70_002) == "title_audio"
         # Normal short dialogue line
         assert (
             classify_sentence("s_ok", "Mën kosaymitu harke?", "Wat doen jullie hier?", 35_314)
-            == "dialogue"
+            == "conversation"
+        )
+
+    def test_classifies_narrative_sections_and_fragments(self) -> None:
+        assert (
+            classify_sentence(
+                "s_u06_30303a16ba",
+                "U aršitakt ršëmle plan d bayto alle xud abici.",
+                "De architect heeft een plattegrond getekend naar hun wensen.",
+                42_000,
+                source_section="1.6.1",
+            )
+            == "narrative"
+        )
+        assert (
+            classify_sentence(
+                "s_u06_e8131cd0f0",
+                "i rabuṯo du bayto, aq qeloyoṯe, i ganṯo, aš šaboke.",
+                "de afmetingen van het huis, de kamers, de tuin, de ramen.",
+                55_000,
+                source_section="1.6.1",
+            )
+            == "fragment"
         )
 
     def test_classifies_web_instructions_and_leadins(self) -> None:
@@ -117,8 +139,10 @@ class TestClassifySentence:
 
     def test_override_takes_precedence_and_rejects_unknown_kind(self) -> None:
         assert (
-            classify_sentence("s_ovr", "Šlomo", "Hallo", 359_443, overrides={"s_ovr": "dialogue"})
-            == "dialogue"
+            classify_sentence(
+                "s_ovr", "Šlomo", "Hallo", 359_443, overrides={"s_ovr": "conversation"}
+            )
+            == "conversation"
         )
         with pytest.raises(ValueError, match="Unknown sentence_kind override"):
             classify_sentence("s_bad", "Šlomo", "Hallo", 10_000, overrides={"s_bad": "bogus"})
@@ -194,7 +218,9 @@ class TestApplySentenceHygiene:
             assert first["audio_bytes_populated"] == 3
             assert first["new_content_version"] == 21
             assert first["counts"] == {
-                "dialogue": 1,
+                "conversation": 1,
+                "narrative": 0,
+                "fragment": 0,
                 "title_audio": 2,
                 "instruction": 1,
                 "empty_translation": 1,
@@ -207,7 +233,7 @@ class TestApplySentenceHygiene:
             assert s2[0] == "Tawdi, ṭawwe na."
             assert s2[1] == "Dank je wel."
             assert json.loads(s2[2]) == ["tawdi", "ṭawwe", "na"]
-            assert s2[3] == "dialogue"
+            assert s2[3] == "conversation"
             assert s2[4] == 32_000
 
             s4_bytes = conn.execute("SELECT audio_bytes FROM sentences WHERE id = 's4'").fetchone()[
@@ -229,17 +255,17 @@ class TestApplySentenceHygiene:
 
 @pytest.mark.skipif(not MOBILE_DB_PATH.is_file(), reason="Bundled surayt.db not present")
 class TestBundledSuraytDbAudit:
-    def test_bundled_db_has_no_ineligible_dialogue_rows(self) -> None:
+    def test_bundled_db_has_no_ineligible_conversation_rows(self) -> None:
         conn = sqlite3.connect(f"file:{MOBILE_DB_PATH}?mode=ro", uri=True)
         try:
             dialogue_rows = conn.execute(
                 """
                 SELECT id, lesson_id, surayt_lat, translation_nl, audio_url, audio_bytes
                 FROM sentences
-                WHERE sentence_kind = 'dialogue'
+                WHERE sentence_kind = 'conversation'
                 """
             ).fetchall()
-            assert len(dialogue_rows) > 500
+            assert len(dialogue_rows) > 300
 
             for sid, _lid, lat, nl, url, audio_bytes in dialogue_rows:
                 assert url, f"{sid} missing audio_url"
@@ -258,20 +284,34 @@ class TestBundledSuraytDbAudit:
                     ), f"{sid} huge audio leak"
 
             blocked_ids = {
-                "s_u03_b3ee167310",  # Šlomo 359 KB
-                "s_u04_7916fc1bf9",  # Iqarṯo 528 KB
+                "s_u03_b3ee167310",  # Slomo 359 KB
+                "s_u04_7916fc1bf9",  # Iqartho 528 KB
                 "s_u10_f5c23b7207",  # Muklo 162 KB
                 "s_u03_394de5e296",  # Luister nu...
                 "s_u10_c1eb4c4bd8",  # Laat de muis...
+                "s_u06_30303a16ba",  # 1.6.1 narrative sentence
+                "s_u06_e8131cd0f0",  # 1.6.1 colon fragment
             }
             dialogue_ids = {row[0] for row in dialogue_rows}
             assert dialogue_ids.isdisjoint(blocked_ids)
 
-            for lesson_id in ("lesson_03_slomo", "lesson_04_iqartho", "lesson_10_muklo"):
+            typo_row = conn.execute(
+                "SELECT translation_nl FROM words WHERE id = 'w_u06_azzn_bccd27'"
+            ).fetchone()
+            assert typo_row is not None and typo_row[0] == "ze zijn gegaan"
+
+            for lesson_id, min_expected in (
+                ("lesson_03_slomo", 18),
+                ("lesson_04_iqartho", 15),
+                ("lesson_10_muklo", 25),
+            ):
                 count = conn.execute(
-                    "SELECT COUNT(*) FROM sentences WHERE lesson_id = ? AND sentence_kind = 'dialogue'",
+                    "SELECT COUNT(*) FROM sentences "
+                    "WHERE lesson_id = ? AND sentence_kind = 'conversation'",
                     (lesson_id,),
                 ).fetchone()[0]
-                assert count >= 20, f"{lesson_id} expected >= 20 dialogue rows, got {count}"
+                assert count >= min_expected, (
+                    f"{lesson_id} expected >= {min_expected} conversation rows, got {count}"
+                )
         finally:
             conn.close()

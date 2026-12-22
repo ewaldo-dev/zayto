@@ -1,9 +1,15 @@
 import { SentenceRow } from "../../../src/db/schema";
 import { selectComprehensibleDialogueWithSource } from "../../../src/engine/dialogueSelector";
-import { buildLessonSteps } from "../../../src/engine/lessonSession";
+import { buildLessonSteps, isDialogueLessonStep } from "../../../src/engine/lessonSession";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
-function makeSentence(id: string, suraytLat: string, nl: string, tokens: string[]): SentenceRow {
+function makeSentence(
+  id: string,
+  suraytLat: string,
+  nl: string,
+  tokens: string[],
+  overrides: Partial<SentenceRow> = {}
+): SentenceRow {
   return {
     id,
     lessonId: "lesson_03_slomo",
@@ -21,8 +27,9 @@ function makeSentence(id: string, suraytLat: string, nl: string, tokens: string[
     audioVerified: 1,
     audioLocal: null,
     wordTokensJson: JSON.stringify(tokens),
-    sentenceKind: "dialogue",
+    sentenceKind: "conversation",
     audioBytes: 42_000,
+    ...overrides,
   };
 }
 
@@ -53,7 +60,7 @@ const SAMPLE_DIALOGUES: SentenceRow[] = [
   ]),
 ];
 
-describe("Block D dialogue listening gate and comprehensible selection", () => {
+describe("Block D dialogue listening gate and 0-unknown-core selection", () => {
   it("omits dialogue_listen in Round 1 and Round 2 when learnedLessonWords < 8", () => {
     const round1Steps = buildLessonSteps(
       SAMPLE_WORDS,
@@ -64,7 +71,7 @@ describe("Block D dialogue listening gate and comprehensible selection", () => {
       {
         learnedLessonWords: 0,
         totalLessonWords: 40,
-        knownWordKeys: ["slomo", "ono", "esmi"],
+        knownWordKeys: ["slomo", "ono", "esmi", "afrem", "yo"],
       }
     );
     expect(round1Steps.some((s) => s.type === "dialogue_listen")).toBe(false);
@@ -78,21 +85,21 @@ describe("Block D dialogue listening gate and comprehensible selection", () => {
       {
         learnedLessonWords: 4,
         totalLessonWords: 40,
-        knownWordKeys: ["slomo", "ono", "esmi", "tawdi"],
+        knownWordKeys: ["slomo", "ono", "esmi", "afrem", "yo"],
       }
     );
     expect(round2Steps.some((s) => s.type === "dialogue_listen")).toBe(false);
   });
 
-  it("returns null when no dialogue sentence meets >=2 unique matches and >=50% coverage", () => {
-    const picked = selectComprehensibleDialogueWithSource(SAMPLE_DIALOGUES, ["bayto", "maye"]);
-    expect(picked).toBeNull();
-
-    // 1 match out of 4 content tokens (25%) must be rejected
-    expect(selectComprehensibleDialogueWithSource([SAMPLE_DIALOGUES[0]], ["slomo"])).toBeNull();
+  it("returns null when any token is unknown (rejects partial 50-80% overlap)", () => {
+    expect(selectComprehensibleDialogueWithSource(SAMPLE_DIALOGUES, ["bayto", "maye"])).toBeNull();
+    // 4/5 tokens (80%) still has 1 unknown token ("afrem") -> rejected
+    expect(
+      selectComprehensibleDialogueWithSource([SAMPLE_DIALOGUES[0]], ["slomo", "ono", "esmi", "yo"])
+    ).toBeNull();
   });
 
-  it("includes dialogue_listen with length-matched options when coverage >= 50%", () => {
+  it("includes dialogue_listen with context badge and length-matched options when 100% known", () => {
     const round3Steps = buildLessonSteps(
       SAMPLE_WORDS,
       SAMPLE_WORDS,
@@ -102,13 +109,50 @@ describe("Block D dialogue listening gate and comprehensible selection", () => {
       {
         learnedLessonWords: 8,
         totalLessonWords: 40,
-        knownWordKeys: ["slomo", "ono", "esmi", "yo"],
+        knownWordKeys: ["slomo", "ono", "esmi", "afrem", "yo"],
         batchWordKeys: ["slomo"],
+        lessonOrderById: { lesson_03_slomo: 1 },
       }
     );
-    const dialogueStep = round3Steps.find((s) => s.type === "dialogue_listen");
+    const dialogueStep = round3Steps.find(isDialogueLessonStep);
     expect(dialogueStep).toBeDefined();
-    expect(dialogueStep?.sentence?.id).toBe("s1");
+    expect(dialogueStep?.sentence.id).toBe("s1");
+    expect(dialogueStep?.dialogueContextLabel).toBe("Herken de zin");
     expect(dialogueStep?.options).toHaveLength(4);
+  });
+
+  it("sets 'Herhaling uit les X' badge on fallback and skips Block D if fewer than 4 length-matched options exist", () => {
+    const fbSteps = buildLessonSteps(
+      SAMPLE_WORDS,
+      SAMPLE_WORDS,
+      [],
+      { mode: "silent", states: {} },
+      true,
+      {
+        learnedLessonWords: 8,
+        totalLessonWords: 24,
+        knownWordKeys: ["slomo", "ono", "esmi", "afrem", "yo"],
+        fallbackDialogueSentences: SAMPLE_DIALOGUES,
+        lessonOrderById: { lesson_03_slomo: 1 },
+      }
+    );
+    const fbStep = fbSteps.find(isDialogueLessonStep);
+    expect(fbStep?.isFallbackDialogue).toBe(true);
+    expect(fbStep?.dialogueContextLabel).toBe("Herhaling uit les 1");
+
+    // Only 2 short sentences available -> cannot build 4 length-matched options -> cleanly skipped
+    const sparseSteps = buildLessonSteps(
+      SAMPLE_WORDS,
+      SAMPLE_WORDS,
+      SAMPLE_DIALOGUES.slice(0, 2),
+      { mode: "silent", states: {} },
+      true,
+      {
+        learnedLessonWords: 8,
+        totalLessonWords: 24,
+        knownWordKeys: ["slomo", "ono", "esmi", "afrem", "yo"],
+      }
+    );
+    expect(sparseSteps.some(isDialogueLessonStep)).toBe(false);
   });
 });

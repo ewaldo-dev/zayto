@@ -53,6 +53,10 @@ function makeMinimalRoundData(
     learnedLessonWords: 0,
     knownWordKeys: [],
     batchWordKeys: [],
+    knownWordIds: [],
+    batchWordIds: [],
+    sentenceWordLinks: {},
+    lessonOrderById: {},
   };
 }
 
@@ -268,6 +272,10 @@ function loadNormalRound(lessonId: string): LoadedLessonRound {
       totalLessonWords: data.totalLessonWords,
       knownWordKeys: data.knownWordKeys,
       batchWordKeys: data.batchWordKeys,
+      knownWordIds: data.knownWordIds,
+      batchWordIds: data.batchWordIds,
+      sentenceWordLinks: data.sentenceWordLinks,
+      lessonOrderById: data.lessonOrderById,
       fallbackDialogueSentences: data.fallbackDialogueSentences,
       sentenceSrsStates: data.sentenceSrsStates,
     },

@@ -376,6 +376,19 @@ export default function LessonScreen() {
                 </View>
               )}
 
+              {step.type === "dialogue_listen" && (
+                <View
+                  style={[
+                    styles.dialogueContextBadge,
+                    { backgroundColor: theme.surface, borderColor: theme.border },
+                  ]}
+                >
+                  <Text style={[styles.dialogueContextBadgeText, { color: theme.textSecondary }]}>
+                    {step.dialogueContextLabel ?? "Herken de zin"}
+                  </Text>
+                </View>
+              )}
+
               {(step.type === "audio_only" || step.type === "dialogue_listen") && (
                 <AudioPromptCard
                   onPlayNormal={() => ctrl.handlePlayAudio(1.0)}
@@ -417,6 +430,9 @@ export default function LessonScreen() {
                 feedbackNote={ctrl.feedbackNote}
                 word={step.type === "dialogue_listen" ? undefined : step.word}
                 dialogueSentence={step.type === "dialogue_listen" ? step.sentence : undefined}
+                onReplayAudio={
+                  step.type === "dialogue_listen" ? () => ctrl.handlePlayAudio(1.0) : undefined
+                }
                 onNext={ctrl.handleContinue}
               />
             )}
@@ -475,6 +491,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "center",
     marginBottom: 16,
+  },
+  dialogueContextBadge: {
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  dialogueContextBadgeText: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 12,
   },
   quizWrapper: { flex: 1 },
   stimulusCard: {

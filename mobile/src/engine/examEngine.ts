@@ -1,6 +1,11 @@
 import { lessonRepository, wordRepository } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
-import { buildLengthMatchedDialogueOptions, isSentenceShortEnough } from "./dialogueSelector";
+import {
+  buildLengthMatchedDialogueOptions,
+  evaluateSentenceCoreKnowledge,
+  isSentenceShortEnough,
+  MAX_DISTRACTOR_WORD_DELTA,
+} from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
 import { LEARNING_PHASES } from "./learningPathMeta";
@@ -159,7 +164,13 @@ function buildDialogueExamOptions(
   allSentences: SentenceRow[],
   qSeq: number
 ): ExamOption[] {
-  return buildLengthMatchedDialogueOptions(target, allSentences, `exdopt_${qSeq}`);
+  return buildLengthMatchedDialogueOptions(
+    target,
+    allSentences,
+    `exdopt_${qSeq}`,
+    true,
+    MAX_DISTRACTOR_WORD_DELTA
+  );
 }
 
 function pickExtraSertoDistractorTiles(target: WordRow, pool: WordRow[], count = 2): string[] {
@@ -355,7 +366,15 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     lessonRepository.getDialogueSentencesForLessons(lessonIds)
   );
   const shortPhaseSentences = rawPhaseSentences.filter(isSentenceShortEnough);
-  const phaseSentences = shortPhaseSentences.length >= 4 ? shortPhaseSentences : rawPhaseSentences;
+  const phaseSentenceLinks = lessonRepository.getSentenceWordLinks(
+    shortPhaseSentences.map((s) => s.id)
+  );
+  const phaseWordIdSet = new Set(lessonRepository.getCurriculumWordIdsUpToOrder(phase.maxOrder));
+  const phaseSentences = shortPhaseSentences.filter((sent) => {
+    const links = phaseSentenceLinks[sent.id];
+    if (!links || links.length === 0) return true;
+    return evaluateSentenceCoreKnowledge(links, phaseWordIdSet).allCoreKnown;
+  });
 
   const dialogueQuestions: DialogueExamQuestion[] = [];
   if (phaseSentences.length >= 4) {

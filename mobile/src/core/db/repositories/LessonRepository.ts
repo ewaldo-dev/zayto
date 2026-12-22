@@ -13,13 +13,19 @@ import { BaseRepository } from "./BaseRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 import {
   extractNormalizedWordKeys,
+  queryCurriculumWordIdsUpToOrder,
   queryDialogueSentencesForLessons,
+  queryEligibleKnownWordIds,
   queryFallbackDialogueSentencesForPriorLessons,
+  queryLessonOrderMap,
   querySentenceSrsStates,
+  querySentenceWordLinks,
 } from "./lessonDialogueQueries";
 import {
+  isSentenceShortEnough,
   selectComprehensibleDialogueWithSource,
   SentenceSrsSummary,
+  SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 
 export type ChapterState =
@@ -51,6 +57,10 @@ export interface LessonRoundData {
   learnedLessonWords: number;
   knownWordKeys: string[];
   batchWordKeys: string[];
+  knownWordIds: string[];
+  batchWordIds: string[];
+  sentenceWordLinks: Record<string, SentenceWordLink[]>;
+  lessonOrderById: Record<string, number>;
 }
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -225,11 +235,31 @@ export class LessonRepository extends BaseRepository {
   }
 
   /**
-   * Collects normalized vocabulary keys from ALL learned words across every lesson
-   * (srs_cards with itemType = "word", repetitions >= 1, meaningQualified = 1),
-   * merged with extraWords such as the current lesson's batchWords.
+   * Collects normalized vocabulary keys from eligible learned words
+   * (excluding `priority_tier = 3`, enforcing `order_index <= maxOrderIndex` and
+   * `repetitions >= 2` for earlier lessons when `maxOrderIndex` is provided).
    */
-  getCumulativeKnownWordKeys(extraWords: readonly WordRow[] = []): string[] {
+  getCumulativeKnownWordKeys(
+    extraWords: readonly WordRow[] = [],
+    maxOrderIndex?: number,
+    currentLessonId?: string
+  ): string[] {
+    if (typeof maxOrderIndex === "number" && currentLessonId) {
+      const eligibleIds = queryEligibleKnownWordIds(
+        this.db,
+        maxOrderIndex,
+        currentLessonId,
+        extraWords
+      );
+      if (eligibleIds.length === 0) return [];
+      const eligibleWords = this.db
+        .select()
+        .from(words)
+        .where(inArray(words.id, eligibleIds))
+        .all();
+      return extractNormalizedWordKeys(eligibleWords);
+    }
+
     const learnedRows = this.db
       .select({ word: words })
       .from(srsCards)
@@ -238,12 +268,21 @@ export class LessonRepository extends BaseRepository {
         and(
           eq(srsCards.itemType, "word"),
           gte(srsCards.repetitions, 1),
-          eq(srsCards.meaningQualified, 1)
+          eq(srsCards.meaningQualified, 1),
+          ne(words.priorityTier, 3)
         )
       )
       .all();
 
     return extractNormalizedWordKeys([...learnedRows.map((r) => r.word), ...extraWords]);
+  }
+
+  getSentenceWordLinks(sentenceIds?: readonly string[]): Record<string, SentenceWordLink[]> {
+    return querySentenceWordLinks(this.db, sentenceIds);
+  }
+
+  getCurriculumWordIdsUpToOrder(maxOrderIndex: number): string[] {
+    return queryCurriculumWordIdsUpToOrder(this.db, maxOrderIndex);
   }
 
   getFallbackDialogueSentencesForPriorLessons(
@@ -350,26 +389,53 @@ export class LessonRepository extends BaseRepository {
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
     const sentenceSrsStates = this.getSentenceSrsStates();
     const batchWordKeys = extractNormalizedWordKeys(batchWords);
-    const knownWordKeys = this.getCumulativeKnownWordKeys([
-      ...learned.map((r) => r.word),
+    const batchWordIds = batchWords.filter((w) => w.priorityTier !== 3).map((w) => w.id);
+    const learnedCurrentWords = learned.map((r) => r.word);
+    const knownWordIds = queryEligibleKnownWordIds(this.db, lesson.orderIndex, lessonId, [
+      ...learnedCurrentWords,
       ...batchWords,
     ]);
+    const knownWordKeys = this.getCumulativeKnownWordKeys(
+      [...learnedCurrentWords, ...batchWords],
+      lesson.orderIndex,
+      lessonId
+    );
 
-    // Lazy fallback: only query earlier lessons when the current lesson yields no match or < 4 options
+    const ownShortCount = dialogueSentences.filter(isSentenceShortEnough).length;
+    const ownLinks = querySentenceWordLinks(
+      this.db,
+      dialogueSentences.map((s) => s.id)
+    );
+
     const primaryMatch =
-      dialogueSentences.length >= 4
+      ownShortCount > 0
         ? selectComprehensibleDialogueWithSource(dialogueSentences, knownWordKeys, {
+            knownWordIds,
+            batchWordIds,
             batchWordKeys,
+            sentenceWordLinks: ownLinks,
             sentenceStates: sentenceSrsStates,
             alreadyFiltered: true,
           })
         : null;
-    const fallbackDialogueSentences = primaryMatch
-      ? []
-      : this.getFallbackDialogueSentencesForPriorLessons(
+
+    // Load prior-lesson short sentences whenever own lesson lacks a match OR lacks 4 short options
+    const needsPriorPool = !primaryMatch || ownShortCount < 4;
+    const fallbackDialogueSentences = needsPriorPool
+      ? this.getFallbackDialogueSentencesForPriorLessons(
           lesson.orderIndex,
           new Set(dialogueSentences.map((s) => s.id))
-        );
+        )
+      : [];
+
+    const allCandidateIds = [
+      ...dialogueSentences.map((s) => s.id),
+      ...fallbackDialogueSentences.map((s) => s.id),
+    ];
+    const sentenceWordLinks = needsPriorPool
+      ? querySentenceWordLinks(this.db, allCandidateIds)
+      : ownLinks;
+    const lessonOrderById = queryLessonOrderMap(this.db);
 
     return {
       lesson,
@@ -385,6 +451,10 @@ export class LessonRepository extends BaseRepository {
       learnedLessonWords,
       knownWordKeys,
       batchWordKeys,
+      knownWordIds,
+      batchWordIds,
+      sentenceWordLinks,
+      lessonOrderById,
     };
   }
 
