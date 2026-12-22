@@ -12,6 +12,7 @@ interface ReadingAudioBarProps {
   hasPrevAudio: boolean;
   hasNextAudio: boolean;
   isPlaying: boolean;
+  isPaused?: boolean;
   isLoading: boolean;
   playbackRate: 0.75 | 1.0;
   onTogglePlay: () => void;
@@ -30,6 +31,7 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
   hasPrevAudio,
   hasNextAudio,
   isPlaying,
+  isPaused = false,
   isLoading,
   playbackRate,
   onTogglePlay,
@@ -60,7 +62,9 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
             Verhaalaudio
           </Text>
           <Text style={[styles.subtitle, { color: theme.textMuted }]} numberOfLines={1}>
-            Deel {activeParagraphIndex + 1} van {totalParagraphs}
+            {isPaused
+              ? `Gepauzeerd: deel ${activeParagraphIndex + 1} van ${totalParagraphs}`
+              : `Deel ${activeParagraphIndex + 1} van ${totalParagraphs}`}
           </Text>
         </View>
       </View>
@@ -111,14 +115,16 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
             onTogglePlay();
           }}
           style={[styles.playBtn, { backgroundColor: theme.primary }]}
-          accessibilityLabel={isPlaying ? "Pauzeer audio" : "Speel audio af"}
+          accessibilityLabel={
+            isPlaying ? "Pauzeer audio" : isPaused ? "Hervat audio" : "Speel audio af"
+          }
         >
           {isLoading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={theme.onPrimary} />
           ) : isPlaying ? (
-            <Pause size={17} color="#FFFFFF" />
+            <Pause size={17} color={theme.onPrimary} />
           ) : (
-            <Play size={17} color="#FFFFFF" />
+            <Play size={17} color={theme.onPrimary} />
           )}
         </Pressable>
 

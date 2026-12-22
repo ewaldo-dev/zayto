@@ -14,7 +14,7 @@ Applies:
    to priority_tier=1 and demotes Alphabet I/II phonetic examples to priority_tier=3.
 6. Merges 5.1 Glossary linguistic metadata (part_of_speech, gender, plural_lat,
    root_radicals), sanitizes polluted plurals, aligns words.lesson_id with spiral splits,
-   and bumps app_meta.content_version to '18'.
+   and bumps app_meta.content_version.
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ from data.spiral_curriculum_data import (  # noqa: E402
 from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.db_builder import MOBILE_DB_PATH, SuraytDatabaseBuilder  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
+from processors.sentence_batch_aligner import apply_phase2_alignment  # noqa: E402
 from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.extractors.course_extractors import make_sentence_id  # noqa: E402
@@ -53,7 +54,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
-NEW_CONTENT_VERSION = "24"
+# Note: target version is bumped dynamically by downstream enrichment/alignment steps.
+NEW_CONTENT_VERSION = "29"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 
@@ -78,6 +80,7 @@ def _make_phrase_word_id(chapter_num: int, surayt_lat: str) -> str:
 def enrich_surayt_database(
     db_path: Path = MOBILE_DB_PATH,
     staging_path: Path = TRANSLATED_STAGING_PATH,
+    bump_version: bool = False,
 ) -> dict[str, int]:
     """Applies the family-first curriculum, translated dialogues/phrases, and 5.1 metadata."""
     normalizer = SuraytUnicodeNormalizer()
@@ -98,7 +101,7 @@ def enrich_surayt_database(
             "tier3_words": 0,
         }
 
-        # 1. Upsert spiral extra lessons and reorder all lessons (1..31)
+        # 1. Upsert spiral extra lessons and reorder all lessons (47 lessons across 9 phases)
         existing_lessons = {r[0] for r in cur.execute("SELECT id FROM lessons").fetchall()}
         for extra in SPIRAL_EXTRA_LESSONS:
             # Only insert spiral extra lessons when their parent chapter exists in this DB
@@ -143,14 +146,24 @@ def enrich_surayt_database(
         for lid, (new_order, new_title, new_desc) in SPIRAL_LESSON_ORDER.items():
             if lid not in existing_lessons:
                 continue
-            cur.execute(
-                """
-                UPDATE lessons
-                SET order_index = ?, title_nl = ?, description_nl = ?
-                WHERE id = ?
-                """,
-                (new_order, new_title, new_desc, lid),
-            )
+            if lid in ALPHABET_LESSON_IDS:
+                cur.execute(
+                    """
+                    UPDATE lessons
+                    SET order_index = ?, course_part = 0, title_nl = ?, description_nl = ?
+                    WHERE id = ?
+                    """,
+                    (new_order, new_title, new_desc, lid),
+                )
+            else:
+                cur.execute(
+                    """
+                    UPDATE lessons
+                    SET order_index = ?, title_nl = ?, description_nl = ?
+                    WHERE id = ?
+                    """,
+                    (new_order, new_title, new_desc, lid),
+                )
             stats["lessons_reordered"] += 1
 
         # 2. Upsert all validated spoken dialogue lines into sentences
@@ -308,6 +321,26 @@ def enrich_surayt_database(
         tier1_wids: list[tuple[str]] = []
         tier1_lw_updates: list[tuple[int, int, str]] = []
         tier3_wids: list[tuple[str]] = []
+
+        def _matches_key_set(
+            lat_search: str, lat_raw: str, key_set: set[str] | frozenset[str]
+        ) -> bool:
+            if lat_search in key_set:
+                return True
+            base = re.sub(r"\([^)]*\)", "", lat_raw).strip().lower()
+            if base in key_set:
+                return True
+            # Only allow first-token alias matching for single-word headwords (e.g. "atto athto").
+            raw_is_single = len(lat_raw.split()) == 1
+            base_tokens = base.split()
+            if raw_is_single:
+                tokens = lat_search.split()
+                if tokens and tokens[0] in key_set:
+                    return True
+            if len(base_tokens) == 1 and base_tokens[0] in key_set:
+                return True
+            return False
+
         for row in cur.execute(
             "SELECT id, lesson_id, surayt_lat, surayt_lat_search FROM words"
         ).fetchall():
@@ -318,7 +351,7 @@ def enrich_surayt_database(
                 (row[3] or "").strip().lower(),
             )
             is_multi_word = len(lat_raw.split()) > 1
-            if lat_search in CORE_SPOKEN_SEARCH_KEYS:
+            if _matches_key_set(lat_search, lat_raw, CORE_SPOKEN_SEARCH_KEYS):
                 tier1_wids.append((wid,))
                 target_ord = 155 if is_multi_word else 40
                 tier1_lw_updates.append((1 if is_multi_word else 0, target_ord, wid))
@@ -490,7 +523,7 @@ def enrich_surayt_database(
                         is_h6_const = (
                             1
                             if _parent == "lesson_06_bayto"
-                            and search in H6_CONSTRUCTION_SEARCH_KEYS
+                            and _matches_key_set(search, lat, H6_CONSTRUCTION_SEARCH_KEYS)
                             else 0
                         )
                         if _prefer_phrases:
@@ -536,16 +569,41 @@ def enrich_surayt_database(
         sentence_hygiene_stats = apply_sentence_hygiene(conn, bump_version=False)
         stats["sentence_hygiene_changed"] = sentence_hygiene_stats["changed"]
 
-        # Bump content_version without ever downgrading a higher version already in app_meta
+        # Re-apply Phase 2 alignment in the same transaction so SPIRAL_SPLIT_GROUPS
+        # never leaves EARLY_ANCHOR_WORD_MOVES, sentence_words, or build_chunks_json stale.
+        prev_row_factory = conn.row_factory
+        conn.row_factory = sqlite3.Row
+        try:
+            align_stats = apply_phase2_alignment(conn)
+        finally:
+            conn.row_factory = prev_row_factory
+        stats.update(align_stats)
+
+        # Bump content_version only when the DB changed or is below NEW_CONTENT_VERSION.
         cur_ver_row = cur.execute(
             "SELECT value FROM app_meta WHERE key = 'content_version'"
         ).fetchone()
         cur_ver = int(cur_ver_row[0]) if cur_ver_row and str(cur_ver_row[0]).isdigit() else 0
-        next_ver = str(max(cur_ver, int(NEW_CONTENT_VERSION)))
-        cur.execute(
-            "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",
-            (next_ver,),
+        has_diff = (
+            stats["lessons_reordered"] > 0
+            or stats["dialogues_upserted"] > 0
+            or stats["phrases_upserted"] > 0
+            or stats["metadata_upgraded"] > 0
+            or stats["sentence_hygiene_changed"] > 0
+            or align_stats["moved_words"] > 0
+            or align_stats["updated_titles"] > 0
+            or align_stats["reassigned_sentences"] > 0
+            or align_stats["sentence_words_changed"] > 0
+            or align_stats["chunks_updated"] > 0
         )
+        target_ver = int(NEW_CONTENT_VERSION)
+        bumped_cur = cur_ver + (1 if bump_version and has_diff and cur_ver >= target_ver else 0)
+        next_ver = str(max(bumped_cur, target_ver))
+        if next_ver != str(cur_ver):
+            cur.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",
+                (next_ver,),
+            )
         stats["content_version"] = next_ver
 
         stats["tier1_words"] = cur.execute(

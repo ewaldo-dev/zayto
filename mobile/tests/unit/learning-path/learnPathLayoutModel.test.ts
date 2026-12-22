@@ -10,7 +10,6 @@ import {
   buildLearnPathHeaderSubtitle,
   buildPartMilestoneSubtitle,
   getActiveJumpTarget,
-  resolveChapterAlphabetAction,
   shouldCollapsePartByDefault,
   shouldCollapsePhaseByDefault,
 } from "../../../src/features/learning-path/engine/learnPathLayoutModel";
@@ -40,6 +39,7 @@ function makeLesson(
     examPassed: false,
     bestExamScore: null,
     needsRemediation: false,
+    hasAttemptedExam: false,
     chapterState: "upcoming",
     ...overrides,
   };
@@ -95,18 +95,18 @@ function makeScriptSummary(passed: boolean): ScriptPhaseSummary {
 }
 
 describe("learnPathLayoutModel", () => {
-  it("groups phases into Part 2 (7 phases) and Part 3 (2 phases) and marks Part 2 fully passed at chapter 36", () => {
+  it("groups phases into Part 2 (7 phases) and Part 3 (2 phases) and marks Part 2 fully passed at chapter 34", () => {
     const script = makeScriptSummary(true);
-    const lessons47 = Array.from({ length: 47 }, (_, i) => {
+    const lessons45 = Array.from({ length: 45 }, (_, i) => {
       const orderIndex = i + 1;
-      const passed = orderIndex <= 36;
+      const passed = orderIndex <= 34;
       return {
         ...makeAll24Lessons(0)[0],
         id: `lesson_${orderIndex}`,
         slug: `lesson-${orderIndex}`,
         titleNl: `Les ${orderIndex}`,
         orderIndex,
-        coursePart: orderIndex <= 36 ? 1 : 2,
+        coursePart: orderIndex <= 34 ? 1 : 2,
         learnedWords: passed ? 10 : 0,
         totalWords: 10,
         progressPercent: passed ? 100 : 0,
@@ -115,8 +115,40 @@ describe("learnPathLayoutModel", () => {
         chapterState: (passed ? "passed" : "upcoming") as "passed" | "upcoming",
       };
     });
+    // Parked alphabet chapters at orderIndex 98/99 must stay excluded from path totals
+    const lessonsWithParked = [
+      ...lessons45,
+      {
+        ...makeAll24Lessons(0)[0],
+        id: "lesson_01_olafbeth-1",
+        slug: "olafbeth-1",
+        titleNl: "Bijzondere klanken",
+        orderIndex: 98,
+        coursePart: 0,
+        learnedWords: 0,
+        totalWords: 17,
+        progressPercent: 0,
+        examPassed: false,
+        bestExamScore: null,
+        chapterState: "upcoming" as const,
+      },
+      {
+        ...makeAll24Lessons(0)[0],
+        id: "lesson_02_olafbeth-2",
+        slug: "olafbeth-2",
+        titleNl: "Leenwoorden & uitspraak",
+        orderIndex: 99,
+        coursePart: 0,
+        learnedWords: 0,
+        totalWords: 31,
+        progressPercent: 0,
+        examPassed: false,
+        bestExamScore: null,
+        chapterState: "upcoming" as const,
+      },
+    ];
     const snapshot = resolveLearningProgress(
-      lessons47,
+      lessonsWithParked,
       makePassedPhaseExams(7),
       [],
       Date.now(),
@@ -131,8 +163,8 @@ describe("learnPathLayoutModel", () => {
 
     expect(part2.partNumber).toBe(2);
     expect(part2.phases).toHaveLength(7);
-    expect(part2.passedChapters).toBe(36);
-    expect(part2.totalChapters).toBe(36);
+    expect(part2.passedChapters).toBe(34);
+    expect(part2.totalChapters).toBe(34);
     expect(part2.passedPhaseExams).toBe(7);
     expect(part2.totalPhaseExams).toBe(7);
     expect(part2.isFullyPassed).toBe(true);
@@ -142,13 +174,14 @@ describe("learnPathLayoutModel", () => {
 
     expect(part3.partNumber).toBe(3);
     expect(part3.phases).toHaveLength(2);
+    expect(part3.totalChapters).toBe(11);
     expect(part3.isFullyPassed).toBe(false);
     expect(part3.isUnlocked).toBe(true);
     expect(part3.hasActiveTarget).toBe(true);
     expect(shouldCollapsePartByDefault(part3)).toBe(false);
 
     const milestone = buildPartMilestoneSubtitle(part2);
-    expect(milestone).toBe("36/36 hoofdstukken, gem. 92%");
+    expect(milestone).toBe("34/34 hoofdstukken, gem. 92%");
     expect(milestone).not.toMatch(FORBIDDEN_UI_CHARS);
   });
 
@@ -304,29 +337,5 @@ describe("learnPathLayoutModel", () => {
       scriptPassed
     );
     expect(getActiveJumpTarget(snapDone, scriptPassed)).toBeNull();
-  });
-
-  it("resolves alphabet shortcut only for stable olafbeth lesson IDs", () => {
-    expect(resolveChapterAlphabetAction("lesson_03_slomo", null)).toBeNull();
-    expect(resolveChapterAlphabetAction("lesson_04_iqartho", 88)).toBeNull();
-    expect(resolveChapterAlphabetAction("lesson_08_zabno", null)).toBeNull();
-    expect(resolveChapterAlphabetAction(null, 90)).toBeNull();
-    expect(resolveChapterAlphabetAction(undefined, null)).toBeNull();
-
-    const lettersAction = resolveChapterAlphabetAction("lesson_01_olafbeth-1", null);
-    expect(lettersAction).toEqual({
-      labelNl: "31 letters & verbindingsvormen",
-      subtitleNl: "Interactief alfabet-overzicht, vormen & audio",
-      targetTab: "letters",
-    });
-    expect(lettersAction?.labelNl).not.toMatch(FORBIDDEN_UI_CHARS);
-
-    const vowelsAction = resolveChapterAlphabetAction("lesson_02_olafbeth-2", 92);
-    expect(vowelsAction).toEqual({
-      labelNl: "20 klinkers & Zow'e",
-      subtitleNl: "Alfabet-overzicht & audio (beste quiz: 92%)",
-      targetTab: "vowels",
-    });
-    expect(vowelsAction?.labelNl).not.toMatch(FORBIDDEN_UI_CHARS);
   });
 });

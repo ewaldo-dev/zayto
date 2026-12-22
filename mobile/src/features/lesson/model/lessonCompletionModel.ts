@@ -25,6 +25,7 @@ export interface LessonCompletionSnapshot {
   learnedWords: number;
   examPassed: boolean;
   needsRemediation: boolean;
+  hasAttemptedExam?: boolean;
   isLocked: boolean;
   lockMessageNl: string | null;
   activeExamSession: {
@@ -260,7 +261,11 @@ export function resolveLessonCompletionState(
     );
   }
 
-  if (snapshot.learnedWords < snapshot.totalWords) {
+  if (
+    !snapshot.needsRemediation &&
+    !snapshot.hasAttemptedExam &&
+    snapshot.learnedWords < snapshot.totalWords
+  ) {
     return {
       titleNl: isPureRefresherRound ? "Opfrisronde voltooid!" : "Ronde voltooid!",
       subtitleNl: isPureRefresherRound

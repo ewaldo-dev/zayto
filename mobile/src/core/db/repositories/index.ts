@@ -1,5 +1,6 @@
 import { AlphabetRepository } from "./AlphabetRepository";
 import { AnalyticsRepository } from "./AnalyticsRepository";
+import { ChapterStoryRepository } from "./ChapterStoryRepository";
 import { DevSeedRepository } from "./DevSeedRepository";
 import { ExamRepository } from "./ExamRepository";
 import { FeedbackRepository } from "./FeedbackRepository";
@@ -7,6 +8,7 @@ import { LessonRepository } from "./LessonRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
+import { TrackerRepository } from "./TrackerRepository";
 import { WordRepository } from "./WordRepository";
 
 export { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
@@ -76,6 +78,13 @@ export {
 } from "./AnalyticsRepository";
 
 export {
+  ChapterStoryRepository,
+  ChapterStoryProgress,
+  StoryCompletionResult,
+  StoryTokenGlossEntry,
+  StoryWordGloss,
+} from "./ChapterStoryRepository";
+export {
   SpeakingProgressRepository,
   SpeakingItemKind,
   SpeakingStatus,
@@ -92,6 +101,16 @@ export {
   ScriptSpeakingItemRecord,
   ScriptSpeakingSummary,
 } from "./ScriptSpeakingRepository";
+export {
+  TrackerRepository,
+  TrackerAttemptInput,
+  TrackerActivityInput,
+  TrackerCardDecision,
+  TrackerDialogueAttemptInput,
+  TrackerStats,
+  ComputeNextCard,
+  ComputeNextDialogueCard,
+} from "./TrackerRepository";
 
 export const alphabetRepository = new AlphabetRepository();
 export const studyContentRepository = new StudyContentRepository();
@@ -100,6 +119,8 @@ export const feedbackRepository = new FeedbackRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const analyticsRepository = new AnalyticsRepository();
+export const chapterStoryRepository = new ChapterStoryRepository();
 export const devSeedRepository = new DevSeedRepository();
 export const speakingProgressRepository = new SpeakingProgressRepository();
 export const scriptSpeakingRepository = new ScriptSpeakingRepository();
+export const trackerRepository = new TrackerRepository();

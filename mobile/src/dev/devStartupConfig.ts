@@ -13,13 +13,15 @@ import { DevExperienceConfig } from "./devProfileTypes";
  *   - "script_exam_ready"  : Level 2, 3d streak, 6/6 script lessons done, ready for Fasetoets 1 (Part 2 locked)
  *   - "script_remediation" : Level 2, 3d streak, 6/6 script lessons done, Fasetoets 1 failed (remediation required)
  *   - "script_done"        : Level 2, 3d streak, 6/6 script lessons + Fasetoets 1 passed, Chapter 1 unlocked
+ *   - "p1_bayto_leak_test" : Level 4, 5d streak, Script + Ch 1-3 + parked Ch 98 (lesson_01_olafbeth-1, includes plan) passed, Ch 4 (lesson_06_bayto) unlocked
  *   - "mid_phase_1"        : Level 3, 5d streak, Script + Chapters 1-2 passed, Chapter 3 in progress
  *   - "phase_1_done"       : Level 5, 7d streak, Deel 1 + UI Fase 2 (Basis, Ch 1-4) passed, UI Fase 3 unlocked
  *   - "phase_2_done"       : Level 7, 10d streak, Deel 1 + UI Fases 2-3 (Ch 1-8) passed, UI Fase 4 unlocked
  *   - "mid_course"         : Level 9, 14d streak, Deel 1 + UI Fases 2-4 (Ch 1-12) passed, Ch 13 ready
- *   - "part_2_done"        : Level 12, 18d streak, Deel 1 + full Deel 2 (Basiscursus, Ch 1-16, Fases 2-5) passed, Deel 3 unlocked
- *   - "almost_done"        : Level 15, 25d streak, Script mastered + Chapters 1-23 + Phases 1-5 passed, Chapter 24 ready
- *   - "advanced_all"       : Level 16, 30d streak, Script + all 24 chapters mastered + all phase exams passed
+ *   - "story_stress_test"  : Level 11, 0d streak, 0 XP today (tests daily_activity UPSERT), Script + Ch 1-34 passed, story_16_tlobo-w-gworo (33 sents) unlocked
+ *   - "part_2_done"        : Level 12, 18d streak, Deel 1 + full Deel 2 (Basiscursus, Ch 1-34, Fases 2-8) passed, Deel 3 unlocked
+ *   - "almost_done"        : Level 15, 25d streak, Script mastered + Chapters 1-44 + Phases 1-8 passed, Chapter 45 ready
+ *   - "advanced_all"       : Level 16, 30d streak, Script + all 45 chapters mastered + all phase exams passed
  *
  * Example configurations:
  *
@@ -44,8 +46,8 @@ import { DevExperienceConfig } from "./devProfileTypes";
  *   cd mobile && npm run dev:reset-mic
  */
 export const DEV_STARTUP_CONFIG: DevExperienceConfig = {
-  enabled: true,
-  applyMode: "always", // set to "always" to reset on every reload
+  enabled: false,
+  applyMode: "on_change", // set to "always" to reset on every reload
   preset: "fresh",
   onboardingMicMode: "system",
 };

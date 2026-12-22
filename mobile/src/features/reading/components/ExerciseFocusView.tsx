@@ -253,9 +253,11 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         {revealed ? (
           <EyeOff size={15} color={theme.textPrimary} />
         ) : (
-          <Eye size={15} color="#FFFFFF" />
+          <Eye size={15} color={theme.onPrimary} />
         )}
-        <Text style={[styles.revealBtnText, { color: revealed ? theme.textPrimary : "#FFFFFF" }]}>
+        <Text
+          style={[styles.revealBtnText, { color: revealed ? theme.textPrimary : theme.onPrimary }]}
+        >
           {revealed ? "Verberg antwoord" : "Toon antwoord"}
         </Text>
       </Pressable>

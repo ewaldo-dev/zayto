@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,7 +11,7 @@ import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { examRepository, lessonRepository } from "../../core/db/repositories";
-import { getShortLessonTitle } from "../../engine/learningPathMeta";
+import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../engine/learningProgress";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
@@ -40,10 +41,20 @@ export default function ExamScreen() {
     onConfirmAbort: ctrl.confirmAbort,
   });
 
-  const { keyboardHeightSv, isKeyboardVisible } = useKeyboardHeight();
+  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef } =
+    useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
+
+  const postPassProgress = useMemo(() => {
+    if (!ctrl.evaluation?.passed) return null;
+    return resolveLearningProgress(
+      lessonRepository.getAllWithProgress(),
+      examRepository.getAllResults(),
+      examRepository.getActiveSessionSummaries()
+    );
+  }, [ctrl.evaluation?.passed]);
 
   const openRemediation = () => {
     const target = ctrl.targetLessonId || ctrl.parsed?.targetId || "";
@@ -83,7 +94,7 @@ export default function ExamScreen() {
           onPress={() => router.back()}
           style={[styles.backBtn, { backgroundColor: theme.primary, marginTop: 20 }]}
         >
-          <Text style={styles.backBtnText}>Terug</Text>
+          <Text style={[styles.backBtnText, { color: theme.onPrimary }]}>Terug</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -103,17 +114,13 @@ export default function ExamScreen() {
     let nextActionLabel: string | undefined;
     let onNextAction: (() => void) | undefined;
 
-    if (ctrl.evaluation.passed) {
-      const nextProgress = resolveLearningProgress(
-        lessonRepository.getAllWithProgress(),
-        examRepository.getAllResults(),
-        examRepository.getActiveSessionSummaries()
-      );
-      const next = nextProgress.primaryAction;
+    if (ctrl.evaluation.passed && postPassProgress) {
+      const next = postPassProgress.primaryAction;
       if (next?.kind === "phase_exam") {
+        const displayPhaseNum = getDisplayPhaseNumber(next.phase.id);
         nextActionLabel = next.needsRemediation
-          ? `Oefen fouten → Fasetoets ${next.phase.id}`
-          : `Start fasetoets ${next.phase.id}`;
+          ? `Oefen fouten → Fasetoets ${displayPhaseNum}`
+          : `Start fasetoets ${displayPhaseNum}`;
         onNextAction = () =>
           router.replace(
             (next.needsRemediation
@@ -158,7 +165,7 @@ export default function ExamScreen() {
           onPress={() => router.back()}
           style={[styles.backBtn, { backgroundColor: theme.primary }]}
         >
-          <Text style={styles.backBtnText}>Terug</Text>
+          <Text style={[styles.backBtnText, { color: theme.onPrimary }]}>Terug</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -179,7 +186,12 @@ export default function ExamScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
-      <Animated.View style={[styles.container, keyboardLiftStyle]}>
+      <Animated.View
+        ref={containerRef}
+        collapsable={false}
+        style={[styles.container, keyboardLiftStyle]}
+        onLayout={onContainerLayout}
+      >
         <View style={styles.topBar}>
           <Pressable onPress={ctrl.confirmAbort} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />
@@ -347,7 +359,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 18, marginBottom: 14 },
   backBtn: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 },
-  backBtnText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 15 },
+  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   container: { flex: 1, ...centeredContentStyle },
   topBar: {
     flexDirection: "row",

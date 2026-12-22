@@ -61,7 +61,7 @@ export function resolveAudioCacheKey(
   return sanitizeCacheKey(cacheKey);
 }
 
-export type AudioPlaybackStatus = "idle" | "loading" | "playing" | "error";
+export type AudioPlaybackStatus = "idle" | "loading" | "playing" | "paused" | "error";
 
 export interface AudioPlaybackSnapshot {
   activeItemId: string | null;
@@ -80,9 +80,14 @@ const IDLE_SNAPSHOT: AudioPlaybackSnapshot = {
 export class SuraytAudioManager {
   private currentPlayer: any = null;
   private playerSubscription: { remove?: () => void } | null = null;
+  private previewPlayer: any = null;
+  private previewSubscription: { remove?: () => void } | null = null;
   private isConfigured = false;
   private cacheDir: Directory | null = null;
   private activeRequestId = 0;
+  private previewRequestId = 0;
+  private currentPlaybackRate = 1.0;
+  private appliedPlaybackRate = 1.0;
   private state: AudioPlaybackSnapshot = IDLE_SNAPSHOT;
   private listeners = new Set<AudioStateListener>();
 
@@ -134,13 +139,228 @@ export class SuraytAudioManager {
     }
   }
 
+  private disposePreviewPlayer(): void {
+    if (this.previewSubscription) {
+      try {
+        this.previewSubscription.remove?.();
+      } catch {}
+      this.previewSubscription = null;
+    }
+
+    if (this.previewPlayer) {
+      try {
+        if (typeof this.previewPlayer.pause === "function") {
+          this.previewPlayer.pause();
+        }
+        if (typeof this.previewPlayer.release === "function") {
+          this.previewPlayer.release();
+        } else if (typeof this.previewPlayer.remove === "function") {
+          this.previewPlayer.remove();
+        }
+      } catch {}
+      this.previewPlayer = null;
+    }
+  }
+
+  /**
+   * Stops any active one-shot preview clip without disturbing the main (possibly paused) player.
+   */
+  public stopPreview(): void {
+    this.previewRequestId += 1;
+    this.disposePreviewPlayer();
+  }
+
+  /**
+   * Plays a one-shot preview clip (e.g. a word gloss inside a modal) on a separate player
+   * so a paused story or reading clip stays alive for exact resume().
+   */
+  public async playPreview(
+    itemId: string,
+    remoteAudioUrl?: string | null,
+    playbackRate = 1.0,
+    fallbackAudioUrl?: string | null
+  ): Promise<boolean> {
+    const requestId = ++this.previewRequestId;
+    this.disposePreviewPlayer();
+    try {
+      await this.ensureConfigured();
+      if (requestId !== this.previewRequestId) return false;
+
+      let sourceUri = await this.resolveSourceUri(itemId, remoteAudioUrl);
+      if (requestId !== this.previewRequestId) return false;
+      if (!sourceUri && fallbackAudioUrl && fallbackAudioUrl !== remoteAudioUrl) {
+        sourceUri = await this.resolveSourceUri(`${itemId}_alt`, fallbackAudioUrl);
+        if (requestId !== this.previewRequestId) return false;
+      }
+      if (!sourceUri) return false;
+
+      if (Platform.OS === "web") {
+        if (typeof window !== "undefined" && window.Audio) {
+          const webAudio = new window.Audio();
+          webAudio.src = sourceUri;
+          webAudio.playbackRate = playbackRate;
+          webAudio.onended = () => {
+            if (requestId === this.previewRequestId) {
+              this.previewPlayer = null;
+            }
+          };
+          webAudio.onerror = () => {
+            if (requestId === this.previewRequestId) {
+              this.previewPlayer = null;
+            }
+          };
+          await webAudio.play();
+          if (requestId !== this.previewRequestId) {
+            try {
+              webAudio.pause();
+            } catch {}
+            return false;
+          }
+          this.previewPlayer = webAudio;
+          return true;
+        }
+        return false;
+      }
+
+      const player = createAudioPlayer(sourceUri);
+      if (requestId !== this.previewRequestId) {
+        try {
+          player.release?.();
+        } catch {}
+        return false;
+      }
+      if (typeof player.addListener === "function") {
+        this.previewSubscription = player.addListener("playbackStatusUpdate", (status: any) => {
+          if (requestId !== this.previewRequestId) return;
+          if (status?.didJustFinish || status?.error || status?.playbackState === "failed") {
+            this.disposePreviewPlayer();
+          }
+        });
+      }
+      if (typeof player.setPlaybackRate === "function" && playbackRate !== 1.0) {
+        player.setPlaybackRate(playbackRate);
+      }
+      player.play();
+      this.previewPlayer = player;
+      return true;
+    } catch {
+      if (requestId === this.previewRequestId) {
+        this.disposePreviewPlayer();
+      }
+      return false;
+    }
+  }
+
   /**
    * Stops any active or pending audio playback and resets playback state to idle.
    */
   public stop(): void {
     this.activeRequestId += 1;
+    this.stopPreview();
     this.disposeCurrentPlayer();
     this.setState(IDLE_SNAPSHOT);
+  }
+
+  /**
+   * Pauses the currently playing clip while keeping the underlying player alive
+   * so resume() continues from the exact timestamp. Cancels pending loads cleanly.
+   */
+  public pause(): boolean {
+    if (this.state.status === "loading") {
+      this.stop();
+      return false;
+    }
+    if (!this.currentPlayer || this.state.status !== "playing" || !this.state.activeItemId) {
+      return false;
+    }
+    try {
+      if (typeof this.currentPlayer.pause === "function") {
+        this.currentPlayer.pause();
+      }
+      this.setState({
+        activeItemId: this.state.activeItemId,
+        status: "paused",
+        errorItemId: null,
+      });
+      return true;
+    } catch (error) {
+      console.warn(`Failed to pause audio for '${this.state.activeItemId}':`, error);
+      this.stop();
+      return false;
+    }
+  }
+
+  /**
+   * Updates the desired playback rate. Applies immediately ONLY while actively playing
+   * so native players (notably AVPlayer on iOS) never auto-start while paused.
+   * When paused, the stored rate is applied inside resume().
+   */
+  public setPlaybackRate(rate: number): void {
+    this.currentPlaybackRate = rate;
+    if (!this.currentPlayer || this.state.status !== "playing") {
+      return;
+    }
+    try {
+      if (Platform.OS === "web") {
+        this.currentPlayer.playbackRate = rate;
+        this.appliedPlaybackRate = rate;
+      } else if (
+        typeof this.currentPlayer.setPlaybackRate === "function" &&
+        rate !== this.appliedPlaybackRate
+      ) {
+        this.currentPlayer.setPlaybackRate(rate);
+        this.appliedPlaybackRate = rate;
+      }
+    } catch (error) {
+      console.warn("Failed to update playback rate:", error);
+    }
+  }
+
+  /**
+   * Resumes a paused audio clip from its exact position, applying any rate change
+   * queued while paused. Returns false if no paused player is available.
+   */
+  public async resume(rateOverride?: number): Promise<boolean> {
+    this.stopPreview();
+    if (!this.currentPlayer || this.state.status !== "paused" || !this.state.activeItemId) {
+      return false;
+    }
+    const player = this.currentPlayer;
+    const itemId = this.state.activeItemId;
+    const requestId = this.activeRequestId;
+    const targetRate = rateOverride ?? this.currentPlaybackRate;
+    this.currentPlaybackRate = targetRate;
+
+    try {
+      if (Platform.OS === "web") {
+        player.playbackRate = targetRate;
+        await player.play();
+        if (requestId !== this.activeRequestId || this.currentPlayer !== player) {
+          try {
+            player.pause?.();
+          } catch {}
+          return false;
+        }
+      } else {
+        if (
+          typeof player.setPlaybackRate === "function" &&
+          targetRate !== this.appliedPlaybackRate
+        ) {
+          player.setPlaybackRate(targetRate);
+          this.appliedPlaybackRate = targetRate;
+        }
+        player.play();
+      }
+      this.setState({ activeItemId: itemId, status: "playing", errorItemId: null });
+      return true;
+    } catch (error) {
+      console.warn(`Failed to resume audio for '${itemId}':`, error);
+      if (requestId === this.activeRequestId) {
+        this.disposeCurrentPlayer();
+        this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+      }
+      return false;
+    }
   }
 
   private async ensureConfigured(): Promise<void> {
@@ -266,6 +486,9 @@ export class SuraytAudioManager {
     onFinished?: () => void
   ): Promise<boolean> {
     const requestId = ++this.activeRequestId;
+    this.stopPreview();
+    this.currentPlaybackRate = playbackRate;
+    this.appliedPlaybackRate = 1.0;
     this.disposeCurrentPlayer();
     this.setState({ activeItemId: itemId, status: "loading", errorItemId: null });
 
@@ -354,6 +577,11 @@ export class SuraytAudioManager {
       if (typeof player.addListener === "function") {
         this.playerSubscription = player.addListener("playbackStatusUpdate", (status: any) => {
           if (requestId !== this.activeRequestId) return;
+          if (status?.error || status?.playbackState === "failed") {
+            this.disposeCurrentPlayer();
+            this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+            return;
+          }
           if (status?.didJustFinish) {
             this.disposeCurrentPlayer();
             this.setState(IDLE_SNAPSHOT);
@@ -364,6 +592,7 @@ export class SuraytAudioManager {
 
       if (typeof player.setPlaybackRate === "function" && playbackRate !== 1.0) {
         player.setPlaybackRate(playbackRate);
+        this.appliedPlaybackRate = playbackRate;
       }
       player.play();
       this.currentPlayer = player;

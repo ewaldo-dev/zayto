@@ -38,7 +38,8 @@ export default function ReviewSessionScreen() {
       extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
     return buildWordTarget(part);
   }, [activeWriteWord]);
-  const { keyboardHeightSv, isKeyboardVisible } = useKeyboardHeight();
+  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef } =
+    useKeyboardHeight();
   const keyboardLiftStyle = useAnimatedStyle(() => ({
     paddingBottom: keyboardHeightSv.value,
   }));
@@ -58,6 +59,7 @@ export default function ReviewSessionScreen() {
   }
 
   const currentStep = ctrl.currentStep;
+  const isTypingStep = currentStep?.type === "nl_to_surayt_type";
   if (!currentStep) {
     return (
       <SafeAreaView
@@ -71,7 +73,7 @@ export default function ReviewSessionScreen() {
           onPress={() => router.back()}
           style={[styles.backBtn, { backgroundColor: theme.olive }]}
         >
-          <Text style={styles.backBtnText}>Terug</Text>
+          <Text style={[styles.backBtnText, { color: theme.onOlive }]}>Terug</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -107,7 +109,12 @@ export default function ReviewSessionScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
-      <Animated.View style={[styles.outer, keyboardLiftStyle]}>
+      <Animated.View
+        ref={containerRef}
+        collapsable={false}
+        style={[styles.outer, keyboardLiftStyle]}
+        onLayout={onContainerLayout}
+      >
         <View style={styles.topBar}>
           <Pressable
             onPress={() => ctrl.confirmExit(() => router.back())}
@@ -148,8 +155,11 @@ export default function ReviewSessionScreen() {
         </View>
 
         <ScrollView
-          contentContainerStyle={styles.stageContent}
-          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.stageContent,
+            (isTypingStep || isKeyboardVisible) && styles.stageContentTopAnchored,
+          ]}
+          showsVerticalScrollIndicator={isKeyboardVisible}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!isDrawing}
         >
@@ -338,7 +348,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 12,
   },
-  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15, color: "#FFFFFF" },
+  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -357,6 +367,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 18,
     paddingVertical: 16,
+  },
+  stageContentTopAnchored: {
+    justifyContent: "flex-start",
+    paddingTop: 12,
+    paddingBottom: 28,
   },
   promptLabel: {
     fontFamily: "NotoSans-Bold",

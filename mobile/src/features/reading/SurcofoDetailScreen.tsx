@@ -9,7 +9,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
-import { StudyTableCard } from "../study-notes/components/StudyTableCard";
+import { StudyTableCard } from "./components/StudyTableCard";
 import { cleanSurcofoHeading, getSurcofoQuickSummary } from "./model/surcofoDisplayModel";
 
 interface AbbreviationEntry {
@@ -82,7 +82,7 @@ export default function SurcofoDetailScreen() {
             onPress={() => router.back()}
             style={[styles.backPill, { backgroundColor: theme.primary }]}
           >
-            <Text style={styles.backPillText}>Terug</Text>
+            <Text style={[styles.backPillText, { color: theme.onPrimary }]}>Terug</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -161,7 +161,7 @@ export default function SurcofoDetailScreen() {
                   <Text
                     style={[
                       styles.jumpChipText,
-                      { color: isActive ? "#FFFFFF" : theme.textSecondary },
+                      { color: isActive ? theme.onPrimary : theme.textSecondary },
                     ]}
                     numberOfLines={1}
                   >
@@ -560,6 +560,5 @@ const styles = StyleSheet.create({
   backPillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
-    color: "#FFFFFF",
   },
 });

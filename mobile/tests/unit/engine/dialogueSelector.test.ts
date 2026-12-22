@@ -2,6 +2,7 @@ import { SentenceRow } from "../../../src/db/schema";
 import {
   buildLengthMatchedDialogueOptions,
   countRawSpokenWords,
+  evaluateSentenceCoreKnowledge,
   isSentenceNeedingPractice,
   isSentenceShortEnough,
   selectComprehensibleDialogueWithSource,
@@ -33,14 +34,16 @@ function makeSentence(
     wordTokensJson: JSON.stringify(
       tokens ?? suraytLat.split(/[\s,.?!:;()/-]+/).filter((t) => t.length >= 2)
     ),
-    sentenceKind: "dialogue",
+    sentenceKind: "conversation",
     audioBytes: 40_000,
+    buildChunksJson: null,
+    sourceOrder: 0,
     ...overrides,
   };
 }
 
-describe("dialogueSelector edge cases and weird-user habits", () => {
-  it("rejects repeated-word token spam (e.g., šlomo repeated in a 17-word paragraph)", () => {
+describe("dialogueSelector strict 0-unknown-core and length-matched option invariants", () => {
+  it("rejects repeated-word token spam (e.g., slomo repeated in a 17-word paragraph)", () => {
     const longRepeated = makeSentence(
       "s_long_repeat",
       "Šlomo šlomo šlomo šlomo drele aclayye bëṯër me dë mšayalle bu šlomo friši kul cwodayḏe.",
@@ -50,7 +53,6 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
   });
 
   it("blocks the 1-letter-particle loophole (<=10 tokens but >10 raw spoken words)", () => {
-    // 9 tokens (len >= 2) + 5 single-letter particles (b, u, w, u, i) = 14 raw words
     const particleHeavy = makeSentence(
       "s_particles",
       "B ḥa yawmo u Afrem konofaq li šuqo w u Aday i Saro.",
@@ -62,12 +64,12 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     expect(
       selectComprehensibleDialogueWithSource(
         [particleHeavy],
-        ["yawmo", "afrem", "konofaq", "suqo", "aday", "saro"]
+        ["ha", "yawmo", "afrem", "konofaq", "li", "suqo", "aday", "saro", "bayto"]
       )
     ).toBeNull();
   });
 
-  it("enforces exact word-count and 50% unique-coverage boundaries", () => {
+  it("enforces 100% coverage (0 unknown tokens) on token-fallback path and rejects 50% partial matches", () => {
     const oneWord = makeSentence("s_1", "Ṭawwo.", "Goed.", ["tawwo"]);
     const twoWord = makeSentence("s_2", "Tawdi ġalabe.", "Heel erg bedankt.", ["tawdi", "galabe"]);
     const tenWord = makeSentence("s_10", "aa bb cc dd ee ff gg hh ii jj", "Tien woorden zin", [
@@ -100,15 +102,76 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     expect(
       selectComprehensibleDialogueWithSource([twoWord], ["tawdi", "galabe"])?.sentence.id
     ).toBe("s_2");
+    // 5/10 (50%) MUST be rejected under the 0-unknown-core policy
     expect(
-      selectComprehensibleDialogueWithSource([tenWord], ["aa", "bb", "cc", "dd", "ee"])?.sentence.id
+      selectComprehensibleDialogueWithSource([tenWord], ["aa", "bb", "cc", "dd", "ee"])
+    ).toBeNull();
+    // 10/10 (100%) passes
+    expect(
+      selectComprehensibleDialogueWithSource(
+        [tenWord],
+        ["aa", "bb", "cc", "dd", "ee", "ff", "gg", "hh", "ii", "jj"]
+      )?.sentence.id
     ).toBe("s_10");
-    expect(selectComprehensibleDialogueWithSource([tenWord], ["aa", "bb", "cc", "dd"])).toBeNull();
+    // 11 words still exceeds MAX_DIALOGUE_WORDS
     expect(
       selectComprehensibleDialogueWithSource(
         [elevenWord],
         ["aa", "bb", "cc", "dd", "ee", "ff", "gg", "hh", "ii", "jj", "kk"]
       )
+    ).toBeNull();
+  });
+
+  it("blocks s_u06_30303a16ba when any core word is unlinked or unlearned (even with narrative bypassed)", () => {
+    const architect = makeSentence(
+      "s_u06_30303a16ba",
+      "U aršitakt ršëmle plan d bayto alle xud abici.",
+      "De architect heeft een plattegrond getekend naar hun wensen.",
+      ["arsitakt", "rsemle", "plan", "bayto", "alle", "xud", "abici"],
+      { lessonId: "lesson_06_bayto", sentenceKind: "conversation" }
+    );
+    const links = [
+      { tokenNorm: "arsitakt", wordId: "w_06b_arsitakt", isCore: true },
+      { tokenNorm: "rsemle", wordId: "w_06b_rsemle", isCore: true },
+      { tokenNorm: "plan", wordId: "w_06b_plan", isCore: true },
+      { tokenNorm: "bayto", wordId: "w_03_bayto", isCore: true },
+      { tokenNorm: "abici", wordId: "w_06_abici", isCore: true },
+      { tokenNorm: "alle", wordId: null, isCore: false },
+      { tokenNorm: "xud", wordId: null, isCore: false },
+    ];
+
+    // Learner knows bayto + abici only -> rejected
+    expect(
+      selectComprehensibleDialogueWithSource([architect], [], {
+        knownWordIds: ["w_03_bayto", "w_06_abici"],
+        batchWordIds: ["w_06_abici"],
+        sentenceWordLinks: { [architect.id]: links },
+      })
+    ).toBeNull();
+
+    // Unlinked core sentinel (wordId: null, isCore: true) always rejects
+    const evalWithSentinel = evaluateSentenceCoreKnowledge(
+      [
+        { tokenNorm: "bayto", wordId: "w_03_bayto", isCore: true },
+        { tokenNorm: "saboke", wordId: null, isCore: true },
+      ],
+      new Set(["w_03_bayto"])
+    );
+    expect(evalWithSentinel.allCoreKnown).toBe(false);
+
+    // Narrative sentence_kind is always filtered out by default
+    const narrativeRow = makeSentence(
+      "s_u06_30303a16ba",
+      "U aršitakt ršëmle plan d bayto alle xud abici.",
+      "De architect heeft een plattegrond getekend naar hun wensen.",
+      ["arsitakt", "rsemle", "plan", "bayto", "alle", "xud", "abici"],
+      { lessonId: "lesson_06_bayto", sentenceKind: "narrative" }
+    );
+    expect(
+      selectComprehensibleDialogueWithSource([narrativeRow], [], {
+        knownWordIds: ["w_06b_arsitakt", "w_06b_rsemle", "w_06b_plan", "w_03_bayto", "w_06_abici"],
+        sentenceWordLinks: { [narrativeRow.id]: links },
+      })
     ).toBeNull();
   });
 
@@ -122,22 +185,7 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     );
   });
 
-  it("falls back to raw Latin tokenization when wordTokensJson is malformed or empty", () => {
-    const broken = makeSentence("s_broken", "Šlomo, Afrem!", "Hallo, Afrem!", undefined, {
-      wordTokensJson: "{not valid json",
-    });
-    const emptyArr = makeSentence("s_empty_arr", "Tawdi, ġalabe!", "Heel erg bedankt!", undefined, {
-      wordTokensJson: "[]",
-    });
-    expect(selectComprehensibleDialogueWithSource([broken], ["slomo", "afrem"])?.sentence.id).toBe(
-      "s_broken"
-    );
-    expect(
-      selectComprehensibleDialogueWithSource([emptyArr], ["tawdi", "galabe"])?.sentence.id
-    ).toBe("s_empty_arr");
-  });
-
-  it("includes and prefers sentences containing current-round batchWords", () => {
+  it("includes and prefers sentences containing current-round batchWords when both are 100% known", () => {
     const noBatch = makeSentence("s_no_batch", "Šlomo, ono Afrem.", "Hallo, ik ben Afrem.", [
       "slomo",
       "ono",
@@ -151,7 +199,7 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     );
     const picked = selectComprehensibleDialogueWithSource(
       [noBatch, withBatch],
-      ["slomo", "ono", "tawdi", "galabe"],
+      ["slomo", "ono", "afrem", "tawdi", "galabe"],
       { batchWordKeys: ["tawdi"] }
     )?.sentence;
     expect(picked?.id).toBe("s_with_batch");
@@ -181,17 +229,13 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
       { lessonId: "lesson_03_slomo" }
     );
 
-    // 1. Own lesson has a valid match -> NEVER falls back
     const ownResult = selectComprehensibleDialogueWithSource(
       [ownMatch],
       ["slomo", "tawdi", "matay"],
-      {
-        fallbackCandidates: [fallbackUnseen],
-      }
+      { fallbackCandidates: [fallbackUnseen] }
     );
     expect(ownResult).toEqual({ sentence: ownMatch, isFallback: false });
 
-    // 2. Own lesson has 0 matches, fallback sentence retired (2 clean hits, 0 lapses) -> returns null
     const retiredOnly = selectComprehensibleDialogueWithSource([], ["men", "kosaymitu"], {
       fallbackCandidates: [fallbackRetired],
       sentenceStates: {
@@ -206,7 +250,6 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     });
     expect(retiredOnly).toBeNull();
 
-    // 3. Lapsed-and-recovered rule: after 1 lapse, streak=2 STILL needs practice until streak=3
     expect(
       isSentenceNeedingPractice({
         status: "review",
@@ -226,7 +269,6 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
       })
     ).toBe(false);
 
-    // 4. Own lesson has 0 matches, fallback has 1 clean hit -> picks fallback
     const fbResult = selectComprehensibleDialogueWithSource([], ["tawdi", "tawwe", "na"], {
       fallbackCandidates: [fallbackRetired, fallbackOneHit],
       sentenceStates: {
@@ -249,7 +291,7 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     expect(fbResult).toEqual({ sentence: fallbackOneHit, isFallback: true });
   });
 
-  it("matches distractor lengths, deduplicates twin Surayt phrases, and widens on sparse pools", () => {
+  it("enforces maxDeltaWords=3, never widens to Tier 4 long sentences, and deduplicates twin phrases", () => {
     const target = makeSentence("t", "Tawdi, ṭawwe na.", "Dank je wel, het gaat goed.");
     const pool: SentenceRow[] = [
       target,
@@ -268,21 +310,28 @@ describe("dialogueSelector edge cases and weird-user habits", () => {
     const options = buildLengthMatchedDialogueOptions(target, pool, "opt");
     expect(options).toHaveLength(4);
     expect(options.some((o) => o.wordId === "d_long1")).toBe(false);
-    // At most one of the twin "ġalabe ṭawwo" rows can ever appear
     const twinCount = options.filter(
       (o) => o.wordId === "d_twin_a" || o.wordId === "d_twin_b"
     ).length;
     expect(twinCount).toBeLessThanOrEqual(1);
 
-    // Sparse lesson simulation (like lesson_19: only 2 short sentences <= 10 words)
+    // Sparse lesson with long sentences (>10 words) MUST return [] (Tier 4 removed)
     const sparsePool: SentenceRow[] = [
       target,
       makeSentence("s_short_2", "Hawxa qadiri fëtḥi dukano.", "Zo openden zij een winkel."),
       makeSentence("s_mid_1", "aa bb cc dd ee ff gg hh ii jj kk", "Elf woorden zin."),
       makeSentence("s_mid_2", "aa bb cc dd ee ff gg hh ii jj kk ll", "Twaalf woorden zin."),
     ];
-    const widened = buildLengthMatchedDialogueOptions(target, sparsePool, "wide");
-    expect(widened).toHaveLength(4);
+    expect(buildLengthMatchedDialogueOptions(target, sparsePool, "wide")).toEqual([]);
+
+    // Short sentence with delta > 3 words (target=3 words vs 8 words, delta=5) MUST be rejected
+    const deltaTooWide: SentenceRow[] = [
+      target,
+      makeSentence("s_ok_1", "Šlomo, Matay.", "Hallo, Matay."),
+      makeSentence("s_ok_2", "Mën kosaymitu?", "Wat doen jullie?"),
+      makeSentence("s_far_8", "aa bb cc dd ee ff gg hh", "Acht woorden zin."),
+    ];
+    expect(buildLengthMatchedDialogueOptions(target, deltaTooWide, "delta")).toEqual([]);
 
     // Duplicate NL pool returns [] rather than duplicate answer buttons
     const dupNlPool = [

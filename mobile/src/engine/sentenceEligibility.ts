@@ -1,6 +1,8 @@
-import { SentenceRow } from "../db/schema";
+import { SentenceKind, SentenceRow } from "../db/schema";
 
 const INVISIBLE_CHARS_RE = /[\u00ad\u200b\ufeff]/g;
+
+export const DEFAULT_ALLOWED_DIALOGUE_KINDS: readonly SentenceKind[] = ["conversation", "dialogue"];
 
 export function cleanComparisonText(raw: string | null | undefined): string {
   if (!raw) return "";
@@ -10,6 +12,17 @@ export function cleanComparisonText(raw: string | null | undefined): string {
 export function normalizeAudioUrlKey(raw: string | null | undefined): string {
   if (!raw) return "";
   return raw.trim().split(/[?#]/, 1)[0].toLowerCase();
+}
+
+/**
+ * Extracts a canonical lowercase MP3 filename key so /files/17317.mp3 and
+ * /en/files/17317.mp3 deduplicate identically at runtime.
+ */
+export function normalizeAudioFilenameKey(raw: string | null | undefined): string {
+  const urlKey = normalizeAudioUrlKey(raw);
+  if (!urlKey) return "";
+  const slashIdx = urlKey.lastIndexOf("/");
+  return slashIdx >= 0 ? urlKey.slice(slashIdx + 1) : urlKey;
 }
 
 /**
@@ -32,8 +45,11 @@ export function normalizeLatinSentenceKey(raw: string | null | undefined): strin
  * produced by scraper/processors/sentence_hygiene.py plus lightweight runtime checks
  * for non-empty audio URL, Surayt Latin text, and Dutch translation.
  */
-export function isDialogueSentenceEligible(sentence: SentenceRow): boolean {
-  if (sentence.sentenceKind && sentence.sentenceKind !== "dialogue") {
+export function isDialogueSentenceEligible(
+  sentence: SentenceRow,
+  allowedKinds: readonly SentenceKind[] = DEFAULT_ALLOWED_DIALOGUE_KINDS
+): boolean {
+  if (sentence.sentenceKind && !allowedKinds.includes(sentence.sentenceKind)) {
     return false;
   }
 
@@ -57,7 +73,7 @@ export function deduplicateDialogueSentences(sentences: readonly SentenceRow[]):
   const unique: SentenceRow[] = [];
 
   for (const sentence of sentences) {
-    const audioKey = normalizeAudioUrlKey(sentence.audioUrl);
+    const audioKey = normalizeAudioFilenameKey(sentence.audioUrl);
     const nlKey = cleanComparisonText(sentence.translationNl).toLowerCase();
     const latKey = normalizeLatinSentenceKey(sentence.suraytLat);
     if (!nlKey) continue;
@@ -78,9 +94,14 @@ export function deduplicateDialogueSentences(sentences: readonly SentenceRow[]):
 }
 
 /**
- * Filters out non-dialogue sentences and deduplicates on audio URL, Dutch translation,
+ * Filters out non-dialogue sentences and deduplicates on audio filename, Dutch translation,
  * and normalized Surayt Latin text.
  */
-export function filterEligibleDialogueSentences(sentences: readonly SentenceRow[]): SentenceRow[] {
-  return deduplicateDialogueSentences(sentences.filter(isDialogueSentenceEligible));
+export function filterEligibleDialogueSentences(
+  sentences: readonly SentenceRow[],
+  allowedKinds: readonly SentenceKind[] = DEFAULT_ALLOWED_DIALOGUE_KINDS
+): SentenceRow[] {
+  return deduplicateDialogueSentences(
+    sentences.filter((s) => isDialogueSentenceEligible(s, allowedKinds))
+  );
 }

@@ -1,10 +1,11 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, CheckCircle2, RotateCcw } from "lucide-react-native";
+import { ArrowRight, CheckCircle2, RotateCcw, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
+import { DualScriptText } from "../../../components/typography/DualScriptText";
 
 interface QuizFeedbackDockProps {
   isCorrect: boolean;
@@ -13,6 +14,7 @@ interface QuizFeedbackDockProps {
   word?: WordRow;
   dialogueSentence?: SentenceRow;
   prefixLabel?: string;
+  onReplayAudio?: () => void;
   onNext: () => void;
 }
 
@@ -23,6 +25,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
   word,
   dialogueSentence,
   prefixLabel = "Juiste antwoord: ",
+  onReplayAudio,
   onNext,
 }) => {
   const theme = useSuryoyeTheme();
@@ -41,7 +44,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
           {isCorrect ? (
             (feedbackNote ?? `Goed! +${earnedXp} XP`)
           ) : dialogueSentence ? (
-            `Juiste zin: ${dialogueSentence.suraytLat}`
+            "Juiste zin:"
           ) : word ? (
             <>
               {prefixLabel}
@@ -54,12 +57,57 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         </Text>
       </View>
 
+      {dialogueSentence && (
+        <View
+          style={[
+            styles.dialogueRecapCard,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
+        >
+          <View style={styles.dialogueRecapRow}>
+            <View style={styles.dialogueRecapText}>
+              <DualScriptText
+                serto={dialogueSentence.suraytSerto}
+                latin={dialogueSentence.suraytLat}
+                forceMode="dual"
+                variant="md"
+                align="left"
+              />
+            </View>
+            {onReplayAudio && (
+              <Pressable
+                onPress={onReplayAudio}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Opnieuw luisteren"
+                style={({ pressed }) => [
+                  styles.replayIconBtn,
+                  {
+                    backgroundColor: theme.primarySoft,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <Volume2 size={18} color={theme.primaryText} />
+              </Pressable>
+            )}
+          </View>
+          <Text style={[styles.dialogueNlText, { color: theme.textSecondary }]}>
+            {dialogueSentence.translationNl}
+          </Text>
+        </View>
+      )}
+
       <Pressable
         onPress={onNext}
         style={[styles.primaryBtn, { backgroundColor: isCorrect ? theme.olive : theme.primary }]}
       >
-        <Text style={styles.primaryBtnText}>Volgende</Text>
-        <ArrowRight size={18} color="#FFFFFF" />
+        <Text
+          style={[styles.primaryBtnText, { color: isCorrect ? theme.onOlive : theme.onPrimary }]}
+        >
+          Volgende
+        </Text>
+        <ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />
       </Pressable>
     </View>
   );
@@ -70,7 +118,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   feedbackText: {
     fontFamily: "NotoSans-Bold",
@@ -80,7 +128,37 @@ const styles = StyleSheet.create({
   feedbackSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",
     fontSize: 22,
+    lineHeight: Math.round(22 * 1.55),
+    paddingHorizontal: 2,
+    includeFontPadding: true,
     writingDirection: "rtl",
+  },
+  dialogueRecapCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  dialogueRecapRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  dialogueRecapText: {
+    flex: 1,
+  },
+  replayIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dialogueNlText: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 13,
+    marginTop: 4,
   },
   primaryBtn: {
     flexDirection: "row",
@@ -93,7 +171,6 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     fontFamily: "NotoSans-Bold",
-    color: "#FFFFFF",
     fontSize: 16,
   },
 });

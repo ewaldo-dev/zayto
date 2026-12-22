@@ -2,14 +2,18 @@ import initSqlJs, { Database } from "sql.js";
 import { drizzle, SQLJsDatabase } from "drizzle-orm/sql-js";
 import { Asset } from "expo-asset";
 import * as schema from "./schema";
+import {
+  backfillSrsMeaningQualified,
+  ensureAdditiveCoreColumns,
+  ensureRuntimeTables,
+  ensureSentenceSchema,
+  RawSqliteDb,
+} from "./clientSchemaBootstrap";
 
 let sqlJsDbInstance: Database | null = null;
 let drizzleInstance: SQLJsDatabase<typeof schema> | null = null;
 
-export interface RawSqliteSyncAdapter {
-  getAllSync<T = any>(query: string, params?: any[]): T[];
-  getFirstSync<T = any>(query: string, params?: any[]): T | null;
-  execSync(sql: string): void;
+export interface RawSqliteSyncAdapter extends RawSqliteDb {
   runSync(sql: string, params?: any[]): { changes: number; lastInsertRowId: number };
 }
 
@@ -88,6 +92,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
   const SQL = await initSqlJs({ wasmBinary });
 
   sqlJsDbInstance = new SQL.Database(new Uint8Array(dbBuffer));
+  sqlJsDbInstance.exec("PRAGMA foreign_keys = ON;");
 
   // 4. Build synchronous adapter compatible with expo-sqlite's SQLiteDatabase interface
   rawSqliteAdapter = {
@@ -143,121 +148,34 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
         lastInsertRowId: 0,
       };
     },
+
+    withTransactionSync(task: () => void): void {
+      if (!sqlJsDbInstance) {
+        throw new Error("SQLite instance is not initialized.");
+      }
+      sqlJsDbInstance.exec("BEGIN TRANSACTION;");
+      try {
+        task();
+        sqlJsDbInstance.exec("COMMIT;");
+      } catch (err) {
+        try {
+          sqlJsDbInstance.exec("ROLLBACK;");
+        } catch {
+          // Ignore rollback error while rethrowing original failure.
+        }
+        throw err;
+      }
+    },
   };
 
-  // Ensure exam, study milestone & lesson_words tables exist on web as well
-  sqlJsDbInstance.exec(`
-    CREATE TABLE IF NOT EXISTS lesson_words (
-      lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
-      word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
-      source_section TEXT,
-      context_translation_nl TEXT,
-      order_index INTEGER NOT NULL DEFAULT 1000,
-      PRIMARY KEY (lesson_id, word_id)
-    );
-    CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
-    CREATE INDEX IF NOT EXISTS idx_lesson_words_word ON lesson_words(word_id);
-    CREATE TABLE IF NOT EXISTS exam_results (
-      exam_key TEXT PRIMARY KEY NOT NULL,
-      exam_type TEXT NOT NULL,
-      passed INTEGER NOT NULL DEFAULT 0,
-      best_score INTEGER NOT NULL DEFAULT 0,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      needs_remediation INTEGER NOT NULL DEFAULT 0,
-      remediation_word_ids_json TEXT NOT NULL DEFAULT '[]',
-      passed_at INTEGER
-    );
-    CREATE TABLE IF NOT EXISTS exam_sessions (
-      exam_key TEXT PRIMARY KEY NOT NULL,
-      exam_type TEXT NOT NULL,
-      questions_json TEXT NOT NULL,
-      answers_json TEXT NOT NULL DEFAULT '[]',
-      current_index INTEGER NOT NULL DEFAULT 0,
-      leave_warnings INTEGER NOT NULL DEFAULT 0,
-      started_at INTEGER NOT NULL,
-      time_limit_sec INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'in_progress'
-    );
-    CREATE TABLE IF NOT EXISTS study_milestones (
-      key TEXT PRIMARY KEY NOT NULL,
-      status TEXT NOT NULL DEFAULT 'completed',
-      best_score INTEGER,
-      completed_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS speaking_progress (
-      item_id TEXT PRIMARY KEY NOT NULL,
-      item_kind TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'unspoken',
-      attempts INTEGER NOT NULL DEFAULT 0,
-      confident_count INTEGER NOT NULL DEFAULT 0,
-      pinned INTEGER NOT NULL DEFAULT 0,
-      deferred INTEGER NOT NULL DEFAULT 0,
-      last_practiced_at INTEGER
-    );
-    CREATE INDEX IF NOT EXISTS idx_speaking_kind ON speaking_progress(item_kind);
-    CREATE INDEX IF NOT EXISTS idx_speaking_deferred ON speaking_progress(item_kind, deferred);
-    CREATE TABLE IF NOT EXISTS feedback_outbox (
-      id TEXT PRIMARY KEY NOT NULL,
-      category TEXT NOT NULL,
-      message TEXT NOT NULL,
-      route TEXT NOT NULL,
-      context_json TEXT NOT NULL DEFAULT '{}',
-      breadcrumbs_json TEXT NOT NULL DEFAULT '[]',
-      screenshot_uri TEXT,
-      include_screenshot INTEGER NOT NULL DEFAULT 1,
-      status TEXT NOT NULL DEFAULT 'pending',
-      attempts INTEGER NOT NULL DEFAULT 0,
-      last_error TEXT,
-      created_at INTEGER NOT NULL,
-      sent_at INTEGER
-    );
-    CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
-  `);
-
-  for (const ddl of [
-    "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
-    "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
-    "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';",
-    "ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;",
-    "ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;",
-  ]) {
-    try {
-      sqlJsDbInstance.exec(ddl);
-    } catch {
-      // Column already exists
-    }
-  }
-
-  // One-time idempotent backfill for meaning_qualified on existing word cards
+  // Reuse the shared schema bootstrap DDL across native and web.
+  ensureRuntimeTables(rawSqliteAdapter, { enableWal: false });
+  ensureAdditiveCoreColumns(rawSqliteAdapter);
+  ensureSentenceSchema(rawSqliteAdapter);
   try {
-    const flagRes = sqlJsDbInstance.exec(
-      "SELECT value FROM app_meta WHERE key = 'srs_meaning_qualified_backfilled';"
-    );
-    const alreadyBackfilled = flagRes[0]?.values?.[0]?.[0] === "1";
-    if (!alreadyBackfilled) {
-      sqlJsDbInstance.exec(`
-        UPDATE srs_cards
-        SET meaning_qualified = 1
-        WHERE item_type = 'word'
-          AND repetitions >= 1
-          AND (
-            EXISTS (
-              SELECT 1 FROM srs_review_logs l
-              WHERE l.item_id = srs_cards.item_id
-                AND l.is_correct = 1
-                AND l.skill_pillar IN ('vocabulary', 'serto_reading', 'listening')
-            )
-            OR NOT EXISTS (
-              SELECT 1 FROM srs_review_logs l
-              WHERE l.item_id = srs_cards.item_id
-            )
-          );
-        INSERT INTO app_meta (key, value) VALUES ('srs_meaning_qualified_backfilled', '1')
-          ON CONFLICT(key) DO UPDATE SET value = excluded.value;
-      `);
-    }
+    backfillSrsMeaningQualified(rawSqliteAdapter);
   } catch {
-    // Ignore if app_meta is absent in minimal synthetic DBs
+    // Ignore if app_meta is absent in minimal synthetic DBs.
   }
 
   // 5. Initialize Drizzle ORM with the sql.js driver

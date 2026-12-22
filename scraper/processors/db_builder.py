@@ -14,6 +14,7 @@ if str(SCRAPER_DIR) not in sys.path:
 
 from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
+from processors.sentence_batch_aligner import apply_phase2_alignment  # noqa: E402
 from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.audio_downloader import SuraytAudioDownloader  # noqa: E402
@@ -122,9 +123,24 @@ CREATE TABLE IF NOT EXISTS sentences (
     audio_verified INTEGER NOT NULL DEFAULT 0,
     audio_local TEXT,
     word_tokens_json TEXT NOT NULL,
-    sentence_kind TEXT NOT NULL DEFAULT 'dialogue',
-    audio_bytes INTEGER
+    sentence_kind TEXT NOT NULL DEFAULT 'conversation',
+    audio_bytes INTEGER,
+    build_chunks_json TEXT,
+    source_order INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE INDEX IF NOT EXISTS idx_sentences_lesson_kind ON sentences(lesson_id, sentence_kind);
+
+CREATE TABLE IF NOT EXISTS sentence_words (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sentence_id TEXT NOT NULL REFERENCES sentences(id) ON DELETE CASCADE,
+    token_norm TEXT NOT NULL,
+    word_id TEXT REFERENCES words(id) ON DELETE CASCADE,
+    is_core INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
+CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
 
 CREATE TABLE IF NOT EXISTS alphabet_letters (
     id TEXT PRIMARY KEY NOT NULL,
@@ -895,6 +911,12 @@ class SuraytDatabaseBuilder:
         clean_dictionary_entries(conn)
         clean_content_hygiene(conn)
         apply_sentence_hygiene(conn, bump_version=False)
+        prev_row_factory = conn.row_factory
+        conn.row_factory = sqlite3.Row
+        try:
+            apply_phase2_alignment(conn)
+        finally:
+            conn.row_factory = prev_row_factory
 
         cursor.execute("PRAGMA user_version = 2;")
 

@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 14,
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 16 },
+  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 16 },
   secondaryBtn: {
     alignItems: "center",
     justifyContent: "center",

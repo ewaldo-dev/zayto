@@ -84,9 +84,21 @@ CREATE TABLE IF NOT EXISTS sentences (
   audio_verified INTEGER NOT NULL DEFAULT 0,
   audio_local TEXT,
   word_tokens_json TEXT NOT NULL,
-  sentence_kind TEXT NOT NULL DEFAULT 'dialogue',
-  audio_bytes INTEGER
+  sentence_kind TEXT NOT NULL DEFAULT 'conversation',
+  audio_bytes INTEGER,
+  build_chunks_json TEXT,
+  source_order INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS sentence_words (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sentence_id TEXT NOT NULL REFERENCES sentences(id) ON DELETE CASCADE,
+  token_norm TEXT NOT NULL,
+  word_id TEXT REFERENCES words(id) ON DELETE CASCADE,
+  is_core INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
+CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
 
 CREATE TABLE IF NOT EXISTS alphabet_letters (
   id TEXT PRIMARY KEY NOT NULL,

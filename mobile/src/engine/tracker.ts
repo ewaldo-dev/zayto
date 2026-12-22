@@ -1,10 +1,12 @@
-import { and, asc, eq, sql } from "drizzle-orm";
-import { getDb } from "../db/client";
-import { dailyActivity, SkillPillar, srsCards, SrsItemType, srsReviewLogs } from "../db/schema";
+import { SkillPillar, SrsCardRow, SrsItemType } from "../db/schema";
 import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
-import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
+import {
+  isMeaningQualifyingPillar,
+  trackerRepository,
+  TrackerCardDecision,
+} from "../core/db/repositories";
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -14,90 +16,36 @@ function getTodayIsoDate(): string {
   return `${year}-${month}-${day}`;
 }
 
-function addDaysIso(iso: string, deltaDays: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + deltaDays);
-  const yy = dt.getFullYear();
-  const mm = String(dt.getMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
-}
-
 /**
  * Reads persistent XP and streak stats directly from SQLite (single source of truth)
- * and hydrates Zustand atomically. Automatically resets todayXp on a new calendar day.
+ * and hydrates Zustand atomically. Used on app start and tab focus: it recomputes the
+ * longest streak from full history.
  */
 export function syncUserStatsFromDb(): SyncedUserStats {
-  const db = getDb();
-  const todayIso = getTodayIsoDate();
-
-  const allActivity = db.select().from(dailyActivity).orderBy(asc(dailyActivity.dateIso)).all();
-
-  let totalXp = 0;
-  let todayXp = 0;
-  const activeDates: string[] = [];
-
-  for (const row of allActivity) {
-    totalXp += row.xpEarned;
-    if (row.dateIso === todayIso) {
-      todayXp = row.xpEarned;
-    }
-    if (row.xpEarned > 0 || row.reviewsCompleted > 0 || row.lessonsCompleted > 0) {
-      activeDates.push(row.dateIso);
-    }
-  }
-
-  // Compute longestStreak and currentStreak from consecutive calendar dates
-  let longestStreak = 0;
-  let run = 0;
-  for (let i = 0; i < activeDates.length; i++) {
-    if (i === 0) {
-      run = 1;
-    } else {
-      const expectedNext = addDaysIso(activeDates[i - 1], 1);
-      run = activeDates[i] === expectedNext ? run + 1 : 1;
-    }
-    if (run > longestStreak) longestStreak = run;
-  }
-
-  const activeSet = new Set(activeDates);
-  const yesterdayIso = addDaysIso(todayIso, -1);
-  let currentStreak = 0;
-  let cursor = activeSet.has(todayIso)
-    ? todayIso
-    : activeSet.has(yesterdayIso)
-      ? yesterdayIso
-      : null;
-
-  while (cursor && activeSet.has(cursor)) {
-    currentStreak += 1;
-    cursor = addDaysIso(cursor, -1);
-  }
-
-  const stats: SyncedUserStats = {
-    totalXp,
-    todayXp,
-    currentStreak,
-    longestStreak,
-    lastActiveDateIso: activeDates.length > 0 ? activeDates[activeDates.length - 1] : null,
-  };
-
+  const stats = trackerRepository.getStatsSnapshot(getTodayIsoDate());
   useAppStore.getState().hydrateStatsFromDb(stats);
   return stats;
 }
 
 /**
- * Returns all unique skill pillars on which this item has been answered correctly at least once.
+ * Cheap refresh after a single answer: only total XP, today's XP and the current streak
+ * are re-read, while the longest streak keeps its stored maximum.
  */
-function getPassedPillarsForItem(itemId: string): SkillPillar[] {
-  const db = getDb();
-  const rows = db
-    .select({ skillPillar: srsReviewLogs.skillPillar })
-    .from(srsReviewLogs)
-    .where(and(eq(srsReviewLogs.itemId, itemId), eq(srsReviewLogs.isCorrect, 1)))
-    .all();
-  return Array.from(new Set(rows.map((r) => r.skillPillar)));
+function refreshStatsAfterActivity(): SyncedUserStats {
+  const todayIso = getTodayIsoDate();
+  const storedLongest = useAppStore.getState().longestStreak;
+  const stats: SyncedUserStats =
+    storedLongest === 0
+      ? trackerRepository.getStatsSnapshot(todayIso)
+      : (() => {
+          const quick = trackerRepository.getQuickStats(todayIso);
+          return {
+            ...quick,
+            longestStreak: Math.max(storedLongest, quick.currentStreak),
+          };
+        })();
+  useAppStore.getState().hydrateStatsFromDb(stats);
+  return stats;
 }
 
 /**
@@ -139,74 +87,12 @@ export interface RecordExerciseParams {
  * Processes an answered question with anti-farming XP economy and Multi-Channel Mastery Gate.
  */
 export async function recordExerciseAttempt(params: RecordExerciseParams) {
-  const db = getDb();
   const nowMs = Date.now();
   const todayIso = getTodayIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
 
   const rating =
     params.explicitRating ?? deriveRatingFromPerformance(params.isCorrect, params.responseTimeMs);
-
-  const existingCards = await db
-    .select()
-    .from(srsCards)
-    .where(eq(srsCards.itemId, params.itemId))
-    .limit(1);
-
-  const resolvedItemType: SrsItemType = existingCards[0]?.itemType ?? params.itemType ?? "word";
-  const currentCard = existingCards[0] ?? {
-    itemId: params.itemId,
-    itemType: resolvedItemType,
-    status: "new" as const,
-    easinessFactor: 2.5,
-    stability: 0.0,
-    difficulty: 5.0,
-    intervalDays: 0,
-    repetitions: 0,
-    lapses: 0,
-    correctStreak: 0,
-    totalReviews: 0,
-    totalCorrect: 0,
-    avgResponseMs: 0,
-    lastReviewedAt: null,
-    nextReviewAt: 0,
-    meaningQualified: 0,
-  };
-
-  const nextState = calculateNextSrsState({
-    card: currentCard,
-    rating,
-    responseTimeMs: params.responseTimeMs,
-    nowMs,
-  });
-
-  const nextMeaningQualified =
-    currentCard.meaningQualified === 1 ||
-    (params.isCorrect && isMeaningQualifyingPillar(params.skillPillar))
-      ? 1
-      : 0;
-
-  // Multi-Channel Mastery Gate:
-  // Words require >= 3 unique passed skill pillars; script letters/vowels require >= 2
-  const isScriptItem = resolvedItemType === "letter" || resolvedItemType === "vowel";
-  const requiredPillars = isScriptItem ? 2 : 3;
-  if (
-    isScriptItem &&
-    nextState.status === "review" &&
-    nextState.intervalDays >= 14 &&
-    nextState.correctStreak >= 3
-  ) {
-    nextState.status = "mastered";
-  }
-  if (nextState.status === "mastered") {
-    const passedPillars = new Set<SkillPillar>(getPassedPillarsForItem(params.itemId));
-    if (params.isCorrect) {
-      passedPillars.add(params.skillPillar);
-    }
-    if (passedPillars.size < requiredPillars) {
-      nextState.status = "review";
-    }
-  }
 
   // Balanced anti-farming XP economy:
   // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition
@@ -216,58 +102,70 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const addedSeconds =
     params.studyDurationSeconds ?? Math.max(2, Math.round(params.responseTimeMs / 1000));
 
-  db.transaction((tx) => {
-    tx.insert(srsCards)
-      .values({
-        itemId: params.itemId,
-        itemType: currentCard.itemType,
-        meaningQualified: nextMeaningQualified,
-        ...nextState,
-      })
-      .onConflictDoUpdate({
-        target: srsCards.itemId,
-        set: {
-          meaningQualified: nextMeaningQualified,
-          ...nextState,
-        },
-      })
-      .run();
+  const computeNext = (
+    card: SrsCardRow,
+    passedPillars: readonly SkillPillar[],
+    resolvedItemType: SrsItemType
+  ): TrackerCardDecision => {
+    const nextState = calculateNextSrsState({
+      card,
+      rating,
+      responseTimeMs: params.responseTimeMs,
+      nowMs,
+    });
 
-    tx.insert(srsReviewLogs)
-      .values({
-        itemId: params.itemId,
-        skillPillar: params.skillPillar,
-        rating,
-        isCorrect: params.isCorrect ? 1 : 0,
-        responseTimeMs: params.responseTimeMs,
-        reviewedAt: nowMs,
-      })
-      .run();
+    const meaningQualified =
+      card.meaningQualified === 1 ||
+      (params.isCorrect && isMeaningQualifyingPillar(params.skillPillar))
+        ? 1
+        : 0;
 
-    tx.insert(dailyActivity)
-      .values({
-        dateIso: todayIso,
-        studySeconds: addedSeconds,
-        reviewsCompleted: 1,
-        lessonsCompleted: 0,
-        xpEarned,
-      })
-      .onConflictDoUpdate({
-        target: dailyActivity.dateIso,
-        set: {
-          studySeconds: sql`${dailyActivity.studySeconds} + ${addedSeconds}`,
-          reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
-          xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
-        },
-      })
-      .run();
-  });
+    // Multi-Channel Mastery Gate:
+    // Words require >= 3 unique passed skill pillars; script letters/vowels require >= 2
+    const isScriptItem = resolvedItemType === "letter" || resolvedItemType === "vowel";
+    const requiredPillars = isScriptItem ? 2 : 3;
+    if (
+      isScriptItem &&
+      nextState.status === "review" &&
+      nextState.intervalDays >= 14 &&
+      nextState.correctStreak >= 3
+    ) {
+      nextState.status = "mastered";
+    }
+    if (nextState.status === "mastered") {
+      const pillarSet = new Set<SkillPillar>(passedPillars);
+      if (params.isCorrect) {
+        pillarSet.add(params.skillPillar);
+      }
+      if (pillarSet.size < requiredPillars) {
+        nextState.status = "review";
+      }
+    }
 
-  const synced = syncUserStatsFromDb();
+    return { nextState, meaningQualified };
+  };
+
+  const decision = trackerRepository.applyExerciseAttempt(
+    {
+      itemId: params.itemId,
+      itemType: params.itemType,
+      skillPillar: params.skillPillar,
+      rating,
+      isCorrect: params.isCorrect,
+      responseTimeMs: params.responseTimeMs,
+      nowMs,
+      todayIso,
+      xpEarned,
+      studySeconds: addedSeconds,
+    },
+    computeNext
+  );
+
+  const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
 
   return {
-    nextState,
+    nextState: decision.nextState,
     xpEarned,
     rating,
   };
@@ -277,125 +175,73 @@ export interface RecordDialogueAttemptOptions {
   sentenceId?: string;
   responseTimeMs?: number;
   xpReward?: number;
+  skillPillar?: SkillPillar;
+  /** When true, logs srs_review_logs + XP without updating srs_cards (avoids D1+D2 double-count). */
+  skipSrsCardUpdate?: boolean;
+  /** Optional composite pass outcome for srs_cards (e.g. d1Correct && d2Correct). */
+  srsCardIsCorrect?: boolean;
 }
 
 /**
- * Persists a completed dialogue listening question to SQLite:
- * - Updates srs_cards (itemType = "sentence") and srs_review_logs (listening pillar)
- *   when sentenceId is provided so earlier-lesson fallback tracks mastery honestly.
+ * Persists a completed dialogue listening (D1) or sentence build (D2) question to SQLite:
+ * - Updates srs_cards (itemType = "sentence") unless skipSrsCardUpdate is true,
+ *   and always logs srs_review_logs with the step's skillPillar ("listening" or "grammar_roots").
  * - Grants XP via daily_activity (10 XP in lessons, 0 XP in exams where exam XP applies).
  */
 export async function recordDialogueAttempt(
   isCorrect: boolean,
   options?: RecordDialogueAttemptOptions
 ): Promise<number> {
-  const db = getDb();
   const nowMs = Date.now();
   const todayIso = getTodayIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
   const xpEarned = isCorrect ? (options?.xpReward ?? 10) : 0;
   const responseTimeMs = Math.max(300, options?.responseTimeMs ?? 4000);
+  const skillPillar: SkillPillar = options?.skillPillar ?? "listening";
+  const skipSrsCardUpdate = Boolean(options?.skipSrsCardUpdate);
+  const effectiveCardCorrect = options?.srsCardIsCorrect ?? isCorrect;
 
-  const existingCard = options?.sentenceId
-    ? await db.select().from(srsCards).where(eq(srsCards.itemId, options.sentenceId)).limit(1)
-    : [];
+  const logRating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
+  const cardRating = deriveRatingFromPerformance(effectiveCardCorrect, responseTimeMs);
 
-  const sentenceWrite = options?.sentenceId
-    ? (() => {
-        const rating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
-        const currentCard = existingCard[0] ?? {
-          itemId: options.sentenceId,
-          itemType: "sentence" as const,
-          status: "new" as const,
-          easinessFactor: 2.5,
-          stability: 0.0,
-          difficulty: 5.0,
-          intervalDays: 0,
-          repetitions: 0,
-          lapses: 0,
-          correctStreak: 0,
-          totalReviews: 0,
-          totalCorrect: 0,
-          avgResponseMs: 0,
-          lastReviewedAt: null,
-          nextReviewAt: 0,
-          meaningQualified: 0,
-        };
+  const writeCard = Boolean(options?.sentenceId) && !skipSrsCardUpdate;
+  const writeLog = Boolean(options?.sentenceId);
+  const writeActivity = xpEarned > 0 || options?.xpReward !== 0;
 
+  if (writeCard || writeLog || writeActivity) {
+    trackerRepository.applyDialogueAttempt(
+      {
+        sentenceId: options?.sentenceId ?? null,
+        skillPillar,
+        isCorrect,
+        responseTimeMs,
+        cardRating,
+        logRating,
+        writeCard,
+        writeLog,
+        writeActivity,
+        nowMs,
+        todayIso,
+        xpEarned,
+        studySeconds: 8,
+      },
+      (card) => {
         const nextState = calculateNextSrsState({
-          card: currentCard,
-          rating,
+          card,
+          rating: cardRating,
           responseTimeMs,
           nowMs,
         });
-
-        // Sentences have a single skill channel (listening); never promote via 3-pillar word gate.
+        // Sentences never promote via the 3-pillar word mastery gate.
         if (nextState.status === "mastered") {
           nextState.status = "review";
         }
-        return {
-          sentenceId: options.sentenceId,
-          rating,
-          nextState,
-        };
-      })()
-    : null;
-
-  const shouldWriteActivity = xpEarned > 0 || options?.xpReward !== 0;
-
-  if (sentenceWrite || shouldWriteActivity) {
-    db.transaction((tx) => {
-      if (sentenceWrite) {
-        tx.insert(srsCards)
-          .values({
-            itemId: sentenceWrite.sentenceId,
-            itemType: "sentence",
-            ...sentenceWrite.nextState,
-          })
-          .onConflictDoUpdate({
-            target: srsCards.itemId,
-            set: {
-              itemType: "sentence",
-              ...sentenceWrite.nextState,
-            },
-          })
-          .run();
-
-        tx.insert(srsReviewLogs)
-          .values({
-            itemId: sentenceWrite.sentenceId,
-            skillPillar: "listening",
-            rating: sentenceWrite.rating,
-            isCorrect: isCorrect ? 1 : 0,
-            responseTimeMs,
-            reviewedAt: nowMs,
-          })
-          .run();
+        return nextState;
       }
-
-      if (shouldWriteActivity) {
-        tx.insert(dailyActivity)
-          .values({
-            dateIso: todayIso,
-            studySeconds: 8,
-            reviewsCompleted: 1,
-            lessonsCompleted: 0,
-            xpEarned,
-          })
-          .onConflictDoUpdate({
-            target: dailyActivity.dateIso,
-            set: {
-              studySeconds: sql`${dailyActivity.studySeconds} + 8`,
-              reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
-              xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
-            },
-          })
-          .run();
-      }
-    });
+    );
   }
 
-  const synced = syncUserStatsFromDb();
+  const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
   return xpEarned;
 }
@@ -405,29 +251,17 @@ export async function recordDialogueAttempt(
  */
 export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
   if (!Number.isFinite(xpEarned) || xpEarned <= 0) return 0;
-  const db = getDb();
-  const todayIso = getTodayIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
 
-  await db
-    .insert(dailyActivity)
-    .values({
-      dateIso: todayIso,
-      studySeconds: 6,
-      reviewsCompleted: 1,
-      lessonsCompleted: 0,
-      xpEarned,
-    })
-    .onConflictDoUpdate({
-      target: dailyActivity.dateIso,
-      set: {
-        studySeconds: sql`${dailyActivity.studySeconds} + 6`,
-        reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
-        xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
-      },
-    });
+  trackerRepository.applyDailyActivity({
+    dateIso: getTodayIsoDate(),
+    studySeconds: 6,
+    reviewsCompleted: 1,
+    lessonsCompleted: 0,
+    xpEarned,
+  });
 
-  const synced = syncUserStatsFromDb();
+  const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
   return xpEarned;
 }
@@ -436,28 +270,16 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
  * Records a completed lesson round or exam and awards a balanced XP bonus (+15 XP default).
  */
 export async function recordLessonCompletion(bonusXp = 15): Promise<void> {
-  const db = getDb();
-  const todayIso = getTodayIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
 
-  await db
-    .insert(dailyActivity)
-    .values({
-      dateIso: todayIso,
-      studySeconds: 20,
-      reviewsCompleted: 0,
-      lessonsCompleted: 1,
-      xpEarned: bonusXp,
-    })
-    .onConflictDoUpdate({
-      target: dailyActivity.dateIso,
-      set: {
-        studySeconds: sql`${dailyActivity.studySeconds} + 20`,
-        lessonsCompleted: sql`${dailyActivity.lessonsCompleted} + 1`,
-        xpEarned: sql`${dailyActivity.xpEarned} + ${bonusXp}`,
-      },
-    });
+  trackerRepository.applyDailyActivity({
+    dateIso: getTodayIsoDate(),
+    studySeconds: 20,
+    reviewsCompleted: 0,
+    lessonsCompleted: 1,
+    xpEarned: bonusXp,
+  });
 
-  const synced = syncUserStatsFromDb();
+  const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
 }

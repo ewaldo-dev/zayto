@@ -45,7 +45,7 @@ export const CompletedPartAnchorCard: React.FC<CompletedPartAnchorCardProps> = (
         ]}
       >
         <View style={[styles.anchorIcon, { backgroundColor: theme.olive }]}>
-          <Check size={14} color="#FFFFFF" strokeWidth={3} />
+          <Check size={14} color={theme.onOlive} strokeWidth={3} />
         </View>
         <View style={styles.anchorTextWrap}>
           <Text style={[styles.anchorTitle, { color: theme.textPrimary }]} numberOfLines={1}>

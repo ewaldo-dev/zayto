@@ -1,9 +1,17 @@
 import { useEffect, useRef } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Dimensions, Platform } from "react-native";
 import { Accelerometer } from "expo-sensors";
 
-export const SHAKE_G_THRESHOLD = 2.2;
-export const SHAKE_WINDOW_MS = 700;
+/**
+ * Net acceleration above gravity (1G) required to count a sample as a shake peak.
+ * Thresholds are net values: a resting device always reports magnitude ~1.0, so
+ * comparing raw magnitude would make laying the phone down look like a shake.
+ */
+export const SHAKE_NET_G_THRESHOLD = 1.2;
+export const SHAKE_NET_G_THRESHOLD_TABLET = 0.8;
+export const TABLET_SHORTEST_SIDE_DP = 600;
+export const SHAKE_SAMPLE_INTERVAL_MS = 50;
+export const SHAKE_WINDOW_MS = 900;
 export const SHAKE_MIN_PEAK_GAP_MS = 180;
 export const SHAKE_REQUIRED_PEAKS = 2;
 export const SHAKE_COOLDOWN_MS = 4000;
@@ -14,20 +22,32 @@ export interface ShakeDetectorState {
 }
 
 /**
+ * Resolves the net shake threshold from physical screen dimensions so
+ * heavier tablets trigger reliably even when running in split-screen mode.
+ */
+export function getShakeThresholdForScreen(width: number, height: number): number {
+  return Math.min(width, height) >= TABLET_SHORTEST_SIDE_DP
+    ? SHAKE_NET_G_THRESHOLD_TABLET
+    : SHAKE_NET_G_THRESHOLD;
+}
+
+/**
  * Evaluates a single 3-axis accelerometer sample (in G units) and returns
  * whether a deliberate shake gesture was completed.
  */
 export function evaluateShakeSample(
   sample: { x: number; y: number; z: number },
   nowMs: number,
-  state: ShakeDetectorState
+  state: ShakeDetectorState,
+  thresholdG: number = SHAKE_NET_G_THRESHOLD
 ): boolean {
   if (state.lastTriggeredAt > 0 && nowMs - state.lastTriggeredAt < SHAKE_COOLDOWN_MS) {
     return false;
   }
 
   const magnitude = Math.sqrt(sample.x * sample.x + sample.y * sample.y + sample.z * sample.z);
-  if (magnitude < SHAKE_G_THRESHOLD) {
+  const netAcceleration = Math.abs(magnitude - 1.0);
+  if (netAcceleration < thresholdG) {
     return false;
   }
 
@@ -74,10 +94,12 @@ export function useShakeFeedbackTrigger(enabled: boolean, onShake: () => void): 
     const startSensor = () => {
       if (sensorSub) return;
       try {
-        Accelerometer.setUpdateInterval(100);
+        const { width, height } = Dimensions.get("screen");
+        const thresholdG = getShakeThresholdForScreen(width, height);
+        Accelerometer.setUpdateInterval(SHAKE_SAMPLE_INTERVAL_MS);
         sensorSub = Accelerometer.addListener((data) => {
           if (!active) return;
-          if (evaluateShakeSample(data, Date.now(), detectorStateRef.current)) {
+          if (evaluateShakeSample(data, Date.now(), detectorStateRef.current, thresholdG)) {
             onShakeRef.current();
           }
         });

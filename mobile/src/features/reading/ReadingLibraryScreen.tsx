@@ -52,11 +52,14 @@ export default function ReadingLibraryScreen() {
             },
           ]}
         >
-          <BookOpen size={14} color={activeTab === "readings" ? "#FFFFFF" : theme.textSecondary} />
+          <BookOpen
+            size={14}
+            color={activeTab === "readings" ? theme.onPrimary : theme.textSecondary}
+          />
           <Text
             style={[
               styles.tabLabel,
-              { color: activeTab === "readings" ? "#FFFFFF" : theme.textSecondary },
+              { color: activeTab === "readings" ? theme.onPrimary : theme.textSecondary },
             ]}
           >
             Verhalen
@@ -75,11 +78,14 @@ export default function ReadingLibraryScreen() {
             },
           ]}
         >
-          <BookText size={14} color={activeTab === "surcofo" ? "#FFFFFF" : theme.textSecondary} />
+          <BookText
+            size={14}
+            color={activeTab === "surcofo" ? theme.onPrimary : theme.textSecondary}
+          />
           <Text
             style={[
               styles.tabLabel,
-              { color: activeTab === "surcofo" ? "#FFFFFF" : theme.textSecondary },
+              { color: activeTab === "surcofo" ? theme.onPrimary : theme.textSecondary },
             ]}
           >
             Grammatica

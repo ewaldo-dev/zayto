@@ -29,6 +29,14 @@ const VALID_CHAPTER_STATES = new Set<DevChapterTargetState>([
 const VALID_SCRIPT_IDS = new Set<string>(SCRIPT_LESSONS.map((l) => l.id));
 const ALL_SCRIPT_IDS: ScriptLessonId[] = SCRIPT_LESSONS.map((l) => l.id);
 const MAX_LESSON_ORDER = Math.max(...LEARNING_PHASES.map((p) => p.maxOrder));
+const PARKED_NON_PATH_ORDERS = new Set([98, 99]);
+
+function isAllowedChapterOrder(order: number): boolean {
+  return (
+    Number.isFinite(order) &&
+    ((order >= 1 && order <= MAX_LESSON_ORDER) || PARKED_NON_PATH_ORDERS.has(order))
+  );
+}
 
 function parseOptionalBool(raw: string | undefined): boolean | undefined {
   if (raw === undefined) return undefined;
@@ -231,12 +239,7 @@ function parseEnvChapterStates(raw: string | undefined): Record<number, DevChapt
     const [orderStr, stateStr] = part.split(":").map((s) => s.trim());
     const order = Number.parseInt(orderStr ?? "", 10);
     const state = stateStr as DevChapterTargetState;
-    if (
-      Number.isFinite(order) &&
-      order >= 1 &&
-      order <= MAX_LESSON_ORDER &&
-      VALID_CHAPTER_STATES.has(state)
-    ) {
+    if (isAllowedChapterOrder(order) && VALID_CHAPTER_STATES.has(state)) {
       result[order] = state;
     }
   }
@@ -282,7 +285,7 @@ function cleanChaptersMap(
   const cleaned: Record<number, DevChapterTargetState> = {};
   const keys = Object.keys(chapters)
     .map(Number)
-    .filter((k) => Number.isFinite(k) && k >= 1 && k <= MAX_LESSON_ORDER)
+    .filter(isAllowedChapterOrder)
     .sort((a, b) => a - b);
   for (const order of keys) {
     const state = chapters[order];
@@ -396,12 +399,20 @@ export function resolveDevExperienceConfig(
   // Phase exams
   const envPassedPhases = parseEnvPhaseList(env.EXPO_PUBLIC_DEV_PASSED_PHASES);
   const validPhaseIds = new Set(LEARNING_PHASES.map((p) => p.id));
+  const hasChapterOverride =
+    envCompletedThrough !== undefined ||
+    Object.keys(envChapterOverrides).length > 0 ||
+    fileConfig.chapters !== undefined;
   let passedPhaseExams: number[];
   if (envPassedPhases !== undefined) {
     passedPhaseExams = envPassedPhases;
   } else if (Array.isArray(fileConfig.passedPhaseExams)) {
     passedPhaseExams = Array.from(
       new Set(fileConfig.passedPhaseExams.filter((id) => validPhaseIds.has(id)))
+    ).sort((a, b) => a - b);
+  } else if (!hasChapterOverride && Array.isArray(presetBase?.passedPhaseExams)) {
+    passedPhaseExams = Array.from(
+      new Set(presetBase.passedPhaseExams.filter((id) => validPhaseIds.has(id)))
     ).sort((a, b) => a - b);
   } else {
     passedPhaseExams = derivePassedPhasesFromChapters(chapters);

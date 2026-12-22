@@ -57,7 +57,12 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.modeLabel, { color: active ? "#FFFFFF" : theme.textSecondary }]}>
+              <Text
+                style={[
+                  styles.modeLabel,
+                  { color: active ? theme.onPrimary : theme.textSecondary },
+                ]}
+              >
                 {opt.label}
               </Text>
             </Pressable>

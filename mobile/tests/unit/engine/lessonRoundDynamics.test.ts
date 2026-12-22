@@ -1,5 +1,5 @@
 import { WordRow } from "../../../src/db/schema";
-import { buildLessonSteps, isDialogueLessonStep } from "../../../src/engine/lessonSession";
+import { buildLessonSteps, isSentenceLessonStep } from "../../../src/engine/lessonSession";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 function makeWord(idx: number): WordRow {
@@ -20,11 +20,11 @@ describe("buildLessonSteps intro-free refresher padding", () => {
     const steps = buildLessonSteps(fourWords, fourWords, [], { mode: "silent", states: {} }, true);
 
     const introIds = steps
-      .filter((s) => !isDialogueLessonStep(s) && s.type === "intro")
-      .map((s) => (!isDialogueLessonStep(s) ? s.word.id : ""));
+      .filter((s) => !isSentenceLessonStep(s) && s.type === "intro")
+      .map((s) => (!isSentenceLessonStep(s) ? s.word.id : ""));
     const receptiveIds = steps
-      .filter((s) => !isDialogueLessonStep(s) && s.type === "surayt_to_nl")
-      .map((s) => (!isDialogueLessonStep(s) ? s.word.id : ""));
+      .filter((s) => !isSentenceLessonStep(s) && s.type === "surayt_to_nl")
+      .map((s) => (!isSentenceLessonStep(s) ? s.word.id : ""));
 
     expect(introIds).toHaveLength(4);
     expect(new Set(introIds)).toEqual(new Set(fourWords.map((w) => w.id)));
@@ -45,13 +45,13 @@ describe("buildLessonSteps intro-free refresher padding", () => {
     );
 
     const introIds = steps
-      .filter((s) => !isDialogueLessonStep(s) && s.type === "intro")
-      .map((s) => (!isDialogueLessonStep(s) ? s.word.id : ""));
+      .filter((s) => !isSentenceLessonStep(s) && s.type === "intro")
+      .map((s) => (!isSentenceLessonStep(s) ? s.word.id : ""));
     const speakIds = steps
-      .filter((s) => !isDialogueLessonStep(s) && s.type === "speak_shadow")
-      .map((s) => (!isDialogueLessonStep(s) ? s.word.id : ""));
+      .filter((s) => !isSentenceLessonStep(s) && s.type === "speak_shadow")
+      .map((s) => (!isSentenceLessonStep(s) ? s.word.id : ""));
     const refresherSteps = steps.filter(
-      (s) => !isDialogueLessonStep(s) && s.word.id === fourWords[3].id
+      (s) => !isSentenceLessonStep(s) && s.word.id === fourWords[3].id
     );
 
     expect(introIds).toEqual([fourWords[0].id, fourWords[1].id, fourWords[2].id]);
@@ -76,13 +76,13 @@ describe("buildLessonSteps intro-free refresher padding", () => {
     );
 
     const introIds = steps
-      .filter((s) => !isDialogueLessonStep(s) && s.type === "intro")
-      .map((s) => (!isDialogueLessonStep(s) ? s.word.id : ""));
+      .filter((s) => !isSentenceLessonStep(s) && s.type === "intro")
+      .map((s) => (!isSentenceLessonStep(s) ? s.word.id : ""));
     const speakIds = steps
-      .filter((s) => !isDialogueLessonStep(s) && s.type === "speak_shadow")
-      .map((s) => (!isDialogueLessonStep(s) ? s.word.id : ""));
+      .filter((s) => !isSentenceLessonStep(s) && s.type === "speak_shadow")
+      .map((s) => (!isSentenceLessonStep(s) ? s.word.id : ""));
     const refresherSteps = steps.filter(
-      (s) => !isDialogueLessonStep(s) && refresherIds.includes(s.word.id)
+      (s) => !isSentenceLessonStep(s) && refresherIds.includes(s.word.id)
     );
 
     expect(introIds).toEqual([fourWords[0].id, fourWords[1].id]);

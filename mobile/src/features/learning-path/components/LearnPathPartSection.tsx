@@ -2,10 +2,11 @@ import React, { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronUp } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { LessonWithProgress } from "../../../core/db/repositories";
+import { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
 import { ChapterLockInfo } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import {
   buildPartMilestoneSubtitle,
   CurriculumPartSummary,
@@ -20,7 +21,13 @@ interface LearnPathPartSectionProps {
   activeLessonId: string | null;
   activePhaseExamKey: string | null;
   isScriptGateActive: boolean;
+  completedStories: Record<string, ChapterStoryProgress>;
   onTapChapter: (lesson: LessonWithProgress) => void;
+  onTapChapterStory: (
+    story: ChapterStoryDefinition,
+    isUnlocked: boolean,
+    anchorTitleNl: string
+  ) => void;
   onTapPhaseExam: (
     phaseExamKey: string,
     isPhaseExamUnlocked: boolean,
@@ -43,7 +50,9 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
   activeLessonId,
   activePhaseExamKey,
   isScriptGateActive,
+  completedStories,
   onTapChapter,
+  onTapChapterStory,
   onTapPhaseExam,
   onMeasurePartLayout,
   onMeasureActiveInPart,
@@ -123,7 +132,9 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
           activeLessonId={activeLessonId}
           activePhaseExamKey={activePhaseExamKey}
           isScriptGateActive={isScriptGateActive}
+          completedStories={completedStories}
           onTapChapter={onTapChapter}
+          onTapChapterStory={onTapChapterStory}
           onTapPhaseExam={onTapPhaseExam}
           onMeasurePhaseLayout={handleMeasurePhase}
           onMeasureActiveRow={handleMeasureActiveRow}

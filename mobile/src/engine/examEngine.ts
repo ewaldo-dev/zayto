@@ -1,14 +1,15 @@
 import { lessonRepository, wordRepository } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
-import { buildLengthMatchedDialogueOptions, isSentenceShortEnough } from "./dialogueSelector";
+import { evaluateSentenceCoreKnowledge, isSentenceShortEnough } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
 import { LEARNING_PHASES } from "./learningPathMeta";
 import {
-  buildSertoTileChunks,
-  pickPhonologicalDistractors,
-  splitSertoGraphemes,
-} from "./suraytLinguistics";
+  buildDialogueExamOptions,
+  buildQuestionForWord,
+  CHAPTER_EXAM_MODALITIES,
+  PHASE_EXAM_MODALITIES,
+} from "../features/exam/engine/examQuestionBuilder";
 
 export type ExamPillar = "serto_reading" | "listening" | "production";
 
@@ -86,161 +87,6 @@ export interface GeneratedExam {
   questions: ExamQuestion[];
 }
 
-function buildExamOptions(
-  target: WordRow,
-  pool: WordRow[],
-  usePhonological: boolean,
-  usedOptionWordIds: Set<string>,
-  qSeq: number
-): ExamOption[] {
-  const unusedPool = pool.filter((w) => w.id !== target.id && !usedOptionWordIds.has(w.id));
-  const effectivePool = unusedPool.length >= 6 ? unusedPool : pool;
-
-  let distractors: WordRow[] = [];
-  if (usePhonological) {
-    distractors = pickPhonologicalDistractors(target, effectivePool, 3);
-  } else {
-    const targetNl = target.translationNl.trim().toLowerCase();
-    const targetLat = target.suraytLat.trim().toLowerCase();
-    const seenNl = new Set<string>([targetNl]);
-    const seenLat = new Set<string>([targetLat]);
-
-    const candidates = shuffle(effectivePool).sort((a, b) => {
-      const posA = a.partOfSpeech && a.partOfSpeech === target.partOfSpeech ? 1 : 0;
-      const posB = b.partOfSpeech && b.partOfSpeech === target.partOfSpeech ? 1 : 0;
-      if (posB !== posA) return posB - posA;
-      const lenDiffA = Math.abs(a.translationNl.length - target.translationNl.length);
-      const lenDiffB = Math.abs(b.translationNl.length - target.translationNl.length);
-      return lenDiffA - lenDiffB;
-    });
-
-    for (const c of candidates) {
-      if (c.id === target.id) continue;
-      const nlKey = c.translationNl.trim().toLowerCase();
-      const latKey = c.suraytLat.trim().toLowerCase();
-      if (!nlKey || !latKey || seenNl.has(nlKey) || seenLat.has(latKey)) continue;
-      seenNl.add(nlKey);
-      seenLat.add(latKey);
-      distractors.push(c);
-      if (distractors.length === 3) break;
-    }
-  }
-
-  if (distractors.length < 3) {
-    const seenIds = new Set([target.id, ...distractors.map((d) => d.id)]);
-    const seenNl = new Set([
-      target.translationNl.trim().toLowerCase(),
-      ...distractors.map((d) => d.translationNl.trim().toLowerCase()),
-    ]);
-    for (const c of shuffle(pool)) {
-      if (seenIds.has(c.id)) continue;
-      const nlKey = c.translationNl.trim().toLowerCase();
-      if (!nlKey || seenNl.has(nlKey)) continue;
-      seenIds.add(c.id);
-      seenNl.add(nlKey);
-      distractors.push(c);
-      if (distractors.length === 3) break;
-    }
-  }
-
-  for (const d of distractors) usedOptionWordIds.add(d.id);
-  usedOptionWordIds.add(target.id);
-
-  return shuffle([target, ...distractors]).map((w, idx) => ({
-    id: `exopt_${qSeq}_${idx}_${w.id}`,
-    wordId: w.id,
-    labelPrimary: w.translationNl,
-    isCorrect: w.id === target.id,
-  }));
-}
-
-function buildDialogueExamOptions(
-  target: SentenceRow,
-  allSentences: SentenceRow[],
-  qSeq: number
-): ExamOption[] {
-  return buildLengthMatchedDialogueOptions(target, allSentences, `exdopt_${qSeq}`);
-}
-
-function pickExtraSertoDistractorTiles(target: WordRow, pool: WordRow[], count = 2): string[] {
-  const targetChunks = buildSertoTileChunks(target.suraytSerto);
-  const targetRawSet = new Set(targetChunks.map((c) => c.raw));
-  const wantSingle = splitSertoGraphemes(target.suraytSerto).length <= 4;
-
-  const extras: string[] = [];
-  for (const cand of shuffle(pool)) {
-    if (cand.id === target.id) continue;
-    const candChunks = buildSertoTileChunks(cand.suraytSerto);
-    for (const chunk of shuffle(candChunks)) {
-      const chunkLen = splitSertoGraphemes(chunk.raw).length;
-      if (wantSingle && chunkLen > 1) continue;
-      if (!wantSingle && chunkLen < 2 && candChunks.length > 2) continue;
-      if (targetRawSet.has(chunk.raw) || extras.includes(chunk.raw)) continue;
-      extras.push(chunk.raw);
-      if (extras.length >= count) return extras;
-    }
-  }
-
-  for (const cand of shuffle(pool)) {
-    if (cand.id === target.id) continue;
-    for (const chunk of buildSertoTileChunks(cand.suraytSerto)) {
-      if (!targetRawSet.has(chunk.raw) && !extras.includes(chunk.raw)) {
-        extras.push(chunk.raw);
-        if (extras.length >= count) return extras;
-      }
-    }
-  }
-  return extras;
-}
-
-function buildQuestionForWord(
-  word: WordRow,
-  desiredType: WordExamQuestionType,
-  pool: WordRow[],
-  usedOptionWordIds: Set<string>,
-  qSeq: number
-): WordExamQuestion {
-  let type: WordExamQuestionType = desiredType;
-  const graphemes = splitSertoGraphemes(word.suraytSerto);
-
-  if (type === "serto_tile_build" && (graphemes.length < 2 || graphemes.length > 9)) {
-    type = "nl_to_surayt_type";
-  }
-  if (type === "audio_only" && !word.audioUrl) {
-    type = "serto_only_to_nl";
-  }
-
-  if (type === "serto_tile_build") {
-    return {
-      id: `q_${qSeq}_${type}_${word.id}`,
-      type,
-      pillar: "production",
-      word,
-      options: [],
-      extraDistractorTiles: pickExtraSertoDistractorTiles(word, pool, 2),
-    };
-  }
-
-  if (type === "nl_to_surayt_type") {
-    return {
-      id: `q_${qSeq}_${type}_${word.id}`,
-      type,
-      pillar: "production",
-      word,
-      options: [],
-    };
-  }
-
-  const isAudio = type === "audio_only";
-  return {
-    id: `q_${qSeq}_${type}_${word.id}`,
-    type,
-    pillar: isAudio ? "listening" : "serto_reading",
-    word,
-    options: buildExamOptions(word, pool, isAudio, usedOptionWordIds, qSeq),
-  };
-}
-
 export function generateChapterExam(lessonId: string, attemptNumber = 0): GeneratedExam | null {
   const lesson = lessonRepository.getById(lessonId);
   if (!lesson) return null;
@@ -279,23 +125,11 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
     }
   }
 
-  const baseModalities: WordExamQuestionType[] = [
-    "serto_only_to_nl",
-    "audio_only",
-    "nl_to_surayt_type",
-    "serto_tile_build",
-    "serto_only_to_nl",
-    "audio_only",
-    "nl_to_surayt_type",
-    "serto_tile_build",
-    "serto_only_to_nl",
-    "audio_only",
-    "nl_to_surayt_type",
-    "serto_tile_build",
+  const shift = (attemptNumber * 3) % CHAPTER_EXAM_MODALITIES.length;
+  const rotatedModalities = [
+    ...CHAPTER_EXAM_MODALITIES.slice(shift),
+    ...CHAPTER_EXAM_MODALITIES.slice(0, shift),
   ];
-
-  const shift = (attemptNumber * 3) % baseModalities.length;
-  const rotatedModalities = [...baseModalities.slice(shift), ...baseModalities.slice(0, shift)];
 
   const usedOptionWordIds = new Set<string>();
   const questions = shuffle(selected.slice(0, 12)).map((word, idx) =>
@@ -311,7 +145,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   return {
     examKey: `chapter_${lessonId}`,
     examType: "chapter",
-    title: `Hoofdstuktoets: Les ${lesson.orderIndex}`,
+    title: `Hoofdstuktoets: les ${lesson.orderIndex}`,
     subtitle: lesson.titleNl,
     timeLimitSec: 240,
     targetLessonId: lessonId,
@@ -355,7 +189,16 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     lessonRepository.getDialogueSentencesForLessons(lessonIds)
   );
   const shortPhaseSentences = rawPhaseSentences.filter(isSentenceShortEnough);
-  const phaseSentences = shortPhaseSentences.length >= 4 ? shortPhaseSentences : rawPhaseSentences;
+  const phaseSentenceLinks = lessonRepository.getSentenceWordLinks(
+    shortPhaseSentences.map((s) => s.id)
+  );
+  const phaseWordIdSet = new Set(lessonRepository.getCurriculumWordIdsUpToOrder(phase.maxOrder));
+  const hasAnyPhaseLinks = Object.keys(phaseSentenceLinks).length > 0;
+  const phaseSentences = shortPhaseSentences.filter((sent) => {
+    const links = phaseSentenceLinks[sent.id];
+    if (!links || links.length === 0) return !hasAnyPhaseLinks;
+    return evaluateSentenceCoreKnowledge(links, phaseWordIdSet).allCoreKnown;
+  });
 
   const dialogueQuestions: DialogueExamQuestion[] = [];
   if (phaseSentences.length >= 4) {
@@ -376,33 +219,10 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
 
   // Always fill to 20 questions by replacing any skipped dialogue slot with a word question
   const wordCount = Math.max(0, 20 - dialogueQuestions.length);
-  const baseModalities: WordExamQuestionType[] = [
-    "serto_only_to_nl",
-    "audio_only",
-    "nl_to_surayt_type",
-    "serto_tile_build",
-    "nl_to_surayt_type",
-    "serto_only_to_nl",
-    "audio_only",
-    "serto_tile_build",
-    "nl_to_surayt_type",
-    "serto_tile_build",
-    "serto_only_to_nl",
-    "audio_only",
-    "nl_to_surayt_type",
-    "serto_tile_build",
-    "nl_to_surayt_type",
-    "serto_only_to_nl",
-    "audio_only",
-    "serto_tile_build",
-    "audio_only",
-    "nl_to_surayt_type",
-  ];
-
   const shift = wordCount > 0 ? (attemptNumber * 5) % wordCount : 0;
   const rotatedModalities = [
-    ...baseModalities.slice(shift, wordCount),
-    ...baseModalities.slice(0, shift),
+    ...PHASE_EXAM_MODALITIES.slice(shift, wordCount),
+    ...PHASE_EXAM_MODALITIES.slice(0, shift),
   ];
 
   const usedOptionWordIds = new Set<string>();
@@ -464,20 +284,28 @@ export function buildReplacementQuestion(
     }
   }
 
+  if (pool.length === 0) {
+    pool = wordRepository.getDistractorPool(16);
+  }
   const currentWordId = isDialogueExamQuestion(current) ? null : current.word.id;
   const freshWord =
     shuffle(pool).find((w) => !usedWordIds.has(w.id)) ??
     shuffle(pool).find((w) => w.id !== currentWordId) ??
     (isDialogueExamQuestion(current) ? pool[0] : current.word);
 
+  if (!freshWord) {
+    throw new Error(`No replacement word available for exam '${examType}:${targetId}'.`);
+  }
+
   const replacementType: WordExamQuestionType = isDialogueExamQuestion(current)
     ? "audio_only"
     : current.type;
 
+  const optionPool = pool.length > 3 ? pool : [...pool, ...wordRepository.getDistractorPool(16)];
   return buildQuestionForWord(
     freshWord,
     replacementType,
-    pool.length > 3 ? pool : [freshWord],
+    optionPool.length > 0 ? optionPool : [freshWord],
     new Set<string>(),
     Date.now()
   );

@@ -7,11 +7,14 @@ import {
   speakingProgressRepository,
 } from "../../../core/db/repositories";
 import {
-  buildOptionsForWord,
   convertWordWriteStepToFallback,
-  isDialogueLessonStep,
+  isSentenceLessonStep,
   LessonStep,
 } from "../../../engine/lessonSession";
+import {
+  evaluateSentenceBuildAnswer,
+  SentenceBuildChip,
+} from "../../../engine/sentenceBuildBuilder";
 import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
@@ -19,12 +22,7 @@ import {
 import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
-import {
-  recordDialogueAttempt,
-  recordExerciseAttempt,
-  recordLessonCompletion,
-  recordSpeakingPractice,
-} from "../../../engine/tracker";
+import { recordLessonCompletion, recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
@@ -33,6 +31,7 @@ import {
   clearActiveStudyContext,
   setActiveStudyContext,
 } from "../../feedback/model/breadcrumbTracker";
+import { buildRetryLessonStep, persistLessonStepAttempt } from "../model/lessonAnswerPersister";
 import {
   LessonCompletionResolution,
   resolveLessonCompletionState,
@@ -58,12 +57,12 @@ export function useLessonController(
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
 
   const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey));
-  const [trackedRouteKey, setTrackedRouteKey] = useState(routeKey);
   const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
   const [currentIdx, setCurrentIdx] = useState(0);
 
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const [sentenceBuildPicked, setSentenceBuildPicked] = useState<SentenceBuildChip[]>([]);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isLastCorrect, setIsLastCorrect] = useState<boolean | null>(null);
   const [feedbackNote, setFeedbackNote] = useState<string | null>(null);
@@ -81,17 +80,21 @@ export function useLessonController(
   const [completionResolution, setCompletionResolution] =
     useState<LessonCompletionResolution | null>(initialLoaded.completionResolution);
 
+  const mountedRouteKeyRef = useRef<string>(routeKey);
   const stepStartRef = useRef<number>(0);
   const inFlightAnswerRef = useRef<Promise<void> | null>(null);
   const completingRef = useRef<boolean>(false);
+  const d1OutcomeBySentenceRef = useRef<Record<string, boolean>>({});
 
   const applyLoadedRound = useCallback((loaded: ReturnType<typeof loadLessonRoundForMode>) => {
     completingRef.current = false;
     inFlightAnswerRef.current = null;
+    d1OutcomeBySentenceRef.current = {};
     setRoundData(loaded.roundData);
     setSteps(loaded.steps);
     setCurrentIdx(0);
     setSelectedOptionId(null);
+    setSentenceBuildPicked([]);
     setIsAnswered(false);
     setIsLastCorrect(null);
     setFeedbackNote(null);
@@ -106,26 +109,17 @@ export function useLessonController(
     stepStartRef.current = Date.now();
   }, []);
 
-  // Sync route param changes without triggering setState inside an effect
-  if (routeKey !== trackedRouteKey) {
-    setTrackedRouteKey(routeKey);
+  useEffect(() => {
+    // Initial mount was already hydrated lazily in useState above.
+    if (mountedRouteKeyRef.current === routeKey) {
+      suraytAudio.stop();
+      return;
+    }
+    mountedRouteKeyRef.current = routeKey;
     const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
-    setRoundData(loaded.roundData);
-    setSteps(loaded.steps);
-    setCurrentIdx(0);
-    setSelectedOptionId(null);
-    setIsAnswered(false);
-    setIsLastCorrect(null);
-    setFeedbackNote(null);
-    setLastEarnedXp(0);
-    setTotalQuizAttempts(0);
-    setCorrectQuizAttempts(0);
-    setSessionXp(0);
-    setSpokenCountThisRun(0);
-    setSessionSpeakingMuted(false);
-    setCompletionResolution(loaded.completionResolution);
-    setIsCompleted(loaded.isCompleted);
-  }
+    applyLoadedRound(loaded);
+    suraytAudio.stop();
+  }, [routeKey, id, sessionMode, examKey, applyLoadedRound]);
 
   const loadRound = useCallback(async () => {
     const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
@@ -141,7 +135,7 @@ export function useLessonController(
   const currentStep = steps[currentIdx] ?? null;
   const currentStepKey = currentStep?.stepKey ?? null;
   const currentWordId =
-    currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
+    currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
   const currentSentenceId = currentStep?.sentence?.id;
   const currentStepType = currentStep?.type;
 
@@ -161,14 +155,18 @@ export function useLessonController(
     };
   }, [isCompleted, id, currentWordId, currentSentenceId, currentStepType]);
 
-  const [trackedStepKey, setTrackedStepKey] = useState<string | null>(currentStepKey);
-  if (currentStepKey !== trackedStepKey) {
-    setTrackedStepKey(currentStepKey);
+  const mountedStepKeyRef = useRef<string | null>(currentStepKey);
+  useEffect(() => {
+    if (mountedStepKeyRef.current === currentStepKey) {
+      return;
+    }
+    mountedStepKeyRef.current = currentStepKey;
     setLatinHintRevealed(false);
-    if (currentStep?.type === "intro") {
+    setSentenceBuildPicked([]);
+    if (currentStepType === "intro") {
       setShowIntroLatin(false);
     }
-  }
+  }, [currentStepKey, currentStepType]);
 
   useEffect(() => {
     if (!currentStep || isCompleted) return;
@@ -194,7 +192,7 @@ export function useLessonController(
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;
-    if (isDialogueLessonStep(currentStep)) {
+    if (isSentenceLessonStep(currentStep)) {
       suraytAudio.playPronunciation(
         currentStep.sentence.id,
         currentStep.sentence.audioUrl,
@@ -232,35 +230,27 @@ export function useLessonController(
       handlePlayAudio(1.0);
     }
 
-    const persistPromise = (async () => {
-      if (!isDialogueLessonStep(currentStep)) {
-        try {
-          const result = await recordExerciseAttempt({
-            itemId: currentStep.word.id,
-            skillPillar: currentStep.skillPillar,
-            isCorrect,
-            responseTimeMs,
-            explicitRating,
-            isRetry: currentStep.isRetry,
-          });
-          setLastEarnedXp(result.xpEarned);
-          setSessionXp((prev) => prev + result.xpEarned);
-        } catch {
-          setLastEarnedXp(0);
-        }
-      } else {
-        try {
-          const xp = await recordDialogueAttempt(isCorrect, {
-            sentenceId: currentStep.sentence.id,
-            responseTimeMs,
-          });
-          setLastEarnedXp(xp);
-          setSessionXp((prev) => prev + xp);
-        } catch {
-          setLastEarnedXp(0);
-        }
+    const persistPromise = persistLessonStepAttempt({
+      step: currentStep,
+      isCorrect,
+      responseTimeMs,
+      explicitRating,
+      d1OutcomesBySentence: d1OutcomeBySentenceRef.current,
+    }).then((earnedXp) => {
+      setLastEarnedXp(earnedXp);
+      if (earnedXp > 0) {
+        setSessionXp((prev) => prev + earnedXp);
       }
-    })();
+    });
+
+    // Queue retry step synchronously before awaiting persistence so fast taps on "Volgende"
+    // on the final question can never skip the retry.
+    if (!isCorrect) {
+      const retryStep = buildRetryLessonStep(currentStep, roundData?.distractorPool ?? null);
+      if (retryStep) {
+        setSteps((prev) => [...prev, retryStep]);
+      }
+    }
 
     inFlightAnswerRef.current = persistPromise;
     try {
@@ -269,26 +259,6 @@ export function useLessonController(
       if (inFlightAnswerRef.current === persistPromise) {
         inFlightAnswerRef.current = null;
       }
-    }
-
-    if (!isCorrect && !isDialogueLessonStep(currentStep)) {
-      const isOptionStep = currentStep.options.length > 0;
-      const optMode = currentStep.type === "nl_to_surayt" ? "surayt" : "nl";
-      const retryStep: LessonStep = {
-        ...currentStep,
-        stepKey: `${currentStep.stepKey}_retry_${Date.now()}`,
-        isRetry: true,
-        options:
-          isOptionStep && roundData
-            ? buildOptionsForWord(
-                currentStep.word,
-                roundData.distractorPool,
-                optMode,
-                currentStep.type === "audio_only"
-              )
-            : [],
-      };
-      setSteps((prev) => [...prev, retryStep]);
     }
   };
 
@@ -300,6 +270,32 @@ export function useLessonController(
 
   const handleTileSubmit = async (isCorrect: boolean) => {
     if (isAnswered) return;
+    await finalizeAnswer(isCorrect);
+  };
+
+  const handlePickSentenceChip = (chip: SentenceBuildChip) => {
+    if (isAnswered || currentStep?.type !== "sentence_build") return;
+    const maxLen = currentStep.sentenceBuild.targetChunks.length;
+    setSentenceBuildPicked((prev) => {
+      if (prev.length >= maxLen || prev.some((c) => c.id === chip.id)) return prev;
+      return [...prev, chip];
+    });
+  };
+
+  const handleRemoveSentenceChip = (chipId: string) => {
+    if (isAnswered) return;
+    setSentenceBuildPicked((prev) => prev.filter((c) => c.id !== chipId));
+  };
+
+  const handleBackspaceSentenceChip = () => {
+    if (isAnswered) return;
+    setSentenceBuildPicked((prev) => prev.slice(0, -1));
+  };
+
+  const handleCheckSentenceBuild = async () => {
+    if (isAnswered || currentStep?.type !== "sentence_build") return;
+    if (sentenceBuildPicked.length !== currentStep.sentenceBuild.targetChunks.length) return;
+    const isCorrect = evaluateSentenceBuildAnswer(sentenceBuildPicked, currentStep.sentenceBuild);
     await finalizeAnswer(isCorrect);
   };
 
@@ -375,7 +371,7 @@ export function useLessonController(
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (isRemediationMode && examKey && id) {
       try {
-        const allLessons = lessonRepository.getAllWithProgress();
+        const allLessons = lessonRepository.getAllWithProgress({ includeNonPath: true });
         if (doesLessonMatchExamKey(id, examKey, allLessons)) {
           examRepository.clearRemediation(examKey);
         }
@@ -392,7 +388,7 @@ export function useLessonController(
 
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
     const wordId =
-      currentStep && !isDialogueLessonStep(currentStep) ? currentStep.word.id : undefined;
+      currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
 
     if (wordId) {
@@ -430,7 +426,6 @@ export function useLessonController(
   };
 
   return {
-    isRefreshMode,
     isRemediationMode,
     isSpeakingCatchUpMode,
     isWriteTrainingMode,
@@ -438,8 +433,8 @@ export function useLessonController(
     steps,
     currentIdx,
     currentStep,
-    loading: false,
     selectedOptionId,
+    sentenceBuildPicked,
     isAnswered,
     isLastCorrect,
     feedbackNote,
@@ -460,6 +455,10 @@ export function useLessonController(
     handlePlayAudio,
     handleSelectOption,
     handleTileSubmit,
+    handlePickSentenceChip,
+    handleRemoveSentenceChip,
+    handleBackspaceSentenceChip,
+    handleCheckSentenceBuild,
     handleTypingSubmit,
     handleWritingComplete,
     handleSkipWritingSession,

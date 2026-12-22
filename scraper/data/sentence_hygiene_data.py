@@ -3,14 +3,16 @@ Declarative sentence hygiene rules for surayt.db.
 
 Pure data module: contains no SQLite calls or control flow.
 New chapters and future scrape runs are classified automatically using the
-thresholds and regex patterns below. Add explicit overrides only for true
-exceptions that cannot be expressed cleanly as a rule.
+thresholds, section classifications, and regex patterns below. Add explicit
+overrides only for true exceptions that cannot be expressed cleanly as a rule.
 """
 
 from __future__ import annotations
 
 SENTENCE_KINDS: tuple[str, ...] = (
-    "dialogue",
+    "conversation",
+    "narrative",
+    "fragment",
     "title_audio",
     "instruction",
     "empty_translation",
@@ -18,7 +20,7 @@ SENTENCE_KINDS: tuple[str, ...] = (
 
 # Audio-size thresholds separating full-chapter title recordings from real sentences.
 # In the current corpus all 20 title outliers are >= 161 KB (41.8 KB/w to 1.35 MB/w),
-# while the largest genuine 1-word reply ("Ḥamšacsar.") is 22.1 KB.
+# while the largest genuine 1-word reply ("Hamsacsar.") is 22.1 KB.
 SHORT_WORD_COUNT_LIMIT = 2
 SHORT_MAX_BYTES = 100_000
 TITLE_MAX_WORDS = 5
@@ -40,8 +42,44 @@ META_INSTRUCTION_PATTERNS: tuple[str, ...] = (
     r"\bzoals\s*:",
 )
 
-# Explicit per-sentence classification overrides for future edge cases.
+# Textbook source sections that are continuous third-person prose/stories rather than
+# standalone conversational dialogue lines. Reserved for Story Mode (Phase 3).
+NARRATIVE_SOURCE_SECTIONS: frozenset[str] = frozenset(
+    {
+        "1.4.1",
+        "1.5.1",
+        "1.6.1",
+        "1.7.1",
+        "1.11.1",
+        "1.13.1",
+        "1.15.1",
+        "1.16.1",
+        "2.1.1",
+        "2.3.1",
+        "2.4.1",
+        "2.5.1",
+    }
+)
+
+# Dutch lead-in patterns indicating third-person story narration inside mixed sections.
+NARRATIVE_NL_PATTERNS: tuple[str, ...] = (
+    r"^op een dag\b",
+    r"^in die tijd\b",
+    r"^uiteindelijk\b",
+    r"^na verloop van tijd\b",
+    r"^vanaf die dag\b",
+    r"\bantwoordde\b",
+    r"\bvroeg (?:hem|haar|hen)\b",
+    r"\bzei (?:hij|zij|ze)\b",
+)
+
+# Explicit per-sentence classification overrides for true corpus edge cases.
 SENTENCE_KIND_OVERRIDES: dict[str, str] = {}
+
+# Verified Dutch translation typo corrections applied idempotently during hygiene runs.
+WORD_TRANSLATION_FIXES: dict[str, str] = {
+    "w_u06_azzn_bccd27": "ze zijn gegaan",
+}
 
 # Characters stripped from display text and token lists without altering valid diacritics.
 INVISIBLE_CHARS: tuple[str, ...] = ("\xad", "\u200b", "\ufeff")

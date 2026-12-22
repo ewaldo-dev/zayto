@@ -142,6 +142,30 @@ describe("lessonCompletionModel", () => {
     expect(res.secondaryAction?.kind).toBe("go_to_learn_path");
   });
 
+  test("routes to remediation or exam instead of next_round when a word lapsed after an exam attempt", () => {
+    const remediationRes = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({
+        learnedWords: 23,
+        totalWords: 24,
+        needsRemediation: true,
+        hasAttemptedExam: true,
+      }),
+    });
+    expect(remediationRes.primaryAction.kind).toBe("start_remediation");
+
+    const retryExamRes = resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({
+        learnedWords: 23,
+        totalWords: 24,
+        needsRemediation: false,
+        hasAttemptedExam: true,
+      }),
+    });
+    expect(retryExamRes.primaryAction.kind).toBe("start_exam");
+  });
+
   test("prioritizes live and expired active exam sessions over all other states", () => {
     const live = resolveLessonCompletionState({
       mode: "normal",

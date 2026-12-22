@@ -11,10 +11,12 @@ export type DevPresetName =
   | "script_exam_ready"
   | "script_remediation"
   | "script_done"
+  | "p1_bayto_leak_test"
   | "mid_phase_1"
   | "phase_1_done"
   | "phase_2_done"
   | "mid_course"
+  | "story_stress_test"
   | "part_2_done"
   | "almost_done"
   | "advanced_all";

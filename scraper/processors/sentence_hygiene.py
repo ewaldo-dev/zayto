@@ -1,13 +1,17 @@
 """
-Idempotent sentence hygiene classifier and Unicode cleaner for surayt.db.
+Idempotent sentence hygiene classifier, deduplicator, and Unicode cleaner for surayt.db.
 
-Performs three deterministic, repeatable passes on the `sentences` table:
+Performs deterministic, repeatable passes on `sentences` and `words`:
 1. Ensures additive columns `sentence_kind` and `audio_bytes` exist.
 2. Strips invisible formatting characters (soft hyphen, zero-width space, BOM)
-   from `surayt_lat`, `translation_nl`, and `word_tokens_json` while keeping all
-   valid Surayt diacritics intact.
-3. Populates `audio_bytes` from the local audio cache and classifies every row as
-   `dialogue`, `title_audio`, `instruction`, or `empty_translation`.
+   from `surayt_lat`, `translation_nl`, and `word_tokens_json` while preserving
+   all valid Surayt diacritics.
+3. Applies verified Dutch translation typo fixes on `words`.
+4. Deduplicates redundant `sentences` sharing the same MP3 filename or within-lesson
+   normalized Dutch translation, normalizing URL drift (/en/files/ vs /files/).
+5. Populates `audio_bytes` from the local audio cache and classifies every row as
+   `conversation`, `narrative`, `fragment`, `title_audio`, `instruction`, or
+   `empty_translation`.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ import logging
 import re
 import sqlite3
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +33,8 @@ if str(SCRAPER_DIR) not in sys.path:
 from data.sentence_hygiene_data import (  # noqa: E402
     INVISIBLE_CHARS,
     META_INSTRUCTION_PATTERNS,
+    NARRATIVE_NL_PATTERNS,
+    NARRATIVE_SOURCE_SECTIONS,
     SENTENCE_KIND_OVERRIDES,
     SENTENCE_KINDS,
     SHORT_MAX_BYTES,
@@ -35,6 +42,7 @@ from data.sentence_hygiene_data import (  # noqa: E402
     TITLE_BYTES_PER_WORD_THRESHOLD,
     TITLE_MAX_WORDS,
     TITLE_MIN_BYTES,
+    WORD_TRANSLATION_FIXES,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -44,6 +52,7 @@ DEFAULT_DB_PATH = SCRAPER_DIR.parent / "mobile" / "assets" / "database" / "suray
 DEFAULT_CACHE_DIR = SCRAPER_DIR / "audio_cache"
 
 _META_RE = re.compile("|".join(META_INSTRUCTION_PATTERNS), re.IGNORECASE)
+_NARRATIVE_NL_RE = re.compile("|".join(NARRATIVE_NL_PATTERNS), re.IGNORECASE)
 _NUMBERED_LIST_RE = re.compile(r"^\d+\.\s")
 
 
@@ -54,6 +63,17 @@ def _is_vocab_list_entry(lat: str) -> bool:
     if _NUMBERED_LIST_RE.match(lat):
         return True
     return " / " in lat and len(lat.split()) <= 8
+
+
+def _is_fragment(lat: str, nl: str) -> bool:
+    """Returns True for incomplete lowercase continuation fragments (e.g. after a colon)."""
+    if not lat or not nl:
+        return False
+    # Lowercase start in both scripts with multiple comma-separated items signals an enumeration
+    # fragment rather than a standalone conversational line.
+    if lat[0].islower() and nl[0].islower() and lat.count(",") >= 2:
+        return True
+    return False
 
 
 def strip_invisible_chars(value: str | None) -> str:
@@ -90,7 +110,7 @@ def extract_audio_filename(audio_url: str | None) -> str | None:
     basename = without_query.rsplit("/", 1)[-1].strip()
     if not basename or not basename.lower().endswith(".mp3"):
         return None
-    return basename
+    return basename.lower()
 
 
 def resolve_audio_bytes(audio_url: str | None, cache_dir: Path | None) -> int | None:
@@ -111,9 +131,10 @@ def classify_sentence(
     surayt_lat: str,
     translation_nl: str,
     audio_bytes: int | None,
+    source_section: str | None = None,
     overrides: dict[str, str] | None = None,
 ) -> str:
-    """Deterministically classifies a sentence for dialogue-quiz eligibility."""
+    """Deterministically classifies a sentence for dialogue-quiz and story eligibility."""
     effective_overrides = SENTENCE_KIND_OVERRIDES if overrides is None else overrides
     if sentence_id in effective_overrides:
         override = effective_overrides[sentence_id]
@@ -134,25 +155,162 @@ def classify_sentence(
         ):
             return "title_audio"
 
-    if nl and (_META_RE.search(nl) or nl.endswith(":")):
-        return "instruction"
-    if lat.endswith(":") or _is_vocab_list_entry(lat):
-        return "instruction"
-
     if not nl:
         return "empty_translation"
 
-    return "dialogue"
+    if _is_fragment(lat, nl):
+        return "fragment"
+
+    if _is_vocab_list_entry(lat):
+        return "instruction"
+
+    sec = (source_section or "").strip()
+    if sec in NARRATIVE_SOURCE_SECTIONS and not _META_RE.search(nl):
+        return "narrative"
+
+    if _META_RE.search(nl) or nl.endswith(":"):
+        return "instruction"
+    if lat.endswith(":"):
+        return "instruction"
+
+    if word_count > 10 and _NARRATIVE_NL_RE.search(nl):
+        return "narrative"
+
+    return "conversation"
 
 
 def _ensure_columns(cur: sqlite3.Cursor) -> None:
     existing = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
     if "sentence_kind" not in existing:
         cur.execute(
-            "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'dialogue';"
+            "ALTER TABLE sentences ADD COLUMN sentence_kind TEXT NOT NULL DEFAULT 'conversation';"
         )
     if "audio_bytes" not in existing:
         cur.execute("ALTER TABLE sentences ADD COLUMN audio_bytes INTEGER;")
+    if "source_order" not in existing:
+        cur.execute("ALTER TABLE sentences ADD COLUMN source_order INTEGER NOT NULL DEFAULT 0;")
+
+
+def _populate_source_order(cur: sqlite3.Cursor, dry_run: bool) -> int:
+    """Assigns idempotent 1-based `source_order` per `source_section` preserving textbook order."""
+    cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
+    if "source_order" not in cols:
+        return 0
+    has_source_section = "source_section" in cols
+    if has_source_section:
+        rows = cur.execute(
+            """
+            SELECT id, COALESCE(source_section, '') AS sec, source_order
+            FROM sentences
+            ORDER BY sec,
+                     CASE WHEN source_order > 0 THEN source_order ELSE rowid END,
+                     rowid
+            """
+        ).fetchall()
+    else:
+        rows = cur.execute(
+            """
+            SELECT id, '' AS sec, source_order
+            FROM sentences
+            ORDER BY CASE WHEN source_order > 0 THEN source_order ELSE rowid END,
+                     rowid
+            """
+        ).fetchall()
+
+    counters: dict[str, int] = defaultdict(int)
+    updates: list[tuple[int, str]] = []
+    for sid, sec, cur_order in rows:
+        counters[sec] += 1
+        next_order = counters[sec]
+        if cur_order != next_order:
+            updates.append((next_order, sid))
+
+    if updates and not dry_run:
+        cur.executemany("UPDATE sentences SET source_order = ? WHERE id = ?", updates)
+    return len(updates)
+
+
+def _apply_word_translation_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
+    """Applies verified Dutch translation typo fixes on `words` if the table exists."""
+    tables = {
+        row[0]
+        for row in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }
+    if "words" not in tables:
+        return 0
+
+    fixed = 0
+    for word_id, clean_nl in WORD_TRANSLATION_FIXES.items():
+        row = cur.execute(
+            "SELECT translation_nl FROM words WHERE id = ?",
+            (word_id,),
+        ).fetchone()
+        if row and row[0] != clean_nl:
+            fixed += 1
+            if not dry_run:
+                cur.execute(
+                    "UPDATE words SET translation_nl = ? WHERE id = ?",
+                    (clean_nl, word_id),
+                )
+    return fixed
+
+
+def _deduplicate_sentences(cur: sqlite3.Cursor, dry_run: bool) -> int:
+    """Removes duplicate sentences sharing an MP3 basename or within-lesson Dutch translation."""
+    cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
+    has_verified = "audio_verified" in cols
+    if has_verified:
+        rows = cur.execute(
+            "SELECT id, lesson_id, surayt_lat, translation_nl, audio_url, audio_verified "
+            "FROM sentences ORDER BY id"
+        ).fetchall()
+    else:
+        rows = cur.execute(
+            "SELECT id, lesson_id, surayt_lat, translation_nl, audio_url, 0 "
+            "FROM sentences ORDER BY id"
+        ).fetchall()
+
+    def _row_rank(r: tuple[Any, ...]) -> tuple[int, int, int, str]:
+        sid, _lid, _lat, _nl, url, verified = r
+        # Prefer verified audio, canonical /files/ path (non-/en/files/), then deterministic id.
+        is_canonical_files = 1 if (url and "/files/" in url and "/en/files/" not in url) else 0
+        has_url = 1 if url else 0
+        return (int(verified or 0), is_canonical_files, has_url, str(sid))
+
+    to_delete: set[str] = set()
+
+    # Pass 1: deduplicate by identical MP3 basename
+    by_audio: dict[str, list[tuple[Any, ...]]] = defaultdict(list)
+    for r in rows:
+        fname = extract_audio_filename(r[4])
+        if fname:
+            by_audio[fname].append(r)
+    for group in by_audio.values():
+        if len(group) <= 1:
+            continue
+        ordered = sorted(group, key=_row_rank, reverse=True)
+        for dup in ordered[1:]:
+            to_delete.add(dup[0])
+
+    # Pass 2: deduplicate by identical (lesson_id, normalized translation_nl)
+    by_lesson_nl: dict[tuple[str, str], list[tuple[Any, ...]]] = defaultdict(list)
+    for r in rows:
+        if r[0] in to_delete:
+            continue
+        nl_key = re.sub(r"\s+", " ", strip_invisible_chars(r[3])).strip().lower()
+        if nl_key:
+            by_lesson_nl[(str(r[1] or ""), nl_key)].append(r)
+    for group in by_lesson_nl.values():
+        if len(group) <= 1:
+            continue
+        ordered = sorted(group, key=_row_rank, reverse=True)
+        for dup in ordered[1:]:
+            to_delete.add(dup[0])
+
+    if to_delete and not dry_run:
+        cur.executemany("DELETE FROM sentences WHERE id = ?", [(sid,) for sid in sorted(to_delete)])
+
+    return len(to_delete)
 
 
 def apply_sentence_hygiene(
@@ -162,19 +320,32 @@ def apply_sentence_hygiene(
     dry_run: bool = False,
     bump_version: bool = False,
 ) -> dict[str, Any]:
-    """Runs idempotent hygiene classification and text cleanup on `sentences`."""
+    """Runs idempotent hygiene classification, deduplication, and text cleanup on `sentences`."""
     cur = conn.cursor()
     if not dry_run:
         _ensure_columns(cur)
-        existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
-    else:
-        existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
+    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
 
-    if "sentence_kind" in existing_cols and "audio_bytes" in existing_cols:
+    word_fixes_applied = _apply_word_translation_fixes(cur, dry_run=dry_run)
+    duplicates_removed = _deduplicate_sentences(cur, dry_run=dry_run)
+
+    has_source_section = "source_section" in existing_cols
+    has_kind = "sentence_kind" in existing_cols
+    has_bytes = "audio_bytes" in existing_cols
+    if has_source_section and has_kind and has_bytes:
         rows = cur.execute(
             """
             SELECT id, surayt_lat, translation_nl, word_tokens_json, audio_url,
-                   sentence_kind, audio_bytes
+                   source_section, sentence_kind, audio_bytes
+            FROM sentences
+            ORDER BY id
+            """
+        ).fetchall()
+    elif has_kind and has_bytes:
+        rows = cur.execute(
+            """
+            SELECT id, surayt_lat, translation_nl, word_tokens_json, audio_url,
+                   '', sentence_kind, audio_bytes
             FROM sentences
             ORDER BY id
             """
@@ -183,7 +354,7 @@ def apply_sentence_hygiene(
         rows = cur.execute(
             """
             SELECT id, surayt_lat, translation_nl, word_tokens_json, audio_url,
-                   'dialogue', NULL
+                   '', 'conversation', NULL
             FROM sentences
             ORDER BY id
             """
@@ -194,8 +365,9 @@ def apply_sentence_hygiene(
     text_cleaned_rows = 0
     audio_bytes_populated = 0
 
+    updates: list[tuple[str, str, str, str, int | None, str]] = []
     for row in rows:
-        sid, raw_lat, raw_nl, raw_tokens, audio_url, cur_kind, cur_bytes = row
+        sid, raw_lat, raw_nl, raw_tokens, audio_url, source_section, cur_kind, cur_bytes = row
         clean_lat = strip_invisible_chars(raw_lat)
         clean_nl = strip_invisible_chars(raw_nl)
         clean_tokens = clean_word_tokens_json(raw_tokens)
@@ -210,6 +382,7 @@ def apply_sentence_hygiene(
             surayt_lat=clean_lat,
             translation_nl=clean_nl,
             audio_bytes=next_bytes,
+            source_section=source_section,
             overrides=overrides,
         )
         counts[next_kind] = counts.get(next_kind, 0) + 1
@@ -225,21 +398,32 @@ def apply_sentence_hygiene(
         if text_changed or meta_changed:
             changed_rows += 1
             if not dry_run:
-                cur.execute(
-                    """
-                    UPDATE sentences
-                    SET surayt_lat = ?,
-                        translation_nl = ?,
-                        word_tokens_json = ?,
-                        sentence_kind = ?,
-                        audio_bytes = ?
-                    WHERE id = ?
-                    """,
-                    (clean_lat, clean_nl, clean_tokens, next_kind, next_bytes, sid),
-                )
+                updates.append((clean_lat, clean_nl, clean_tokens, next_kind, next_bytes, sid))
 
+    if not dry_run and updates:
+        cur.executemany(
+            """
+            UPDATE sentences
+            SET surayt_lat = ?,
+                translation_nl = ?,
+                word_tokens_json = ?,
+                sentence_kind = ?,
+                audio_bytes = ?
+            WHERE id = ?
+            """,
+            updates,
+        )
+
+    source_order_updated = _populate_source_order(cur, dry_run=dry_run)
+
+    any_mutation = (
+        changed_rows > 0
+        or duplicates_removed > 0
+        or word_fixes_applied > 0
+        or source_order_updated > 0
+    )
     new_version: int | None = None
-    if not dry_run and bump_version and changed_rows > 0:
+    if not dry_run and bump_version and any_mutation:
         row = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()
         current_version = int(row[0]) if row and str(row[0]).isdigit() else 0
         new_version = current_version + 1
@@ -259,6 +443,9 @@ def apply_sentence_hygiene(
         "changed": changed_rows,
         "text_cleaned": text_cleaned_rows,
         "audio_bytes_populated": audio_bytes_populated,
+        "duplicates_removed": duplicates_removed,
+        "word_fixes_applied": word_fixes_applied,
+        "source_order_updated": source_order_updated,
         "counts": counts,
         "new_content_version": new_version,
         "dry_run": dry_run,
@@ -266,7 +453,7 @@ def apply_sentence_hygiene(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Classify and clean sentences in surayt.db.")
+    parser = argparse.ArgumentParser(description="Classify, deduplicate, and clean surayt.db.")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     parser.add_argument("--dry-run", action="store_true")
@@ -275,6 +462,7 @@ def main() -> int:
 
     cache_dir = args.cache_dir if args.cache_dir.is_dir() else None
     conn = sqlite3.connect(str(args.db))
+    conn.execute("PRAGMA foreign_keys = ON")
     try:
         report = apply_sentence_hygiene(
             conn,

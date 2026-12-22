@@ -3,14 +3,15 @@ import { shuffle } from "../core/utils/arrayUtils";
 import {
   cleanComparisonText,
   filterEligibleDialogueSentences,
-  normalizeAudioUrlKey,
+  normalizeAudioFilenameKey,
   normalizeLatinSentenceKey,
 } from "./sentenceEligibility";
 
 export const MIN_DIALOGUE_WORDS = 2;
 export const MAX_DIALOGUE_WORDS = 10;
-export const MIN_UNIQUE_MATCHES = 2;
-export const MIN_COVERAGE_RATIO = 0.5;
+const MIN_UNIQUE_MATCHES = 2;
+const MIN_COVERAGE_RATIO = 1.0;
+export const MAX_DISTRACTOR_WORD_DELTA = 3;
 
 export interface SentenceSrsSummary {
   status: string;
@@ -20,8 +21,17 @@ export interface SentenceSrsSummary {
   intervalDays: number;
 }
 
+export interface SentenceWordLink {
+  tokenNorm: string;
+  wordId: string | null;
+  isCore: boolean;
+}
+
 export interface DialogueSelectionOptions {
+  knownWordIds?: readonly string[];
+  batchWordIds?: readonly string[];
   batchWordKeys?: readonly string[];
+  sentenceWordLinks?: Readonly<Record<string, readonly SentenceWordLink[]>>;
   sentenceStates?: Readonly<Record<string, SentenceSrsSummary>>;
   fallbackCandidates?: readonly SentenceRow[];
   /** Skip redundant eligibility/dedup passes when caller already filtered inputs. */
@@ -116,19 +126,77 @@ export function isSentenceNeedingPractice(state?: SentenceSrsSummary): boolean {
   return state.correctStreak < 2;
 }
 
+/**
+ * Checks whether every core token (`isCore = true`) in a sentence's precomputed
+ * `sentence_words` links has at least one linked `wordId` inside `knownWordIdSet`.
+ * Unlinked core sentinels (`wordId === null`) always fail comprehension.
+ */
+export function evaluateSentenceCoreKnowledge(
+  links: readonly SentenceWordLink[],
+  knownWordIdSet: ReadonlySet<string>,
+  batchWordIdSet?: ReadonlySet<string>
+): { allCoreKnown: boolean; coreTokenCount: number; matchesBatch: boolean } {
+  const coreByToken = new Map<string, string[]>();
+  for (const link of links) {
+    if (!link.isCore) continue;
+    let bucket = coreByToken.get(link.tokenNorm);
+    if (!bucket) {
+      bucket = [];
+      coreByToken.set(link.tokenNorm, bucket);
+    }
+    if (link.wordId) {
+      bucket.push(link.wordId);
+    }
+  }
+
+  if (coreByToken.size === 0) {
+    return { allCoreKnown: false, coreTokenCount: 0, matchesBatch: false };
+  }
+
+  let matchesBatch = false;
+  for (const wordIds of coreByToken.values()) {
+    const knownHit = wordIds.some((wid) => knownWordIdSet.has(wid));
+    if (!knownHit) {
+      return { allCoreKnown: false, coreTokenCount: coreByToken.size, matchesBatch: false };
+    }
+    if (batchWordIdSet && wordIds.some((wid) => batchWordIdSet.has(wid))) {
+      matchesBatch = true;
+    }
+  }
+
+  return { allCoreKnown: true, coreTokenCount: coreByToken.size, matchesBatch };
+}
+
 interface ScoredCandidate {
   sentence: SentenceRow;
-  coverage: number;
   uniqueMatched: number;
   rawLength: number;
   matchesBatch: boolean;
   needsPractice: boolean;
+  score: number;
+}
+
+function computeCandidateScore(
+  needsPractice: boolean,
+  matchesBatch: boolean,
+  uniqueMatched: number,
+  rawLength: number
+): number {
+  const practiceBonus = needsPractice ? 100 : 0;
+  const batchBonus = matchesBatch ? 25 : 0;
+  const matchBonus = Math.min(10, uniqueMatched) * 3;
+  // Prefer compact, natural 4-to-7 word sentences over 2-word fragments or 10-word stretches.
+  const lengthPenalty = Math.abs(rawLength - 5);
+  return practiceBonus + batchBonus + matchBonus - lengthPenalty;
 }
 
 function scoreCandidates(
   candidates: readonly SentenceRow[],
-  knownSet: ReadonlySet<string>,
-  batchSet: ReadonlySet<string>,
+  knownKeySet: ReadonlySet<string>,
+  batchKeySet: ReadonlySet<string>,
+  knownIdSet: ReadonlySet<string>,
+  batchIdSet: ReadonlySet<string>,
+  sentenceWordLinks: Readonly<Record<string, readonly SentenceWordLink[]>> | undefined,
   sentenceStates: Readonly<Record<string, SentenceSrsSummary>>,
   requireUnmastered: boolean
 ): ScoredCandidate[] {
@@ -144,17 +212,45 @@ function scoreCandidates(
     const tokens = extractSentenceTokens(sentence);
     if (tokens.length < MIN_DIALOGUE_WORDS || tokens.length > MAX_DIALOGUE_WORDS) continue;
 
+    const links = sentenceWordLinks?.[sentence.id];
+    if (links && links.length > 0) {
+      const evaluation = evaluateSentenceCoreKnowledge(links, knownIdSet, batchIdSet);
+      if (!evaluation.allCoreKnown) continue;
+      scored.push({
+        sentence,
+        uniqueMatched: evaluation.coreTokenCount,
+        rawLength,
+        matchesBatch: evaluation.matchesBatch,
+        needsPractice,
+        score: computeCandidateScore(
+          needsPractice,
+          evaluation.matchesBatch,
+          evaluation.coreTokenCount,
+          rawLength
+        ),
+      });
+      continue;
+    }
+
+    // Fallback path for synthetic unit tests that pass knownWordKeys without sentence_words.
     const uniqueTokens = new Set(tokens);
     let uniqueMatched = 0;
     let matchesBatch = false;
     for (const tok of uniqueTokens) {
-      if (knownSet.has(tok)) uniqueMatched += 1;
-      if (batchSet.has(tok)) matchesBatch = true;
+      if (knownKeySet.has(tok)) uniqueMatched += 1;
+      if (batchKeySet.has(tok)) matchesBatch = true;
     }
 
     const coverage = uniqueMatched / uniqueTokens.size;
     if (uniqueMatched >= MIN_UNIQUE_MATCHES && coverage >= MIN_COVERAGE_RATIO) {
-      scored.push({ sentence, coverage, uniqueMatched, rawLength, matchesBatch, needsPractice });
+      scored.push({
+        sentence,
+        uniqueMatched,
+        rawLength,
+        matchesBatch,
+        needsPractice,
+        score: computeCandidateScore(needsPractice, matchesBatch, uniqueMatched, rawLength),
+      });
     }
   }
 
@@ -164,52 +260,55 @@ function scoreCandidates(
 function pickTopScored(scored: ScoredCandidate[]): SentenceRow | null {
   if (scored.length === 0) return null;
 
-  const batchLinked = scored.filter((item) => item.matchesBatch);
-  const pool = batchLinked.length > 0 ? batchLinked : scored;
-
-  pool.sort((a, b) => {
-    if (a.needsPractice !== b.needsPractice) return a.needsPractice ? -1 : 1;
-    if (b.coverage !== a.coverage) return b.coverage - a.coverage;
+  const ordered = [...scored].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
     if (b.uniqueMatched !== a.uniqueMatched) return b.uniqueMatched - a.uniqueMatched;
     return a.rawLength - b.rawLength;
   });
 
-  const best = pool[0];
-  const nearTies = pool
-    .filter(
-      (item) => item.needsPractice === best.needsPractice && best.coverage - item.coverage <= 0.15
-    )
+  const best = ordered[0];
+  const nearTies = ordered
+    .filter((item) => item.needsPractice === best.needsPractice && best.score - item.score <= 6)
     .slice(0, 4);
 
   return shuffle(nearTies)[0].sentence;
 }
 
 /**
- * Selects a short, comprehensible dialogue sentence from the current lesson first.
- * Falls back to an earlier-lesson sentence only when the current lesson yields zero
- * qualifying matches AND the earlier-lesson sentence is not yet well mastered.
+ * Selects a short, 100%-comprehensible conversational sentence (0 unknown core words)
+ * from the current lesson first. Automatically falls back to an unmastered, 100%-known
+ * earlier-lesson sentence when the current lesson yields zero qualifying matches.
  */
 export function selectComprehensibleDialogueWithSource(
   dialogueSentences: readonly SentenceRow[],
   knownWordKeys: readonly string[],
   options: DialogueSelectionOptions = {}
 ): DialogueSelectionResult | null {
-  if (knownWordKeys.length === 0) return null;
-
-  const knownSet = new Set(
+  const knownKeySet = new Set(
     knownWordKeys.map(normalizeTokenForOverlap).filter((t) => t.length >= 2)
   );
-  if (knownSet.size === 0) return null;
+  const knownIdSet = new Set(options.knownWordIds ?? []);
+  if (knownKeySet.size === 0 && knownIdSet.size === 0) return null;
 
-  const batchSet = new Set(
+  const batchKeySet = new Set(
     (options.batchWordKeys ?? []).map(normalizeTokenForOverlap).filter((t) => t.length >= 2)
   );
+  const batchIdSet = new Set(options.batchWordIds ?? []);
   const sentenceStates = options.sentenceStates ?? {};
 
   const primaryEligible = options.alreadyFiltered
     ? dialogueSentences
     : filterEligibleDialogueSentences(dialogueSentences);
-  const primaryScored = scoreCandidates(primaryEligible, knownSet, batchSet, sentenceStates, false);
+  const primaryScored = scoreCandidates(
+    primaryEligible,
+    knownKeySet,
+    batchKeySet,
+    knownIdSet,
+    batchIdSet,
+    options.sentenceWordLinks,
+    sentenceStates,
+    false
+  );
   const primaryPick = pickTopScored(primaryScored);
   if (primaryPick) {
     return { sentence: primaryPick, isFallback: false };
@@ -224,8 +323,11 @@ export function selectComprehensibleDialogueWithSource(
     : filterEligibleDialogueSentences(options.fallbackCandidates);
   const fallbackScored = scoreCandidates(
     fallbackEligible,
-    knownSet,
-    batchSet,
+    knownKeySet,
+    batchKeySet,
+    knownIdSet,
+    batchIdSet,
+    options.sentenceWordLinks,
     sentenceStates,
     true
   );
@@ -237,15 +339,16 @@ export function selectComprehensibleDialogueWithSource(
 
 /**
  * Builds 4 unique multiple-choice options for a dialogue listening question,
- * matching distractor word count closely to the target sentence.
- * Gracefully widens the length window (+/-2 -> +/-4 -> <=10 closest -> any closest)
- * so sparse chapters like lesson_19 still produce valid 4-option questions.
+ * enforcing short sentences (2-10 words) and strict length matching (<= maxDeltaWords,
+ * default +/-3 words). Never falls back to long sentences (Tier 4 removed); returns []
+ * when fewer than 3 length-matched short distractors exist so callers can skip cleanly.
  */
 export function buildLengthMatchedDialogueOptions(
   target: SentenceRow,
   candidatePool: readonly SentenceRow[],
   idPrefix = target.id,
-  alreadyFiltered = false
+  alreadyFiltered = false,
+  maxDeltaWords = MAX_DISTRACTOR_WORD_DELTA
 ): DialogueOptionItem[] {
   const targetRawWc = countRawSpokenWords(target);
   const seenNl = new Set<string>([cleanComparisonText(target.translationNl).toLowerCase()]);
@@ -253,15 +356,15 @@ export function buildLengthMatchedDialogueOptions(
   const seenAudio = new Set<string>();
 
   const targetLatKey = normalizeLatinSentenceKey(target.suraytLat);
-  const targetAudioKey = normalizeAudioUrlKey(target.audioUrl);
+  const targetAudioKey = normalizeAudioFilenameKey(target.audioUrl);
   if (targetLatKey) seenLat.add(targetLatKey);
   if (targetAudioKey) seenAudio.add(targetAudioKey);
 
   const eligiblePool = alreadyFiltered
     ? candidatePool
     : filterEligibleDialogueSentences(candidatePool);
-  const uniqueCandidates = eligiblePool
-    .filter((s) => s.id !== target.id)
+  const shortCandidates = eligiblePool
+    .filter((s) => s.id !== target.id && isSentenceShortEnough(s))
     .map((s) => ({ sentence: s, rawWc: countRawSpokenWords(s) }));
 
   const takeFromTier = (tier: { sentence: SentenceRow; rawWc: number }[], out: SentenceRow[]) => {
@@ -269,7 +372,7 @@ export function buildLengthMatchedDialogueOptions(
       if (out.length >= 3) break;
       const nlKey = cleanComparisonText(item.sentence.translationNl).toLowerCase();
       const latKey = normalizeLatinSentenceKey(item.sentence.suraytLat);
-      const audioKey = normalizeAudioUrlKey(item.sentence.audioUrl);
+      const audioKey = normalizeAudioFilenameKey(item.sentence.audioUrl);
       if (!nlKey || seenNl.has(nlKey)) continue;
       if (latKey && seenLat.has(latKey)) continue;
       if (audioKey && seenAudio.has(audioKey)) continue;
@@ -281,45 +384,20 @@ export function buildLengthMatchedDialogueOptions(
   };
 
   const distractors: SentenceRow[] = [];
+  const tightDelta = Math.min(2, maxDeltaWords);
 
   // Tier 1: short candidates within +/-2 words
   takeFromTier(
-    uniqueCandidates.filter(
-      (c) =>
-        c.rawWc >= MIN_DIALOGUE_WORDS &&
-        c.rawWc <= MAX_DIALOGUE_WORDS &&
-        Math.abs(c.rawWc - targetRawWc) <= 2
-    ),
+    shortCandidates.filter((c) => Math.abs(c.rawWc - targetRawWc) <= tightDelta),
     distractors
   );
 
-  // Tier 2: short candidates within +/-4 words
-  if (distractors.length < 3) {
+  // Tier 2: short candidates within +/-maxDeltaWords (hard ceiling: default 3)
+  if (distractors.length < 3 && maxDeltaWords > tightDelta) {
     takeFromTier(
-      uniqueCandidates.filter(
-        (c) =>
-          c.rawWc >= MIN_DIALOGUE_WORDS &&
-          c.rawWc <= MAX_DIALOGUE_WORDS &&
-          Math.abs(c.rawWc - targetRawWc) <= 4
-      ),
+      shortCandidates.filter((c) => Math.abs(c.rawWc - targetRawWc) <= maxDeltaWords),
       distractors
     );
-  }
-
-  // Tier 3: remaining short candidates sorted by closest word count
-  if (distractors.length < 3) {
-    const remainingShort = shuffle(
-      uniqueCandidates.filter((c) => c.rawWc >= MIN_DIALOGUE_WORDS && c.rawWc <= MAX_DIALOGUE_WORDS)
-    ).sort((a, b) => Math.abs(a.rawWc - targetRawWc) - Math.abs(b.rawWc - targetRawWc));
-    takeFromTier(remainingShort, distractors);
-  }
-
-  // Tier 4: last resort for ultra-sparse lessons (e.g. lesson_19), closest length overall
-  if (distractors.length < 3) {
-    const remainingAll = shuffle(uniqueCandidates).sort(
-      (a, b) => Math.abs(a.rawWc - targetRawWc) - Math.abs(b.rawWc - targetRawWc)
-    );
-    takeFromTier(remainingAll, distractors);
   }
 
   if (distractors.length < 3) {

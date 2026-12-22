@@ -143,7 +143,7 @@ export default function ReadingExercisesScreen() {
             onPress={() => router.back()}
             style={[styles.backPill, { backgroundColor: theme.primary }]}
           >
-            <Text style={styles.backPillText}>Terug</Text>
+            <Text style={[styles.backPillText, { color: theme.onPrimary }]}>Terug</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -380,5 +380,5 @@ const styles = StyleSheet.create({
   emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
   emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
   backPill: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
-  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, color: "#FFFFFF" },
+  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
 });

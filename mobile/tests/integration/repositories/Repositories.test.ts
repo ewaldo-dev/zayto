@@ -14,6 +14,7 @@ import {
   grammarSections,
   lessonExercises,
   lessons,
+  lessonWords,
   readingTexts,
   sentences,
   srsCards,
@@ -620,6 +621,14 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
 
     db.insert(words).values([w1, w2, w3]).run();
 
+    db.insert(lessonWords)
+      .values([
+        { lessonId: "lesson_dict_1", wordId: "w_dict_1", orderIndex: 1 },
+        { lessonId: "lesson_dict_1", wordId: "w_dict_2", orderIndex: 2 },
+        { lessonId: "lesson_dict_1", wordId: "w_dict_3", orderIndex: 3 },
+      ])
+      .run();
+
     db.insert(verbConjugations)
       .values({
         wordId: "w_dict_3",
@@ -710,5 +719,82 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
       wordRepo.getCandidateExampleSentences(w2)
     );
     expect(noMatchDetail.exampleSentences).toEqual([]);
+  });
+
+  test("WordRepository.getDictionaryCatalog badges words by path lesson_words links, not by words.lesson_id", async () => {
+    const { db } = await createTestDrizzleDb();
+    const wordRepo = new WordRepository(db as any);
+
+    db.insert(lessons)
+      .values([
+        {
+          id: "lesson_01_olafbeth-1",
+          slug: "olafbeth-1",
+          titleNl: "Bijzondere klanken",
+          titleSuraytLat: "Olafbeth 1",
+          titleSuraytSerto: "ܐܳܠܰܦܒܶܝܬ",
+          locationTheme: "Tur Abdin",
+          cefrLevel: "A1",
+          orderIndex: 98,
+          coursePart: 0,
+          sourceSection: "1.1",
+          descriptionNl: "Geparkeerd alfabet-hoofdstuk",
+        },
+        {
+          id: "lesson_17_mazlo-l-turabdin",
+          slug: "mazlo-l-turabdin",
+          titleNl: "Reis naar Tur Abdin",
+          titleSuraytLat: "Mazlo l Turabdin",
+          titleSuraytSerto: "ܡܰܙܠܳܐ ܠܛܽܘܪܰܒܕܝܢ",
+          locationTheme: "Tur Abdin",
+          cefrLevel: "B1",
+          orderIndex: 35,
+          coursePart: 2,
+          sourceSection: "2.1",
+          descriptionNl: "Padles",
+        },
+      ])
+      .run();
+
+    const shared = {
+      ...SAMPLE_WORDS[0],
+      id: "w_shared",
+      lessonId: "lesson_01_olafbeth-1",
+      suraytLat: "dayro",
+      suraytLatSearch: "dayro",
+      audioUrl: "https://example.com/shared.mp3",
+    };
+    const parkedOnly = {
+      ...SAMPLE_WORDS[1],
+      id: "w_parked_only",
+      lessonId: "lesson_01_olafbeth-1",
+      suraytLat: "talgo",
+      suraytLatSearch: "talgo",
+      audioUrl: "https://example.com/parked.mp3",
+    };
+
+    db.insert(words).values([shared, parkedOnly]).run();
+    db.insert(lessonWords)
+      .values([
+        { lessonId: "lesson_01_olafbeth-1", wordId: "w_shared", orderIndex: 1 },
+        { lessonId: "lesson_17_mazlo-l-turabdin", wordId: "w_shared", orderIndex: 2 },
+        { lessonId: "lesson_01_olafbeth-1", wordId: "w_parked_only", orderIndex: 3 },
+      ])
+      .run();
+
+    const catalog = wordRepo.getDictionaryCatalog();
+    const byId = new Map(catalog.map((c) => [c.word.id, c]));
+
+    // Parked primary lesson_id must not hide the real path chapter badge
+    expect(byId.get("w_shared")?.lessons.map((l) => l.lessonId)).toEqual([
+      "lesson_17_mazlo-l-turabdin",
+    ]);
+    expect(byId.get("w_shared")?.lessonOrderIndex).toBe(35);
+    expect(byId.get("w_shared")?.lessonTitleNl).toBe("Reis naar Tur Abdin");
+
+    // Words that only belong to a parked chapter stay in the dictionary without a chapter badge
+    expect(byId.get("w_parked_only")?.lessons).toEqual([]);
+    expect(byId.get("w_parked_only")?.lessonOrderIndex).toBeNull();
+    expect(byId.get("w_parked_only")?.lessonTitleNl).toBeNull();
   });
 });

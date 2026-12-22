@@ -105,7 +105,6 @@ export function formatFeedbackScreenName(pathname: string | null | undefined): s
   }
 
   if (normalized.startsWith("/alphabet/lesson/")) return "Schriftles";
-  if (normalized.startsWith("/chapter-notes/")) return "Hoofdstuknotities";
   if (normalized.startsWith("/reading/exercises/")) return "Leesoefeningen";
   if (normalized.startsWith("/reading/")) return "Leestekst";
   if (normalized.startsWith("/surcofo/")) return "Surcofo";

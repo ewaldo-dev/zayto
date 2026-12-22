@@ -5,9 +5,9 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { ReadingAudioBar } from "./components/ReadingAudioBar";
 import { ReadingGlossarySheet } from "./components/ReadingGlossarySheet";
@@ -44,7 +44,7 @@ export default function ReadingDetailScreen() {
             onPress={() => router.back()}
             style={[styles.backPill, { backgroundColor: theme.primary }]}
           >
-            <Text style={styles.backPillText}>Terug</Text>
+            <Text style={[styles.backPillText, { color: theme.onPrimary }]}>Terug</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -61,6 +61,8 @@ export default function ReadingDetailScreen() {
   const isAudioBarLoading =
     ctrl.playbackSnapshot.activeItemId === activeAudioItemId &&
     ctrl.playbackSnapshot.status === "loading";
+  const isAudioBarPaused =
+    !isAudioBarPlaying && !isAudioBarLoading && ctrl.pausedParaIdx === ctrl.activeAudioParaIdx;
 
   const visibleParagraphs =
     ctrl.viewMode === "paged"
@@ -73,7 +75,7 @@ export default function ReadingDetailScreen() {
 
   const openExercises = () => {
     Haptics.selectionAsync();
-    suraytAudio.stop();
+    ctrl.stopAudio();
     router.push(`/reading/exercises/${story.id}` as any);
   };
 
@@ -155,7 +157,7 @@ export default function ReadingDetailScreen() {
           >
             {Boolean(story.titleSuraytSerto) && (
               <Text style={[styles.storyHeaderSerto, { color: theme.textPrimary }]}>
-                {padSertoText(story.titleSuraytSerto)}
+                {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
               </Text>
             )}
             <Text style={[styles.storyHeaderLat, { color: theme.textPrimary }]}>
@@ -180,6 +182,7 @@ export default function ReadingDetailScreen() {
             ctrl.playbackSnapshot.activeItemId === paraAudioId &&
             (ctrl.playbackSnapshot.status === "playing" ||
               ctrl.playbackSnapshot.status === "loading");
+          const isThisParaPaused = !isThisParaPlaying && ctrl.pausedParaIdx === pIdx;
 
           return (
             <ReadingParagraphCard
@@ -191,12 +194,13 @@ export default function ReadingDetailScreen() {
               scriptMode={ctrl.scriptMode}
               glossaryByNum={ctrl.glossaryByNum}
               isPlaying={isThisParaPlaying}
+              isPaused={isThisParaPaused}
               showAllTranslations={ctrl.showAllTranslations}
               revealedSentNl={ctrl.revealedSentNl}
               peekedSentences={ctrl.peekedSentences}
-              onPlayAudio={() => ctrl.playParagraphAudio(pIdx)}
-              onOpenParagraphGlossary={(paraNums) => ctrl.openGlossary(null, paraNums)}
-              onPressGlossaryWord={(gItem, paraNums) => ctrl.openGlossary(gItem, paraNums)}
+              onPlayAudio={ctrl.playParagraphAudio}
+              onOpenParagraphGlossary={ctrl.openParagraphGlossary}
+              onPressGlossaryWord={ctrl.openGlossary}
               onToggleSentenceNl={ctrl.toggleSentenceNl}
               onToggleSentencePeek={ctrl.toggleSentencePeek}
             />
@@ -219,7 +223,7 @@ export default function ReadingDetailScreen() {
             <Text style={[styles.colophonLabel, { color: theme.textMuted }]}>Auteur</Text>
             {Boolean(story.authorSerto) && (
               <Text style={[styles.colophonSerto, { color: theme.textSecondary }]}>
-                {padSertoText(story.authorSerto)}
+                {padSertoText(cleanSertoDisplay(story.authorSerto))}
               </Text>
             )}
             {Boolean(story.authorLat) && (
@@ -267,6 +271,7 @@ export default function ReadingDetailScreen() {
           hasPrevAudio={currentAudioPos > 0}
           hasNextAudio={currentAudioPos >= 0 && currentAudioPos < ctrl.audioParaIndices.length - 1}
           isPlaying={isAudioBarPlaying}
+          isPaused={isAudioBarPaused}
           isLoading={isAudioBarLoading}
           playbackRate={ctrl.playbackRate}
           onTogglePlay={() => ctrl.playParagraphAudio(ctrl.activeAudioParaIdx)}
@@ -384,5 +389,5 @@ const styles = StyleSheet.create({
   emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
   emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
   backPill: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
-  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, color: "#FFFFFF" },
+  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
 });

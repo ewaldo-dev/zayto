@@ -112,6 +112,8 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
         wordTokensJson: '["slomo","tawdi"]',
         sentenceKind: "dialogue" as const,
         audioBytes: 25_000,
+        buildChunksJson: null,
+        sourceOrder: 0,
       },
       options: [],
     };
