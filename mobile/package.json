@@ -100,6 +100,9 @@
     "simple-plist": {
       "plist": "^5.0.1"
     },
+    "react-native-svg": {
+      "css-select": "^7.0.0"
+    },
     "parse5": "^8.1.1"
   }
 }
