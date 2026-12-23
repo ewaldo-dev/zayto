@@ -49,7 +49,17 @@ describe("SuraytAudioManager security helpers", () => {
       ).toBeNull();
     });
 
-    it("rejects missing hostUri, invalid hostnames, and non-mp3 URLs", () => {
+    it("accepts valid IPv4 and hostname hostUri values", () => {
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "localhost:8081",
+          true
+        )
+      ).toBe("http://localhost:8765/14186.mp3");
+    });
+
+    it("rejects missing hostUri, invalid hostnames, non-allowlisted URLs, and unsafe stems", () => {
       expect(
         resolveDevLocalAudioUrl("https://textbook.surayt.com/files/14186.mp3", null, true)
       ).toBeNull();
@@ -57,6 +67,36 @@ describe("SuraytAudioManager security helpers", () => {
         resolveDevLocalAudioUrl(
           "https://textbook.surayt.com/files/14186.mp3",
           "bad host:8081",
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl("https://textbook.surayt.com/files/14186.mp3", "..:8081", true)
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl("https://textbook.surayt.com/files/14186.mp3", "-bad:8081", true)
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "host..name:8081",
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl("https://evil.example/files/14186.mp3", "192.168.1.42:8081", true)
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "http://textbook.surayt.com/files/14186.mp3",
+          "192.168.1.42:8081",
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/..%2F..%2Fsecret.mp3",
+          "192.168.1.42:8081",
           true
         )
       ).toBeNull();

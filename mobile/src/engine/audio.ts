@@ -7,7 +7,7 @@ import { extractAudioFilename, resolveBundledAudioUri } from "./offlineAudioReso
 
 const ALLOWED_REMOTE_AUDIO_HOSTS = new Set(["textbook.surayt.com"]);
 const SAFE_CACHE_KEY_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const SAFE_DEV_HOST_RE = /^[A-Za-z0-9.-]{1,128}$/;
+const SAFE_DEV_HOST_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,126}[A-Za-z0-9])?$/;
 const DEV_AUDIO_PORT = 8765;
 const DEV_AUDIO_TIMEOUT_MS = 1500;
 const REMOTE_AUDIO_TIMEOUT_MS = 4000;
@@ -45,18 +45,22 @@ export function resolveDevLocalAudioUrl(
   hostUri: string | null | undefined = Constants.expoConfig?.hostUri,
   isDev: boolean = typeof __DEV__ !== "undefined" && __DEV__
 ): string | null {
-  if (!isDev || !remoteAudioUrl) {
+  if (!isDev || !remoteAudioUrl || !isAllowedRemoteAudioUrl(remoteAudioUrl)) {
     return null;
   }
   const filename = extractAudioFilename(remoteAudioUrl);
   if (!filename) {
     return null;
   }
-  const rawHost = (hostUri ?? "").trim().split("/")[0]?.split(":")[0]?.trim() ?? "";
-  if (!SAFE_DEV_HOST_RE.test(rawHost)) {
+  const stem = filename.replace(/\.mp3$/i, "");
+  if (!sanitizeCacheKey(stem)) {
     return null;
   }
-  return `http://${rawHost}:${DEV_AUDIO_PORT}/${filename}`;
+  const rawHost = (hostUri ?? "").trim().split("/")[0]?.split(":")[0]?.trim() ?? "";
+  if (!SAFE_DEV_HOST_RE.test(rawHost) || rawHost.includes("..")) {
+    return null;
+  }
+  return `http://${rawHost}:${DEV_AUDIO_PORT}/${stem}.mp3`;
 }
 
 /**
@@ -421,14 +425,31 @@ export class SuraytAudioManager {
     timeoutMs: number
   ): Promise<File | null> {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let timedOut = false;
     try {
       const timeoutPromise = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Audio download timeout")), timeoutMs);
+        timer = setTimeout(() => {
+          timedOut = true;
+          reject(new Error("Audio download timeout"));
+        }, timeoutMs);
       });
-      const downloaded = await Promise.race([
-        File.downloadFileAsync(url, destination, { idempotent: true }),
-        timeoutPromise,
-      ]);
+      const downloadPromise = File.downloadFileAsync(url, destination, { idempotent: true }).then(
+        (downloaded) => {
+          if (timedOut) {
+            try {
+              if (downloaded.exists) {
+                downloaded.delete();
+              }
+            } catch {}
+            return null;
+          }
+          return downloaded;
+        }
+      );
+      const downloaded = await Promise.race([downloadPromise, timeoutPromise]);
+      if (!downloaded) {
+        return null;
+      }
       const newSize = downloaded.exists ? (downloaded.info().size ?? 0) : 0;
       if (newSize > 1024) {
         return downloaded;
@@ -438,6 +459,11 @@ export class SuraytAudioManager {
       }
       return null;
     } catch {
+      try {
+        if (destination.exists) {
+          destination.delete();
+        }
+      } catch {}
       return null;
     } finally {
       if (timer !== null) {
@@ -494,20 +520,27 @@ export class SuraytAudioManager {
       if (remoteAllowed) {
         candidates.push({ url: remoteAudioUrl, timeoutMs: REMOTE_AUDIO_TIMEOUT_MS });
       }
-      for (const candidate of candidates) {
-        if (cachedFile.exists) {
-          cachedFile.delete();
-        }
+      for (let i = 0; i < candidates.length; i++) {
+        const candidate = candidates[i];
+        const tempFile = new File(this.cacheDir, `${safeKey}.${i}.${Date.now()}.tmp`);
         const downloaded = await this.downloadWithTimeout(
           candidate.url,
-          cachedFile,
+          tempFile,
           candidate.timeoutMs
         );
         if (downloaded) {
-          return downloaded.uri;
+          try {
+            if (cachedFile.exists) {
+              cachedFile.delete();
+            }
+            downloaded.move(cachedFile);
+            return cachedFile.uri;
+          } catch {
+            return downloaded.uri;
+          }
         }
       }
-      return null;
+      return remoteAllowed ? remoteAudioUrl : null;
     }
 
     // 3. On web: stream directly from the allowlisted HTTPS remote URL
