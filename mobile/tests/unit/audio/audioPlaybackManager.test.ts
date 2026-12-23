@@ -1,5 +1,60 @@
 import { createAudioPlayer } from "expo-audio";
+import Constants from "expo-constants";
+import { File } from "expo-file-system";
 import { SuraytAudioManager } from "../../../src/engine/audio";
+
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: {
+    expoConfig: {
+      hostUri: "192.168.1.42:8081",
+    },
+  },
+}));
+
+jest.mock("expo-file-system", () => {
+  class MockFile {
+    public uri: string;
+    public exists = false;
+    public size = 0;
+    public delete = jest.fn(() => {
+      this.exists = false;
+    });
+    public move = jest.fn((dest: MockFile) => {
+      dest.exists = this.exists;
+      dest.size = this.size;
+      this.exists = false;
+    });
+    public info = jest.fn(() => ({ size: this.size }));
+
+    constructor(base: { uri?: string } | string, name?: string) {
+      const baseUri = typeof base === "string" ? base : (base?.uri ?? "file:///cache");
+      this.uri = name ? `${baseUri}/${name}` : baseUri;
+    }
+
+    static downloadFileAsync = jest.fn();
+  }
+
+  class MockDirectory {
+    public uri: string;
+    public exists = true;
+    public create = jest.fn();
+
+    constructor(base: { uri?: string } | string, name?: string) {
+      const baseUri = typeof base === "string" ? base : (base?.uri ?? "file:///cache");
+      this.uri = name ? `${baseUri}/${name}` : baseUri;
+    }
+  }
+
+  return {
+    File: MockFile,
+    Directory: MockDirectory,
+    Paths: {
+      cache: { uri: "file:///cache" },
+      bundle: { uri: "file:///bundle" },
+    },
+  };
+});
 
 jest.mock("../../../src/engine/offlineAudioResolver", () => ({
   ...jest.requireActual("../../../src/engine/offlineAudioResolver"),
@@ -255,6 +310,165 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       activeItemId: "story_gloss_w1",
       status: "playing",
       errorItemId: null,
+    });
+  });
+
+  describe("dev local audio and remote download fallbacks", () => {
+    const mockDownload = File.downloadFileAsync as jest.Mock;
+    const originalHostUri = Constants.expoConfig?.hostUri;
+    const originalDevAudioEnv = process.env.EXPO_PUBLIC_DEV_AUDIO;
+
+    beforeEach(() => {
+      mockDownload.mockReset();
+      process.env.EXPO_PUBLIC_DEV_AUDIO = "1";
+      if (Constants.expoConfig) {
+        Constants.expoConfig.hostUri = "192.168.1.42:8081";
+      }
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      if (originalDevAudioEnv === undefined) {
+        delete process.env.EXPO_PUBLIC_DEV_AUDIO;
+      } else {
+        process.env.EXPO_PUBLIC_DEV_AUDIO = originalDevAudioEnv;
+      }
+      if (Constants.expoConfig) {
+        Constants.expoConfig.hostUri = originalHostUri;
+      }
+    });
+
+    test("tries dev local server before remote URL and moves validated temp file to cache", async () => {
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        release: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      mockDownload.mockImplementationOnce(async (_url: string, dest: File & { size: number }) => {
+        dest.exists = true;
+        dest.size = 4096;
+        return dest;
+      });
+
+      const manager = new SuraytAudioManager();
+      const ok = await manager.playPronunciation(
+        "w_dev_ok",
+        "https://textbook.surayt.com/files/14186.mp3"
+      );
+
+      expect(ok).toBe(true);
+      expect(mockDownload).toHaveBeenCalledTimes(1);
+      expect(mockDownload.mock.calls[0][0]).toBe("http://192.168.1.42:8765/14186.mp3");
+      expect(mockDownload.mock.calls[0][1].uri).toMatch(/\.tmp$/);
+      expect(createAudioPlayer).toHaveBeenCalledWith(
+        "file:///cache/surayt_audio_cache/url_14186.mp3"
+      );
+    });
+
+    test("discards timed-out dev temp file and falls back to remote download without path collision", async () => {
+      jest.useFakeTimers();
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        release: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      const stale: {
+        resolve: ((value: unknown) => void) | null;
+        dest: (File & { size: number }) | null;
+      } = { resolve: null, dest: null };
+
+      mockDownload
+        .mockImplementationOnce((_url: string, dest: File & { size: number }) => {
+          stale.dest = dest;
+          return new Promise((resolve) => {
+            stale.resolve = resolve;
+          });
+        })
+        .mockImplementationOnce(async (_url: string, dest: File & { size: number }) => {
+          dest.exists = true;
+          dest.size = 4096;
+          return dest;
+        });
+
+      const manager = new SuraytAudioManager();
+      const playPromise = manager.playPronunciation(
+        "w_timeout",
+        "https://textbook.surayt.com/files/14187.mp3"
+      );
+
+      await jest.advanceTimersByTimeAsync(1500);
+      const ok = await playPromise;
+
+      expect(ok).toBe(true);
+      expect(mockDownload).toHaveBeenCalledTimes(2);
+      const devDest = mockDownload.mock.calls[0][1];
+      const remoteDest = mockDownload.mock.calls[1][1];
+      expect(devDest.uri).not.toBe(remoteDest.uri);
+
+      // Late completion of timed-out dev download deletes its own temp file
+      stale.dest!.exists = true;
+      stale.dest!.size = 4096;
+      stale.resolve?.(stale.dest);
+      await Promise.resolve();
+      expect(stale.dest!.delete).toHaveBeenCalledTimes(1);
+    });
+
+    test("deletes undersized downloads and restores remote streaming fallback when all downloads fail", async () => {
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        release: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      mockDownload
+        .mockImplementationOnce(async (_url: string, dest: File & { size: number }) => {
+          dest.exists = true;
+          dest.size = 128;
+          return dest;
+        })
+        .mockRejectedValueOnce(new Error("network down"));
+
+      const remoteUrl = "https://textbook.surayt.com/files/14188.mp3";
+      const manager = new SuraytAudioManager();
+      const ok = await manager.playPronunciation("w_stream_fallback", remoteUrl);
+
+      expect(ok).toBe(true);
+      expect(mockDownload).toHaveBeenCalledTimes(2);
+      expect(mockDownload.mock.calls[0][1].delete).toHaveBeenCalledTimes(1);
+      expect(createAudioPlayer).toHaveBeenCalledWith(remoteUrl);
+    });
+
+    test("skips local dev server completely when EXPO_PUBLIC_DEV_AUDIO is unset", async () => {
+      delete process.env.EXPO_PUBLIC_DEV_AUDIO;
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        release: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      mockDownload.mockImplementationOnce(async (_url: string, dest: File & { size: number }) => {
+        dest.exists = true;
+        dest.size = 4096;
+        return dest;
+      });
+
+      const remoteUrl = "https://textbook.surayt.com/files/14189.mp3";
+      const manager = new SuraytAudioManager();
+      const ok = await manager.playPronunciation("w_no_dev_env", remoteUrl);
+
+      expect(ok).toBe(true);
+      expect(mockDownload).toHaveBeenCalledTimes(1);
+      expect(mockDownload.mock.calls[0][0]).toBe(remoteUrl);
     });
   });
 });

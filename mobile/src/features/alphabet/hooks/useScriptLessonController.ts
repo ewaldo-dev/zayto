@@ -285,9 +285,15 @@ export function useScriptLessonController({
         },
       });
       if (earnedXp > 0) {
-        recordLessonCompletion(earnedXp).catch((err) => {
-          console.warn("Failed to record speaking catch-up XP:", err);
-        });
+        recordLessonCompletion(earnedXp)
+          .catch((err) => {
+            console.warn("Failed to record speaking catch-up XP:", err);
+          })
+          .finally(() => {
+            useAppStore.getState().triggerPendingLevelUp();
+          });
+      } else {
+        useAppStore.getState().triggerPendingLevelUp();
       }
       return;
     }
@@ -322,9 +328,13 @@ export function useScriptLessonController({
       earnedXp,
       scriptProgress,
     });
-    recordLessonCompletion(earnedXp).catch((err) => {
-      console.warn("Failed to record script lesson XP:", err);
-    });
+    recordLessonCompletion(earnedXp)
+      .catch((err) => {
+        console.warn("Failed to record script lesson XP:", err);
+      })
+      .finally(() => {
+        useAppStore.getState().triggerPendingLevelUp();
+      });
   };
 
   const handleStartFromBriefing = () => {

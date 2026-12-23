@@ -1,7 +1,9 @@
 import {
   isAllowedRemoteAudioUrl,
+  isDevLocalAudioEnabled,
   isRemoteAudioFallbackAllowed,
   resolveAudioCacheKey,
+  resolveDevLocalAudioUrl,
   sanitizeCacheKey,
 } from "../../../src/engine/audio";
 
@@ -27,6 +29,130 @@ describe("SuraytAudioManager security helpers", () => {
     it("allows remote fallback in dev builds and blocks it in production builds", () => {
       expect(isRemoteAudioFallbackAllowed(true)).toBe(true);
       expect(isRemoteAudioFallbackAllowed(false)).toBe(false);
+    });
+  });
+
+  describe("isDevLocalAudioEnabled", () => {
+    it("enables local dev audio only for truthy flag values", () => {
+      expect(isDevLocalAudioEnabled("1")).toBe(true);
+      expect(isDevLocalAudioEnabled("true")).toBe(true);
+      expect(isDevLocalAudioEnabled("TRUE")).toBe(true);
+      expect(isDevLocalAudioEnabled("yes")).toBe(true);
+      expect(isDevLocalAudioEnabled(undefined)).toBe(false);
+      expect(isDevLocalAudioEnabled("")).toBe(false);
+      expect(isDevLocalAudioEnabled("0")).toBe(false);
+      expect(isDevLocalAudioEnabled("false")).toBe(false);
+      expect(isDevLocalAudioEnabled("no")).toBe(false);
+    });
+  });
+
+  describe("resolveDevLocalAudioUrl", () => {
+    it("builds a local dev server URL from Metro hostUri only in dev builds when enabled", () => {
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "192.168.1.42:8081",
+          true,
+          true
+        )
+      ).toBe("http://192.168.1.42:8765/14186.mp3");
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "192.168.1.42:8081",
+          false,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "192.168.1.42:8081",
+          true,
+          false
+        )
+      ).toBeNull();
+    });
+
+    it("accepts valid IPv4 and hostname hostUri values", () => {
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "localhost:8081",
+          true,
+          true
+        )
+      ).toBe("http://localhost:8765/14186.mp3");
+    });
+
+    it("rejects missing hostUri, invalid hostnames, non-allowlisted URLs, and unsafe stems", () => {
+      expect(
+        resolveDevLocalAudioUrl("https://textbook.surayt.com/files/14186.mp3", null, true, true)
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "bad host:8081",
+          true,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "..:8081",
+          true,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "-bad:8081",
+          true,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "host..name:8081",
+          true,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://evil.example/files/14186.mp3",
+          "192.168.1.42:8081",
+          true,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "http://textbook.surayt.com/files/14186.mp3",
+          "192.168.1.42:8081",
+          true,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/..%2F..%2Fsecret.mp3",
+          "192.168.1.42:8081",
+          true,
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/audio",
+          "192.168.1.42:8081",
+          true,
+          true
+        )
+      ).toBeNull();
     });
   });
 

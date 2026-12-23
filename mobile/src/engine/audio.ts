@@ -1,4 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
+import Constants from "expo-constants";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
@@ -6,6 +7,10 @@ import { extractAudioFilename, resolveBundledAudioUri } from "./offlineAudioReso
 
 const ALLOWED_REMOTE_AUDIO_HOSTS = new Set(["textbook.surayt.com"]);
 const SAFE_CACHE_KEY_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const SAFE_DEV_HOST_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,126}[A-Za-z0-9])?$/;
+const DEV_AUDIO_PORT = 8765;
+const DEV_AUDIO_TIMEOUT_MS = 1500;
+const REMOTE_AUDIO_TIMEOUT_MS = 4000;
 
 /**
  * Validates that a remote audio URL uses HTTPS and points to an allowlisted host.
@@ -29,6 +34,47 @@ export function isRemoteAudioFallbackAllowed(
   isDev: boolean = typeof __DEV__ !== "undefined" && __DEV__
 ): boolean {
   return isDev;
+}
+
+/**
+ * Checks whether the optional local dev audio server (`npm run dev:audio`) is explicitly
+ * enabled via `EXPO_PUBLIC_DEV_AUDIO`. Defaults to false so dev runs incur no LAN timeout.
+ */
+export function isDevLocalAudioEnabled(
+  rawFlag: string | undefined = process.env.EXPO_PUBLIC_DEV_AUDIO
+): boolean {
+  if (!rawFlag) return false;
+  const norm = rawFlag.trim().toLowerCase();
+  return norm === "1" || norm === "true" || norm === "yes";
+}
+
+/**
+ * Builds a LAN URL for the optional local dev audio server (`npm run dev:audio`)
+ * serving `scraper/audio_cache/`. Strictly disabled in production builds and when
+ * `EXPO_PUBLIC_DEV_AUDIO` is not enabled.
+ */
+export function resolveDevLocalAudioUrl(
+  remoteAudioUrl?: string | null,
+  hostUri: string | null | undefined = Constants.expoConfig?.hostUri,
+  isDev: boolean = typeof __DEV__ !== "undefined" && __DEV__,
+  devAudioEnabled: boolean = isDevLocalAudioEnabled()
+): string | null {
+  if (!isDev || !devAudioEnabled || !remoteAudioUrl || !isAllowedRemoteAudioUrl(remoteAudioUrl)) {
+    return null;
+  }
+  const filename = extractAudioFilename(remoteAudioUrl);
+  if (!filename) {
+    return null;
+  }
+  const stem = filename.replace(/\.mp3$/i, "");
+  if (!sanitizeCacheKey(stem)) {
+    return null;
+  }
+  const rawHost = (hostUri ?? "").trim().split("/")[0]?.split(":")[0]?.trim() ?? "";
+  if (!SAFE_DEV_HOST_RE.test(rawHost) || rawHost.includes("..")) {
+    return null;
+  }
+  return `http://${rawHost}:${DEV_AUDIO_PORT}/${stem}.mp3`;
 }
 
 /**
@@ -387,9 +433,62 @@ export class SuraytAudioManager {
     this.isConfigured = true;
   }
 
+  private async downloadWithTimeout(
+    url: string,
+    destination: File,
+    timeoutMs: number
+  ): Promise<File | null> {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let timedOut = false;
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true;
+          reject(new Error("Audio download timeout"));
+        }, timeoutMs);
+      });
+      const downloadPromise = File.downloadFileAsync(url, destination, { idempotent: true }).then(
+        (downloaded) => {
+          if (timedOut) {
+            try {
+              if (downloaded.exists) {
+                downloaded.delete();
+              }
+            } catch {}
+            return null;
+          }
+          return downloaded;
+        }
+      );
+      const downloaded = await Promise.race([downloadPromise, timeoutPromise]);
+      if (!downloaded) {
+        return null;
+      }
+      const newSize = downloaded.exists ? (downloaded.info().size ?? 0) : 0;
+      if (newSize > 1024) {
+        return downloaded;
+      }
+      if (downloaded.exists) {
+        downloaded.delete();
+      }
+      return null;
+    } catch {
+      try {
+        if (destination.exists) {
+          destination.delete();
+        }
+      } catch {}
+      return null;
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+    }
+  }
+
   /**
    * Resolves a playable URI from bundled native app assets (Android APK/AAB or iOS .app),
-   * local offline cache, or remote URL.
+   * local offline cache, optional local dev server (`npm run dev:audio`), or remote URL.
    */
   private async resolveSourceUri(
     cacheKey: string,
@@ -413,7 +512,9 @@ export class SuraytAudioManager {
       return bundledUri;
     }
 
-    const remoteAllowed = isRemoteAudioFallbackAllowed() && isAllowedRemoteAudioUrl(remoteAudioUrl);
+    const devFallbackAllowed = isRemoteAudioFallbackAllowed();
+    const remoteAllowed = devFallbackAllowed && isAllowedRemoteAudioUrl(remoteAudioUrl);
+    const devLocalUrl = resolveDevLocalAudioUrl(remoteAudioUrl, undefined, devFallbackAllowed);
 
     // 2. Fallback on mobile: use local offline cache via Expo FileSystem File API
     if (Platform.OS !== "web" && this.cacheDir) {
@@ -426,27 +527,34 @@ export class SuraytAudioManager {
       if (cachedFile.exists && cachedSize > 1024) {
         return cachedFile.uri;
       }
+      const candidates: { url: string; timeoutMs: number }[] = [];
+      if (devLocalUrl) {
+        candidates.push({ url: devLocalUrl, timeoutMs: DEV_AUDIO_TIMEOUT_MS });
+      }
       if (remoteAllowed) {
-        try {
-          if (cachedFile.exists) {
-            cachedFile.delete();
-          }
-          const downloaded = await File.downloadFileAsync(remoteAudioUrl, cachedFile, {
-            idempotent: true,
-          });
-          const newSize = downloaded.exists ? (downloaded.info().size ?? 0) : 0;
-          if (newSize > 1024) {
+        candidates.push({ url: remoteAudioUrl, timeoutMs: REMOTE_AUDIO_TIMEOUT_MS });
+      }
+      for (let i = 0; i < candidates.length; i++) {
+        const candidate = candidates[i];
+        const tempFile = new File(this.cacheDir, `${safeKey}.${i}.${Date.now()}.tmp`);
+        const downloaded = await this.downloadWithTimeout(
+          candidate.url,
+          tempFile,
+          candidate.timeoutMs
+        );
+        if (downloaded) {
+          try {
+            if (cachedFile.exists) {
+              cachedFile.delete();
+            }
+            downloaded.move(cachedFile);
+            return cachedFile.uri;
+          } catch {
             return downloaded.uri;
           }
-          if (downloaded.exists) {
-            downloaded.delete();
-          }
-          return null;
-        } catch {
-          return remoteAudioUrl;
         }
       }
-      return null;
+      return remoteAllowed ? remoteAudioUrl : null;
     }
 
     // 3. On web: stream directly from the allowlisted HTTPS remote URL
