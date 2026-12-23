@@ -316,9 +316,11 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
   describe("dev local audio and remote download fallbacks", () => {
     const mockDownload = File.downloadFileAsync as jest.Mock;
     const originalHostUri = Constants.expoConfig?.hostUri;
+    const originalDevAudioEnv = process.env.EXPO_PUBLIC_DEV_AUDIO;
 
     beforeEach(() => {
       mockDownload.mockReset();
+      process.env.EXPO_PUBLIC_DEV_AUDIO = "1";
       if (Constants.expoConfig) {
         Constants.expoConfig.hostUri = "192.168.1.42:8081";
       }
@@ -326,6 +328,11 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
 
     afterEach(() => {
       jest.useRealTimers();
+      if (originalDevAudioEnv === undefined) {
+        delete process.env.EXPO_PUBLIC_DEV_AUDIO;
+      } else {
+        process.env.EXPO_PUBLIC_DEV_AUDIO = originalDevAudioEnv;
+      }
       if (Constants.expoConfig) {
         Constants.expoConfig.hostUri = originalHostUri;
       }
@@ -437,6 +444,31 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       expect(mockDownload).toHaveBeenCalledTimes(2);
       expect(mockDownload.mock.calls[0][1].delete).toHaveBeenCalledTimes(1);
       expect(createAudioPlayer).toHaveBeenCalledWith(remoteUrl);
+    });
+
+    test("skips local dev server completely when EXPO_PUBLIC_DEV_AUDIO is unset", async () => {
+      delete process.env.EXPO_PUBLIC_DEV_AUDIO;
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        release: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      mockDownload.mockImplementationOnce(async (_url: string, dest: File & { size: number }) => {
+        dest.exists = true;
+        dest.size = 4096;
+        return dest;
+      });
+
+      const remoteUrl = "https://textbook.surayt.com/files/14189.mp3";
+      const manager = new SuraytAudioManager();
+      const ok = await manager.playPronunciation("w_no_dev_env", remoteUrl);
+
+      expect(ok).toBe(true);
+      expect(mockDownload).toHaveBeenCalledTimes(1);
+      expect(mockDownload.mock.calls[0][0]).toBe(remoteUrl);
     });
   });
 });

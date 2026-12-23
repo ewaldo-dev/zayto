@@ -37,15 +37,29 @@ export function isRemoteAudioFallbackAllowed(
 }
 
 /**
+ * Checks whether the optional local dev audio server (`npm run dev:audio`) is explicitly
+ * enabled via `EXPO_PUBLIC_DEV_AUDIO`. Defaults to false so dev runs incur no LAN timeout.
+ */
+export function isDevLocalAudioEnabled(
+  rawFlag: string | undefined = process.env.EXPO_PUBLIC_DEV_AUDIO
+): boolean {
+  if (!rawFlag) return false;
+  const norm = rawFlag.trim().toLowerCase();
+  return norm === "1" || norm === "true" || norm === "yes";
+}
+
+/**
  * Builds a LAN URL for the optional local dev audio server (`npm run dev:audio`)
- * serving `scraper/audio_cache/`. Strictly disabled in production builds.
+ * serving `scraper/audio_cache/`. Strictly disabled in production builds and when
+ * `EXPO_PUBLIC_DEV_AUDIO` is not enabled.
  */
 export function resolveDevLocalAudioUrl(
   remoteAudioUrl?: string | null,
   hostUri: string | null | undefined = Constants.expoConfig?.hostUri,
-  isDev: boolean = typeof __DEV__ !== "undefined" && __DEV__
+  isDev: boolean = typeof __DEV__ !== "undefined" && __DEV__,
+  devAudioEnabled: boolean = isDevLocalAudioEnabled()
 ): string | null {
-  if (!isDev || !remoteAudioUrl || !isAllowedRemoteAudioUrl(remoteAudioUrl)) {
+  if (!isDev || !devAudioEnabled || !remoteAudioUrl || !isAllowedRemoteAudioUrl(remoteAudioUrl)) {
     return null;
   }
   const filename = extractAudioFilename(remoteAudioUrl);
