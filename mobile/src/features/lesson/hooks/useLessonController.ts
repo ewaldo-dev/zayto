@@ -381,9 +381,9 @@ export function useLessonController(
       try {
         await recordLessonCompletion(15);
         setSessionXp((prev) => prev + 15);
-        useAppStore.getState().triggerPendingLevelUp();
       } catch {}
     }
+    useAppStore.getState().triggerPendingLevelUp();
   };
 
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {

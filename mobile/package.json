@@ -23,7 +23,8 @@
     "test:coverage": "jest --coverage",
     "verify:devices": "node scripts/verify-devices.mjs",
     "verify:android": "node scripts/verify-devices.mjs --platforms android",
-    "dev:reset-mic": "node scripts/reset-android-mic.mjs"
+    "dev:reset-mic": "node scripts/reset-android-mic.mjs",
+    "dev:audio": "python -m http.server 8765 --bind 0.0.0.0 --directory ../scraper/audio_cache"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",

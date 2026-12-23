@@ -2,6 +2,7 @@ import {
   isAllowedRemoteAudioUrl,
   isRemoteAudioFallbackAllowed,
   resolveAudioCacheKey,
+  resolveDevLocalAudioUrl,
   sanitizeCacheKey,
 } from "../../../src/engine/audio";
 
@@ -27,6 +28,41 @@ describe("SuraytAudioManager security helpers", () => {
     it("allows remote fallback in dev builds and blocks it in production builds", () => {
       expect(isRemoteAudioFallbackAllowed(true)).toBe(true);
       expect(isRemoteAudioFallbackAllowed(false)).toBe(false);
+    });
+  });
+
+  describe("resolveDevLocalAudioUrl", () => {
+    it("builds a local dev server URL from Metro hostUri only in dev builds", () => {
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "192.168.1.42:8081",
+          true
+        )
+      ).toBe("http://192.168.1.42:8765/14186.mp3");
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "192.168.1.42:8081",
+          false
+        )
+      ).toBeNull();
+    });
+
+    it("rejects missing hostUri, invalid hostnames, and non-mp3 URLs", () => {
+      expect(
+        resolveDevLocalAudioUrl("https://textbook.surayt.com/files/14186.mp3", null, true)
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl(
+          "https://textbook.surayt.com/files/14186.mp3",
+          "bad host:8081",
+          true
+        )
+      ).toBeNull();
+      expect(
+        resolveDevLocalAudioUrl("https://textbook.surayt.com/audio", "192.168.1.42:8081", true)
+      ).toBeNull();
     });
   });
 
