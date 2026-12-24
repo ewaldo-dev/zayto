@@ -1,14 +1,37 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Delete, Volume2 } from "lucide-react-native";
+import { Delete, MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import { SentenceRow } from "../../db/schema";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { SentenceBuildChip, SentenceBuildPayload } from "../../engine/sentenceBuildBuilder";
-import { useAppStore } from "../../store/useAppStore";
+import { ScriptDisplayMode, useAppStore } from "../../store/useAppStore";
 import { DualScriptText } from "../typography/DualScriptText";
+
+export interface SentenceBuildDirectionConfig {
+  isRtl: boolean;
+  emptyPlaceholderNl: string;
+}
+
+/**
+ * Resolves the interactive layout direction for Block D2 (`sentence_build`).
+ * Both `dual` (currently always `serto_first`) and `serto_only` build right-to-left;
+ * only `latin_only` is LTR. If `latin_first` becomes configurable within `dual`,
+ * include `scriptPriority` here as well.
+ */
+export function resolveSentenceBuildDirection(
+  scriptMode: ScriptDisplayMode
+): SentenceBuildDirectionConfig {
+  const isRtl = scriptMode !== "latin_only";
+  return {
+    isRtl,
+    emptyPlaceholderNl: isRtl
+      ? "Tik de blokken aan (rechts naar links)"
+      : "Tik de blokken aan (links naar rechts)",
+  };
+}
 
 interface SentenceWordBuilderProps {
   sentence: SentenceRow;
@@ -37,12 +60,11 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
   const scriptMode = useAppStore((s) => s.scriptMode);
   const isSertoOnly = scriptMode === "serto_only";
   const isLatinOnly = scriptMode === "latin_only";
+  const direction = resolveSentenceBuildDirection(scriptMode);
+  const directionStyle = direction.isRtl ? styles.rowReverse : styles.rowLtr;
 
-  const pickedIdSet = new Set(picked.map((c) => c.id));
+  const pickedIdSet = useMemo(() => new Set(picked.map((c) => c.id)), [picked]);
   const targetCount = payload.targetChunks.length;
-  const emptyPlaceholder = isSertoOnly
-    ? "Tik de blokken aan (rechts naar links)"
-    : "Tik de blokken aan (links naar rechts)";
 
   const renderChipContent = (chip: SentenceBuildChip, compact = false) => {
     if (isSertoOnly) {
@@ -123,20 +145,30 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
         </View>
 
         <View
+          testID="sentence-assembly-box"
           style={[
             styles.assemblyBox,
+            directionStyle,
             { backgroundColor: theme.surface, borderColor: theme.border },
           ]}
         >
           {picked.length === 0 ? (
-            <Text selectable={false} style={[styles.placeholderText, { color: theme.textMuted }]}>
-              {emptyPlaceholder}
-            </Text>
+            <View testID="sentence-placeholder-row" style={styles.placeholderRow}>
+              {direction.isRtl ? (
+                <MoveLeft size={14} color={theme.textMuted} />
+              ) : (
+                <MoveRight size={14} color={theme.textMuted} />
+              )}
+              <Text selectable={false} style={[styles.placeholderText, { color: theme.textMuted }]}>
+                {direction.emptyPlaceholderNl}
+              </Text>
+            </View>
           ) : (
-            <View style={[styles.assemblyChips, isSertoOnly ? styles.rowReverse : styles.rowLtr]}>
+            <View testID="sentence-assembly-chips" style={[styles.assemblyChips, directionStyle]}>
               {picked.map((chip) => (
                 <Pressable
                   key={chip.id}
+                  testID={`sentence-placed-chip-${chip.id}`}
                   disabled={disabled}
                   onPress={() => {
                     Haptics.selectionAsync();
@@ -159,6 +191,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
 
           {picked.length > 0 && !disabled && (
             <Pressable
+              testID="sentence-backspace-btn"
               onPress={() => {
                 Haptics.selectionAsync();
                 onBackspace();
@@ -174,7 +207,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
         </View>
       </View>
 
-      <View style={[styles.bankGrid, isSertoOnly ? styles.rowReverse : styles.rowLtr]}>
+      <View testID="sentence-bank-grid" style={styles.bankGrid}>
         {payload.bankChips.map((chip) => {
           const used = pickedIdSet.has(chip.id);
           const atCapacity = picked.length >= targetCount;
@@ -182,6 +215,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
           return (
             <Pressable
               key={chip.id}
+              testID={`sentence-bank-chip-${chip.id}`}
               disabled={isDisabled}
               onPress={() => {
                 Haptics.selectionAsync();
@@ -263,7 +297,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
@@ -280,8 +313,14 @@ const styles = StyleSheet.create({
   rowReverse: {
     flexDirection: "row-reverse",
   },
-  placeholderText: {
+  placeholderRow: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  placeholderText: {
     fontFamily: "NotoSans-Regular",
     fontSize: 13,
     textAlign: "center",
@@ -298,6 +337,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   bankGrid: {
+    flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 10,

@@ -102,7 +102,7 @@ export default function AboutScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <SettingsTopBar title="Over Zayto en bronnen" fallbackHref="/settings/index" />
+      <SettingsTopBar title="Over Zayto en bronnen" fallbackHref="/settings" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.brandAnchor}>
