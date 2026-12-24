@@ -26,8 +26,8 @@ def _create_isolated_db(db_path: Path) -> sqlite3.Connection:
         """
         INSERT INTO lessons (
             id, slug, title_nl, title_surayt_lat, title_surayt_serto,
-            location_theme, cefr_level, order_index, course_part, source_section, description_nl
-        ) VALUES (?, ?, ?, ?, ?, 'Midyat', 'A1', ?, 1, '', 'desc')
+            location_theme, order_index, course_part, source_section, description_nl
+        ) VALUES (?, ?, ?, ?, ?, 'Midyat', ?, 1, '', 'desc')
         """,
         [
             ("lesson_03_slomo", "slomo", "Hallo", "Šlomo", "ܫܠܳܡܐ", 1),

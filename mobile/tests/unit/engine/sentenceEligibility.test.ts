@@ -17,7 +17,6 @@ function makeSentence(overrides: Partial<SentenceRow> & { id: string }): Sentenc
     translationNl: `Vertaling ${overrides.id}`,
     translationEn: "",
     translationDe: "",
-    cefrLevel: "A1",
     category: "dialoog",
     audioUrl: `https://textbook.surayt.com/files/${overrides.id}.mp3`,
     audioAltUrl: null,

@@ -176,7 +176,6 @@ def extract_vocab_page(
     unit_num: int,
     lesson_id: str | None,
     source_section: str,
-    cefr_level: str,
     category: str,
     normalizer: SuraytUnicodeNormalizer,
 ) -> list[dict[str, Any]]:
@@ -249,7 +248,6 @@ def extract_vocab_page(
                     "audio_url": candidates[0] if candidates else None,
                     "audio_alt_url": candidates[1] if len(candidates) > 1 else None,
                     "audio_local": f"audio/words/{word_id}.mp3" if candidates else None,
-                    "cefr_level": cefr_level,
                     "category": category,
                 }
             )
@@ -262,7 +260,6 @@ def extract_dialogue_page(
     unit_num: int,
     lesson_id: str,
     source_section: str,
-    cefr_level: str,
     category: str,
     normalizer: SuraytUnicodeNormalizer,
 ) -> list[dict[str, Any]]:
@@ -287,7 +284,6 @@ def extract_dialogue_page(
             "surayt_serto": serto_voc,
             "surayt_serto_unvocalized": serto_unvoc,
             "translations": {"nl": nl_raw.strip(), "en": "", "de": ""},
-            "cefr_level": cefr_level,
             "category": category,
             "audio_candidates": candidates,
             "audio_url": candidates[0] if candidates else None,

@@ -25,7 +25,6 @@ function makeSentence(
     translationNl,
     translationEn: translationNl,
     translationDe: "",
-    cefrLevel: "A1",
     category: "dialoog",
     audioUrl: `https://textbook.surayt.com/files/${id}.mp3`,
     audioAltUrl: null,

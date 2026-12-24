@@ -4,6 +4,7 @@ import {
   ScriptPhaseSummary,
 } from "../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
+import { deriveChapterState } from "./chapterStateModel";
 import {
   getDisplayPhaseNumber,
   getShortLessonTitle,
@@ -125,27 +126,17 @@ export interface LearningProgressSnapshot {
 
 export const MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE = 2;
 
-export function findPhaseForOrder(orderIndex: number): LearningPhase | null {
-  return LEARNING_PHASES.find((p) => orderIndex >= p.minOrder && orderIndex <= p.maxOrder) ?? null;
-}
-
 export function getEffectiveChapterState(
   lesson: LessonWithProgress
 ): LessonWithProgress["chapterState"] {
-  // Defensive guard against legacy rows that might have both passed=true and needsRemediation=true
-  if (lesson.examPassed || lesson.chapterState === "passed") {
-    return "passed";
-  }
-  if (
-    lesson.totalWords > 0 &&
-    (lesson.learnedWords >= lesson.totalWords || lesson.needsRemediation || lesson.hasAttemptedExam)
-  ) {
-    return lesson.needsRemediation ? "needs_remediation" : "ready_for_exam";
-  }
-  if (lesson.learnedWords > 0) {
-    return "in_progress";
-  }
-  return "upcoming";
+  return deriveChapterState({
+    totalWords: lesson.totalWords,
+    learnedWords: lesson.learnedWords,
+    examPassed: lesson.examPassed,
+    needsRemediation: lesson.needsRemediation,
+    hasAttemptedExam: lesson.hasAttemptedExam,
+    existingState: lesson.chapterState,
+  });
 }
 
 export function resolveSessionMeta(
@@ -164,7 +155,7 @@ export function resolveSessionMeta(
       const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
       return {
         titleNl: `Hoofdstuktoets: ${shortTitle}`,
-        subtitleNl: `Hoofdstuk ${lesson.orderIndex} (${lesson.cefrLevel})`,
+        subtitleNl: `Hoofdstuk ${lesson.orderIndex}`,
         lesson,
       };
     }
@@ -177,7 +168,7 @@ export function resolveSessionMeta(
   if (session.examKey === SCRIPT_PHASE_EXAM_KEY) {
     return {
       titleNl: "Fasetoets 1: Het schrift",
-      subtitleNl: "Fase 1 (Pre-A1)",
+      subtitleNl: "Fase 1",
     };
   }
 
@@ -188,7 +179,7 @@ export function resolveSessionMeta(
     if (phase) {
       return {
         titleNl: `Fasetoets ${displayPhaseNum}: ${phase.title}`,
-        subtitleNl: `Fase ${displayPhaseNum} (${phase.cefrLabel})`,
+        subtitleNl: `Fase ${displayPhaseNum}`,
         phase,
       };
     }

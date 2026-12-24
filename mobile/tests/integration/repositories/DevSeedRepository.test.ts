@@ -72,7 +72,6 @@ function seedSampleCurriculum(db: any) {
         titleSuraytLat: `Darso ${order}`,
         titleSuraytSerto: "ܕܰܪܣܐ",
         locationTheme: "Tur Abdin",
-        cefrLevel: "A1",
         orderIndex: order,
         coursePart: 1,
         sourceSection: `1.${order}`,
@@ -93,7 +92,6 @@ function seedSampleCurriculum(db: any) {
           translationNl: `woord ${order}-${w}`,
           translationEn: `word ${order}-${w}`,
           translationDe: `Wort ${order}-${w}`,
-          cefrLevel: "A1",
           category: "alledaags",
         })
         .run();
@@ -357,7 +355,6 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
         titleSuraytLat: "Olafbeth 1",
         titleSuraytSerto: "ܐܳܠܰܦܒܶܝܬ",
         locationTheme: "Tur Abdin",
-        cefrLevel: "A1",
         orderIndex: 98,
         coursePart: 0,
         sourceSection: "1.1",
@@ -377,7 +374,6 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
         translationNl: "plan, bouwplan",
         translationEn: "plan",
         translationDe: "Plan",
-        cefrLevel: "A1",
         category: "alledaags",
         priorityTier: 3,
       })
@@ -450,7 +446,6 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
           titleSuraytLat: item.id,
           titleSuraytSerto: "ܕܰܪܣܐ",
           locationTheme: "Tur Abdin",
-          cefrLevel: "A2",
           orderIndex: item.orderIndex,
           coursePart: item.coursePart,
           sourceSection: `1.${item.orderIndex}`,
@@ -470,7 +465,6 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
           translationNl: "woord",
           translationEn: "word",
           translationDe: "Wort",
-          cefrLevel: "A2",
           category: "alledaags",
           priorityTier: item.orderIndex === 98 ? 3 : 2,
         })

@@ -1,0 +1,28 @@
+export type ChapterState =
+  "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
+
+export interface ChapterStateInput {
+  totalWords: number;
+  learnedWords: number;
+  examPassed: boolean;
+  needsRemediation: boolean;
+  hasAttemptedExam: boolean;
+  existingState?: ChapterState;
+}
+
+export function deriveChapterState(input: ChapterStateInput): ChapterState {
+  // Guard legacy rows that report both passed and needsRemediation
+  if (input.examPassed || input.existingState === "passed") {
+    return "passed";
+  }
+  if (
+    input.totalWords > 0 &&
+    (input.learnedWords >= input.totalWords || input.needsRemediation || input.hasAttemptedExam)
+  ) {
+    return input.needsRemediation ? "needs_remediation" : "ready_for_exam";
+  }
+  if (input.learnedWords > 0) {
+    return "in_progress";
+  }
+  return "upcoming";
+}

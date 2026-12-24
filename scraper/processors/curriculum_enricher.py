@@ -55,7 +55,7 @@ logger = logging.getLogger(__name__)
 
 TRANSLATED_STAGING_PATH = SCRAPER_DIR / "data" / "en_portal_nl_translated.json"
 # Note: target version is bumped dynamically by downstream enrichment/alignment steps.
-NEW_CONTENT_VERSION = "29"
+NEW_CONTENT_VERSION = "30"
 CIRCLED_NUM_RE = re.compile(r"[\u2474-\u2487]")
 
 
@@ -112,16 +112,15 @@ def enrich_surayt_database(
                 """
                 INSERT INTO lessons (
                     id, slug, title_nl, title_surayt_lat, title_surayt_serto,
-                    location_theme, cefr_level, order_index, course_part,
+                    location_theme, order_index, course_part,
                     source_section, description_nl
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     slug = excluded.slug,
                     title_nl = excluded.title_nl,
                     title_surayt_lat = excluded.title_surayt_lat,
                     title_surayt_serto = excluded.title_surayt_serto,
                     location_theme = excluded.location_theme,
-                    cefr_level = excluded.cefr_level,
                     order_index = excluded.order_index,
                     course_part = excluded.course_part,
                     source_section = excluded.source_section,
@@ -134,7 +133,6 @@ def enrich_surayt_database(
                     extra["title_surayt_lat"],
                     extra["title_surayt_serto"],
                     extra["location_theme"],
-                    extra["cefr_level"],
                     extra["order_index"],
                     extra["course_part"],
                     extra["source_section"],
@@ -186,15 +184,14 @@ def enrich_surayt_database(
                 for t in re.split(r"[\s,.?!:;]+", surayt_lat)
                 if t.strip()
             ]
-            cefr = "A1" if ch_num <= 8 else ("A2" if ch_num <= 15 else "B1")
             cur.execute(
                 """
                 INSERT INTO sentences (
                     id, lesson_id, source_section, surayt_lat, surayt_serto,
                     surayt_serto_unvocalized, translation_nl, translation_en, translation_de,
-                    cefr_level, category, audio_url, audio_alt_url, audio_verified,
+                    category, audio_url, audio_alt_url, audio_verified,
                     audio_local, word_tokens_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, 'dialoog', ?, NULL, 1, NULL, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', 'dialoog', ?, NULL, 1, NULL, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     lesson_id = excluded.lesson_id,
                     source_section = excluded.source_section,
@@ -218,7 +215,6 @@ def enrich_surayt_database(
                     serto_unvoc,
                     nl_tr,
                     en_tr,
-                    cefr,
                     audio_url,
                     json.dumps(tokens, ensure_ascii=False),
                 ),
@@ -271,7 +267,6 @@ def enrich_surayt_database(
                 wid = _make_phrase_word_id(ch_num, surayt_lat)
                 lat_search = SuraytDatabaseBuilder.strip_latin_diacritics_for_search(surayt_lat)
                 pos = "phrase" if " " in surayt_lat else "other"
-                cefr = "A1" if ch_num <= 8 else ("A2" if ch_num <= 15 else "B1")
                 cur.execute(
                     """
                     INSERT INTO words (
@@ -279,8 +274,8 @@ def enrich_surayt_database(
                         surayt_serto, surayt_serto_unvocalized, root_radicals, part_of_speech,
                         gender, plural_lat, plural_serto, translation_nl, translation_en,
                         translation_de, audio_url, audio_alt_url, audio_verified, audio_local,
-                        cefr_level, category, priority_tier
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, NULL, NULL, ?, ?, '', ?, NULL, 1, NULL, ?, 'alledaags', 1)
+                        category, priority_tier
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, NULL, NULL, ?, ?, '', ?, NULL, 1, NULL, 'alledaags', 1)
                     ON CONFLICT(id) DO UPDATE SET
                         translation_nl = excluded.translation_nl,
                         translation_en = excluded.translation_en,
@@ -300,7 +295,6 @@ def enrich_surayt_database(
                         nl_tr,
                         en_tr,
                         audio_url,
-                        cefr,
                     ),
                 )
                 word_id_by_lat[lat_key] = wid

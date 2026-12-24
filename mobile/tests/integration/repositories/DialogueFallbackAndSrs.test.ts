@@ -24,7 +24,6 @@ function seedLesson(
       titleSuraytLat: `Lesson ${orderIndex}`,
       titleSuraytSerto: "ܗܶܪܓܳܐ",
       locationTheme: "stad",
-      cefrLevel: "A1",
       orderIndex,
       coursePart: 2,
       sourceSection: `1.${orderIndex}`,
@@ -53,7 +52,6 @@ function seedWord(
       translationNl: `NL ${suraytLat}`,
       translationEn: "",
       translationDe: "",
-      cefrLevel: "A1",
       category: "alledaags",
       priorityTier,
     })
@@ -80,7 +78,6 @@ function seedSentence(
       translationNl,
       translationEn: "",
       translationDe: "",
-      cefrLevel: "A1",
       category: "dialoog",
       audioUrl: `https://textbook.surayt.com/files/${id}.mp3`,
       audioVerified: 1,

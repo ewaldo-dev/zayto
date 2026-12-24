@@ -137,7 +137,6 @@ function loadSpeakingCatchUpRound(): LoadedLessonRound {
     titleSuraytLat: "Surayt",
     titleSuraytSerto: "",
     locationTheme: "woorden",
-    cefrLevel: "A1",
     orderIndex: 0,
     coursePart: 1,
     sourceSection: "",

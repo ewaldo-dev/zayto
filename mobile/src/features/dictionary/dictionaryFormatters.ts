@@ -11,15 +11,6 @@ export const DICTIONARY_SEARCH_EXAMPLES = ["huis", "slomo", "bayto"] as const;
 
 const SERTO_SYNONYM_SEPARATOR_RE = /[,;܆/]/;
 
-const CEFR_RANK: Record<string, number> = {
-  A1: 1,
-  A2: 2,
-  B1: 3,
-  B2: 4,
-  C1: 5,
-  C2: 6,
-};
-
 /**
  * Maps a vertical touch coordinate inside the A-Z rail to a clamped alphabet index.
  */
@@ -44,6 +35,33 @@ export function formatWordCountLabel(count: number): string {
   return count === 1 ? "1 woord" : `${count.toLocaleString("nl-NL")} woorden`;
 }
 
+export interface LessonSectionTitleDetails {
+  label: string;
+  includesOrderIndex: boolean;
+}
+
+/**
+ * Formats a lesson title without duplicating an existing "Les X:" or "Hoofdstuk X:" prefix
+ * and reports whether the resulting label visibly contains `orderIndex`.
+ */
+export function formatLessonSectionTitleDetails(
+  lessonTitleNl: string | null | undefined,
+  orderIndex: number
+): LessonSectionTitleDetails {
+  const trimmed = (lessonTitleNl ?? "").trim();
+  if (!trimmed) {
+    return { label: `Les ${orderIndex}`, includesOrderIndex: true };
+  }
+  const prefixed = /^(?:les|hoofdstuk)\s+(\d+)/i.exec(trimmed);
+  if (prefixed) {
+    return {
+      label: trimmed,
+      includesOrderIndex: Number(prefixed[1]) === orderIndex,
+    };
+  }
+  return { label: `Les ${orderIndex}: ${trimmed}`, includesOrderIndex: true };
+}
+
 /**
  * Formats a lesson title without duplicating an existing "Les X:" or "Hoofdstuk X:" prefix.
  */
@@ -51,12 +69,7 @@ export function formatLessonSectionTitle(
   lessonTitleNl: string | null | undefined,
   orderIndex: number
 ): string {
-  const trimmed = (lessonTitleNl ?? "").trim();
-  if (!trimmed) return `Les ${orderIndex}`;
-  if (/^(les|hoofdstuk)\s+\d+/i.test(trimmed)) {
-    return trimmed;
-  }
-  return `Les ${orderIndex}: ${trimmed}`;
+  return formatLessonSectionTitleDetails(lessonTitleNl, orderIndex).label;
 }
 
 /**
@@ -119,17 +132,26 @@ export function formatWordTypeNl(
 }
 
 /**
- * Formats a word's CEFR level with subtle non-intrusive context when a learner
- * voluntarily opens a word above their active chapter's CEFR level.
+ * Formats lesson-order context for a word opened from the dictionary.
+ * Words without an active path lesson are labeled as extra vocabulary; words
+ * whose earliest active lesson comes later than the learner's active lesson get
+ * a "Komt later" hint, omitting the lesson number when a lesson pill already shows it.
  */
-export function formatCefrContextNl(wordCefr: string, userCefr?: string | null): string {
-  const wordCode = wordCefr.trim().toUpperCase();
-  const userCode = (userCefr ?? "").trim().toUpperCase();
-  const wordRank = CEFR_RANK[wordCode];
-  const userRank = CEFR_RANK[userCode];
-
-  if (wordRank && userRank && wordRank > userRank) {
-    return `${wordCode} (boven jouw niveau ${userCode})`;
+export function formatLessonOrderContextNl(
+  wordEarliestLessonOrder: number | null | undefined,
+  activeLessonOrder: number | null | undefined,
+  options: { lessonNumberVisible?: boolean } = {}
+): string | null {
+  if (wordEarliestLessonOrder == null) {
+    return "Extra woordenschat";
   }
-  return wordCode || wordCefr;
+  if (activeLessonOrder == null) {
+    return null;
+  }
+  if (wordEarliestLessonOrder > activeLessonOrder) {
+    return options.lessonNumberVisible
+      ? "Komt later"
+      : `Komt later (Les ${wordEarliestLessonOrder})`;
+  }
+  return null;
 }

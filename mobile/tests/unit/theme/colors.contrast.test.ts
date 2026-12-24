@@ -65,6 +65,15 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
       [theme.onSuccess, theme.success],
       [theme.onWarning, theme.warning],
       [theme.onError, theme.error],
+      [theme.onSolid, theme.primary],
+      [theme.onSolid, theme.terracotta],
+      [theme.onSolid, theme.olive],
+      [theme.onSolid, theme.error],
+      [theme.onSolidMuted, theme.primary],
+      [theme.onSolidMuted, theme.terracotta],
+      [theme.onSolidMuted, theme.olive],
+      [theme.onSolidMuted, theme.error],
+      [theme.onSaffronInk, theme.onSaffron],
     ] as const;
 
     for (const [fg, bg] of pairs) {

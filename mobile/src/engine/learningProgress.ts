@@ -4,10 +4,15 @@ import {
   LessonWithProgress,
 } from "../core/db/repositories";
 import { ScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum";
-import { getDisplayPhaseNumber, getShortLessonTitle, LEARNING_PHASES } from "./learningPathMeta";
+import {
+  findLearningPhaseForOrder,
+  getDisplayPhaseNumber,
+  getShortLessonTitle,
+  isActivePathLesson,
+  LEARNING_PHASES,
+} from "./learningPathMeta";
 import {
   ChapterLockInfo,
-  findPhaseForOrder,
   getEffectiveChapterState,
   LearningNextAction,
   LearningProgressSnapshot,
@@ -37,9 +42,9 @@ export function resolveLearningProgress(
   nowMs = Date.now(),
   scriptPhase: ScriptPhaseSummary | null = null
 ): LearningProgressSnapshot {
-  // Exclude empty lessons and parked non-path alphabet chapters (course_part = 0)
+  // Exclude empty lessons and parked non-path alphabet chapters
   const playableLessons = allLessons
-    .filter((l) => l.totalWords > 0 && l.coursePart > 0)
+    .filter((l) => l.totalWords > 0 && isActivePathLesson(l))
     .map((l) => ({
       ...l,
       chapterState: getEffectiveChapterState(l),
@@ -290,7 +295,7 @@ export function resolveLearningProgress(
       primaryAction = {
         kind: "lesson",
         lesson: nextLesson,
-        phase: findPhaseForOrder(nextLesson.orderIndex),
+        phase: findLearningPhaseForOrder(nextLesson.orderIndex),
       };
     }
   }
@@ -318,7 +323,7 @@ export function resolveLearningProgress(
       case "expired_exam":
         if (primaryAction.lesson) {
           activeLessonId = primaryAction.lesson.id;
-          targetPhaseId = findPhaseForOrder(primaryAction.lesson.orderIndex)?.id ?? null;
+          targetPhaseId = findLearningPhaseForOrder(primaryAction.lesson.orderIndex)?.id ?? null;
         } else if (primaryAction.phase) {
           activePhaseExamKey = primaryAction.session.examKey;
           targetPhaseId = primaryAction.phase.id;
@@ -332,7 +337,7 @@ export function resolveLearningProgress(
       case "chapter_exam":
       case "lesson":
         activeLessonId = primaryAction.lesson.id;
-        targetPhaseId = findPhaseForOrder(primaryAction.lesson.orderIndex)?.id ?? null;
+        targetPhaseId = findLearningPhaseForOrder(primaryAction.lesson.orderIndex)?.id ?? null;
         break;
       case "script_lesson":
         activeLessonId = null;

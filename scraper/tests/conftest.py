@@ -17,7 +17,6 @@ def sample_seed_data():
                 "title_surayt_lat": "Olafbiṯ",
                 "title_surayt_serto": "ܐܳܠܰܦܒܺܝܬ݂",
                 "location_theme": "Midyat",
-                "cefr_level": "A1",
                 "order_index": 1,
                 "description_nl": "Introductie in het schrift",
             }
@@ -37,7 +36,6 @@ def sample_seed_data():
                 "translation_en": "peace, hello",
                 "translation_de": "Frieden, hallo",
                 "audio_url": "https://example.com/slomo.mp3",
-                "cefr_level": "A1",
                 "category": "begroetingen",
             }
         ],
@@ -50,7 +48,6 @@ def sample_seed_data():
                 "translation_nl": "hallo",
                 "translation_en": "hello",
                 "translation_de": "hallo",
-                "cefr_level": "A1",
                 "category": "begroetingen",
                 "audio_url": "https://example.com/s01.mp3",
                 "word_tokens": ["šlomo", "calux"],

@@ -44,7 +44,6 @@ CREATE TABLE IF NOT EXISTS lessons (
     title_surayt_lat TEXT NOT NULL,
     title_surayt_serto TEXT NOT NULL,
     location_theme TEXT NOT NULL,
-    cefr_level TEXT NOT NULL DEFAULT 'A1',
     order_index INTEGER NOT NULL,
     course_part INTEGER NOT NULL DEFAULT 1,
     source_section TEXT NOT NULL DEFAULT '',
@@ -71,7 +70,6 @@ CREATE TABLE IF NOT EXISTS words (
     audio_alt_url TEXT,
     audio_verified INTEGER NOT NULL DEFAULT 0,
     audio_local TEXT,
-    cefr_level TEXT NOT NULL DEFAULT 'A1',
     category TEXT NOT NULL DEFAULT 'alledaags',
     priority_tier INTEGER NOT NULL DEFAULT 2
 );
@@ -116,7 +114,6 @@ CREATE TABLE IF NOT EXISTS sentences (
     translation_nl TEXT NOT NULL,
     translation_en TEXT NOT NULL,
     translation_de TEXT NOT NULL,
-    cefr_level TEXT NOT NULL DEFAULT 'A1',
     category TEXT NOT NULL,
     audio_url TEXT,
     audio_alt_url TEXT,
@@ -410,15 +407,14 @@ class SuraytDatabaseBuilder:
                 """
                 INSERT INTO lessons (
                     id, slug, title_nl, title_surayt_lat, title_surayt_serto,
-                    location_theme, cefr_level, order_index, course_part, source_section, description_nl
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    location_theme, order_index, course_part, source_section, description_nl
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     slug = excluded.slug,
                     title_nl = excluded.title_nl,
                     title_surayt_lat = excluded.title_surayt_lat,
                     title_surayt_serto = excluded.title_surayt_serto,
                     location_theme = excluded.location_theme,
-                    cefr_level = excluded.cefr_level,
                     order_index = excluded.order_index,
                     course_part = excluded.course_part,
                     source_section = excluded.source_section,
@@ -431,7 +427,6 @@ class SuraytDatabaseBuilder:
                     lesson["title_surayt_lat"],
                     lesson["title_surayt_serto"],
                     lesson["location_theme"],
-                    lesson["cefr_level"],
                     lesson["order_index"],
                     lesson.get("course_part", 1),
                     lesson.get("source_section", ""),
@@ -525,8 +520,8 @@ class SuraytDatabaseBuilder:
                     id, lesson_id, source_section, surayt_lat, surayt_lat_search, surayt_serto,
                     surayt_serto_unvocalized, root_radicals, part_of_speech, gender,
                     plural_lat, plural_serto, translation_nl, translation_en,
-                    translation_de, audio_url, audio_alt_url, audio_verified, audio_local, cefr_level, category
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    translation_de, audio_url, audio_alt_url, audio_verified, audio_local, category
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     lesson_id = excluded.lesson_id,
                     source_section = COALESCE(excluded.source_section, words.source_section),
@@ -546,7 +541,6 @@ class SuraytDatabaseBuilder:
                     audio_alt_url = COALESCE(excluded.audio_alt_url, words.audio_alt_url),
                     audio_verified = excluded.audio_verified,
                     audio_local = COALESCE(excluded.audio_local, words.audio_local),
-                    cefr_level = excluded.cefr_level,
                     category = excluded.category
                 """,
                 (
@@ -569,7 +563,6 @@ class SuraytDatabaseBuilder:
                     best_audio_word.get("audio_alt_url"),
                     int(best_audio_word.get("audio_verified", 0)),
                     best_audio_word.get("audio_local"),
-                    primary.get("cefr_level", "A1"),
                     primary.get("category", "alledaags"),
                 ),
             )
@@ -640,9 +633,9 @@ class SuraytDatabaseBuilder:
                 """
                 INSERT INTO sentences (
                     id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized,
-                    translation_nl, translation_en, translation_de, cefr_level,
+                    translation_nl, translation_en, translation_de,
                     category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     lesson_id = excluded.lesson_id,
                     source_section = COALESCE(excluded.source_section, sentences.source_section),
@@ -652,7 +645,6 @@ class SuraytDatabaseBuilder:
                     translation_nl = excluded.translation_nl,
                     translation_en = excluded.translation_en,
                     translation_de = excluded.translation_de,
-                    cefr_level = excluded.cefr_level,
                     category = excluded.category,
                     audio_url = COALESCE(excluded.audio_url, sentences.audio_url),
                     audio_alt_url = COALESCE(excluded.audio_alt_url, sentences.audio_alt_url),
@@ -670,7 +662,6 @@ class SuraytDatabaseBuilder:
                     trans.get("nl", ""),
                     trans.get("en", ""),
                     trans.get("de", ""),
-                    sent.get("cefr_level", "A1"),
                     sent.get("category", "alledaags"),
                     sent.get("audio_url"),
                     sent.get("audio_alt_url"),

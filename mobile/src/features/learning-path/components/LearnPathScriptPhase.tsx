@@ -273,11 +273,10 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                               : theme.textPrimary,
                         },
                       ]}
-                      numberOfLines={1}
                     >
                       {item.lesson.dashboardTitleNl}
                     </Text>
-                    <Text style={[styles.plainSub, { color: theme.textMuted }]} numberOfLines={1}>
+                    <Text style={[styles.plainSub, { color: theme.textMuted }]}>
                       {item.lesson.roundMetaNl}
                     </Text>
                   </View>
@@ -440,9 +439,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingRight: 52,
+    flexWrap: "wrap",
+    gap: 8,
   },
-  phaseLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, letterSpacing: 1.1 },
+  phaseLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+    letterSpacing: 1.1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
   collapseBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
   collapseBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   placementStrip: {

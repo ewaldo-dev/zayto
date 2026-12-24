@@ -110,6 +110,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
             Haptics.selectionAsync();
             setManualExpanded(true);
           }}
+          accessible
           accessibilityRole="button"
           accessibilityLabel={buildCollapsedPhaseAccessibilityLabel(
             displayPhaseNum,
@@ -128,15 +129,12 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
             <Check size={11} color={theme.onOlive} strokeWidth={3} />
           </View>
-          <Text
-            style={[styles.collapsedPhaseTitle, { color: theme.textPrimary }]}
-            numberOfLines={1}
-          >
-            Fase {displayPhaseNum}: {phase.title}
-          </Text>
-          <Text style={[styles.collapsedPhaseMeta, { color: theme.oliveText }]} numberOfLines={1}>
-            {scoreText}
-          </Text>
+          <View style={styles.collapsedPhaseTextWrap}>
+            <Text style={[styles.collapsedPhaseTitle, { color: theme.textPrimary }]}>
+              Fase {displayPhaseNum}: {phase.title}
+            </Text>
+            <Text style={[styles.collapsedPhaseMeta, { color: theme.oliveText }]}>{scoreText}</Text>
+          </View>
           <ChevronDown size={15} color={theme.textMuted} />
         </Pressable>
       </View>
@@ -330,18 +328,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 12,
     borderWidth: 1,
+    minHeight: 48,
     paddingHorizontal: 11,
     paddingVertical: 9,
     gap: 9,
   },
+  collapsedPhaseTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
   collapsedPhaseTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-    flex: 1,
+    lineHeight: 18,
   },
   collapsedPhaseMeta: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
+    lineHeight: 15,
   },
   phaseSection: {
     marginBottom: 18,
@@ -359,6 +364,8 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     letterSpacing: 1.2,
+    flexShrink: 1,
+    minWidth: 0,
   },
   phaseLockedBadge: {
     flexDirection: "row",

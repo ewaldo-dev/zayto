@@ -26,7 +26,6 @@ export interface SeedWordRecord {
   audio_alt_url?: string | null;
   audio_verified?: number | null;
   audio_local?: string | null;
-  cefr_level: string;
   category: string;
   priority_tier?: number | null;
 }
@@ -202,8 +201,8 @@ export function syncAndReconcileWords(
 
   for (const w of seedWords) {
     db.runSync(
-      `INSERT INTO words (id, lesson_id, source_section, surayt_lat, surayt_lat_search, surayt_serto, surayt_serto_unvocalized, root_radicals, part_of_speech, gender, plural_lat, plural_serto, translation_nl, translation_en, translation_de, audio_url, audio_alt_url, audio_verified, audio_local, cefr_level, category, priority_tier)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO words (id, lesson_id, source_section, surayt_lat, surayt_lat_search, surayt_serto, surayt_serto_unvocalized, root_radicals, part_of_speech, gender, plural_lat, plural_serto, translation_nl, translation_en, translation_de, audio_url, audio_alt_url, audio_verified, audio_local, category, priority_tier)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          lesson_id = excluded.lesson_id,
          source_section = COALESCE(excluded.source_section, words.source_section),
@@ -223,7 +222,6 @@ export function syncAndReconcileWords(
          audio_alt_url = excluded.audio_alt_url,
          audio_verified = excluded.audio_verified,
          audio_local = excluded.audio_local,
-         cefr_level = excluded.cefr_level,
          category = excluded.category,
          priority_tier = excluded.priority_tier`,
       [
@@ -246,7 +244,6 @@ export function syncAndReconcileWords(
         w.audio_alt_url ?? null,
         w.audio_verified ?? 0,
         w.audio_local ?? null,
-        w.cefr_level,
         w.category,
         w.priority_tier ?? 2,
       ]

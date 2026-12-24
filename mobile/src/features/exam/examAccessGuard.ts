@@ -4,7 +4,8 @@ import { LEARNING_PHASES } from "../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../engine/learningProgress";
 
 const STRICT_CHAPTER_KEY_RE = /^chapter_([a-z0-9_-]+)$/;
-const STRICT_PHASE_KEY_RE = /^phase_([1-4])$/;
+const STRICT_PHASE_KEY_RE = /^phase_([1-9]\d*)$/;
+const VALID_PHASE_IDS = new Set(LEARNING_PHASES.map((phase) => phase.id));
 
 export interface ParsedExamKey {
   examType: ExamType;
@@ -20,6 +21,10 @@ export function parseStrictExamKey(rawKey: string): ParsedExamKey | null {
   }
   const phaseMatch = STRICT_PHASE_KEY_RE.exec(trimmed);
   if (phaseMatch) {
+    const phaseId = Number(phaseMatch[1]);
+    if (!VALID_PHASE_IDS.has(phaseId)) {
+      return null;
+    }
     return { examType: "phase", targetId: phaseMatch[1] };
   }
   return null;

@@ -18,6 +18,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
     return (
       <Pressable
         onPress={onPress}
+        accessible
         accessibilityRole="button"
         accessibilityLabel={`Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`}
         style={({ pressed }) => [
@@ -30,13 +31,11 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
         ]}
       >
         <View style={styles.topRow}>
-          <Text style={[styles.phaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            Fase 1: Het schrift
-          </Text>
+          <Text style={[styles.phaseTitle, { color: theme.textPrimary }]}>Fase 1: Het schrift</Text>
 
           <View style={styles.rightMeta}>
             <Text style={[styles.chapterCount, { color: theme.textSecondary }]}>
-              {scriptPhase.completedCount}/{scriptPhase.totalCount} lessen
+              {scriptPhase.completedCount}/{scriptPhase.totalCount}
             </Text>
             <ChevronRight size={14} color={theme.textMuted} />
           </View>
@@ -101,11 +100,21 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
   const phaseExamPassed = currentPhase.phaseExamPassed;
   const phaseExamReady = currentPhase.isPhaseExamReady;
 
+  const pendingExamLabel =
+    progress.pendingExamsCount === 1 ? "Toets klaar" : `${progress.pendingExamsCount} toetsen`;
+  const pendingExamA11y =
+    progress.pendingExamsCount > 0
+      ? progress.pendingExamsCount === 1
+        ? ", 1 toets staat klaar"
+        : `, ${progress.pendingExamsCount} toetsen staan klaar`
+      : "";
+
   return (
     <Pressable
       onPress={onPress}
+      accessible
       accessibilityRole="button"
-      accessibilityLabel={`Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald`}
+      accessibilityLabel={`Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${pendingExamA11y}`}
       style={({ pressed }) => [
         styles.container,
         {
@@ -116,26 +125,27 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[styles.phaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+        <Text style={[styles.phaseTitle, { color: theme.textPrimary }]}>
           Fase {displayPhaseNumber}: {currentPhase.phase.title}
         </Text>
 
         <View style={styles.rightMeta}>
-          {progress.pendingExamsCount > 0 && (
-            <View style={[styles.examBadge, { backgroundColor: theme.primarySoft }]}>
-              <Text style={[styles.examBadgeText, { color: theme.primaryText }]}>
-                {progress.pendingExamsCount === 1
-                  ? "Toets klaar"
-                  : `${progress.pendingExamsCount} toetsen`}
-              </Text>
-            </View>
-          )}
           <Text style={[styles.chapterCount, { color: theme.textSecondary }]}>
-            {currentPhase.passedChapters}/{currentPhase.totalChapters} hoofdstukken
+            {currentPhase.passedChapters}/{currentPhase.totalChapters}
           </Text>
           <ChevronRight size={14} color={theme.textMuted} />
         </View>
       </View>
+
+      {progress.pendingExamsCount > 0 && (
+        <View style={styles.badgeRow}>
+          <View style={[styles.examBadge, { backgroundColor: theme.primarySoft }]}>
+            <Text style={[styles.examBadgeText, { color: theme.primaryText }]}>
+              {pendingExamLabel}
+            </Text>
+          </View>
+        </View>
+      )}
 
       <View style={styles.segmentsRow}>
         {currentPhase.lessons.map((lesson) => {
@@ -213,20 +223,31 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
     marginBottom: 8,
     gap: 8,
   },
   phaseTitle: {
     fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    flex: 1,
+    minWidth: 0,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 6,
+    marginTop: -2,
+    marginBottom: 8,
   },
   rightMeta: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     flexShrink: 0,
+    paddingTop: 1,
   },
   examBadge: {
     paddingHorizontal: 7,

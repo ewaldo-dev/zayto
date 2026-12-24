@@ -39,16 +39,24 @@ describe("Exam deep-link filter and access guards", () => {
   });
 
   describe("parseStrictExamKey", () => {
-    it("accepts strict chapter and phase keys", () => {
+    it("accepts strict chapter and all configured phase keys dynamically", () => {
       expect(parseStrictExamKey("chapter_lesson_1")).toEqual({
         examType: "chapter",
         targetId: "lesson_1",
       });
-      expect(parseStrictExamKey("phase_2")).toEqual({ examType: "phase", targetId: "2" });
+      for (let phaseId = 1; phaseId <= 9; phaseId++) {
+        expect(parseStrictExamKey(`phase_${phaseId}`)).toEqual({
+          examType: "phase",
+          targetId: String(phaseId),
+        });
+      }
     });
 
-    it("rejects malformed, out-of-range, or path-injecting keys", () => {
+    it("rejects malformed, out-of-range, script, or path-injecting keys", () => {
+      expect(parseStrictExamKey("phase_0")).toBeNull();
+      expect(parseStrictExamKey("phase_script")).toBeNull();
       expect(parseStrictExamKey("phase_99")).toBeNull();
+      expect(parseStrictExamKey("phase_abc")).toBeNull();
       expect(parseStrictExamKey("chapter_../etc")).toBeNull();
       expect(parseStrictExamKey("chapter_a?b=c")).toBeNull();
       expect(parseStrictExamKey("")).toBeNull();

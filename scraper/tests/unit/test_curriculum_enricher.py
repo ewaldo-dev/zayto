@@ -21,8 +21,8 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
         """
         INSERT INTO lessons (
             id, slug, title_nl, title_surayt_lat, title_surayt_serto,
-            location_theme, cefr_level, order_index, course_part, source_section, description_nl
-        ) VALUES (?, ?, ?, ?, ?, 'Midyat', 'A1', ?, 1, '', 'desc')
+            location_theme, order_index, course_part, source_section, description_nl
+        ) VALUES (?, ?, ?, ?, ?, 'Midyat', ?, 1, '', 'desc')
         """,
         [
             ("lesson_01_olafbeth-1", "olafbeth-1", "Alfabet I", "Olafbeṯ I", "ܐ", 1),
@@ -159,7 +159,7 @@ def test_curriculum_enricher_reorders_lessons_and_prioritizes_phrases(tmp_path: 
     assert any(w == "Ëšmi Afrem yo" for _, w in lw_rows)
 
     cv = cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
-    assert cv == "29"
+    assert cv == "30"
     conn.close()
 
 
@@ -171,10 +171,10 @@ def test_curriculum_enricher_splits_large_chapters_idempotently(tmp_path: Path) 
         """
         INSERT INTO lessons (
             id, slug, title_nl, title_surayt_lat, title_surayt_serto,
-            location_theme, cefr_level, order_index, course_part, source_section, description_nl
+            location_theme, order_index, course_part, source_section, description_nl
         ) VALUES (
             'lesson_08_zabno', 'zabno', 'Tijd & Afspreken', 'Zabno', 'ܙܰܒܢܐ',
-            'Hah', 'A1', 8, 1, '1.8', 'desc'
+            'Hah', 8, 1, '1.8', 'desc'
         )
         """
     )
@@ -236,8 +236,8 @@ def test_curriculum_enricher_sanitizes_polluted_plurals_in_db(tmp_path: Path) ->
         """
         INSERT INTO lessons (
             id, slug, title_nl, title_surayt_lat, title_surayt_serto,
-            location_theme, cefr_level, order_index, course_part, source_section, description_nl
-        ) VALUES ('lesson_04_iqartho', 'iqartho', 'Familie', 'Iqarṯo', 'ܐ', 'Midyat', 'A1', 4, 1, '1.4', 'desc')
+            location_theme, order_index, course_part, source_section, description_nl
+        ) VALUES ('lesson_04_iqartho', 'iqartho', 'Familie', 'Iqarṯo', 'ܐ', 'Midyat', 4, 1, '1.4', 'desc')
         """
     )
     conn.executemany(
@@ -282,10 +282,10 @@ def test_curriculum_enricher_never_downgrades_content_version(tmp_path: Path) ->
         INSERT INTO sentences (
             id, lesson_id, source_section, surayt_lat, surayt_serto,
             surayt_serto_unvocalized, translation_nl, translation_en, translation_de,
-            cefr_level, category, audio_url, audio_verified, word_tokens_json
+            category, audio_url, audio_verified, word_tokens_json
         ) VALUES (
             's_instr', NULL, '1.3', 'Šlomo', 'ܫܠܳܡܐ', 'ܫܠܡܐ',
-            'Laat de muis over de afbeeldingen bewegen.', '', '', 'A1', 'dialoog',
+            'Laat de muis over de afbeeldingen bewegen.', '', '', 'dialoog',
             'https://textbook.surayt.com/files/1.mp3', 1, '["slomo"]'
         )
         """

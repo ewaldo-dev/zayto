@@ -28,7 +28,6 @@ function makeLesson(
     titleSuraytSerto: "ܫܠܳܡܳܐ",
     titleSuraytLat: "shlomo",
     locationTheme: "Midyat",
-    cefrLevel: orderIndex <= 8 ? "A1" : orderIndex <= 16 ? "A2" : "B1",
     coursePart: orderIndex <= 16 ? 1 : 2,
     sourceSection: orderIndex <= 16 ? `1.${orderIndex}` : `2.${orderIndex - 16}`,
     descriptionNl: "Testles",
@@ -297,7 +296,44 @@ describe("learnPathLayoutModel", () => {
     expect(sub3).not.toMatch(FORBIDDEN_UI_CHARS);
   });
 
-  it("resolves jump target labels for active chapters, phase exams, and completed courses", () => {
+  it("resolves concise jump target labels for script, chapters, phase exams, and completed courses", () => {
+    const scriptIncomplete = makeScriptSummary(false);
+    const snapScriptLesson = resolveLearningProgress(
+      makeAll24Lessons(0),
+      {},
+      [],
+      Date.now(),
+      scriptIncomplete
+    );
+    expect(getActiveJumpTarget(snapScriptLesson, scriptIncomplete)).toEqual({
+      targetKey: "script_01_letters_a",
+      labelNl: "Naar schriftles S1",
+    });
+
+    const scriptLessonsDone = resolveScriptPhaseSummary(
+      {
+        script_01_letters_a: { status: "completed", bestScore: 90 },
+        script_02_letters_b: { status: "completed", bestScore: 90 },
+        script_03_letters_c: { status: "completed", bestScore: 90 },
+        script_04_joining_forms: { status: "completed", bestScore: 90 },
+        script_04_forms_begadkefat: { status: "completed", bestScore: 90 },
+        script_05_vowels_zowe: { status: "completed", bestScore: 90 },
+      },
+      false,
+      null
+    );
+    const snapScriptExam = resolveLearningProgress(
+      makeAll24Lessons(0),
+      {},
+      [],
+      Date.now(),
+      scriptLessonsDone
+    );
+    expect(getActiveJumpTarget(snapScriptExam, scriptLessonsDone)).toEqual({
+      targetKey: SCRIPT_PHASE_EXAM_KEY,
+      labelNl: "Naar Fasetoets 1",
+    });
+
     const scriptPassed = makeScriptSummary(true);
 
     // Active chapter 17
@@ -311,7 +347,7 @@ describe("learnPathLayoutModel", () => {
     const jumpChapter = getActiveJumpTarget(snapChapter, scriptPassed);
     expect(jumpChapter).toEqual({
       targetKey: "lesson_17",
-      labelNl: "Naar H17: In de klas",
+      labelNl: "Naar hoofdstuk 17",
     });
 
     // Active phase exam 5 (phase id 4 -> display 5)
@@ -325,7 +361,7 @@ describe("learnPathLayoutModel", () => {
     const jumpPhaseExam = getActiveJumpTarget(snapPhaseExam, scriptPassed);
     expect(jumpPhaseExam).toEqual({
       targetKey: "phase_4",
-      labelNl: "Naar Fasetoets 5: Lichaam, bellen & school",
+      labelNl: "Naar Fasetoets 5",
     });
 
     // Completed course -> null

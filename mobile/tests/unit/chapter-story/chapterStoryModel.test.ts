@@ -29,7 +29,6 @@ const SAMPLE_SENTENCE: SentenceRow = {
   translationNl: "Saro en Aday wonen in een huis.",
   translationEn: "Saro and Aday live in a house.",
   translationDe: "Saro und Aday wohnen in einem Haus.",
-  cefrLevel: "A1",
   category: "wonen",
   audioUrl: "https://textbook.surayt.com/files/sample.mp3",
   audioAltUrl: null,

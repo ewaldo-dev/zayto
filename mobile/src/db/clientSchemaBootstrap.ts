@@ -320,3 +320,23 @@ export function ensureSchemaV2(db: RawSqliteDb): void {
   backfillSrsMeaningQualified(db);
   db.execSync("PRAGMA user_version = 2;");
 }
+
+/**
+ * Drops legacy `cefr_level` columns from existing local databases before bundled
+ * content is synced. Fresh bundled databases no longer ship these columns, so the
+ * probe is a no-op for new installs. Each drop is isolated so an unexpected legacy
+ * schema leaves the unused column untouched without blocking startup or sync.
+ */
+export function ensureLegacyCefrColumnsRemoved(db: RawSqliteDb): void {
+  for (const table of ["lessons", "words", "sentences"] as const) {
+    const columns = db.getAllSync<{ name: string }>(`PRAGMA table_info(${table})`);
+    if (!columns.some((column) => column.name === "cefr_level")) {
+      continue;
+    }
+    try {
+      db.execSync(`ALTER TABLE ${table} DROP COLUMN cefr_level;`);
+    } catch (err) {
+      console.warn(`Failed to drop legacy cefr_level column from ${table}:`, err);
+    }
+  }
+}

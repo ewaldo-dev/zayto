@@ -30,7 +30,7 @@ interface WordDetailModalProps {
   entry: DictionaryWordEntry | null;
   context: WordDetailContext | null;
   previousEntry?: DictionaryWordEntry | null;
-  userCefrLevel?: string | null;
+  activeLessonOrder?: number | null;
   onClose: () => void;
   onNavigateBack?: () => void;
   onOpenConjugations: (word: WordRow) => void;
@@ -50,7 +50,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   entry,
   context,
   previousEntry,
-  userCefrLevel,
+  activeLessonOrder,
   onClose,
   onNavigateBack,
   onOpenConjugations,
@@ -235,7 +235,11 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               </Text>
             </View>
 
-            <WordDetailMetaStrip entry={entry} userCefrLevel={userCefrLevel} theme={theme} />
+            <WordDetailMetaStrip
+              entry={entry}
+              activeLessonOrder={activeLessonOrder}
+              theme={theme}
+            />
 
             <WordDetailPracticeBar
               key={`practice_${word.id}`}
