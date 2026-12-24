@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zayto: Surayt en Serto leren</title>
   <meta name="description" content="Officiële informatie-, ondersteunings- en privacypagina voor Zayto, de gratis taalapp om Surayt (West-Aramees) en het Serto-schrift te leren.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ewaldo-dev.github.io/zayto/">
+  <meta property="og:title" content="Zayto: Surayt en Serto leren">
+  <meta property="og:description" content="Gratis, offline en zonder advertenties Surayt (West-Aramees) en het Serto-schrift leren.">
+  <meta property="og:image" content="https://ewaldo-dev.github.io/zayto/assets/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" hreflang="nl" href="https://ewaldo-dev.github.io/zayto/">
   <link rel="alternate" hreflang="en" href="https://ewaldo-dev.github.io/zayto/en/">
   <link rel="icon" type="image/svg+xml" href="./assets/zayto-logo.svg">
@@ -14,12 +20,13 @@
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="./">
-        <img src="./assets/zayto-logo.svg" alt="Zayto-logo" width="34" height="34">
+        <img src="./assets/zayto-logo.svg" alt="Zayto-logo" width="36" height="36">
         <span>Zayto</span>
       </a>
-      <div class="header-controls">
-        <nav class="site-nav" aria-label="Hoofdnavigatie">
+      <div class="header-right">
+        <nav class="site-nav-desktop" aria-label="Hoofdnavigatie">
           <a href="./" aria-current="page">Overzicht</a>
+          <a href="./download/">Download</a>
           <a href="./support/">Ondersteuning</a>
           <a href="./privacy/">Privacy</a>
           <a href="./voorwaarden/">Voorwaarden</a>
@@ -28,6 +35,28 @@
           <span class="lang-active" aria-current="true">NL</span>
           <a href="./en/" hreflang="en" lang="en">EN</a>
         </div>
+        <details class="mobile-menu">
+          <summary class="mobile-menu-toggle" aria-label="Menu openen">
+            <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+            <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </summary>
+          <nav class="mobile-nav-panel" aria-label="Mobiele navigatie">
+            <div class="mobile-nav-links">
+              <a href="./" aria-current="page">Overzicht</a>
+              <a href="./download/">Download</a>
+              <a href="./support/">Ondersteuning</a>
+              <a href="./privacy/">Privacy</a>
+              <a href="./voorwaarden/">Voorwaarden</a>
+            </div>
+          </nav>
+        </details>
       </div>
     </div>
   </header>
@@ -41,6 +70,13 @@
         en het Serto-schrift leert lezen, schrijven, verstaan en spreken. Je hebt geen account nodig en jouw
         leervoortgang blijft op je eigen apparaat.
       </p>
+
+      <div class="hero-cta">
+        <p class="hero-cta-note">
+          Android is nu in test. De iPhone-versie is bijna klaar: krijg een seintje zodra hij live staat.
+        </p>
+        <a class="btn btn-primary" href="./download/">Download Zayto</a>
+      </div>
 
       <div class="summary-grid" aria-label="Belangrijkste kenmerken van Zayto">
         <div class="summary-card">
@@ -101,8 +137,16 @@
   </main>
 
   <footer class="site-footer">
+    <nav class="footer-nav" aria-label="Footernavigatie">
+      <a href="./">Overzicht</a>
+      <a href="./download/">Download</a>
+      <a href="./support/">Ondersteuning</a>
+      <a href="./privacy/">Privacy</a>
+      <a href="./voorwaarden/">Voorwaarden</a>
+    </nav>
     <p>Zayto wordt aangeboden door Ewaldo Nieuwenhuis (Nederland).</p>
     <p>Deze website plaatst geen cookies en gebruikt geen externe trackers.</p>
   </footer>
+  <script src="./assets/site.js" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy policy: Zayto</title>
-  <meta name="description" content="Official GDPR Article 13 privacy policy for the Zayto language learning app.">
+  <meta name="description" content="Official GDPR Article 13 privacy policy for the Zayto language learning app and optional iOS waitlist.">
   <link rel="alternate" hreflang="nl" href="https://ewaldo-dev.github.io/zayto/privacy/">
   <link rel="alternate" hreflang="en" href="https://ewaldo-dev.github.io/zayto/en/privacy/">
   <link rel="icon" type="image/svg+xml" href="../../assets/zayto-logo.svg">
@@ -14,12 +14,13 @@
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="../">
-        <img src="../../assets/zayto-logo.svg" alt="Zayto logo" width="34" height="34">
+        <img src="../../assets/zayto-logo.svg" alt="Zayto logo" width="36" height="36">
         <span>Zayto</span>
       </a>
-      <div class="header-controls">
-        <nav class="site-nav" aria-label="Main navigation">
+      <div class="header-right">
+        <nav class="site-nav-desktop" aria-label="Main navigation">
           <a href="../">Overview</a>
+          <a href="../download/">Download</a>
           <a href="../support/">Support</a>
           <a href="./" aria-current="page">Privacy</a>
           <a href="../terms/">Terms</a>
@@ -28,6 +29,28 @@
           <a href="../../privacy/" hreflang="nl" lang="nl">NL</a>
           <span class="lang-active" aria-current="true">EN</span>
         </div>
+        <details class="mobile-menu">
+          <summary class="mobile-menu-toggle" aria-label="Open menu">
+            <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+            <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </summary>
+          <nav class="mobile-nav-panel" aria-label="Mobile navigation">
+            <div class="mobile-nav-links">
+              <a href="../">Overview</a>
+              <a href="../download/">Download</a>
+              <a href="../support/">Support</a>
+              <a href="./" aria-current="page">Privacy</a>
+              <a href="../terms/">Terms</a>
+            </div>
+          </nav>
+        </details>
       </div>
     </div>
   </header>
@@ -35,7 +58,7 @@
   <main class="container">
     <article class="doc-card">
       <h1>Privacy policy: Zayto</h1>
-      <p class="meta">Last updated: 17 December 2026 (version 1.0)</p>
+      <p class="meta">Last updated: 24 December 2026 (version 1.1)</p>
 
       <p>
         Zayto is a free educational language app for learning Surayt (Central Neo-Aramaic) and the Serto script.
@@ -46,7 +69,7 @@
       <div class="summary-grid" aria-label="Privacy summary at a glance">
         <div class="summary-card">
           <span class="summary-card-title">No account required</span>
-          <span class="summary-card-text">We never ask for your name, email address, phone number, or login.</span>
+          <span class="summary-card-text">Inside the app, we never ask for your name, email address, phone number, or login.</span>
         </div>
         <div class="summary-card">
           <span class="summary-card-title">100% offline progress and audio</span>
@@ -57,8 +80,8 @@
           <span class="summary-card-text">We set no cookies and never sell or share data for advertising.</span>
         </div>
         <div class="summary-card">
-          <span class="summary-card-title">EU error storage only</span>
-          <span class="summary-card-text">Crash reports and optional feedback use Sentry EU (Frankfurt, max. 30 days).</span>
+          <span class="summary-card-title">EU storage for errors and waitlist</span>
+          <span class="summary-card-text">Crash reports use Sentry EU (max. 30 days); the optional iOS waitlist uses Tally (EU).</span>
         </div>
       </div>
 
@@ -68,6 +91,7 @@
           <li><a href="#controller">Data controller</a></li>
           <li><a href="#local-data">Data that stays 100% local</a></li>
           <li><a href="#external-data">Data that leaves your device</a></li>
+          <li><a href="#waitlist">Optional iOS waitlist (website)</a></li>
           <li><a href="#recipients">Recipients and EEA transfers</a></li>
           <li><a href="#minors">Minors</a></li>
           <li><a href="#rights">Your privacy rights</a></li>
@@ -157,31 +181,67 @@
         </li>
       </ul>
 
+      <h2 id="waitlist">3C. Optional iOS waitlist and TestFlight (website only)</h2>
+      <p>
+        The Zayto app itself never asks for an email address. Only if you voluntarily tap the iOS waitlist button
+        on the <a href="../download/">download page</a> will you be taken to an external sign-up form hosted by
+        <strong>Tally (Tally BV, Belgium)</strong>. Our own website sets no cookies and does not preload the form.
+      </p>
+      <ul>
+        <li>
+          <strong>Data processed:</strong> Your email address and optionally your answer (<em>Yes</em> or <em>No</em>)
+          to whether you would like to join iOS TestFlight later.
+        </li>
+        <li>
+          <strong>Purpose:</strong> To send you 1 or 2 updates around the iOS launch and (if selected) a TestFlight
+          invitation.
+        </li>
+        <li>
+          <strong>Legal basis:</strong> Your explicit consent (GDPR Article 6(1)(a)).
+        </li>
+        <li>
+          <strong>Retention period:</strong> Your email address is only used for these 1 or 2 updates and deleted
+          afterwards. You can request earlier removal at any time via
+          <a href="mailto:zayto.support@gmail.com">zayto.support@gmail.com</a>.
+        </li>
+      </ul>
+
       <h2 id="recipients">4. Recipients and transfers outside the European Economic Area (EEA)</h2>
       <p>
-        We never sell or share your data for advertising or marketing. For crash diagnostics and feedback, we use
-        <strong>Sentry (Functional Software, Inc.)</strong> as our data processor (GDPR Article 28) under a
-        signed Data Processing Addendum (DPA). Data storage is configured to the European Union (Germany). To the
-        extent a US parent entity or support engineer requires exceptional access, transfers are safeguarded under
-        the EU-U.S. Data Privacy Framework (DPF) and European Standard Contractual Clauses (SCCs).
+        We never sell or share your data for advertising or marketing.
       </p>
+      <ul>
+        <li>
+          <strong>Sentry (Functional Software, Inc.):</strong> Data processor (GDPR Article 28) for optional app
+          crash diagnostics and feedback under a signed Data Processing Addendum (DPA). Data storage is configured
+          to the European Union (Germany). To the extent a US parent entity or support engineer requires exceptional
+          access, transfers are safeguarded under the EU-U.S. Data Privacy Framework (DPF) and European Standard
+          Contractual Clauses (SCCs).
+        </li>
+        <li>
+          <strong>Tally (Tally BV, Ghent, Belgium):</strong> Used only for visitors who voluntarily join the iOS
+          waitlist via the website. Tally processes this data within the EU under the GDPR.
+        </li>
+      </ul>
 
       <h2 id="minors">5. Minors</h2>
       <p>
         Zayto is suitable for anyone who wants to learn Surayt. Under Article 5 of the Dutch GDPR Implementation
         Act (UAVG), young people under the age of 16 in the Netherlands require permission from a parent or legal
         guardian to consent to data processing. If you are under 16, please ask your parent or guardian for
-        permission before enabling anonymous crash reports or submitting feedback or a screenshot.
+        permission before enabling anonymous crash reports, submitting feedback or a screenshot, or joining the
+        iOS waitlist.
       </p>
 
       <h2 id="rights">6. Your privacy rights</h2>
       <p>
-        Because we do not store user accounts or direct personal identifiers such as names or email addresses, we
-        cannot access your local data remotely; you can erase all local data yourself at any time by uninstalling
-        the app or clearing app storage. For data processed via Sentry (such as a recently submitted feedback
-        report), you have the right under the GDPR to request access, rectification, erasure, restriction, and
-        objection. Contact us at <a href="mailto:zayto.support@gmail.com">zayto.support@gmail.com</a> and, if
-        possible, mention the approximate time or content of your report so we can locate it.
+        Because the app does not store user accounts or direct personal identifiers, we cannot access your local
+        data remotely; you can erase all local data yourself at any time by uninstalling the app or clearing app
+        storage. For data processed via Sentry (such as a recently submitted feedback report) and for your
+        optional iOS waitlist sign-up via Tally, you have the right under the GDPR to request access,
+        rectification, erasure, restriction, and objection. Contact us at
+        <a href="mailto:zayto.support@gmail.com">zayto.support@gmail.com</a>. For feedback reports, mention the
+        approximate time or content so we can locate it; for the waitlist, your email address is sufficient.
       </p>
 
       <h2 id="complaint">7. Lodging a complaint with the supervisory authority</h2>
@@ -202,7 +262,7 @@
       </p>
 
       <div class="version-box">
-        <p><strong>Version history:</strong> Version 1.0 (17 December 2026): initial public release.</p>
+        <p><strong>Version history:</strong> Version 1.1 (24 December 2026): added optional iOS waitlist (Tally EU). Version 1.0 (17 December 2026): initial public release.</p>
         <p>
           This English text is a translation of the <a href="../../privacy/" hreflang="nl" lang="nl">Dutch privacy policy (Nederlands)</a>.
           In case of any discrepancy in interpretation, the Dutch version prevails under Dutch law.
@@ -212,8 +272,16 @@
   </main>
 
   <footer class="site-footer">
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <a href="../">Overview</a>
+      <a href="../download/">Download</a>
+      <a href="../support/">Support</a>
+      <a href="./">Privacy</a>
+      <a href="../terms/">Terms</a>
+    </nav>
     <p>Zayto is provided by Ewaldo Nieuwenhuis (The Netherlands).</p>
     <p>Contact: <a href="mailto:zayto.support@gmail.com">zayto.support@gmail.com</a></p>
   </footer>
+  <script src="../../assets/site.js" defer></script>
 </body>
 </html>
