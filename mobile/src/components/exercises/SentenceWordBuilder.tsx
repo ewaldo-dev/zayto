@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Delete, MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
@@ -12,7 +12,6 @@ import { DualScriptText } from "../typography/DualScriptText";
 
 export interface SentenceBuildDirectionConfig {
   isRtl: boolean;
-  flexDirection: "row-reverse" | "row";
   emptyPlaceholderNl: string;
 }
 
@@ -28,7 +27,6 @@ export function resolveSentenceBuildDirection(
   const isRtl = scriptMode !== "latin_only";
   return {
     isRtl,
-    flexDirection: isRtl ? "row-reverse" : "row",
     emptyPlaceholderNl: isRtl
       ? "Tik de blokken aan (rechts naar links)"
       : "Tik de blokken aan (links naar rechts)",
@@ -65,7 +63,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
   const direction = resolveSentenceBuildDirection(scriptMode);
   const directionStyle = direction.isRtl ? styles.rowReverse : styles.rowLtr;
 
-  const pickedIdSet = new Set(picked.map((c) => c.id));
+  const pickedIdSet = useMemo(() => new Set(picked.map((c) => c.id)), [picked]);
   const targetCount = payload.targetChunks.length;
 
   const renderChipContent = (chip: SentenceBuildChip, compact = false) => {
@@ -209,7 +207,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
         </View>
       </View>
 
-      <View testID="sentence-bank-grid" style={[styles.bankGrid, directionStyle]}>
+      <View testID="sentence-bank-grid" style={styles.bankGrid}>
         {payload.bankChips.map((chip) => {
           const used = pickedIdSet.has(chip.id);
           const atCapacity = picked.length >= targetCount;
@@ -339,6 +337,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   bankGrid: {
+    flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 10,

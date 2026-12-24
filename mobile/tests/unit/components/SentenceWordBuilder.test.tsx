@@ -60,12 +60,10 @@ describe("SentenceWordBuilder", () => {
     test("returns RTL config for dual and serto_only modes", () => {
       expect(resolveSentenceBuildDirection("dual")).toEqual({
         isRtl: true,
-        flexDirection: "row-reverse",
         emptyPlaceholderNl: "Tik de blokken aan (rechts naar links)",
       });
       expect(resolveSentenceBuildDirection("serto_only")).toEqual({
         isRtl: true,
-        flexDirection: "row-reverse",
         emptyPlaceholderNl: "Tik de blokken aan (rechts naar links)",
       });
     });
@@ -73,13 +71,12 @@ describe("SentenceWordBuilder", () => {
     test("returns LTR config for latin_only mode", () => {
       expect(resolveSentenceBuildDirection("latin_only")).toEqual({
         isRtl: false,
-        flexDirection: "row",
         emptyPlaceholderNl: "Tik de blokken aan (links naar rechts)",
       });
     });
   });
 
-  test("dual mode renders RTL assembly box, chips row, bank grid, and placeholder in explicit row", async () => {
+  test("dual mode renders RTL assembly box and placeholder in explicit row", async () => {
     useAppStore.setState({ scriptMode: "dual" });
     const payload = buildSentenceBuildExercise(ZAY84_SENTENCE, [], 0)!;
 
@@ -103,12 +100,9 @@ describe("SentenceWordBuilder", () => {
     expect(
       StyleSheet.flatten(getByTestId("sentence-placeholder-row").props.style).flexDirection
     ).toBe("row");
-    expect(StyleSheet.flatten(getByTestId("sentence-bank-grid").props.style).flexDirection).toBe(
-      "row-reverse"
-    );
   });
 
-  test("serto_only mode renders RTL containers and Serto-only placeholder", async () => {
+  test("serto_only mode renders RTL assembly containers and hides Latin", async () => {
     useAppStore.setState({ scriptMode: "serto_only" });
     const payload = buildSentenceBuildExercise(ZAY84_SENTENCE, [], 0)!;
 
@@ -132,13 +126,10 @@ describe("SentenceWordBuilder", () => {
     expect(
       StyleSheet.flatten(getByTestId("sentence-assembly-chips").props.style).flexDirection
     ).toBe("row-reverse");
-    expect(StyleSheet.flatten(getByTestId("sentence-bank-grid").props.style).flexDirection).toBe(
-      "row-reverse"
-    );
     expect(getByText("1 / 3")).toBeTruthy();
   });
 
-  test("latin_only mode renders LTR containers and LTR placeholder", async () => {
+  test("latin_only mode renders LTR assembly box and LTR placeholder", async () => {
     useAppStore.setState({ scriptMode: "latin_only" });
     const payload = buildSentenceBuildExercise(ZAY84_SENTENCE, [], 0)!;
 
@@ -157,9 +148,6 @@ describe("SentenceWordBuilder", () => {
 
     expect(getByText("Tik de blokken aan (links naar rechts)")).toBeTruthy();
     expect(StyleSheet.flatten(getByTestId("sentence-assembly-box").props.style).flexDirection).toBe(
-      "row"
-    );
-    expect(StyleSheet.flatten(getByTestId("sentence-bank-grid").props.style).flexDirection).toBe(
       "row"
     );
   });

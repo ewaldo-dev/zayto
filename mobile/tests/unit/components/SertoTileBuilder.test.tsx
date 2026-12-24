@@ -29,18 +29,12 @@ describe("SertoTileBuilder", () => {
     audioUrl: null,
   };
 
-  test("renders assembly bar, slots row, and tiles grid in RTL row-reverse order", async () => {
+  test("renders assembly bar in RTL row-reverse order", async () => {
     const { getByTestId } = await render(
       <SertoTileBuilder word={targetWord} disabled={false} onSubmit={jest.fn()} />
     );
 
     expect(StyleSheet.flatten(getByTestId("serto-assembly-bar").props.style).flexDirection).toBe(
-      "row-reverse"
-    );
-    expect(StyleSheet.flatten(getByTestId("serto-slots-row").props.style).flexDirection).toBe(
-      "row-reverse"
-    );
-    expect(StyleSheet.flatten(getByTestId("serto-tiles-grid").props.style).flexDirection).toBe(
       "row-reverse"
     );
   });
@@ -53,22 +47,8 @@ describe("SertoTileBuilder", () => {
       <SertoTileBuilder word={targetWord} disabled={false} onSubmit={onSubmit} />
     );
 
-    const grid = getByTestId("serto-tiles-grid");
-    const tileButtons = (Array.isArray(grid.children) ? grid.children : []).filter(
-      (child): child is Exclude<typeof child, string> => typeof child !== "string"
-    );
-    const findTileByDisplay = (display: string) =>
-      tileButtons.find((child) => {
-        const textNode = child.children?.[0];
-        if (!textNode || typeof textNode === "string") return false;
-        const raw = textNode.children?.[0];
-        return typeof raw === "string" && raw.trim() === display.trim();
-      });
-
     // Pick first chunk, then remove it via backspace
-    const firstTile = findTileByDisplay(chunks[0].display);
-    expect(firstTile).toBeTruthy();
-    await fireEvent.press(firstTile!);
+    await fireEvent.press(getByTestId("serto-tile-0"));
     expect(getByText(`1/${chunks.length}`)).toBeTruthy();
 
     const backspace = getByLabelText("Laatste tegel verwijderen");
@@ -76,12 +56,25 @@ describe("SertoTileBuilder", () => {
     expect(getByText(`0/${chunks.length}`)).toBeTruthy();
 
     // Pick all chunks in logical order and submit
-    for (const chunk of chunks) {
-      const tile = findTileByDisplay(chunk.display);
-      expect(tile).toBeTruthy();
-      await fireEvent.press(tile!);
+    for (let idx = 0; idx < chunks.length; idx++) {
+      await fireEvent.press(getByTestId(`serto-tile-${idx}`));
     }
     await fireEvent.press(getByText("Controleer"));
     expect(onSubmit).toHaveBeenCalledWith(true);
+  });
+
+  test("preserves distractors containing pipe characters", async () => {
+    const chunks = buildSertoTileChunks(targetWord.suraytSerto);
+    const { getByLabelText, getByTestId } = await render(
+      <SertoTileBuilder
+        word={targetWord}
+        disabled={false}
+        onSubmit={jest.fn()}
+        extraDistractorTiles={["ܐ|ܒ"]}
+      />
+    );
+
+    expect(getByTestId(`serto-tile-${chunks.length}`)).toBeTruthy();
+    expect(getByLabelText("ܐ|ܒ")).toBeTruthy();
   });
 });

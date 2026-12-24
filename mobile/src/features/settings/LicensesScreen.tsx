@@ -20,7 +20,7 @@ export default function LicensesScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <SettingsTopBar title="Open-source licenties" fallbackHref="/settings/index" />
+      <SettingsTopBar title="Open-source licenties" fallbackHref="/settings" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Text style={[styles.intro, { color: theme.textSecondary }]}>

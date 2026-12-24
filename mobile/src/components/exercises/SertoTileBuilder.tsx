@@ -34,7 +34,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
   const targetChunks = useMemo(() => buildSertoTileChunks(word.suraytSerto), [word.suraytSerto]);
 
-  const distractorKey = (extraDistractorTiles ?? []).join("|");
+  const distractorKey = JSON.stringify(extraDistractorTiles ?? []);
 
   const shuffledTiles = useMemo(() => {
     const baseItems: TileItem[] = targetChunks.map((chunk, idx) => ({
@@ -42,7 +42,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       raw: chunk.raw,
       display: chunk.display,
     }));
-    const distractors = distractorKey ? distractorKey.split("|") : [];
+    const distractors: string[] = JSON.parse(distractorKey);
     const distractorItems: TileItem[] = distractors.map((raw, offset) => ({
       idx: targetChunks.length + offset,
       raw,
@@ -165,6 +165,9 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           return (
             <Pressable
               key={tile.idx}
+              testID={`serto-tile-${tile.idx}`}
+              accessibilityRole="button"
+              accessibilityLabel={tile.display}
               disabled={disabled || used}
               onPress={() => handlePickTile(tile)}
               style={({ pressed }) => [
@@ -198,7 +201,9 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
             },
           ]}
         >
-          <Text style={[styles.checkBtnText, { color: canCheck ? "#FFFFFF" : theme.textMuted }]}>
+          <Text
+            style={[styles.checkBtnText, { color: canCheck ? theme.onPrimary : theme.textMuted }]}
+          >
             Controleer
           </Text>
         </Pressable>
@@ -271,7 +276,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   slotsRow: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 14,
@@ -291,7 +296,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   tilesGrid: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 12,

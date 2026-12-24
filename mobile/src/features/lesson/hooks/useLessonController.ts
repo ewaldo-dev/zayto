@@ -45,7 +45,6 @@ export function useLessonController(
   examKey: string | undefined
 ) {
   const sessionMode = resolveLessonSessionMode(mode, examKey);
-  const isRefreshMode = sessionMode === "refresh";
   const isRemediationMode = sessionMode === "remediation";
   const isSpeakingCatchUpMode = sessionMode === "speaking";
   const isWriteTrainingMode = sessionMode === "write";
@@ -68,7 +67,7 @@ export function useLessonController(
   const [feedbackNote, setFeedbackNote] = useState<string | null>(null);
   const [lastEarnedXp, setLastEarnedXp] = useState(0);
 
-  const [showIntroLatin, setShowIntroLatin] = useState(false);
+  const [introLatinStepKey, setIntroLatinStepKey] = useState<string | null>(null);
   const [latinHintRevealed, setLatinHintRevealed] = useState(false);
 
   const [totalQuizAttempts, setTotalQuizAttempts] = useState(0);
@@ -156,6 +155,7 @@ export function useLessonController(
   }, [isCompleted, id, currentWordId, currentSentenceId, currentStepType]);
 
   const mountedStepKeyRef = useRef<string | null>(currentStepKey);
+  const showIntroLatin = introLatinStepKey === currentStepKey;
   useEffect(() => {
     if (mountedStepKeyRef.current === currentStepKey) {
       return;
@@ -163,10 +163,7 @@ export function useLessonController(
     mountedStepKeyRef.current = currentStepKey;
     setLatinHintRevealed(false);
     setSentenceBuildPicked([]);
-    if (currentStepType === "intro") {
-      setShowIntroLatin(false);
-    }
-  }, [currentStepKey, currentStepType]);
+  }, [currentStepKey]);
 
   useEffect(() => {
     if (!currentStep || isCompleted) return;
@@ -177,7 +174,7 @@ export function useLessonController(
       if (!isSilent) {
         suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
       }
-      const timer = setTimeout(() => setShowIntroLatin(true), 1500);
+      const timer = setTimeout(() => setIntroLatinStepKey(currentStepKey), 1500);
       return () => clearTimeout(timer);
     }
 
@@ -188,7 +185,7 @@ export function useLessonController(
         suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
       }
     }
-  }, [currentStep, isCompleted]);
+  }, [currentStep, currentStepKey, isCompleted]);
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;
