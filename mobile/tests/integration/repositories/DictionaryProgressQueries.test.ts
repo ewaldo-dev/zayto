@@ -145,6 +145,30 @@ describe("dictionary progress queries", () => {
     expect(repo.getActivePathLessonOrderIndex()).toBeNull();
   });
 
+  test("active lesson lookup skips empty active lessons before a playable unfinished lesson", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(lessons)
+      .values([makeLesson("lesson_empty", 1), makeLesson("lesson_2", 2)])
+      .run();
+    db.insert(words).values(makeWord("w_2", "lesson_2")).run();
+    db.insert(lessonWords)
+      .values([{ lessonId: "lesson_2", wordId: "w_2", orderIndex: 1 }])
+      .run();
+
+    const repo = new LessonRepository(db as any);
+    expect(repo.getActivePathLessonOrderIndex()).toBe(2);
+  });
+
+  test("active lesson lookup returns null when active lessons have no words", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(lessons)
+      .values([makeLesson("lesson_empty", 1)])
+      .run();
+
+    const repo = new LessonRepository(db as any);
+    expect(repo.getActivePathLessonOrderIndex()).toBeNull();
+  });
+
   test("active lesson lookup falls back to words.lesson_id when lesson_words is empty", async () => {
     const { db } = await createTestDrizzleDb();
     db.insert(lessons).values(makeLesson("lesson_1", 1)).run();

@@ -116,7 +116,12 @@ export class WordRepository extends BaseRepository {
             )
           )
           .groupBy(words.id)
-          .orderBy(sql`max(coalesce(${srsCards.lapses}, 0)) desc`, asc(words.id))
+          .orderBy(
+            sql`max(coalesce(${srsCards.lapses}, 0)) desc`,
+            asc(words.priorityTier),
+            sql`max(${lessons.orderIndex}) desc`,
+            asc(words.id)
+          )
           .limit(limit)
           .all()
       : this.db
@@ -125,7 +130,12 @@ export class WordRepository extends BaseRepository {
           .innerJoin(lessons, eq(lessons.id, words.lessonId))
           .leftJoin(srsCards, wordSrsJoinCondition())
           .where(and(activePathLessonCondition(), lt(lessons.orderIndex, maxOrderIndex)))
-          .orderBy(desc(srsCards.lapses), asc(words.id))
+          .orderBy(
+            sql`coalesce(${srsCards.lapses}, 0) desc`,
+            asc(words.priorityTier),
+            desc(lessons.orderIndex),
+            asc(words.id)
+          )
           .limit(limit)
           .all();
 

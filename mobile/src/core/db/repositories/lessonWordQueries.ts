@@ -251,36 +251,11 @@ export interface ExtraWordPoolOptions {
  * (`course_part = 0` or `order_index >= 98`) never contribute, and the
  * `words.lesson_id` fallback only applies to words without any `lesson_words` row.
  *
- * Tiers are queried in bounded, ordered chunks: phase-primary, phase-legacy,
- * all-active-primary, all-active-legacy, each sorted by distance to the excluded
- * lesson. Further tiers only run when previous tiers did not fill `limit`.
+ * A single ordered query ranks candidates by tier (phase-primary, phase-legacy,
+ * all-active-primary, all-active-legacy), then distance to the excluded lesson,
+ * and returns at most `limit` word ids. Rows are hydrated through Drizzle and
+ * restored to the SQL order in JS.
  */
-function mapRawWordRow(row: Record<string, unknown>): WordRow {
-  return {
-    id: String(row.id),
-    lessonId: (row.lesson_id as string | null) ?? null,
-    sourceSection: (row.source_section as string | null) ?? null,
-    suraytLat: String(row.surayt_lat),
-    suraytLatSearch: String(row.surayt_lat_search),
-    suraytSerto: String(row.surayt_serto),
-    suraytSertoUnvocalized: String(row.surayt_serto_unvocalized),
-    rootRadicals: (row.root_radicals as string | null) ?? null,
-    partOfSpeech: String(row.part_of_speech),
-    gender: (row.gender as string | null) ?? null,
-    pluralLat: (row.plural_lat as string | null) ?? null,
-    pluralSerto: (row.plural_serto as string | null) ?? null,
-    translationNl: String(row.translation_nl),
-    translationEn: String(row.translation_en),
-    translationDe: String(row.translation_de),
-    audioUrl: (row.audio_url as string | null) ?? null,
-    audioAltUrl: (row.audio_alt_url as string | null) ?? null,
-    audioVerified: Number(row.audio_verified ?? 0),
-    audioLocal: (row.audio_local as string | null) ?? null,
-    category: String(row.category),
-    priorityTier: Number(row.priority_tier ?? 2),
-  };
-}
-
 export function queryExtraWordPool(db: SuraytDrizzleDb, options: ExtraWordPoolOptions): WordRow[] {
   const limit = options.limit ?? 40;
   const excludeLessonId = options.excludeLessonId;
@@ -291,115 +266,71 @@ export function queryExtraWordPool(db: SuraytDrizzleDb, options: ExtraWordPoolOp
     .get();
   const targetOrderIndex = targetRow?.orderIndex ?? null;
 
-  const selected: WordRow[] = [];
-  const seen = new Set<string>();
-  const collectRows = (rows: WordRow[]): boolean => {
-    for (const word of rows) {
-      if (seen.has(word.id)) continue;
-      seen.add(word.id);
-      selected.push(word);
-      if (selected.length >= limit) return true;
-    }
-    return false;
-  };
+  const phase = options.phaseRange ?? null;
+  const primaryTier = phase
+    ? sql`case when l.order_index >= ${phase.minOrder} and l.order_index <= ${phase.maxOrder} then 1 else 3 end`
+    : sql`3`;
+  const legacyTier = phase
+    ? sql`case when l.order_index >= ${phase.minOrder} and l.order_index <= ${phase.maxOrder} then 2 else 4 end`
+    : sql`4`;
 
-  const excludedCte = sql`WITH excluded AS MATERIALIZED (
-    SELECT word_id FROM lesson_words WHERE lesson_id = ${excludeLessonId}
-    UNION
-    SELECT id FROM words WHERE lesson_id = ${excludeLessonId}
-  )`;
+  const idRows = db.all<{ word_id: string }>(sql`
+    WITH excluded AS MATERIALIZED (
+      SELECT word_id FROM lesson_words WHERE lesson_id = ${excludeLessonId}
+      UNION
+      SELECT id FROM words WHERE lesson_id = ${excludeLessonId}
+    ),
+    candidates AS MATERIALIZED (
+      SELECT
+        lw.word_id AS word_id,
+        ${primaryTier} AS tier,
+        l.order_index AS lesson_order,
+        lw.order_index AS lw_order
+      FROM lesson_words lw
+      JOIN lessons l ON l.id = lw.lesson_id
+      WHERE l.course_part > 0
+        AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
+        AND l.id <> ${excludeLessonId}
+        AND lw.word_id NOT IN (SELECT word_id FROM excluded)
+      UNION ALL
+      SELECT
+        w.id AS word_id,
+        ${legacyTier} AS tier,
+        l.order_index AS lesson_order,
+        NULL AS lw_order
+      FROM words w
+      JOIN lessons l ON l.id = w.lesson_id
+      WHERE l.course_part > 0
+        AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
+        AND l.id <> ${excludeLessonId}
+        AND w.id NOT IN (SELECT word_id FROM excluded)
+        AND NOT EXISTS (SELECT 1 FROM lesson_words lwx WHERE lwx.word_id = w.id)
+    ),
+    word_tiers AS MATERIALIZED (
+      SELECT word_id, MIN(tier) AS tier
+      FROM candidates
+      GROUP BY word_id
+    )
+    SELECT c.word_id AS word_id
+    FROM candidates c
+    JOIN word_tiers t ON t.word_id = c.word_id AND t.tier = c.tier
+    GROUP BY c.word_id, t.tier
+    ORDER BY
+      t.tier ASC,
+      MIN(COALESCE(ABS(c.lesson_order - ${targetOrderIndex}), c.lesson_order)) ASC,
+      MIN(c.lesson_order) ASC,
+      COALESCE(MIN(c.lw_order), 0) ASC,
+      c.word_id ASC
+    LIMIT ${limit}
+  `);
 
-  const fetchPrimaryRows = (range: { minOrder: number; maxOrder: number } | null): void => {
-    if (selected.length >= limit) return;
-    // At most `selected.length` rows can be duplicates, so `limit` rows always
-    // contain enough unseen candidates to fill the remaining slots.
-    const rows = range
-      ? (db.all<Record<string, unknown>>(sql`
-          ${excludedCte}
-          SELECT w.*
-          FROM lesson_words lw
-          JOIN words w ON w.id = lw.word_id
-          JOIN lessons l ON l.id = lw.lesson_id
-          WHERE l.course_part > 0
-            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
-            AND l.id <> ${excludeLessonId}
-            AND l.order_index >= ${range.minOrder}
-            AND l.order_index <= ${range.maxOrder}
-            AND lw.word_id NOT IN (SELECT word_id FROM excluded)
-          GROUP BY lw.word_id
-          ORDER BY
-            MIN(COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0)),
-            MIN(l.order_index),
-            MIN(lw.order_index),
-            lw.word_id
-          LIMIT ${limit}
-        `) as unknown as Record<string, unknown>[])
-      : (db.all<Record<string, unknown>>(sql`
-          ${excludedCte}
-          SELECT w.*
-          FROM lesson_words lw
-          JOIN words w ON w.id = lw.word_id
-          JOIN lessons l ON l.id = lw.lesson_id
-          WHERE l.course_part > 0
-            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
-            AND l.id <> ${excludeLessonId}
-            AND lw.word_id NOT IN (SELECT word_id FROM excluded)
-          GROUP BY lw.word_id
-          ORDER BY
-            MIN(COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0)),
-            MIN(l.order_index),
-            MIN(lw.order_index),
-            lw.word_id
-          LIMIT ${limit}
-        `) as unknown as Record<string, unknown>[]);
-    collectRows(rows.map(mapRawWordRow));
-  };
+  const ids = idRows.map((row) => row.word_id);
+  if (ids.length === 0) return [];
 
-  const fetchLegacyRows = (range: { minOrder: number; maxOrder: number } | null): void => {
-    if (selected.length >= limit) return;
-    const rows = range
-      ? (db.all<Record<string, unknown>>(sql`
-          ${excludedCte}
-          SELECT w.*
-          FROM words w
-          JOIN lessons l ON l.id = w.lesson_id
-          WHERE l.course_part > 0
-            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
-            AND l.id <> ${excludeLessonId}
-            AND l.order_index >= ${range.minOrder}
-            AND l.order_index <= ${range.maxOrder}
-            AND w.id NOT IN (SELECT word_id FROM excluded)
-            AND NOT EXISTS (SELECT 1 FROM lesson_words lwx WHERE lwx.word_id = w.id)
-          ORDER BY
-            COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0),
-            l.order_index,
-            w.id
-          LIMIT ${limit}
-        `) as unknown as Record<string, unknown>[])
-      : (db.all<Record<string, unknown>>(sql`
-          ${excludedCte}
-          SELECT w.*
-          FROM words w
-          JOIN lessons l ON l.id = w.lesson_id
-          WHERE l.course_part > 0
-            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
-            AND l.id <> ${excludeLessonId}
-            AND w.id NOT IN (SELECT word_id FROM excluded)
-            AND NOT EXISTS (SELECT 1 FROM lesson_words lwx WHERE lwx.word_id = w.id)
-          ORDER BY
-            COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0),
-            l.order_index,
-            w.id
-          LIMIT ${limit}
-        `) as unknown as Record<string, unknown>[]);
-    collectRows(rows.map(mapRawWordRow));
-  };
-
-  if (options.phaseRange) {
-    fetchPrimaryRows(options.phaseRange);
-    fetchLegacyRows(options.phaseRange);
-  }
-  fetchPrimaryRows(null);
-  fetchLegacyRows(null);
-  return selected;
+  const hydrated = db.select().from(words).where(inArray(words.id, ids)).all();
+  const byId = new Map(hydrated.map((word) => [word.id, word]));
+  return ids.flatMap((id) => {
+    const word = byId.get(id);
+    return word ? [word] : [];
+  });
 }

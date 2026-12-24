@@ -9,7 +9,7 @@ import {
   formatHeroPhasePillNl,
   HeroSecondaryLessonLink,
 } from "./HeroCardParts";
-import { heroCardStyles } from "./heroCardStyles";
+import { createHeroCardStyles } from "./heroCardStyles";
 
 type RemediateExamAction = Extract<LearningNextAction, { kind: "remediate_exam" }>;
 type ChapterExamAction = Extract<LearningNextAction, { kind: "chapter_exam" }>;
@@ -23,13 +23,14 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   const { lesson, examKey } = action;
   const phasePillLabel = formatHeroPhasePillNl(lesson.orderIndex);
 
   return (
     <View
       style={[
-        heroCardStyles.heroCard,
+        styles.heroCard,
         { backgroundColor: theme.terracotta, shadowColor: theme.terracotta },
       ]}
     >
@@ -39,14 +40,14 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
         }
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
-        <View style={heroCardStyles.heroTopRow}>
-          <View style={heroCardStyles.kickerRow}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.kickerRow}>
             <Lock size={13} color={theme.onTerracotta} />
-            <Text style={heroCardStyles.heroKicker}>FOUTEN OEFENEN</Text>
+            <Text style={styles.heroKicker}>FOUTEN OEFENEN</Text>
           </View>
           {phasePillLabel && (
-            <View style={heroCardStyles.heroPill}>
-              <Text style={heroCardStyles.heroPillText}>{phasePillLabel}</Text>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>{phasePillLabel}</Text>
             </View>
           )}
         </View>
@@ -60,28 +61,26 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           subtitleColor={theme.onTerracottaMuted}
         />
 
-        <Text style={heroCardStyles.heroTitleNl}>{lesson.titleNl}</Text>
+        <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
 
-        <View style={heroCardStyles.recoveryStepsRow}>
-          <View style={heroCardStyles.recoveryStepActive}>
+        <View style={styles.recoveryStepsRow}>
+          <View style={[styles.recoveryStepActive, { backgroundColor: theme.onTerracotta }]}>
             {/* contrast-allow: white-pill */}
-            <Text style={[heroCardStyles.recoveryStepNum, { color: theme.terracotta }]}>1</Text>
+            <Text style={[styles.recoveryStepNum, { color: theme.terracotta }]}>1</Text>
           </View>
-          <Text style={heroCardStyles.recoveryStepLabel}>5 fouten oefenen</Text>
+          <Text style={styles.recoveryStepLabel}>5 fouten oefenen</Text>
           <ArrowRight size={12} color={theme.onTerracottaMuted} />
-          <View style={heroCardStyles.recoveryStepLocked}>
-            <Text style={heroCardStyles.recoveryStepLockedNum}>2</Text>
+          <View style={styles.recoveryStepLocked}>
+            <Text style={styles.recoveryStepLockedNum}>2</Text>
           </View>
-          <Text style={heroCardStyles.recoveryStepMuted}>Herkansing</Text>
+          <Text style={styles.recoveryStepMuted}>Herkansing</Text>
         </View>
 
-        <View style={heroCardStyles.heroFooterRow}>
-          <Text style={heroCardStyles.heroHint}>Speel je toets weer vrij</Text>
-          <View style={heroCardStyles.heroCtaBtn}>
+        <View style={styles.heroFooterRow}>
+          <Text style={styles.heroHint}>Speel je toets weer vrij</Text>
+          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onTerracotta }]}>
             {/* contrast-allow: white-pill */}
-            <Text style={[heroCardStyles.heroCtaText, { color: theme.terracotta }]}>
-              Oefen fouten
-            </Text>
+            <Text style={[styles.heroCtaText, { color: theme.terracotta }]}>Oefen fouten</Text>
             {/* contrast-allow: white-pill */}
             <ArrowRight size={15} color={theme.terracotta} />
           </View>
@@ -107,28 +106,24 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   const { lesson, examKey } = action;
   const phasePillLabel = formatHeroPhasePillNl(lesson.orderIndex);
 
   return (
-    <View
-      style={[
-        heroCardStyles.heroCard,
-        { backgroundColor: theme.primary, shadowColor: theme.primary },
-      ]}
-    >
+    <View style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}>
       <Pressable
         onPress={() => onOpenExam(examKey)}
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
-        <View style={heroCardStyles.heroTopRow}>
-          <View style={heroCardStyles.kickerRow}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.kickerRow}>
             <ClipboardCheck size={14} color={theme.onPrimary} />
-            <Text style={heroCardStyles.heroKicker}>HOOFDSTUKTOETS KLAAR</Text>
+            <Text style={styles.heroKicker}>HOOFDSTUKTOETS KLAAR</Text>
           </View>
           {phasePillLabel && (
-            <View style={heroCardStyles.heroPill}>
-              <Text style={heroCardStyles.heroPillText}>{phasePillLabel}</Text>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>{phasePillLabel}</Text>
             </View>
           )}
         </View>
@@ -142,13 +137,13 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
           subtitleColor={theme.onPrimaryMuted}
         />
 
-        <Text style={heroCardStyles.heroTitleNl}>{lesson.titleNl}</Text>
+        <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
 
-        <View style={heroCardStyles.heroFooterRowSpaced}>
-          <Text style={heroCardStyles.heroHint}>12 vragen (min. 80% nodig)</Text>
-          <View style={heroCardStyles.heroCtaBtn}>
+        <View style={styles.heroFooterRowSpaced}>
+          <Text style={styles.heroHint}>12 vragen (min. 80% nodig)</Text>
+          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
             {/* contrast-allow: white-pill */}
-            <Text style={[heroCardStyles.heroCtaText, { color: theme.primary }]}>Start toets</Text>
+            <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start toets</Text>
             {/* contrast-allow: white-pill */}
             <ArrowRight size={15} color={theme.primary} />
           </View>

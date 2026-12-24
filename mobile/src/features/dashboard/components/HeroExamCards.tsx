@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowRight, Clock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import { DashboardHeroActionHandlers, formatHeroRemaining } from "./HeroCardParts";
-import { heroCardStyles } from "./heroCardStyles";
+import { createHeroCardStyles } from "./heroCardStyles";
 
 type ResumeExamAction = Extract<LearningNextAction, { kind: "resume_exam" }>;
 type ExpiredExamAction = Extract<LearningNextAction, { kind: "expired_exam" }>;
@@ -15,37 +15,34 @@ interface ResumeExamHeroCardProps extends DashboardHeroActionHandlers {
 
 export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({ action, onOpenExam }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   return (
-    <View
-      style={[heroCardStyles.heroCard, { backgroundColor: theme.error, shadowColor: theme.error }]}
-    >
+    <View style={[styles.heroCard, { backgroundColor: theme.error, shadowColor: theme.error }]}>
       <Pressable
         onPress={() => onOpenExam(action.session.examKey)}
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
-        <View style={heroCardStyles.heroTopRow}>
-          <View style={heroCardStyles.kickerRow}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.kickerRow}>
             <Clock size={13} color={theme.onError} />
-            <Text style={heroCardStyles.heroKicker}>TOETS LOOPT</Text>
+            <Text style={styles.heroKicker}>TOETS LOOPT</Text>
           </View>
-          <View style={heroCardStyles.heroPill}>
-            <Text style={heroCardStyles.heroPillText}>
-              {formatHeroRemaining(action.remainingSec)} over
-            </Text>
+          <View style={styles.heroPill}>
+            <Text style={styles.heroPillText}>{formatHeroRemaining(action.remainingSec)} over</Text>
           </View>
         </View>
 
-        <Text style={heroCardStyles.heroMainTitle}>{action.titleNl}</Text>
-        <Text style={heroCardStyles.heroSubText}>
+        <Text style={styles.heroMainTitle}>{action.titleNl}</Text>
+        <Text style={styles.heroSubText}>
           {action.subtitleNl} (vraag {action.session.currentIndex + 1} van{" "}
           {action.session.totalQuestions})
         </Text>
 
-        <View style={heroCardStyles.heroFooterRow}>
-          <Text style={heroCardStyles.heroHint}>De klok loopt door</Text>
-          <View style={heroCardStyles.heroCtaBtn}>
+        <View style={styles.heroFooterRow}>
+          <Text style={styles.heroHint}>De klok loopt door</Text>
+          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onError }]}>
             {/* contrast-allow: white-pill */}
-            <Text style={[heroCardStyles.heroCtaText, { color: theme.error }]}>Hervat toets</Text>
+            <Text style={[styles.heroCtaText, { color: theme.error }]}>Hervat toets</Text>
             {/* contrast-allow: white-pill */}
             <ArrowRight size={15} color={theme.error} />
           </View>
@@ -61,10 +58,11 @@ interface ExpiredExamHeroCardProps extends DashboardHeroActionHandlers {
 
 export const ExpiredExamHeroCard: React.FC<ExpiredExamHeroCardProps> = ({ action, onOpenExam }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   return (
     <View
       style={[
-        heroCardStyles.heroCard,
+        styles.heroCard,
         { backgroundColor: theme.terracotta, shadowColor: theme.terracotta },
       ]}
     >
@@ -72,24 +70,24 @@ export const ExpiredExamHeroCard: React.FC<ExpiredExamHeroCardProps> = ({ action
         onPress={() => onOpenExam(action.session.examKey)}
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
-        <View style={heroCardStyles.heroTopRow}>
-          <View style={heroCardStyles.kickerRow}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.kickerRow}>
             <AlertTriangle size={13} color={theme.onTerracotta} />
-            <Text style={heroCardStyles.heroKicker}>TOETS VERLOPEN</Text>
+            <Text style={styles.heroKicker}>TOETS VERLOPEN</Text>
           </View>
         </View>
 
-        <Text style={heroCardStyles.heroMainTitle}>{action.titleNl}</Text>
-        <Text style={heroCardStyles.heroSubText}>
+        <Text style={styles.heroMainTitle}>{action.titleNl}</Text>
+        <Text style={styles.heroSubText}>
           De tijd is verlopen. Bekijk je uitslag en aandachtspunten.
         </Text>
 
-        <View style={heroCardStyles.heroFooterRow}>
-          <Text style={heroCardStyles.heroHint}>{action.subtitleNl}</Text>
-          <View style={heroCardStyles.heroCtaBtn}>
+        <View style={styles.heroFooterRow}>
+          <Text style={styles.heroHint}>{action.subtitleNl}</Text>
+          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onTerracotta }]}>
             <Text
               // contrast-allow: white-pill
-              style={[heroCardStyles.heroCtaText, { color: theme.terracotta }]}
+              style={[styles.heroCtaText, { color: theme.terracotta }]}
             >
               Bekijk uitslag
             </Text>

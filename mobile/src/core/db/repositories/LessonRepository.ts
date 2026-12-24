@@ -164,8 +164,9 @@ export class LessonRepository extends BaseRepository {
         .map((exam) => [exam.examKey, exam])
     );
 
-    const states = pathLessons.map((lesson) => {
-      const counts = countsByLesson.get(lesson.id) ?? { total: 0, learned: 0 };
+    const states = pathLessons.flatMap((lesson) => {
+      const counts = countsByLesson.get(lesson.id);
+      if (!counts || counts.total === 0) return [];
       const exam = examByKey.get(`chapter_${lesson.id}`);
       const chapterState = deriveChapterState({
         totalWords: counts.total,
@@ -174,7 +175,7 @@ export class LessonRepository extends BaseRepository {
         needsRemediation: Boolean(exam?.needsRemediation),
         hasAttemptedExam: Boolean(exam && exam.attempts > 0),
       });
-      return { orderIndex: lesson.orderIndex, chapterState };
+      return [{ orderIndex: lesson.orderIndex, chapterState }];
     });
 
     const inProgress = states.find(

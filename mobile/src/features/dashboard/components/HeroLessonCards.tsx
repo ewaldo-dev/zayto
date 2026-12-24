@@ -11,7 +11,7 @@ import {
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
 import { DashboardHeroActionHandlers, formatHeroPhasePillNl } from "./HeroCardParts";
-import { heroCardStyles } from "./heroCardStyles";
+import { createHeroCardStyles } from "./heroCardStyles";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
 type LessonAction = Extract<LearningNextAction, { kind: "lesson" }>;
@@ -26,6 +26,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
   onOpenScriptLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   const { lesson, completedCount, totalCount } = action;
   const extraCount = Math.max(0, lesson.previewTotalCount - lesson.previewPairs.length);
 
@@ -33,7 +34,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
     <Pressable
       onPress={() => onOpenScriptLesson(lesson.id)}
       style={({ pressed }) => [
-        heroCardStyles.heroCard,
+        styles.heroCard,
         {
           backgroundColor: theme.primary,
           shadowColor: theme.primary,
@@ -42,35 +43,35 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
         },
       ]}
     >
-      <View style={heroCardStyles.heroTopRow}>
-        <Text style={heroCardStyles.heroKicker}>
+      <View style={styles.heroTopRow}>
+        <Text style={styles.heroKicker}>
           LES {lesson.order} VAN {totalCount}
         </Text>
-        <View style={heroCardStyles.heroPill}>
-          <Text style={heroCardStyles.heroPillText}>Fase 1: Het schrift</Text>
+        <View style={styles.heroPill}>
+          <Text style={styles.heroPillText}>Fase 1: Het schrift</Text>
         </View>
       </View>
 
-      <View style={heroCardStyles.scriptTilesRow}>
+      <View style={styles.scriptTilesRow}>
         {lesson.previewPairs.map((pair) => (
-          <View key={`${lesson.id}_${pair.serto}`} style={heroCardStyles.scriptPreviewTile}>
-            <Text style={heroCardStyles.scriptPreviewGlyph}>{padSertoText(pair.serto)}</Text>
-            <Text style={heroCardStyles.scriptPreviewSound}>{pair.sound}</Text>
+          <View key={`${lesson.id}_${pair.serto}`} style={styles.scriptPreviewTile}>
+            <Text style={styles.scriptPreviewGlyph}>{padSertoText(pair.serto)}</Text>
+            <Text style={styles.scriptPreviewSound}>{pair.sound}</Text>
           </View>
         ))}
         {extraCount > 0 && (
-          <View style={heroCardStyles.scriptPreviewMore}>
-            <Text style={heroCardStyles.scriptPreviewMoreText}>+{extraCount}</Text>
+          <View style={styles.scriptPreviewMore}>
+            <Text style={styles.scriptPreviewMoreText}>+{extraCount}</Text>
           </View>
         )}
       </View>
 
-      <Text style={heroCardStyles.scriptHeroTitle}>{lesson.dashboardTitleNl}</Text>
-      <Text style={heroCardStyles.scriptHeroActivity}>{lesson.shortActivityNl}</Text>
+      <Text style={styles.scriptHeroTitle}>{lesson.dashboardTitleNl}</Text>
+      <Text style={styles.scriptHeroActivity}>{lesson.shortActivityNl}</Text>
 
-      <View style={heroCardStyles.heroCtaFull}>
+      <View style={[styles.heroCtaFull, { backgroundColor: theme.onPrimary }]}>
         {/* contrast-allow: white-pill */}
-        <Text style={[heroCardStyles.heroCtaText, { color: theme.primary }]}>
+        <Text style={[styles.heroCtaText, { color: theme.primary }]}>
           {completedCount > 0 ? `Ga verder met les ${lesson.order}` : `Start les ${lesson.order}`}
         </Text>
         {/* contrast-allow: white-pill */}
@@ -86,6 +87,7 @@ interface LessonHeroCardProps extends DashboardHeroActionHandlers {
 
 export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLesson }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   const { lesson } = action;
   const phasePillLabel = formatHeroPhasePillNl(lesson.orderIndex);
   const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
@@ -96,7 +98,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
     <Pressable
       onPress={() => onOpenLesson(lesson.id)}
       style={({ pressed }) => [
-        heroCardStyles.heroCard,
+        styles.heroCard,
         {
           backgroundColor: theme.primary,
           shadowColor: theme.primary,
@@ -105,13 +107,13 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
         },
       ]}
     >
-      <View style={heroCardStyles.heroTopRow}>
-        <Text style={heroCardStyles.heroKicker}>
+      <View style={styles.heroTopRow}>
+        <Text style={styles.heroKicker}>
           {lesson.learnedWords > 0 ? "GA VERDER" : "VOLGENDE LES"}
         </Text>
         {phasePillLabel && (
-          <View style={heroCardStyles.heroPill}>
-            <Text style={heroCardStyles.heroPillText}>{phasePillLabel}</Text>
+          <View style={styles.heroPill}>
+            <Text style={styles.heroPillText}>{phasePillLabel}</Text>
           </View>
         )}
       </View>
@@ -125,36 +127,34 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
         subtitleColor={theme.onPrimaryMuted}
       />
 
-      <Text style={heroCardStyles.heroTitleNl}>
+      <Text style={styles.heroTitleNl}>
         Les {lesson.orderIndex}: {shortTitle}
       </Text>
 
-      <View style={heroCardStyles.heroProgressWrap}>
-        <View style={heroCardStyles.heroProgressTrack}>
-          <View
-            style={[heroCardStyles.heroProgressFill, { width: `${lesson.progressPercent}%` }]}
-          />
+      <View style={styles.heroProgressWrap}>
+        <View style={styles.heroProgressTrack}>
+          <View style={[styles.heroProgressFill, { width: `${lesson.progressPercent}%` }]} />
         </View>
-        <View style={heroCardStyles.heroProgressMetaRow}>
-          <Text style={heroCardStyles.heroProgressMeta}>
+        <View style={styles.heroProgressMetaRow}>
+          <Text style={styles.heroProgressMeta}>
             Ronde {roundMeta.currentRound} van {roundMeta.totalRounds}
           </Text>
-          <View style={heroCardStyles.heroProgressDuration}>
-            <Clock size={11} color="rgba(255, 255, 255, 0.85)" />
-            <Text style={heroCardStyles.heroProgressMeta}>± {estMinutes} min</Text>
+          <View style={styles.heroProgressDuration}>
+            <Clock size={11} color={theme.onPrimaryMuted} />
+            <Text style={styles.heroProgressMeta}>± {estMinutes} min</Text>
           </View>
         </View>
       </View>
 
-      <View style={heroCardStyles.heroFooterRow}>
-        <Text style={heroCardStyles.heroHint}>
+      <View style={styles.heroFooterRow}>
+        <Text style={styles.heroHint}>
           {lesson.learnedWords > 0
             ? `${lesson.learnedWords} van ${lesson.totalWords} woorden`
             : `${lesson.totalWords} nieuwe woorden`}
         </Text>
-        <View style={heroCardStyles.heroCtaBtn}>
+        <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
           {/* contrast-allow: white-pill */}
-          <Text style={[heroCardStyles.heroCtaText, { color: theme.primary }]}>
+          <Text style={[styles.heroCtaText, { color: theme.primary }]}>
             {lesson.learnedWords > 0 ? "Ga verder" : "Start les"}
           </Text>
           {/* contrast-allow: white-pill */}
@@ -175,42 +175,39 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
   onOpenReview,
 }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   const refreshTitle = action.refreshLesson
     ? getShortLessonTitle(action.refreshLesson.orderIndex, action.refreshLesson.titleNl)
     : null;
 
   return (
-    <View
-      style={[heroCardStyles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}
-    >
+    <View style={[styles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}>
       <Pressable onPress={onOpenReview} style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}>
-        <View style={heroCardStyles.heroTopRow}>
-          <View style={heroCardStyles.kickerRow}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.kickerRow}>
             <Award size={14} color={theme.onOlive} />
-            <Text style={heroCardStyles.heroKicker}>CURSUS VOLTOOID</Text>
+            <Text style={styles.heroKicker}>CURSUS VOLTOOID</Text>
           </View>
-          <View style={heroCardStyles.heroPill}>
-            <Text style={heroCardStyles.heroPillText}>
+          <View style={styles.heroPill}>
+            <Text style={styles.heroPillText}>
               {action.passedChapters}/{action.totalChapters}
             </Text>
           </View>
         </View>
 
-        <Text style={heroCardStyles.heroMainTitle}>Alle hoofdstukken gehaald</Text>
-        <Text style={heroCardStyles.heroSubText}>
+        <Text style={styles.heroMainTitle}>Alle hoofdstukken gehaald</Text>
+        <Text style={styles.heroSubText}>
           {action.passedPhases}/{action.totalPhases} fasetoetsen behaald. Houd je Surayt scherp met
           gespreide herhaling.
         </Text>
 
-        <View style={heroCardStyles.heroFooterRow}>
-          <Text style={heroCardStyles.heroHint}>Blijf op niveau</Text>
-          <View style={heroCardStyles.heroCtaBtn}>
+        <View style={styles.heroFooterRow}>
+          <Text style={styles.heroHint}>Blijf op niveau</Text>
+          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onOlive }]}>
             {/* contrast-allow: white-pill */}
             <Layers size={14} color={theme.olive} />
             {/* contrast-allow: white-pill */}
-            <Text style={[heroCardStyles.heroCtaText, { color: theme.olive }]}>
-              Oefen flashcards
-            </Text>
+            <Text style={[styles.heroCtaText, { color: theme.olive }]}>Oefen flashcards</Text>
           </View>
         </View>
       </Pressable>
@@ -220,18 +217,16 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
           onPress={() => onOpenLesson(action.refreshLesson!.id, "mode=refresh")}
           hitSlop={6}
           style={({ pressed }) => [
-            heroCardStyles.secondaryEscapeRow,
-            {
-              borderTopColor: "rgba(255, 255, 255, 0.2)",
-              opacity: pressed ? 0.72 : 1,
-            },
+            styles.secondaryEscapeRow,
+            styles.secondaryEscapeSolidBorder,
+            { opacity: pressed ? 0.72 : 1 },
           ]}
         >
-          <View style={heroCardStyles.kickerRow}>
-            <RotateCcw size={12} color="rgba(255, 255, 255, 0.86)" />
-            <Text style={heroCardStyles.secondaryEscapeText}>Fris {refreshTitle} op</Text>
+          <View style={styles.kickerRow}>
+            <RotateCcw size={12} color={theme.onSolidMuted} />
+            <Text style={styles.secondaryEscapeText}>Fris {refreshTitle} op</Text>
           </View>
-          <ArrowRight size={13} color="rgba(255, 255, 255, 0.9)" />
+          <ArrowRight size={13} color={theme.onSolid} />
         </Pressable>
       )}
     </View>

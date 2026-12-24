@@ -46,6 +46,9 @@ export const SURYOYE_PALETTE = {
     onSuccess: "#FFFFFF",
     onWarning: "#231F1C",
     onError: "#FFFFFF",
+    onSolid: "#FFFFFF",
+    onSolidMuted: "rgba(255, 255, 255, 0.86)",
+    onSaffronInk: "#E09F3E",
   },
 
   // Dark Mode (Mesopotamian Night / Basalt & Copper)
@@ -91,6 +94,9 @@ export const SURYOYE_PALETTE = {
     onSuccess: "#FFFFFF",
     onWarning: "#231F1C",
     onError: "#FFFFFF",
+    onSolid: "#FFFFFF",
+    onSolidMuted: "rgba(255, 255, 255, 0.88)",
+    onSaffronInk: "#E09F3E",
   },
 } as const;
 
@@ -142,6 +148,25 @@ export interface SuryoyeTheme {
   onSuccess: string;
   onWarning: string;
   onError: string;
+  // Generic foreground tokens for solid accent cards (primary/terracotta/olive/error)
+  onSolid: string;
+  onSolidMuted: string;
+  // Foreground on the dark ink surface (onSaffron) used by saffron-card buttons
+  onSaffronInk: string;
+}
+
+/**
+ * Applies an alpha channel to a `#RRGGBB` theme color for translucent overlays.
+ */
+export function withAlpha(hexColor: string, alpha: number): string {
+  const hex = hexColor.trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) {
+    throw new Error(`withAlpha expects a #RRGGBB color, received "${hexColor}"`);
+  }
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 const LIGHT_THEME: SuryoyeTheme = Object.freeze({

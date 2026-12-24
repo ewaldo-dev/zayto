@@ -8,7 +8,7 @@ import {
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
-import { heroCardStyles } from "./heroCardStyles";
+import { createHeroCardStyles } from "./heroCardStyles";
 
 export interface DashboardHeroActionHandlers {
   onOpenLesson: (lessonId: string, query?: string) => void;
@@ -43,24 +43,19 @@ export const HeroSecondaryLessonLink: React.FC<HeroSecondaryLessonLinkProps> = (
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
+  const borderStyle = darkInk ? styles.secondaryEscapeInkBorder : styles.secondaryEscapeSolidBorder;
 
   if (!lesson) {
     if (!lockNoteNl) return null;
     return (
-      <View
-        style={[
-          heroCardStyles.secondaryEscapeRow,
-          {
-            borderTopColor: darkInk ? "rgba(35, 31, 28, 0.16)" : "rgba(255, 255, 255, 0.2)",
-          },
-        ]}
-      >
-        <View style={heroCardStyles.kickerRow}>
-          <Lock size={12} color={darkInk ? theme.onSaffron : theme.onTerracottaMuted} />
+      <View style={[styles.secondaryEscapeRow, borderStyle]}>
+        <View style={styles.kickerRow}>
+          <Lock size={12} color={darkInk ? theme.onSaffron : theme.onSolidMuted} />
           <Text
             style={[
-              heroCardStyles.secondaryEscapeText,
-              { color: darkInk ? theme.onSaffronMuted : theme.onTerracottaMuted },
+              styles.secondaryEscapeText,
+              { color: darkInk ? theme.onSaffronMuted : theme.onSolidMuted },
             ]}
           >
             {lockNoteNl}
@@ -76,22 +71,20 @@ export const HeroSecondaryLessonLink: React.FC<HeroSecondaryLessonLinkProps> = (
       onPress={() => onOpenLesson(lesson.id)}
       hitSlop={6}
       style={({ pressed }) => [
-        heroCardStyles.secondaryEscapeRow,
-        {
-          borderTopColor: darkInk ? "rgba(35, 31, 28, 0.16)" : "rgba(255, 255, 255, 0.2)",
-          opacity: pressed ? 0.72 : 1,
-        },
+        styles.secondaryEscapeRow,
+        borderStyle,
+        { opacity: pressed ? 0.72 : 1 },
       ]}
     >
       <Text
         style={[
-          heroCardStyles.secondaryEscapeText,
-          { color: darkInk ? theme.onSaffronMuted : theme.onPrimaryMuted },
+          styles.secondaryEscapeText,
+          { color: darkInk ? theme.onSaffronMuted : theme.onSolidMuted },
         ]}
       >
         Of ga alvast verder met {shortTitle}
       </Text>
-      <ArrowRight size={13} color={darkInk ? theme.onSaffron : theme.onPrimary} />
+      <ArrowRight size={13} color={darkInk ? theme.onSaffron : theme.onSolid} />
     </Pressable>
   );
 };

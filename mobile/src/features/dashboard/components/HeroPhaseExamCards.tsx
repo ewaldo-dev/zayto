@@ -5,7 +5,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { DashboardHeroActionHandlers, HeroSecondaryLessonLink } from "./HeroCardParts";
-import { heroCardStyles } from "./heroCardStyles";
+import { createHeroCardStyles } from "./heroCardStyles";
 
 type ScriptPhaseExamAction = Extract<LearningNextAction, { kind: "script_phase_exam" }>;
 type PhaseExamAction = Extract<LearningNextAction, { kind: "phase_exam" }>;
@@ -19,14 +19,17 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
   onOpenExam,
 }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   const isRem = action.needsRemediation;
   const ink = isRem ? theme.onTerracotta : theme.onSaffron;
   const mutedInk = isRem ? theme.onTerracottaMuted : theme.onSaffronMuted;
+  const ctaBg = isRem ? theme.onTerracotta : theme.onSaffron;
+  const ctaInk = isRem ? theme.terracotta : theme.onSaffronInk;
 
   return (
     <View
       style={[
-        heroCardStyles.heroCard,
+        styles.heroCard,
         {
           backgroundColor: isRem ? theme.terracotta : theme.saffron,
           shadowColor: isRem ? theme.terracotta : theme.saffron,
@@ -37,56 +40,36 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
         onPress={() => onOpenExam(action.examKey)}
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
-        <View style={heroCardStyles.heroTopRow}>
-          <View style={heroCardStyles.kickerRow}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.kickerRow}>
             {isRem ? <Lock size={13} color={ink} /> : <Award size={13} color={ink} />}
-            <Text style={[heroCardStyles.heroKicker, { color: ink }]}>
+            <Text style={[styles.heroKicker, { color: ink }]}>
               {isRem ? "HERKANSING VEREIST" : "FASETOETS 1 KLAAR"}
             </Text>
           </View>
-          <View
-            style={[
-              heroCardStyles.heroPill,
-              { backgroundColor: isRem ? "rgba(255,255,255,0.22)" : "rgba(35,31,28,0.12)" },
-            ]}
-          >
-            <Text style={[heroCardStyles.heroPillText, { color: ink }]}>
+          <View style={[styles.heroPill, !isRem && styles.heroPillInk]}>
+            <Text style={[styles.heroPillText, { color: ink }]}>
               {isRem ? "5 fouten" : "20 vragen"}
             </Text>
           </View>
         </View>
 
-        <Text style={[heroCardStyles.heroMainTitle, { color: ink }]}>Fasetoets 1: Het schrift</Text>
-        <Text style={[heroCardStyles.heroSubText, { color: mutedInk }]}>
+        <Text style={[styles.heroMainTitle, { color: ink }]}>Fasetoets 1: Het schrift</Text>
+        <Text style={[styles.heroSubText, { color: mutedInk }]}>
           {isRem
             ? "Oefen eerst je gemiste tekens om Fasetoets 1 opnieuw te doen."
             : "Bewijs je schriftbeheersing op 4 pijlers en ontgrendel Deel 2."}
         </Text>
 
-        <View style={heroCardStyles.heroFooterRow}>
-          <Text style={[heroCardStyles.heroHint, { color: mutedInk }]}>
+        <View style={styles.heroFooterRow}>
+          <Text style={[styles.heroHint, { color: mutedInk }]}>
             Min. 80% totaal, 60% per pijler
           </Text>
-          <View
-            style={[
-              heroCardStyles.heroCtaBtn,
-              { backgroundColor: isRem ? theme.onTerracotta : theme.onSaffron },
-            ]}
-          >
-            <Text
-              style={[
-                heroCardStyles.heroCtaText,
-                // contrast-allow: white-pill
-                { color: isRem ? theme.terracotta : theme.onPrimary },
-              ]}
-            >
+          <View style={[styles.heroCtaBtn, { backgroundColor: ctaBg }]}>
+            <Text style={[styles.heroCtaText, { color: ctaInk }]}>
               {isRem ? "Fouten oefenen" : "Start toets"}
             </Text>
-            <ArrowRight
-              size={15}
-              // contrast-allow: white-pill
-              color={isRem ? theme.terracotta : theme.onPrimary}
-            />
+            <ArrowRight size={15} color={ctaInk} />
           </View>
         </View>
       </Pressable>
@@ -104,6 +87,7 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
   const displayPhaseNum = getDisplayPhaseNumber(action.phase.id);
   const targetRoute = action.needsRemediation
     ? () =>
@@ -114,17 +98,12 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
     : () => onOpenExam(action.examKey);
 
   return (
-    <View
-      style={[
-        heroCardStyles.heroCard,
-        { backgroundColor: theme.saffron, shadowColor: theme.saffron },
-      ]}
-    >
+    <View style={[styles.heroCard, { backgroundColor: theme.saffron, shadowColor: theme.saffron }]}>
       <Pressable onPress={targetRoute} style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}>
-        <View style={heroCardStyles.heroTopRow}>
-          <View style={heroCardStyles.kickerRow}>
+        <View style={styles.heroTopRow}>
+          <View style={styles.kickerRow}>
             <Award size={14} color={theme.onSaffron} />
-            <Text style={[heroCardStyles.heroKicker, { color: theme.onSaffronMuted }]}>
+            <Text style={[styles.heroKicker, { color: theme.onSaffronMuted }]}>
               {action.needsRemediation
                 ? `FASETOETS ${displayPhaseNum}: FOUTEN OEFENEN`
                 : `FASETOETS ${displayPhaseNum} KLAAR`}
@@ -132,24 +111,24 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
           </View>
         </View>
 
-        <Text style={[heroCardStyles.heroMainTitle, { color: theme.onSaffron }]}>
+        <Text style={[styles.heroMainTitle, { color: theme.onSaffron }]}>
           Fase {displayPhaseNum}: {action.phase.title}
         </Text>
-        <Text style={[heroCardStyles.heroSubText, { color: theme.onSaffronMuted }]}>
+        <Text style={[styles.heroSubText, { color: theme.onSaffronMuted }]}>
           {action.needsRemediation
             ? "Rond 5 fouten af om de fasetoets opnieuw vrij te spelen."
             : action.phase.promise}
         </Text>
 
-        <View style={heroCardStyles.heroFooterRow}>
-          <Text style={[heroCardStyles.heroHint, { color: theme.onSaffronMuted }]}>
+        <View style={styles.heroFooterRow}>
+          <Text style={[styles.heroHint, { color: theme.onSaffronMuted }]}>
             {action.needsRemediation ? "5 gerichte vragen" : "20 vragen (min. 80%)"}
           </Text>
-          <View style={[heroCardStyles.heroCtaBtn, { backgroundColor: theme.onSaffron }]}>
-            <Text style={[heroCardStyles.heroCtaText, { color: theme.onPrimary }]}>
+          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onSaffron }]}>
+            <Text style={[styles.heroCtaText, { color: theme.onSaffronInk }]}>
               {action.needsRemediation ? "Oefen fouten" : "Start fasetoets"}
             </Text>
-            <ArrowRight size={15} color={theme.onPrimary} />
+            <ArrowRight size={15} color={theme.onSaffronInk} />
           </View>
         </View>
       </Pressable>

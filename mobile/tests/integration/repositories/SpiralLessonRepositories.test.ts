@@ -175,6 +175,62 @@ describe("Spiral lesson repository integrity", () => {
     expect(ids).toEqual(["w_prev", "w_recur_future", "w_recur_parked"]);
   });
 
+  test("getSpiralReviewWords prioritizes tier and recent earlier lessons over alphabetical ids at zero lapses", async () => {
+    const { db } = await createTestDrizzleDb();
+
+    const makeLessonRow = (id: string, orderIndex: number) => ({
+      id,
+      slug: id,
+      titleNl: id,
+      titleSuraytLat: id,
+      titleSuraytSerto: "",
+      locationTheme: "Midyat",
+      orderIndex,
+      coursePart: 1,
+      sourceSection: `${orderIndex}.1`,
+      descriptionNl: id,
+    });
+    db.insert(lessons)
+      .values([makeLessonRow("lesson_old", 1), makeLessonRow("lesson_recent", 2)])
+      .run();
+
+    const makeWordRow = (id: string, lessonId: string, priorityTier: number) => ({
+      id,
+      lessonId,
+      suraytLat: id,
+      suraytLatSearch: id,
+      suraytSerto: "ܫܠܳܡܐ",
+      suraytSertoUnvocalized: "ܫܠܡܐ",
+      partOfSpeech: "noun",
+      translationNl: id,
+      translationEn: id,
+      translationDe: "",
+      category: "alledaags",
+      priorityTier,
+    });
+    db.insert(words)
+      .values([
+        makeWordRow("w_alpha", "lesson_old", 2),
+        makeWordRow("w_beta", "lesson_recent", 2),
+        makeWordRow("w_zulu_core", "lesson_old", 1),
+      ])
+      .run();
+    db.insert(lessonWords)
+      .values([
+        { lessonId: "lesson_old", wordId: "w_alpha", orderIndex: 1 },
+        { lessonId: "lesson_recent", wordId: "w_beta", orderIndex: 1 },
+        { lessonId: "lesson_old", wordId: "w_zulu_core", orderIndex: 2 },
+      ])
+      .run();
+
+    const wordRepo = new WordRepository(db as any);
+    expect(wordRepo.getSpiralReviewWords(4, 3).map((w) => w.id)).toEqual([
+      "w_zulu_core",
+      "w_beta",
+      "w_alpha",
+    ]);
+  });
+
   test("spiral child lessons inherit parent chapter dialogues and grammar notes when empty", async () => {
     const { db } = await createTestDrizzleDb();
 
