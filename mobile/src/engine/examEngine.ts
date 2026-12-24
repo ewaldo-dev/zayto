@@ -3,7 +3,7 @@ import { shuffle } from "../core/utils/arrayUtils";
 import { evaluateSentenceCoreKnowledge, isSentenceShortEnough } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
-import { LEARNING_PHASES } from "./learningPathMeta";
+import { getDisplayPhaseNumber, LEARNING_PHASES } from "./learningPathMeta";
 import {
   buildDialogueExamOptions,
   buildQuestionForWord,
@@ -251,7 +251,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   return {
     examKey: `phase_${phase.id}`,
     examType: "phase",
-    title: `Fasetoets ${phase.id}: ${phase.title}`,
+    title: `Fasetoets ${getDisplayPhaseNumber(phase.id)}: ${phase.title}`,
     subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder} (${phase.cefrLabel})`,
     timeLimitSec: 420,
     targetLessonId: phaseLessons[phaseLessons.length - 1].id,

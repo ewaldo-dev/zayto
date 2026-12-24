@@ -31,6 +31,7 @@ export const CompletedPartAnchorCard: React.FC<CompletedPartAnchorCardProps> = (
           Haptics.selectionAsync();
           onExpand();
         }}
+        accessible
         accessibilityRole="button"
         accessibilityLabel={
           accessibilityLabel ?? `${titleNl}, ${subtitleNl}. Tik om uit te klappen`
@@ -48,12 +49,8 @@ export const CompletedPartAnchorCard: React.FC<CompletedPartAnchorCardProps> = (
           <Check size={14} color={theme.onOlive} strokeWidth={3} />
         </View>
         <View style={styles.anchorTextWrap}>
-          <Text style={[styles.anchorTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {titleNl}
-          </Text>
-          <Text style={[styles.anchorSub, { color: theme.textSecondary }]} numberOfLines={1}>
-            {subtitleNl}
-          </Text>
+          <Text style={[styles.anchorTitle, { color: theme.textPrimary }]}>{titleNl}</Text>
+          <Text style={[styles.anchorSub, { color: theme.textSecondary }]}>{subtitleNl}</Text>
         </View>
         <ChevronDown size={18} color={theme.textMuted} />
       </Pressable>
@@ -70,6 +67,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 14,
     borderWidth: 1,
+    minHeight: 48,
     paddingHorizontal: 13,
     paddingVertical: 11,
     gap: 11,
@@ -83,6 +81,7 @@ const styles = StyleSheet.create({
   },
   anchorTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
   anchorTitle: {
     fontFamily: SURAYT_FONTS.latinBold,

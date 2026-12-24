@@ -151,6 +151,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 7,
     borderRadius: 999,
+    minHeight: 44,
     paddingHorizontal: 15,
     paddingVertical: 10,
     elevation: 4,

@@ -1,4 +1,4 @@
-import { getDisplayPhaseNumber, getShortLessonTitle } from "../../../engine/learningPathMeta";
+import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 
@@ -188,13 +188,13 @@ export function getActiveJumpTarget(
     if (scriptSummary.isPhaseExamReady) {
       return {
         targetKey: scriptSummary.phaseExamKey,
-        labelNl: "Naar Fasetoets 1: Het schrift",
+        labelNl: "Naar Fasetoets 1",
       };
     }
     if (scriptSummary.activeLesson) {
       return {
         targetKey: scriptSummary.activeLesson.id,
-        labelNl: `Naar S${scriptSummary.activeLesson.order}: ${scriptSummary.activeLesson.dashboardTitleNl}`,
+        labelNl: `Naar schriftles S${scriptSummary.activeLesson.order}`,
       };
     }
     return null;
@@ -206,7 +206,7 @@ export function getActiveJumpTarget(
       const displayNum = getDisplayPhaseNumber(activePhase.phase.id);
       return {
         targetKey: activePhase.phaseExamKey,
-        labelNl: `Naar Fasetoets ${displayNum}: ${activePhase.phase.title}`,
+        labelNl: `Naar Fasetoets ${displayNum}`,
       };
     }
   }
@@ -215,10 +215,9 @@ export function getActiveJumpTarget(
     for (const phase of progress.phases) {
       const lesson = phase.lessons.find((l) => l.id === progress.activeLessonId);
       if (lesson) {
-        const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
         return {
           targetKey: lesson.id,
-          labelNl: `Naar H${lesson.orderIndex}: ${shortTitle}`,
+          labelNl: `Naar hoofdstuk ${lesson.orderIndex}`,
         };
       }
     }

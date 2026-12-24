@@ -166,4 +166,27 @@ describe("PassportStageCard", () => {
     expect(queryByText("Woordenschat")).toBeNull();
     expect(queryByText(EMPTY_STATE_TEXT)).toBeNull();
   });
+
+  test("renders full phase title without numberOfLines clipping and groups metadata in header accessibility label", async () => {
+    const stage = makeCefrStage({
+      titleNl: "Fase 7: Verdieping alledaags leven",
+      cefrLabel: "A2",
+      status: "completed",
+      stampLabelNl: "Behaald",
+      summaryMetaNl: "5/5 hoofdstukken",
+    });
+    const { getByText, getByRole } = await renderCard({ stage });
+
+    const titleNode = getByText("Fase 7: Verdieping alledaags leven");
+    expect(titleNode.props.numberOfLines).toBeUndefined();
+    expect(getByText("A2")).toBeTruthy();
+    expect(getByText("Behaald")).toBeTruthy();
+    expect(getByText("5/5 hoofdstukken")).toBeTruthy();
+
+    const headerButton = getByRole("button");
+    expect(headerButton.props.accessible).toBe(true);
+    expect(headerButton.props.accessibilityLabel).toBe(
+      "Fase 7: Verdieping alledaags leven, A2, 5/5 hoofdstukken, Behaald"
+    );
+  });
 });

@@ -440,9 +440,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingRight: 52,
+    flexWrap: "wrap",
+    gap: 8,
   },
-  phaseLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, letterSpacing: 1.1 },
+  phaseLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+    letterSpacing: 1.1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
   collapseBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
   collapseBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   placementStrip: {

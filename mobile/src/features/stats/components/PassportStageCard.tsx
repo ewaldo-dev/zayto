@@ -111,8 +111,11 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
           onToggleExpand();
         }}
         disabled={isUpcoming}
+        accessible
         accessibilityRole={isUpcoming ? "none" : "button"}
-        accessibilityLabel={`${stage.titleNl}, ${stage.summaryMetaNl}`}
+        accessibilityLabel={`${stage.titleNl}, ${stage.cefrLabel}, ${stage.summaryMetaNl}${
+          isCompleted && stage.stampLabelNl ? `, ${stage.stampLabelNl}` : ""
+        }`}
         style={styles.headerRow}
       >
         {isCompleted ? (
@@ -126,16 +129,15 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
         )}
 
         <View style={styles.titleCol}>
-          <View style={styles.titleTopRow}>
-            <Text
-              style={[
-                styles.stageTitle,
-                { color: isUpcoming ? theme.textSecondary : theme.textPrimary },
-              ]}
-              numberOfLines={1}
-            >
-              {stage.titleNl}
-            </Text>
+          <Text
+            style={[
+              styles.stageTitle,
+              { color: isUpcoming ? theme.textSecondary : theme.textPrimary },
+            ]}
+          >
+            {stage.titleNl}
+          </Text>
+          <View style={styles.metaRow}>
             <View
               style={[
                 styles.cefrPill,
@@ -151,25 +153,28 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                 {stage.cefrLabel}
               </Text>
             </View>
+            <Text style={[styles.stageMeta, { color: theme.textMuted }]}>
+              {stage.summaryMetaNl}
+            </Text>
+            {isCompleted && stage.stampLabelNl && (
+              <View style={[styles.stampBadge, { backgroundColor: theme.oliveSoft }]}>
+                <Text style={[styles.stampText, { color: theme.oliveText }]}>
+                  {stage.stampLabelNl}
+                </Text>
+              </View>
+            )}
           </View>
-          <Text style={[styles.stageMeta, { color: theme.textMuted }]}>{stage.summaryMetaNl}</Text>
         </View>
 
-        <View style={styles.rightCol}>
-          {isCompleted && stage.stampLabelNl && (
-            <View style={[styles.stampBadge, { backgroundColor: theme.oliveSoft }]}>
-              <Text style={[styles.stampText, { color: theme.oliveText }]}>
-                {stage.stampLabelNl}
-              </Text>
-            </View>
-          )}
-          {!isUpcoming &&
-            (expanded ? (
+        {!isUpcoming && (
+          <View style={styles.rightCol}>
+            {expanded ? (
               <ChevronDown size={18} color={theme.textMuted} />
             ) : (
               <ChevronRight size={18} color={theme.textMuted} />
-            ))}
-        </View>
+            )}
+          </View>
+        )}
       </Pressable>
 
       {expanded && stage.kind === "script" && (
@@ -349,17 +354,20 @@ const styles = StyleSheet.create({
   },
   titleCol: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: 3,
   },
-  titleTopRow: {
+  metaRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 8,
+    columnGap: 6,
+    rowGap: 4,
   },
   stageTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
-    flexShrink: 1,
+    lineHeight: 20,
   },
   cefrPill: {
     paddingHorizontal: 7,
@@ -374,17 +382,19 @@ const styles = StyleSheet.create({
   stageMeta: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
+    flexShrink: 1,
+    minWidth: 0,
   },
   rightCol: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
     flexShrink: 0,
   },
   stampBadge: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 2,
     borderRadius: 999,
+    flexShrink: 0,
   },
   stampText: {
     fontFamily: SURAYT_FONTS.latinBold,

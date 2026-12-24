@@ -13,7 +13,7 @@ import {
   generatePhaseExam,
   isDialogueExamQuestion,
 } from "../../../engine/examEngine";
-import { LEARNING_PHASES } from "../../../engine/learningPathMeta";
+import { getDisplayPhaseNumber, LEARNING_PHASES } from "../../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../../engine/learningProgress";
 import { suraytAudio } from "../../../engine/audio";
 import {
@@ -186,7 +186,9 @@ export function useExamController(examKey: string) {
     if (existingResult?.needsRemediation && !activeSession) {
       setNeedsRemediationGate(true);
       setExamTitle(
-        parsed.examType === "chapter" ? "Hoofdstuktoets" : `Fasetoets ${parsed.targetId}`
+        parsed.examType === "chapter"
+          ? "Hoofdstuktoets"
+          : `Fasetoets ${getDisplayPhaseNumber(Number(parsed.targetId))}`
       );
       setLoading(false);
       return;
@@ -202,7 +204,7 @@ export function useExamController(examKey: string) {
         setExamTitle(
           parsed.examType === "chapter"
             ? "Hoofdstuktoets (hervat)"
-            : `Fasetoets ${parsed.targetId} (hervat)`
+            : `Fasetoets ${getDisplayPhaseNumber(Number(parsed.targetId))} (hervat)`
         );
         setQuestions(restoredQ);
         setAnswers(restoredA);
