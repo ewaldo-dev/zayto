@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
-import { BookOpen, BookText, Search } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -20,12 +18,11 @@ import {
 } from "./components/DictionaryListChrome";
 import { DictionaryOptionsSheet } from "./components/DictionaryOptionsSheet";
 import { DictionaryWordRow } from "./components/DictionaryWordRow";
+import { NaslagSection, NaslagSectionTabs } from "./components/NaslagSectionTabs";
 import { VerbConjugationModal } from "./components/VerbConjugationModal";
 import { WordDetailModal } from "./components/WordDetailModal";
 import { type DictionaryListItem, isAlphabeticalSortMode } from "./dictionaryModel";
 import { useDictionaryController } from "./useDictionaryController";
-
-type NaslagSection = "words" | "readings" | "surcofo";
 
 const keyExtractor = (item: DictionaryListItem): string => item.key;
 
@@ -124,63 +121,12 @@ export default function DictionaryScreen() {
     ctrl.visualSortMode !== "curriculum" || ctrl.effectiveFilter === "learned";
   const listRenderKey = ctrl.isSearching ? "search" : ctrl.sortMode;
 
-  const sectionTabs: {
-    key: NaslagSection;
-    label: string;
-    icon: "words" | "readings" | "surcofo";
-    weight: number;
-  }[] = [
-    { key: "words", label: "Woordenboek", icon: "words", weight: 1.32 },
-    { key: "readings", label: "Verhalen", icon: "readings", weight: 0.94 },
-    { key: "surcofo", label: "Grammatica", icon: "surcofo", weight: 1.08 },
-  ];
-
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
         <View style={styles.naslagBarInner}>
           <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
-          <View
-            style={[
-              styles.segmentTrack,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            {sectionTabs.map((tab) => {
-              const active = activeSection === tab.key;
-              const iconColor = active ? theme.onPrimary : theme.textSecondary;
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setActiveSection(tab.key);
-                  }}
-                  style={[
-                    styles.segmentBtn,
-                    { flex: tab.weight },
-                    active && { backgroundColor: theme.primary },
-                  ]}
-                >
-                  {tab.icon === "words" ? (
-                    <Search size={13} color={iconColor} />
-                  ) : tab.icon === "readings" ? (
-                    <BookOpen size={13} color={iconColor} />
-                  ) : (
-                    <BookText size={13} color={iconColor} />
-                  )}
-                  <Text
-                    style={[
-                      styles.segmentLabel,
-                      { color: active ? theme.onPrimary : theme.textSecondary },
-                    ]}
-                  >
-                    {tab.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <NaslagSectionTabs activeSection={activeSection} onSelectSection={setActiveSection} />
         </View>
       </View>
 
@@ -314,28 +260,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 22,
     letterSpacing: -0.3,
-  },
-  segmentTrack: {
-    flexDirection: "row",
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 4,
-    gap: 4,
-  },
-  segmentBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    borderRadius: 10,
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-  },
-  segmentLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    flexShrink: 1,
-    textAlign: "center",
   },
   listWrap: { ...centeredContentStyle, flex: 1, position: "relative" },
   listAnimatedWrap: { flex: 1 },
