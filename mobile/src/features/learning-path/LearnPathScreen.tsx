@@ -38,7 +38,7 @@ export default function LearnPathScreen() {
           summary={ctrl.scriptSummary}
           showActiveHighlight={ctrl.progress.isScriptGateActive}
           isPhaseExamActive={ctrl.progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY}
-          scriptMasteredCount={ctrl.scriptMasteryCounts.mastered}
+          scriptLearnedCount={ctrl.scriptMasteryCounts.learned}
           scriptTotalCount={ctrl.scriptMasteryCounts.total}
           onOpenScriptLesson={ctrl.handleOpenScriptLesson}
           onOpenCompletedLesson={ctrl.setSelectedScriptLesson}

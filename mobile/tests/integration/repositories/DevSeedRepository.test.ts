@@ -306,6 +306,20 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       .all()
       .filter((r) => r.itemId === "letter_01" && r.isCorrect === 1);
     expect(new Set(letterLogs.map((r) => r.skillPillar)).size).toBeGreaterThanOrEqual(2);
+
+    const vowelLogs = db
+      .select()
+      .from(srsReviewLogs)
+      .all()
+      .filter((r) => r.itemId === "vowel_surayt_1" && r.isCorrect === 1);
+    expect(new Set(vowelLogs.map((r) => r.skillPillar))).toEqual(new Set(["serto_reading"]));
+
+    const variantLogs = db
+      .select()
+      .from(srsReviewLogs)
+      .all()
+      .filter((r) => r.itemId === "letter_03" && r.isCorrect === 1);
+    expect(new Set(variantLogs.map((r) => r.skillPillar))).toEqual(new Set(["serto_reading"]));
   });
 
   test("fresh preset resets persisted onboarding preferences so onboarding restarts on reload", async () => {

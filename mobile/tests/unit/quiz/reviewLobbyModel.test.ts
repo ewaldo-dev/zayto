@@ -60,4 +60,25 @@ describe("buildReviewLobbyViewModel", () => {
     expect(vm.emptyCopy.body.toLowerCase()).not.toContain("alleen");
     expect(vm.emptyCopy.body.toLowerCase()).toContain("automatisch");
   });
+
+  test("shows caught-up state for a script learner with learned characters and no due items", () => {
+    const vm = buildReviewLobbyViewModel({
+      dueCount: 0,
+      learnedCount: 0,
+      isScriptPhasePending: false,
+      scriptDueCount: 0,
+      scriptLearnedCount: 5,
+    });
+    expect(vm.isEmptyState).toBe(false);
+    expect(vm.isCaughtUp).toBe(true);
+
+    const skippedShortcut = buildReviewLobbyViewModel({
+      dueCount: 0,
+      learnedCount: 0,
+      isScriptPhasePending: false,
+      scriptDueCount: 0,
+      scriptLearnedCount: 0,
+    });
+    expect(skippedShortcut.isCaughtUp).toBe(false);
+  });
 });

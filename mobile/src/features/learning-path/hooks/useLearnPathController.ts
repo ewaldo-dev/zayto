@@ -57,7 +57,7 @@ export function useLearnPathController(
   );
   const [scriptMasteryCounts, setScriptMasteryCounts] = useState(() => {
     const m = analyticsRepository.getScriptMasteryBreakdown();
-    return { mastered: m.masteredTotal, total: m.totalItems };
+    return { learned: m.learnedTotal, total: m.totalItems };
   });
   const [selectedScriptLesson, setSelectedScriptLesson] = useState<ScriptLessonStatusItem | null>(
     null
@@ -212,7 +212,7 @@ export function useLearnPathController(
       const nextMastery = analyticsRepository.getScriptMasteryBreakdown();
       setScriptSummary(nextScriptSummary);
       setScriptMasteryCounts({
-        mastered: nextMastery.masteredTotal,
+        learned: nextMastery.learnedTotal,
         total: nextMastery.totalItems,
       });
       setProgress(next);

@@ -9,6 +9,7 @@ jest.mock("lucide-react-native", () => ({
   Award: () => null,
   BookOpen: () => null,
   Check: () => null,
+  ChevronDown: () => null,
   ChevronRight: () => null,
   ChevronUp: () => null,
   Lock: () => null,
@@ -51,7 +52,7 @@ describe("LearnPathScriptPhase", () => {
         summary={summary}
         showActiveHighlight={false}
         isPhaseExamActive={false}
-        scriptMasteredCount={0}
+        scriptLearnedCount={0}
         scriptTotalCount={31}
         onOpenScriptLesson={jest.fn()}
         onOpenCompletedLesson={jest.fn()}
@@ -64,5 +65,83 @@ describe("LearnPathScriptPhase", () => {
 
     expect(getByText(longTitle).props.numberOfLines).toBeUndefined();
     expect(getByText(longMeta).props.numberOfLines).toBeUndefined();
+  });
+
+  test("shows Schrift aangetoond without a script counter for placement shortcuts", async () => {
+    const summary: ScriptPhaseSummary = {
+      lessons: [],
+      completedCount: 0,
+      totalCount: 6,
+      isCompleted: false,
+      isSkipped: true,
+      activeLesson: null,
+      phaseExamKey: "phase_script",
+      phaseExamPassed: true,
+      phaseExamBestScore: 92,
+      phaseExamNeedsRemediation: false,
+      isPhaseExamUnlocked: true,
+      isPhaseExamReady: false,
+      isPhaseFullyPassed: true,
+      isPlacementRelevant: false,
+    };
+
+    const { getByText, queryByText } = await render(
+      <LearnPathScriptPhase
+        summary={summary}
+        showActiveHighlight={false}
+        isPhaseExamActive={false}
+        scriptLearnedCount={22}
+        scriptTotalCount={38}
+        onOpenScriptLesson={jest.fn()}
+        onOpenCompletedLesson={jest.fn()}
+        onOpenPhaseExam={jest.fn()}
+        onOpenRemediation={jest.fn()}
+        onOpenPlacement={jest.fn()}
+        onOpenAlphabetReference={jest.fn()}
+      />
+    );
+
+    expect(getByText("Schrift aangetoond (92%)")).toBeTruthy();
+    expect(queryByText(/0\/38/)).toBeNull();
+    expect(queryByText(/22\/38/)).toBeNull();
+    expect(queryByText(/tekens beheerst/)).toBeNull();
+  });
+
+  test("shows learned count for a completed regular script phase", async () => {
+    const summary: ScriptPhaseSummary = {
+      lessons: [],
+      completedCount: 6,
+      totalCount: 6,
+      isCompleted: true,
+      isSkipped: false,
+      activeLesson: null,
+      phaseExamKey: "phase_script",
+      phaseExamPassed: true,
+      phaseExamBestScore: 95,
+      phaseExamNeedsRemediation: false,
+      isPhaseExamUnlocked: true,
+      isPhaseExamReady: false,
+      isPhaseFullyPassed: true,
+      isPlacementRelevant: false,
+    };
+
+    const { getByText, queryByText } = await render(
+      <LearnPathScriptPhase
+        summary={summary}
+        showActiveHighlight={false}
+        isPhaseExamActive={false}
+        scriptLearnedCount={38}
+        scriptTotalCount={38}
+        onOpenScriptLesson={jest.fn()}
+        onOpenCompletedLesson={jest.fn()}
+        onOpenPhaseExam={jest.fn()}
+        onOpenRemediation={jest.fn()}
+        onOpenPlacement={jest.fn()}
+        onOpenAlphabetReference={jest.fn()}
+      />
+    );
+
+    expect(getByText("Fasetoets 1: 95%, 38/38 tekens geleerd")).toBeTruthy();
+    expect(queryByText(/tekens beheerst/)).toBeNull();
   });
 });

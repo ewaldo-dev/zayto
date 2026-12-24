@@ -1,5 +1,11 @@
 import { SkillPillar, SrsCardRow, SrsItemType } from "../db/schema";
-import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
+import {
+  calculateNextSrsState,
+  calculateRetryRecoveryState,
+  deriveRatingFromPerformance,
+  ReviewRating,
+} from "./srs";
+import { requiredScriptPillars, ScriptItemKind } from "./scriptItemKind";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
 import {
@@ -74,6 +80,7 @@ function checkAndQueueLevelUp(
 export interface RecordExerciseParams {
   itemId: string;
   itemType?: SrsItemType;
+  scriptItemKind?: ScriptItemKind;
   skillPillar: SkillPillar;
   isCorrect: boolean;
   responseTimeMs: number;
@@ -107,12 +114,19 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     passedPillars: readonly SkillPillar[],
     resolvedItemType: SrsItemType
   ): TrackerCardDecision => {
-    const nextState = calculateNextSrsState({
-      card,
-      rating,
-      responseTimeMs: params.responseTimeMs,
-      nowMs,
-    });
+    const nextState = params.isRetry
+      ? calculateRetryRecoveryState({
+          card,
+          isCorrect: params.isCorrect,
+          responseTimeMs: params.responseTimeMs,
+          nowMs,
+        })
+      : calculateNextSrsState({
+          card,
+          rating,
+          responseTimeMs: params.responseTimeMs,
+          nowMs,
+        });
 
     const meaningQualified =
       card.meaningQualified === 1 ||
@@ -121,17 +135,13 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
         : 0;
 
     // Multi-Channel Mastery Gate:
-    // Words require >= 3 unique passed skill pillars; script letters/vowels require >= 2
-    const isScriptItem = resolvedItemType === "letter" || resolvedItemType === "vowel";
-    const requiredPillars = isScriptItem ? 2 : 3;
-    if (
-      isScriptItem &&
-      nextState.status === "review" &&
-      nextState.intervalDays >= 14 &&
-      nextState.correctStreak >= 3
-    ) {
-      nextState.status = "mastered";
-    }
+    // Words require 3 unique passed pillars; base letters 2; variants and vowels 1.
+    const requiredPillars =
+      resolvedItemType === "letter" || resolvedItemType === "vowel"
+        ? requiredScriptPillars(
+            params.scriptItemKind ?? (resolvedItemType === "vowel" ? "vowel" : "base_letter")
+          )
+        : 3;
     if (nextState.status === "mastered") {
       const pillarSet = new Set<SkillPillar>(passedPillars);
       if (params.isCorrect) {
@@ -149,6 +159,7 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     {
       itemId: params.itemId,
       itemType: params.itemType,
+      scriptItemKind: params.scriptItemKind,
       skillPillar: params.skillPillar,
       rating,
       isCorrect: params.isCorrect,

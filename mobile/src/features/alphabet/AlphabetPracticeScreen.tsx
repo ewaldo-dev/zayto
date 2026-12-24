@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,7 +15,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { alphabetRepository, studyContentRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
-import { recordLessonCompletion } from "../../engine/tracker";
+import { recordExerciseAttempt, recordLessonCompletion } from "../../engine/tracker";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -26,8 +26,13 @@ import {
 } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { AlphabetQuizQuestion, buildAlphabetQuiz } from "./engine/alphabetQuiz";
+import { buildAlphabetPracticeAttempt } from "./model/practiceAttemptModel";
 
 const ROUND_SIZE = 10;
+
+function nowMs(): number {
+  return Date.now();
+}
 
 /**
  * Interactive 10-question practice round for Surayt letters, joining forms, and Zow'e vowels.
@@ -58,6 +63,7 @@ export default function AlphabetPracticeScreen() {
   const [correctCount, setCorrectCount] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
+  const questionStartRef = useRef<number>(0);
 
   const current = questions[currentIndex] ?? null;
   const activeWriteTarget = useMemo(() => {
@@ -80,10 +86,31 @@ export default function AlphabetPracticeScreen() {
     }
   }, [current, isFinished, silentMode]);
 
+  useEffect(() => {
+    questionStartRef.current = nowMs();
+  }, [currentIndex]);
+
+  const logPracticeAttempt = (
+    question: AlphabetQuizQuestion,
+    isCorrect: boolean,
+    responseTimeMs: number
+  ) => {
+    const attempt = buildAlphabetPracticeAttempt(
+      question,
+      isCorrect,
+      responseTimeMs,
+      letters,
+      vowels
+    );
+    if (!attempt) return;
+    recordExerciseAttempt(attempt).catch(() => {});
+  };
+
   const handleSelect = (optionId: string) => {
     if (!current || selectedId !== null) return;
     setSelectedId(optionId);
     const isRight = optionId === current.correctOptionId;
+    logPracticeAttempt(current, isRight, nowMs() - questionStartRef.current);
     if (isRight) {
       setCorrectCount((prev) => prev + 1);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -113,6 +140,9 @@ export default function AlphabetPracticeScreen() {
   };
 
   const handleWriteComplete = (outcome: WritingExerciseOutcome) => {
+    if (current) {
+      logPracticeAttempt(current, outcome.passed, nowMs() - questionStartRef.current);
+    }
     const nextCorrect = outcome.passed ? correctCount + 1 : correctCount;
     if (outcome.passed) {
       setCorrectCount(nextCorrect);

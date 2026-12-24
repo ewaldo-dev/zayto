@@ -155,7 +155,7 @@ describe("statsModel", () => {
     const mastery = makeScriptMastery();
     const part1Kpi = resolvePhaseAwareLearnedKpi(makeProgress(true), mastery, makeBreakdown());
     expect(part1Kpi).toEqual({
-      shortLabelNl: "20/38 tekens",
+      shortLabelNl: "20/38 tekens geleerd",
     });
 
     const part2Kpi = resolvePhaseAwareLearnedKpi(
@@ -164,8 +164,55 @@ describe("statsModel", () => {
       makeBreakdown({ learningCount: 5, reviewCount: 3, masteredCount: 2, total: 10 })
     );
     expect(part2Kpi).toEqual({
-      shortLabelNl: "10 woorden",
+      shortLabelNl: "10 woorden geleerd",
     });
+
+    const placementKpi = resolvePhaseAwareLearnedKpi(makeProgress(false), mastery, makeBreakdown());
+    expect(placementKpi).toEqual({
+      shortLabelNl: "0 woorden geleerd",
+    });
+  });
+
+  test("shows Schrift aangetoond with score stamp for placement and learned count for the regular route", () => {
+    const examResults: Record<string, ExamResultRow> = {
+      [SCRIPT_PHASE_EXAM_KEY]: {
+        examKey: SCRIPT_PHASE_EXAM_KEY,
+        examType: "script_phase",
+        passed: true,
+        bestScore: 92,
+        attempts: 1,
+        needsRemediation: false,
+        remediationWordIds: [],
+        passedAt: 1700000000000,
+      },
+    };
+    const skippedStages = buildPassportStages(
+      makeProgress(false),
+      { ...makeScriptPhase(true), isSkipped: true },
+      makeScriptMastery(),
+      examResults
+    );
+    expect(skippedStages[0].summaryMetaNl).toBe("Schrift aangetoond");
+    expect(skippedStages[0].stampLabelNl).toBe("92%");
+    expect(skippedStages[0].scriptShortcut).toBe(true);
+
+    const learnedMastery = {
+      ...makeScriptMastery(),
+      learnedTotal: 38,
+      masteredTotal: 0,
+    };
+    const regularStages = buildPassportStages(
+      makeProgress(false),
+      makeScriptPhase(true),
+      learnedMastery,
+      {
+        ...examResults,
+        [SCRIPT_PHASE_EXAM_KEY]: { ...examResults[SCRIPT_PHASE_EXAM_KEY], bestScore: 95 },
+      }
+    );
+    expect(regularStages[0].summaryMetaNl).toBe("38/38 tekens geleerd");
+    expect(regularStages[0].stampLabelNl).toBe("95%");
+    expect(regularStages[0].scriptShortcut).toBe(false);
   });
 
   test("builds passport stages with only active phase expanded and completed Part 1 stamped", () => {

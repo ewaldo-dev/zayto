@@ -13,6 +13,7 @@ interface QuizFeedbackDockProps {
   feedbackNote?: string | null;
   word?: WordRow;
   dialogueSentence?: SentenceRow;
+  scriptCorrectAnswer?: { serto: string; sound: string; nameLat: string };
   prefixLabel?: string;
   onReplayAudio?: () => void;
   onNext: () => void;
@@ -24,6 +25,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
   feedbackNote,
   word,
   dialogueSentence,
+  scriptCorrectAnswer,
   prefixLabel = "Juiste antwoord: ",
   onReplayAudio,
   onNext,
@@ -45,6 +47,14 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
             (feedbackNote ?? `Goed! +${earnedXp} XP`)
           ) : dialogueSentence ? (
             "Juiste zin:"
+          ) : scriptCorrectAnswer ? (
+            <>
+              {"Juiste teken: "}
+              <Text style={styles.feedbackSerto}>
+                {padSertoText(cleanSertoDisplay(scriptCorrectAnswer.serto))}
+              </Text>
+              {` (${scriptCorrectAnswer.sound}, ${scriptCorrectAnswer.nameLat})`}
+            </>
           ) : word ? (
             <>
               {prefixLabel}

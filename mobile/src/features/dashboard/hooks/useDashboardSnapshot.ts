@@ -24,6 +24,7 @@ import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
   breakdown: VocabularyBreakdown;
+  scriptDueCount: number;
   dictionaryWordCount: number;
   wordOfTheDay: WordRow | null;
   scriptPhase: ScriptPhaseSummary;
@@ -54,6 +55,9 @@ function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
   return {
     progress,
     breakdown,
+    scriptDueCount: scriptPhase.isSkipped
+      ? 0
+      : analyticsRepository.getDueScriptReviewCount(nowMs, true),
     dictionaryWordCount,
     wordOfTheDay,
     scriptPhase,

@@ -106,7 +106,7 @@ function parseExampleList(rawJson: string): AlphabetExampleItem[] {
   }
 }
 
-function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
+export function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
   return {
     id: row.id,
     orderSyriac: row.orderSyriac,
@@ -135,7 +135,7 @@ function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
   };
 }
 
-function mapVowelRow(row: AlphabetVowelRow): AlphabetVowelItem {
+export function mapVowelRow(row: AlphabetVowelRow): AlphabetVowelItem {
   const normalizedSystem: AlphabetVowelSystem =
     row.system === "classical" || row.system === "phonetic" ? row.system : "surayt";
 

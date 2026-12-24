@@ -2,6 +2,8 @@ export interface ReviewLobbySignals {
   dueCount: number;
   learnedCount: number;
   isScriptPhasePending: boolean;
+  scriptDueCount?: number;
+  scriptLearnedCount?: number;
 }
 
 export interface ReviewEmptyCopy {
@@ -13,6 +15,7 @@ export interface ReviewEmptyCopy {
 
 export interface ReviewLobbyViewModel {
   isEmptyState: boolean;
+  isCaughtUp: boolean;
   showSoundToggle: boolean;
   headerSubtitle: string;
   emptyCopy: ReviewEmptyCopy;
@@ -23,7 +26,13 @@ export interface ReviewLobbyViewModel {
  * lobby screen based on SRS mastery counts and script-phase status.
  */
 export function buildReviewLobbyViewModel(signals: ReviewLobbySignals): ReviewLobbyViewModel {
-  const isEmptyState = signals.dueCount === 0 && signals.learnedCount === 0;
+  const scriptDueCount = signals.scriptDueCount ?? 0;
+  const scriptLearnedCount = signals.scriptLearnedCount ?? 0;
+  const isEmptyState =
+    signals.dueCount === 0 &&
+    signals.learnedCount === 0 &&
+    scriptDueCount === 0 &&
+    scriptLearnedCount === 0;
 
   const unlockHint = signals.isScriptPhasePending
     ? "Start op het Leerpad: zodra je je eerste woordles afrondt, staan je woorden hier klaar."
@@ -31,7 +40,8 @@ export function buildReviewLobbyViewModel(signals: ReviewLobbySignals): ReviewLo
 
   return {
     isEmptyState,
-    showSoundToggle: signals.learnedCount > 0,
+    isCaughtUp: !isEmptyState && signals.dueCount === 0 && scriptDueCount === 0,
+    showSoundToggle: signals.learnedCount > 0 || scriptDueCount > 0 || scriptLearnedCount > 0,
     headerSubtitle: "Herhaal en onthoud wat je in lessen leert",
     emptyCopy: {
       title: "Jouw herhaallijst wacht op je",

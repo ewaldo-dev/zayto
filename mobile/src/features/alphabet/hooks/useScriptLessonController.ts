@@ -11,6 +11,7 @@ import {
 } from "../../../core/db/repositories";
 import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { resolveScriptItemKind } from "../../../engine/scriptItemKind";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
@@ -397,7 +398,7 @@ export function useScriptLessonController({
     const responseTimeMs =
       stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
 
-    if (!activeStep.isRetry && q.correctOptionId && !q.correctOptionId.startsWith("syl_")) {
+    if (q.correctOptionId && !q.correctOptionId.startsWith("syl_")) {
       const itemType: SrsItemType = q.type === "vowel_to_sound" ? "vowel" : "letter";
       const skillPillar: SkillPillar =
         q.type === "audio_to_serto"
@@ -408,10 +409,11 @@ export function useScriptLessonController({
       recordExerciseAttempt({
         itemId: q.correctOptionId,
         itemType,
+        scriptItemKind: resolveScriptItemKind(q.correctOptionId, itemType, letters, vowels),
         skillPillar,
         isCorrect: isRight,
         responseTimeMs,
-        isRetry: false,
+        isRetry: Boolean(activeStep.isRetry),
       }).catch(() => {});
     }
 
@@ -470,16 +472,16 @@ export function useScriptLessonController({
     const responseTimeMs =
       stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
 
-    if (!activeStep.isRetry) {
-      recordExerciseAttempt({
-        itemId: activeStep.prompt.itemId,
-        itemType: activeStep.prompt.itemType,
-        skillPillar: "serto_reading",
-        isCorrect: outcome.passed,
-        responseTimeMs,
-        isRetry: false,
-      }).catch(() => {});
-    }
+    const prompt = activeStep.prompt;
+    recordExerciseAttempt({
+      itemId: prompt.itemId,
+      itemType: prompt.itemType,
+      scriptItemKind: resolveScriptItemKind(prompt.itemId, prompt.itemType, letters, vowels),
+      skillPillar: "serto_reading",
+      isCorrect: outcome.passed,
+      responseTimeMs,
+      isRetry: Boolean(activeStep.isRetry),
+    }).catch(() => {});
 
     const nextCorrect =
       outcome.passed && !activeStep.isRetry ? firstPassCorrect + 1 : firstPassCorrect;

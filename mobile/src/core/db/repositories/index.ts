@@ -69,6 +69,7 @@ export {
 export {
   AnalyticsRepository,
   DueReviewCard,
+  DueScriptReviewCard,
   VocabularyBreakdown,
   StruggleWordItem,
   HeatmapDayCell,

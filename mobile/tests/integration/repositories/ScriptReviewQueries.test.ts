@@ -1,0 +1,161 @@
+import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
+import {
+  AnalyticsRepository,
+  DevSeedRepository,
+  ExamRepository,
+  StudyContentRepository,
+} from "../../../src/core/db/repositories";
+import { alphabetLetters, alphabetVowels, srsCards, srsReviewLogs } from "../../../src/db/schema";
+import {
+  resolveDevExperienceConfig,
+  computeProfileFingerprint,
+} from "../../../src/dev/devConfigResolver";
+import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../../../src/features/alphabet/engine/scriptExamEngine";
+import { resolveLearningProgress } from "../../../src/engine/learningProgress";
+
+const NOW = 1_800_000_000_000;
+
+function seedAlphabet(db: any) {
+  for (let order = 1; order <= 5; order += 1) {
+    db.insert(alphabetLetters)
+      .values({
+        id: `letter_${order}`,
+        orderSyriac: order,
+        orderLatin: order,
+        nameLat: `Letter ${order}`,
+        latinChar: `c${order}`,
+        latinUpper: `C${order}`,
+        phoneticValue: `c${order}`,
+        sertoIsolated: "ܐ",
+        audioUrl: `audio_${order}.mp3`,
+        audioKind: "letter_name",
+      })
+      .run();
+  }
+  db.insert(alphabetVowels)
+    .values({
+      id: "vowel_1",
+      orderIndex: 1,
+      system: "surayt",
+      nameLat: "Ftoho",
+      latinValue: "a",
+      symbolSerto: "ܰ",
+    })
+    .run();
+}
+
+function insertCard(
+  db: any,
+  itemId: string,
+  itemType: "letter" | "vowel",
+  overrides: Record<string, unknown> = {}
+) {
+  db.insert(srsCards)
+    .values({
+      itemId,
+      itemType,
+      status: "review",
+      repetitions: 2,
+      nextReviewAt: NOW - 1000,
+      ...overrides,
+    })
+    .run();
+}
+
+describe("script review due queries", () => {
+  test("excludes orphan cards before limit and prioritizes errors by recency and lapses", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedAlphabet(db);
+
+    insertCard(db, "letter_2", "letter", { lapses: 0, nextReviewAt: NOW - 4000 });
+    insertCard(db, "letter_3", "letter", { lapses: 2, nextReviewAt: NOW - 3000 });
+    insertCard(db, "vowel_1", "vowel", { lapses: 1, nextReviewAt: NOW - 2000 });
+    insertCard(db, "letter_missing", "letter", { lapses: 9, nextReviewAt: NOW - 9000 });
+    insertCard(db, "letter_4", "letter", {
+      status: "new",
+      nextReviewAt: NOW - 9000,
+    });
+    insertCard(db, "letter_5", "letter", { nextReviewAt: NOW + 5000 });
+    db.insert(srsReviewLogs)
+      .values([
+        {
+          itemId: "letter_3",
+          skillPillar: "serto_reading",
+          rating: 4,
+          isCorrect: 1,
+          responseTimeMs: 1200,
+          reviewedAt: NOW - 500_000,
+        },
+        {
+          itemId: "letter_3",
+          skillPillar: "serto_reading",
+          rating: 1,
+          isCorrect: 0,
+          responseTimeMs: 2500,
+          reviewedAt: NOW - 1000,
+        },
+        {
+          itemId: "vowel_1",
+          skillPillar: "serto_reading",
+          rating: 1,
+          isCorrect: 0,
+          responseTimeMs: 2500,
+          reviewedAt: NOW - 50_000,
+        },
+      ])
+      .run();
+
+    const repo = new AnalyticsRepository(db as any);
+    const queue = repo.getDueScriptReviewQueue(2, NOW, true);
+    expect(queue.map((card) => card.itemId)).toEqual(["letter_3", "vowel_1"]);
+    expect(queue[0].itemKind).toBe("variant");
+    expect(queue[0].passedPillars).toEqual(["serto_reading"]);
+    expect(queue[0].lastIncorrectAt).toBe(NOW - 1000);
+    expect(queue[0].letter?.id).toBe("letter_3");
+    expect(queue[1].itemKind).toBe("vowel");
+    expect(queue[1].vowel?.id).toBe("vowel_1");
+    expect(repo.getDueScriptReviewCount(NOW, true)).toBe(3);
+  });
+
+  test("returns no script due cards when the shortcut guard is disabled", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedAlphabet(db);
+    insertCard(db, "letter_2", "letter");
+    const repo = new AnalyticsRepository(db as any);
+    expect(repo.getDueScriptReviewQueue(2, NOW, false)).toEqual([]);
+    expect(repo.getDueScriptReviewCount(NOW, false)).toBe(0);
+  });
+});
+
+describe("shortcut placement route regressions", () => {
+  test("22/24 evaluates to 92% and does not make script cards mastered or auto-due", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedAlphabet(db);
+    const devRepo = new DevSeedRepository(db as any);
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "phase_1_done", scriptPhase: "skip" },
+      {}
+    );
+    devRepo.applyProfile(profile, computeProfileFingerprint(profile), new Date(NOW));
+
+    const studyRepo = new StudyContentRepository(db as any);
+    const examRepo = new ExamRepository(db as any);
+    const analyticsRepo = new AnalyticsRepository(db as any);
+    const skipped = studyRepo.isScriptPhaseSkipped();
+    const summary = resolveScriptPhaseSummary(
+      studyRepo.getScriptLessonProgress(),
+      skipped,
+      examRepo.getResult(SCRIPT_PHASE_EXAM_KEY)
+    );
+    expect(summary.isSkipped).toBe(true);
+    expect(summary.isPhaseFullyPassed).toBe(true);
+    expect(summary.phaseExamBestScore).toBe(92);
+    expect(analyticsRepo.getScriptMasteryBreakdown().masteredTotal).toBe(0);
+    expect(analyticsRepo.getScriptMasteryBreakdown().learnedTotal).toBeGreaterThan(0);
+    expect(analyticsRepo.getDueScriptReviewCount(Date.now(), false)).toBe(0);
+
+    const progress = resolveLearningProgress([], examRepo.getAllResults(), [], NOW, summary);
+    expect(progress.isScriptGateActive).toBe(false);
+  });
+});

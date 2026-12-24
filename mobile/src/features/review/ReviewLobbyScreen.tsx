@@ -29,11 +29,15 @@ import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
 import { ReviewEmptyStateCard } from "./components/ReviewEmptyStateCard";
 import { buildReviewLobbyViewModel } from "./reviewLobbyModel";
+import { formatDueCountsNl, resolvePlannedReviewCounts } from "./model/reviewDueModel";
 
 interface ReviewLobbyState {
   breakdown: VocabularyBreakdown;
   struggleCount: number;
   isScriptPhasePending: boolean;
+  isScriptPhaseSkipped: boolean;
+  scriptDueCount: number;
+  scriptLearnedCount: number;
   wordSpeakingSummary: SpeakingSummary;
 }
 
@@ -41,16 +45,21 @@ function readReviewLobbyState(): ReviewLobbyState {
   const breakdown = analyticsRepository.getVocabularyBreakdown();
   const struggleCount = analyticsRepository.getStruggleWords(10).length;
   const scriptExamResult = examRepository.getResult(SCRIPT_PHASE_EXAM_KEY);
+  const isScriptPhaseSkipped = studyContentRepository.isScriptPhaseSkipped();
   const scriptPhase = resolveScriptPhaseSummary(
     studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped(),
+    isScriptPhaseSkipped,
     scriptExamResult
   );
+  const scriptMastery = analyticsRepository.getScriptMasteryBreakdown();
   const wordSpeakingSummary = speakingProgressRepository.getTrackedSummaryByKinds(["word"]);
   return {
     breakdown,
     struggleCount,
     isScriptPhasePending: !scriptPhase.isPhaseFullyPassed,
+    isScriptPhaseSkipped,
+    scriptDueCount: isScriptPhaseSkipped ? 0 : analyticsRepository.getDueScriptReviewCount(),
+    scriptLearnedCount: isScriptPhaseSkipped ? 0 : scriptMastery.learnedTotal,
     wordSpeakingSummary,
   };
 }
@@ -80,15 +89,28 @@ export default function ReviewLobbyScreen() {
     }, [])
   );
 
-  const dueCount = state.breakdown.dueNowCount;
+  const wordDueCount = state.breakdown.dueNowCount;
+  const scriptDueCount = state.scriptDueCount;
   const learnedCount =
     state.breakdown.learningCount + state.breakdown.reviewCount + state.breakdown.masteredCount;
-  const roundSize = Math.min(10, dueCount > 0 ? dueCount : learnedCount);
+  const planned = resolvePlannedReviewCounts(wordDueCount, scriptDueCount);
+  const totalDueCount = wordDueCount + scriptDueCount;
+  const earlyRoundSize = Math.min(10, learnedCount);
   const vm = buildReviewLobbyViewModel({
-    dueCount,
+    dueCount: wordDueCount,
     learnedCount,
     isScriptPhasePending: state.isScriptPhasePending,
+    scriptDueCount,
+    scriptLearnedCount: state.scriptLearnedCount,
   });
+  const caughtUpBody =
+    learnedCount > 0 && state.scriptLearnedCount > 0
+      ? `Al je ${learnedCount} geleerde woorden en ${state.scriptLearnedCount} geoefende tekens zitten fris in je geheugen.`
+      : learnedCount > 0
+        ? `Al je ${learnedCount} geleerde woorden zitten fris in je geheugen. Wil je toch een kort rondje extra oefenen?`
+        : state.scriptLearnedCount === 1
+          ? "Je geoefende teken zit fris in je geheugen."
+          : `Je ${state.scriptLearnedCount} geoefende tekens zitten fris in je geheugen.`;
 
   const startSession = async (mode: "due" | "early" | "struggle") => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -146,7 +168,7 @@ export default function ReviewLobbyScreen() {
           )}
         </View>
 
-        {dueCount > 0 ? (
+        {totalDueCount > 0 ? (
           <View
             style={[styles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}
           >
@@ -156,16 +178,19 @@ export default function ReviewLobbyScreen() {
                 <Text style={styles.heroKicker}>KLAAR VOOR HERHALING</Text>
               </View>
               <View style={styles.heroPill}>
-                <Text style={styles.heroPillText}>{dueCount} open</Text>
+                <Text style={styles.heroPillText}>
+                  {formatDueCountsNl(wordDueCount, scriptDueCount)} open
+                </Text>
               </View>
             </View>
 
             <Text style={styles.heroTitle}>
-              {roundSize} {roundSize === 1 ? "woord" : "woorden"} oefenen
+              {formatDueCountsNl(planned.wordCount, planned.scriptCount)} oefenen
             </Text>
             <Text style={styles.heroBody}>
-              Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment
-              veilig stoppen.
+              {planned.scriptCount > 0
+                ? "Korte ronde uit je geleerde woorden en geoefende tekens. Je kunt op elk moment veilig stoppen."
+                : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen."}
             </Text>
 
             <Pressable
@@ -178,7 +203,7 @@ export default function ReviewLobbyScreen() {
               <ArrowRight size={16} color={theme.olive} />
             </Pressable>
           </View>
-        ) : learnedCount > 0 ? (
+        ) : vm.isCaughtUp ? (
           <View
             style={[
               styles.card,
@@ -191,23 +216,22 @@ export default function ReviewLobbyScreen() {
             <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
               Helemaal bijgewerkt voor vandaag
             </Text>
-            <Text style={[styles.cardBody, { color: theme.textSecondary }]}>
-              Al je {learnedCount} geleerde woorden zitten fris in je geheugen. Wil je toch een kort
-              rondje extra oefenen?
-            </Text>
+            <Text style={[styles.cardBody, { color: theme.textSecondary }]}>{caughtUpBody}</Text>
 
-            <Pressable
-              onPress={() => startSession("early")}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
-              ]}
-            >
-              <RotateCcw size={16} color={theme.onOlive} />
-              <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
-                Vroeg herhalen ({roundSize} {roundSize === 1 ? "woord" : "woorden"})
-              </Text>
-            </Pressable>
+            {learnedCount > 0 && (
+              <Pressable
+                onPress={() => startSession("early")}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
+                ]}
+              >
+                <RotateCcw size={16} color={theme.onOlive} />
+                <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
+                  Vroeg herhalen ({earlyRoundSize} {earlyRoundSize === 1 ? "woord" : "woorden"})
+                </Text>
+              </Pressable>
+            )}
           </View>
         ) : (
           <View style={styles.emptyCenterWrap}>

@@ -21,6 +21,7 @@ import {
 } from "../../../dev/devProfileTypes";
 import { SCRIPT_LESSONS } from "../../../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptExamEngine";
+import { isScriptVariantOrder, ScriptItemKind } from "../../../engine/scriptItemKind";
 import { LEGAL_VERSION } from "../../config/legalUrls";
 import { BaseRepository } from "./BaseRepository";
 import { isMeaningQualifyingPillar } from "./wordQualification";
@@ -29,7 +30,8 @@ const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
 const ONBOARDING_PREFS_KEY = "user_onboarding_prefs";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening", "vocabulary"];
-const SCRIPT_MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening"];
+const BASE_LETTER_MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening"];
+const SINGLE_CHANNEL_MASTERED_PILLARS: SkillPillar[] = ["serto_reading"];
 const INSERT_CHUNK_SIZE = 40;
 
 export interface DevSeedApplySummary {
@@ -494,15 +496,23 @@ export class DevSeedRepository extends BaseRepository {
       .all()
       .filter((v) => Boolean(v.symbolSerto && v.latinValue));
 
-    const scriptTargets: { id: string; itemType: "letter" | "vowel" }[] = [];
+    const scriptTargets: {
+      id: string;
+      itemType: "letter" | "vowel";
+      itemKind: ScriptItemKind;
+    }[] = [];
     for (const letter of allLetters) {
       if (shouldSeedAllScriptItems || targetLetterOrders.has(letter.orderSyriac)) {
-        scriptTargets.push({ id: letter.id, itemType: "letter" });
+        scriptTargets.push({
+          id: letter.id,
+          itemType: "letter",
+          itemKind: isScriptVariantOrder(letter.orderSyriac) ? "variant" : "base_letter",
+        });
       }
     }
     if (includeVowels) {
       for (const vowel of allSuraytVowels) {
-        scriptTargets.push({ id: vowel.id, itemType: "vowel" });
+        scriptTargets.push({ id: vowel.id, itemType: "vowel", itemKind: "vowel" });
       }
     }
 
@@ -566,8 +576,12 @@ export class DevSeedRepository extends BaseRepository {
             lastReviewedAt: nowMs - 3 * DAY_MS,
             nextReviewAt: nowMs + 18 * DAY_MS,
           });
-          // Satisfy Multi-Channel Mastery Gate for script items (>= 2 passed SkillPillar channels)
-          for (const pillar of SCRIPT_MASTERED_PILLARS) {
+          // Match runtime mastery channels: base letters 2, variants/vowels 1.
+          const pillars =
+            target.itemKind === "base_letter"
+              ? BASE_LETTER_MASTERED_PILLARS
+              : SINGLE_CHANNEL_MASTERED_PILLARS;
+          for (const pillar of pillars) {
             logRows.push({
               itemId: target.id,
               skillPillar: pillar,

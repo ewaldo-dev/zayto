@@ -143,3 +143,60 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
     nextReviewAt,
   };
 }
+
+export interface SrsRetryInput {
+  card: SrsCardRow;
+  isCorrect: boolean;
+  responseTimeMs: number;
+  nowMs?: number;
+}
+
+/**
+ * Retry attempts are recovery actions inside the same session: a correct retry restores
+ * a lapsed card to a short learning interval without advancing its streak or interval.
+ */
+export function calculateRetryRecoveryState(input: SrsRetryInput): SrsCalculationResult {
+  const { card, isCorrect } = input;
+  const nowMs = input.nowMs ?? Date.now();
+  const clampedResponseMs = Math.max(250, Math.min(input.responseTimeMs, 30000));
+  const totalReviews = card.totalReviews + 1;
+  const totalCorrect = card.totalCorrect + (isCorrect ? 1 : 0);
+  const avgResponseMs =
+    card.totalReviews === 0
+      ? clampedResponseMs
+      : Math.round(card.avgResponseMs * 0.7 + clampedResponseMs * 0.3);
+
+  if (!isCorrect) {
+    return {
+      status: card.status,
+      easinessFactor: card.easinessFactor,
+      stability: card.stability,
+      difficulty: card.difficulty,
+      intervalDays: card.intervalDays,
+      repetitions: card.repetitions,
+      lapses: card.lapses,
+      correctStreak: card.correctStreak,
+      totalReviews,
+      totalCorrect,
+      avgResponseMs,
+      lastReviewedAt: nowMs,
+      nextReviewAt: card.nextReviewAt,
+    };
+  }
+
+  return {
+    status: "learning",
+    easinessFactor: card.easinessFactor,
+    stability: Math.max(1, card.stability),
+    difficulty: card.difficulty,
+    intervalDays: 1,
+    repetitions: Math.max(1, card.repetitions),
+    lapses: card.lapses,
+    correctStreak: card.correctStreak,
+    totalReviews,
+    totalCorrect,
+    avgResponseMs,
+    lastReviewedAt: nowMs,
+    nextReviewAt: nowMs + MS_PER_DAY,
+  };
+}

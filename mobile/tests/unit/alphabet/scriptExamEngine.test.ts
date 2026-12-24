@@ -140,6 +140,23 @@ describe("scriptExamEngine", () => {
     expect(evalRes.passed).toBe(true);
   });
 
+  test("accepts a placement shortcut at 22/24 as 92% without requiring script mastery", () => {
+    const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
+    const answers: ScriptExamAnswer[] = exam.questions.map((q, idx) => ({
+      questionId: q.id,
+      itemId: q.itemId,
+      itemType: q.itemType,
+      pillar: q.pillar,
+      skillPillar: q.skillPillar,
+      isCorrect: idx >= 2,
+      responseTimeMs: 1000,
+    }));
+    const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+    expect(evalRes.totalCorrect).toBe(22);
+    expect(evalRes.totalPct).toBe(92);
+    expect(evalRes.passed).toBe(true);
+  });
+
   test("diagnostic placement exam generates 24 questions and credits individually passed blocks", () => {
     const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
     expect(exam.questions).toHaveLength(SCRIPT_PLACEMENT_EXAM_QUESTIONS);

@@ -18,6 +18,8 @@ import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
+import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
+import { isScriptReviewStep } from "./model/reviewBatchBuilder";
 import { ReviewSessionMode, useReviewSessionController } from "./hooks/useReviewSessionController";
 
 export default function ReviewSessionScreen() {
@@ -31,7 +33,12 @@ export default function ReviewSessionScreen() {
 
   const ctrl = useReviewSessionController(mode, silentMode);
   const [isDrawing, setIsDrawing] = useState(false);
-  const activeWriteWord = ctrl.currentStep?.type === "word_write" ? ctrl.currentStep.word : null;
+  const activeWriteWord =
+    ctrl.currentStep &&
+    !isScriptReviewStep(ctrl.currentStep) &&
+    ctrl.currentStep.type === "word_write"
+      ? ctrl.currentStep.word
+      : null;
   const activeWriteTarget = useMemo(() => {
     if (!activeWriteWord) return null;
     const part =
@@ -49,9 +56,12 @@ export default function ReviewSessionScreen() {
       <ReviewSummaryView
         mode={mode}
         cardCount={ctrl.initialCardCount}
+        wordCount={ctrl.initialWordCount}
+        scriptCount={ctrl.initialScriptCount}
         accuracy={ctrl.accuracy}
         sessionXp={ctrl.sessionXp}
-        remainingDueCount={ctrl.remainingDueCount}
+        remainingWordDueCount={ctrl.remainingWordDueCount}
+        remainingScriptDueCount={ctrl.remainingScriptDueCount}
         onNextRound={ctrl.startNewRound}
         onFinish={() => router.back()}
       />
@@ -59,7 +69,9 @@ export default function ReviewSessionScreen() {
   }
 
   const currentStep = ctrl.currentStep;
-  const isTypingStep = currentStep?.type === "nl_to_surayt_type";
+  const scriptStep = currentStep && isScriptReviewStep(currentStep) ? currentStep : null;
+  const isScriptStep = Boolean(scriptStep);
+  const isTypingStep = currentStep && !isScriptStep && currentStep.type === "nl_to_surayt_type";
   if (!currentStep) {
     return (
       <SafeAreaView
@@ -86,6 +98,7 @@ export default function ReviewSessionScreen() {
 
   const getPromptLabel = () => {
     if (currentStep.isRetry) return "Nog een keer proberen";
+    if (isScriptReviewStep(currentStep)) return currentStep.promptTitleNl;
     switch (currentStep.type) {
       case "audio_only":
         return "Luister goed en kies de vertaling";
@@ -167,7 +180,9 @@ export default function ReviewSessionScreen() {
             {getPromptLabel()}
           </Text>
 
-          {currentStep.type === "serto_tile_build" && (
+          {scriptStep && <ScriptReviewPromptCard step={scriptStep} silentMode={silentMode} />}
+
+          {!isScriptStep && currentStep.type === "serto_tile_build" && (
             <SertoTileBuilder
               key={currentStep.stepKey}
               word={currentStep.word}
@@ -176,7 +191,7 @@ export default function ReviewSessionScreen() {
             />
           )}
 
-          {currentStep.type === "word_write" && activeWriteTarget && (
+          {!isScriptStep && currentStep.type === "word_write" && activeWriteTarget && (
             <WritingExerciseStep
               key={currentStep.stepKey}
               target={activeWriteTarget}
@@ -195,7 +210,7 @@ export default function ReviewSessionScreen() {
             />
           )}
 
-          {currentStep.type === "nl_to_surayt_type" && (
+          {!isScriptStep && currentStep.type === "nl_to_surayt_type" && (
             <PhoneticTypeInput
               key={currentStep.stepKey}
               word={currentStep.word}
@@ -321,7 +336,16 @@ export default function ReviewSessionScreen() {
               isCorrect={Boolean(ctrl.isLastCorrect)}
               earnedXp={ctrl.lastEarnedXp}
               feedbackNote={ctrl.feedbackNote}
-              word={currentStep.word}
+              word={isScriptReviewStep(currentStep) ? undefined : currentStep.word}
+              scriptCorrectAnswer={
+                isScriptReviewStep(currentStep)
+                  ? {
+                      serto: currentStep.correctSerto,
+                      sound: currentStep.correctSound,
+                      nameLat: currentStep.correctNameLat,
+                    }
+                  : undefined
+              }
               prefixLabel="Juist: "
               onNext={ctrl.handleNext}
             />

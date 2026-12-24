@@ -7,6 +7,7 @@ import {
   studyContentRepository,
 } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
+import { resolveScriptItemKind } from "../../../engine/scriptItemKind";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import {
@@ -146,6 +147,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
           await recordExerciseAttempt({
             itemId: ans.itemId,
             itemType: ans.itemType,
+            scriptItemKind: resolveScriptItemKind(ans.itemId, ans.itemType, letters, vowels),
             skillPillar: ans.skillPillar,
             isCorrect: ans.isCorrect,
             responseTimeMs: Math.max(400, ans.responseTimeMs),
@@ -164,7 +166,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       }
     },
-    [isPhaseMode, mode]
+    [isPhaseMode, mode, letters, vowels]
   );
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import {
   SrsItemType,
 } from "../../../db/schema";
 import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
+import type { ScriptItemKind } from "../../../engine/scriptItemKind";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
@@ -17,6 +18,7 @@ const STREAK_BATCH_SIZE = 60;
 export interface TrackerAttemptInput {
   itemId: string;
   itemType?: SrsItemType;
+  scriptItemKind?: ScriptItemKind;
   skillPillar: SkillPillar;
   rating: ReviewRating;
   isCorrect: boolean;

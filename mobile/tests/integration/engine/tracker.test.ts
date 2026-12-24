@@ -44,7 +44,7 @@ async function setupDb() {
   return db;
 }
 
-function seedMasteryReadyCard(itemId: string, itemType: "word" | "letter") {
+function seedMasteryReadyCard(itemId: string, itemType: "word" | "letter" | "vowel") {
   return {
     itemId,
     itemType,
@@ -128,6 +128,53 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(activity[0].reviewsCompleted).toBe(2);
   });
 
+  test("a successful script retry restores repetitions without inflating the streak", async () => {
+    const db = await setupDb();
+    const attempt = {
+      itemId: "alpha_02_b",
+      itemType: "letter" as const,
+      scriptItemKind: "base_letter" as const,
+      skillPillar: "serto_reading" as const,
+      responseTimeMs: 1200,
+    };
+
+    await recordExerciseAttempt({ ...attempt, isCorrect: false });
+    const retry = await recordExerciseAttempt({ ...attempt, isCorrect: true, isRetry: true });
+
+    expect(retry.nextState.status).toBe("learning");
+    expect(retry.nextState.repetitions).toBe(1);
+    expect(retry.nextState.correctStreak).toBe(0);
+    expect(retry.nextState.intervalDays).toBe(1);
+    const card = db
+      .select()
+      .from(srsCards)
+      .all()
+      .find((row) => row.itemId === "alpha_02_b");
+    expect(card?.repetitions).toBe(1);
+    expect(card?.correctStreak).toBe(0);
+  });
+
+  test("a same-session word retry uses the same non-inflating recovery rule", async () => {
+    await setupDb();
+    await recordExerciseAttempt({
+      itemId: "w_retry_rule",
+      skillPillar: "vocabulary",
+      isCorrect: false,
+      responseTimeMs: 3000,
+    });
+    const retry = await recordExerciseAttempt({
+      itemId: "w_retry_rule",
+      skillPillar: "vocabulary",
+      isCorrect: true,
+      responseTimeMs: 1200,
+      isRetry: true,
+    });
+    expect(retry.nextState.status).toBe("learning");
+    expect(retry.nextState.repetitions).toBe(1);
+    expect(retry.nextState.correctStreak).toBe(0);
+    expect(retry.nextState.intervalDays).toBe(1);
+  });
+
   test("rolls the whole attempt back when card computation fails", async () => {
     const db = await setupDb();
     const repo = new TrackerRepository(db as any);
@@ -197,7 +244,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(mastered.nextState.status).toBe("mastered");
   });
 
-  test("lets script items master with two passed pillars", async () => {
+  test("lets base script letters master with two passed pillars", async () => {
     const db = await setupDb();
     db.insert(srsCards).values(seedMasteryReadyCard("letter_gate", "letter")).run();
     db.insert(srsReviewLogs)
@@ -211,15 +258,104 @@ describe("tracker persistence (in-memory sql.js)", () => {
       })
       .run();
 
+    const blocked = await recordExerciseAttempt({
+      itemId: "letter_gate",
+      itemType: "letter",
+      scriptItemKind: "base_letter",
+      skillPillar: "serto_reading",
+      isCorrect: true,
+      responseTimeMs: 1500,
+    });
+    expect(blocked.nextState.status).toBe("review");
+
     const result = await recordExerciseAttempt({
       itemId: "letter_gate",
       itemType: "letter",
+      scriptItemKind: "base_letter",
       skillPillar: "listening",
       isCorrect: true,
       responseTimeMs: 1500,
     });
 
     expect(result.nextState.status).toBe("mastered");
+  });
+
+  test("lets variants and vowels master with their single runtime pillar", async () => {
+    const db = await setupDb();
+    db.insert(srsCards).values(seedMasteryReadyCard("vowel_gate", "vowel")).run();
+    db.insert(srsReviewLogs)
+      .values({
+        itemId: "vowel_gate",
+        skillPillar: "serto_reading",
+        rating: 4,
+        isCorrect: 1,
+        responseTimeMs: 1500,
+        reviewedAt: 1_700_000_000_000,
+      })
+      .run();
+
+    const result = await recordExerciseAttempt({
+      itemId: "vowel_gate",
+      itemType: "vowel",
+      scriptItemKind: "vowel",
+      skillPillar: "serto_reading",
+      isCorrect: true,
+      responseTimeMs: 1500,
+    });
+    expect(result.nextState.status).toBe("mastered");
+
+    db.insert(srsCards).values(seedMasteryReadyCard("letter_variant", "letter")).run();
+    db.insert(srsReviewLogs)
+      .values({
+        itemId: "letter_variant",
+        skillPillar: "serto_reading",
+        rating: 4,
+        isCorrect: 1,
+        responseTimeMs: 1500,
+        reviewedAt: 1_700_000_000_000,
+      })
+      .run();
+    const variant = await recordExerciseAttempt({
+      itemId: "letter_variant",
+      itemType: "letter",
+      scriptItemKind: "variant",
+      skillPillar: "serto_reading",
+      isCorrect: true,
+      responseTimeMs: 1500,
+    });
+    expect(variant.nextState.status).toBe("mastered");
+  });
+
+  test("does not promote a script card at the old 14-day three-streak threshold", async () => {
+    const db = await setupDb();
+    db.insert(srsCards)
+      .values({
+        ...seedMasteryReadyCard("letter_low", "letter"),
+        status: "review",
+        intervalDays: 14,
+        repetitions: 3,
+        correctStreak: 2,
+      })
+      .run();
+    db.insert(srsReviewLogs)
+      .values({
+        itemId: "letter_low",
+        skillPillar: "serto_reading",
+        rating: 4,
+        isCorrect: 1,
+        responseTimeMs: 1500,
+        reviewedAt: 1_700_000_000_000,
+      })
+      .run();
+    const result = await recordExerciseAttempt({
+      itemId: "letter_low",
+      itemType: "letter",
+      scriptItemKind: "base_letter",
+      skillPillar: "listening",
+      isCorrect: true,
+      responseTimeMs: 1500,
+    });
+    expect(result.nextState.status).toBe("review");
   });
 
   test("logs dialogue attempts, updates sentence cards and honours skipSrsCardUpdate", async () => {

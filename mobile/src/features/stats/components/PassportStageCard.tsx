@@ -169,6 +169,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
             groups={inkGroups}
             lessonsDone={stage.scriptLessonsDone}
             lessonsTotal={stage.scriptLessonsTotal}
+            shortcutMode={stage.scriptShortcut === true}
             onPracticeWeakAll={onPracticeWeakAll}
             onPracticeSingleWeak={onPracticeSingleWeak}
             onOpenAlphabet={onOpenAlphabet}

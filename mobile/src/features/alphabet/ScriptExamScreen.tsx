@@ -142,10 +142,10 @@ export default function ScriptExamScreen() {
           <Text style={[styles.gateTitle, { color: theme.textPrimary }]}>
             {ev.passed
               ? isPlacement
-                ? "Schrift-vrijstelling behaald"
+                ? "Schrift aangetoond"
                 : "Fasetoets 1 behaald"
               : isPlacement
-                ? "Nog niet volledig vrijgesteld"
+                ? "Schrift nog niet aangetoond"
                 : "Fasetoets 1 nog niet gehaald"}
           </Text>
 
@@ -153,7 +153,9 @@ export default function ScriptExamScreen() {
             {ctrl.abortReason
               ? ctrl.abortReason
               : ev.passed
-                ? "Je beheerst het Serto-schrift. Deel 2: Basiscursus is nu voor je ontgrendeld."
+                ? isPlacement
+                  ? "Je hebt de plaatsingstoets gehaald. Deel 2: Basiscursus is nu voor je ontgrendeld."
+                  : "Je hebt Fasetoets 1 gehaald. Deel 2: Basiscursus is nu voor je ontgrendeld."
                 : isPlacement && ev.creditedLessonIds.length > 0
                   ? `Je hebt ${ev.creditedLessonIds.length} schriftles(sen) al vrijgespeeld. Rond de overige onderdelen af in Deel 1.`
                   : `Voor slagen is minimaal 80% totaal én ${pillarMin}% op elke pijler vereist.`}
