@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Zayto: Learn Surayt and the Serto script</title>
   <meta name="description" content="Official information, support, and privacy hub for Zayto, the free language app to learn Surayt (Central Neo-Aramaic) and the Serto script.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ewaldo-dev.github.io/zayto/en/">
+  <meta property="og:title" content="Zayto: Learn Surayt and the Serto script">
+  <meta property="og:description" content="Free, offline, and ad-free language app to learn Surayt (Central Neo-Aramaic) and the Serto script.">
+  <meta property="og:image" content="https://ewaldo-dev.github.io/zayto/assets/og-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" hreflang="nl" href="https://ewaldo-dev.github.io/zayto/">
   <link rel="alternate" hreflang="en" href="https://ewaldo-dev.github.io/zayto/en/">
   <link rel="icon" type="image/svg+xml" href="../assets/zayto-logo.svg">
@@ -14,12 +20,13 @@
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="./">
-        <img src="../assets/zayto-logo.svg" alt="Zayto logo" width="34" height="34">
+        <img src="../assets/zayto-logo.svg" alt="Zayto logo" width="36" height="36">
         <span>Zayto</span>
       </a>
-      <div class="header-controls">
-        <nav class="site-nav" aria-label="Main navigation">
+      <div class="header-right">
+        <nav class="site-nav-desktop" aria-label="Main navigation">
           <a href="./" aria-current="page">Overview</a>
+          <a href="./download/">Download</a>
           <a href="./support/">Support</a>
           <a href="./privacy/">Privacy</a>
           <a href="./terms/">Terms</a>
@@ -28,6 +35,28 @@
           <a href="../" hreflang="nl" lang="nl">NL</a>
           <span class="lang-active" aria-current="true">EN</span>
         </div>
+        <details class="mobile-menu">
+          <summary class="mobile-menu-toggle" aria-label="Open menu">
+            <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+            <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </summary>
+          <nav class="mobile-nav-panel" aria-label="Mobile navigation">
+            <div class="mobile-nav-links">
+              <a href="./" aria-current="page">Overview</a>
+              <a href="./download/">Download</a>
+              <a href="./support/">Support</a>
+              <a href="./privacy/">Privacy</a>
+              <a href="./terms/">Terms</a>
+            </div>
+          </nav>
+        </details>
       </div>
     </div>
   </header>
@@ -41,6 +70,13 @@
         and speak Surayt (Central Neo-Aramaic) and the Serto script step by step. No account is required, and
         your learning progress stays on your own device.
       </p>
+
+      <div class="hero-cta">
+        <p class="hero-cta-note">
+          Android is in testing. The iPhone version is nearly ready: get notified when it goes live.
+        </p>
+        <a class="btn btn-primary" href="./download/">Get Zayto</a>
+      </div>
 
       <div class="summary-grid" aria-label="Key highlights of Zayto">
         <div class="summary-card">
@@ -101,8 +137,16 @@
   </main>
 
   <footer class="site-footer">
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <a href="./">Overview</a>
+      <a href="./download/">Download</a>
+      <a href="./support/">Support</a>
+      <a href="./privacy/">Privacy</a>
+      <a href="./terms/">Terms</a>
+    </nav>
     <p>Zayto is provided by Ewaldo Nieuwenhuis (The Netherlands).</p>
     <p>This website sets no cookies and uses no external trackers.</p>
   </footer>
+  <script src="../assets/site.js" defer></script>
 </body>
 </html>

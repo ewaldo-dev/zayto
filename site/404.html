@@ -11,12 +11,13 @@
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="/zayto/">
-        <img src="/zayto/assets/zayto-logo.svg" alt="Zayto-logo" width="34" height="34">
+        <img src="/zayto/assets/zayto-logo.svg" alt="Zayto-logo" width="36" height="36">
         <span>Zayto</span>
       </a>
-      <div class="header-controls">
-        <nav class="site-nav" aria-label="Hoofdnavigatie">
+      <div class="header-right">
+        <nav class="site-nav-desktop" aria-label="Hoofdnavigatie">
           <a href="/zayto/">Overzicht</a>
+          <a href="/zayto/download/">Download</a>
           <a href="/zayto/support/">Ondersteuning</a>
           <a href="/zayto/privacy/">Privacy</a>
           <a href="/zayto/voorwaarden/">Voorwaarden</a>
@@ -25,6 +26,28 @@
           <a href="/zayto/" hreflang="nl" lang="nl">NL</a>
           <a href="/zayto/en/" hreflang="en" lang="en">EN</a>
         </div>
+        <details class="mobile-menu">
+          <summary class="mobile-menu-toggle" aria-label="Menu openen / Open menu">
+            <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+            <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </summary>
+          <nav class="mobile-nav-panel" aria-label="Mobiele navigatie / Mobile navigation">
+            <div class="mobile-nav-links">
+              <a href="/zayto/">Overzicht</a>
+              <a href="/zayto/download/">Download</a>
+              <a href="/zayto/support/">Ondersteuning</a>
+              <a href="/zayto/privacy/">Privacy</a>
+              <a href="/zayto/voorwaarden/">Voorwaarden</a>
+            </div>
+          </nav>
+        </details>
       </div>
     </div>
   </header>
@@ -38,7 +61,11 @@
       </p>
 
       <h2>Nederlands</h2>
-      <div class="card-grid">
+      <div class="card-grid card-grid-2">
+        <a class="nav-card" href="/zayto/download/">
+          <span class="nav-card-title">Download</span>
+          <span class="nav-card-desc">Android-test en iPhone-seintje.</span>
+        </a>
         <a class="nav-card" href="/zayto/support/">
           <span class="nav-card-title">Ondersteuning</span>
           <span class="nav-card-desc">Veelgestelde vragen en contact.</span>
@@ -54,7 +81,11 @@
       </div>
 
       <h2 lang="en">English</h2>
-      <div class="card-grid" lang="en">
+      <div class="card-grid card-grid-2" lang="en">
+        <a class="nav-card" href="/zayto/en/download/">
+          <span class="nav-card-title">Download</span>
+          <span class="nav-card-desc">Android test and iPhone notification.</span>
+        </a>
         <a class="nav-card" href="/zayto/en/support/">
           <span class="nav-card-title">Support and FAQ</span>
           <span class="nav-card-desc">Frequently asked questions and contact details.</span>
@@ -72,8 +103,16 @@
   </main>
 
   <footer class="site-footer">
+    <nav class="footer-nav" aria-label="Footernavigatie / Footer navigation">
+      <a href="/zayto/">Overzicht</a>
+      <a href="/zayto/download/">Download</a>
+      <a href="/zayto/support/">Ondersteuning</a>
+      <a href="/zayto/privacy/">Privacy</a>
+      <a href="/zayto/voorwaarden/">Voorwaarden</a>
+    </nav>
     <p>Zayto wordt aangeboden door Ewaldo Nieuwenhuis (Nederland).</p>
     <p>Contact: <a href="mailto:zayto.support@gmail.com">zayto.support@gmail.com</a></p>
   </footer>
+  <script src="/zayto/assets/site.js" defer></script>
 </body>
 </html>
