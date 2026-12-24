@@ -1,0 +1,115 @@
+import { fireEvent, render } from "@testing-library/react-native";
+import { ScriptMasteryBreakdown, VocabularyBreakdown } from "../../../src/core/db/repositories";
+import StatsScreen from "../../../src/features/stats/StatsScreen";
+import { PassportStageItem } from "../../../src/features/stats/model/statsModel";
+
+jest.mock("lucide-react-native", () => ({
+  ArrowRight: () => null,
+  ChevronDown: () => null,
+  ChevronRight: () => null,
+  Lock: () => null,
+  Settings: () => null,
+}));
+
+jest.mock("react-native-svg", () => ({
+  __esModule: true,
+  default: () => null,
+  Circle: () => null,
+  Path: () => null,
+  Rect: () => null,
+}));
+
+const mockPush = jest.fn();
+
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
+jest.mock("../../../src/features/stats/components/RankHeroCard", () => ({
+  RankHeroCard: () => null,
+}));
+
+jest.mock("../../../src/features/stats/components/OliveBranchWeekCard", () => ({
+  OliveBranchWeekCard: () => null,
+}));
+
+const EMPTY_SCRIPT_MASTERY: ScriptMasteryBreakdown = {
+  baseLetters: { learned: 0, mastered: 0, total: 0 },
+  variants: { learned: 0, mastered: 0, total: 0 },
+  vowels: { learned: 0, mastered: 0, total: 0 },
+  totalItems: 0,
+  learnedTotal: 0,
+  masteredTotal: 0,
+  weakItems: [],
+  allItems: [],
+};
+
+const EMPTY_BREAKDOWN: VocabularyBreakdown = {
+  total: 0,
+  newCount: 0,
+  learningCount: 0,
+  reviewCount: 0,
+  masteredCount: 0,
+  dueNowCount: 0,
+  avgFluencyMs: 0,
+};
+
+const SCRIPT_STAGE: PassportStageItem = {
+  key: "stage_script",
+  kind: "script",
+  titleNl: "Deel 1: Het schrift",
+  status: "completed",
+  defaultExpanded: true,
+  showVocabOverview: false,
+  stampLabelNl: "92%",
+  summaryMetaNl: "Schrift aangetoond",
+  scriptLessonsDone: 0,
+  scriptLessonsTotal: 6,
+  scriptShortcut: true,
+};
+
+const mockController = {
+  currentStreak: 0,
+  longestStreak: 0,
+  totalXp: 0,
+  todayXp: 0,
+  dailyGoalXp: 50,
+  levelProgress: {
+    level: 1,
+    tier: { primaryColor: "#000000", secondaryColor: "#000000" },
+  },
+  weekCells: [],
+  weekSummary: { totalXp: 0, totalStudySeconds: 0, activeDays: 0, defaultSelectedIndex: 0 },
+  selectedDayIndex: 0,
+  setSelectedDayIndex: jest.fn(),
+  learnedKpi: { shortLabelNl: "0 woorden geleerd" },
+  breakdown: EMPTY_BREAKDOWN,
+  dictionaryWordCount: 0,
+  scriptMastery: EMPTY_SCRIPT_MASTERY,
+  inkGroups: [],
+  struggleWords: [],
+  passportStages: [SCRIPT_STAGE],
+  toggleStage: jest.fn(),
+  isStageExpanded: (_key: string, defaultExpanded: boolean) => defaultExpanded,
+};
+
+jest.mock("../../../src/features/stats/hooks/useStatsController", () => ({
+  useStatsController: () => mockController,
+}));
+
+describe("StatsScreen shortcut script stage", () => {
+  beforeEach(() => {
+    mockPush.mockClear();
+  });
+
+  test("navigates to the alphabet practice route from Alfabet oefenen", async () => {
+    const { getByText, queryByText } = await render(<StatsScreen />);
+
+    expect(getByText("Je hebt het schrift aangetoond via de plaatsingstoets.")).toBeTruthy();
+    expect(queryByText("Letters")).toBeNull();
+
+    await fireEvent.press(getByText("Alfabet oefenen"));
+
+    expect(mockPush).toHaveBeenCalledWith("/alphabet/practice");
+  });
+});

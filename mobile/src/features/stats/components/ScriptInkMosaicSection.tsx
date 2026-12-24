@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 import { ArrowRight, ChevronRight } from "lucide-react-native";
@@ -18,6 +18,7 @@ interface ScriptInkMosaicSectionProps {
   onPracticeWeakAll: () => void;
   onPracticeSingleWeak: (itemId: string) => void;
   onOpenAlphabet: () => void;
+  onOpenAlphabetPractice: () => void;
 }
 
 const COLS = 11;
@@ -90,9 +91,9 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
   onPracticeWeakAll,
   onPracticeSingleWeak,
   onOpenAlphabet,
+  onOpenAlphabetPractice,
 }) => {
   const theme = useSuryoyeTheme();
-  const [showMosaic, setShowMosaic] = useState(!shortcutMode);
   const weakItemsById = new Map<string, InkMosaicItem>();
   for (const g of groups) {
     for (const item of g.items) {
@@ -100,27 +101,26 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
     }
   }
   const hasWeakItems = mastery.weakItems.length > 0;
-  const mosaicVisible = shortcutMode ? showMosaic : true;
 
   return (
     <View style={styles.container}>
       {shortcutMode ? (
-        <View style={styles.headerRow}>
-          <Text style={[styles.subInfo, { color: theme.textSecondary }]}>
-            Losse tekens zijn optioneel
+        <View style={styles.shortcutHeader}>
+          <Text style={[styles.shortcutIntro, { color: theme.textSecondary }]}>
+            Je hebt het schrift aangetoond via de plaatsingstoets.
           </Text>
           <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              setShowMosaic((visible) => !visible);
-            }}
+            onPress={onOpenAlphabetPractice}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityState={{ expanded: showMosaic }}
-            style={styles.alphabetLink}
+            style={({ pressed }) => [
+              styles.alphabetLink,
+              styles.shortcutAction,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
           >
             <Text style={[styles.alphabetLinkText, { color: theme.primaryText }]}>
-              {showMosaic ? "Mozaïek verbergen" : "Losse tekens bekijken of opfrissen"}
+              Alfabet oefenen
             </Text>
             <ChevronRight size={15} color={theme.primaryText} />
           </Pressable>
@@ -154,11 +154,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
               Beheerst {mastery.masteredTotal}/{mastery.totalItems}
             </Text>
           </View>
-        </>
-      )}
 
-      {mosaicVisible && (
-        <>
           <View style={styles.groupsWrap}>
             {groups.map((group) => (
               <MosaicGroupRow key={group.key} group={group} />
@@ -289,6 +285,21 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     gap: 8,
+  },
+  shortcutHeader: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  shortcutIntro: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 19,
+    alignSelf: "stretch",
+  },
+  shortcutAction: {
+    minHeight: 40,
+    justifyContent: "center",
   },
   subInfo: {
     fontFamily: SURAYT_FONTS.latinRegular,

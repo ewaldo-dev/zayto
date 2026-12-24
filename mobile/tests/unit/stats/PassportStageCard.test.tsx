@@ -1,10 +1,16 @@
-import { render } from "@testing-library/react-native";
-import { ScriptMasteryBreakdown, VocabularyBreakdown } from "../../../src/core/db/repositories";
+import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import {
+  ScriptMasteryBreakdown,
+  ScriptMasteryItem,
+  VocabularyBreakdown,
+} from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import { PassportStageCard } from "../../../src/features/stats/components/PassportStageCard";
 import { PassportStageItem } from "../../../src/features/stats/model/statsModel";
 
 jest.mock("lucide-react-native", () => ({
+  ArrowRight: () => null,
   ChevronDown: () => null,
   ChevronRight: () => null,
   Lock: () => null,
@@ -19,10 +25,7 @@ jest.mock("react-native-svg", () => ({
   default: () => null,
   Circle: () => null,
   Path: () => null,
-}));
-
-jest.mock("../../../src/features/stats/components/ScriptInkMosaicSection", () => ({
-  ScriptInkMosaicSection: () => null,
+  Rect: () => null,
 }));
 
 jest.mock("../../../src/features/stats/components/StruggleWordsCard", () => ({
@@ -38,6 +41,29 @@ const EMPTY_SCRIPT_MASTERY: ScriptMasteryBreakdown = {
   masteredTotal: 0,
   weakItems: [],
   allItems: [],
+};
+
+const WEAK_SCRIPT_ITEM: ScriptMasteryItem = {
+  id: "letter_alap",
+  kind: "base_letter",
+  serto: "ܐ",
+  sound: "a",
+  nameLat: "Alap",
+  status: "learning",
+  isLearned: true,
+  lapses: 2,
+  totalReviews: 5,
+  totalCorrect: 3,
+  errorRatePercent: 40,
+};
+
+const WEAK_SCRIPT_MASTERY: ScriptMasteryBreakdown = {
+  ...EMPTY_SCRIPT_MASTERY,
+  baseLetters: { learned: 1, mastered: 0, total: 1 },
+  totalItems: 1,
+  learnedTotal: 1,
+  weakItems: [WEAK_SCRIPT_ITEM],
+  allItems: [WEAK_SCRIPT_ITEM],
 };
 
 function makeBreakdown(overrides: Partial<VocabularyBreakdown> = {}): VocabularyBreakdown {
@@ -83,6 +109,41 @@ function makePhaseStage(overrides: Partial<PassportStageItem> = {}): PassportSta
   };
 }
 
+function makeScriptStage(overrides: Partial<PassportStageItem> = {}): PassportStageItem {
+  return {
+    key: "stage_script",
+    kind: "script",
+    titleNl: "Deel 1: Het schrift",
+    status: "completed",
+    defaultExpanded: false,
+    showVocabOverview: false,
+    stampLabelNl: "92%",
+    summaryMetaNl: "Schrift aangetoond",
+    scriptLessonsDone: 0,
+    scriptLessonsTotal: 6,
+    scriptShortcut: true,
+    ...overrides,
+  };
+}
+
+interface TestNode {
+  props: { style?: unknown };
+  parent: TestNode | null;
+}
+
+function findBodyStyle(node: TestNode): Record<string, unknown> {
+  let current = node.parent;
+  while (current) {
+    const style = StyleSheet.flatten(current.props.style as never) as
+      Record<string, unknown> | undefined;
+    if (style?.borderTopWidth !== undefined && style?.marginTop !== undefined) {
+      return style;
+    }
+    current = current.parent;
+  }
+  throw new Error("Body style was not found");
+}
+
 const EMPTY_STATE_TEXT =
   "Nog geen woorden beschikbaar. Zodra de woordenlijst is geladen, zie je hier je voortgang.";
 
@@ -90,13 +151,15 @@ function renderCard(options: {
   stage?: PassportStageItem;
   breakdown?: VocabularyBreakdown;
   dictionaryWordCount?: number;
+  scriptMastery?: ScriptMasteryBreakdown;
+  onOpenAlphabetPractice?: () => void;
 }) {
   return render(
     <PassportStageCard
       stage={options.stage ?? makePhaseStage()}
       expanded
       onToggleExpand={jest.fn()}
-      scriptMastery={EMPTY_SCRIPT_MASTERY}
+      scriptMastery={options.scriptMastery ?? EMPTY_SCRIPT_MASTERY}
       inkGroups={[]}
       breakdown={options.breakdown ?? makeBreakdown()}
       dictionaryWordCount={options.dictionaryWordCount ?? 0}
@@ -104,6 +167,7 @@ function renderCard(options: {
       onPracticeWeakAll={jest.fn()}
       onPracticeSingleWeak={jest.fn()}
       onOpenAlphabet={jest.fn()}
+      onOpenAlphabetPractice={options.onOpenAlphabetPractice ?? jest.fn()}
       onPracticeStruggles={jest.fn()}
       onOpenLearnPath={jest.fn()}
     />
@@ -185,5 +249,54 @@ describe("PassportStageCard", () => {
     expect(headerButton.props.accessibilityLabel).toBe(
       "Fase 7: Verdieping alledaags leven, 5/5 hoofdstukken, Behaald"
     );
+  });
+
+  test("shortcut script stage shows the honest body, navigates to alphabet practice, and matches the phase divider spacing", async () => {
+    const onOpenAlphabetPractice = jest.fn();
+    const scriptCard = await renderCard({
+      stage: makeScriptStage(),
+      onOpenAlphabetPractice,
+    });
+    const shortcutMarker = scriptCard.getByText(
+      "Je hebt het schrift aangetoond via de plaatsingstoets."
+    );
+    const action = scriptCard.getByText("Alfabet oefenen");
+    expect(scriptCard.queryByText("Tekens bekijken of opfrissen")).toBeNull();
+    expect(scriptCard.queryByText("Tekens verbergen")).toBeNull();
+    expect(scriptCard.queryByText("Letters")).toBeNull();
+    expect(scriptCard.queryByText("Geleerd 1/1")).toBeNull();
+    expect(scriptCard.queryByText("Beheerst 0/1")).toBeNull();
+
+    await fireEvent.press(action);
+    expect(onOpenAlphabetPractice).toHaveBeenCalledTimes(1);
+
+    const scriptBodyStyle = findBodyStyle(shortcutMarker as unknown as TestNode);
+    await scriptCard.unmount();
+
+    const phaseCard = await renderCard({ stage: makePhaseStage() });
+    const phaseBodyStyle = findBodyStyle(
+      phaseCard.getByText("Hoofdstukken") as unknown as TestNode
+    );
+
+    expect(scriptBodyStyle).toMatchObject({
+      marginTop: 14,
+      paddingTop: 14,
+    });
+    expect(scriptBodyStyle.marginTop).toBe(phaseBodyStyle.marginTop);
+    expect(scriptBodyStyle.paddingTop).toBe(phaseBodyStyle.paddingTop);
+    expect(scriptBodyStyle.borderTopWidth).toBe(phaseBodyStyle.borderTopWidth);
+    expect(scriptBodyStyle.borderTopColor).toBe(phaseBodyStyle.borderTopColor);
+  });
+
+  test("shortcut script stage keeps weak items reachable without the mosaic", async () => {
+    const { getByText, queryByText } = await renderCard({
+      stage: makeScriptStage(),
+      scriptMastery: WEAK_SCRIPT_MASTERY,
+    });
+
+    expect(getByText("Zwakke tekens")).toBeTruthy();
+    expect(queryByText("Letters")).toBeNull();
+    expect(queryByText("1/1 geleerd")).toBeNull();
+    expect(queryByText("22/38")).toBeNull();
   });
 });
