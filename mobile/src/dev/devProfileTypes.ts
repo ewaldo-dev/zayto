@@ -11,6 +11,7 @@ export type DevPresetName =
   | "script_exam_ready"
   | "script_remediation"
   | "script_done"
+  | "script_skipped_mid_phase_1"
   | "p1_bayto_leak_test"
   | "mid_phase_1"
   | "phase_1_done"

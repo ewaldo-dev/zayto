@@ -322,6 +322,62 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(new Set(variantLogs.map((r) => r.skillPillar))).toEqual(new Set(["serto_reading"]));
   });
 
+  test("script_skipped_mid_phase_1 skips onboarding and Deel 1, landing halfway through UI Fase 2", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleCurriculum(db);
+    seedSampleAlphabet(db);
+
+    const devRepo = new DevSeedRepository(db as any);
+    const lessonRepo = new LessonRepository(db as any);
+    const examRepo = new ExamRepository(db as any);
+    const studyRepo = new StudyContentRepository(db as any);
+
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "script_skipped_mid_phase_1" },
+      {}
+    );
+    devRepo.applyProfile(profile, computeProfileFingerprint(profile));
+
+    // Onboarding is skipped: completed + legal consent are persisted
+    const prefs = studyRepo.getOnboardingPreferences();
+    expect(prefs.completed).toBe(true);
+    expect(prefs.legalAcceptedAt).not.toBeNull();
+
+    // Deel 1 skipped (no completed script lessons) and Fasetoets 1 passed
+    const examResults = examRepo.getAllResults();
+    expect(studyRepo.isScriptPhaseSkipped()).toBe(true);
+    const scriptSummary = resolveScriptPhaseSummary(
+      studyRepo.getScriptLessonProgress(),
+      studyRepo.isScriptPhaseSkipped(),
+      examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+    );
+    expect(scriptSummary.completedCount).toBe(0);
+    expect(scriptSummary.phaseExamPassed).toBe(true);
+    expect(scriptSummary.isPhaseFullyPassed).toBe(true);
+
+    // Chapters 1-2 passed, chapter 3 in progress, chapter 4 still upcoming
+    const allLessons = lessonRepo.getAllWithProgress();
+    const byOrder = new Map(allLessons.map((l) => [l.orderIndex, l]));
+    expect(byOrder.get(1)?.chapterState).toBe("passed");
+    expect(byOrder.get(2)?.chapterState).toBe("passed");
+    expect(byOrder.get(3)?.chapterState).toBe("in_progress");
+    expect(byOrder.get(4)?.chapterState).toBe("upcoming");
+
+    const progress = resolveLearningProgress(
+      allLessons,
+      examResults,
+      examRepo.getActiveSessionSummaries(),
+      Date.now(),
+      scriptSummary
+    );
+    expect(progress.isScriptGateActive).toBe(false);
+    expect(progress.passedChaptersCount).toBe(2);
+    expect(progress.chapterLocks["lesson_03"]?.isLocked).toBe(false);
+    expect(progress.chapterLocks["lesson_04"]?.isLocked).toBe(true);
+    expect(progress.currentPhase?.phase.id).toBe(1);
+    expect(progress.primaryAction?.kind).toBe("lesson");
+  });
+
   test("fresh preset resets persisted onboarding preferences so onboarding restarts on reload", async () => {
     const { db } = await createTestDrizzleDb();
     seedSampleCurriculum(db);
