@@ -149,4 +149,78 @@ describe("active extra distractor pool", () => {
     expect(poolIds.has("w_parked_order")).toBe(false);
     expect(poolIds.has("w_parked_with_active_primary")).toBe(false);
   });
+
+  test("orders candidates by distance to the target lesson while keeping tier precedence", async () => {
+    const { db } = await seedPoolFixture();
+    db.insert(lessons)
+      .values([
+        {
+          id: "lesson_target",
+          slug: "target",
+          titleNl: "Doel",
+          titleSuraytLat: "T",
+          titleSuraytSerto: "",
+          locationTheme: "Midyat",
+          orderIndex: 5,
+          coursePart: 1,
+          sourceSection: "5.1",
+          descriptionNl: "Target",
+        },
+        {
+          id: "lesson_e",
+          slug: "e",
+          titleNl: "Les E",
+          titleSuraytLat: "E",
+          titleSuraytSerto: "",
+          locationTheme: "Midyat",
+          orderIndex: 6,
+          coursePart: 1,
+          sourceSection: "6.1",
+          descriptionNl: "E",
+        },
+        {
+          id: "lesson_f",
+          slug: "f",
+          titleNl: "Les F",
+          titleSuraytLat: "F",
+          titleSuraytSerto: "",
+          locationTheme: "Midyat",
+          orderIndex: 8,
+          coursePart: 1,
+          sourceSection: "8.1",
+          descriptionNl: "F",
+        },
+      ])
+      .run();
+    db.insert(words)
+      .values([
+        makeWord("w_near", "lesson_e"),
+        makeWord("w_near_legacy", "lesson_e"),
+        makeWord("w_far", "lesson_f"),
+      ])
+      .run();
+    db.insert(lessonWords)
+      .values([
+        { lessonId: "lesson_e", wordId: "w_near", orderIndex: 1 },
+        { lessonId: "lesson_f", wordId: "w_far", orderIndex: 1 },
+      ])
+      .run();
+
+    const repo = new WordRepository(db as any);
+    const nearFirst = repo.getExtraPoolForLesson("lesson_target", { minOrder: 5, maxOrder: 8 }, 3);
+    expect(nearFirst.map((w) => w.id)).toEqual(["w_near", "w_far", "w_near_legacy"]);
+
+    const allActive = repo.getExtraPoolForLesson("lesson_target", null, 3);
+    expect(allActive[0]?.id).toBe("w_near");
+  });
+
+  test("stays deterministic with COALESCE when the excluded lesson does not exist", async () => {
+    const { db } = await seedPoolFixture();
+    const repo = new WordRepository(db as any);
+
+    const first = repo.getExtraPoolForLesson("missing_lesson", { minOrder: 5, maxOrder: 10 }, 5);
+    const second = repo.getExtraPoolForLesson("missing_lesson", { minOrder: 5, maxOrder: 10 }, 5);
+    expect(first.map((w) => w.id)).toEqual(second.map((w) => w.id));
+    expect(first.length).toBeGreaterThan(0);
+  });
 });

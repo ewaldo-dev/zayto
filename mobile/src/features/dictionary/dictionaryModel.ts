@@ -7,6 +7,7 @@ import {
   formatGenderNl,
   formatLessonOrderContextNl,
   formatLessonSectionTitle,
+  formatLessonSectionTitleDetails,
   formatWordCountLabel,
   formatWordTypeNl,
   resolveAlphabetIndexFromY,
@@ -24,6 +25,7 @@ export {
   formatGenderNl,
   formatLessonOrderContextNl,
   formatLessonSectionTitle,
+  formatLessonSectionTitleDetails,
   formatWordTypeNl,
   resolveAlphabetIndexFromY,
   shouldStackSertoRow,
@@ -457,4 +459,54 @@ export function buildCachedDictionaryView(
   );
   const itemLayouts = computeDictionaryItemLayouts(flatResult.items);
   return { flatResult, itemLayouts };
+}
+
+interface DictionaryViewCacheEntry {
+  activeLessonOrderIndex: number | null;
+  includeQuickLinks: boolean;
+  isSearching: boolean;
+  views: Map<DictionarySortMode, CachedDictionaryView>;
+}
+
+const dictionaryViewCache = new WeakMap<PreparedDictionaryEntry[], DictionaryViewCacheEntry>();
+
+/**
+ * Reuses previously built sort/filter views per prepared entry array while its
+ * active lesson and search context stay unchanged.
+ */
+export function getCachedDictionaryView(
+  entries: PreparedDictionaryEntry[],
+  sortMode: DictionarySortMode,
+  activeLessonOrderIndex: number | null,
+  includeQuickLinks: boolean,
+  isSearching = false
+): CachedDictionaryView {
+  let cache = dictionaryViewCache.get(entries);
+  if (
+    !cache ||
+    cache.activeLessonOrderIndex !== activeLessonOrderIndex ||
+    cache.includeQuickLinks !== includeQuickLinks ||
+    cache.isSearching !== isSearching
+  ) {
+    cache = {
+      activeLessonOrderIndex,
+      includeQuickLinks,
+      isSearching,
+      views: new Map(),
+    };
+    dictionaryViewCache.set(entries, cache);
+  }
+
+  const existing = cache.views.get(sortMode);
+  if (existing) return existing;
+
+  const built = buildCachedDictionaryView(
+    entries,
+    sortMode,
+    activeLessonOrderIndex,
+    includeQuickLinks,
+    isSearching
+  );
+  cache.views.set(sortMode, built);
+  return built;
 }

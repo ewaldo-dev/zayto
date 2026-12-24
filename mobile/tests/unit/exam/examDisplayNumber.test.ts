@@ -1,4 +1,5 @@
 import type { WordRow } from "../../../src/db/schema";
+import { generatePhaseExam } from "../../../src/engine/examEngine";
 
 const mockWords: WordRow[] = Array.from({ length: 8 }, (_, idx) => ({
   id: `word_${idx + 1}`,
@@ -37,8 +38,6 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getDistractorPool: () => mockWords,
   },
 }));
-
-import { generatePhaseExam } from "../../../src/engine/examEngine";
 
 describe("generatePhaseExam display numbering", () => {
   test("uses getDisplayPhaseNumber for phase exam title matching the Learning Path jump pill", () => {

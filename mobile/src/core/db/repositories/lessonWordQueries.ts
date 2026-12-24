@@ -1,8 +1,21 @@
-import { and, asc, eq, gt, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { lessons, lessonWords, srsCards, WordRow, words } from "../../../db/schema";
 import { PARKED_LESSON_MIN_ORDER_INDEX } from "../../../engine/learningPathMeta";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
+
+export function activePathLessonCondition() {
+  return and(gt(lessons.coursePart, 0), lt(lessons.orderIndex, PARKED_LESSON_MIN_ORDER_INDEX))!;
+}
+
+export function hasLessonWordsMapping(db: SuraytDrizzleDb): boolean {
+  const sample = db.select({ wordId: lessonWords.wordId }).from(lessonWords).limit(1).get();
+  return Boolean(sample);
+}
+
+export function wordSrsJoinCondition() {
+  return and(eq(srsCards.itemId, words.id), eq(srsCards.itemType, "word"))!;
+}
 
 const STATUS_PRIORITY: Record<string, number> = {
   new: 1,
@@ -49,7 +62,7 @@ export function queryLessonWordProgress(
         })
         .from(lessonWords)
         .innerJoin(words, eq(words.id, lessonWords.wordId))
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .all()
     : db
         .select({
@@ -59,7 +72,7 @@ export function queryLessonWordProgress(
           status: srsCards.status,
         })
         .from(words)
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .all();
 }
 
@@ -79,7 +92,7 @@ export function queryWordsOrderedByWeakness(
         })
         .from(lessonWords)
         .innerJoin(words, eq(words.id, lessonWords.wordId))
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .where(inArray(lessonWords.lessonId, lessonIds))
         .all()
     : db
@@ -90,7 +103,7 @@ export function queryWordsOrderedByWeakness(
           repetitions: srsCards.repetitions,
         })
         .from(words)
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .where(inArray(words.lessonId, lessonIds))
         .all();
 
@@ -130,7 +143,7 @@ export function queryRoundWordsWithSrs(
         })
         .from(lessonWords)
         .innerJoin(words, eq(words.id, lessonWords.wordId))
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .where(eq(lessonWords.lessonId, lessonId))
         .all()
     : db
@@ -143,7 +156,7 @@ export function queryRoundWordsWithSrs(
           meaningQualified: srsCards.meaningQualified,
         })
         .from(words)
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .where(eq(words.lessonId, lessonId))
         .all()
         .map((row) => ({ ...row, orderIndex: 1000 }));
@@ -200,7 +213,7 @@ export function queryRefreshWordsWithSrs(
         })
         .from(lessonWords)
         .innerJoin(words, eq(words.id, lessonWords.wordId))
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .where(eq(lessonWords.lessonId, lessonId))
         .all()
     : db
@@ -211,7 +224,7 @@ export function queryRefreshWordsWithSrs(
           repetitions: srsCards.repetitions,
         })
         .from(words)
-        .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+        .leftJoin(srsCards, wordSrsJoinCondition())
         .where(eq(words.lessonId, lessonId))
         .all();
 
@@ -237,84 +250,156 @@ export interface ExtraWordPoolOptions {
  * Words belonging to the excluded lesson are skipped, parked lessons
  * (`course_part = 0` or `order_index >= 98`) never contribute, and the
  * `words.lesson_id` fallback only applies to words without any `lesson_words` row.
+ *
+ * Tiers are queried in bounded, ordered chunks: phase-primary, phase-legacy,
+ * all-active-primary, all-active-legacy, each sorted by distance to the excluded
+ * lesson. Further tiers only run when previous tiers did not fill `limit`.
  */
+function mapRawWordRow(row: Record<string, unknown>): WordRow {
+  return {
+    id: String(row.id),
+    lessonId: (row.lesson_id as string | null) ?? null,
+    sourceSection: (row.source_section as string | null) ?? null,
+    suraytLat: String(row.surayt_lat),
+    suraytLatSearch: String(row.surayt_lat_search),
+    suraytSerto: String(row.surayt_serto),
+    suraytSertoUnvocalized: String(row.surayt_serto_unvocalized),
+    rootRadicals: (row.root_radicals as string | null) ?? null,
+    partOfSpeech: String(row.part_of_speech),
+    gender: (row.gender as string | null) ?? null,
+    pluralLat: (row.plural_lat as string | null) ?? null,
+    pluralSerto: (row.plural_serto as string | null) ?? null,
+    translationNl: String(row.translation_nl),
+    translationEn: String(row.translation_en),
+    translationDe: String(row.translation_de),
+    audioUrl: (row.audio_url as string | null) ?? null,
+    audioAltUrl: (row.audio_alt_url as string | null) ?? null,
+    audioVerified: Number(row.audio_verified ?? 0),
+    audioLocal: (row.audio_local as string | null) ?? null,
+    category: String(row.category),
+    priorityTier: Number(row.priority_tier ?? 2),
+  };
+}
+
 export function queryExtraWordPool(db: SuraytDrizzleDb, options: ExtraWordPoolOptions): WordRow[] {
   const limit = options.limit ?? 40;
-  const excluded = new Set<string>();
-  for (const row of db
-    .select({ wordId: lessonWords.wordId })
-    .from(lessonWords)
-    .where(eq(lessonWords.lessonId, options.excludeLessonId))
-    .all()) {
-    excluded.add(row.wordId);
-  }
-  for (const row of db
-    .select({ id: words.id })
-    .from(words)
-    .where(eq(words.lessonId, options.excludeLessonId))
-    .all()) {
-    excluded.add(row.id);
-  }
+  const excludeLessonId = options.excludeLessonId;
+  const targetRow = db
+    .select({ orderIndex: lessons.orderIndex })
+    .from(lessons)
+    .where(eq(lessons.id, excludeLessonId))
+    .get();
+  const targetOrderIndex = targetRow?.orderIndex ?? null;
 
-  const out: WordRow[] = [];
+  const selected: WordRow[] = [];
   const seen = new Set<string>();
-  const collect = (rows: WordRow[]): boolean => {
+  const collectRows = (rows: WordRow[]): boolean => {
     for (const word of rows) {
-      if (seen.has(word.id) || excluded.has(word.id)) continue;
+      if (seen.has(word.id)) continue;
       seen.add(word.id);
-      out.push(word);
-      if (out.length >= limit) return true;
+      selected.push(word);
+      if (selected.length >= limit) return true;
     }
     return false;
   };
 
-  const fetchPrimary = (range?: { minOrder: number; maxOrder: number }): WordRow[] => {
-    const conditions = [
-      gt(lessons.coursePart, 0),
-      lt(lessons.orderIndex, PARKED_LESSON_MIN_ORDER_INDEX),
-      ne(lessons.id, options.excludeLessonId),
-    ];
-    if (range) {
-      conditions.push(gte(lessons.orderIndex, range.minOrder));
-      conditions.push(lte(lessons.orderIndex, range.maxOrder));
-    }
-    return db
-      .select({ word: words })
-      .from(lessonWords)
-      .innerJoin(words, eq(words.id, lessonWords.wordId))
-      .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
-      .where(and(...conditions))
-      .orderBy(asc(lessons.orderIndex), asc(lessonWords.orderIndex), asc(words.id))
-      .all()
-      .map((row) => row.word);
+  const excludedCte = sql`WITH excluded AS MATERIALIZED (
+    SELECT word_id FROM lesson_words WHERE lesson_id = ${excludeLessonId}
+    UNION
+    SELECT id FROM words WHERE lesson_id = ${excludeLessonId}
+  )`;
+
+  const fetchPrimaryRows = (range: { minOrder: number; maxOrder: number } | null): void => {
+    if (selected.length >= limit) return;
+    // At most `selected.length` rows can be duplicates, so `limit` rows always
+    // contain enough unseen candidates to fill the remaining slots.
+    const rows = range
+      ? (db.all<Record<string, unknown>>(sql`
+          ${excludedCte}
+          SELECT w.*
+          FROM lesson_words lw
+          JOIN words w ON w.id = lw.word_id
+          JOIN lessons l ON l.id = lw.lesson_id
+          WHERE l.course_part > 0
+            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
+            AND l.id <> ${excludeLessonId}
+            AND l.order_index >= ${range.minOrder}
+            AND l.order_index <= ${range.maxOrder}
+            AND lw.word_id NOT IN (SELECT word_id FROM excluded)
+          GROUP BY lw.word_id
+          ORDER BY
+            MIN(COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0)),
+            MIN(l.order_index),
+            MIN(lw.order_index),
+            lw.word_id
+          LIMIT ${limit}
+        `) as unknown as Record<string, unknown>[])
+      : (db.all<Record<string, unknown>>(sql`
+          ${excludedCte}
+          SELECT w.*
+          FROM lesson_words lw
+          JOIN words w ON w.id = lw.word_id
+          JOIN lessons l ON l.id = lw.lesson_id
+          WHERE l.course_part > 0
+            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
+            AND l.id <> ${excludeLessonId}
+            AND lw.word_id NOT IN (SELECT word_id FROM excluded)
+          GROUP BY lw.word_id
+          ORDER BY
+            MIN(COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0)),
+            MIN(l.order_index),
+            MIN(lw.order_index),
+            lw.word_id
+          LIMIT ${limit}
+        `) as unknown as Record<string, unknown>[]);
+    collectRows(rows.map(mapRawWordRow));
   };
 
-  const fetchLegacyFallback = (range?: { minOrder: number; maxOrder: number }): WordRow[] => {
-    const conditions = [
-      gt(lessons.coursePart, 0),
-      lt(lessons.orderIndex, PARKED_LESSON_MIN_ORDER_INDEX),
-      ne(lessons.id, options.excludeLessonId),
-      sql`NOT EXISTS (SELECT 1 FROM lesson_words lw WHERE lw.word_id = ${words.id})`,
-    ];
-    if (range) {
-      conditions.push(gte(lessons.orderIndex, range.minOrder));
-      conditions.push(lte(lessons.orderIndex, range.maxOrder));
-    }
-    return db
-      .select({ word: words })
-      .from(words)
-      .innerJoin(lessons, eq(lessons.id, words.lessonId))
-      .where(and(...conditions))
-      .orderBy(asc(lessons.orderIndex), asc(words.id))
-      .all()
-      .map((row) => row.word);
+  const fetchLegacyRows = (range: { minOrder: number; maxOrder: number } | null): void => {
+    if (selected.length >= limit) return;
+    const rows = range
+      ? (db.all<Record<string, unknown>>(sql`
+          ${excludedCte}
+          SELECT w.*
+          FROM words w
+          JOIN lessons l ON l.id = w.lesson_id
+          WHERE l.course_part > 0
+            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
+            AND l.id <> ${excludeLessonId}
+            AND l.order_index >= ${range.minOrder}
+            AND l.order_index <= ${range.maxOrder}
+            AND w.id NOT IN (SELECT word_id FROM excluded)
+            AND NOT EXISTS (SELECT 1 FROM lesson_words lwx WHERE lwx.word_id = w.id)
+          ORDER BY
+            COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0),
+            l.order_index,
+            w.id
+          LIMIT ${limit}
+        `) as unknown as Record<string, unknown>[])
+      : (db.all<Record<string, unknown>>(sql`
+          ${excludedCte}
+          SELECT w.*
+          FROM words w
+          JOIN lessons l ON l.id = w.lesson_id
+          WHERE l.course_part > 0
+            AND l.order_index < ${PARKED_LESSON_MIN_ORDER_INDEX}
+            AND l.id <> ${excludeLessonId}
+            AND w.id NOT IN (SELECT word_id FROM excluded)
+            AND NOT EXISTS (SELECT 1 FROM lesson_words lwx WHERE lwx.word_id = w.id)
+          ORDER BY
+            COALESCE(ABS(l.order_index - ${targetOrderIndex}), 0),
+            l.order_index,
+            w.id
+          LIMIT ${limit}
+        `) as unknown as Record<string, unknown>[]);
+    collectRows(rows.map(mapRawWordRow));
   };
 
   if (options.phaseRange) {
-    if (collect(fetchPrimary(options.phaseRange))) return out;
-    if (collect(fetchLegacyFallback(options.phaseRange))) return out;
+    fetchPrimaryRows(options.phaseRange);
+    fetchLegacyRows(options.phaseRange);
   }
-  if (collect(fetchPrimary())) return out;
-  collect(fetchLegacyFallback());
-  return out;
+  fetchPrimaryRows(null);
+  fetchLegacyRows(null);
+  return selected;
 }

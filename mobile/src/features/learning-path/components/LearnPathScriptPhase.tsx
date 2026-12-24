@@ -273,11 +273,10 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                               : theme.textPrimary,
                         },
                       ]}
-                      numberOfLines={1}
                     >
                       {item.lesson.dashboardTitleNl}
                     </Text>
-                    <Text style={[styles.plainSub, { color: theme.textMuted }]} numberOfLines={1}>
+                    <Text style={[styles.plainSub, { color: theme.textMuted }]}>
                       {item.lesson.roundMetaNl}
                     </Text>
                   </View>

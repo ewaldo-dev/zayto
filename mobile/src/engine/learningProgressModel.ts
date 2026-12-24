@@ -4,8 +4,8 @@ import {
   ScriptPhaseSummary,
 } from "../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
+import { deriveChapterState } from "./chapterStateModel";
 import {
-  findLearningPhaseForOrder,
   getDisplayPhaseNumber,
   getShortLessonTitle,
   LEARNING_PHASES,
@@ -126,27 +126,17 @@ export interface LearningProgressSnapshot {
 
 export const MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE = 2;
 
-export function findPhaseForOrder(orderIndex: number): LearningPhase | null {
-  return findLearningPhaseForOrder(orderIndex);
-}
-
 export function getEffectiveChapterState(
   lesson: LessonWithProgress
 ): LessonWithProgress["chapterState"] {
-  // Defensive guard against legacy rows that might have both passed=true and needsRemediation=true
-  if (lesson.examPassed || lesson.chapterState === "passed") {
-    return "passed";
-  }
-  if (
-    lesson.totalWords > 0 &&
-    (lesson.learnedWords >= lesson.totalWords || lesson.needsRemediation || lesson.hasAttemptedExam)
-  ) {
-    return lesson.needsRemediation ? "needs_remediation" : "ready_for_exam";
-  }
-  if (lesson.learnedWords > 0) {
-    return "in_progress";
-  }
-  return "upcoming";
+  return deriveChapterState({
+    totalWords: lesson.totalWords,
+    learnedWords: lesson.learnedWords,
+    examPassed: lesson.examPassed,
+    needsRemediation: lesson.needsRemediation,
+    hasAttemptedExam: lesson.hasAttemptedExam,
+    existingState: lesson.chapterState,
+  });
 }
 
 export function resolveSessionMeta(

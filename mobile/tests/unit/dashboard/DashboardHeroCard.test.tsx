@@ -1,0 +1,192 @@
+import { render } from "@testing-library/react-native";
+import type { LessonWithProgress } from "../../../src/core/db/repositories";
+import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
+import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import type { LearningNextAction } from "../../../src/engine/learningProgress";
+import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
+import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
+
+jest.mock("lucide-react-native", () => ({
+  AlertTriangle: () => null,
+  ArrowRight: () => null,
+  Award: () => null,
+  ClipboardCheck: () => null,
+  Clock: () => null,
+  Layers: () => null,
+  Lock: () => null,
+  RotateCcw: () => null,
+}));
+
+jest.mock("../../../src/components/typography/DualScriptText", () => ({
+  DualScriptText: () => null,
+}));
+
+const LONG_TITLE = "Een ontzettend lange titel die op smalle schermen volledig moet kunnen wrappen";
+const LONG_SUBTITLE =
+  "Een lange toelichting die vroeger werd afgekapt door numberOfLines en nu volledig zichtbaar is";
+const LONG_LOCK_NOTE =
+  "Je hebt al twee openstaande toetsen. Haal eerst een toets om verder te gaan.";
+
+function makeLesson(
+  orderIndex: number,
+  overrides: Partial<LessonWithProgress> = {}
+): LessonWithProgress {
+  return {
+    id: `lesson_${orderIndex}`,
+    slug: `lesson-${orderIndex}`,
+    titleNl: LONG_TITLE,
+    titleSuraytLat: "shlomo",
+    titleSuraytSerto: "ܫܠܳܡܳܐ",
+    locationTheme: "Midyat",
+    orderIndex,
+    coursePart: 1,
+    sourceSection: `1.${orderIndex}`,
+    descriptionNl: "Testles",
+    totalWords: 20,
+    learnedWords: 7,
+    masteredWords: 0,
+    progressPercent: 35,
+    examPassed: false,
+    bestExamScore: null,
+    needsRemediation: false,
+    hasAttemptedExam: false,
+    chapterState: "in_progress",
+    ...overrides,
+  };
+}
+
+const SESSION: ActiveExamSessionSummary = {
+  examKey: "chapter_lesson_20",
+  examType: "chapter",
+  currentIndex: 0,
+  totalQuestions: 12,
+  leaveWarnings: 0,
+  startedAt: 0,
+  timeLimitSec: 420,
+  status: "in_progress",
+};
+
+const HANDLERS = {
+  onOpenLesson: jest.fn(),
+  onOpenExam: jest.fn(),
+  onOpenReview: jest.fn(),
+  onOpenScriptLesson: jest.fn(),
+};
+
+async function expectFullTexts(action: LearningNextAction, expectedTexts: string[]) {
+  const view = await render(<DashboardHeroCard action={action} {...HANDLERS} />);
+  for (const expected of expectedTexts) {
+    expect(view.getByText(expected).props.numberOfLines).toBeUndefined();
+  }
+}
+
+describe("DashboardHeroCard truncation elimination", () => {
+  test("renders long running-exam and expired-exam text without numberOfLines", async () => {
+    const running: LearningNextAction = {
+      kind: "resume_exam",
+      session: SESSION,
+      remainingSec: 65,
+      titleNl: LONG_TITLE,
+      subtitleNl: LONG_SUBTITLE,
+    };
+    await expectFullTexts(running, [
+      LONG_TITLE,
+      `${LONG_SUBTITLE} (vraag 1 van 12)`,
+      "De klok loopt door",
+    ]);
+
+    const expired: LearningNextAction = {
+      kind: "expired_exam",
+      session: SESSION,
+      titleNl: LONG_TITLE,
+      subtitleNl: LONG_SUBTITLE,
+    };
+    await expectFullTexts(expired, [
+      LONG_TITLE,
+      "De tijd is verlopen. Bekijk je uitslag en aandachtspunten.",
+      LONG_SUBTITLE,
+    ]);
+  });
+
+  test("renders long script lesson and script phase exam text without numberOfLines", async () => {
+    const scriptLesson: LearningNextAction = {
+      kind: "script_lesson",
+      lesson: {
+        ...SCRIPT_LESSONS[0],
+        dashboardTitleNl: LONG_TITLE,
+        shortActivityNl: LONG_SUBTITLE,
+      },
+      completedCount: 0,
+      totalCount: 6,
+    };
+    await expectFullTexts(scriptLesson, [LONG_TITLE, LONG_SUBTITLE]);
+
+    const scriptPhaseExam: LearningNextAction = {
+      kind: "script_phase_exam",
+      examKey: "phase_script",
+      needsRemediation: false,
+    };
+    await expectFullTexts(scriptPhaseExam, [
+      "Fasetoets 1: Het schrift",
+      "Min. 80% totaal, 60% per pijler",
+    ]);
+  });
+
+  test("renders long phase-exam, remediation, and chapter-exam text without numberOfLines", async () => {
+    const phase = { ...LEARNING_PHASES[0], title: LONG_TITLE, promise: LONG_SUBTITLE };
+    const phaseExam: LearningNextAction = {
+      kind: "phase_exam",
+      phase,
+      examKey: `phase_${phase.id}`,
+      needsRemediation: false,
+      remediationTargetLessonId: "lesson_20",
+      secondaryLesson: makeLesson(20, { titleNl: LONG_LOCK_NOTE }),
+    };
+    await expectFullTexts(phaseExam, [
+      `Fase 2: ${LONG_TITLE}`,
+      LONG_SUBTITLE,
+      `Of ga alvast verder met Het lichaam & bewegen`,
+    ]);
+
+    const remediate: LearningNextAction = {
+      kind: "remediate_exam",
+      lesson: makeLesson(20),
+      examKey: "chapter_lesson_20",
+      secondaryLesson: null,
+      lockNoteNl: LONG_LOCK_NOTE,
+    };
+    await expectFullTexts(remediate, [LONG_TITLE, LONG_LOCK_NOTE, "Speel je toets weer vrij"]);
+
+    const chapterExam: LearningNextAction = {
+      kind: "chapter_exam",
+      lesson: makeLesson(20),
+      examKey: "chapter_lesson_20",
+      secondaryLesson: null,
+      lockNoteNl: LONG_LOCK_NOTE,
+    };
+    await expectFullTexts(chapterExam, [LONG_TITLE, "12 vragen (min. 80% nodig)", LONG_LOCK_NOTE]);
+  });
+
+  test("renders long lesson and completed text without numberOfLines", async () => {
+    const lessonAction: LearningNextAction = {
+      kind: "lesson",
+      lesson: makeLesson(20),
+      phase: LEARNING_PHASES[0],
+    };
+    await expectFullTexts(lessonAction, ["Les 20: Het lichaam & bewegen", "7 van 20 woorden"]);
+
+    const completed: LearningNextAction = {
+      kind: "completed",
+      passedChapters: 45,
+      totalChapters: 45,
+      passedPhases: 9,
+      totalPhases: 9,
+      refreshLesson: makeLesson(20),
+    };
+    await expectFullTexts(completed, [
+      "Alle hoofdstukken gehaald",
+      "9/9 fasetoetsen behaald. Houd je Surayt scherp met gespreide herhaling.",
+      "Fris Het lichaam & bewegen op",
+    ]);
+  });
+});

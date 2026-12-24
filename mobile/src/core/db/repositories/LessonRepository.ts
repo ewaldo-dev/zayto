@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import {
   examResults,
   LessonRow,
@@ -23,12 +23,15 @@ import {
   querySentenceWordLinks,
 } from "./lessonDialogueQueries";
 import {
+  activePathLessonCondition,
+  hasLessonWordsMapping,
   partitionAndSortRoundWords,
   queryExtraWordPool,
   queryLessonWordProgress,
   queryRefreshWordsWithSrs,
   queryRoundWordsWithSrs,
   queryWordsOrderedByWeakness,
+  wordSrsJoinCondition,
 } from "./lessonWordQueries";
 import {
   isSentenceShortEnough,
@@ -37,10 +40,10 @@ import {
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 import { planAnchorGuidedBatch } from "../../../engine/anchorBatchPlanner";
+import { deriveChapterState, type ChapterState } from "../../../engine/chapterStateModel";
 import { findLearningPhaseForOrder } from "../../../engine/learningPathMeta";
 
-export type ChapterState =
-  "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
+export type { ChapterState } from "../../../engine/chapterStateModel";
 
 export interface LessonWithProgress extends LessonRow {
   totalWords: number;
@@ -91,7 +94,7 @@ export class LessonRepository extends BaseRepository {
 
   getByPhaseRange(minOrder: number, maxOrder: number, opts?: LessonQueryOptions): LessonRow[] {
     const rangeCond = and(gte(lessons.orderIndex, minOrder), lte(lessons.orderIndex, maxOrder));
-    const where = opts?.includeNonPath ? rangeCond : and(rangeCond, gt(lessons.coursePart, 0));
+    const where = opts?.includeNonPath ? rangeCond : and(rangeCond, activePathLessonCondition());
     return this.db.select().from(lessons).where(where).orderBy(asc(lessons.orderIndex)).all();
   }
 
@@ -100,20 +103,100 @@ export class LessonRepository extends BaseRepository {
     return phaseLessons.length > 0 ? phaseLessons[phaseLessons.length - 1].id : "";
   }
 
-  private hasLessonWordsMapping(): boolean {
-    const sample = this.db.select({ wordId: lessonWords.wordId }).from(lessonWords).limit(1).get();
-    return Boolean(sample);
+  /**
+   * Lightweight active lesson lookup for the dictionary: avoids hydrating all
+   * lesson-word SRS rows via `getAllWithProgress()`.
+   */
+  getActivePathLessonOrderIndex(): number | null {
+    const pathLessons = this.db
+      .select({ id: lessons.id, orderIndex: lessons.orderIndex })
+      .from(lessons)
+      .where(activePathLessonCondition())
+      .orderBy(asc(lessons.orderIndex), asc(lessons.id))
+      .all();
+    if (pathLessons.length === 0) return null;
+
+    const countsByLesson = new Map<string, { total: number; learned: number }>();
+    const countRows = hasLessonWordsMapping(this.db)
+      ? this.db
+          .select({
+            lessonId: lessonWords.lessonId,
+            total: sql<number>`count(*)`,
+            learned: sql<number>`coalesce(sum(case when ${srsCards.repetitions} >= 1 and ${srsCards.meaningQualified} = 1 then 1 else 0 end), 0)`,
+          })
+          .from(lessonWords)
+          .innerJoin(words, eq(words.id, lessonWords.wordId))
+          .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
+          .leftJoin(srsCards, wordSrsJoinCondition())
+          .where(activePathLessonCondition())
+          .groupBy(lessonWords.lessonId)
+          .all()
+      : this.db
+          .select({
+            lessonId: words.lessonId,
+            total: sql<number>`count(*)`,
+            learned: sql<number>`coalesce(sum(case when ${srsCards.repetitions} >= 1 and ${srsCards.meaningQualified} = 1 then 1 else 0 end), 0)`,
+          })
+          .from(words)
+          .innerJoin(lessons, eq(lessons.id, words.lessonId))
+          .leftJoin(srsCards, wordSrsJoinCondition())
+          .where(activePathLessonCondition())
+          .groupBy(words.lessonId)
+          .all();
+    for (const row of countRows) {
+      if (!row.lessonId) continue;
+      countsByLesson.set(row.lessonId, {
+        total: Number(row.total),
+        learned: Number(row.learned),
+      });
+    }
+
+    const examByKey = new Map(
+      this.db
+        .select({
+          examKey: examResults.examKey,
+          passed: examResults.passed,
+          needsRemediation: examResults.needsRemediation,
+          attempts: examResults.attempts,
+        })
+        .from(examResults)
+        .all()
+        .map((exam) => [exam.examKey, exam])
+    );
+
+    const states = pathLessons.map((lesson) => {
+      const counts = countsByLesson.get(lesson.id) ?? { total: 0, learned: 0 };
+      const exam = examByKey.get(`chapter_${lesson.id}`);
+      const chapterState = deriveChapterState({
+        totalWords: counts.total,
+        learnedWords: counts.learned,
+        examPassed: Boolean(exam?.passed),
+        needsRemediation: Boolean(exam?.needsRemediation),
+        hasAttemptedExam: Boolean(exam && exam.attempts > 0),
+      });
+      return { orderIndex: lesson.orderIndex, chapterState };
+    });
+
+    const inProgress = states.find(
+      (lesson) =>
+        lesson.chapterState === "in_progress" ||
+        lesson.chapterState === "ready_for_exam" ||
+        lesson.chapterState === "needs_remediation"
+    );
+    if (inProgress) return inProgress.orderIndex;
+    const firstUnpassed = states.find((lesson) => lesson.chapterState !== "passed");
+    return firstUnpassed ? firstUnpassed.orderIndex : null;
   }
 
   getAllWithProgress(opts?: LessonQueryOptions): LessonWithProgress[] {
     const baseQuery = this.db.select().from(lessons);
     const allLessons = (
-      opts?.includeNonPath ? baseQuery : baseQuery.where(gt(lessons.coursePart, 0))
+      opts?.includeNonPath ? baseQuery : baseQuery.where(activePathLessonCondition())
     )
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
-    const useJunction = this.hasLessonWordsMapping();
+    const useJunction = hasLessonWordsMapping(this.db);
     const wordProgressRows = queryLessonWordProgress(this.db, useJunction);
 
     const allExams = this.db.select().from(examResults).all();
@@ -147,18 +230,13 @@ export class LessonRepository extends BaseRepository {
       const bestExamScore = exam ? exam.bestScore : null;
       const needsRemediation = Boolean(exam?.needsRemediation);
       const hasAttemptedExam = Boolean(exam && exam.attempts > 0);
-
-      let chapterState: ChapterState = "upcoming";
-      if (examPassed) {
-        chapterState = "passed";
-      } else if (
-        counts.total > 0 &&
-        (counts.learned >= counts.total || needsRemediation || hasAttemptedExam)
-      ) {
-        chapterState = needsRemediation ? "needs_remediation" : "ready_for_exam";
-      } else if (counts.learned > 0) {
-        chapterState = "in_progress";
-      }
+      const chapterState = deriveChapterState({
+        totalWords: counts.total,
+        learnedWords: counts.learned,
+        examPassed,
+        needsRemediation,
+        hasAttemptedExam,
+      });
 
       return {
         ...lesson,
@@ -177,7 +255,7 @@ export class LessonRepository extends BaseRepository {
 
   getWordsOrderedByWeakness(lessonIds: string[]): WordRow[] {
     if (!lessonIds.length) return [];
-    return queryWordsOrderedByWeakness(this.db, lessonIds, this.hasLessonWordsMapping());
+    return queryWordsOrderedByWeakness(this.db, lessonIds, hasLessonWordsMapping(this.db));
   }
 
   getDialogueSentencesForLessons(lessonIds: string[], limit?: number): SentenceRow[] {
@@ -249,7 +327,7 @@ export class LessonRepository extends BaseRepository {
     const lesson = this.getById(lessonId);
     if (!lesson) return null;
 
-    const joined = queryRoundWordsWithSrs(this.db, lessonId, this.hasLessonWordsMapping());
+    const joined = queryRoundWordsWithSrs(this.db, lessonId, hasLessonWordsMapping(this.db));
     const { unlearned, learned } = partitionAndSortRoundWords(joined);
 
     const allLessonWords = [...unlearned, ...learned].map((r) => r.word);
@@ -389,7 +467,7 @@ export class LessonRepository extends BaseRepository {
   }
 
   getRefreshWords(lessonId: string, limit = 8): { words: WordRow[]; pool: WordRow[] } {
-    const all = queryRefreshWordsWithSrs(this.db, lessonId, this.hasLessonWordsMapping()).map(
+    const all = queryRefreshWordsWithSrs(this.db, lessonId, hasLessonWordsMapping(this.db)).map(
       (r) => r.word
     );
     return {

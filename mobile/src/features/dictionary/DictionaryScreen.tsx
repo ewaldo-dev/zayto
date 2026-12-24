@@ -174,7 +174,6 @@ export default function DictionaryScreen() {
                       styles.segmentLabel,
                       { color: active ? theme.onPrimary : theme.textSecondary },
                     ]}
-                    numberOfLines={1}
                   >
                     {tab.label}
                   </Text>
@@ -335,6 +334,8 @@ const styles = StyleSheet.create({
   segmentLabel: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    flexShrink: 1,
+    textAlign: "center",
   },
   listWrap: { ...centeredContentStyle, flex: 1, position: "relative" },
   listAnimatedWrap: { flex: 1 },

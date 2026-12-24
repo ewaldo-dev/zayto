@@ -35,6 +35,33 @@ export function formatWordCountLabel(count: number): string {
   return count === 1 ? "1 woord" : `${count.toLocaleString("nl-NL")} woorden`;
 }
 
+export interface LessonSectionTitleDetails {
+  label: string;
+  includesOrderIndex: boolean;
+}
+
+/**
+ * Formats a lesson title without duplicating an existing "Les X:" or "Hoofdstuk X:" prefix
+ * and reports whether the resulting label visibly contains `orderIndex`.
+ */
+export function formatLessonSectionTitleDetails(
+  lessonTitleNl: string | null | undefined,
+  orderIndex: number
+): LessonSectionTitleDetails {
+  const trimmed = (lessonTitleNl ?? "").trim();
+  if (!trimmed) {
+    return { label: `Les ${orderIndex}`, includesOrderIndex: true };
+  }
+  const prefixed = /^(?:les|hoofdstuk)\s+(\d+)/i.exec(trimmed);
+  if (prefixed) {
+    return {
+      label: trimmed,
+      includesOrderIndex: Number(prefixed[1]) === orderIndex,
+    };
+  }
+  return { label: `Les ${orderIndex}: ${trimmed}`, includesOrderIndex: true };
+}
+
 /**
  * Formats a lesson title without duplicating an existing "Les X:" or "Hoofdstuk X:" prefix.
  */
@@ -42,12 +69,7 @@ export function formatLessonSectionTitle(
   lessonTitleNl: string | null | undefined,
   orderIndex: number
 ): string {
-  const trimmed = (lessonTitleNl ?? "").trim();
-  if (!trimmed) return `Les ${orderIndex}`;
-  if (/^(les|hoofdstuk)\s+\d+/i.test(trimmed)) {
-    return trimmed;
-  }
-  return `Les ${orderIndex}: ${trimmed}`;
+  return formatLessonSectionTitleDetails(lessonTitleNl, orderIndex).label;
 }
 
 /**

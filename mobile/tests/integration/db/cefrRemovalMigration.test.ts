@@ -252,4 +252,38 @@ describe("legacy CEFR column removal migration", () => {
         .some((column) => column.name === "cefr_level")
     ).toBe(false);
   });
+
+  test("logs failed per-table drops and still migrates the remaining tables", async () => {
+    const wasmPath = path.resolve(__dirname, "../../../node_modules/sql.js/dist/sql-wasm.wasm");
+    const wasmBinary = fs.readFileSync(wasmPath);
+    const SQL = await initSqlJs({
+      wasmBinary: wasmBinary.buffer.slice(
+        wasmBinary.byteOffset,
+        wasmBinary.byteOffset + wasmBinary.byteLength
+      ),
+    });
+    const sqlDb = new SQL.Database();
+    for (const statement of SURAYT_DB_V29_SCHEMA_SQL) {
+      sqlDb.run(statement);
+    }
+    sqlDb.run("CREATE INDEX idx_legacy_words_cefr ON words(cefr_level)");
+    const rawDb = createRawSqliteAdapter(sqlDb);
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      ensureLegacyCefrColumnsRemoved(rawDb);
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(String(warnSpy.mock.calls[0]?.[0])).toContain("words");
+      for (const table of ["lessons", "sentences"]) {
+        const columns = rawDb.getAllSync<{ name: string }>(`PRAGMA table_info(${table})`);
+        expect(columns.some((column) => column.name === "cefr_level")).toBe(false);
+      }
+      {
+        const columns = rawDb.getAllSync<{ name: string }>(`PRAGMA table_info(words)`);
+        expect(columns.some((column) => column.name === "cefr_level")).toBe(true);
+      }
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 });

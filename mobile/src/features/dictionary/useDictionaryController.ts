@@ -13,8 +13,6 @@ import type { VerbConjugationRow, WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
 import {
   type AlphabetIndexEntry,
-  buildCachedDictionaryView,
-  type CachedDictionaryView,
   computePreparedCounts,
   DICT_LAYOUT_HEIGHTS,
   DictionaryFilter,
@@ -22,24 +20,10 @@ import {
   DictionarySortMode,
   filterPreparedEntries,
   isAlphabeticalSortMode,
+  getCachedDictionaryView,
   prepareDictionaryEntries,
 } from "./dictionaryModel";
 import { buildWordDetailContext, type WordDetailContext } from "./wordContextGraph";
-
-function resolveActiveLessonMeta(): { orderIndex: number | null } {
-  const lessonsWithProgress = lessonRepository.getAllWithProgress();
-  if (lessonsWithProgress.length === 0) {
-    return { orderIndex: null };
-  }
-  const inProgress = lessonsWithProgress.find(
-    (l) => l.chapterState === "in_progress" || l.chapterState === "ready_for_exam"
-  );
-  if (inProgress) {
-    return { orderIndex: inProgress.orderIndex };
-  }
-  const firstUnpassed = lessonsWithProgress.find((l) => l.chapterState !== "passed");
-  return { orderIndex: firstUnpassed ? firstUnpassed.orderIndex : null };
-}
 
 function loadWordDetailContext(word: WordRow, catalog: DictionaryWordEntry[]): WordDetailContext {
   const candidateSentences = wordRepository.getCandidateExampleSentences(word);
@@ -56,11 +40,10 @@ export function useDictionaryController(
   const [catalog, setCatalog] = useState<DictionaryWordEntry[]>(() =>
     wordRepository.getDictionaryCatalog()
   );
-  const [activeLessonMeta, setActiveLessonMeta] = useState<{
-    orderIndex: number | null;
-  }>(() => resolveActiveLessonMeta());
-
-  const activeLessonOrder = activeLessonMeta.orderIndex;
+  const [activeLessonOrder, setActiveLessonOrder] = useState<number | null>(() =>
+    lessonRepository.getActivePathLessonOrderIndex()
+  );
+  const progressSignatureRef = useRef<string | null>(null);
 
   const [query, setQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -72,7 +55,9 @@ export function useDictionaryController(
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
 
   const sortModeRef = useRef<DictionarySortMode>(sortMode);
-  sortModeRef.current = sortMode;
+  useEffect(() => {
+    sortModeRef.current = sortMode;
+  }, [sortMode]);
   const retryJumpIndexRef = useRef<number | null>(null);
   const pendingModeRafRef = useRef<number | null>(null);
   const isModeTransitioningRef = useRef(false);
@@ -87,7 +72,9 @@ export function useDictionaryController(
   const [selectedEntry, setSelectedEntry] = useState<DictionaryWordEntry | null>(null);
   const [detailHistory, setDetailHistory] = useState<DictionaryWordEntry[]>([]);
   const detailHistoryRef = useRef<DictionaryWordEntry[]>(detailHistory);
-  detailHistoryRef.current = detailHistory;
+  useEffect(() => {
+    detailHistoryRef.current = detailHistory;
+  }, [detailHistory]);
 
   const [selectedContext, setSelectedContext] = useState<WordDetailContext | null>(null);
   const [selectedVerb, setSelectedVerb] = useState<WordRow | null>(null);
@@ -95,8 +82,14 @@ export function useDictionaryController(
 
   useFocusEffect(
     useCallback(() => {
-      setCatalog(wordRepository.getDictionaryCatalog());
-      setActiveLessonMeta(resolveActiveLessonMeta());
+      const nextSignature = wordRepository.getDictionaryProgressSignature();
+      if (progressSignatureRef.current === null) {
+        progressSignatureRef.current = nextSignature;
+      } else if (nextSignature !== progressSignatureRef.current) {
+        progressSignatureRef.current = nextSignature;
+        setCatalog(wordRepository.getDictionaryCatalog());
+      }
+      setActiveLessonOrder(lessonRepository.getActivePathLessonOrderIndex());
     }, [])
   );
 
@@ -125,44 +118,17 @@ export function useDictionaryController(
 
   const isSearching = query.trim().length > 0;
 
-  const modeCacheRef = useRef<{
-    entriesRef: typeof filteredEntries;
-    activeLessonOrder: number | null;
-    isSearching: boolean;
-    views: Map<DictionarySortMode, CachedDictionaryView>;
-  }>({
-    entriesRef: filteredEntries,
-    activeLessonOrder,
-    isSearching,
-    views: new Map(),
-  });
-
-  const cachedView = useMemo(() => {
-    const cache = modeCacheRef.current;
-    if (
-      cache.entriesRef !== filteredEntries ||
-      cache.activeLessonOrder !== activeLessonOrder ||
-      cache.isSearching !== isSearching
-    ) {
-      cache.entriesRef = filteredEntries;
-      cache.activeLessonOrder = activeLessonOrder;
-      cache.isSearching = isSearching;
-      cache.views = new Map();
-    }
-
-    const existing = cache.views.get(sortMode);
-    if (existing) return existing;
-
-    const built = buildCachedDictionaryView(
-      filteredEntries,
-      sortMode,
-      activeLessonOrder,
-      !isSearching,
-      isSearching
-    );
-    cache.views.set(sortMode, built);
-    return built;
-  }, [filteredEntries, sortMode, activeLessonOrder, isSearching]);
+  const cachedView = useMemo(
+    () =>
+      getCachedDictionaryView(
+        filteredEntries,
+        sortMode,
+        activeLessonOrder,
+        !isSearching,
+        isSearching
+      ),
+    [filteredEntries, sortMode, activeLessonOrder, isSearching]
+  );
 
   const { flatResult, itemLayouts } = cachedView;
   const isAlphaMode = isAlphabeticalSortMode(sortMode);
@@ -175,7 +141,9 @@ export function useDictionaryController(
   );
 
   const itemLayoutsRef = useRef(itemLayouts);
-  itemLayoutsRef.current = itemLayouts;
+  useEffect(() => {
+    itemLayoutsRef.current = itemLayouts;
+  }, [itemLayouts]);
   const effectiveActiveLetter = activeLetter ?? alphabetIndex[0]?.letter ?? null;
 
   useEffect(() => {

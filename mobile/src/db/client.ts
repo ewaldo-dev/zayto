@@ -28,54 +28,53 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
   }
 
   let isPopulated = false;
-  let checkDb: SQLite.SQLiteDatabase | null = null;
+  let db: SQLite.SQLiteDatabase | null = null;
   try {
-    checkDb = SQLite.openDatabaseSync(DB_NAME);
-    const row = checkDb.getFirstSync<{ count: number }>(
+    db = SQLite.openDatabaseSync(DB_NAME);
+    const row = db.getFirstSync<{ count: number }>(
       "SELECT count(*) as count FROM sqlite_master WHERE type='table' AND name='lessons';"
     );
     isPopulated = (row?.count ?? 0) > 0;
   } catch {
     isPopulated = false;
-  } finally {
-    try {
-      checkDb?.closeSync();
-    } catch {
-      // Ignore secondary close error on probe handle.
-    }
   }
 
   if (!isPopulated) {
+    try {
+      db?.closeSync();
+    } catch {
+      // Ignore secondary close error on probe handle before importing the asset.
+    }
     await SQLite.importDatabaseFromAssetAsync(DB_NAME, {
       assetId: require("../../assets/database/surayt.db"),
       forceOverwrite: true,
     });
+    db = SQLite.openDatabaseSync(DB_NAME);
   } else {
+    const localDb = db!;
     try {
-      const preSyncDb = SQLite.openDatabaseSync(DB_NAME);
-      try {
-        ensureLegacyCefrColumnsRemoved(preSyncDb as unknown as RawSqliteDb);
-      } finally {
-        preSyncDb.closeSync();
-      }
+      ensureLegacyCefrColumnsRemoved(localDb as unknown as RawSqliteDb);
     } catch (migrateErr) {
       console.warn("Failed to remove legacy CEFR columns before sync:", migrateErr);
     }
     try {
-      await syncBundledContentIfNeeded();
+      await syncBundledContentIfNeeded(localDb);
     } catch (syncErr) {
       console.warn("Failed to sync bundled database, using existing local database:", syncErr);
     }
   }
 
-  sqliteInstance = SQLite.openDatabaseSync(DB_NAME);
+  if (!db) {
+    throw new Error("Failed to open local database.");
+  }
+  sqliteInstance = db;
   try {
-    const rawDb = sqliteInstance as unknown as RawSqliteDb;
+    const rawDb = db as unknown as RawSqliteDb;
     ensureRuntimeTables(rawDb);
     ensureSentenceSchema(rawDb);
     backfillSrsMeaningQualified(rawDb);
 
-    drizzleInstance = drizzle(sqliteInstance, { schema });
+    drizzleInstance = drizzle(db, { schema });
     return drizzleInstance;
   } catch (err) {
     try {
@@ -92,20 +91,18 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
 /**
  * Compares `content_version` between the local user database and the bundled asset DB.
  * Runs a non-destructive JS-driven `withTransactionSync` UPSERT when a newer version is bundled.
+ * The shared local handle is owned by `initializeDatabase()` and is never closed here.
  */
-async function syncBundledContentIfNeeded(): Promise<void> {
+async function syncBundledContentIfNeeded(localDb: SQLite.SQLiteDatabase): Promise<void> {
   // Fast path: check local content_version against JS constant before copying the 10.6 MB seed DB.
-  const precheckDb = SQLite.openDatabaseSync(DB_NAME);
   let precheckVer = 0;
   try {
-    const row = precheckDb.getFirstSync<{ value: string }>(
+    const row = localDb.getFirstSync<{ value: string }>(
       "SELECT value FROM main.app_meta WHERE key = 'content_version'"
     );
     precheckVer = parseInt(row?.value ?? "0", 10);
   } catch {
     precheckVer = 0;
-  } finally {
-    precheckDb.closeSync();
   }
   if (precheckVer >= BUNDLED_CONTENT_VERSION) {
     return;
@@ -119,17 +116,15 @@ async function syncBundledContentIfNeeded(): Promise<void> {
 
   try {
     let seedDb: SQLite.SQLiteDatabase | null = null;
-    let db: SQLite.SQLiteDatabase | null = null;
     try {
       seedDb = SQLite.openDatabaseSync(SEED_DB_NAME);
       const bundledVersionRow = seedDb.getFirstSync<{ value: string }>(
         "SELECT value FROM app_meta WHERE key = 'content_version'"
       );
 
-      db = SQLite.openDatabaseSync(DB_NAME);
       let localVersionRow: { value: string } | null = null;
       try {
-        localVersionRow = db.getFirstSync<{ value: string }>(
+        localVersionRow = localDb.getFirstSync<{ value: string }>(
           "SELECT value FROM main.app_meta WHERE key = 'content_version'"
         );
       } catch {}
@@ -141,7 +136,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
         return;
       }
 
-      const rawDb = db as unknown as RawSqliteDb;
+      const rawDb = localDb as unknown as RawSqliteDb;
       ensureSchemaV2(rawDb);
 
       const seedTables = readSeedContentTables(seedDb as unknown as RawSqliteDb);
@@ -154,9 +149,6 @@ async function syncBundledContentIfNeeded(): Promise<void> {
     } finally {
       try {
         seedDb?.closeSync();
-      } catch {}
-      try {
-        db?.closeSync();
       } catch {}
     }
   } finally {

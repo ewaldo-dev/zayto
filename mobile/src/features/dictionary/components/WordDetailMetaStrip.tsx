@@ -7,7 +7,7 @@ import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/ty
 import {
   formatGenderNl,
   formatLessonOrderContextNl,
-  formatLessonSectionTitle,
+  formatLessonSectionTitleDetails,
   formatWordTypeNl,
 } from "../dictionaryFormatters";
 
@@ -32,17 +32,17 @@ export const WordDetailMetaStrip: React.FC<WordDetailMetaStripProps> = ({
   const { word, lessonTitleNl, lessonOrderIndex, hasConjugations } = entry;
   const wordTypeLabel = formatWordTypeNl(word, hasConjugations);
   const genderLabel = formatGenderNl(word.gender);
-  const singleLessonLabel =
-    lessonOrderIndex !== null ? formatLessonSectionTitle(lessonTitleNl, lessonOrderIndex) : null;
+  const singleLessonTitle =
+    lessonOrderIndex !== null
+      ? formatLessonSectionTitleDetails(lessonTitleNl, lessonOrderIndex)
+      : null;
+  const singleLessonLabel = singleLessonTitle?.label ?? null;
   const multipleLessonLabel =
     entry.lessons.length > 1
       ? `Lessen ${entry.lessons.map((ref) => ref.orderIndex).join(", ")}`
       : null;
   const lessonNumberVisible =
-    multipleLessonLabel !== null ||
-    (singleLessonLabel !== null &&
-      lessonOrderIndex !== null &&
-      new RegExp(`\\b${lessonOrderIndex}\\b`).test(singleLessonLabel));
+    multipleLessonLabel !== null || singleLessonTitle?.includesOrderIndex === true;
   const lessonContextLabel = formatLessonOrderContextNl(lessonOrderIndex, activeLessonOrder, {
     lessonNumberVisible,
   });
@@ -65,9 +65,7 @@ export const WordDetailMetaStrip: React.FC<WordDetailMetaStripProps> = ({
             key={`${label}_${idx}`}
             style={[styles.pill, { backgroundColor: theme.surface, borderColor: theme.border }]}
           >
-            <Text style={[styles.pillText, { color: theme.textSecondary }]} numberOfLines={1}>
-              {label}
-            </Text>
+            <Text style={[styles.pillText, { color: theme.textSecondary }]}>{label}</Text>
           </View>
         ))}
       </View>

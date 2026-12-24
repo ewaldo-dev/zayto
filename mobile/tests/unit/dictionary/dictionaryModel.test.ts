@@ -9,7 +9,9 @@ import {
   formatGenderNl,
   formatLessonOrderContextNl,
   formatLessonSectionTitle,
+  formatLessonSectionTitleDetails,
   formatWordTypeNl,
+  getCachedDictionaryView,
   isAlphabeticalSortMode,
   prepareDictionaryEntries,
   resolveAlphabetIndexFromY,
@@ -117,6 +119,41 @@ describe("dictionaryModel", () => {
     expect(formatLessonSectionTitle("Hoofdstuk 4: Familie", 4)).toBe("Hoofdstuk 4: Familie");
     expect(formatLessonSectionTitle("Thuis en familie", 2)).toBe("Les 2: Thuis en familie");
     expect(formatLessonSectionTitle(null, 5)).toBe("Les 5");
+  });
+
+  test("reports whether the formatted lesson label visibly contains the lesson number", () => {
+    expect(formatLessonSectionTitleDetails("Les 12: Op reis", 12)).toEqual({
+      label: "Les 12: Op reis",
+      includesOrderIndex: true,
+    });
+    expect(formatLessonSectionTitleDetails("Hoofdstuk 4: Familie", 4)).toEqual({
+      label: "Hoofdstuk 4: Familie",
+      includesOrderIndex: true,
+    });
+    expect(formatLessonSectionTitleDetails("Thuis en familie", 2)).toEqual({
+      label: "Les 2: Thuis en familie",
+      includesOrderIndex: true,
+    });
+    expect(formatLessonSectionTitleDetails(null, 5)).toEqual({
+      label: "Les 5",
+      includesOrderIndex: true,
+    });
+    expect(formatLessonSectionTitleDetails("Les 5: 12 maanden", 12)).toEqual({
+      label: "Les 5: 12 maanden",
+      includesOrderIndex: false,
+    });
+  });
+
+  test("reuses cached dictionary views per sort mode and resets when active lesson changes", () => {
+    const curriculum = getCachedDictionaryView(prepared, "curriculum", 2, true, false);
+    expect(getCachedDictionaryView(prepared, "curriculum", 2, true, false)).toBe(curriculum);
+
+    const alphabetical = getCachedDictionaryView(prepared, "az_nl", 2, true, false);
+    expect(getCachedDictionaryView(prepared, "az_nl", 2, true, false)).toBe(alphabetical);
+    expect(alphabetical).not.toBe(curriculum);
+
+    const nextActive = getCachedDictionaryView(prepared, "curriculum", 3, true, false);
+    expect(nextActive).not.toBe(curriculum);
   });
 
   test("builds flat curriculum items with quick_links at index 0 and exact stickyHeaderIndices", () => {

@@ -81,6 +81,7 @@
   2. Replace the 1-tap `Overslaan` skip with an interactive 10-question placement check (`AlphabetPracticeScreen?mode=placement`, `>= 80%` threshold) accessible from both the Start hero card and the Learning Path.
   3. Shift display phase numbers (`getDisplayPhaseNumber(phase.id) => phase.id + 1`) so Part 2 (`Basis`, `A1`) through Part 3 (`Maatschappij`, `B2`) follow Part 1 cleanly while keeping internal `phase_1..phase_6` SQLite exam keys unchanged.
 - **Consequences:** Single primary CTA on Start, matching phase-level segment progress (`0/5 lessen` or `passedChapters/totalChapters`), honest empty state on the Review tile, progressive greeting scaffolding (`latin_first` -> `serto_first`), and zero breaking SQLite migrations.
+- **Superseded labels:** The CEFR labels (`Pre-A1`, `A1`, `B2`) mentioned above were removed in ADR-018; progression now uses Delen/Fasen and lesson order.
 
 ---
 

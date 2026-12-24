@@ -117,4 +117,47 @@ describe("WordDetailMetaStrip lesson-order context", () => {
     expect(queryByText(/Komt later/)).toBeNull();
     expect(queryByText("Extra woordenschat")).toBeNull();
   });
+
+  test("does not treat an unrelated number inside a lesson title as the lesson number", async () => {
+    const entry = makeEntry({
+      lessonOrderIndex: 12,
+      lessonTitleNl: "Les 5: 12 maanden",
+      lessons: [
+        {
+          lessonId: "lesson_12",
+          titleNl: "Les 5: 12 maanden",
+          orderIndex: 12,
+          contextTranslationNl: null,
+        },
+      ],
+    });
+    const { getByText } = await render(
+      <WordDetailMetaStrip entry={entry} activeLessonOrder={3} theme={THEME} />
+    );
+
+    expect(getByText("Komt later (Les 12)")).toBeTruthy();
+    expect(getByText("Les 5: 12 maanden")).toBeTruthy();
+  });
+
+  test("allows long lesson labels and multi-lesson pills to wrap instead of truncating", async () => {
+    const longTitle = "Les 12: Een heel lange lesnaam die op smalle schermen moet kunnen wrappen";
+    const entry = makeEntry({
+      lessonOrderIndex: 12,
+      lessonTitleNl: longTitle,
+      lessons: [
+        {
+          lessonId: "lesson_12",
+          titleNl: longTitle,
+          orderIndex: 12,
+          contextTranslationNl: null,
+        },
+      ],
+    });
+    const { getByText } = await render(
+      <WordDetailMetaStrip entry={entry} activeLessonOrder={3} theme={THEME} />
+    );
+
+    expect(getByText(longTitle).props.numberOfLines).toBeUndefined();
+    expect(getByText("Komt later").props.numberOfLines).toBeUndefined();
+  });
 });

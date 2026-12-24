@@ -335,8 +335,8 @@ export function ensureLegacyCefrColumnsRemoved(db: RawSqliteDb): void {
     }
     try {
       db.execSync(`ALTER TABLE ${table} DROP COLUMN cefr_level;`);
-    } catch {
-      // Leave the unused legacy column in place; all current writes omit it.
+    } catch (err) {
+      console.warn(`Failed to drop legacy cefr_level column from ${table}:`, err);
     }
   }
 }

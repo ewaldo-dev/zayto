@@ -1,4 +1,5 @@
 import { renderHook, waitFor } from "@testing-library/react-native";
+import { useExamController } from "../../../src/features/exam/hooks/useExamController";
 
 const mockGetResult = jest.fn();
 const mockGetActiveSession = jest.fn();
@@ -36,8 +37,6 @@ jest.mock("../../../src/engine/tracker", () => ({
   recordExerciseAttempt: jest.fn(),
   recordLessonCompletion: jest.fn(),
 }));
-
-import { useExamController } from "../../../src/features/exam/hooks/useExamController";
 
 function makeActiveSession(examKey: string) {
   return {

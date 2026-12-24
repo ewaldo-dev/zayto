@@ -75,6 +75,10 @@ export const LEARNING_PHASES: LearningPhase[] = [
   },
 ];
 
+export function isActivePathLesson(lesson: { coursePart: number; orderIndex: number }): boolean {
+  return lesson.coursePart > 0 && lesson.orderIndex < PARKED_LESSON_MIN_ORDER_INDEX;
+}
+
 export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | null {
   return (
     LEARNING_PHASES.find((phase) => orderIndex >= phase.minOrder && orderIndex <= phase.maxOrder) ??

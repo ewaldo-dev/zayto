@@ -106,6 +106,75 @@ describe("Spiral lesson repository integrity", () => {
     expect(spiralForChapter2.map((w) => w.id)).toEqual(["w_early"]);
   });
 
+  test("getSpiralReviewWords excludes only words also linked to the current lesson", async () => {
+    const { db } = await createTestDrizzleDb();
+
+    const makeLessonRow = (id: string, orderIndex: number, coursePart = 1) => ({
+      id,
+      slug: id,
+      titleNl: id,
+      titleSuraytLat: id,
+      titleSuraytSerto: "",
+      locationTheme: "Midyat",
+      orderIndex,
+      coursePart,
+      sourceSection: `${orderIndex}.1`,
+      descriptionNl: id,
+    });
+    db.insert(lessons)
+      .values([
+        makeLessonRow("lesson_prev", 1),
+        makeLessonRow("lesson_current", 3),
+        makeLessonRow("lesson_future", 5),
+        makeLessonRow("lesson_parked", 98, 0),
+      ])
+      .run();
+
+    const makeWordRow = (id: string, lessonId: string) => ({
+      id,
+      lessonId,
+      suraytLat: id,
+      suraytLatSearch: id,
+      suraytSerto: "ܫܠܳܡܐ",
+      suraytSertoUnvocalized: "ܫܠܡܐ",
+      partOfSpeech: "noun",
+      translationNl: id,
+      translationEn: id,
+      translationDe: "",
+      category: "alledaags",
+    });
+    db.insert(words)
+      .values([
+        makeWordRow("w_prev", "lesson_prev"),
+        makeWordRow("w_shared_current", "lesson_prev"),
+        makeWordRow("w_recur_future", "lesson_prev"),
+        makeWordRow("w_recur_parked", "lesson_prev"),
+        makeWordRow("w_current_only", "lesson_current"),
+        makeWordRow("w_parked_only", "lesson_parked"),
+      ])
+      .run();
+    db.insert(lessonWords)
+      .values([
+        { lessonId: "lesson_prev", wordId: "w_prev", orderIndex: 1 },
+        { lessonId: "lesson_prev", wordId: "w_shared_current", orderIndex: 2 },
+        { lessonId: "lesson_current", wordId: "w_shared_current", orderIndex: 1 },
+        { lessonId: "lesson_prev", wordId: "w_recur_future", orderIndex: 3 },
+        { lessonId: "lesson_future", wordId: "w_recur_future", orderIndex: 1 },
+        { lessonId: "lesson_prev", wordId: "w_recur_parked", orderIndex: 4 },
+        { lessonId: "lesson_parked", wordId: "w_recur_parked", orderIndex: 1 },
+        { lessonId: "lesson_current", wordId: "w_current_only", orderIndex: 2 },
+        { lessonId: "lesson_parked", wordId: "w_parked_only", orderIndex: 2 },
+      ])
+      .run();
+
+    const wordRepo = new WordRepository(db as any);
+    const ids = wordRepo
+      .getSpiralReviewWords(3, 10)
+      .map((w) => w.id)
+      .sort();
+    expect(ids).toEqual(["w_prev", "w_recur_future", "w_recur_parked"]);
+  });
+
   test("spiral child lessons inherit parent chapter dialogues and grammar notes when empty", async () => {
     const { db } = await createTestDrizzleDb();
 

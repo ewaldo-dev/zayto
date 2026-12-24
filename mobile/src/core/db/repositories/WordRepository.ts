@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import {
   lessons,
   lessonWords,
@@ -9,9 +9,13 @@ import {
   WordRow,
   words,
 } from "../../../db/schema";
-import { PARKED_LESSON_MIN_ORDER_INDEX } from "../../../engine/learningPathMeta";
 import { BaseRepository } from "./BaseRepository";
-import { queryExtraWordPool } from "./lessonWordQueries";
+import {
+  activePathLessonCondition,
+  hasLessonWordsMapping,
+  queryExtraWordPool,
+  wordSrsJoinCondition,
+} from "./lessonWordQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 
 export type DictionaryLearningState = "new" | "learning" | "mastered";
@@ -76,14 +80,6 @@ export class WordRepository extends BaseRepository {
     return this.db.select().from(words).orderBy(asc(words.id)).limit(limit).all();
   }
 
-  private hasLessonWordsMapping(): boolean {
-    const row = this.db
-      .select({ count: sql<number>`count(*)` })
-      .from(lessonWords)
-      .get();
-    return (row?.count ?? 0) > 0;
-  }
-
   getExtraPoolForLesson(
     excludeLessonId: string,
     phaseRange: { minOrder: number; maxOrder: number } | null,
@@ -92,44 +88,48 @@ export class WordRepository extends BaseRepository {
     return queryExtraWordPool(this.db, { excludeLessonId, phaseRange, limit });
   }
 
+  /**
+   * Returns words from earlier active path lessons for spiral review.
+   * Words that also belong to the current lesson (`maxOrderIndex`) are excluded
+   * so current-lesson vocabulary is not previewed as review, while words that
+   * recur in later or parked lessons remain eligible spiral review content.
+   */
   getSpiralReviewWords(maxOrderIndex: number, limit = 3): WordRow[] {
-    const queryLimit = Math.max(limit * 4, 12);
-    const rawRows = this.hasLessonWordsMapping()
+    const currentLessonExclusion = sql`NOT EXISTS (
+      SELECT 1 FROM lesson_words lw_current
+      JOIN lessons l_current ON l_current.id = lw_current.lesson_id
+      WHERE lw_current.word_id = ${words.id}
+        AND l_current.order_index = ${maxOrderIndex}
+    )`;
+    const rawRows = hasLessonWordsMapping(this.db)
       ? this.db
-          .select({
-            word: words,
-            lapses: srsCards.lapses,
-          })
+          .select({ word: words })
           .from(lessonWords)
           .innerJoin(words, eq(words.id, lessonWords.wordId))
           .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(lt(lessons.orderIndex, maxOrderIndex))
-          .orderBy(desc(srsCards.lapses))
-          .limit(queryLimit)
+          .leftJoin(srsCards, wordSrsJoinCondition())
+          .where(
+            and(
+              activePathLessonCondition(),
+              lt(lessons.orderIndex, maxOrderIndex),
+              currentLessonExclusion
+            )
+          )
+          .groupBy(words.id)
+          .orderBy(sql`max(coalesce(${srsCards.lapses}, 0)) desc`, asc(words.id))
+          .limit(limit)
           .all()
       : this.db
-          .select({
-            word: words,
-            lapses: srsCards.lapses,
-          })
+          .select({ word: words })
           .from(words)
           .innerJoin(lessons, eq(lessons.id, words.lessonId))
-          .leftJoin(srsCards, eq(srsCards.itemId, words.id))
-          .where(lt(lessons.orderIndex, maxOrderIndex))
-          .orderBy(desc(srsCards.lapses))
-          .limit(queryLimit)
+          .leftJoin(srsCards, wordSrsJoinCondition())
+          .where(and(activePathLessonCondition(), lt(lessons.orderIndex, maxOrderIndex)))
+          .orderBy(desc(srsCards.lapses), asc(words.id))
+          .limit(limit)
           .all();
 
-    const seenIds = new Set<string>();
-    const out: WordRow[] = [];
-    for (const r of rawRows) {
-      if (seenIds.has(r.word.id)) continue;
-      seenIds.add(r.word.id);
-      out.push(r.word);
-      if (out.length >= limit) break;
-    }
-    return out;
+    return rawRows.map((row) => row.word);
   }
 
   getWordOfTheDay(date = new Date()): WordRow | null {
@@ -202,9 +202,9 @@ export class WordRepository extends BaseRepository {
    * Returns the complete offline dictionary catalog enriched with multi-lesson metadata,
    * honest SRS learning state, and verb conjugation availability.
    *
-   * Chapter badges come exclusively from `lesson_words` links to path lessons
-   * (`lessons.course_part > 0`), never from `words.lesson_id`: a word can keep a parked
-   * alphabet chapter as its primary lesson while also belonging to a real path chapter.
+   * Chapter badges come exclusively from `lesson_words` links to path lessons,
+   * never from `words.lesson_id`: a word can keep a parked alphabet chapter as its
+   * primary lesson while also belonging to a real path chapter.
    */
   getDictionaryCatalog(): DictionaryWordEntry[] {
     const conjRows = this.db
@@ -223,7 +223,7 @@ export class WordRepository extends BaseRepository {
       })
       .from(lessonWords)
       .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
-      .where(and(gt(lessons.coursePart, 0), lt(lessons.orderIndex, PARKED_LESSON_MIN_ORDER_INDEX)))
+      .where(activePathLessonCondition())
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
@@ -247,7 +247,7 @@ export class WordRepository extends BaseRepository {
         meaningQualified: srsCards.meaningQualified,
       })
       .from(words)
-      .leftJoin(srsCards, eq(srsCards.itemId, words.id))
+      .leftJoin(srsCards, wordSrsJoinCondition())
       .where(or(isNotNull(words.audioUrl), isNotNull(words.audioAltUrl)))
       .orderBy(asc(words.suraytLat))
       .all();
@@ -275,6 +275,40 @@ export class WordRepository extends BaseRepository {
         hasConjugations: conjugatedIds.has(row.word.id),
       };
     });
+  }
+
+  /**
+   * Cheap aggregate fingerprint of word SRS state used to skip full dictionary
+   * catalog rehydration on focus when nothing dictionary-relevant changed.
+   */
+  getDictionaryProgressSignature(): string {
+    const row = this.db
+      .select({
+        count: sql<number>`count(*)`,
+        repetitions: sql<number>`coalesce(sum(${srsCards.repetitions}), 0)`,
+        meaningQualified: sql<number>`coalesce(sum(${srsCards.meaningQualified}), 0)`,
+        lapses: sql<number>`coalesce(sum(${srsCards.lapses}), 0)`,
+        learning: sql<number>`coalesce(sum(case when ${srsCards.status} = 'learning' then 1 else 0 end), 0)`,
+        review: sql<number>`coalesce(sum(case when ${srsCards.status} = 'review' then 1 else 0 end), 0)`,
+        relearning: sql<number>`coalesce(sum(case when ${srsCards.status} = 'relearning' then 1 else 0 end), 0)`,
+        mastered: sql<number>`coalesce(sum(case when ${srsCards.status} = 'mastered' then 1 else 0 end), 0)`,
+        lastReviewedAt: sql<number>`coalesce(max(${srsCards.lastReviewedAt}), 0)`,
+      })
+      .from(srsCards)
+      .where(eq(srsCards.itemType, "word"))
+      .get();
+
+    return [
+      row?.count ?? 0,
+      row?.repetitions ?? 0,
+      row?.meaningQualified ?? 0,
+      row?.lapses ?? 0,
+      row?.learning ?? 0,
+      row?.review ?? 0,
+      row?.relearning ?? 0,
+      row?.mastered ?? 0,
+      row?.lastReviewedAt ?? 0,
+    ].join(":");
   }
 
   /**
