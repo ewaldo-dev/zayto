@@ -112,6 +112,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         </View>
 
         <View
+          testID="serto-assembly-bar"
           style={[
             styles.assemblyBar,
             { backgroundColor: theme.surface, borderColor: theme.border },
@@ -132,7 +133,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
               Tik op de juiste Serto-tegels...
             </Text>
           ) : (
-            <View style={styles.slotsRow}>
+            <View testID="serto-slots-row" style={styles.slotsRow}>
               {targetChunks.map((_, slotIdx) => (
                 <View
                   key={slotIdx}
@@ -143,7 +144,14 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           )}
 
           {picked.length > 0 && !disabled && (
-            <Pressable onPress={handleBackspace} hitSlop={8} style={styles.backspaceBtn}>
+            <Pressable
+              testID="serto-backspace-btn"
+              onPress={handleBackspace}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Laatste tegel verwijderen"
+              style={styles.backspaceBtn}
+            >
               <Delete size={18} color={theme.textSecondary} />
             </Pressable>
           )}
@@ -151,7 +159,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       </View>
 
       {/* Spacious non-clipping tactile keycap tiles (2-3 letter chunks for longer words) */}
-      <View style={styles.tilesGrid}>
+      <View testID="serto-tiles-grid" style={styles.tilesGrid}>
         {shuffledTiles.map((tile) => {
           const used = pickedIds.has(tile.idx);
           return (
@@ -245,9 +253,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
   },
   previewSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",
@@ -280,7 +289,6 @@ const styles = StyleSheet.create({
   },
   backspaceBtn: {
     padding: 6,
-    marginLeft: 8,
   },
   tilesGrid: {
     flexDirection: "row-reverse",

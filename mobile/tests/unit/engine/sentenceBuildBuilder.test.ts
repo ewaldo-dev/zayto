@@ -110,4 +110,21 @@ describe("sentenceBuildBuilder", () => {
     const wrongOrder = [payload.targetChunks[2], payload.targetChunks[0], payload.targetChunks[1]];
     expect(evaluateSentenceBuildAnswer(wrongOrder, payload)).toBe(false);
   });
+
+  test("regression ZAY-84 (s_u03_017bd60f28): accepts logical Surayt order and rejects reversed order", () => {
+    const sentence = makeSentence(
+      "s_u03_017bd60f28",
+      JSON.stringify([
+        { serto: "ܬܰܘܕܝ", latin: "tawdi" },
+        { serto: "ܛܰܘܘܶܐ", latin: "ṭawwe" },
+        { serto: "ܢܰܐ", latin: "na" },
+      ])
+    );
+
+    const payload = buildSentenceBuildExercise(sentence, [], 0)!;
+    const [tawdi, tawwe, na] = payload.targetChunks;
+
+    expect(evaluateSentenceBuildAnswer([tawdi, tawwe, na], payload)).toBe(true);
+    expect(evaluateSentenceBuildAnswer([na, tawwe, tawdi], payload)).toBe(false);
+  });
 });
