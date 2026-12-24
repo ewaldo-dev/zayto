@@ -23,7 +23,6 @@ function makeWord(id: string, lat: string, priorityTier = 2): WordRow {
     audioAltUrl: null,
     audioVerified: 1,
     audioLocal: null,
-    cefrLevel: "A1",
     category: "alledaags",
     priorityTier,
   };
@@ -40,7 +39,6 @@ function makeSentence(id: string, lat: string, buildChunksJson: string | null = 
     translationNl: "Vertaling",
     translationEn: "Translation",
     translationDe: "Uebersetzung",
-    cefrLevel: "A1",
     category: "dialoog",
     audioUrl: `${id}.mp3`,
     audioAltUrl: null,

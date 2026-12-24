@@ -17,7 +17,6 @@ erDiagram
         TEXT title_surayt_lat
         TEXT title_surayt_serto
         TEXT location_theme
-        TEXT cefr_level
         INTEGER order_index
         TEXT description_nl
     }
@@ -38,7 +37,6 @@ erDiagram
         TEXT translation_de
         TEXT audio_url
         TEXT audio_local
-        TEXT cefr_level
         TEXT category
     }
     verb_conjugations {
@@ -58,7 +56,6 @@ erDiagram
         TEXT translation_nl
         TEXT translation_en
         TEXT translation_de
-        TEXT cefr_level
         TEXT category
         TEXT audio_url
         TEXT audio_local

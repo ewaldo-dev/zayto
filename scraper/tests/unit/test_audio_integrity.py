@@ -54,7 +54,7 @@ def test_vocab_extractor_picks_only_singular_lemma_audio_not_longer_plural():
       </table>
     </main></body></html>
     """
-    words = extract_vocab_page(html, 7, "lesson_07_suqo", "1.7.5", "A1", "alledaags", normalizer)
+    words = extract_vocab_page(html, 7, "lesson_07_suqo", "1.7.5", "alledaags", normalizer)
     assert len(words) == 1
     w = words[0]
     assert w["surayt_lat"] == "aḏno"
@@ -181,9 +181,7 @@ def test_dialogue_extractor_ignores_stray_punctuation_audio():
       </table>
     </main></body></html>
     """
-    sents = extract_dialogue_page(
-        html, 3, "lesson_03_slomo", "1.3.1", "A1", "begroetingen", normalizer
-    )
+    sents = extract_dialogue_page(html, 3, "lesson_03_slomo", "1.3.1", "begroetingen", normalizer)
     assert len(sents) == 1
     assert sents[0]["audio_candidates"] == [
         "https://textbook.surayt.com/files/16258.mp3",

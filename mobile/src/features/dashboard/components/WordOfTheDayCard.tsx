@@ -34,7 +34,6 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
             </Text>
           </View>
         </View>
-        <Text style={[styles.wotdCefr, { color: theme.textMuted }]}>{word.cefrLevel}</Text>
       </View>
 
       <View style={styles.wotdMainRow}>
@@ -113,7 +112,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   wotdCategoryText: { fontFamily: "NotoSans-Bold", fontSize: 9, letterSpacing: 0.7 },
-  wotdCefr: { fontFamily: "NotoSans-Bold", fontSize: 11 },
   wotdMainRow: {
     flexDirection: "row",
     alignItems: "center",

@@ -20,6 +20,7 @@
 | ADR-015 | Phased Platform Rollout Order (`Android phones & tablets -> iPhone -> iPad`) | Accepted |
 | ADR-016 | Stored `srs_cards.meaning_qualified` Flag instead of Log Table Scans | Accepted |
 | ADR-017 | Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate | Accepted |
+| ADR-018 | Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order | Accepted |
 
 ---
 
@@ -147,3 +148,14 @@
   2. Added precomputed table `sentence_words(id, sentence_id, token_norm, word_id, is_core)` synced non-destructively in `client.ts` / `client.web.ts` (cleaning orphaned `srs_cards` when duplicate sentences are removed). Leading Surayt articles (`u`, `i`, `an`, assimilated `a*`) are stripped before single-headword matching, `priority_tier = 3` alphabet examples are excluded, and unlinked core tokens emit `word_id IS NULL` sentinel rows.
   3. Enforced `order_index <= current`, `repetitions >= 2` for earlier-lesson words, **0 unknown core words**, `conversation`-only eligibility, and strict `maxDeltaWords = 3` (no Tier 4) across both `lessonSession.ts` and `examEngine.ts`, paired with a calm context badge in `LessonScreen.tsx` and compact full-sentence Serto + Latin + Dutch + audio recap in `QuizFeedbackDock.tsx`.
 - **Consequences:** Learners never encounter unexplained story sentences or unlearned core words in blind listening questions, while `narrative` sentences remain cleanly preserved for Story Mode (Phase 3).
+
+---
+
+## ADR-018: Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order
+- **Context:** CEFR labels (`A1`, `A2`, `B1`, `B2`, `Pre-A1`) originated as historical textbook chapter groupings and suggest an official language assessment the app does not provide. Zayto's spiral curriculum already expresses progression through Delen, Fasen, and lesson `order_index`, so parallel CEFR labels created confusion without learner value across UI, exam subtitles, metadata, scraper data, bundled SQLite columns, and sync code.
+- **Decision:**
+  1. Removed `cefr_level` from `lessons`, `words`, and `sentences` in the bundled database, Drizzle schema, content sync UPSERTs, seed JSON, and scraper payloads. Existing local databases drop the legacy columns through idempotent `ensureLegacyCefrColumnsRemoved()` (`ALTER TABLE ... DROP COLUMN`, supported by bundled SQLite 3.53.3 and sql.js 3.54.1) before `syncBundledContentIfNeeded()`, while `content_version` bumps from 29 to 30.
+  2. Replaced the dictionary CEFR comparison with lesson-order context based on each word's earliest active lesson via `lesson_words` (parked lessons with `course_part = 0` or `order_index >= 98` excluded) compared with the learner's active lesson: "Komt later" or "Komt later (Les X)", and "Extra woordenschat" for words without an active path lesson.
+  3. Replaced `getExtraPoolByCefr` with `getExtraPoolForLesson`: active lessons in the same phase first, then a top-up from all remaining active lessons, deduplicated and excluding target-lesson words. Parked lessons and parked-only words never enter the pool; the `words.lesson_id` fallback only applies through `NOT EXISTS (SELECT 1 FROM lesson_words ...)` for words without junction rows.
+  4. Removed CEFR from dashboard hero pills (showing the visible phase number `Fase 2` through `Fase 10` instead), Passport stages, Word of the Day, exam/session subtitles, learning-path metadata, script lesson definitions, and synthetic lesson rows. `LevelBadge` remains because it represents XP rank tiers, not CEFR.
+- **Consequences:** CEFR is absent from learner-facing UI, app logic, curriculum metadata, scraper output, and fresh database schemas. Stable identifiers (`lesson.id`, `order_index`, `lesson_words` membership, `word.id`) and user progress tables remain untouched; the smallest same-phase distractor pool in the bundled data is 69 words (requirement: 40). Existing installs upgrade without data loss, and the bundled `surayt.db` differs from v29 only by the removed columns and `content_version = 30`.

@@ -24,6 +24,7 @@ import {
 } from "./lessonDialogueQueries";
 import {
   partitionAndSortRoundWords,
+  queryExtraWordPool,
   queryLessonWordProgress,
   queryRefreshWordsWithSrs,
   queryRoundWordsWithSrs,
@@ -36,6 +37,7 @@ import {
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 import { planAnchorGuidedBatch } from "../../../engine/anchorBatchPlanner";
+import { findLearningPhaseForOrder } from "../../../engine/learningPathMeta";
 
 export type ChapterState =
   "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
@@ -285,12 +287,12 @@ export class LessonRepository extends BaseRepository {
     let distractorPool = [...allLessonWords];
 
     if (distractorPool.length < 6) {
-      const extraRows = this.db
-        .select()
-        .from(words)
-        .where(and(ne(words.lessonId, lessonId), eq(words.cefrLevel, lesson.cefrLevel)))
-        .limit(12)
-        .all();
+      const phase = findLearningPhaseForOrder(lesson.orderIndex);
+      const extraRows = queryExtraWordPool(this.db, {
+        excludeLessonId: lessonId,
+        phaseRange: phase ? { minOrder: phase.minOrder, maxOrder: phase.maxOrder } : null,
+        limit: 12,
+      });
       distractorPool = [...distractorPool, ...extraRows];
     }
 

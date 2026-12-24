@@ -1,7 +1,8 @@
+export const PARKED_LESSON_MIN_ORDER_INDEX = 98;
+
 export interface LearningPhase {
   id: number;
   title: string;
-  cefrLabel: string;
   promise: string;
   minOrder: number;
   maxOrder: number;
@@ -11,7 +12,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 1,
     title: "Eerste gesprekken",
-    cefrLabel: "A1",
     promise: "De belangrijkste losse kernwoorden: begroeten, familie, eten en thuis.",
     minOrder: 1,
     maxOrder: 4,
@@ -19,7 +19,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 2,
     title: "Eerste zinnen & praatjes",
-    cefrLabel: "A1",
     promise: "Combineer je kernwoorden tot echte zinnen over voorstellen, familie en klokkijken.",
     minOrder: 5,
     maxOrder: 8,
@@ -27,7 +26,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 3,
     title: "Dagelijks leven",
-    cefrLabel: "A1",
     promise: "Verdiep je alledaagse woordenschat: straat, diaspora, wonen, keuken en afspreken.",
     minOrder: 9,
     maxOrder: 14,
@@ -35,7 +33,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 4,
     title: "Lichaam, bellen & school",
-    cefrLabel: "A1-A2",
     promise: "Leer kernwoorden voor het lichaam, bellen met familie, school, kalender en kleding.",
     minOrder: 15,
     maxOrder: 19,
@@ -43,7 +40,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 5,
     title: "Gesprekken & praktijk",
-    cefrLabel: "A2",
     promise:
       "Oefen zinnen bij de dokter, tijdens het leren, kleding kopen, dorpsbezoek en feesten.",
     minOrder: 20,
@@ -52,7 +48,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 6,
     title: "Verdieping alledaags leven",
-    cefrLabel: "A2",
     promise: "Breid uit met planning, klachten, schoolvakken, kleding en vrije tijd.",
     minOrder: 26,
     maxOrder: 30,
@@ -60,7 +55,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 7,
     title: "Rijke gesprekken",
-    cefrLabel: "A2-B1",
     promise: "Praat over gezondheid, studie, stijl en huwelijk.",
     minOrder: 31,
     maxOrder: 34,
@@ -68,7 +62,6 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 8,
     title: "Reizen & wereld",
-    cefrLabel: "B1",
     promise: "Reis naar Tur Abdin, praat over klimaat, studie en de diaspora.",
     minOrder: 35,
     maxOrder: 38,
@@ -76,12 +69,23 @@ export const LEARNING_PHASES: LearningPhase[] = [
   {
     id: 9,
     title: "Vloeiend spreken",
-    cefrLabel: "B2",
     promise: "Spreek vloeiend over verkeer, vrije tijd, eten, media en moderne communicatie.",
     minOrder: 39,
     maxOrder: 45,
   },
 ];
+
+export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | null {
+  return (
+    LEARNING_PHASES.find((phase) => orderIndex >= phase.minOrder && orderIndex <= phase.maxOrder) ??
+    null
+  );
+}
+
+export function getDisplayPhaseNumberForOrder(orderIndex: number): number | null {
+  const phase = findLearningPhaseForOrder(orderIndex);
+  return phase ? getDisplayPhaseNumber(phase.id) : null;
+}
 
 export const SHORT_LESSON_TITLES: Record<number, string> = {
   1: "Hallo & bedankt",

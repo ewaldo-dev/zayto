@@ -44,7 +44,7 @@ classDiagram
         +getByIds(wordIds) WordRow[]
         +getForLesson(lessonId) WordRow[]
         +getDistractorPool(limit) WordRow[]
-        +getExtraPoolByCefr(excludeLessonId, cefrLevel, limit) WordRow[]
+        +getExtraPoolForLesson(excludeLessonId, phaseRange, limit) WordRow[]
         +getSpiralReviewWords(maxOrderIndex, limit) WordRow[]
         +getWordOfTheDay(date) WordRow | null
         +searchDictionary(query, categoryFilter, limit) WordRow[]

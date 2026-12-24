@@ -65,7 +65,6 @@ function makeSeedWord(overrides: Partial<SeedWordRecord> & { id: string }): Seed
     audio_alt_url: null,
     audio_verified: 1,
     audio_local: `audio/words/${overrides.id}.mp3`,
-    cefr_level: "A1",
     category: "alledaags",
     ...overrides,
   };
@@ -85,7 +84,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
         titleSuraytLat: "Shlomo",
         titleSuraytSerto: "ܫܠܳܡܳܐ",
         locationTheme: "Midyat",
-        cefrLevel: "A1",
         orderIndex: 1,
         coursePart: 1,
         sourceSection: "1.1",
@@ -114,7 +112,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           translationDe: "hallo",
           audioUrl: "https://old.example/shlomo.mp3",
           audioVerified: 1,
-          cefrLevel: "A1",
           category: "alledaags",
         },
         {
@@ -130,7 +127,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           translationDe: "Sommer",
           audioUrl: null,
           audioVerified: 0,
-          cefrLevel: "A1",
           category: "alledaags",
         },
         {
@@ -147,7 +143,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           audioUrl: "https://textbook.surayt.com/files/audio/wrong_crossmatch.mp3",
           audioVerified: 1,
           audioLocal: "audio/words/w_legacy_crossmatched_untouched.mp3",
-          cefrLevel: "A1",
           category: "alledaags",
         },
         {
@@ -165,7 +160,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           audioAltUrl: "https://textbook.surayt.com/files/audio/wrong_alt.mp3",
           audioVerified: 1,
           audioLocal: "audio/words/w_legacy_crossmatched_studied.mp3",
-          cefrLevel: "A1",
           category: "alledaags",
         },
         {
@@ -181,7 +175,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
           translationDe: "Winter",
           audioUrl: null,
           audioVerified: 0,
-          cefrLevel: "B1",
           category: "woordenlijst",
         },
       ])
@@ -360,7 +353,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
         titleSuraytLat: "Iqartho",
         titleSuraytSerto: "ܐܝܩܰܪܬ݂ܳܐ",
         locationTheme: "Midyat",
-        cefrLevel: "A1",
         orderIndex: 2,
         coursePart: 1,
         sourceSection: "2.1",
@@ -383,7 +375,6 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
         translationDe: "Vater",
         audioUrl: null,
         audioVerified: 0,
-        cefrLevel: "A1",
         category: "familie",
       })
       .run();

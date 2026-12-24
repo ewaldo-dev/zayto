@@ -26,7 +26,6 @@ function makeWord(id: string, suraytLat: string, suraytSerto = "ܡܰܝܶܐ", pri
     audioAltUrl: null,
     audioVerified: 1,
     audioLocal: null,
-    cefrLevel: "A1",
     category: "alledaags",
     priorityTier,
   };

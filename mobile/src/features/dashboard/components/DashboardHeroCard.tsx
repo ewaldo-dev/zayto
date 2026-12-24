@@ -17,6 +17,7 @@ import { LearningNextAction } from "../../../engine/learningProgress";
 import {
   estimateRoundMinutes,
   getDisplayPhaseNumber,
+  getDisplayPhaseNumberForOrder,
   getLessonRoundMeta,
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
@@ -36,6 +37,11 @@ function formatRemaining(sec: number): string {
   const m = Math.floor(clamped / 60);
   const s = clamped % 60;
   return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
+function formatPhasePillNl(orderIndex: number): string | null {
+  const displayPhaseNumber = getDisplayPhaseNumberForOrder(orderIndex);
+  return displayPhaseNumber !== null ? `Fase ${displayPhaseNumber}` : null;
 }
 
 export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
@@ -354,11 +360,6 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                     : `FASETOETS ${displayPhaseNum} KLAAR`}
                 </Text>
               </View>
-              <View style={[styles.heroPill, { backgroundColor: "rgba(35, 31, 28, 0.14)" }]}>
-                <Text style={[styles.heroPillText, { color: theme.onSaffron }]}>
-                  {action.phase.cefrLabel}
-                </Text>
-              </View>
             </View>
 
             <Text style={[styles.heroMainTitle, { color: theme.onSaffron }]} numberOfLines={2}>
@@ -390,6 +391,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
     case "remediate_exam": {
       const { lesson, examKey } = action;
+      const phasePillLabel = formatPhasePillNl(lesson.orderIndex);
       return (
         <View
           style={[
@@ -408,9 +410,11 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 <Lock size={13} color={theme.onTerracotta} />
                 <Text style={styles.heroKicker}>FOUTEN OEFENEN</Text>
               </View>
-              <View style={styles.heroPill}>
-                <Text style={styles.heroPillText}>{lesson.cefrLevel}</Text>
-              </View>
+              {phasePillLabel && (
+                <View style={styles.heroPill}>
+                  <Text style={styles.heroPillText}>{phasePillLabel}</Text>
+                </View>
+              )}
             </View>
 
             <DualScriptText
@@ -463,6 +467,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
     case "chapter_exam": {
       const { lesson, examKey } = action;
+      const phasePillLabel = formatPhasePillNl(lesson.orderIndex);
       return (
         <View
           style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
@@ -476,9 +481,11 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 <ClipboardCheck size={14} color={theme.onPrimary} />
                 <Text style={styles.heroKicker}>HOOFDSTUKTOETS KLAAR</Text>
               </View>
-              <View style={styles.heroPill}>
-                <Text style={styles.heroPillText}>{lesson.cefrLevel}</Text>
-              </View>
+              {phasePillLabel && (
+                <View style={styles.heroPill}>
+                  <Text style={styles.heroPillText}>{phasePillLabel}</Text>
+                </View>
+              )}
             </View>
 
             <DualScriptText
@@ -514,6 +521,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
     case "lesson": {
       const { lesson } = action;
+      const phasePillLabel = formatPhasePillNl(lesson.orderIndex);
       const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
       const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
       const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords, 4);
@@ -535,9 +543,11 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             <Text style={styles.heroKicker}>
               {lesson.learnedWords > 0 ? "GA VERDER" : "VOLGENDE LES"}
             </Text>
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>{lesson.cefrLevel}</Text>
-            </View>
+            {phasePillLabel && (
+              <View style={styles.heroPill}>
+                <Text style={styles.heroPillText}>{phasePillLabel}</Text>
+              </View>
+            )}
           </View>
 
           <DualScriptText

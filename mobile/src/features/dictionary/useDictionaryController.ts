@@ -26,20 +26,19 @@ import {
 } from "./dictionaryModel";
 import { buildWordDetailContext, type WordDetailContext } from "./wordContextGraph";
 
-function resolveActiveLessonMeta(): { orderIndex: number | null; cefrLevel: string | null } {
+function resolveActiveLessonMeta(): { orderIndex: number | null } {
   const lessonsWithProgress = lessonRepository.getAllWithProgress();
   if (lessonsWithProgress.length === 0) {
-    return { orderIndex: null, cefrLevel: null };
+    return { orderIndex: null };
   }
   const inProgress = lessonsWithProgress.find(
     (l) => l.chapterState === "in_progress" || l.chapterState === "ready_for_exam"
   );
   if (inProgress) {
-    return { orderIndex: inProgress.orderIndex, cefrLevel: inProgress.cefrLevel ?? null };
+    return { orderIndex: inProgress.orderIndex };
   }
   const firstUnpassed = lessonsWithProgress.find((l) => l.chapterState !== "passed");
-  const target = firstUnpassed ?? lessonsWithProgress[0];
-  return { orderIndex: target.orderIndex, cefrLevel: target.cefrLevel ?? null };
+  return { orderIndex: firstUnpassed ? firstUnpassed.orderIndex : null };
 }
 
 function loadWordDetailContext(word: WordRow, catalog: DictionaryWordEntry[]): WordDetailContext {
@@ -59,11 +58,9 @@ export function useDictionaryController(
   );
   const [activeLessonMeta, setActiveLessonMeta] = useState<{
     orderIndex: number | null;
-    cefrLevel: string | null;
   }>(() => resolveActiveLessonMeta());
 
   const activeLessonOrder = activeLessonMeta.orderIndex;
-  const activeCefrLevel = activeLessonMeta.cefrLevel;
 
   const [query, setQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -383,7 +380,7 @@ export function useDictionaryController(
   }, [handleChangeQuery]);
 
   return {
-    activeCefrLevel,
+    activeLessonOrder,
     query,
     recentSearches,
     effectiveFilter,

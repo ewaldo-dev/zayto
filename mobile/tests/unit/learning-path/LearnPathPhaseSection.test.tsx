@@ -25,7 +25,6 @@ function makePassedLesson(orderIndex: number): LessonWithProgress {
     titleSuraytSerto: "ܫܠܳܡܳܐ",
     titleSuraytLat: "shlomo",
     locationTheme: "Midyat",
-    cefrLevel: "A1",
     coursePart: 1,
     sourceSection: `1.${orderIndex}`,
     descriptionNl: "Testles",

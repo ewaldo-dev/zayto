@@ -1,17 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  lt,
-  ne,
-  notInArray,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import {
   lessons,
   lessonWords,
@@ -22,7 +9,9 @@ import {
   WordRow,
   words,
 } from "../../../db/schema";
+import { PARKED_LESSON_MIN_ORDER_INDEX } from "../../../engine/learningPathMeta";
 import { BaseRepository } from "./BaseRepository";
+import { queryExtraWordPool } from "./lessonWordQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 
 export type DictionaryLearningState = "new" | "learning" | "mastered";
@@ -31,7 +20,6 @@ export interface WordLessonRef {
   lessonId: string;
   titleNl: string | null;
   orderIndex: number;
-  cefrLevel: string;
   contextTranslationNl: string | null;
 }
 
@@ -96,37 +84,12 @@ export class WordRepository extends BaseRepository {
     return (row?.count ?? 0) > 0;
   }
 
-  getExtraPoolByCefr(excludeLessonId: string, cefrLevel: string, limit = 40): WordRow[] {
-    if (this.hasLessonWordsMapping()) {
-      const excludedIds = this.db
-        .select({ wordId: lessonWords.wordId })
-        .from(lessonWords)
-        .where(eq(lessonWords.lessonId, excludeLessonId))
-        .all()
-        .map((r) => r.wordId);
-      const condition =
-        excludedIds.length > 0 && excludedIds.length <= 400
-          ? and(eq(words.cefrLevel, cefrLevel), notInArray(words.id, excludedIds))
-          : eq(words.cefrLevel, cefrLevel);
-      if (excludedIds.length > 400) {
-        const excludedSet = new Set(excludedIds);
-        return this.db
-          .select()
-          .from(words)
-          .where(condition)
-          .all()
-          .filter((w) => !excludedSet.has(w.id))
-          .slice(0, limit);
-      }
-      return this.db.select().from(words).where(condition).limit(limit).all();
-    }
-
-    return this.db
-      .select()
-      .from(words)
-      .where(and(ne(words.lessonId, excludeLessonId), eq(words.cefrLevel, cefrLevel)))
-      .limit(limit)
-      .all();
+  getExtraPoolForLesson(
+    excludeLessonId: string,
+    phaseRange: { minOrder: number; maxOrder: number } | null,
+    limit = 40
+  ): WordRow[] {
+    return queryExtraWordPool(this.db, { excludeLessonId, phaseRange, limit });
   }
 
   getSpiralReviewWords(maxOrderIndex: number, limit = 3): WordRow[] {
@@ -257,11 +220,10 @@ export class WordRepository extends BaseRepository {
         contextTranslationNl: lessonWords.contextTranslationNl,
         titleNl: lessons.titleNl,
         orderIndex: lessons.orderIndex,
-        cefrLevel: lessons.cefrLevel,
       })
       .from(lessonWords)
       .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
-      .where(gt(lessons.coursePart, 0))
+      .where(and(gt(lessons.coursePart, 0), lt(lessons.orderIndex, PARKED_LESSON_MIN_ORDER_INDEX)))
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
@@ -272,7 +234,6 @@ export class WordRepository extends BaseRepository {
         lessonId: link.lessonId,
         titleNl: link.titleNl ?? null,
         orderIndex: link.orderIndex,
-        cefrLevel: link.cefrLevel,
         contextTranslationNl: link.contextTranslationNl ?? null,
       });
       lessonsByWordId.set(link.wordId, list);

@@ -15,7 +15,6 @@ const mockedRecordDialogueAttempt = recordDialogueAttempt as jest.MockedFunction
 const MOCK_SENTENCE: SentenceRow = {
   id: "s_pair_1",
   lessonId: "lesson_03_slomo",
-  cefrLevel: "A1",
   sourceSection: "1.3.1",
   suraytLat: "Šlomo, ono Afrem yo.",
   suraytSerto: "ܫܠܳܡܐ، ܐܳܢܐ ܐܰܦܪܶܡ ܝܐ.",

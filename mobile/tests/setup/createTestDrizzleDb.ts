@@ -17,7 +17,6 @@ CREATE TABLE IF NOT EXISTS lessons (
   title_surayt_lat TEXT NOT NULL,
   title_surayt_serto TEXT NOT NULL,
   location_theme TEXT NOT NULL,
-  cefr_level TEXT NOT NULL DEFAULT 'A1',
   order_index INTEGER NOT NULL,
   course_part INTEGER NOT NULL DEFAULT 1,
   source_section TEXT NOT NULL DEFAULT '',
@@ -44,7 +43,6 @@ CREATE TABLE IF NOT EXISTS words (
   audio_alt_url TEXT,
   audio_verified INTEGER NOT NULL DEFAULT 0,
   audio_local TEXT,
-  cefr_level TEXT NOT NULL DEFAULT 'A1',
   category TEXT NOT NULL DEFAULT 'alledaags',
   priority_tier INTEGER NOT NULL DEFAULT 2
 );
@@ -77,7 +75,6 @@ CREATE TABLE IF NOT EXISTS sentences (
   translation_nl TEXT NOT NULL,
   translation_en TEXT NOT NULL,
   translation_de TEXT NOT NULL,
-  cefr_level TEXT NOT NULL DEFAULT 'A1',
   category TEXT NOT NULL,
   audio_url TEXT,
   audio_alt_url TEXT,

@@ -5,6 +5,7 @@ import {
 } from "../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
 import {
+  findLearningPhaseForOrder,
   getDisplayPhaseNumber,
   getShortLessonTitle,
   LEARNING_PHASES,
@@ -126,7 +127,7 @@ export interface LearningProgressSnapshot {
 export const MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE = 2;
 
 export function findPhaseForOrder(orderIndex: number): LearningPhase | null {
-  return LEARNING_PHASES.find((p) => orderIndex >= p.minOrder && orderIndex <= p.maxOrder) ?? null;
+  return findLearningPhaseForOrder(orderIndex);
 }
 
 export function getEffectiveChapterState(
@@ -164,7 +165,7 @@ export function resolveSessionMeta(
       const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
       return {
         titleNl: `Hoofdstuktoets: ${shortTitle}`,
-        subtitleNl: `Hoofdstuk ${lesson.orderIndex} (${lesson.cefrLevel})`,
+        subtitleNl: `Hoofdstuk ${lesson.orderIndex}`,
         lesson,
       };
     }
@@ -177,7 +178,7 @@ export function resolveSessionMeta(
   if (session.examKey === SCRIPT_PHASE_EXAM_KEY) {
     return {
       titleNl: "Fasetoets 1: Het schrift",
-      subtitleNl: "Fase 1 (Pre-A1)",
+      subtitleNl: "Fase 1",
     };
   }
 
@@ -188,7 +189,7 @@ export function resolveSessionMeta(
     if (phase) {
       return {
         titleNl: `Fasetoets ${displayPhaseNum}: ${phase.title}`,
-        subtitleNl: `Fase ${displayPhaseNum} (${phase.cefrLabel})`,
+        subtitleNl: `Fase ${displayPhaseNum}`,
         phase,
       };
     }

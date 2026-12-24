@@ -3,7 +3,11 @@ import { shuffle } from "../core/utils/arrayUtils";
 import { evaluateSentenceCoreKnowledge, isSentenceShortEnough } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
-import { getDisplayPhaseNumber, LEARNING_PHASES } from "./learningPathMeta";
+import {
+  findLearningPhaseForOrder,
+  getDisplayPhaseNumber,
+  LEARNING_PHASES,
+} from "./learningPathMeta";
 import {
   buildDialogueExamOptions,
   buildQuestionForWord,
@@ -97,7 +101,9 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   const spiralWords =
     lesson.orderIndex > 1 ? wordRepository.getSpiralReviewWords(lesson.orderIndex, 3) : [];
 
-  const extraPool = wordRepository.getExtraPoolByCefr(lessonId, lesson.cefrLevel, 40);
+  const phase = findLearningPhaseForOrder(lesson.orderIndex);
+  const phaseRange = phase ? { minOrder: phase.minOrder, maxOrder: phase.maxOrder } : null;
+  const extraPool = wordRepository.getExtraPoolForLesson(lessonId, phaseRange, 40);
   const distractorPool = [...chapterWords, ...extraPool];
 
   const selected: WordRow[] = [];
@@ -252,7 +258,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     examKey: `phase_${phase.id}`,
     examType: "phase",
     title: `Fasetoets ${getDisplayPhaseNumber(phase.id)}: ${phase.title}`,
-    subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder} (${phase.cefrLabel})`,
+    subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder}`,
     timeLimitSec: 420,
     targetLessonId: phaseLessons[phaseLessons.length - 1].id,
     questions,

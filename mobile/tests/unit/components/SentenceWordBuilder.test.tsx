@@ -34,7 +34,6 @@ const ZAY84_SENTENCE: SentenceRow = {
   translationNl: "Dank je wel, het gaat goed met ons.",
   translationEn: "Thank you, we are well.",
   translationDe: "Danke, es geht uns gut.",
-  cefrLevel: "A1",
   category: "alledaags",
   audioUrl: "s_u03_017bd60f28.mp3",
   audioAltUrl: null,

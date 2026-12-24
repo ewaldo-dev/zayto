@@ -7,7 +7,6 @@ export interface CurriculumPartDefinition {
   titleNl: string;
   shortLabelNl: string;
   headerNl: string;
-  cefrLabel: string;
   phaseIds: readonly number[];
 }
 
@@ -17,7 +16,6 @@ const CURRICULUM_PARTS: readonly CurriculumPartDefinition[] = [
     titleNl: "Basiscursus",
     shortLabelNl: "Basis",
     headerNl: "DEEL 2: BASISCURSUS",
-    cefrLabel: "A1-B1",
     phaseIds: [1, 2, 3, 4, 5, 6, 7],
   },
   {
@@ -25,7 +23,6 @@ const CURRICULUM_PARTS: readonly CurriculumPartDefinition[] = [
     titleNl: "Verdieping",
     shortLabelNl: "Verdieping",
     headerNl: "DEEL 3: VERDIEPING",
-    cefrLabel: "B1-B2",
     phaseIds: [8, 9],
   },
 ];
@@ -35,7 +32,6 @@ export interface CurriculumPartSummary {
   titleNl: string;
   shortLabelNl: string;
   headerNl: string;
-  cefrLabel: string;
   phases: PhaseProgressSummary[];
   passedChapters: number;
   totalChapters: number;
@@ -105,7 +101,6 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
       titleNl: def.titleNl,
       shortLabelNl: def.shortLabelNl,
       headerNl: def.headerNl,
-      cefrLabel: def.cefrLabel,
       phases,
       passedChapters,
       totalChapters,

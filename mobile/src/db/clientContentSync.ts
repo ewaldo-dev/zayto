@@ -55,15 +55,14 @@ export function upsertBundledContent(
   db.withTransactionSync(() => {
     for (const l of seed.lessons) {
       db.runSync(
-        `INSERT INTO lessons (id, slug, title_nl, title_surayt_lat, title_surayt_serto, location_theme, cefr_level, order_index, course_part, source_section, description_nl)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO lessons (id, slug, title_nl, title_surayt_lat, title_surayt_serto, location_theme, order_index, course_part, source_section, description_nl)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            slug = excluded.slug,
            title_nl = excluded.title_nl,
            title_surayt_lat = excluded.title_surayt_lat,
            title_surayt_serto = excluded.title_surayt_serto,
            location_theme = excluded.location_theme,
-           cefr_level = excluded.cefr_level,
            order_index = excluded.order_index,
            course_part = excluded.course_part,
            source_section = excluded.source_section,
@@ -75,7 +74,6 @@ export function upsertBundledContent(
           l.title_surayt_lat,
           l.title_surayt_serto,
           l.location_theme,
-          l.cefr_level,
           l.order_index,
           l.course_part ?? 1,
           l.source_section ?? "",
@@ -116,8 +114,8 @@ export function upsertBundledContent(
 
     for (const s of seed.sentences) {
       db.runSync(
-        `INSERT INTO sentences (id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized, translation_nl, translation_en, translation_de, cefr_level, category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json, sentence_kind, audio_bytes, build_chunks_json, source_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO sentences (id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized, translation_nl, translation_en, translation_de, category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json, sentence_kind, audio_bytes, build_chunks_json, source_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            lesson_id = excluded.lesson_id,
            source_section = COALESCE(excluded.source_section, sentences.source_section),
@@ -127,7 +125,6 @@ export function upsertBundledContent(
            translation_nl = excluded.translation_nl,
            translation_en = excluded.translation_en,
            translation_de = excluded.translation_de,
-           cefr_level = excluded.cefr_level,
            category = excluded.category,
            audio_url = COALESCE(excluded.audio_url, sentences.audio_url),
            audio_alt_url = COALESCE(excluded.audio_alt_url, sentences.audio_alt_url),
@@ -148,7 +145,6 @@ export function upsertBundledContent(
           s.translation_nl,
           s.translation_en,
           s.translation_de,
-          s.cefr_level,
           s.category,
           s.audio_url,
           s.audio_alt_url ?? null,

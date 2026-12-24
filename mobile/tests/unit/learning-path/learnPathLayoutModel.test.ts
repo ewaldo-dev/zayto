@@ -28,7 +28,6 @@ function makeLesson(
     titleSuraytSerto: "ܫܠܳܡܳܐ",
     titleSuraytLat: "shlomo",
     locationTheme: "Midyat",
-    cefrLevel: orderIndex <= 8 ? "A1" : orderIndex <= 16 ? "A2" : "B1",
     coursePart: orderIndex <= 16 ? 1 : 2,
     sourceSection: orderIndex <= 16 ? `1.${orderIndex}` : `2.${orderIndex - 16}`,
     descriptionNl: "Testles",

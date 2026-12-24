@@ -113,7 +113,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
         disabled={isUpcoming}
         accessible
         accessibilityRole={isUpcoming ? "none" : "button"}
-        accessibilityLabel={`${stage.titleNl}, ${stage.cefrLabel}, ${stage.summaryMetaNl}${
+        accessibilityLabel={`${stage.titleNl}, ${stage.summaryMetaNl}${
           isCompleted && stage.stampLabelNl ? `, ${stage.stampLabelNl}` : ""
         }`}
         style={styles.headerRow}
@@ -138,21 +138,6 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
             {stage.titleNl}
           </Text>
           <View style={styles.metaRow}>
-            <View
-              style={[
-                styles.cefrPill,
-                { backgroundColor: isActive ? theme.primarySoft : theme.surface },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.cefrText,
-                  { color: isActive ? theme.primaryText : theme.textSecondary },
-                ]}
-              >
-                {stage.cefrLabel}
-              </Text>
-            </View>
             <Text style={[styles.stageMeta, { color: theme.textMuted }]}>
               {stage.summaryMetaNl}
             </Text>
@@ -191,7 +176,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
         </View>
       )}
 
-      {expanded && stage.kind === "cefr_phase" && stage.phaseSummary && (
+      {expanded && stage.kind === "phase" && stage.phaseSummary && (
         <View style={[styles.body, { borderTopColor: theme.border }]}>
           {/* Chapter progression within this phase */}
           <View style={styles.sectionBlock}>
@@ -368,16 +353,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     lineHeight: 20,
-  },
-  cefrPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-    flexShrink: 0,
-  },
-  cefrText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
   },
   stageMeta: {
     fontFamily: SURAYT_FONTS.latinRegular,

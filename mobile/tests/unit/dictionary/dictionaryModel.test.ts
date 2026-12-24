@@ -6,8 +6,8 @@ import {
   computePreparedCounts,
   DICT_LAYOUT_HEIGHTS,
   filterPreparedEntries,
-  formatCefrContextNl,
   formatGenderNl,
+  formatLessonOrderContextNl,
   formatLessonSectionTitle,
   formatWordTypeNl,
   isAlphabeticalSortMode,
@@ -285,7 +285,7 @@ describe("dictionaryModel", () => {
     expect(formatGenderNl(null)).toBeNull();
   });
 
-  test("derives honest Dutch word types and CEFR context labels", () => {
+  test("derives honest Dutch word types and lesson-order context labels", () => {
     expect(
       formatWordTypeNl(
         { partOfSpeech: "verb", suraytLat: "ḥoze", gender: null, pluralLat: null },
@@ -311,10 +311,12 @@ describe("dictionaryModel", () => {
       )
     ).toBeNull();
 
-    expect(formatCefrContextNl("A2", "A1")).toBe("A2 (boven jouw niveau A1)");
-    expect(formatCefrContextNl("A1", "A1")).toBe("A1");
-    expect(formatCefrContextNl("A1", "A2")).toBe("A1");
-    expect(formatCefrContextNl("A2", null)).toBe("A2");
+    expect(formatLessonOrderContextNl(12, 3)).toBe("Komt later (Les 12)");
+    expect(formatLessonOrderContextNl(12, 3, { lessonNumberVisible: true })).toBe("Komt later");
+    expect(formatLessonOrderContextNl(3, 3)).toBeNull();
+    expect(formatLessonOrderContextNl(2, 5)).toBeNull();
+    expect(formatLessonOrderContextNl(null, 3)).toBe("Extra woordenschat");
+    expect(formatLessonOrderContextNl(12, null)).toBeNull();
   });
 
   test("switches 2,500 prepared entries between curriculum and A-Z rapidly without localeCompare", () => {

@@ -207,7 +207,7 @@ describe("statsModel", () => {
     expect(part2Stages[1].defaultExpanded).toBe(true);
     expect(part2Stages[1].showVocabOverview).toBe(true);
 
-    // When all CEFR phases are completed, keep vocabulary overview visible on the final phase
+    // When all phases are completed, keep vocabulary overview visible on the final phase
     const completedProgress = makeProgress(false);
     completedProgress.phases[0].phaseExamPassed = true;
     completedProgress.phases[0].phaseExamBestScore = 95;

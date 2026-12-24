@@ -20,7 +20,6 @@ const mockWords: WordRow[] = Array.from({ length: 8 }, (_, idx) => ({
   audioAltUrl: null,
   audioVerified: 0,
   audioLocal: null,
-  cefrLevel: "A1",
   category: "alledaags",
   priorityTier: 1,
 }));

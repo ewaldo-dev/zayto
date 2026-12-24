@@ -282,7 +282,7 @@ export default function DictionaryScreen() {
         previousEntry={
           ctrl.detailHistory.length > 0 ? ctrl.detailHistory[ctrl.detailHistory.length - 1] : null
         }
-        userCefrLevel={ctrl.activeCefrLevel}
+        activeLessonOrder={ctrl.activeLessonOrder}
         onClose={ctrl.handleCloseDetail}
         onNavigateBack={ctrl.handleNavigateBackDetail}
         onOpenConjugations={ctrl.handleOpenConjugations}

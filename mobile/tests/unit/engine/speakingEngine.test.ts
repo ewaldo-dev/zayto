@@ -29,7 +29,6 @@ function makeWord(id: string, suraytLat: string, hasAudio = true): WordRow {
     audioAltUrl: null,
     audioVerified: hasAudio ? 1 : 0,
     audioLocal: null,
-    cefrLevel: "A1",
     category: "alledaags",
     priorityTier: 2,
   };

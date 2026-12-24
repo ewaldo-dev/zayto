@@ -4,8 +4,8 @@ import { padSertoText } from "../../theme/typography";
 import {
   DICT_LAYOUT_HEIGHTS,
   DICTIONARY_SEARCH_EXAMPLES,
-  formatCefrContextNl,
   formatGenderNl,
+  formatLessonOrderContextNl,
   formatLessonSectionTitle,
   formatWordCountLabel,
   formatWordTypeNl,
@@ -21,8 +21,8 @@ import {
 export {
   DICT_LAYOUT_HEIGHTS,
   DICTIONARY_SEARCH_EXAMPLES,
-  formatCefrContextNl,
   formatGenderNl,
+  formatLessonOrderContextNl,
   formatLessonSectionTitle,
   formatWordTypeNl,
   resolveAlphabetIndexFromY,

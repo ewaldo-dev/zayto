@@ -5,15 +5,15 @@ import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLing
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
-  formatCefrContextNl,
   formatGenderNl,
+  formatLessonOrderContextNl,
   formatLessonSectionTitle,
   formatWordTypeNl,
 } from "../dictionaryFormatters";
 
 interface WordDetailMetaStripProps {
   entry: DictionaryWordEntry;
-  userCefrLevel?: string | null;
+  activeLessonOrder?: number | null;
   theme: SuryoyeTheme;
 }
 
@@ -21,32 +21,38 @@ const DETAIL_SERTO_STYLE = getSertoTextStyle("sm", false);
 
 /**
  * Compact inline metadata strip replacing the tall bordered metadata table.
- * Renders word type, gender, CEFR level, and lesson references as calm pills
+ * Renders word type, gender, lesson-order context, and lesson references as calm pills
  * on a wrapping row, with an optional compact line for plural forms or root radicals.
  */
 export const WordDetailMetaStrip: React.FC<WordDetailMetaStripProps> = ({
   entry,
-  userCefrLevel,
+  activeLessonOrder,
   theme,
 }) => {
   const { word, lessonTitleNl, lessonOrderIndex, hasConjugations } = entry;
   const wordTypeLabel = formatWordTypeNl(word, hasConjugations);
   const genderLabel = formatGenderNl(word.gender);
-  const cefrLabel = formatCefrContextNl(word.cefrLevel, userCefrLevel);
   const singleLessonLabel =
     lessonOrderIndex !== null ? formatLessonSectionTitle(lessonTitleNl, lessonOrderIndex) : null;
+  const multipleLessonLabel =
+    entry.lessons.length > 1
+      ? `Lessen ${entry.lessons.map((ref) => ref.orderIndex).join(", ")}`
+      : null;
+  const lessonNumberVisible =
+    multipleLessonLabel !== null ||
+    (singleLessonLabel !== null &&
+      lessonOrderIndex !== null &&
+      new RegExp(`\\b${lessonOrderIndex}\\b`).test(singleLessonLabel));
+  const lessonContextLabel = formatLessonOrderContextNl(lessonOrderIndex, activeLessonOrder, {
+    lessonNumberVisible,
+  });
 
   const pills: string[] = [];
   if (wordTypeLabel) pills.push(wordTypeLabel);
   if (genderLabel) pills.push(genderLabel);
-  if (cefrLabel) pills.push(cefrLabel);
-
-  if (entry.lessons.length > 1) {
-    const lessonNumbers = entry.lessons.map((ref) => ref.orderIndex).join(", ");
-    pills.push(`Lessen ${lessonNumbers}`);
-  } else if (singleLessonLabel) {
-    pills.push(singleLessonLabel);
-  }
+  if (lessonContextLabel) pills.push(lessonContextLabel);
+  if (multipleLessonLabel) pills.push(multipleLessonLabel);
+  else if (singleLessonLabel) pills.push(singleLessonLabel);
 
   const hasPlural = Boolean(word.pluralLat || word.pluralSerto);
   const hasRoot = Boolean(word.rootRadicals);

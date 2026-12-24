@@ -49,9 +49,8 @@ export type PassportStageStatus = "completed" | "active" | "upcoming";
 
 export interface PassportStageItem {
   key: string;
-  kind: "script" | "cefr_phase";
+  kind: "script" | "phase";
   titleNl: string;
-  cefrLabel: string;
   status: PassportStageStatus;
   defaultExpanded: boolean;
   showVocabOverview: boolean;
@@ -220,7 +219,6 @@ export function buildPassportStages(
     key: "stage_script",
     kind: "script",
     titleNl: "Deel 1: Het schrift",
-    cefrLabel: "Pre-A1",
     status: scriptStatus,
     defaultExpanded: scriptStatus === "active",
     showVocabOverview: false,
@@ -233,7 +231,7 @@ export function buildPassportStages(
   const activePhaseId = !progress.isScriptGateActive
     ? (progress.currentPhase?.phase.id ?? null)
     : null;
-  const allCefrCompleted =
+  const allPhasesCompleted =
     !progress.isScriptGateActive &&
     progress.phases.length > 0 &&
     progress.phases.every((p) => p.phaseExamPassed);
@@ -247,14 +245,13 @@ export function buildPassportStages(
       : isActive
         ? "active"
         : "upcoming";
-    const isLastCompletedFallback = allCefrCompleted && idx === progress.phases.length - 1;
+    const isLastCompletedFallback = allPhasesCompleted && idx === progress.phases.length - 1;
     const showVocabOverview = isActive || isLastCompletedFallback;
 
     stages.push({
       key: `stage_phase_${phaseSummary.phase.id}`,
-      kind: "cefr_phase",
+      kind: "phase",
       titleNl: `Fase ${displayNum}: ${phaseSummary.phase.title}`,
-      cefrLabel: phaseSummary.phase.cefrLabel,
       status,
       defaultExpanded: showVocabOverview,
       showVocabOverview,

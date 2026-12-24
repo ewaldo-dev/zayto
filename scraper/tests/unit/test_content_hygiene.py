@@ -78,12 +78,12 @@ def test_clean_content_hygiene_is_json_recursive_and_idempotent(tmp_path: Path) 
             INSERT INTO sentences (
                 id, lesson_id, source_section, surayt_lat, surayt_serto,
                 surayt_serto_unvocalized, translation_nl, translation_en,
-                translation_de, cefr_level, category, word_tokens_json
+                translation_de, category, word_tokens_json
             ) VALUES (
                 's_u05_152ea3ef6b', NULL, '1.5.1',
                 'Komšaylo u Aday: „Ayko yalifat Holandoyo?“', 'x', 'x',
                 'Ze vraagt Aday: "Waar heb je Nederlands geleerd?“', '', '',
-                'A1', 'dialogue', '[]'
+                'dialogue', '[]'
             )
             """
         )

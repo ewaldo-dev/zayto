@@ -103,7 +103,6 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
         translationNl: "Hallo bedankt",
         translationEn: "",
         translationDe: "",
-        cefrLevel: "A1",
         category: "dialoog",
         audioUrl: "https://textbook.surayt.com/files/s1.mp3",
         audioAltUrl: null,

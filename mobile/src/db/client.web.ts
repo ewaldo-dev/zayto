@@ -5,6 +5,7 @@ import * as schema from "./schema";
 import {
   backfillSrsMeaningQualified,
   ensureAdditiveCoreColumns,
+  ensureLegacyCefrColumnsRemoved,
   ensureRuntimeTables,
   ensureSentenceSchema,
   RawSqliteDb,
@@ -172,6 +173,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
   ensureRuntimeTables(rawSqliteAdapter, { enableWal: false });
   ensureAdditiveCoreColumns(rawSqliteAdapter);
   ensureSentenceSchema(rawSqliteAdapter);
+  ensureLegacyCefrColumnsRemoved(rawSqliteAdapter);
   try {
     backfillSrsMeaningQualified(rawSqliteAdapter);
   } catch {

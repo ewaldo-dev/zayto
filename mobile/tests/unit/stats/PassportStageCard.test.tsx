@@ -53,12 +53,11 @@ function makeBreakdown(overrides: Partial<VocabularyBreakdown> = {}): Vocabulary
   };
 }
 
-function makeCefrStage(overrides: Partial<PassportStageItem> = {}): PassportStageItem {
+function makePhaseStage(overrides: Partial<PassportStageItem> = {}): PassportStageItem {
   return {
     key: "stage_phase_phase_1",
-    kind: "cefr_phase",
+    kind: "phase",
     titleNl: "Fase 1: Eerste gesprekken",
-    cefrLabel: "A1",
     status: "active",
     defaultExpanded: true,
     showVocabOverview: true,
@@ -94,7 +93,7 @@ function renderCard(options: {
 }) {
   return render(
     <PassportStageCard
-      stage={options.stage ?? makeCefrStage()}
+      stage={options.stage ?? makePhaseStage()}
       expanded
       onToggleExpand={jest.fn()}
       scriptMastery={EMPTY_SCRIPT_MASTERY}
@@ -159,7 +158,7 @@ describe("PassportStageCard", () => {
 
   test("hides the vocabulary section when showVocabOverview is false", async () => {
     const { queryByText } = await renderCard({
-      stage: makeCefrStage({ showVocabOverview: false }),
+      stage: makePhaseStage({ showVocabOverview: false }),
       dictionaryWordCount: 0,
     });
 
@@ -168,9 +167,8 @@ describe("PassportStageCard", () => {
   });
 
   test("renders full phase title without numberOfLines clipping and groups metadata in header accessibility label", async () => {
-    const stage = makeCefrStage({
+    const stage = makePhaseStage({
       titleNl: "Fase 7: Verdieping alledaags leven",
-      cefrLabel: "A2",
       status: "completed",
       stampLabelNl: "Behaald",
       summaryMetaNl: "5/5 hoofdstukken",
@@ -179,14 +177,13 @@ describe("PassportStageCard", () => {
 
     const titleNode = getByText("Fase 7: Verdieping alledaags leven");
     expect(titleNode.props.numberOfLines).toBeUndefined();
-    expect(getByText("A2")).toBeTruthy();
     expect(getByText("Behaald")).toBeTruthy();
     expect(getByText("5/5 hoofdstukken")).toBeTruthy();
 
     const headerButton = getByRole("button");
     expect(headerButton.props.accessible).toBe(true);
     expect(headerButton.props.accessibilityLabel).toBe(
-      "Fase 7: Verdieping alledaags leven, A2, 5/5 hoofdstukken, Behaald"
+      "Fase 7: Verdieping alledaags leven, 5/5 hoofdstukken, Behaald"
     );
   });
 });

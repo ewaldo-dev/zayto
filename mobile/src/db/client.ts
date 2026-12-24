@@ -3,6 +3,7 @@ import { drizzle, ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import * as schema from "./schema";
 import {
   backfillSrsMeaningQualified,
+  ensureLegacyCefrColumnsRemoved,
   ensureRuntimeTables,
   ensureSchemaV2,
   ensureSentenceSchema,
@@ -15,7 +16,7 @@ const DB_NAME = "surayt.db";
 let sqliteInstance: SQLite.SQLiteDatabase | null = null;
 let drizzleInstance: ExpoSQLiteDatabase<typeof schema> | null = null;
 
-export const BUNDLED_CONTENT_VERSION = 29;
+export const BUNDLED_CONTENT_VERSION = 30;
 
 /**
  * Initializes the local SQLite database and syncs updated lessons/words
@@ -50,6 +51,16 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
       forceOverwrite: true,
     });
   } else {
+    try {
+      const preSyncDb = SQLite.openDatabaseSync(DB_NAME);
+      try {
+        ensureLegacyCefrColumnsRemoved(preSyncDb as unknown as RawSqliteDb);
+      } finally {
+        preSyncDb.closeSync();
+      }
+    } catch (migrateErr) {
+      console.warn("Failed to remove legacy CEFR columns before sync:", migrateErr);
+    }
     try {
       await syncBundledContentIfNeeded();
     } catch (syncErr) {

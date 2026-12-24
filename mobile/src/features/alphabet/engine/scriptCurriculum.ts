@@ -44,7 +44,6 @@ export interface ScriptPreviewPair {
 export interface ScriptLessonDefinition {
   id: ScriptLessonId;
   order: number;
-  cefrLevel: "Pre-A1";
   titleNl: string;
   dashboardTitleNl: string;
   subtitleNl: string;
@@ -74,7 +73,6 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_01_letters_a",
     order: 1,
-    cefrLevel: "Pre-A1",
     titleNl: "Letters: Olaf – Zay",
     dashboardTitleNl: "Je eerste 7 letters",
     subtitleNl: "7 basisletters, korte rondes",
@@ -97,7 +95,6 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_02_letters_b",
     order: 2,
-    cefrLevel: "Pre-A1",
     titleNl: "Letters: Ḥeṯ – Semkaṯ",
     dashboardTitleNl: "De volgende 8 letters",
     subtitleNl: "8 basisletters met herhaling",
@@ -120,7 +117,6 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_03_letters_c",
     order: 3,
-    cefrLevel: "Pre-A1",
     titleNl: "Letters: Ce – Taw",
     dashboardTitleNl: "De laatste 7 letters",
     subtitleNl: "7 basisletters met herhaling",
@@ -143,7 +139,6 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_04_joining_forms",
     order: 4,
-    cefrLevel: "Pre-A1",
     titleNl: "Letters verbinden",
     dashboardTitleNl: "Letters verbinden",
     subtitleNl: "2-vormige & 4-vormige basisletters",
@@ -166,7 +161,6 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_04_forms_begadkefat",
     order: 5,
-    cefrLevel: "Pre-A1",
     titleNl: "Klankvarianten",
     dashboardTitleNl: "9 klankvarianten",
     subtitleNl: "Puntjes boven en onder letters",
@@ -189,7 +183,6 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_05_vowels_zowe",
     order: 6,
-    cefrLevel: "Pre-A1",
     titleNl: "Klinkers (Zow'e)",
     dashboardTitleNl: "Klinkers & lettergrepen",
     subtitleNl: "7 Surayt-klinkers & korte lettergrepen",

@@ -52,7 +52,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Alfabet I",
         "location": "Mor Gabriel",
         "category": "cultuur",
-        "cefr": "A1",
         "part": 1,
     },
     2: {
@@ -63,7 +62,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Fonetisch Systeem & Klinkers",
         "location": "Mor Gabriel",
         "category": "cultuur",
-        "cefr": "A1",
         "part": 1,
     },
     3: {
@@ -74,7 +72,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Hallo & Begroetingen",
         "location": "Midyat (Mëḏyaḏ)",
         "category": "begroetingen",
-        "cefr": "A1",
         "part": 1,
     },
     4: {
@@ -85,7 +82,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Familie",
         "location": "Midyat (Mëḏyaḏ)",
         "category": "familie",
-        "cefr": "A1",
         "part": 1,
     },
     5: {
@@ -96,7 +92,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "School",
         "location": "Mor Gabriel",
         "category": "cultuur",
-        "cefr": "A1",
         "part": 1,
     },
     6: {
@@ -107,7 +102,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Het Huis",
         "location": "Mardin (Marde)",
         "category": "familie",
-        "cefr": "A1",
         "part": 1,
     },
     7: {
@@ -118,7 +112,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Het Lichaam",
         "location": "Midyat (Mëḏyaḏ)",
         "category": "alledaags",
-        "cefr": "A1",
         "part": 1,
     },
     8: {
@@ -129,7 +122,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Tijd & De Klok",
         "location": "Ḥaḥ (Anıtlı)",
         "category": "alledaags",
-        "cefr": "A1",
         "part": 1,
     },
     9: {
@@ -140,7 +132,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Kalender & Seizoenen",
         "location": "Tur Abdin",
         "category": "alledaags",
-        "cefr": "A2",
         "part": 1,
     },
     10: {
@@ -151,7 +142,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Voedsel & Gastvrijheid",
         "location": "Azax (İdil)",
         "category": "alledaags",
-        "cefr": "A2",
         "part": 1,
     },
     11: {
@@ -162,7 +152,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Kleding en Kleuren",
         "location": "Mardin (Marde)",
         "category": "alledaags",
-        "cefr": "A2",
         "part": 1,
     },
     12: {
@@ -173,7 +162,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Boerderij & Dorpsleven",
         "location": "Kfarze",
         "category": "cultuur",
-        "cefr": "A2",
         "part": 1,
     },
     13: {
@@ -184,7 +172,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Kerstmis & Feestdagen",
         "location": "Qamišlo / Diaspora",
         "category": "kerkelijk",
-        "cefr": "A2",
         "part": 1,
     },
     14: {
@@ -195,7 +182,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Bij de Dokter",
         "location": "Midyat (Mëḏyaḏ)",
         "category": "alledaags",
-        "cefr": "A2",
         "part": 1,
     },
     15: {
@@ -206,7 +192,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Sport & Vrije Tijd",
         "location": "Diaspora",
         "category": "alledaags",
-        "cefr": "A2",
         "part": 1,
     },
     16: {
@@ -217,7 +202,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Liefde en Huwelijk",
         "location": "Mor Gabriel",
         "category": "cultuur",
-        "cefr": "B1",
         "part": 1,
     },
     17: {
@@ -228,7 +212,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Reis naar Tur Abdin",
         "location": "Tur Abdin",
         "category": "cultuur",
-        "cefr": "B1",
         "part": 2,
     },
     18: {
@@ -239,7 +222,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Klimaat en Water",
         "location": "Tur Abdin",
         "category": "alledaags",
-        "cefr": "B1",
         "part": 2,
     },
     19: {
@@ -250,7 +232,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Van Tur Abdin naar Berlijn",
         "location": "Diaspora / Berlijn",
         "category": "cultuur",
-        "cefr": "B1",
         "part": 2,
     },
     20: {
@@ -261,7 +242,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Studie & Opleiding",
         "location": "Diaspora",
         "category": "cultuur",
-        "cefr": "B1",
         "part": 2,
     },
     21: {
@@ -272,7 +252,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Rijbewijs & Verkeer",
         "location": "Diaspora",
         "category": "alledaags",
-        "cefr": "B2",
         "part": 2,
     },
     22: {
@@ -283,7 +262,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Vrije Tijd",
         "location": "Diaspora",
         "category": "alledaags",
-        "cefr": "B2",
         "part": 2,
     },
     23: {
@@ -294,7 +272,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Eten en Drinken",
         "location": "Midyat (Mëḏyaḏ)",
         "category": "alledaags",
-        "cefr": "B2",
         "part": 2,
     },
     24: {
@@ -305,7 +282,6 @@ CHAPTER_METADATA: dict[int, dict[str, Any]] = {
         "nl": "Communicatie & Media",
         "location": "Diaspora",
         "category": "alledaags",
-        "cefr": "B2",
         "part": 2,
     },
 }
@@ -472,7 +448,6 @@ async def run_full_scrape(
                 "title_surayt_lat": normalizer.normalize_latin(meta["lat"]),
                 "title_surayt_serto": normalizer.normalize_serto(meta["serto"])[0],
                 "location_theme": meta["location"],
-                "cefr_level": meta["cefr"],
                 "order_index": unit_num,
                 "course_part": meta["part"],
                 "source_section": source_sec,
@@ -511,19 +486,18 @@ async def run_full_scrape(
         ch_num = entry.chapter_num
         ch_meta = CHAPTER_METADATA.get(ch_num) if ch_num else None
         lesson_id = ch_meta["id"] if ch_meta else None
-        cefr = ch_meta["cefr"] if ch_meta else "A1"
         category = ch_meta["category"] if ch_meta else "alledaags"
 
         if entry.kind == "vocab" and ch_num and lesson_id:
             extracted_words = extract_vocab_page(
-                html, ch_num, lesson_id, entry.section, cefr, category, normalizer
+                html, ch_num, lesson_id, entry.section, category, normalizer
             )
             for w in extracted_words:
                 words_by_id[w["id"]] = w
 
         elif entry.kind == "dialogue" and ch_num and lesson_id:
             extracted_sents = extract_dialogue_page(
-                html, ch_num, lesson_id, entry.section, cefr, category, normalizer
+                html, ch_num, lesson_id, entry.section, category, normalizer
             )
             for s in extracted_sents:
                 sentences_by_id[s["id"]] = s
