@@ -92,6 +92,18 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
   - **Milestones (Peak-End Rule):** End key flows (onboarding, reviews, passed exams) with a clear, rewarding confirmation state using `lucide-react-native` icons or `LevelBadge`, never a bare `"OK"` dialog.
   - **Wrapping & Anti-Truncation (320px + font scaling):** Never put `numberOfLines={1}` on variable titles, prompts, or KPI labels competing with inline badges, icons, or actions. Give flex text columns `minWidth: 0` and `<Text>` elements beside icons explicit `flexShrink: 1`; add `flexWrap: "wrap"` on metadata/header/footer rows, align multi-line rows with `alignItems: "flex-start"`, and move wide badges onto a dedicated metadata line instead of squeezing the title column.
 
+### Mobile Reuse & Platform-First Rules (ADR-019)
+See `ADR-019` in `docs/decisions.md` (grounded in `docs/mobile-code-audit.md`).
+- **Expo & RN first:** For new code, check standard React patterns, RN APIs, and installed Expo SDK modules in `mobile/package.json` before writing custom wrappers or adding packages; flag any module that requires a native rebuild/dev build. Keep intentional exceptions (`useKeyboardHeight`, `useMicPermission`, web `window.Audio` branch).
+- **Reuse before duplicating:** Check `mobile/src/components/` and existing features before creating UI. Reuse or extend components when role matches and risk/impact is low to medium (Rule of Three). Avoid over-abstraction and do not opportunistically touch high-risk areas (exam/proctoring, Serto text primitives, learning-path phase sections).
+- **Active now (already exist):**
+  - **Buttons:** Use/extend `SuryoyeButton` (`tone`, `trailingIcon`, optional haptic) instead of inline `Pressable` + `primaryBtn`; use contrast tokens (`onPrimary`, `onOlive`, `onSaffron`), never `#FFFFFF`.
+  - **Progress bars:** Use/extend `SmoothProgressBar` (`style`, `height`, `radius`) instead of new `progressTrack`/`progressFill` views.
+  - **Haptics:** Use/extend `mobile/src/core/utils/hapticsUtils.ts` (`triggerNotificationHaptic` when needed); no direct `expo-haptics` imports in new or modified code.
+- **Create just-in-time (do not exist yet):**
+  - **Bottom sheets:** When adding a new sheet (or editing a simple existing one) and `BottomSheet` + `SheetHeader` do not yet exist in `mobile/src/components/suryoye-ui/`, create them first (sibling backdrop `Pressable`, `statusBarTranslucent`, `navigationBarTranslucent`, safe-area bottom).
+  - **Top bars & empty states:** When adding a detail screen or empty state and `ScreenTopBar` / `EmptyStateView` do not yet exist in `mobile/src/components/suryoye-ui/`, create the shared primitive first instead of duplicating inline.
+
 # 8. Performance & Optimization Protocol
 
 Apply these rules whenever asked to optimize code, reduce latency, or hit a performance target:

@@ -21,6 +21,7 @@
 | ADR-016 | Stored `srs_cards.meaning_qualified` Flag instead of Log Table Scans | Accepted |
 | ADR-017 | Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate | Accepted |
 | ADR-018 | Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order | Accepted |
+| ADR-019 | Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives | Accepted |
 
 ---
 
@@ -160,3 +161,29 @@
   3. Replaced `getExtraPoolByCefr` with `getExtraPoolForLesson`: active lessons in the same phase first, then a top-up from all remaining active lessons, deduplicated and excluding target-lesson words. Parked lessons and parked-only words never enter the pool; the `words.lesson_id` fallback only applies through `NOT EXISTS (SELECT 1 FROM lesson_words ...)` for words without junction rows.
   4. Removed CEFR from dashboard hero pills (showing the visible phase number `Fase 2` through `Fase 10` instead), Passport stages, Word of the Day, exam/session subtitles, learning-path metadata, script lesson definitions, and synthetic lesson rows. `LevelBadge` remains because it represents XP rank tiers, not CEFR.
 - **Consequences:** CEFR is absent from learner-facing UI, app logic, curriculum metadata, scraper output, and fresh database schemas. Stable identifiers (`lesson.id`, `order_index`, `lesson_words` membership, `word.id`) and user progress tables remain untouched; the smallest same-phase distractor pool in the bundled data is 69 words (requirement: 40). Existing installs upgrade without data loss, and the bundled `surayt.db` differs from v29 only by the removed columns and `content_version = 30`.
+
+---
+
+## ADR-019: Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives
+- **Context:** The mobile code audit ([docs/mobile-code-audit.md](mobile-code-audit.md), 2026-12-25) found significant duplication in `mobile/`: 392 inline `<Pressable>` usages, 14 `<Modal>` sheets (12 hand-rolled bottom sheets with inconsistent Android translucent props), 19 `primaryBtn:` style definitions while `SuryoyeButton` was used in only 4 feature files, 6+ inline `progressTrack`/`progressFill` bars while `SmoothProgressBar` was used twice, 256 direct `expo-haptics` calls across 82 files while `hapticsUtils.ts` was used in 11, and repeated detail-screen top bars and empty states. None of the proposed audit cleanups have been executed yet, so rules must strictly distinguish existing primitives from components to be created just-in-time (JIT).
+- **Decision:**
+  1. **Expo & React Native first (for all new code):**
+     - Check standard React patterns, built-in React Native APIs, and already-installed Expo SDK modules in `mobile/package.json` before writing custom wrappers or logic.
+     - Do not introduce a new package when an installed Expo module suffices. Explicitly call out whenever a new package or module requires a native rebuild or dev build.
+     - Keep intentional platform-specific custom code where built-in APIs fall short (for example, `useKeyboardHeight` instead of Android `KeyboardAvoidingView`, `useMicPermission` with `AppState` re-checks on return from OS settings, and the `window.Audio` web branch in `mobile/src/engine/audio.ts`).
+  2. **Reuse & incremental cleanup (low/medium impact):**
+     - Before building a new button, sheet, screen, or UI element, check `mobile/src/components/` and existing features first.
+     - When an existing component serves the same functional role and the change is low-to-medium risk/impact, reuse or extend it (or extract a shared primitive under the Rule of Three) instead of adding an inline copy.
+     - **No over-abstraction:** Do not merge components or screens that only look similar but carry different domain rules, and do not opportunistically refactor high-risk areas (exam/proctoring, Serto text primitives, learning-path phase sections).
+  3. **Concrete UI & utility rules (current status):**
+     - **Active now (already exist in the repo):**
+       - **Buttons:** Use `mobile/src/components/suryoye-ui/SuryoyeButton.tsx` (currently `variant?: "primary" | "secondary" | "growth"`, `icon`, `disabled`, `loading`, always calling `triggerImpactHaptic()`) for standard CTAs. If a variant is missing (`tone`, `trailingIcon`, optional `haptic`), extend `SuryoyeButton` instead of writing a new inline `Pressable` with `primaryBtn`. Always use theme contrast tokens (`onPrimary`, `onOlive`, `onSaffron`), never hardcoded `#FFFFFF`.
+       - **Progress bars:** Use `mobile/src/components/suryoye-ui/SmoothProgressBar.tsx` (currently `progressPct`, `trackColor`, `fillColor`, fixed `flex: 1` and `height: 7`). Extend with `style`, `height`, and `radius` as needed instead of creating new `progressTrack`/`progressFill` views.
+       - **Haptics:** Use `mobile/src/core/utils/hapticsUtils.ts` (currently `triggerSelectionHaptic`, `triggerImpactHaptic`). Extend with `triggerNotificationHaptic` as needed; do not add direct `expo-haptics` imports in new or modified code.
+     - **Just-in-time creation (do not exist yet; see [docs/mobile-code-audit.md](mobile-code-audit.md)):**
+       - **Bottom sheets:** Do not build new standalone `<Modal>` bottom sheets. When a new bottom sheet is needed (or an existing simple sheet is modified) and `BottomSheet` + `SheetHeader` do not yet exist in `mobile/src/components/suryoye-ui/`, create them first (sibling backdrop `Pressable` for Android touch handling, `statusBarTranslucent` + `navigationBarTranslucent`, safe-area bottom insets) and build on top of them.
+       - **Top bars and empty states:** When a new detail screen or empty state is added and `ScreenTopBar` / `EmptyStateView` do not yet exist in `mobile/src/components/suryoye-ui/`, create the shared primitive first instead of duplicating the pattern inline.
+- **Exceptions:**
+  - `LevelUpModal` (full-screen animated celebration) and `FeedbackSheetModal` (keyboard-aware form sheet using `useKeyboardHeight({ insideModal: true })`) remain outside the generic `BottomSheet` shell.
+  - Existing repository invariants remain unchanged: Serto typography (`NotoSansSyriacWestern-Regular`, `padSertoText`, `DualScriptText`, `MixedScriptText`), `useKeyboardHeight`, `useMicPermission`, offline web audio fallback, and exam/anti-cheat proctoring rules.
+- **Consequences:** New features stop adding duplication immediately with zero big-bang refactor risk, and shared primitives mature incrementally as screens are touched. Existing legacy duplicates remain untouched until modified or intentionally scheduled.
