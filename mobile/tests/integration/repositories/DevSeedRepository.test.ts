@@ -24,7 +24,10 @@ import {
 import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import { getLevelProgress, totalXpForLevel } from "../../../src/engine/levels";
 import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../../../src/features/alphabet/engine/scriptExamEngine";
+import {
+  SCRIPT_PHASE_EXAM_KEY,
+  SCRIPT_VARIANT_ORDERS,
+} from "../../../src/features/alphabet/engine/scriptExamEngine";
 import {
   getChapterStoryById,
   resolveChapterStoryStatus,
@@ -42,6 +45,7 @@ function seedSampleAlphabet(db: any) {
         latinUpper: `C${order}`,
         phoneticValue: `c${order}`,
         sertoIsolated: "ܐ",
+        isVariant: SCRIPT_VARIANT_ORDERS.has(order) ? 1 : 0,
       })
       .run();
   }

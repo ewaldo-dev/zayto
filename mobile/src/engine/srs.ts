@@ -153,14 +153,13 @@ export interface SrsRetryInput {
 
 /**
  * Retry attempts are recovery actions inside the same session: a correct retry restores
- * a lapsed card to a short learning interval without advancing its streak or interval.
+ * a lapsed card to a short learning interval without advancing its streak, interval,
+ * or diluting its totalReviews/totalCorrect error rate.
  */
 export function calculateRetryRecoveryState(input: SrsRetryInput): SrsCalculationResult {
   const { card, isCorrect } = input;
   const nowMs = input.nowMs ?? Date.now();
   const clampedResponseMs = Math.max(250, Math.min(input.responseTimeMs, 30000));
-  const totalReviews = card.totalReviews + 1;
-  const totalCorrect = card.totalCorrect + (isCorrect ? 1 : 0);
   const avgResponseMs =
     card.totalReviews === 0
       ? clampedResponseMs
@@ -176,27 +175,28 @@ export function calculateRetryRecoveryState(input: SrsRetryInput): SrsCalculatio
       repetitions: card.repetitions,
       lapses: card.lapses,
       correctStreak: card.correctStreak,
-      totalReviews,
-      totalCorrect,
+      totalReviews: card.totalReviews,
+      totalCorrect: card.totalCorrect,
       avgResponseMs,
       lastReviewedAt: nowMs,
       nextReviewAt: card.nextReviewAt,
     };
   }
 
+  const isLapsed = card.intervalDays < 1 || card.repetitions === 0;
   return {
-    status: "learning",
+    status: isLapsed ? "learning" : card.status,
     easinessFactor: card.easinessFactor,
-    stability: Math.max(1, card.stability),
+    stability: isLapsed ? Math.max(1, card.stability) : card.stability,
     difficulty: card.difficulty,
-    intervalDays: 1,
+    intervalDays: isLapsed ? 1 : card.intervalDays,
     repetitions: Math.max(1, card.repetitions),
     lapses: card.lapses,
     correctStreak: card.correctStreak,
-    totalReviews,
-    totalCorrect,
+    totalReviews: card.totalReviews,
+    totalCorrect: card.totalCorrect,
     avgResponseMs,
     lastReviewedAt: nowMs,
-    nextReviewAt: nowMs + MS_PER_DAY,
+    nextReviewAt: isLapsed ? nowMs + MS_PER_DAY : card.nextReviewAt,
   };
 }

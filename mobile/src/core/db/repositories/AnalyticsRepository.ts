@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import {
   alphabetLetters,
   alphabetVowels,
@@ -14,7 +14,7 @@ import { BaseRepository } from "./BaseRepository";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
-import { isScriptVariantOrder, ScriptItemKind } from "../../../engine/scriptItemKind";
+import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
 
 export interface DueReviewCard {
   word: WordRow;
@@ -124,7 +124,7 @@ export class AnalyticsRepository extends BaseRepository {
 
     const itemIds = slice.map((s) => s.word.id);
     const passedLogs = this.db
-      .select({
+      .selectDistinct({
         itemId: srsReviewLogs.itemId,
         skillPillar: srsReviewLogs.skillPillar,
       })
@@ -171,20 +171,26 @@ export class AnalyticsRepository extends BaseRepository {
       .all();
     if (!cards.length) return [];
 
-    const letters = this.db
-      .select()
-      .from(alphabetLetters)
-      .orderBy(asc(alphabetLetters.orderSyriac))
-      .all()
-      .map(mapLetterRow);
-    const vowels = this.db
-      .select()
-      .from(alphabetVowels)
-      .where(eq(alphabetVowels.system, "surayt"))
-      .orderBy(asc(alphabetVowels.orderIndex))
-      .all()
-      .filter((v) => Boolean(v.symbolSerto && v.latinValue))
-      .map(mapVowelRow);
+    const dueLetterIds = cards.filter((c) => c.itemType === "letter").map((c) => c.itemId);
+    const dueVowelIds = cards.filter((c) => c.itemType === "vowel").map((c) => c.itemId);
+
+    const letters = dueLetterIds.length
+      ? this.db
+          .select()
+          .from(alphabetLetters)
+          .where(inArray(alphabetLetters.id, dueLetterIds))
+          .all()
+          .map(mapLetterRow)
+      : [];
+    const vowels = dueVowelIds.length
+      ? this.db
+          .select()
+          .from(alphabetVowels)
+          .where(and(eq(alphabetVowels.system, "surayt"), inArray(alphabetVowels.id, dueVowelIds)))
+          .all()
+          .filter((v) => Boolean(v.symbolSerto && v.latinValue))
+          .map(mapVowelRow)
+      : [];
     const letterById = new Map(letters.map((letter) => [letter.id, letter]));
     const vowelById = new Map(vowels.map((vowel) => [vowel.id, vowel]));
 
@@ -202,7 +208,7 @@ export class AnalyticsRepository extends BaseRepository {
         valid.push({
           card,
           itemType: "letter",
-          itemKind: isScriptVariantOrder(letter.orderSyriac) ? "variant" : "base_letter",
+          itemKind: isScriptVariantLetter(letter) ? "variant" : "base_letter",
           letter,
         });
         continue;
@@ -214,27 +220,33 @@ export class AnalyticsRepository extends BaseRepository {
     if (!valid.length) return [];
 
     const itemIds = valid.map(({ card }) => card.itemId);
-    const logs = this.db
-      .select({
+    const passedRows = this.db
+      .selectDistinct({
         itemId: srsReviewLogs.itemId,
         skillPillar: srsReviewLogs.skillPillar,
-        isCorrect: srsReviewLogs.isCorrect,
-        reviewedAt: srsReviewLogs.reviewedAt,
       })
       .from(srsReviewLogs)
-      .where(inArray(srsReviewLogs.itemId, itemIds))
+      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 1)))
       .all();
-    const pillarsByItem = new Map<string, Set<SkillPillar>>();
-    const lastIncorrectByItem = new Map<string, number>();
-    for (const log of logs) {
-      if (log.isCorrect === 1) {
-        const set = pillarsByItem.get(log.itemId) ?? new Set<SkillPillar>();
-        set.add(log.skillPillar);
-        pillarsByItem.set(log.itemId, set);
-      } else if (log.reviewedAt > (lastIncorrectByItem.get(log.itemId) ?? -1)) {
-        lastIncorrectByItem.set(log.itemId, log.reviewedAt);
-      }
+    const incorrectRows = this.db
+      .select({
+        itemId: srsReviewLogs.itemId,
+        lastIncorrectAt: sql<number>`max(${srsReviewLogs.reviewedAt})`,
+      })
+      .from(srsReviewLogs)
+      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 0)))
+      .groupBy(srsReviewLogs.itemId)
+      .all();
+
+    const pillarsByItem = new Map<string, SkillPillar[]>();
+    for (const row of passedRows) {
+      const list = pillarsByItem.get(row.itemId) ?? [];
+      list.push(row.skillPillar);
+      pillarsByItem.set(row.itemId, list);
     }
+    const lastIncorrectByItem = new Map<string, number>(
+      incorrectRows.map((row) => [row.itemId, Number(row.lastIncorrectAt)])
+    );
 
     const hydrated = valid.map(({ card, itemType, itemKind, letter, vowel }) => ({
       itemId: card.itemId,
@@ -246,7 +258,7 @@ export class AnalyticsRepository extends BaseRepository {
       repetitions: card.repetitions,
       lapses: card.lapses,
       nextReviewAt: card.nextReviewAt,
-      passedPillars: Array.from(pillarsByItem.get(card.itemId) ?? []),
+      passedPillars: pillarsByItem.get(card.itemId) ?? [],
       lastIncorrectAt: lastIncorrectByItem.get(card.itemId) ?? null,
     }));
 
@@ -265,8 +277,68 @@ export class AnalyticsRepository extends BaseRepository {
     return hydrated.slice(0, limit);
   }
 
+  private countValidScriptCards(cards: readonly { itemId: string; itemType: string }[]): number {
+    if (!cards.length) return 0;
+    const letterIds = cards.filter((c) => c.itemType === "letter").map((c) => c.itemId);
+    const vowelIds = cards.filter((c) => c.itemType === "vowel").map((c) => c.itemId);
+
+    const validLetterIds = new Set(
+      letterIds.length
+        ? this.db
+            .select({ id: alphabetLetters.id })
+            .from(alphabetLetters)
+            .where(inArray(alphabetLetters.id, letterIds))
+            .all()
+            .map((r) => r.id)
+        : []
+    );
+    const validVowelIds = new Set(
+      vowelIds.length
+        ? this.db
+            .select({
+              id: alphabetVowels.id,
+              symbolSerto: alphabetVowels.symbolSerto,
+              latinValue: alphabetVowels.latinValue,
+            })
+            .from(alphabetVowels)
+            .where(and(eq(alphabetVowels.system, "surayt"), inArray(alphabetVowels.id, vowelIds)))
+            .all()
+            .filter((v) => Boolean(v.symbolSerto && v.latinValue))
+            .map((r) => r.id)
+        : []
+    );
+
+    let count = 0;
+    for (const card of cards) {
+      if (card.itemType === "letter" && validLetterIds.has(card.itemId)) count += 1;
+      else if (card.itemType === "vowel" && validVowelIds.has(card.itemId)) count += 1;
+    }
+    return count;
+  }
+
   getDueScriptReviewCount(nowMs = Date.now(), includeScript = true): number {
-    return this.getDueScriptReviewQueue(Number.MAX_SAFE_INTEGER, nowMs, includeScript).length;
+    if (!includeScript) return 0;
+    const dueCards = this.db
+      .select({ itemId: srsCards.itemId, itemType: srsCards.itemType })
+      .from(srsCards)
+      .where(
+        and(
+          inArray(srsCards.itemType, ["letter", "vowel"]),
+          ne(srsCards.status, "new"),
+          lte(srsCards.nextReviewAt, nowMs)
+        )
+      )
+      .all();
+    return this.countValidScriptCards(dueCards);
+  }
+
+  getScriptLearnedCount(): number {
+    const learnedCards = this.db
+      .select({ itemId: srsCards.itemId, itemType: srsCards.itemType })
+      .from(srsCards)
+      .where(and(inArray(srsCards.itemType, ["letter", "vowel"]), gte(srsCards.repetitions, 1)))
+      .all();
+    return this.countValidScriptCards(learnedCards);
   }
 
   getDueReviewQueue(limit = 10, nowMs = Date.now()): DueReviewCard[] {
@@ -413,9 +485,20 @@ export class AnalyticsRepository extends BaseRepository {
       })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(and(gt(srsCards.totalReviews, 0), ne(srsCards.status, "new")))
+      .where(
+        and(
+          eq(srsCards.itemType, "word"),
+          ne(srsCards.status, "new"),
+          eq(srsCards.meaningQualified, 1),
+          gt(srsCards.totalReviews, 0)
+        )
+      )
       .all()
-      .filter(({ card }) => card.lapses > 0 || card.totalCorrect < card.totalReviews);
+      .filter(
+        ({ card }) =>
+          isWordLearnedForCurriculum(card.repetitions, card.meaningQualified) &&
+          (card.lapses > 0 || card.totalCorrect < card.totalReviews)
+      );
 
     rows.sort((a, b) => {
       if (b.card.lapses !== a.card.lapses) return b.card.lapses - a.card.lapses;
@@ -512,7 +595,7 @@ export class AnalyticsRepository extends BaseRepository {
     const allItems: ScriptMasteryItem[] = [];
 
     for (const letter of letters) {
-      const isVariant = isScriptVariantOrder(letter.orderSyriac);
+      const isVariant = isScriptVariantLetter(letter);
       const bucket = isVariant ? variants : baseLetters;
       bucket.total += 1;
 

@@ -1,6 +1,5 @@
-import type { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
+import type { AlphabetVowelItem } from "../../../core/db/repositories";
 import type { SkillPillar } from "../../../db/schema";
-import { resolveScriptItemKind } from "../../../engine/scriptItemKind";
 import type { RecordExerciseParams } from "../../../engine/tracker";
 import type { AlphabetQuizQuestion } from "../engine/alphabetQuiz";
 
@@ -12,7 +11,6 @@ export function buildAlphabetPracticeAttempt(
   question: AlphabetQuizQuestion,
   isCorrect: boolean,
   responseTimeMs: number,
-  letters: readonly AlphabetLetterItem[],
   vowels: readonly AlphabetVowelItem[]
 ): RecordExerciseParams | null {
   const itemId = question.correctOptionId;
@@ -30,7 +28,6 @@ export function buildAlphabetPracticeAttempt(
   return {
     itemId,
     itemType,
-    scriptItemKind: resolveScriptItemKind(itemId, itemType, letters, vowels),
     skillPillar,
     isCorrect,
     responseTimeMs: Math.max(400, responseTimeMs),

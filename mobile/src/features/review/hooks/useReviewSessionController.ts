@@ -97,13 +97,24 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
 
-  const [initialBatch] = useState<InitialReviewBatch>(() =>
-    buildInitialBatch(mode, silentMode, writingMutedForSession)
-  );
-  const [steps, setSteps] = useState<ReviewStep[]>(initialBatch.steps);
-  const [initialCardCount, setInitialCardCount] = useState<number>(initialBatch.steps.length);
-  const [initialWordCount, setInitialWordCount] = useState<number>(initialBatch.wordCount);
-  const [initialScriptCount, setInitialScriptCount] = useState<number>(initialBatch.scriptCount);
+  const [batchMeta, setBatchMeta] = useState<{
+    steps: ReviewStep[];
+    initialCardCount: number;
+    initialWordCount: number;
+    initialScriptCount: number;
+  }>(() => {
+    const initial = buildInitialBatch(mode, silentMode, writingMutedForSession);
+    return {
+      steps: initial.steps,
+      initialCardCount: initial.steps.length,
+      initialWordCount: initial.wordCount,
+      initialScriptCount: initial.scriptCount,
+    };
+  });
+  const { steps, initialCardCount, initialWordCount, initialScriptCount } = batchMeta;
+  const setSteps = useCallback((updater: (prev: ReviewStep[]) => ReviewStep[]) => {
+    setBatchMeta((prev) => ({ ...prev, steps: updater(prev.steps) }));
+  }, []);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -160,10 +171,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     const next = buildInitialBatch(mode, silentMode, writingMutedForSession);
     retriedItemIdsRef.current = new Set();
     isFinishingRef.current = false;
-    setSteps(next.steps);
-    setInitialCardCount(next.steps.length);
-    setInitialWordCount(next.wordCount);
-    setInitialScriptCount(next.scriptCount);
+    setBatchMeta({
+      steps: next.steps,
+      initialCardCount: next.steps.length,
+      initialWordCount: next.wordCount,
+      initialScriptCount: next.scriptCount,
+    });
     setCurrentIdx(0);
     setSelectedOptionId(null);
     setIsAnswered(false);
@@ -239,7 +252,6 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
         ? await recordExerciseAttempt({
             itemId: currentStep.itemId,
             itemType: currentStep.itemType,
-            scriptItemKind: currentStep.itemKind,
             skillPillar: currentStep.skillPillar,
             isCorrect,
             responseTimeMs,
@@ -342,7 +354,13 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
       onExit();
       return;
     }
-    Alert.alert("Oefening stoppen?", "Je beantwoorde woorden en tekens blijven bewaard.", [
+    const exitItemLabel =
+      initialWordCount > 0 && initialScriptCount > 0
+        ? "woorden en tekens"
+        : initialScriptCount > 0
+          ? "tekens"
+          : "woorden";
+    Alert.alert("Oefening stoppen?", `Je beantwoorde ${exitItemLabel} blijven bewaard.`, [
       { text: "Doorgaan", style: "cancel" },
       { text: "Stoppen", style: "destructive", onPress: onExit },
     ]);

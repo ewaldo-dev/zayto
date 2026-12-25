@@ -1,6 +1,6 @@
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
 import { SkillPillar } from "../../../db/schema";
-import { SCRIPT_VARIANT_ORDERS } from "../../../engine/scriptItemKind";
+import { isScriptVariantLetter, SCRIPT_VARIANT_ORDERS } from "../../../engine/scriptItemKind";
 import {
   AlphabetQuizQuestion,
   buildAudioToSertoQuestion,
@@ -169,8 +169,8 @@ function buildPillarQuestions(
   const { silentMode = false, rng, startIdx } = options;
   const result: ScriptExamQuestion[] = [];
 
-  const baseLetters = letters.filter((l) => !SCRIPT_VARIANT_ORDERS.has(l.orderSyriac));
-  const variantLetters = letters.filter((l) => SCRIPT_VARIANT_ORDERS.has(l.orderSyriac));
+  const baseLetters = letters.filter((l) => !isScriptVariantLetter(l));
+  const variantLetters = letters.filter((l) => isScriptVariantLetter(l));
   const joiningLetters = letters.filter(
     (l) =>
       Boolean(l.sertoMedial || l.sertoFinal) && (l.sertoMedial || l.sertoFinal) !== l.sertoIsolated

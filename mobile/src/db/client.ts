@@ -16,7 +16,7 @@ const DB_NAME = "surayt.db";
 let sqliteInstance: SQLite.SQLiteDatabase | null = null;
 let drizzleInstance: ExpoSQLiteDatabase<typeof schema> | null = null;
 
-export const BUNDLED_CONTENT_VERSION = 30;
+export const BUNDLED_CONTENT_VERSION = 31;
 
 /**
  * Initializes the local SQLite database and syncs updated lessons/words

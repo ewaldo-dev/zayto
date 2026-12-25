@@ -161,6 +161,7 @@ export const alphabetLetters = sqliteTable("alphabet_letters", {
   exampleMedialSerto: text("example_medial_serto").notNull().default(""),
   exampleFinalSerto: text("example_final_serto").notNull().default(""),
   isBegadkefat: integer("is_begadkefat").notNull().default(0),
+  isVariant: integer("is_variant").notNull().default(0),
   begadkefatJson: text("begadkefat_json").notNull().default("[]"),
   pronunciationNoteNl: text("pronunciation_note_nl").notNull().default(""),
   examplesJson: text("examples_json").notNull().default("[]"),

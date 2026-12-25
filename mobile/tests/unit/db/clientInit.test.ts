@@ -88,16 +88,16 @@ describe("initializeDatabase native handle lifecycle", () => {
   });
 
   test("warm start at the current content version reuses one local handle without closing it", async () => {
+    const { BUNDLED_CONTENT_VERSION, initializeDatabase } = loadClient();
     const local = makeHandle({
       getFirstSync: jest.fn((query: string) => {
         if (query.includes("sqlite_master")) return { count: 1 };
-        if (query.includes("content_version")) return { value: "30" };
+        if (query.includes("content_version")) return { value: String(BUNDLED_CONTENT_VERSION) };
         return null;
       }),
     });
     mockOpenDatabaseSync.mockReturnValueOnce(local);
 
-    const { initializeDatabase } = loadClient();
     const result = await initializeDatabase();
 
     expect(result).toEqual({ mockedDrizzle: true });
@@ -110,28 +110,33 @@ describe("initializeDatabase native handle lifecycle", () => {
   });
 
   test("content upgrade migrates and upserts on the shared local handle while closing only the seed handle", async () => {
+    const { BUNDLED_CONTENT_VERSION, initializeDatabase } = loadClient();
     const local = makeHandle({
       getFirstSync: jest.fn((query: string) => {
         if (query.includes("sqlite_master")) return { count: 1 };
-        if (query.includes("content_version")) return { value: "29" };
+        if (query.includes("content_version"))
+          return { value: String(BUNDLED_CONTENT_VERSION - 1) };
         return null;
       }),
     });
     const seed = makeHandle({
-      getFirstSync: jest.fn(() => ({ value: "30" })),
+      getFirstSync: jest.fn(() => ({ value: String(BUNDLED_CONTENT_VERSION) })),
     });
     const seedTables = { lessons: [] } as never;
     mockOpenDatabaseSync.mockReturnValueOnce(local).mockReturnValueOnce(seed);
     mockReadSeedContentTables.mockReturnValue(seedTables);
 
-    const { initializeDatabase } = loadClient();
     const result = await initializeDatabase();
 
     expect(result).toEqual({ mockedDrizzle: true });
     expect(mockOpenDatabaseSync).toHaveBeenCalledTimes(2);
     expect(mockEnsureLegacyCefrColumnsRemoved).toHaveBeenCalledWith(local);
     expect(mockEnsureSchemaV2).toHaveBeenCalledWith(local);
-    expect(mockUpsertBundledContent).toHaveBeenCalledWith(local, seedTables, 30);
+    expect(mockUpsertBundledContent).toHaveBeenCalledWith(
+      local,
+      seedTables,
+      BUNDLED_CONTENT_VERSION
+    );
     expect(seed.closeSync).toHaveBeenCalledTimes(1);
     expect(local.closeSync).not.toHaveBeenCalled();
     expect(mockDeleteDatabaseSync).toHaveBeenCalledWith("surayt_seed_tmp.db");

@@ -43,7 +43,16 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
     );
   }
 
-  if (!step.promptSerto) return null;
+  if (!step.promptSerto) {
+    if (!step.promptSubtitleNl) return null;
+    return (
+      <View style={styles.subtitleWrap}>
+        <Text style={[styles.subtitleText, { color: theme.textSecondary }]}>
+          {step.promptSubtitleNl}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View
@@ -55,6 +64,11 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
       <Text style={[styles.serto, { color: theme.textPrimary }]}>
         {padSertoText(step.promptSerto)}
       </Text>
+      {Boolean(step.promptSubtitleNl) && (
+        <Text style={[styles.subtitleText, { color: theme.textSecondary }]}>
+          {step.promptSubtitleNl}
+        </Text>
+      )}
     </View>
   );
 };
@@ -63,12 +77,23 @@ const styles = StyleSheet.create({
   wrap: {
     marginBottom: 16,
   },
+  subtitleWrap: {
+    marginTop: -8,
+    marginBottom: 16,
+    alignItems: "center",
+  },
+  subtitleText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    textAlign: "center",
+  },
   promptCard: {
     borderRadius: 20,
     borderWidth: 1,
     paddingVertical: 22,
     paddingHorizontal: 18,
     alignItems: "center",
+    gap: 8,
     marginBottom: 16,
   },
   serto: {

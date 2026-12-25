@@ -11,6 +11,7 @@ import { SyncedUserStats, useAppStore } from "../store/useAppStore";
 import {
   isMeaningQualifyingPillar,
   trackerRepository,
+  TrackerBatchAttemptEntry,
   TrackerCardDecision,
 } from "../core/db/repositories";
 
@@ -80,7 +81,6 @@ function checkAndQueueLevelUp(
 export interface RecordExerciseParams {
   itemId: string;
   itemType?: SrsItemType;
-  scriptItemKind?: ScriptItemKind;
   skillPillar: SkillPillar;
   isCorrect: boolean;
   responseTimeMs: number;
@@ -90,14 +90,11 @@ export interface RecordExerciseParams {
   immediateLevelUpModal?: boolean;
 }
 
-/**
- * Processes an answered question with anti-farming XP economy and Multi-Channel Mastery Gate.
- */
-export async function recordExerciseAttempt(params: RecordExerciseParams) {
-  const nowMs = Date.now();
-  const todayIso = getTodayIsoDate();
-  const oldTotalXp = useAppStore.getState().totalXp;
-
+function buildExerciseAttemptEntry(
+  params: RecordExerciseParams,
+  nowMs: number,
+  todayIso: string
+): { entry: TrackerBatchAttemptEntry; xpEarned: number; rating: ReviewRating } {
   const rating =
     params.explicitRating ?? deriveRatingFromPerformance(params.isCorrect, params.responseTimeMs);
 
@@ -112,7 +109,8 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const computeNext = (
     card: SrsCardRow,
     passedPillars: readonly SkillPillar[],
-    resolvedItemType: SrsItemType
+    resolvedItemType: SrsItemType,
+    resolvedScriptItemKind?: ScriptItemKind
   ): TrackerCardDecision => {
     const nextState = params.isRetry
       ? calculateRetryRecoveryState({
@@ -139,12 +137,12 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     const requiredPillars =
       resolvedItemType === "letter" || resolvedItemType === "vowel"
         ? requiredScriptPillars(
-            params.scriptItemKind ?? (resolvedItemType === "vowel" ? "vowel" : "base_letter")
+            resolvedScriptItemKind ?? (resolvedItemType === "vowel" ? "vowel" : "base_letter")
           )
         : 3;
     if (nextState.status === "mastered") {
       const pillarSet = new Set<SkillPillar>(passedPillars);
-      if (params.isCorrect) {
+      if (params.isCorrect && !params.isRetry) {
         pillarSet.add(params.skillPillar);
       }
       if (pillarSet.size < requiredPillars) {
@@ -155,22 +153,38 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     return { nextState, meaningQualified };
   };
 
-  const decision = trackerRepository.applyExerciseAttempt(
-    {
-      itemId: params.itemId,
-      itemType: params.itemType,
-      scriptItemKind: params.scriptItemKind,
-      skillPillar: params.skillPillar,
-      rating,
-      isCorrect: params.isCorrect,
-      responseTimeMs: params.responseTimeMs,
-      nowMs,
-      todayIso,
-      xpEarned,
-      studySeconds: addedSeconds,
+  return {
+    xpEarned,
+    rating,
+    entry: {
+      input: {
+        itemId: params.itemId,
+        itemType: params.itemType,
+        skillPillar: params.skillPillar,
+        rating,
+        isCorrect: params.isCorrect,
+        isRetry: Boolean(params.isRetry),
+        responseTimeMs: params.responseTimeMs,
+        nowMs,
+        todayIso,
+        xpEarned,
+        studySeconds: addedSeconds,
+      },
+      computeNext,
     },
-    computeNext
-  );
+  };
+}
+
+/**
+ * Processes an answered question with anti-farming XP economy and Multi-Channel Mastery Gate.
+ */
+export async function recordExerciseAttempt(params: RecordExerciseParams) {
+  const nowMs = Date.now();
+  const todayIso = getTodayIsoDate();
+  const oldTotalXp = useAppStore.getState().totalXp;
+
+  const { entry, xpEarned, rating } = buildExerciseAttemptEntry(params, nowMs, todayIso);
+  const decision = trackerRepository.applyExerciseAttempt(entry.input, entry.computeNext);
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
@@ -180,6 +194,28 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     xpEarned,
     rating,
   };
+}
+
+/**
+ * Persists a batch of exercise attempts sequentially in one SQLite transaction and refreshes
+ * Zustand stats once at the end (used when finalizing exams).
+ */
+export async function recordExerciseAttemptsBatch(
+  items: readonly RecordExerciseParams[],
+  immediateLevelUpModal = false
+): Promise<void> {
+  if (!items.length) return;
+  const nowMs = Date.now();
+  const todayIso = getTodayIsoDate();
+  const oldTotalXp = useAppStore.getState().totalXp;
+
+  const entries = items.map(
+    (item, idx) => buildExerciseAttemptEntry(item, nowMs + idx, todayIso).entry
+  );
+  trackerRepository.applyExerciseAttemptsBatch(entries);
+
+  const synced = refreshStatsAfterActivity();
+  checkAndQueueLevelUp(oldTotalXp, synced.totalXp, immediateLevelUpModal);
 }
 
 export interface RecordDialogueAttemptOptions {

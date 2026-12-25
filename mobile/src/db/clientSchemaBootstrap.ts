@@ -98,6 +98,7 @@ export function ensureAdditiveCoreColumns(db: RawSqliteDb): void {
   for (const ddl of [
     "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",
+    "ALTER TABLE alphabet_letters ADD COLUMN is_variant INTEGER NOT NULL DEFAULT 0;",
     "ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;",
   ]) {
     try {
@@ -198,6 +199,7 @@ export function ensureSchemaV2(db: RawSqliteDb): void {
       example_medial_serto TEXT NOT NULL DEFAULT '',
       example_final_serto TEXT NOT NULL DEFAULT '',
       is_begadkefat INTEGER NOT NULL DEFAULT 0,
+      is_variant INTEGER NOT NULL DEFAULT 0,
       begadkefat_json TEXT NOT NULL DEFAULT '[]',
       pronunciation_note_nl TEXT NOT NULL DEFAULT '',
       examples_json TEXT NOT NULL DEFAULT '[]',
@@ -298,6 +300,7 @@ export function ensureSchemaV2(db: RawSqliteDb): void {
     "ALTER TABLE sentences ADD COLUMN audio_verified INTEGER NOT NULL DEFAULT 0;",
     "ALTER TABLE alphabet_letters ADD COLUMN audio_kind TEXT NOT NULL DEFAULT 'letter_name';",
     "ALTER TABLE alphabet_letters ADD COLUMN audio_example_label TEXT NOT NULL DEFAULT '';",
+    "ALTER TABLE alphabet_letters ADD COLUMN is_variant INTEGER NOT NULL DEFAULT 0;",
     "ALTER TABLE reading_texts ADD COLUMN author_lat TEXT NOT NULL DEFAULT '';",
     "ALTER TABLE reading_texts ADD COLUMN author_serto TEXT NOT NULL DEFAULT '';",
     "ALTER TABLE reading_texts ADD COLUMN glossary_json TEXT NOT NULL DEFAULT '[]';",

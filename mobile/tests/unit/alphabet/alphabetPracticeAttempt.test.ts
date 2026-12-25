@@ -76,11 +76,10 @@ describe("buildAlphabetPracticeAttempt", () => {
     }
   ) {
     expect(question).not.toBeNull();
-    const attempt = buildAlphabetPracticeAttempt(question!, true, 120, letters, vowels);
+    const attempt = buildAlphabetPracticeAttempt(question!, true, 120, vowels);
     expect(attempt).not.toBeNull();
     expect(attempt?.itemId).toBe(expected.itemId);
     expect(attempt?.itemType).toBe(expected.itemType);
-    expect(attempt?.scriptItemKind).toBe(expected.itemKind);
     expect(attempt?.skillPillar).toBe(expected.skillPillar);
     expect(attempt?.responseTimeMs).toBe(400);
   }
@@ -140,6 +139,6 @@ describe("buildAlphabetPracticeAttempt", () => {
       correctOptionId: "syl_bab",
       explanationNl: "",
     };
-    expect(buildAlphabetPracticeAttempt(synthetic, true, 1500, letters, vowels)).toBeNull();
+    expect(buildAlphabetPracticeAttempt(synthetic, true, 1500, vowels)).toBeNull();
   });
 });

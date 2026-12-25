@@ -1,0 +1,213 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
+import { alphabetRepository, studyContentRepository } from "../../../core/db/repositories";
+import { suraytAudio } from "../../../engine/audio";
+import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
+import { useAppStore } from "../../../store/useAppStore";
+import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
+import { buildLetterTarget } from "../../writing/engine/writingTargetBuilder";
+import { AlphabetQuizFocus, AlphabetQuizQuestion, buildAlphabetQuiz } from "../engine/alphabetQuiz";
+import { buildAlphabetPracticeAttempt } from "../model/practiceAttemptModel";
+
+const ROUND_SIZE = 10;
+
+function nowMs(): number {
+  return Date.now();
+}
+
+export function useAlphabetPracticeController(focusParam?: string) {
+  const quizFocus: AlphabetQuizFocus =
+    focusParam === "letters" || focusParam === "vowels" || focusParam === "write"
+      ? focusParam
+      : "all";
+  const silentMode = useAppStore((s) => s.reviewSilentMode);
+  const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
+  const writingMuted = useAppStore((s) => s.writingMutedForSession);
+  const setWritingMuted = useAppStore((s) => s.setWritingMutedForSession);
+
+  const letters = useMemo(() => alphabetRepository.getAllLetters("syriac"), []);
+  const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
+
+  const [questions, setQuestions] = useState<AlphabetQuizQuestion[]>(() =>
+    buildAlphabetQuiz(letters, vowels, {
+      count: quizFocus === "write" ? 8 : ROUND_SIZE,
+      silentMode,
+      focus: quizFocus,
+      includeWriting: !writingMuted,
+    })
+  );
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const questionStartRef = useRef<number>(nowMs());
+
+  const current = questions[currentIndex] ?? null;
+  const activeWriteTarget = useMemo(() => {
+    if (current?.type !== "write_letter" || !current.writeGlyph) return null;
+    return buildLetterTarget(current.writeGlyph, {
+      form: current.writeForm ?? "isolated",
+    });
+  }, [current]);
+
+  useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!current || isFinished || silentMode) return;
+    if (current.type === "audio_to_serto" && (current.audioUrl || current.audioAltUrl)) {
+      suraytAudio.playPronunciation(current.id, current.audioUrl, 1.0, current.audioAltUrl);
+    }
+  }, [current, isFinished, silentMode]);
+
+  useEffect(() => {
+    questionStartRef.current = nowMs();
+  }, [current?.id]);
+
+  const logPracticeAttempt = (
+    question: AlphabetQuizQuestion,
+    isCorrect: boolean,
+    responseTimeMs: number
+  ) => {
+    const attempt = buildAlphabetPracticeAttempt(question, isCorrect, responseTimeMs, vowels);
+    if (!attempt) return;
+    recordExerciseAttempt(attempt).catch(() => {});
+  };
+
+  const handleSelect = (optionId: string) => {
+    if (!current || selectedId !== null) return;
+    setSelectedId(optionId);
+    const isRight = optionId === current.correctOptionId;
+    logPracticeAttempt(current, isRight, nowMs() - questionStartRef.current);
+    if (isRight) {
+      setCorrectCount((prev) => prev + 1);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
+  };
+
+  const handleNext = (overrideCorrectCount?: number) => {
+    const effectiveCorrect = overrideCorrectCount ?? correctCount;
+    if (currentIndex + 1 >= questions.length) {
+      const accuracyPct = Math.round((effectiveCorrect / questions.length) * 100);
+      const earnedXp = Math.max(5, effectiveCorrect * 2);
+      setIsFinished(true);
+      try {
+        studyContentRepository.recordAlphabetQuizScore(accuracyPct);
+      } catch (err) {
+        console.warn("Failed to record alphabet quiz milestone:", err);
+      }
+      recordLessonCompletion(earnedXp).catch((err) => {
+        console.warn("Failed to record alphabet practice XP:", err);
+      });
+      return;
+    }
+    setCurrentIndex((prev) => prev + 1);
+    setSelectedId(null);
+  };
+
+  const handleWriteComplete = (outcome: WritingExerciseOutcome) => {
+    if (current) {
+      logPracticeAttempt(current, outcome.passed, nowMs() - questionStartRef.current);
+    }
+    const nextCorrect = outcome.passed ? correctCount + 1 : correctCount;
+    if (outcome.passed) {
+      setCorrectCount(nextCorrect);
+    }
+    handleNext(nextCorrect);
+  };
+
+  const replaceRemainingQuestions = (
+    predicate: (q: AlphabetQuizQuestion) => boolean,
+    fromIndex: number,
+    nextSilent: boolean,
+    nextWritingMuted: boolean
+  ) => {
+    setQuestions((prev) => {
+      const toReplaceCount = prev.slice(fromIndex).filter(predicate).length;
+      if (toReplaceCount === 0) return prev;
+      const fallbackFocus = quizFocus === "write" && nextWritingMuted ? "letters" : quizFocus;
+      const replacements = buildAlphabetQuiz(letters, vowels, {
+        count: Math.max(toReplaceCount * 2, ROUND_SIZE),
+        silentMode: nextSilent,
+        focus: fallbackFocus,
+        includeWriting: !nextWritingMuted,
+      }).filter((q) => !predicate(q));
+      let repIdx = 0;
+      return prev.map((q, idx) => {
+        if (idx < fromIndex || !predicate(q)) return q;
+        const replacement = replacements[repIdx];
+        if (!replacement) return q;
+        repIdx += 1;
+        return { ...replacement, id: `${replacement.id}_sub_${idx}` };
+      });
+    });
+  };
+
+  const handleSkipWriting = () => {
+    setWritingMuted(true);
+    setSelectedId(null);
+    replaceRemainingQuestions((q) => q.type === "write_letter", currentIndex, silentMode, true);
+  };
+
+  const handleUnmuteWriting = () => {
+    Haptics.selectionAsync();
+    setWritingMuted(false);
+  };
+
+  const handleRestart = () => {
+    Haptics.selectionAsync();
+    const { reviewSilentMode: nextSilent, writingMutedForSession: nextWritingMuted } =
+      useAppStore.getState();
+    setQuestions(
+      buildAlphabetQuiz(letters, vowels, {
+        count: quizFocus === "write" ? 8 : ROUND_SIZE,
+        silentMode: nextSilent,
+        focus: quizFocus,
+        includeWriting: !nextWritingMuted,
+      })
+    );
+    setCurrentIndex(0);
+    setSelectedId(null);
+    setCorrectCount(0);
+    setIsFinished(false);
+  };
+
+  const toggleSilent = () => {
+    Haptics.selectionAsync();
+    const nextSilent = !silentMode;
+    setSilentMode(nextSilent);
+    if (nextSilent) {
+      suraytAudio.stop();
+      const fromIndex = selectedId === null ? currentIndex : currentIndex + 1;
+      replaceRemainingQuestions((q) => q.type === "audio_to_serto", fromIndex, true, writingMuted);
+    }
+  };
+
+  return {
+    quizFocus,
+    silentMode,
+    writingMuted,
+    questions,
+    currentIndex,
+    current,
+    activeWriteTarget,
+    selectedId,
+    correctCount,
+    isFinished,
+    isDrawing,
+    setIsDrawing,
+    handleSelect,
+    handleNext,
+    handleWriteComplete,
+    handleSkipWriting,
+    handleUnmuteWriting,
+    handleRestart,
+    toggleSilent,
+  };
+}

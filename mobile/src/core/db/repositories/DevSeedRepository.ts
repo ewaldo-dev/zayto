@@ -21,7 +21,7 @@ import {
 } from "../../../dev/devProfileTypes";
 import { SCRIPT_LESSONS } from "../../../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptExamEngine";
-import { isScriptVariantOrder, ScriptItemKind } from "../../../engine/scriptItemKind";
+import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
 import { LEGAL_VERSION } from "../../config/legalUrls";
 import { BaseRepository } from "./BaseRepository";
 import { isMeaningQualifyingPillar } from "./wordQualification";
@@ -479,7 +479,11 @@ export class DevSeedRepository extends BaseRepository {
     }
 
     const allLetters = this.db
-      .select({ id: alphabetLetters.id, orderSyriac: alphabetLetters.orderSyriac })
+      .select({
+        id: alphabetLetters.id,
+        orderSyriac: alphabetLetters.orderSyriac,
+        isVariant: alphabetLetters.isVariant,
+      })
       .from(alphabetLetters)
       .orderBy(asc(alphabetLetters.orderSyriac))
       .all();
@@ -506,7 +510,7 @@ export class DevSeedRepository extends BaseRepository {
         scriptTargets.push({
           id: letter.id,
           itemType: "letter",
-          itemKind: isScriptVariantOrder(letter.orderSyriac) ? "variant" : "base_letter",
+          itemKind: isScriptVariantLetter(letter) ? "variant" : "base_letter",
         });
       }
     }

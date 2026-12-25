@@ -6,7 +6,6 @@ import { ArrowLeft, EyeOff, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { alphabetRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
-import { resolveScriptItemKind } from "../../engine/scriptItemKind";
 import { SertoContextualForm } from "../../engine/suraytLinguistics";
 import { recordExerciseAttempt } from "../../engine/tracker";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -152,7 +151,6 @@ export default function LetterWritingScreen() {
           recordExerciseAttempt({
             itemId: letter.id,
             itemType: "letter",
-            scriptItemKind: resolveScriptItemKind(letter.id, "letter", [letter], []),
             skillPillar: "serto_reading",
             isCorrect: true,
             responseTimeMs,

@@ -53,6 +53,7 @@ export default function DashboardScreen() {
     progress,
     breakdown,
     scriptDueCount,
+    scriptLearnedCount,
     dictionaryWordCount,
     wordOfTheDay,
     scriptPhase,
@@ -65,7 +66,7 @@ export default function DashboardScreen() {
   const wordDueCount = breakdown.dueNowCount;
   const totalDueCount = wordDueCount + scriptDueCount;
   const totalLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
-  const hasReviewActivity = totalLearned > 0 || totalDueCount > 0;
+  const hasReviewActivity = totalLearned > 0 || scriptLearnedCount > 0 || totalDueCount > 0;
   const totalWordsLabel =
     dictionaryWordCount > 0 ? dictionaryWordCount.toLocaleString("nl-NL") : null;
   const showWordOfTheDay =
@@ -299,9 +300,9 @@ export default function DashboardScreen() {
                 ]}
               >
                 {!hasReviewActivity || totalDueCount > 0 ? (
-                  <Layers size={18} color={!hasReviewActivity ? theme.textMuted : "#FFFFFF"} />
+                  <Layers size={18} color={!hasReviewActivity ? theme.textMuted : theme.onOlive} />
                 ) : (
-                  <CheckCircle2 size={18} color="#FFFFFF" />
+                  <CheckCircle2 size={18} color={theme.onOlive} />
                 )}
               </View>
 

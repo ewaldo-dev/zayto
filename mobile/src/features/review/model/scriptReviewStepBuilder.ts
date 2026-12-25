@@ -13,7 +13,9 @@ import {
   buildSertoToLatinQuestion,
   buildVowelToSoundQuestion,
   formatVowelCarrierSerto,
+  formatVowelQuizLabel,
 } from "../../alphabet/engine/alphabetQuiz";
+import { getDutchLetterName } from "../../alphabet/engine/scriptLetterMeta";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 
 export type ScriptReviewQuestionType =
@@ -120,9 +122,7 @@ export function buildScriptReviewStep(
     const passed = new Set(card.passedPillars);
     const preferredSerto = preferredSertoQuestionType(card);
     const audioAvailable =
-      !silentMode &&
-      letter.audioKind === "letter_name" &&
-      Boolean(letter.audioUrl || letter.audioAltUrl);
+      !silentMode && letter.audioKind === "letter_name" && Boolean(letter.audioUrl);
 
     if (!passed.has("serto_reading")) candidates.push(preferredSerto);
     if (!passed.has("listening") && audioAvailable) candidates.push("audio_to_serto");
@@ -130,7 +130,7 @@ export function buildScriptReviewStep(
 
     const available: ScriptReviewQuestionType[] = [preferredSerto];
     if (audioAvailable) available.push("audio_to_serto");
-    if (letter.sertoMedial || letter.sertoFinal) available.push("joining_to_letter");
+    if (letter.sertoIsolated.trim()) available.push("joining_to_letter");
     const rotationStart = (card.repetitions + seq) % available.length;
     const rotated = [...available.slice(rotationStart), ...available.slice(0, rotationStart)];
     candidates.push(...rotated, "serto_to_latin", "latin_to_serto");
@@ -154,12 +154,16 @@ export function buildScriptReviewStep(
       : (letter?.sertoIsolated ?? question.promptSerto ?? correctOption?.label ?? "");
   const correctSound =
     card.itemType === "vowel"
-      ? (vowel?.latinValue ?? correctOption?.label ?? "")
+      ? vowel
+        ? formatVowelQuizLabel(vowel)
+        : (correctOption?.label ?? "")
       : (letter?.latinChar ?? correctOption?.label ?? "");
   const correctNameLat =
     card.itemType === "vowel"
       ? (vowel?.nameLat ?? correctOption?.sublabel ?? "")
-      : (letter?.nameLat ?? correctOption?.sublabel ?? "");
+      : letter
+        ? getDutchLetterName(letter.orderSyriac, letter.nameLat)
+        : (correctOption?.sublabel ?? "");
 
   return {
     type: "script_review",

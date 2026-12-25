@@ -11,7 +11,6 @@ import {
 } from "../../../core/db/repositories";
 import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import { resolveScriptItemKind } from "../../../engine/scriptItemKind";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
@@ -409,7 +408,6 @@ export function useScriptLessonController({
       recordExerciseAttempt({
         itemId: q.correctOptionId,
         itemType,
-        scriptItemKind: resolveScriptItemKind(q.correctOptionId, itemType, letters, vowels),
         skillPillar,
         isCorrect: isRight,
         responseTimeMs,
@@ -476,7 +474,6 @@ export function useScriptLessonController({
     recordExerciseAttempt({
       itemId: prompt.itemId,
       itemType: prompt.itemType,
-      scriptItemKind: resolveScriptItemKind(prompt.itemId, prompt.itemType, letters, vowels),
       skillPillar: "serto_reading",
       isCorrect: outcome.passed,
       responseTimeMs,

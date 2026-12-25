@@ -97,7 +97,6 @@ export default function ReviewSessionScreen() {
   const reps = currentStep.repetitions ?? 0;
 
   const getPromptLabel = () => {
-    if (currentStep.isRetry) return "Nog een keer proberen";
     if (isScriptReviewStep(currentStep)) return currentStep.promptTitleNl;
     switch (currentStep.type) {
       case "audio_only":
@@ -176,6 +175,13 @@ export default function ReviewSessionScreen() {
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!isDrawing}
         >
+          {currentStep.isRetry && (
+            <View style={[styles.retryBadge, { backgroundColor: theme.goldSoft }]}>
+              <Text style={[styles.retryBadgeText, { color: theme.saffronText }]}>
+                Nog een keer proberen
+              </Text>
+            </View>
+          )}
           <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>
             {getPromptLabel()}
           </Text>
@@ -334,6 +340,7 @@ export default function ReviewSessionScreen() {
           >
             <QuizFeedbackDock
               isCorrect={Boolean(ctrl.isLastCorrect)}
+              isRetry={Boolean(currentStep.isRetry)}
               earnedXp={ctrl.lastEarnedXp}
               feedbackNote={ctrl.feedbackNote}
               word={isScriptReviewStep(currentStep) ? undefined : currentStep.word}
@@ -396,6 +403,17 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     paddingTop: 12,
     paddingBottom: 28,
+  },
+  retryBadge: {
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginBottom: 8,
+  },
+  retryBadgeText: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 11,
   },
   promptLabel: {
     fontFamily: "NotoSans-Bold",

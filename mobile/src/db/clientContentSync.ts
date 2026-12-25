@@ -185,8 +185,8 @@ export function upsertBundledContent(
 
     for (const a of seed.alphabetLetters) {
       db.runSync(
-        `INSERT INTO alphabet_letters (id, order_syriac, order_latin, name_lat, latin_char, latin_upper, phonetic_value, serto_isolated, serto_initial, serto_medial, serto_final, joining_type, example_initial_serto, example_medial_serto, example_final_serto, is_begadkefat, begadkefat_json, pronunciation_note_nl, examples_json, audio_url, audio_alt_url, audio_verified, audio_kind, audio_example_label)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO alphabet_letters (id, order_syriac, order_latin, name_lat, latin_char, latin_upper, phonetic_value, serto_isolated, serto_initial, serto_medial, serto_final, joining_type, example_initial_serto, example_medial_serto, example_final_serto, is_begadkefat, is_variant, begadkefat_json, pronunciation_note_nl, examples_json, audio_url, audio_alt_url, audio_verified, audio_kind, audio_example_label)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            order_syriac = excluded.order_syriac,
            order_latin = excluded.order_latin,
@@ -203,6 +203,7 @@ export function upsertBundledContent(
            example_medial_serto = excluded.example_medial_serto,
            example_final_serto = excluded.example_final_serto,
            is_begadkefat = excluded.is_begadkefat,
+           is_variant = excluded.is_variant,
            begadkefat_json = excluded.begadkefat_json,
            pronunciation_note_nl = excluded.pronunciation_note_nl,
            examples_json = excluded.examples_json,
@@ -228,6 +229,7 @@ export function upsertBundledContent(
           a.example_medial_serto,
           a.example_final_serto,
           a.is_begadkefat,
+          a.is_variant ?? 0,
           a.begadkefat_json,
           a.pronunciation_note_nl,
           a.examples_json,

@@ -278,6 +278,7 @@ def extract_alphabet_bundle(
                 "example_medial_serto": join_info.get("example_medial_serto", ""),
                 "example_final_serto": join_info.get("example_final_serto", ""),
                 "is_begadkefat": bool(begad),
+                "is_variant": item["order_syriac"] in {3, 5, 6, 8, 12, 17, 24, 29, 31},
                 "begadkefat_examples": begad,
                 "pronunciation_note_nl": phon_info.get("pronunciation_note_nl", ""),
                 "examples": phon_info.get("examples", []),

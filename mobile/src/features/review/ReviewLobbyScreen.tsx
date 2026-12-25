@@ -51,15 +51,16 @@ function readReviewLobbyState(): ReviewLobbyState {
     isScriptPhaseSkipped,
     scriptExamResult
   );
-  const scriptMastery = analyticsRepository.getScriptMasteryBreakdown();
+  const scriptDueCount = isScriptPhaseSkipped ? 0 : analyticsRepository.getDueScriptReviewCount();
+  const scriptLearnedCount = isScriptPhaseSkipped ? 0 : analyticsRepository.getScriptLearnedCount();
   const wordSpeakingSummary = speakingProgressRepository.getTrackedSummaryByKinds(["word"]);
   return {
     breakdown,
     struggleCount,
     isScriptPhasePending: !scriptPhase.isPhaseFullyPassed,
     isScriptPhaseSkipped,
-    scriptDueCount: isScriptPhaseSkipped ? 0 : analyticsRepository.getDueScriptReviewCount(),
-    scriptLearnedCount: isScriptPhaseSkipped ? 0 : scriptMastery.learnedTotal,
+    scriptDueCount,
+    scriptLearnedCount,
     wordSpeakingSummary,
   };
 }
@@ -103,14 +104,25 @@ export default function ReviewLobbyScreen() {
     scriptDueCount,
     scriptLearnedCount: state.scriptLearnedCount,
   });
+  const wordPhrase = learnedCount === 1 ? "1 geleerd woord" : `${learnedCount} geleerde woorden`;
+  const scriptPhrase =
+    state.scriptLearnedCount === 1
+      ? "1 geoefend teken"
+      : `${state.scriptLearnedCount} geoefende tekens`;
   const caughtUpBody =
     learnedCount > 0 && state.scriptLearnedCount > 0
-      ? `Al je ${learnedCount} geleerde woorden en ${state.scriptLearnedCount} geoefende tekens zitten fris in je geheugen.`
+      ? `Al je ${wordPhrase} en ${scriptPhrase} zitten fris in je geheugen.`
       : learnedCount > 0
-        ? `Al je ${learnedCount} geleerde woorden zitten fris in je geheugen. Wil je toch een kort rondje extra oefenen?`
+        ? `Al je ${wordPhrase} zitten fris in je geheugen. Wil je toch een kort rondje extra oefenen?`
         : state.scriptLearnedCount === 1
           ? "Je geoefende teken zit fris in je geheugen."
-          : `Je ${state.scriptLearnedCount} geoefende tekens zitten fris in je geheugen.`;
+          : `Je ${scriptPhrase} zitten fris in je geheugen.`;
+  const heroBody =
+    planned.wordCount > 0 && planned.scriptCount > 0
+      ? "Korte ronde uit je geleerde woorden en geoefende tekens. Je kunt op elk moment veilig stoppen."
+      : planned.scriptCount > 0
+        ? "Korte ronde uit je geoefende tekens. Je kunt op elk moment veilig stoppen."
+        : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen.";
 
   const startSession = async (mode: "due" | "early" | "struggle") => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -187,11 +199,7 @@ export default function ReviewLobbyScreen() {
             <Text style={styles.heroTitle}>
               {formatDueCountsNl(planned.wordCount, planned.scriptCount)} oefenen
             </Text>
-            <Text style={styles.heroBody}>
-              {planned.scriptCount > 0
-                ? "Korte ronde uit je geleerde woorden en geoefende tekens. Je kunt op elk moment veilig stoppen."
-                : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen."}
-            </Text>
+            <Text style={styles.heroBody}>{heroBody}</Text>
 
             <Pressable
               onPress={() => startSession("due")}
@@ -218,7 +226,7 @@ export default function ReviewLobbyScreen() {
             </Text>
             <Text style={[styles.cardBody, { color: theme.textSecondary }]}>{caughtUpBody}</Text>
 
-            {learnedCount > 0 && (
+            {learnedCount > 0 ? (
               <Pressable
                 onPress={() => startSession("early")}
                 style={({ pressed }) => [
@@ -229,6 +237,22 @@ export default function ReviewLobbyScreen() {
                 <RotateCcw size={16} color={theme.onOlive} />
                 <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
                   Vroeg herhalen ({earlyRoundSize} {earlyRoundSize === 1 ? "woord" : "woorden"})
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={async () => {
+                  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push("/alphabet/practice" as any);
+                }}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
+                ]}
+              >
+                <RotateCcw size={16} color={theme.onOlive} />
+                <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
+                  Alfabet oefenen
                 </Text>
               </Pressable>
             )}

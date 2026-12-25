@@ -9,6 +9,7 @@ import { DualScriptText } from "../../../components/typography/DualScriptText";
 
 interface QuizFeedbackDockProps {
   isCorrect: boolean;
+  isRetry?: boolean;
   earnedXp: number;
   feedbackNote?: string | null;
   word?: WordRow;
@@ -21,6 +22,7 @@ interface QuizFeedbackDockProps {
 
 export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
   isCorrect,
+  isRetry = false,
   earnedXp,
   feedbackNote,
   word,
@@ -31,6 +33,12 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
   onNext,
 }) => {
   const theme = useSuryoyeTheme();
+
+  const scriptMeta = scriptCorrectAnswer
+    ? [scriptCorrectAnswer.sound.trim(), scriptCorrectAnswer.nameLat.trim()]
+        .filter(Boolean)
+        .join(", ")
+    : "";
 
   return (
     <View>
@@ -44,7 +52,8 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
           style={[styles.feedbackText, { color: isCorrect ? theme.oliveText : theme.errorText }]}
         >
           {isCorrect ? (
-            (feedbackNote ?? `Goed! +${earnedXp} XP`)
+            (feedbackNote ??
+            (isRetry && earnedXp === 0 ? "Goed hersteld!" : `Goed! +${earnedXp} XP`))
           ) : dialogueSentence ? (
             "Juiste zin:"
           ) : scriptCorrectAnswer ? (
@@ -53,7 +62,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
               <Text style={styles.feedbackSerto}>
                 {padSertoText(cleanSertoDisplay(scriptCorrectAnswer.serto))}
               </Text>
-              {` (${scriptCorrectAnswer.sound}, ${scriptCorrectAnswer.nameLat})`}
+              {scriptMeta ? ` (${scriptMeta})` : ""}
             </>
           ) : word ? (
             <>

@@ -5,7 +5,13 @@ import {
   ExamRepository,
   StudyContentRepository,
 } from "../../../src/core/db/repositories";
-import { alphabetLetters, alphabetVowels, srsCards, srsReviewLogs } from "../../../src/db/schema";
+import {
+  alphabetLetters,
+  alphabetVowels,
+  srsCards,
+  srsReviewLogs,
+  words,
+} from "../../../src/db/schema";
 import {
   resolveDevExperienceConfig,
   computeProfileFingerprint,
@@ -28,20 +34,31 @@ function seedAlphabet(db: any) {
         latinUpper: `C${order}`,
         phoneticValue: `c${order}`,
         sertoIsolated: "ܐ",
+        isVariant: order === 3 ? 1 : 0,
         audioUrl: `audio_${order}.mp3`,
         audioKind: "letter_name",
       })
       .run();
   }
   db.insert(alphabetVowels)
-    .values({
-      id: "vowel_1",
-      orderIndex: 1,
-      system: "surayt",
-      nameLat: "Ftoho",
-      latinValue: "a",
-      symbolSerto: "ܰ",
-    })
+    .values([
+      {
+        id: "vowel_1",
+        orderIndex: 1,
+        system: "surayt",
+        nameLat: "Ftoho",
+        latinValue: "a",
+        symbolSerto: "ܰ",
+      },
+      {
+        id: "vowel_classical_1",
+        orderIndex: 2,
+        system: "classical",
+        nameLat: "Ptoho",
+        latinValue: "a",
+        symbolSerto: "ܰ",
+      },
+    ])
     .run();
 }
 
@@ -72,6 +89,7 @@ describe("script review due queries", () => {
     insertCard(db, "letter_3", "letter", { lapses: 2, nextReviewAt: NOW - 3000 });
     insertCard(db, "vowel_1", "vowel", { lapses: 1, nextReviewAt: NOW - 2000 });
     insertCard(db, "letter_missing", "letter", { lapses: 9, nextReviewAt: NOW - 9000 });
+    insertCard(db, "vowel_classical_1", "vowel", { lapses: 3, nextReviewAt: NOW - 8000 });
     insertCard(db, "letter_4", "letter", {
       status: "new",
       nextReviewAt: NOW - 9000,
@@ -125,6 +143,66 @@ describe("script review due queries", () => {
     const repo = new AnalyticsRepository(db as any);
     expect(repo.getDueScriptReviewQueue(2, NOW, false)).toEqual([]);
     expect(repo.getDueScriptReviewCount(NOW, false)).toBe(0);
+  });
+
+  test("getStruggleWords matches getStruggleReviewCards qualification filters", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(words)
+      .values([
+        {
+          id: "w_qualified",
+          suraytLat: "bayto",
+          suraytLatSearch: "bayto",
+          suraytSerto: "ܒܰܝܬܐ",
+          suraytSertoUnvocalized: "ܒܝܬܐ",
+          partOfSpeech: "noun",
+          translationNl: "huis",
+          translationEn: "house",
+          translationDe: "Haus",
+        },
+        {
+          id: "w_unqualified",
+          suraytLat: "mayo",
+          suraytLatSearch: "mayo",
+          suraytSerto: "ܡܰܝܐ",
+          suraytSertoUnvocalized: "ܡܝܐ",
+          partOfSpeech: "noun",
+          translationNl: "water",
+          translationEn: "water",
+          translationDe: "Wasser",
+        },
+      ])
+      .run();
+    db.insert(srsCards)
+      .values([
+        {
+          itemId: "w_qualified",
+          itemType: "word",
+          status: "learning",
+          repetitions: 1,
+          lapses: 1,
+          totalReviews: 2,
+          totalCorrect: 1,
+          meaningQualified: 1,
+          nextReviewAt: NOW,
+        },
+        {
+          itemId: "w_unqualified",
+          itemType: "word",
+          status: "learning",
+          repetitions: 0,
+          lapses: 1,
+          totalReviews: 1,
+          totalCorrect: 0,
+          meaningQualified: 0,
+          nextReviewAt: NOW,
+        },
+      ])
+      .run();
+
+    const repo = new AnalyticsRepository(db as any);
+    expect(repo.getStruggleWords(10).map((w) => w.id)).toEqual(["w_qualified"]);
+    expect(repo.getStruggleReviewCards(10).map((c) => c.word.id)).toEqual(["w_qualified"]);
   });
 });
 

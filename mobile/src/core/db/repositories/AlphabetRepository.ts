@@ -37,6 +37,7 @@ export interface AlphabetLetterItem {
   exampleMedialSerto: string;
   exampleFinalSerto: string;
   isBegadkefat: boolean;
+  isVariant?: boolean;
   begadkefatExamples: AlphabetExampleItem[];
   pronunciationNoteNl: string;
   examples: AlphabetExampleItem[];
@@ -124,6 +125,7 @@ export function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
     exampleMedialSerto: row.exampleMedialSerto,
     exampleFinalSerto: row.exampleFinalSerto,
     isBegadkefat: row.isBegadkefat === 1,
+    isVariant: row.isVariant === 1,
     begadkefatExamples: parseExampleList(row.begadkefatJson),
     pronunciationNoteNl: row.pronunciationNoteNl,
     examples: parseExampleList(row.examplesJson),

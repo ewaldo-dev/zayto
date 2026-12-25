@@ -105,6 +105,7 @@ export {
 export {
   TrackerRepository,
   TrackerAttemptInput,
+  TrackerBatchAttemptEntry,
   TrackerActivityInput,
   TrackerCardDecision,
   TrackerDialogueAttemptInput,

@@ -198,7 +198,7 @@ describe("script review step builder", () => {
     expect(variantOdd?.questionType).toBe("latin_to_serto");
 
     const vowelStep = buildScriptReviewStep(
-      makeScriptCard("vowel_1", "vowel", letters, vowels),
+      makeScriptCard("vowel_5", "vowel", letters, vowels),
       letters,
       vowels,
       6,
@@ -207,6 +207,25 @@ describe("script review step builder", () => {
     );
     expect(vowelStep?.questionType).toBe("vowel_to_sound");
     expect(vowelStep?.skillPillar).toBe("serto_reading");
+    expect(vowelStep?.correctSound).toBe("oe");
+
+    const noScrapedJoiningLetters = letters.map((l) => ({
+      ...l,
+      sertoMedial: "",
+      sertoFinal: "",
+    }));
+    const joiningStep = buildScriptReviewStep(
+      makeScriptCard("letter_2", "letter", noScrapedJoiningLetters, vowels, {
+        passedPillars: ["serto_reading", "listening"],
+      }),
+      noScrapedJoiningLetters,
+      vowels,
+      7,
+      false,
+      () => 0.42
+    );
+    expect(joiningStep?.questionType).toBe("joining_to_letter");
+    expect(joiningStep?.correctNameLat).toBe("Bet");
   });
 });
 
