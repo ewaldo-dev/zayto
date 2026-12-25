@@ -78,4 +78,25 @@ describe("ScreenTopBar", () => {
     expect(getByText("Oefenen")).toBeTruthy();
     expect(queryByText("Het verhaal van de grootmoeder en de vos")).toBeNull();
   });
+
+  test("renders inline layout with kicker, titleAccessory, and untruncated title", async () => {
+    const onBack = jest.fn();
+    const { getByText, getByLabelText } = await render(
+      <ScreenTopBar
+        centered
+        kicker="GRAMMATICA (SURCOFO)"
+        title="Het lidwoord en meervoudsvormen"
+        titleAccessory={<Text>ܣܘܪܥܳܦܐ</Text>}
+        onBack={onBack}
+      />
+    );
+
+    expect(getByText("GRAMMATICA (SURCOFO)")).toBeTruthy();
+    expect(getByText("ܣܘܪܥܳܦܐ")).toBeTruthy();
+    const titleNode = getByText("Het lidwoord en meervoudsvormen");
+    expect(titleNode.props.numberOfLines).toBeUndefined();
+
+    await fireEvent.press(getByLabelText("Terug"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });

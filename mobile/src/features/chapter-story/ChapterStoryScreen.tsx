@@ -1,8 +1,9 @@
 import React, { useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft } from "lucide-react-native";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -33,17 +34,7 @@ export default function ChapterStoryScreen() {
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <View style={styles.emptyWrap}>
-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-            Hoofdstukverhaal niet gevonden.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.backBtn, { backgroundColor: theme.primary }]}
-          >
-            <Text style={[styles.backBtnText, { color: theme.onPrimary }]}>Terug</Text>
-          </Pressable>
-        </View>
+        <EmptyStateView message="Hoofdstukverhaal niet gevonden." onAction={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -58,29 +49,16 @@ export default function ChapterStoryScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <View style={styles.topBarInner}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Terug"
-          >
-            <ArrowLeft size={22} color={theme.textPrimary} />
-          </Pressable>
-          <View style={styles.headerMeta}>
-            <Text style={[styles.kicker, { color: theme.primaryText }]}>
-              VERHAAL {story.sourceSection}
-            </Text>
-            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {story.titleNl}
-            </Text>
-          </View>
-          <View style={styles.stepPillWrap}>
-            <Text style={[styles.stepPillText, { color: theme.textMuted }]}>{stepBadgeLabel}</Text>
-          </View>
-        </View>
-      </View>
+      <ScreenTopBar
+        layout="two-tier"
+        centered
+        kicker={`VERHAAL ${story.sourceSection}`}
+        title={story.titleNl}
+        onBack={() => router.back()}
+        right={
+          <Text style={[styles.stepPillText, { color: theme.textMuted }]}>{stepBadgeLabel}</Text>
+        }
+      />
 
       {ctrl.phase === "intro" && (
         <View style={[styles.mainWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
@@ -135,28 +113,5 @@ export default function ChapterStoryScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   mainWrap: { flex: 1, ...centeredContentStyle, width: "100%" },
-  topBar: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  topBarInner: {
-    ...centeredContentStyle,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  headerMeta: { flex: 1, minWidth: 0 },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.7,
-  },
-  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, marginTop: 1 },
-  stepPillWrap: { paddingLeft: 4 },
   stepPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
-  backBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
-  backBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
 });

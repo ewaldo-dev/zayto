@@ -8,6 +8,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -82,18 +83,14 @@ export default function ReviewSessionScreen() {
   if (!currentStep) {
     return (
       <SafeAreaView
-        style={[styles.centerScreen, { backgroundColor: theme.background }]}
+        style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-          Geen woorden klaar om te oefenen.
-        </Text>
-        <Pressable
-          onPress={() => router.back()}
-          style={[styles.backBtn, { backgroundColor: theme.olive }]}
-        >
-          <Text style={[styles.backBtnText, { color: theme.onOlive }]}>Terug</Text>
-        </Pressable>
+        <EmptyStateView
+          message="Geen woorden klaar om te oefenen."
+          actionVariant="growth"
+          onAction={() => router.back()}
+        />
       </SafeAreaView>
     );
   }
@@ -374,20 +371,6 @@ export default function ReviewSessionScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   outer: { flex: 1, ...centeredContentStyle },
-  centerScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, textAlign: "center" },
-  backBtn: {
-    marginTop: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-  },
-  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",

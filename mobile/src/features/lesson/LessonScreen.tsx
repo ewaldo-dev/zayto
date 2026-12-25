@@ -6,8 +6,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { MicOff, PenOff, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
-import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
@@ -128,11 +128,11 @@ export default function LessonScreen() {
 
   if (!ctrl.roundData || ctrl.steps.length === 0) {
     return (
-      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-          Geen woorden gevonden voor deze les.
-        </Text>
-        <SuryoyeButton label="Terug" onPress={safeBack} style={styles.emptyBackBtn} />
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.background }]}
+        edges={["top", "bottom"]}
+      >
+        <EmptyStateView message="Geen woorden gevonden voor deze les." onAction={safeBack} />
       </SafeAreaView>
     );
   }
@@ -225,13 +225,6 @@ export default function LessonScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  centerScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, textAlign: "center" },
   container: { flex: 1, ...centeredContentStyle },
   topBar: {
     flexDirection: "row",
@@ -273,9 +266,5 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     paddingTop: 12,
     paddingBottom: 28,
-  },
-  emptyBackBtn: {
-    marginTop: 16,
-    minWidth: 120,
   },
 });

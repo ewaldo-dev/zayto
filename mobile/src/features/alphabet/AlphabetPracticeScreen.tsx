@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -23,19 +24,12 @@ export default function AlphabetPracticeScreen() {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
-        edges={["top"]}
+        edges={["top", "bottom"]}
       >
-        <View style={styles.emptyWrap}>
-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-            Geen alfabetgegevens beschikbaar om te oefenen.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-          >
-            <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Terug</Text>
-          </Pressable>
-        </View>
+        <EmptyStateView
+          message="Geen alfabetgegevens beschikbaar om te oefenen."
+          onAction={() => router.back()}
+        />
       </SafeAreaView>
     );
   }
@@ -454,31 +448,5 @@ const styles = StyleSheet.create({
   nextBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
-  },
-  primaryBtn: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    paddingVertical: 14,
-    marginBottom: 10,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-  },
-  emptyWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-    gap: 16,
-  },
-  emptyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 15,
-    textAlign: "center",
   },
 });

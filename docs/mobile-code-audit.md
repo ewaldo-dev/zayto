@@ -398,7 +398,7 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 | Summary primitives: `SuryoyeButton`, `SummaryStatTile`, `ResultHero`, `SmoothProgressBar` (2.7) | High | Medium | Low to medium | Pending |
 | Learning-path rail `PathRailNode`/`PathRow` (2.8) | Medium | Medium | Medium | Pending |
 | `ReadingLibraryScreen` redirect/reuse `NaslagSectionTabs` (2.9) | Low | Low | Low to medium (deep links/back stack) | Pending |
-| Inline JSX: `ScreenTopBar`, `EmptyStateView` (2.10) | High | Low | Low | Partial (`6644f1c`, `f3eff58`: 3 screens done) |
+| Inline JSX: `ScreenTopBar`, `EmptyStateView` (2.10) | High | Low | Low | Done (all detail top bars and empty/fallback states migrated; `ScriptExamScreen` intentionally kept under 2.5 high-risk) |
 | Inline JSX: `SearchField`, `AudioIconButton`, `WordListRow`, `Pill` (2.10) | High | Low to medium | Low | Pending |
 | `SegmentedControl` and `WordListRow` (2.10) | Medium | Medium | Low to medium | Pending |
 | Extend haptics via `hapticsUtils` (3.4, 2.10) | Low to medium | Low | Low | Partial (`f3eff58`: helper complete; 27/93 migrated) |
