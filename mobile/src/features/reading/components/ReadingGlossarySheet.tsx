@@ -295,7 +295,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginTop: 4,
   },
-  audioBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  audioBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+    flexShrink: 1,
+    textAlign: "center",
+  },
   allLinkBtn: {
     borderRadius: 12,
     borderWidth: 1,
@@ -325,7 +330,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 0,
   },
-  filterRow: { flexDirection: "row", gap: 8 },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   filterChip: {
     borderRadius: 999,
     borderWidth: 1,

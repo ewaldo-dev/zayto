@@ -1,12 +1,12 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Pause, Play } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
 import type {
   ReadingGlossaryItem,
   ReadingParagraphItem,
   ReadingScriptMode,
 } from "../../../core/db/repositories";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { AlignedSentencePair } from "../model/readingTextModel";
@@ -78,7 +78,7 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
             {Boolean(paragraph.audioUrl) && (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onPlayAudio(paragraphIndex);
                 }}
                 hitSlop={6}
@@ -109,7 +109,7 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
             {paraNums.length > 0 && (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onOpenParagraphGlossary(paraNums);
                 }}
                 hitSlop={6}
@@ -160,12 +160,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 8,
   },
-  paraIndexLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
-  paraHeaderActions: { flexDirection: "row", alignItems: "center", gap: 6 },
+  paraIndexLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5, flexShrink: 1 },
+  paraHeaderActions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
   paraChipBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -175,5 +176,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  paraChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
+  paraChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5, flexShrink: 1 },
 });
