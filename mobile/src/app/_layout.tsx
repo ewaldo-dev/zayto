@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { initializeDatabase } from "../db/client";
 import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
 import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
+import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { useSuryoyeTheme } from "../theme/colors";
@@ -49,6 +50,11 @@ function RootLayout() {
 
   useEffect(() => {
     let mounted = true;
+    try {
+      purgeOrphanedTempRecordings();
+    } catch {
+      // Non-blocking crash-recovery sweep for orphaned temp voice recordings.
+    }
     initializeDatabase()
       .then(() => {
         if (__DEV__) {
