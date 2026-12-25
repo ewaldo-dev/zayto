@@ -10,7 +10,7 @@ import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { PressableScale } from "./PressableScale";
 
-export type SuryoyeButtonVariant = "primary" | "secondary" | "growth";
+export type SuryoyeButtonVariant = "primary" | "secondary" | "growth" | "ghost";
 export type SuryoyeButtonHaptic = "impact" | "selection" | "success" | "none";
 
 interface SuryoyeButtonProps {
@@ -22,6 +22,7 @@ interface SuryoyeButtonProps {
   loading?: boolean;
   icon?: React.ReactNode;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
   labelStyle?: StyleProp<TextStyle>;
@@ -41,6 +42,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   loading = false,
   icon,
   accessibilityLabel,
+  accessibilityHint,
   testID,
   style,
   labelStyle,
@@ -51,27 +53,40 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   const backgroundColor =
     disabled && !loading
       ? theme.disabledSurface
-      : variant === "secondary"
-        ? theme.surfaceElevated
-        : variant === "growth"
-          ? theme.olive
-          : theme.primary;
+      : variant === "ghost"
+        ? "transparent"
+        : variant === "secondary"
+          ? theme.surfaceElevated
+          : variant === "growth"
+            ? theme.olive
+            : theme.primary;
 
   const borderColor =
     disabled && !loading
-      ? theme.border
-      : variant === "secondary"
-        ? theme.borderStrong
-        : backgroundColor;
+      ? variant === "ghost"
+        ? "transparent"
+        : variant === "growth"
+          ? theme.disabledSurface
+          : theme.border
+      : variant === "ghost"
+        ? "transparent"
+        : variant === "secondary"
+          ? theme.borderStrong
+          : backgroundColor;
+
+  const borderWidth =
+    variant === "ghost" ? 0 : variant === "secondary" || variant === "growth" ? 1.5 : 1;
 
   const textColor =
     disabled && !loading
       ? theme.disabledText
-      : variant === "secondary"
+      : variant === "secondary" || variant === "ghost"
         ? theme.textPrimary
         : variant === "growth"
           ? theme.onOlive
           : theme.onPrimary;
+
+  const showPressTint = variant === "secondary" || variant === "ghost";
 
   return (
     <PressableScale
@@ -88,16 +103,17 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
         onPress();
       }}
       disabled={isDisabled}
-      showPressTint={variant === "secondary"}
+      showPressTint={showPressTint}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={[
         styles.button,
         {
           backgroundColor,
           borderColor,
-          borderWidth: variant === "secondary" && !disabled ? 1.5 : 1,
+          borderWidth,
         },
         style,
       ]}

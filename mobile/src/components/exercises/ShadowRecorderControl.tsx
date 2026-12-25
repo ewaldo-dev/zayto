@@ -241,11 +241,16 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
       {hasRecording && rec.recordedUri && (
         <ShadowComparePanel
           playbackPhase={rec.playbackPhase}
+          hasHeardOwnVoice={rec.hasHeardOwnVoice}
           kinestheticCheckNl={kinestheticCheckNl}
           doneLabelNl={doneLabelNl}
           needsPracticeLabelNl={needsPracticeLabelNl}
           onPlayNative={rec.playNativeNormal}
-          onReplayComparison={() => rec.playABComparison(rec.recordedUri!)}
+          onPlayUser={() => {
+            if (rec.recordedUri) {
+              rec.playUserRecording(rec.recordedUri);
+            }
+          }}
           onRetry={rec.resetRecording}
           onNeedsPractice={onNeedsPractice}
           onComplete={onComplete}

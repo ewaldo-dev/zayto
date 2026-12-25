@@ -124,6 +124,8 @@ describe.each<ThemeMode>(["light", "dark"])(
       const terracottaSoftOnSurface = compositeToHex(theme.terracottaSoft, theme.surface);
       const primarySoftOnSurface = compositeToHex(theme.primarySoft, theme.surface);
       const oliveSoftOnSurface = compositeToHex(theme.oliveSoft, theme.surface);
+      const oliveSoftOnBackground = compositeToHex(theme.oliveSoft, theme.background);
+      const oliveSoftOnElevated = compositeToHex(theme.oliveSoft, theme.surfaceElevated);
 
       expect(contrastRatio(theme.textMuted, goldSoftOnSurface)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
@@ -147,6 +149,12 @@ describe.each<ThemeMode>(["light", "dark"])(
         WCAG_AA_TEXT_RATIO
       );
       expect(contrastRatio(theme.oliveText, oliveSoftOnSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.oliveText, oliveSoftOnBackground)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.oliveText, oliveSoftOnElevated)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
     });

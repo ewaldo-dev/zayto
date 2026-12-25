@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, CheckCircle2, Mic, Volume2, VolumeX, XCircle } from "lucide-react-native";
+import { Check, CheckCircle2, Mic, VolumeX, XCircle } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   ShadowHeaderContext,
@@ -92,10 +92,8 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   const renderStimulusHeader = (ctx: ShadowHeaderContext) => {
     if (ctx.hasRecording) {
       return (
-        <Pressable
-          onPress={ctx.playNativeNormal}
-          accessibilityRole="button"
-          accessibilityLabel="Speel voorbeeld uitspraak opnieuw af"
+        <View
+          testID="script-speak-compact-header"
           style={[
             styles.compactHeader,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
@@ -112,8 +110,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
               Klank: {prompt.soundDisplay} ({prompt.articulationZoneNl})
             </Text>
           </View>
-          <Volume2 size={18} color={theme.primaryText} />
-        </Pressable>
+        </View>
       );
     }
 

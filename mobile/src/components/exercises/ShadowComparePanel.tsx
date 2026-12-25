@@ -1,5 +1,13 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { ArrowRight, Bookmark, Check, Mic, RotateCcw, Volume2 } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -7,128 +15,238 @@ import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase } from "../../features/quiz/hooks/useShadowRecorder";
 import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
 
+const RAIL_PADDING = 4;
+const ARROW_SLOT_WIDTH = 20;
+const THUMB_SLIDE_MS = 180;
+const CTA_TAKEOVER_MS = 220;
+
 interface ShadowComparePanelProps {
   playbackPhase: PlaybackPhase;
+  hasHeardOwnVoice?: boolean;
   kinestheticCheckNl?: string | null;
   doneLabelNl: string;
   needsPracticeLabelNl?: string;
   onPlayNative: () => void;
-  onReplayComparison: () => void;
+  onPlayUser: () => void;
   onRetry: () => void;
   onNeedsPractice?: () => void;
   onComplete: () => void;
 }
 
 /**
- * Post-recording A/B comparison box (balanced 2-pill row + grouped Re-record pill),
- * warm listening tip, and balanced single-line evaluation actions.
+ * Minimal post-recording A/B comparison instrument:
+ * - Neutral unified segmented rail (Native -> Jouw stem) with sliding elevated thumb
+ * - Single centered borderless Opnieuw opnemen link (omitted in reference mode)
+ * - Honest self-evaluation gate: Klinkt goed unlocks once the learner's own clip finishes
+ * - High-contrast borderless ghost secondary action
  */
 export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   playbackPhase,
+  hasHeardOwnVoice = true,
   kinestheticCheckNl,
   doneLabelNl,
   needsPracticeLabelNl = "Bewaar voor later",
   onPlayNative,
-  onReplayComparison,
+  onPlayUser,
   onRetry,
   onNeedsPractice,
   onComplete,
 }) => {
   const theme = useSuryoyeTheme();
+  const reduceMotion = Boolean(useReducedMotion());
+  const [railWidth, setRailWidth] = useState(0);
+
+  const innerWidth = Math.max(0, railWidth - RAIL_PADDING * 2);
+  const segmentWidth = Math.max(0, (innerWidth - ARROW_SLOT_WIDTH) / 2);
+
+  const isNativeActive = playbackPhase === "native";
+  const isUserActive = playbackPhase === "user";
+  const isPlaying = isNativeActive || isUserActive;
+
+  // Reference mode (!onNeedsPractice) uses doneLabelNl ("Klaar") as a neutral close action.
+  const requiresOwnVoice = Boolean(onNeedsPractice);
+  const isCompleteDisabled = requiresOwnVoice && !hasHeardOwnVoice;
+  const isWaitingForManualUserPlay = isCompleteDisabled && playbackPhase === "idle";
+
+  const thumbX = useSharedValue(0);
+  const thumbOpacity = useSharedValue(isPlaying ? 1 : 0);
+  const ctaScale = useSharedValue(1);
+  const wasDisabledRef = useRef(isCompleteDisabled);
+
+  useEffect(() => {
+    const targetX = isUserActive ? segmentWidth + ARROW_SLOT_WIDTH : 0;
+    const targetOpacity = isPlaying ? 1 : 0;
+
+    if (reduceMotion) {
+      thumbX.value = targetX;
+      thumbOpacity.value = targetOpacity;
+    } else {
+      thumbX.value = withTiming(targetX, {
+        duration: THUMB_SLIDE_MS,
+        easing: Easing.out(Easing.cubic),
+      });
+      thumbOpacity.value = withTiming(targetOpacity, {
+        duration: THUMB_SLIDE_MS,
+        easing: Easing.out(Easing.quad),
+      });
+    }
+  }, [isPlaying, isUserActive, reduceMotion, segmentWidth, thumbOpacity, thumbX]);
+
+  useEffect(() => {
+    if (wasDisabledRef.current && !isCompleteDisabled && !reduceMotion) {
+      ctaScale.value = 0.985;
+      ctaScale.value = withTiming(1, {
+        duration: CTA_TAKEOVER_MS,
+        easing: Easing.out(Easing.quad),
+      });
+    }
+    wasDisabledRef.current = isCompleteDisabled;
+  }, [ctaScale, isCompleteDisabled, reduceMotion]);
+
+  useEffect(() => {
+    return () => {
+      cancelAnimation(thumbX);
+      cancelAnimation(thumbOpacity);
+      cancelAnimation(ctaScale);
+    };
+  }, [ctaScale, thumbOpacity, thumbX]);
+
+  const thumbAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: thumbOpacity.value,
+    transform: [{ translateX: thumbX.value }],
+  }));
+
+  const ctaAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: ctaScale.value }],
+  }));
+
+  const handleRailLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    if (nextWidth > 0 && Math.abs(nextWidth - railWidth) > 0.5) {
+      setRailWidth(nextWidth);
+    }
+  };
+
+  const handlePlayNativePress = () => {
+    triggerSelectionHaptic();
+    onPlayNative();
+  };
+
+  const handlePlayUserPress = () => {
+    triggerSelectionHaptic();
+    onPlayUser();
+  };
+
+  const handleRetryPress = () => {
+    triggerSelectionHaptic();
+    onRetry();
+  };
+
+  const completeLabel = isWaitingForManualUserPlay ? "Luister eerst naar je stem" : doneLabelNl;
+  const completeIcon = isWaitingForManualUserPlay ? (
+    <Mic size={16} color={theme.textMuted} />
+  ) : (
+    <Check
+      size={17}
+      color={isCompleteDisabled ? theme.textMuted : theme.onOlive}
+      strokeWidth={2.8}
+    />
+  );
 
   return (
     <View style={styles.evalStage}>
       <View
         style={[
           styles.compareGroup,
+          !onNeedsPractice && styles.compareGroupCompactBottom,
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <View style={styles.abCompareRow}>
+        <View
+          testID="shadow-segmented-rail"
+          onLayout={handleRailLayout}
+          style={[
+            styles.segmentedRail,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <Animated.View
+            testID="shadow-rail-thumb"
+            pointerEvents="none"
+            style={[
+              styles.railThumb,
+              {
+                width: segmentWidth,
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.borderStrong,
+              },
+              thumbAnimatedStyle,
+            ]}
+          />
+
           <Pressable
-            onPress={onPlayNative}
+            testID="shadow-rail-native"
+            onPress={handlePlayNativePress}
             accessibilityRole="button"
             accessibilityLabel="Speel alleen native uitspraak af"
-            style={[
-              styles.abPill,
-              {
-                backgroundColor: playbackPhase === "native" ? theme.primary : theme.surface,
-                borderColor: playbackPhase === "native" ? theme.primary : theme.border,
-              },
-            ]}
+            accessibilityState={{ selected: isNativeActive }}
+            style={styles.railSegment}
           >
-            <Volume2
-              size={15}
-              color={playbackPhase === "native" ? theme.onPrimary : theme.textPrimary}
-            />
+            <Volume2 size={15} color={isNativeActive ? theme.textPrimary : theme.textSecondary} />
             <Text
               style={[
-                styles.audioPillText,
-                { color: playbackPhase === "native" ? theme.onPrimary : theme.textPrimary },
+                styles.railSegmentText,
+                { color: isNativeActive ? theme.textPrimary : theme.textSecondary },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}
             >
-              1. Native
+              Native
             </Text>
           </Pressable>
 
-          <ArrowRight size={14} color={theme.textMuted} />
+          <View
+            testID="shadow-rail-arrow-slot"
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            style={styles.railArrowSlot}
+          >
+            <ArrowRight size={12} color={theme.textMuted} />
+          </View>
 
           <Pressable
-            onPress={onReplayComparison}
+            testID="shadow-rail-user"
+            onPress={handlePlayUserPress}
             accessibilityRole="button"
-            accessibilityLabel="Vergelijk native en jouw stem opnieuw"
-            style={[
-              styles.abPill,
-              {
-                backgroundColor: playbackPhase === "user" ? theme.olive : theme.oliveSoft,
-                borderColor: theme.olive,
-              },
-            ]}
+            accessibilityLabel="Speel alleen jouw opname af"
+            accessibilityState={{ selected: isUserActive }}
+            style={styles.railSegment}
           >
-            <Mic size={15} color={playbackPhase === "user" ? theme.onOlive : theme.oliveText} />
+            <Mic size={15} color={isUserActive ? theme.textPrimary : theme.textSecondary} />
             <Text
               style={[
-                styles.audioPillText,
-                { color: playbackPhase === "user" ? theme.onOlive : theme.oliveText },
+                styles.railSegmentText,
+                { color: isUserActive ? theme.textPrimary : theme.textSecondary },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}
             >
-              2. Jouw stem
+              Jouw stem
             </Text>
           </Pressable>
         </View>
 
-        <Text
-          android_hyphenationFrequency="none"
-          textBreakStrategy="balanced"
-          lineBreakStrategyIOS="push-out"
-          style={[styles.compareHint, { color: theme.textMuted }]}
-        >
-          {preventOrphanWrap("Tik op Jouw stem om opnieuw te vergelijken")}
-        </Text>
-
         {onNeedsPractice && (
           <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onRetry();
-            }}
-            hitSlop={8}
+            testID="shadow-rerecord-btn"
+            onPress={handleRetryPress}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Opnieuw opnemen"
-            style={({ pressed }) => [
-              styles.reRecordPill,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-                opacity: pressed ? 0.78 : 1,
-              },
-            ]}
+            style={({ pressed }) => [styles.reRecordAction, { opacity: pressed ? 0.7 : 1 }]}
           >
             <RotateCcw size={13} color={theme.textSecondary} />
             <Text style={[styles.reRecordText, { color: theme.textSecondary }]}>
@@ -150,38 +268,42 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
       )}
 
       <View style={styles.evalActionsStack}>
-        <SuryoyeButton
-          testID="shadow-eval-complete-btn"
-          label={doneLabelNl}
-          variant="growth"
-          haptic="success"
-          onPress={onComplete}
-          icon={<Check size={17} color={theme.onOlive} strokeWidth={2.8} />}
-          style={styles.primaryEvalBtn}
-          labelStyle={styles.primaryEvalLabel}
-        />
+        <Animated.View style={[styles.ctaWrap, ctaAnimatedStyle]}>
+          <SuryoyeButton
+            testID="shadow-eval-complete-btn"
+            label={completeLabel}
+            variant="growth"
+            haptic="success"
+            disabled={isCompleteDisabled}
+            accessibilityHint={isCompleteDisabled ? "Luister eerst naar je eigen stem" : undefined}
+            onPress={onComplete}
+            icon={completeIcon}
+            style={styles.primaryEvalBtn}
+            labelStyle={[styles.primaryEvalLabel, isCompleteDisabled && { color: theme.textMuted }]}
+          />
+        </Animated.View>
 
         {onNeedsPractice ? (
           <SuryoyeButton
             testID="shadow-eval-save-btn"
             label={needsPracticeLabelNl}
-            variant="secondary"
+            variant="ghost"
             haptic="selection"
             onPress={onNeedsPractice}
-            icon={<Bookmark size={15} color={theme.textSecondary} />}
+            icon={<Bookmark size={15} color={theme.textPrimary} />}
             style={styles.secondaryEvalBtn}
-            labelStyle={[styles.secondaryEvalLabel, { color: theme.textSecondary }]}
+            labelStyle={styles.secondaryEvalLabel}
           />
         ) : (
           <SuryoyeButton
             testID="shadow-eval-retry-btn"
             label="Nog eens"
-            variant="secondary"
+            variant="ghost"
             haptic="selection"
             onPress={onRetry}
-            icon={<RotateCcw size={15} color={theme.textSecondary} />}
+            icon={<RotateCcw size={15} color={theme.textPrimary} />}
             style={styles.secondaryEvalBtn}
-            labelStyle={[styles.secondaryEvalLabel, { color: theme.textSecondary }]}
+            labelStyle={styles.secondaryEvalLabel}
           />
         )}
       </View>
@@ -195,44 +317,65 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 16,
     borderWidth: 1,
-    paddingVertical: 14,
+    paddingTop: 12,
+    paddingBottom: 4,
     paddingHorizontal: 12,
     alignItems: "center",
-    gap: 10,
+    gap: 4,
   },
-  abCompareRow: {
+  compareGroupCompactBottom: {
+    paddingBottom: 12,
+  },
+  segmentedRail: {
     width: "100%",
+    minHeight: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: RAIL_PADDING,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+    position: "relative",
   },
-  abPill: {
-    flex: 1,
-    minHeight: 42,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    borderRadius: 999,
-    borderWidth: 1.5,
+  railThumb: {
+    position: "absolute",
+    top: RAIL_PADDING,
+    bottom: RAIL_PADDING,
+    left: RAIL_PADDING,
+    borderRadius: 10,
+    borderWidth: 1,
     overflow: "hidden",
   },
-  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
-  compareHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, textAlign: "center" },
-  reRecordPill: {
+  railSegment: {
+    flex: 1,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
+    paddingHorizontal: 6,
   },
-  reRecordText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  railSegmentText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+    flexShrink: 1,
+  },
+  railArrowSlot: {
+    width: ARROW_SLOT_WIDTH,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reRecordAction: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+  },
+  reRecordText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12.5,
+  },
   tipLine: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
@@ -242,8 +385,11 @@ const styles = StyleSheet.create({
   },
   evalActionsStack: {
     width: "100%",
-    gap: 8,
+    gap: 6,
     marginTop: 2,
+  },
+  ctaWrap: {
+    width: "100%",
   },
   primaryEvalBtn: {
     width: "100%",
@@ -256,9 +402,9 @@ const styles = StyleSheet.create({
   },
   secondaryEvalBtn: {
     width: "100%",
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   secondaryEvalLabel: {
     fontSize: 14,

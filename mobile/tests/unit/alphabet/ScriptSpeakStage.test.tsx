@@ -23,20 +23,38 @@ jest.mock("expo-haptics", () => ({
 
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
   const React = jest.requireActual<typeof import("react")>("react");
-  const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
+  const { Pressable, Text, View } =
+    jest.requireActual<typeof import("react-native")>("react-native");
   return {
     ShadowRecorderControl: ({
       cantSpeakLabelNl = "Kan nu niet spreken",
       onCantSpeakNow,
+      renderHeader,
     }: {
       cantSpeakLabelNl?: string;
       onCantSpeakNow?: () => void;
+      renderHeader?: (ctx: {
+        hasRecording: boolean;
+        isRecording: boolean;
+        playbackPhase: "idle" | "native" | "user";
+        playNativeNormal: () => void;
+      }) => React.ReactNode;
     }) =>
       React.createElement(
-        Pressable,
-        { onPress: onCantSpeakNow },
-        React.createElement(Text, null, "RECORDER_ACTIVE"),
-        React.createElement(Text, null, cantSpeakLabelNl)
+        View,
+        null,
+        renderHeader?.({
+          hasRecording: true,
+          isRecording: false,
+          playbackPhase: "idle",
+          playNativeNormal: jest.fn(),
+        }),
+        React.createElement(
+          Pressable,
+          { onPress: onCantSpeakNow },
+          React.createElement(Text, null, "RECORDER_ACTIVE"),
+          React.createElement(Text, null, cantSpeakLabelNl)
+        )
       ),
   };
 });
@@ -155,5 +173,21 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
     const dividerStyle = StyleSheet.flatten(divider.props.style);
     expect(dividerStyle.width).toBe(1);
     expect(dividerStyle.height).toBe(12);
+  });
+
+  test("renders calm post-recording compactHeader without duplicate speaker trigger", async () => {
+    const { getByTestId, queryByLabelText } = await render(
+      <ScriptSpeakStage
+        prompt={WAW_PROMPT}
+        silentMode={false}
+        onComplete={jest.fn()}
+        onMuteSpeakingSession={jest.fn()}
+      />
+    );
+
+    const compactHeader = getByTestId("script-speak-compact-header");
+    expect(compactHeader).toBeTruthy();
+    expect(compactHeader.props.accessibilityRole).toBeUndefined();
+    expect(queryByLabelText("Speel voorbeeld uitspraak opnieuw af")).toBeNull();
   });
 });

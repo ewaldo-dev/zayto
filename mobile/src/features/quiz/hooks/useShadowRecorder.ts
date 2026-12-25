@@ -6,7 +6,7 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
 } from "expo-audio";
-import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useMicPermission } from "../../../hooks/useMicPermission";
 import {
@@ -37,6 +37,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const [recordedUri, setRecordedUri] = useState<string | null>(null);
   const [recordedDurationMs, setRecordedDurationMs] = useState<number>(1100);
   const [playbackPhase, setPlaybackPhase] = useState<PlaybackPhase>("idle");
+  const [hasHeardOwnVoice, setHasHeardOwnVoice] = useState(false);
   const mic = useMicPermission();
   const permissionState = mic.state;
   const canAskAgain = mic.canAskAgain;
@@ -116,29 +117,53 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     if (!prompt.audioUrl && !prompt.audioAltUrl) return;
     clearTimers();
     const token = playbackTokenRef.current;
+    const nativeMs = resolveNativePlaybackMs(prompt);
     setPlaybackPhase("native");
     await suraytAudio.playPronunciation(prompt.id, prompt.audioUrl, 1.0, prompt.audioAltUrl);
     if (!isMountedRef.current || playbackTokenRef.current !== token) return;
     timer1Ref.current = setTimeout(() => {
       if (!isMountedRef.current || playbackTokenRef.current !== token) return;
       setPlaybackPhase("idle");
-    }, resolveNativePlaybackMs(prompt));
+    }, nativeMs);
   };
 
   const playNativeSlow = async () => {
     if (!prompt.audioUrl && !prompt.audioAltUrl) return;
     clearTimers();
     const token = playbackTokenRef.current;
+    const slowMs = Math.round(resolveNativePlaybackMs(prompt) * 1.35);
     setPlaybackPhase("native");
     await suraytAudio.playPronunciation(prompt.id, prompt.audioUrl, 0.75, prompt.audioAltUrl);
     if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-    timer1Ref.current = setTimeout(
-      () => {
-        if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-        setPlaybackPhase("idle");
-      },
-      Math.round(resolveNativePlaybackMs(prompt) * 1.35)
-    );
+    timer1Ref.current = setTimeout(() => {
+      if (!isMountedRef.current || playbackTokenRef.current !== token) return;
+      setPlaybackPhase("idle");
+    }, slowMs);
+  };
+
+  const playUserRecording = (userUri: string, durationOverrideMs?: number) => {
+    clearTimers();
+    const token = playbackTokenRef.current;
+    const userMs = computeUserPlaybackMs(durationOverrideMs ?? recordedDurationMs);
+    setPlaybackPhase("user");
+    try {
+      disposeUserPlayer();
+      const player = createAudioPlayer(userUri);
+      userPlayerRef.current = player;
+      player.play();
+    } catch {
+      // Never deadlock the learner if transient local audio fails to play.
+      setHasHeardOwnVoice(true);
+      setPlaybackPhase("idle");
+      return;
+    }
+
+    timer2Ref.current = setTimeout(() => {
+      if (!isMountedRef.current || playbackTokenRef.current !== token) return;
+      disposeUserPlayer();
+      setPlaybackPhase("idle");
+      setHasHeardOwnVoice(true);
+    }, userMs);
   };
 
   const playABComparison = async (userUri: string, durationOverrideMs?: number) => {
@@ -155,7 +180,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
 
     timer1Ref.current = setTimeout(() => {
       if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       setPlaybackPhase("user");
       try {
         disposeUserPlayer();
@@ -163,13 +188,17 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
         userPlayerRef.current = player;
         player.play();
       } catch {
-        // Ignore playback errors on transient local files.
+        // Never deadlock the learner if transient local audio fails to play.
+        setHasHeardOwnVoice(true);
+        setPlaybackPhase("idle");
+        return;
       }
 
       timer2Ref.current = setTimeout(() => {
         if (!isMountedRef.current || playbackTokenRef.current !== token) return;
         disposeUserPlayer();
         setPlaybackPhase("idle");
+        setHasHeardOwnVoice(true);
       }, userMs);
     }, nativeMs);
   };
@@ -235,7 +264,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       recorder.record();
       activeRecordingRef.current = true;
       recordStartRef.current = Date.now();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      triggerImpactHaptic("medium");
       setIsRecording(true);
     } catch {
       activeRecordingRef.current = false;
@@ -273,6 +302,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       const uri = recorder.uri;
       if (uri) {
         setRecordedDurationMs(elapsedMs);
+        setHasHeardOwnVoice(false);
         setRecordedUri(uri);
         await playABComparison(uri, elapsedMs);
       }
@@ -284,10 +314,10 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   };
 
   const resetRecording = () => {
-    Haptics.selectionAsync();
     clearTimers();
     setRecordedUri(null);
     setPlaybackPhase("idle");
+    setHasHeardOwnVoice(false);
   };
 
   return {
@@ -295,12 +325,14 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     recordedUri,
     recordedDurationMs,
     playbackPhase,
+    hasHeardOwnVoice,
     permissionState,
     canAskAgain,
     // A stale "blocked" hint disappears once the user enabled the microphone in settings.
     hintText: permissionState === "granted" && hintText === BLOCKED_HINT_NL ? null : hintText,
     playNativeNormal,
     playNativeSlow,
+    playUserRecording,
     playABComparison,
     requestPermission,
     openSettings: mic.openSettings,
