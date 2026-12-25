@@ -101,3 +101,24 @@ jest.mock("react-native-reanimated", () => {
     withRepeat: <T>(value: T) => value,
   };
 });
+
+jest.mock("react-native-keyboard-controller", () => ({
+  KeyboardProvider: ({ children }: { children?: mockReact.ReactNode }) =>
+    mockReact.createElement(mockReact.Fragment, null, children),
+  useReanimatedKeyboardAnimation: jest.fn(() => ({
+    height: { value: 0 },
+    progress: { value: 0 },
+  })),
+  useKeyboardHandler: jest.fn(),
+  useKeyboardState: jest.fn((selector?: (s: { height: number; isVisible: boolean }) => unknown) => {
+    const state = { height: 0, isVisible: false };
+    return selector ? selector(state) : state;
+  }),
+  KeyboardController: {
+    dismiss: jest.fn(async () => undefined),
+    isVisible: jest.fn(() => false),
+  },
+  KeyboardEvents: {
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
+}));

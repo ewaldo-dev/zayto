@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, ChevronRight, Volume2 } from "lucide-react-native";
+import { KeyboardScrollSpacer } from "../../../components/suryoye-ui/KeyboardScrollSpacer";
 import { SearchField } from "../../../components/suryoye-ui/SearchField";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
@@ -31,13 +32,18 @@ function classifySurcofoGroup(sourceSection: string): "basis" | "verbs" | "calen
 
 interface ReferenceLibraryPaneProps {
   mode: ReferencePaneMode;
+  /** Set when rendered inside the bottom-tab navigator (DictionaryScreen). */
+  insideTabBar?: boolean;
 }
 
 /**
  * Reusable in-place reference list for Qëryono stories (Verhalen) and Surcofo
  * grammar topics (Grammatica). Every item opens a dedicated full-width detail page.
  */
-export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode }) => {
+export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
+  mode,
+  insideTabBar = false,
+}) => {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -117,7 +123,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 24, 38) },
+          { paddingBottom: insideTabBar ? 24 : Math.max(insets.bottom + 24, 38) },
         ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -281,6 +287,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
             )}
           </>
         )}
+        <KeyboardScrollSpacer insideTabBar={insideTabBar} />
       </ScrollView>
     </View>
   );

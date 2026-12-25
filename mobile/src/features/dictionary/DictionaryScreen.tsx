@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
 import { AlphabetModeBar } from "./components/AlphabetModeBar";
@@ -131,7 +132,7 @@ export default function DictionaryScreen() {
       </View>
 
       {activeSection !== "words" ? (
-        <ReferenceLibraryPane mode={activeSection} />
+        <ReferenceLibraryPane mode={activeSection} insideTabBar />
       ) : (
         <>
           <DictionaryHeader
@@ -185,6 +186,7 @@ export default function DictionaryScreen() {
                 ]}
                 onScrollToIndexFailed={ctrl.handleScrollToIndexFailed}
                 ListEmptyComponent={emptyComponent}
+                ListFooterComponent={<KeyboardScrollSpacer insideTabBar />}
               />
             </Animated.View>
 

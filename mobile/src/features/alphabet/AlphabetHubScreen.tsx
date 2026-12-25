@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
+import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { SearchField } from "../../components/suryoye-ui/SearchField";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
@@ -276,6 +277,7 @@ export default function AlphabetHubScreen() {
         ) : (
           <VowelTabView vowels={ctrl.allVowels} />
         )}
+        <KeyboardScrollSpacer />
       </ScrollView>
 
       <LetterDetailModal
