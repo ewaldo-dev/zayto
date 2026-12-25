@@ -105,6 +105,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
         autoCorrect={false}
         spellCheck={false}
         returnKeyType="search"
+        underlineColorAndroid="transparent"
         accessibilityLabel={accessibilityLabel ?? placeholder}
       />
       {value.length > 0 && (

@@ -38,6 +38,7 @@ describe("SearchField", () => {
     expect(input.props.autoCorrect).toBe(false);
     expect(input.props.spellCheck).toBe(false);
     expect(input.props.returnKeyType).toBe("search");
+    expect(input.props.underlineColorAndroid).toBe("transparent");
     expect(input.props.accessibilityLabel).toBe("Zoek Nederlands of Surayt");
   });
 
