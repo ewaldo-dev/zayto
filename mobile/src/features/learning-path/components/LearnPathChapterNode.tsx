@@ -190,7 +190,6 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
                         : theme.textPrimary,
                   },
                 ]}
-                numberOfLines={1}
               >
                 {shortTitle}
               </Text>
@@ -290,37 +289,47 @@ const styles = StyleSheet.create({
   },
   plainRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     paddingVertical: 11,
     paddingRight: 6,
+    gap: 8,
   },
   passedRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     paddingVertical: 8,
     paddingRight: 6,
+    gap: 8,
   },
   plainTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
+    lineHeight: 20,
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   passedTitle: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
+    lineHeight: 19,
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   tag: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
-    marginLeft: 8,
+    lineHeight: 20,
+    flexShrink: 0,
   },
   tagCompact: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
-    marginLeft: 8,
+    lineHeight: 19,
     opacity: 0.85,
+    flexShrink: 0,
   },
 });

@@ -109,23 +109,26 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
         </View>
 
         <View style={styles.infoCol}>
-          <View style={styles.rankHeaderRow}>
-            <Text style={[styles.rankTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {formatRankTitle(levelProgress.tier)}
+          <View style={[styles.levelPill, { backgroundColor: theme.oliveSoft }]}>
+            <Text style={[styles.levelPillText, { color: theme.oliveText }]}>
+              Niveau {levelProgress.level}
             </Text>
-            <View style={[styles.levelPill, { backgroundColor: theme.oliveSoft }]}>
-              <Text style={[styles.levelPillText, { color: theme.oliveText }]}>
-                Niveau {levelProgress.level}
-              </Text>
-            </View>
           </View>
+
+          <Text style={[styles.rankTitle, { color: theme.textPrimary }]}>
+            {formatRankTitle(levelProgress.tier)}
+          </Text>
 
           <Text style={[styles.xpPrimary, { color: theme.textSecondary }]}>
             Nog {levelProgress.xpRemaining} XP tot niveau {levelProgress.level + 1}
           </Text>
 
           <View style={styles.dailyRow}>
-            <Target size={13} color={dailyGoalReached ? theme.primaryText : theme.saffronText} />
+            <Target
+              size={13}
+              color={dailyGoalReached ? theme.primaryText : theme.saffronText}
+              style={styles.dailyIcon}
+            />
             <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
               Vandaag: {todayXp}/{dailyGoalXp} XP{dailyGoalReached ? " (doel behaald)" : ""}
             </Text>
@@ -135,15 +138,13 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
 
       <View style={[styles.statsFooter, { borderTopColor: theme.border }]}>
         <View style={[styles.statPill, { backgroundColor: theme.surface }]}>
-          <Flame size={15} color={theme.saffronText} />
-          <Text style={[styles.statPillValue, { color: theme.textPrimary }]} numberOfLines={1}>
-            {streakLabel}
-          </Text>
+          <Flame size={15} color={theme.saffronText} style={styles.statPillIcon} />
+          <Text style={[styles.statPillValue, { color: theme.textPrimary }]}>{streakLabel}</Text>
         </View>
 
         <View style={[styles.statPill, { backgroundColor: theme.surface }]}>
-          <BookCheck size={15} color={theme.oliveText} />
-          <Text style={[styles.statPillValue, { color: theme.textPrimary }]} numberOfLines={1}>
+          <BookCheck size={15} color={theme.oliveText} style={styles.statPillIcon} />
+          <Text style={[styles.statPillValue, { color: theme.textPrimary }]}>
             {learnedKpi.shortLabelNl}
           </Text>
         </View>
@@ -161,7 +162,7 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 14,
   },
   ringWrap: {
@@ -169,6 +170,8 @@ const styles = StyleSheet.create({
     height: RING_SIZE,
     alignItems: "center",
     justifyContent: "center",
+    paddingTop: 2,
+    flexShrink: 0,
   },
   badgeCenter: {
     position: "absolute",
@@ -177,20 +180,17 @@ const styles = StyleSheet.create({
   },
   infoCol: {
     flex: 1,
+    minWidth: 0,
     gap: 5,
-  },
-  rankHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
   },
   rankTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 16,
+    lineHeight: 21,
     flexShrink: 1,
   },
   levelPill: {
+    alignSelf: "flex-start",
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
@@ -203,25 +203,41 @@ const styles = StyleSheet.create({
   xpPrimary: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
+    lineHeight: 18,
+    flexShrink: 1,
   },
   dailyRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 5,
+  },
+  dailyIcon: {
+    marginTop: 2,
+    flexShrink: 0,
   },
   dailyText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
+    lineHeight: 17,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   statsFooter: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "stretch",
     gap: 10,
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   statPill: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 132,
+    minWidth: 0,
+    minHeight: 38,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -230,9 +246,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 12,
   },
+  statPillIcon: {
+    flexShrink: 0,
+  },
   statPillValue: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    lineHeight: 16,
     flexShrink: 1,
+    minWidth: 0,
+    textAlign: "left",
   },
 });

@@ -72,7 +72,7 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
                 },
               ]}
             >
-              <View style={{ flex: 1, paddingRight: 10 }}>
+              <View style={styles.wordCol}>
                 <DualScriptText serto={item.suraytSerto} latin={item.suraytLat} variant="md" bold />
                 <Text style={[styles.wordTrans, { color: theme.textSecondary }]}>
                   {item.translationNl}
@@ -121,12 +121,14 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "baseline",
+    gap: 8,
     marginBottom: 12,
   },
-  cardTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16 },
-  cardMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  cardTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, flexShrink: 1, minWidth: 0 },
+  cardMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, flexShrink: 0 },
   emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 20 },
   practiceBtn: {
     flexDirection: "row",
@@ -140,12 +142,17 @@ const styles = StyleSheet.create({
   practiceBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
   wordRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     paddingVertical: 10,
     gap: 8,
   },
+  wordCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 10,
+  },
   wordTrans: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
-  missPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  missPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexShrink: 0 },
   missText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   audioBtn: {
     width: 36,
@@ -154,5 +161,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
 });

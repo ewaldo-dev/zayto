@@ -101,9 +101,12 @@ const styles = StyleSheet.create({
   },
   wotdKickerRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 8,
+    columnGap: 8,
+    rowGap: 4,
     flexShrink: 1,
+    minWidth: 0,
   },
   wotdKicker: { fontFamily: "NotoSans-Bold", fontSize: 10, letterSpacing: 1.1 },
   wotdCategoryPill: {
@@ -128,12 +131,14 @@ const styles = StyleSheet.create({
   },
   wotdFooter: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "baseline",
+    gap: 6,
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  wotdTranslation: { fontFamily: "NotoSans-Bold", fontSize: 15 },
-  wotdRoot: { fontFamily: "NotoSans-Bold", fontSize: 12 },
+  wotdTranslation: { fontFamily: "NotoSans-Bold", fontSize: 15, flexShrink: 1, minWidth: 0 },
+  wotdRoot: { fontFamily: "NotoSans-Bold", fontSize: 12, flexShrink: 0 },
 });

@@ -328,6 +328,7 @@ const styles = StyleSheet.create({
   headerTitleWrap: {
     flex: 1,
     flexShrink: 1,
+    minWidth: 0,
   },
   screenTitle: { fontFamily: "NotoSans-Bold", fontSize: 24 },
   screenSubtitle: {
@@ -362,23 +363,27 @@ const styles = StyleSheet.create({
   },
   heroTopRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 10,
-    gap: 8,
+    columnGap: 8,
+    rowGap: 6,
   },
-  kickerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
   heroKicker: {
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
     letterSpacing: 1.1,
     color: "rgba(255, 255, 255, 0.85)",
+    flexShrink: 1,
   },
   heroPill: {
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
     backgroundColor: "rgba(255, 255, 255, 0.2)",
+    flexShrink: 0,
   },
   heroPillText: { fontFamily: "NotoSans-Bold", fontSize: 12, color: "#FFFFFF" },
   heroTitle: { fontFamily: "NotoSans-Bold", fontSize: 22, color: "#FFFFFF", marginBottom: 6 },
@@ -455,7 +460,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  struggleTextWrap: { flex: 1, flexShrink: 1 },
+  struggleTextWrap: { flex: 1, flexShrink: 1, minWidth: 0 },
   struggleTitle: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   struggleSub: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2, lineHeight: 17 },
 });

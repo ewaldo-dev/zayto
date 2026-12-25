@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   orderBadgeText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  storyMeta: { flex: 1 },
+  storyMeta: { flex: 1, minWidth: 0 },
   storySerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 21,
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     gap: 12,
   },
-  surcofoTextWrap: { flex: 1 },
+  surcofoTextWrap: { flex: 1, minWidth: 0 },
   surcofoTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, lineHeight: 20 },
   surcofoSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
 });

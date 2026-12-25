@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
   },
   activeDot: {
@@ -333,6 +333,8 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     marginHorizontal: 4,
+    marginTop: 5,
+    flexShrink: 0,
   },
   upcomingIcon: {
     width: 28,
@@ -340,6 +342,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   titleCol: {
     flex: 1,
@@ -367,9 +370,12 @@ const styles = StyleSheet.create({
   rightCol: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 20,
+    paddingTop: 1,
     flexShrink: 0,
   },
   stampBadge: {
+    alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
@@ -394,8 +400,10 @@ const styles = StyleSheet.create({
   },
   rowBetween: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 8,
   },
   sectionLabel: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -434,8 +442,10 @@ const styles = StyleSheet.create({
   },
   vocabLegend: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    gap: 8,
+    columnGap: 8,
+    rowGap: 6,
   },
   vocabLegendItem: {
     flexDirection: "row",
