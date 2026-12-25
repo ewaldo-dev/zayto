@@ -234,10 +234,7 @@ export default function DashboardScreen() {
                 },
               ]}
             >
-              <Text
-                style={[styles.placementPrompt, { color: theme.textSecondary }]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                 Alfabetoverzicht (22 letters)
               </Text>
               <View style={styles.placementAction}>
@@ -261,10 +258,7 @@ export default function DashboardScreen() {
                   },
                 ]}
               >
-                <Text
-                  style={[styles.placementPrompt, { color: theme.textSecondary }]}
-                  numberOfLines={1}
-                >
+                <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                   Kun je het schrift al lezen?
                 </Text>
                 <View style={styles.placementAction}>
@@ -383,8 +377,10 @@ const styles = StyleSheet.create({
   },
   heroHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "flex-start",
+    rowGap: 8,
     marginBottom: 12,
   },
   greetingWrap: {
@@ -454,22 +450,28 @@ const styles = StyleSheet.create({
   },
   placementCard: {
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    gap: 8,
+    columnGap: 8,
+    rowGap: 4,
   },
   placementPrompt: {
     fontFamily: "NotoSans-Regular",
     fontSize: 13,
+    lineHeight: 18,
+    flex: 1,
     flexShrink: 1,
+    minWidth: 0,
   },
   placementAction: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 18,
     gap: 2,
     flexShrink: 0,
   },

@@ -11,6 +11,7 @@ import {
 } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
+import { RADII } from "../../../theme/tokens";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 export type ReferencePaneMode = "readings" | "surcofo";
@@ -44,27 +45,28 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
-    studyContentRepository.getCompletedReadingIds()
+    mode === "readings" ? studyContentRepository.getCompletedReadingIds() : new Set()
   );
   const [bookmarks, setBookmarks] = useState<Record<string, number>>(() =>
-    studyContentRepository.getAllReadingBookmarks()
+    mode === "readings" ? studyContentRepository.getAllReadingBookmarks() : {}
   );
 
   useFocusEffect(
     useCallback(() => {
+      if (mode !== "readings") return;
       setCompletedIds(studyContentRepository.getCompletedReadingIds());
       setBookmarks(studyContentRepository.getAllReadingBookmarks());
-    }, [])
+    }, [mode])
   );
 
   const readings = useMemo<ReadingTextItem[]>(
-    () => studyContentRepository.getAllReadingTexts(),
-    []
+    () => (mode === "readings" ? studyContentRepository.getAllReadingTexts() : []),
+    [mode]
   );
 
   const surcofoSections = useMemo<GrammarSectionItem[]>(
-    () => studyContentRepository.getSurcofoSections(),
-    []
+    () => (mode === "surcofo" ? studyContentRepository.getSurcofoSections() : []),
+    [mode]
   );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -104,35 +106,42 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
       <View style={styles.searchWrap}>
         <View
           style={[
-            styles.searchBox,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: searchFocused ? theme.primary : theme.border,
-            },
+            styles.searchFocusRing,
+            searchFocused && { backgroundColor: theme.inputFocusRing },
           ]}
         >
-          <Search size={15} color={theme.textMuted} />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            placeholder={
-              mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
-            }
-            placeholderTextColor={theme.textMuted}
-            style={[styles.searchInput, { color: theme.textPrimary }]}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 && (
-            <Pressable
-              onPress={() => setSearchQuery("")}
-              hitSlop={8}
-              accessibilityLabel="Zoekveld wissen"
-            >
-              <X size={15} color={theme.textMuted} />
-            </Pressable>
-          )}
+          <View
+            style={[
+              styles.searchBox,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: searchFocused ? theme.olive : theme.inputBorder,
+              },
+            ]}
+          >
+            <Search size={15} color={searchFocused ? theme.oliveText : theme.textMuted} />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              placeholder={
+                mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
+              }
+              placeholderTextColor={theme.textMuted}
+              style={[styles.searchInput, { color: theme.textPrimary }]}
+              returnKeyType="search"
+            />
+            {searchQuery.length > 0 && (
+              <Pressable
+                onPress={() => setSearchQuery("")}
+                hitSlop={8}
+                accessibilityLabel="Zoekveld wissen"
+              >
+                <X size={15} color={theme.textMuted} />
+              </Pressable>
+            )}
+          </View>
         </View>
       </View>
 
@@ -316,12 +325,17 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     ...centeredContentStyle,
   },
+  searchFocusRing: {
+    borderRadius: RADII.inner + 3,
+    padding: 3,
+    marginHorizontal: -3,
+  },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: RADII.inner,
+    borderWidth: 1.5,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -364,7 +378,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   orderBadgeText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  storyMeta: { flex: 1 },
+  storyMeta: { flex: 1, minWidth: 0 },
   storySerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 21,
@@ -405,7 +419,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     gap: 12,
   },
-  surcofoTextWrap: { flex: 1 },
+  surcofoTextWrap: { flex: 1, minWidth: 0 },
   surcofoTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, lineHeight: 20 },
   surcofoSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
 });

@@ -90,6 +90,7 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
   - **Visual hierarchy (Von Restorff & Aesthetic-Usability Effects):** Keep a calm, neutral `SuryoyePalette` base with consistent spacing, clear typography, and strong contrast so the primary CTA stands out with one accent color; avoid competing badges or colors.
   - **Responsiveness & forms (Doherty Threshold, Miller's Law & Goal-Gradient Effect):** Trigger feedback under 400ms (optimistic UI, skeletons, instant transitions). Chunk multi-field forms into short progressive steps with visible early progress.
   - **Milestones (Peak-End Rule):** End key flows (onboarding, reviews, passed exams) with a clear, rewarding confirmation state using `lucide-react-native` icons or `LevelBadge`, never a bare `"OK"` dialog.
+  - **Wrapping & Anti-Truncation (320px + font scaling):** Never put `numberOfLines={1}` on variable titles, prompts, or KPI labels competing with inline badges, icons, or actions. Give flex text columns `minWidth: 0` and `<Text>` elements beside icons explicit `flexShrink: 1`; add `flexWrap: "wrap"` on metadata/header/footer rows, align multi-line rows with `alignItems: "flex-start"`, and move wide badges onto a dedicated metadata line instead of squeezing the title column.
 
 # 8. Performance & Optimization Protocol
 

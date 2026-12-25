@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, Path } from "react-native-svg";
-import * as Haptics from "expo-haptics";
+import { ChevronRight } from "lucide-react-native";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { PressableScale } from "../../../components/suryoye-ui/PressableScale";
 import { HeatmapDayCell } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import {
   formatStudyMinutes,
@@ -15,11 +18,11 @@ import {
 interface OliveBranchWeekCardProps {
   cells: readonly HeatmapDayCell[];
   summary: WeekActivitySummary;
-  selectedIndex: number;
-  onSelectDay: (index: number) => void;
+  onStartLesson?: () => void;
 }
 
 const NODE_SIZE = 40;
+const NODE_SLOT_HEIGHT = 44;
 
 interface OliveNodeSvgProps {
   intensity: 0 | 1 | 2 | 3 | 4;
@@ -109,11 +112,15 @@ const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isTo
 export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
   cells,
   summary,
-  selectedIndex,
-  onSelectDay,
+  onStartLesson,
 }) => {
   const theme = useSuryoyeTheme();
-  const selectedCell = cells[selectedIndex] ?? null;
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const effectiveSelectedIndex =
+    selectedIndex !== null && selectedIndex < cells.length
+      ? selectedIndex
+      : summary.defaultSelectedIndex;
+  const selectedCell = cells[effectiveSelectedIndex] ?? null;
 
   const headerMeta =
     summary.totalXp > 0
@@ -121,11 +128,16 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
       : `${summary.activeDays}/7 dagen`;
 
   const selectedDayTitle = selectedCell ? getFullDayLabelNl(selectedCell.dateIso) : "";
-  const selectedIsToday = selectedIndex === cells.length - 1;
+  const selectedIsToday = effectiveSelectedIndex === cells.length - 1;
+  const isEmptyWeek = summary.totalXp === 0;
 
   return (
     <View
-      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+      style={[
+        styles.card,
+        CARD_SHADOW,
+        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+      ]}
     >
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Deze week</Text>
@@ -149,23 +161,30 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
         <View style={styles.branchRow}>
           {cells.map((cell, idx) => {
             const isToday = idx === cells.length - 1;
-            const isSelected = idx === selectedIndex;
+            const isSelected = !isEmptyWeek && idx === effectiveSelectedIndex;
             return (
-              <Pressable
+              <PressableScale
                 key={cell.dateIso}
+                disabled={isEmptyWeek}
+                showPressTint={!isEmptyWeek}
+                hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  onSelectDay(idx);
+                  triggerSelectionHaptic();
+                  setSelectedIndex(idx);
                 }}
-                accessibilityRole="button"
+                activeScale={0.94}
+                accessibilityRole={isEmptyWeek ? "none" : "button"}
+                accessibilityState={isEmptyWeek ? { disabled: true } : { selected: isSelected }}
                 accessibilityLabel={`${getFullDayLabelNl(cell.dateIso)}, ${cell.xpEarned} XP`}
                 style={styles.dayCol}
               >
-                <OliveNodeSvg
-                  intensity={cell.intensity}
-                  isSelected={isSelected}
-                  isToday={isToday}
-                />
+                <View style={styles.nodeSlot}>
+                  <OliveNodeSvg
+                    intensity={cell.intensity}
+                    isSelected={isSelected}
+                    isToday={isToday}
+                  />
+                </View>
                 <Text
                   style={[
                     styles.dayLabel,
@@ -182,26 +201,54 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
                 >
                   {getShortDayLabelNl(cell.dateIso)}
                 </Text>
-              </Pressable>
+                <View style={styles.pointerSlot}>
+                  {isSelected && (
+                    <View style={[styles.pointerTriangle, { borderBottomColor: theme.surface }]} />
+                  )}
+                </View>
+              </PressableScale>
             );
           })}
         </View>
       </View>
 
-      {selectedCell && (
+      {isEmptyWeek ? (
         <View style={[styles.detailBar, { backgroundColor: theme.surface }]}>
-          <Text style={[styles.detailDay, { color: theme.textPrimary }]}>
-            {selectedIsToday ? `${selectedDayTitle} (vandaag)` : selectedDayTitle}
+          <Text style={[styles.emptyMessage, { color: theme.textSecondary }]}>
+            Plant je eerste olijfblaadje vandaag
           </Text>
-          {selectedCell.intensity > 0 ? (
-            <Text style={[styles.detailStats, { color: theme.textSecondary }]}>
-              {selectedCell.xpEarned} XP, {selectedCell.reviewsCompleted} vragen,{" "}
-              {formatStudyMinutes(selectedCell.studySeconds)}
-            </Text>
-          ) : (
-            <Text style={[styles.detailStats, { color: theme.textMuted }]}>Rustdag</Text>
-          )}
+          {onStartLesson ? (
+            <Pressable
+              onPress={() => {
+                triggerSelectionHaptic();
+                onStartLesson();
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Start les"
+              style={styles.startLessonLink}
+            >
+              <Text style={[styles.startLessonText, { color: theme.primaryText }]}>Start les</Text>
+              <ChevronRight size={14} color={theme.primaryText} />
+            </Pressable>
+          ) : null}
         </View>
+      ) : (
+        selectedCell && (
+          <View style={[styles.detailBar, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.detailDay, { color: theme.textPrimary }]}>
+              {selectedIsToday ? `${selectedDayTitle} (vandaag)` : selectedDayTitle}
+            </Text>
+            {selectedCell.intensity > 0 ? (
+              <Text style={[styles.detailStats, { color: theme.textSecondary }]}>
+                {selectedCell.xpEarned} XP, {selectedCell.reviewsCompleted} vragen,{" "}
+                {formatStudyMinutes(selectedCell.studySeconds)}
+              </Text>
+            ) : (
+              <Text style={[styles.detailStats, { color: theme.textMuted }]}>Rustdag</Text>
+            )}
+          </View>
+        )
       )}
     </View>
   );
@@ -209,32 +256,41 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 18,
+    borderRadius: RADII.card,
     borderWidth: 1,
-    padding: 16,
-    marginBottom: 14,
+    padding: SPACING.cardPadding,
+    marginBottom: SPACING.cardGap,
   },
   cardHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "baseline",
+    columnGap: 10,
+    rowGap: 4,
     marginBottom: 10,
   },
   cardTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 16,
+    lineHeight: 21,
+    flexShrink: 1,
+    minWidth: 0,
   },
   cardMeta: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    lineHeight: 17,
+    flexShrink: 1,
+    minWidth: 0,
+    fontVariant: [...TABULAR_NUMS],
   },
   branchContainer: {
     position: "relative",
-    marginBottom: 12,
   },
   branchStemLayer: {
     position: "absolute",
-    top: 0,
+    top: 2,
     left: 0,
     right: 0,
     height: NODE_SIZE,
@@ -242,33 +298,82 @@ const styles = StyleSheet.create({
   branchRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
   },
   dayCol: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 44,
     alignItems: "center",
-    gap: 4,
+    borderRadius: RADII.inner,
+    paddingTop: 0,
+  },
+  nodeSlot: {
+    height: NODE_SLOT_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
   },
   dayLabel: {
     fontSize: 11,
+    lineHeight: 14,
+  },
+  pointerSlot: {
+    height: 10,
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+  pointerTriangle: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderBottomWidth: 6,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
   },
   detailBar: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    gap: 8,
+    paddingVertical: 10,
+    borderRadius: RADII.inner,
+    columnGap: 10,
+    rowGap: 4,
   },
   detailDay: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    lineHeight: 17,
+    flexShrink: 1,
+    minWidth: 0,
   },
   detailStats: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
+    lineHeight: 17,
     flexShrink: 1,
-    textAlign: "right",
+    minWidth: 0,
+    fontVariant: [...TABULAR_NUMS],
+  },
+  emptyMessage: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 18,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  startLessonLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    flexShrink: 0,
+  },
+  startLessonText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
 });

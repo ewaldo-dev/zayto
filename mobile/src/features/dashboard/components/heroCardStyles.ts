@@ -24,16 +24,19 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     heroTopRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       justifyContent: "space-between",
       alignItems: "center",
       marginBottom: 8,
-      gap: 8,
+      columnGap: 8,
+      rowGap: 6,
     },
     kickerRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
       flexShrink: 1,
+      minWidth: 0,
     },
     heroKicker: {
       fontFamily: "NotoSans-Bold",

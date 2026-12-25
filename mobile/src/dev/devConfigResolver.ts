@@ -1,13 +1,13 @@
 import { totalXpForLevel } from "../engine/levels";
 import { LEARNING_PHASES } from "../engine/learningPathMeta";
 import { SCRIPT_LESSONS, ScriptLessonId } from "../features/alphabet/engine/scriptCurriculum";
-import { DEV_PRESETS, isDevPresetName } from "./devPresets";
+import { DEV_PRESETS, DevPresetName, isDevPresetName } from "./devPresets";
 import {
   DevApplyMode,
   DevChapterTargetState,
   DevExperienceConfig,
   DevOnboardingMicMode,
-  DevPresetName,
+  DevPresetConfig,
   DevScriptExamState,
   DevScriptMasteryLevel,
   DevScriptPhaseConfig,
@@ -249,7 +249,8 @@ function parseEnvChapterStates(raw: string | undefined): Record<number, DevChapt
 function parseEnvPhaseList(raw: string | undefined): number[] | undefined {
   if (raw === undefined) return undefined;
   const trimmed = raw.trim();
-  if (trimmed === "" || trimmed.toLowerCase() === "none") return [];
+  if (trimmed === "") return undefined;
+  if (trimmed.toLowerCase() === "none") return [];
   const validIds = new Set(LEARNING_PHASES.map((p) => p.id));
   const ids = new Set<number>();
   for (const token of trimmed.split(",")) {
@@ -301,9 +302,9 @@ function cleanChaptersMap(
  * into a fully normalized profile. Precedence: env > fileConfig > preset > safe defaults.
  */
 export function resolveDevExperienceConfig(
-  fileConfig: DevExperienceConfig,
+  fileConfig: DevExperienceConfig<DevPresetName>,
   env: DevEnvRecord = process.env
-): ResolvedDevExperienceProfile {
+): ResolvedDevExperienceProfile<DevPresetName> {
   const envEnabled = parseOptionalBool(env.EXPO_PUBLIC_DEV_SEED_ENABLED);
   const enabled = envEnabled ?? Boolean(fileConfig.enabled);
 
@@ -318,7 +319,7 @@ export function resolveDevExperienceConfig(
         ? fileConfig.preset
         : null;
 
-  const presetBase = presetName ? DEV_PRESETS[presetName] : null;
+  const presetBase: DevPresetConfig | null = presetName ? DEV_PRESETS[presetName] : null;
 
   // XP & Level resolution: env totalXp > env level > file totalXp > file level > preset totalXp > preset level > 0
   const envTotalXp = parseOptionalInt(env.EXPO_PUBLIC_DEV_TOTAL_XP);
@@ -402,6 +403,7 @@ export function resolveDevExperienceConfig(
   const hasChapterOverride =
     envCompletedThrough !== undefined ||
     Object.keys(envChapterOverrides).length > 0 ||
+    fileConfig.completedThroughChapter !== undefined ||
     fileConfig.chapters !== undefined;
   let passedPhaseExams: number[];
   if (envPassedPhases !== undefined) {

@@ -50,6 +50,23 @@ const ZAY84_SENTENCE: SentenceRow = {
   sourceOrder: 1,
 };
 
+const AFREM_SENTENCE: SentenceRow = {
+  ...ZAY84_SENTENCE,
+  id: "s_u03_6268d3545f",
+  lessonId: "lesson_03b_voorstellen",
+  suraytLat: "Šlomo, ono ëšmi Afrem yo.",
+  suraytSerto: "ܫܠܳܡܐ، ܐܳܢܐ ܐܷܫܡܝ ܐܰܦܪܶܡ ܝܐ.",
+  suraytSertoUnvocalized: "ܫܠܡܐ، ܐܢܐ ܐܫܡܝ ܐܦܪܡ ܝܐ.",
+  translationNl: "Goedendag, mijn naam is Afrem.",
+  buildChunksJson: JSON.stringify([
+    { serto: "ܫܠܳܡܐ", latin: "šlomo" },
+    { serto: "ܐܳܢܐ", latin: "ono" },
+    { serto: "ܐܷܫܡܝ", latin: "ëšmi" },
+    { serto: "ܐܰܦܪܶܡ", latin: "Afrem" },
+    { serto: "ܝܐ", latin: "yo" },
+  ]),
+};
+
 describe("SentenceWordBuilder", () => {
   beforeEach(() => {
     useAppStore.setState({ scriptMode: "dual" });
@@ -199,5 +216,69 @@ describe("SentenceWordBuilder", () => {
     await fireEvent.press(getByTestId(`sentence-bank-chip-${tawwe.id}`));
     await fireEvent.press(getByTestId(`sentence-bank-chip-${tawdi.id}`));
     expect(evaluateSentenceBuildAnswer(latestPicked, payload)).toBe(false);
+  });
+
+  test("regression REACT-NATIVE-Z (s_u03_6268d3545f): backspace stays mounted in metaRow without jumping", async () => {
+    useAppStore.setState({ scriptMode: "dual" });
+    const payload = buildSentenceBuildExercise(AFREM_SENTENCE, [], 0)!;
+    const [slomo, ono, esmi, afrem, yo] = payload.targetChunks;
+    let latestPicked: SentenceBuildChip[] = [];
+
+    const Harness: React.FC<{ disabled?: boolean }> = ({ disabled = false }) => {
+      const [picked, setPicked] = useState<SentenceBuildChip[]>([]);
+      latestPicked = picked;
+      return (
+        <SentenceWordBuilder
+          sentence={AFREM_SENTENCE}
+          payload={payload}
+          picked={picked}
+          disabled={disabled}
+          onPlayHintAudio={jest.fn()}
+          onPickChip={(chip) => setPicked((prev) => [...prev, chip])}
+          onRemoveChip={(chipId) => setPicked((prev) => prev.filter((c) => c.id !== chipId))}
+          onBackspace={() => setPicked((prev) => prev.slice(0, -1))}
+        />
+      );
+    };
+
+    const view = await render(<Harness />);
+    const metaRowStyle = StyleSheet.flatten(view.getByTestId("sentence-meta-row").props.style);
+    expect(metaRowStyle.minHeight).toBe(36);
+    expect(metaRowStyle.justifyContent).toBe("space-between");
+
+    // Empty state: backspace stays mounted in DOM with opacity 0 and disabled
+    const initialBackspace = view.getByTestId("sentence-backspace-btn", {
+      includeHiddenElements: true,
+    });
+    expect(initialBackspace.props.accessibilityState?.disabled).toBe(true);
+    expect(StyleSheet.flatten(initialBackspace.props.style).opacity).toBe(0);
+
+    // Pick all 5 words in RTL logical order
+    await fireEvent.press(view.getByTestId(`sentence-bank-chip-${slomo.id}`));
+    await fireEvent.press(view.getByTestId(`sentence-bank-chip-${ono.id}`));
+    await fireEvent.press(view.getByTestId(`sentence-bank-chip-${esmi.id}`));
+    await fireEvent.press(view.getByTestId(`sentence-bank-chip-${afrem.id}`));
+    await fireEvent.press(view.getByTestId(`sentence-bank-chip-${yo.id}`));
+
+    expect(view.getByText("5 / 5")).toBeTruthy();
+    expect(
+      StyleSheet.flatten(view.getByTestId("sentence-assembly-chips").props.style).flexDirection
+    ).toBe("row-reverse");
+    const activeBackspace = view.getByTestId("sentence-backspace-btn");
+    expect(activeBackspace.props.accessibilityState?.disabled).toBe(false);
+    expect(StyleSheet.flatten(activeBackspace.props.style).opacity).toBe(1);
+    expect(evaluateSentenceBuildAnswer(latestPicked, payload)).toBe(true);
+
+    // Backspace removes the last chip (yo)
+    await fireEvent.press(activeBackspace);
+    expect(latestPicked.map((c) => c.latin)).toEqual(["šlomo", "ono", "ëšmi", "Afrem"]);
+
+    // After submit (disabled=true), backspace remains mounted with opacity 0
+    await view.rerender(<Harness disabled />);
+    const submittedBackspace = view.getByTestId("sentence-backspace-btn", {
+      includeHiddenElements: true,
+    });
+    expect(submittedBackspace.props.accessibilityState?.disabled).toBe(true);
+    expect(StyleSheet.flatten(submittedBackspace.props.style).opacity).toBe(0);
   });
 });

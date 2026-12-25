@@ -80,7 +80,6 @@ export function useStatsController() {
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
 
   const [snapshot, setSnapshot] = useState<StatsSnapshot>(() => readStatsSnapshot());
-  const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
   const [toggledStageMap, setToggledStageMap] = useState<Record<string, boolean>>({});
   const hasFocusedOnceRef = useRef(false);
 
@@ -104,10 +103,6 @@ export function useStatsController() {
     () => summarizeWeekActivity(snapshot.weekCells),
     [snapshot.weekCells]
   );
-  const effectiveSelectedDayIndex =
-    selectedDayIndex !== null && selectedDayIndex < snapshot.weekCells.length
-      ? selectedDayIndex
-      : weekSummary.defaultSelectedIndex;
 
   const learnedKpi = useMemo(
     () =>
@@ -157,8 +152,6 @@ export function useStatsController() {
     levelProgress,
     weekCells: snapshot.weekCells,
     weekSummary,
-    selectedDayIndex: effectiveSelectedDayIndex,
-    setSelectedDayIndex,
     learnedKpi,
     breakdown: snapshot.breakdown,
     dictionaryWordCount: snapshot.dictionaryWordCount,

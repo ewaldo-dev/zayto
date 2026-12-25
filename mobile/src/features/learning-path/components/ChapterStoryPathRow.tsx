@@ -103,29 +103,30 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
                       : theme.textPrimary,
                 },
               ]}
-              numberOfLines={1}
             >
               {story.titleNl}
             </Text>
             {isAvailable && (
-              <Text style={[styles.availableSub, { color: theme.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.availableSub, { color: theme.textSecondary }]}>
                 Luisteren, meelezen en 2 vragen
               </Text>
             )}
+            {isCompleted && (
+              <Text style={[styles.tagDone, { color: theme.oliveText }]}>
+                {typeof progress?.bestScore === "number"
+                  ? `Verhaal (${progress.bestScore}%)`
+                  : "Gelezen"}
+              </Text>
+            )}
+            {isLocked && (
+              <Text style={[styles.lockedTag, { color: theme.textMuted }]}>Verhaal</Text>
+            )}
           </View>
 
-          {isCompleted ? (
-            <Text style={[styles.tagDone, { color: theme.oliveText }]}>
-              {typeof progress?.bestScore === "number"
-                ? `Verhaal (${progress.bestScore}%)`
-                : "Gelezen"}
-            </Text>
-          ) : isAvailable ? (
+          {isAvailable && (
             <View style={[styles.startBadge, { backgroundColor: theme.primarySoft }]}>
               <Text style={[styles.startBadgeText, { color: theme.primaryText }]}>Lees</Text>
             </View>
-          ) : (
-            <Text style={[styles.lockedTag, { color: theme.textMuted }]}>Verhaal</Text>
           )}
         </Pressable>
       </View>
@@ -172,7 +173,7 @@ const styles = StyleSheet.create({
   },
   availableCard: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     borderRadius: 14,
     borderWidth: 1.25,
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
   },
   plainRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     paddingVertical: 8,
     paddingRight: 6,
@@ -192,20 +193,28 @@ const styles = StyleSheet.create({
   rowTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13.5,
+    lineHeight: 19,
+    flexShrink: 1,
   },
   completedTitle: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
+    lineHeight: 18,
+    flexShrink: 1,
   },
   availableSub: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
+    lineHeight: 17,
     marginTop: 2,
+    flexShrink: 1,
   },
   startBadge: {
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
+    marginTop: 1,
+    flexShrink: 0,
   },
   startBadgeText: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -214,10 +223,14 @@ const styles = StyleSheet.create({
   tagDone: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
+    lineHeight: 15,
+    marginTop: 2,
     opacity: 0.85,
   },
   lockedTag: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11.5,
+    lineHeight: 15,
+    marginTop: 2,
   },
 });

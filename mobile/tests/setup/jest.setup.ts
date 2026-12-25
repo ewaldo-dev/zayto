@@ -77,3 +77,27 @@ jest.mock("expo-web-browser", () => ({
     PAGE_SHEET: "pageSheet",
   },
 }));
+
+jest.mock("react-native-reanimated", () => {
+  const Animated = {
+    View: mockView,
+    createAnimatedComponent: (Comp: unknown) => Comp,
+  };
+  return {
+    __esModule: true,
+    default: Animated,
+    Easing: {
+      cubic: (t: number) => t,
+      ease: (t: number) => t,
+      out: (fn: (t: number) => number) => fn,
+      inOut: (fn: (t: number) => number) => fn,
+    },
+    useReducedMotion: jest.fn(() => false),
+    useSharedValue: <T>(initial: T) => ({ value: initial }),
+    useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
+    useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
+    withTiming: <T>(toValue: T) => toValue,
+    withSequence: <T>(...values: T[]) => values[values.length - 1],
+    withRepeat: <T>(value: T) => value,
+  };
+});

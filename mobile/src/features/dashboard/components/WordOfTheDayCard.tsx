@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
@@ -48,8 +49,8 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
         </View>
 
         <Pressable
-          onPress={async () => {
-            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress={() => {
+            triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
             suraytAudio.playPronunciation(word.id, word.audioUrl);
           }}
           style={({ pressed }) => [
@@ -61,7 +62,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
             },
           ]}
         >
-          <Volume2 size={22} color="#FFFFFF" />
+          <Volume2 size={22} color={theme.onTerracotta} />
         </Pressable>
       </View>
 
@@ -101,9 +102,12 @@ const styles = StyleSheet.create({
   },
   wotdKickerRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 8,
+    columnGap: 8,
+    rowGap: 4,
     flexShrink: 1,
+    minWidth: 0,
   },
   wotdKicker: { fontFamily: "NotoSans-Bold", fontSize: 10, letterSpacing: 1.1 },
   wotdCategoryPill: {
@@ -128,12 +132,14 @@ const styles = StyleSheet.create({
   },
   wotdFooter: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "baseline",
+    gap: 6,
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  wotdTranslation: { fontFamily: "NotoSans-Bold", fontSize: 15 },
-  wotdRoot: { fontFamily: "NotoSans-Bold", fontSize: 12 },
+  wotdTranslation: { fontFamily: "NotoSans-Bold", fontSize: 15, flexShrink: 1, minWidth: 0 },
+  wotdRoot: { fontFamily: "NotoSans-Bold", fontSize: 12, flexShrink: 0 },
 });

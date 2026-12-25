@@ -12,8 +12,9 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react-native";
-import { useSuryoyeTheme } from "../../theme/colors";
+import { useSuryoyeTheme, withAlpha } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useAppStore } from "../../store/useAppStore";
 import {
   analyticsRepository,
@@ -124,14 +125,14 @@ export default function ReviewLobbyScreen() {
         ? "Korte ronde uit je geoefende tekens. Je kunt op elk moment veilig stoppen."
         : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen.";
 
-  const startSession = async (mode: "due" | "early" | "struggle") => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const startSession = (mode: "due" | "early" | "struggle") => {
+    triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
     const silentParam = reviewSilentMode ? "1" : "0";
     router.push(`/review-session?mode=${mode}&silent=${silentParam}` as any);
   };
 
-  const toggleSilentMode = async () => {
-    await Haptics.selectionAsync();
+  const toggleSilentMode = () => {
+    triggerSelectionHaptic();
     setReviewSilentMode(!reviewSilentMode);
   };
 
@@ -187,23 +188,28 @@ export default function ReviewLobbyScreen() {
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
                 <Layers size={14} color={theme.onOlive} />
-                <Text style={styles.heroKicker}>KLAAR VOOR HERHALING</Text>
+                <Text style={[styles.heroKicker, { color: theme.onSolidMuted }]}>
+                  KLAAR VOOR HERHALING
+                </Text>
               </View>
-              <View style={styles.heroPill}>
-                <Text style={styles.heroPillText}>
+              <View style={[styles.heroPill, { backgroundColor: withAlpha(theme.onSolid, 0.2) }]}>
+                <Text style={[styles.heroPillText, { color: theme.onSolid }]}>
                   {formatDueCountsNl(wordDueCount, scriptDueCount)} open
                 </Text>
               </View>
             </View>
 
-            <Text style={styles.heroTitle}>
+            <Text style={[styles.heroTitle, { color: theme.onSolid }]}>
               {formatDueCountsNl(planned.wordCount, planned.scriptCount)} oefenen
             </Text>
-            <Text style={styles.heroBody}>{heroBody}</Text>
+            <Text style={[styles.heroBody, { color: theme.onSolidMuted }]}>{heroBody}</Text>
 
             <Pressable
               onPress={() => startSession("due")}
-              style={({ pressed }) => [styles.heroCtaBtn, { opacity: pressed ? 0.92 : 1 }]}
+              style={({ pressed }) => [
+                styles.heroCtaBtn,
+                { backgroundColor: theme.onSolid, opacity: pressed ? 0.92 : 1 },
+              ]}
             >
               {/* contrast-allow: white-pill */}
               <Text style={[styles.heroCtaText, { color: theme.olive }]}>Start oefening</Text>
@@ -241,8 +247,8 @@ export default function ReviewLobbyScreen() {
               </Pressable>
             ) : (
               <Pressable
-                onPress={async () => {
-                  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onPress={() => {
+                  triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
                   router.push("/alphabet/practice" as any);
                 }}
                 style={({ pressed }) => [
@@ -261,8 +267,8 @@ export default function ReviewLobbyScreen() {
           <View style={styles.emptyCenterWrap}>
             <ReviewEmptyStateCard
               copy={vm.emptyCopy}
-              onGoToLearnPath={async () => {
-                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onGoToLearnPath={() => {
+                triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
                 router.push("/(tabs)/learn" as any);
               }}
             />
@@ -328,6 +334,7 @@ const styles = StyleSheet.create({
   headerTitleWrap: {
     flex: 1,
     flexShrink: 1,
+    minWidth: 0,
   },
   screenTitle: { fontFamily: "NotoSans-Bold", fontSize: 24 },
   screenSubtitle: {
@@ -362,38 +369,38 @@ const styles = StyleSheet.create({
   },
   heroTopRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 10,
-    gap: 8,
+    columnGap: 8,
+    rowGap: 6,
   },
-  kickerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
   heroKicker: {
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
     letterSpacing: 1.1,
-    color: "rgba(255, 255, 255, 0.85)",
+    flexShrink: 1,
   },
   heroPill: {
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    flexShrink: 0,
   },
-  heroPillText: { fontFamily: "NotoSans-Bold", fontSize: 12, color: "#FFFFFF" },
-  heroTitle: { fontFamily: "NotoSans-Bold", fontSize: 22, color: "#FFFFFF", marginBottom: 6 },
+  heroPillText: { fontFamily: "NotoSans-Bold", fontSize: 12 },
+  heroTitle: { fontFamily: "NotoSans-Bold", fontSize: 22, marginBottom: 6 },
   heroBody: {
     fontFamily: "NotoSans-Regular",
     fontSize: 13,
     lineHeight: 20,
-    color: "rgba(255, 255, 255, 0.88)",
     marginBottom: 18,
   },
   heroCtaBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
     paddingVertical: 13,
     paddingHorizontal: 18,
     borderRadius: 14,
@@ -438,7 +445,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 14,
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15, color: "#FFFFFF" },
+  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   struggleCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -455,7 +462,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  struggleTextWrap: { flex: 1, flexShrink: 1 },
+  struggleTextWrap: { flex: 1, flexShrink: 1, minWidth: 0 },
   struggleTitle: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   struggleSub: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2, lineHeight: 17 },
 });

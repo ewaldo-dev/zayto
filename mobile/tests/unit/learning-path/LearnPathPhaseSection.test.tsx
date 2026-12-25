@@ -1,14 +1,20 @@
 import { render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { PhaseProgressSummary } from "../../../src/engine/learningProgress";
+import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
+import { ChapterStoryPathRow } from "../../../src/features/learning-path/components/ChapterStoryPathRow";
 import { LearnPathPhaseSection } from "../../../src/features/learning-path/components/LearnPathPhaseSection";
 
 jest.mock("lucide-react-native", () => ({
+  ArrowRight: () => null,
   Award: () => null,
+  BookOpen: () => null,
   Check: () => null,
   ChevronDown: () => null,
   ChevronUp: () => null,
+  ClipboardCheck: () => null,
   Lock: () => null,
 }));
 
@@ -83,5 +89,82 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     expect(rowButton.props.accessibilityLabel).toBe(
       "Fase 3: Eerste zinnen & praatjes, 4/4, toets 92%. Tik om uit te klappen"
     );
+  });
+
+  test("expanded chapter rows wrap long titles without numberOfLines clipping", async () => {
+    const phase = LEARNING_PHASES[1];
+    const longChapter = {
+      ...makePassedLesson(5),
+      titleNl: "Over je familie vertellen en groeten",
+      bestExamScore: 95,
+    };
+    const activeChapter = {
+      ...makePassedLesson(6),
+      examPassed: false,
+      chapterState: "in_progress" as const,
+      progressPercent: 40,
+    };
+    const phaseSummary: PhaseProgressSummary = {
+      phase,
+      lessons: [longChapter, activeChapter],
+      passedChapters: 1,
+      totalChapters: 2,
+      allChaptersPassed: false,
+      phaseExamKey: `phase_${phase.id}`,
+      phaseExamPassed: false,
+      phaseExamNeedsRemediation: false,
+      phaseExamBestScore: null,
+      isPhaseExamReady: false,
+      isPhaseUnlocked: true,
+      phaseLockMessageNl: null,
+      isPhaseExamUnlocked: false,
+      phaseExamLockMessageNl: null,
+    };
+
+    const { getByText } = await render(
+      <LearnPathPhaseSection
+        phaseSummary={phaseSummary}
+        chapterLocks={{}}
+        activeLessonId="lesson_6"
+        activePhaseExamKey={null}
+        isScriptGateActive={false}
+        completedStories={{}}
+        onTapChapter={jest.fn()}
+        onTapChapterStory={jest.fn()}
+        onTapPhaseExam={jest.fn()}
+      />
+    );
+
+    const chapterTitle = getByText("Voorstellen & hoe gaat het?");
+    expect(chapterTitle.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(chapterTitle.props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+  });
+});
+
+describe("ChapterStoryPathRow", () => {
+  test("renders long story title without clipping and stacks completed score metadata underneath", async () => {
+    const longStory = CHAPTER_STORIES[CHAPTER_STORIES.length - 1];
+    const { getByText } = await render(
+      <ChapterStoryPathRow
+        story={longStory}
+        state="completed"
+        progress={{
+          storyId: longStory.id,
+          bestScore: 90,
+          completedAt: 1712570400000,
+        }}
+        onPress={jest.fn()}
+      />
+    );
+
+    const titleNode = getByText(longStory.titleNl);
+    const scoreNode = getByText("Verhaal (90%)");
+
+    expect(titleNode.props.numberOfLines).toBeUndefined();
+    expect(scoreNode.props.numberOfLines).toBeUndefined();
+    expect(titleNode.parent).toBe(scoreNode.parent);
   });
 });

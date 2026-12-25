@@ -156,6 +156,8 @@ describe("statsModel", () => {
     const part1Kpi = resolvePhaseAwareLearnedKpi(makeProgress(true), mastery, makeBreakdown());
     expect(part1Kpi).toEqual({
       shortLabelNl: "20/38 tekens geleerd",
+      valueLabel: "20/38",
+      captionNl: "Tekens geleerd",
     });
 
     const part2Kpi = resolvePhaseAwareLearnedKpi(
@@ -165,11 +167,15 @@ describe("statsModel", () => {
     );
     expect(part2Kpi).toEqual({
       shortLabelNl: "10 woorden geleerd",
+      valueLabel: "10",
+      captionNl: "Woorden geleerd",
     });
 
     const placementKpi = resolvePhaseAwareLearnedKpi(makeProgress(false), mastery, makeBreakdown());
     expect(placementKpi).toEqual({
       shortLabelNl: "0 woorden geleerd",
+      valueLabel: "0",
+      captionNl: "Woorden geleerd",
     });
   });
 

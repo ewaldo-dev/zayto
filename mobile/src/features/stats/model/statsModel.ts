@@ -36,6 +36,8 @@ export interface InkMosaicGroup {
 
 export interface PhaseAwareLearnedKpi {
   shortLabelNl: string;
+  valueLabel: string;
+  captionNl: string;
 }
 
 export interface WeekActivitySummary {
@@ -56,6 +58,8 @@ export interface PassportStageItem {
   showVocabOverview: boolean;
   stampLabelNl: string | null;
   summaryMetaNl: string;
+  /** Normalized completion ratio (0..1) used by the active stage progress arc. */
+  progressRatio: number;
   scriptLessonsDone?: number;
   scriptLessonsTotal?: number;
   scriptShortcut?: boolean;
@@ -128,12 +132,16 @@ export function resolvePhaseAwareLearnedKpi(
     const valueLabel = `${scriptMastery.learnedTotal}/${scriptMastery.totalItems}`;
     return {
       shortLabelNl: `${valueLabel} tekens geleerd`,
+      valueLabel,
+      captionNl: "Tekens geleerd",
     };
   }
   const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const wordNoun = learnedWords === 1 ? "woord" : "woorden";
   return {
     shortLabelNl: `${learnedWords} ${wordNoun} geleerd`,
+    valueLabel: learnedWords.toLocaleString("nl-NL"),
+    captionNl: learnedWords === 1 ? "Woord geleerd" : "Woorden geleerd",
   };
 }
 
@@ -219,6 +227,11 @@ export function buildPassportStages(
           : "Behaald"
       : null;
 
+  const scriptProgressRatio =
+    scriptMastery.totalItems > 0
+      ? Math.max(0, Math.min(1, scriptMastery.learnedTotal / scriptMastery.totalItems))
+      : 0;
+
   stages.push({
     key: "stage_script",
     kind: "script",
@@ -230,6 +243,7 @@ export function buildPassportStages(
     summaryMetaNl: scriptShortcut
       ? "Schrift aangetoond"
       : `${scriptMastery.learnedTotal}/${scriptMastery.totalItems} tekens geleerd`,
+    progressRatio: scriptStatus === "completed" ? 1 : scriptProgressRatio,
     scriptLessonsDone: scriptPhase.completedCount,
     scriptLessonsTotal: scriptPhase.totalCount,
     scriptShortcut,
@@ -255,6 +269,11 @@ export function buildPassportStages(
     const isLastCompletedFallback = allPhasesCompleted && idx === progress.phases.length - 1;
     const showVocabOverview = isActive || isLastCompletedFallback;
 
+    const phaseRatio =
+      phaseSummary.totalChapters > 0
+        ? Math.max(0, Math.min(1, phaseSummary.passedChapters / phaseSummary.totalChapters))
+        : 0;
+
     stages.push({
       key: `stage_phase_${phaseSummary.phase.id}`,
       kind: "phase",
@@ -268,6 +287,7 @@ export function buildPassportStages(
           : "Behaald"
         : null,
       summaryMetaNl: `${phaseSummary.passedChapters}/${phaseSummary.totalChapters} hoofdstukken`,
+      progressRatio: isCompleted ? 1 : phaseRatio,
       phaseSummary,
     });
   });

@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Delete, MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import { SentenceRow } from "../../db/schema";
@@ -9,6 +9,11 @@ import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { SentenceBuildChip, SentenceBuildPayload } from "../../engine/sentenceBuildBuilder";
 import { ScriptDisplayMode, useAppStore } from "../../store/useAppStore";
 import { DualScriptText } from "../typography/DualScriptText";
+import {
+  BUILDER_DIRECTION_STYLES,
+  BuilderBackspaceButton,
+  BuilderKeycap,
+} from "./ExerciseBuilderPrimitives";
 
 export interface SentenceBuildDirectionConfig {
   isRtl: boolean;
@@ -61,7 +66,10 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
   const isSertoOnly = scriptMode === "serto_only";
   const isLatinOnly = scriptMode === "latin_only";
   const direction = resolveSentenceBuildDirection(scriptMode);
-  const directionStyle = direction.isRtl ? styles.rowReverse : styles.rowLtr;
+  const directionStyle = direction.isRtl
+    ? BUILDER_DIRECTION_STYLES.rowReverse
+    : BUILDER_DIRECTION_STYLES.rowLtr;
+  const showBackspace = picked.length > 0 && !disabled;
 
   const pickedIdSet = useMemo(() => new Set(picked.map((c) => c.id)), [picked]);
   const targetCount = payload.targetChunks.length;
@@ -121,7 +129,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
           {sentence.translationNl}
         </Text>
 
-        <View style={styles.metaRow}>
+        <View testID="sentence-meta-row" style={styles.metaRow}>
           <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
             {picked.length} / {targetCount}
           </Text>
@@ -142,6 +150,13 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
               </Text>
             </Pressable>
           )}
+
+          <BuilderBackspaceButton
+            testID="sentence-backspace-btn"
+            accessibilityLabel="Laatste blok verwijderen"
+            hidden={!showBackspace}
+            onPress={onBackspace}
+          />
         </View>
 
         <View
@@ -171,7 +186,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
                   testID={`sentence-placed-chip-${chip.id}`}
                   disabled={disabled}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     onRemoveChip(chip.id);
                   }}
                   style={({ pressed }) => [
@@ -188,22 +203,6 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
               ))}
             </View>
           )}
-
-          {picked.length > 0 && !disabled && (
-            <Pressable
-              testID="sentence-backspace-btn"
-              onPress={() => {
-                Haptics.selectionAsync();
-                onBackspace();
-              }}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Laatste blok verwijderen"
-              style={styles.backspaceBtn}
-            >
-              <Delete size={18} color={theme.textSecondary} />
-            </Pressable>
-          )}
         </View>
       </View>
 
@@ -211,28 +210,18 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
         {payload.bankChips.map((chip) => {
           const used = pickedIdSet.has(chip.id);
           const atCapacity = picked.length >= targetCount;
-          const isDisabled = disabled || used || atCapacity;
           return (
-            <Pressable
+            <BuilderKeycap
               key={chip.id}
               testID={`sentence-bank-chip-${chip.id}`}
-              disabled={isDisabled}
-              onPress={() => {
-                Haptics.selectionAsync();
-                onPickChip(chip);
-              }}
-              style={({ pressed }) => [
-                styles.bankChip,
-                {
-                  backgroundColor: used ? theme.surface : theme.surfaceElevated,
-                  borderColor: theme.border,
-                  opacity: used ? 0.25 : atCapacity && !disabled ? 0.55 : pressed ? 0.8 : 1,
-                  transform: [{ translateY: pressed && !isDisabled ? 2 : 0 }],
-                },
-              ]}
+              used={used}
+              disabled={disabled || atCapacity}
+              dimmed={atCapacity && !disabled && !used}
+              onPress={() => onPickChip(chip)}
+              style={styles.bankChip}
             >
               {renderChipContent(chip, false)}
-            </Pressable>
+            </BuilderKeycap>
           );
         })}
       </View>
@@ -270,10 +259,12 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
+    minHeight: 36,
     marginBottom: 12,
-    gap: 10,
+    gap: 8,
   },
   slotCounter: {
     fontFamily: "NotoSans-Bold",
@@ -307,12 +298,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  rowLtr: {
-    flexDirection: "row",
-  },
-  rowReverse: {
-    flexDirection: "row-reverse",
-  },
   placeholderRow: {
     flex: 1,
     flexDirection: "row",
@@ -333,26 +318,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  backspaceBtn: {
-    padding: 6,
-  },
   bankGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 10,
-    paddingBottom: 8,
+    paddingBottom: 12,
   },
   bankChip: {
     minWidth: 68,
     minHeight: 54,
     borderRadius: 14,
-    borderWidth: 1,
-    borderBottomWidth: 3,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    alignItems: "center",
-    justifyContent: "center",
   },
   chipSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",

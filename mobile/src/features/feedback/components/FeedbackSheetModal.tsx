@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Keyboard,
   Modal,
@@ -15,8 +14,10 @@ import {
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History, Send, X } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import {
   FEEDBACK_CATEGORY_OPTIONS,
@@ -120,27 +121,31 @@ function FeedbackFormContent({
           Deel geen naam, e-mailadres of andere persoonsgegevens. Ben je jonger dan 16 jaar? Vraag
           eerst toestemming aan een ouder of verzorger.
         </Text>
-        <TextInput
-          value={message}
-          onChangeText={setMessage}
-          onFocus={() => setInputFocused(true)}
-          onBlur={() => setInputFocused(false)}
-          editable={!submitting}
-          placeholder="Vertel kort wat er niet klopt of beter kan"
-          placeholderTextColor={theme.textMuted}
-          accessibilityHint="Deel geen persoonsgegevens."
-          multiline
-          maxLength={1000}
-          textAlignVertical="top"
-          style={[
-            styles.textArea,
-            {
-              backgroundColor: theme.surfaceElevated,
-              color: theme.textPrimary,
-              borderColor: inputFocused ? theme.primary : theme.border,
-            },
-          ]}
-        />
+        <View
+          style={[styles.textAreaRing, inputFocused && { backgroundColor: theme.inputFocusRing }]}
+        >
+          <TextInput
+            value={message}
+            onChangeText={setMessage}
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
+            editable={!submitting}
+            placeholder="Vertel kort wat er niet klopt of beter kan"
+            placeholderTextColor={theme.textMuted}
+            accessibilityHint="Deel geen persoonsgegevens."
+            multiline
+            maxLength={1000}
+            textAlignVertical="top"
+            style={[
+              styles.textArea,
+              {
+                backgroundColor: theme.surfaceElevated,
+                color: theme.textPrimary,
+                borderColor: inputFocused ? theme.olive : theme.inputBorder,
+              },
+            ]}
+          />
+        </View>
       </View>
 
       {screenshotUri ? (
@@ -201,29 +206,14 @@ function FeedbackFormContent({
         altijd als tekst meegestuurd, nooit automatisch een screenshot.
       </Text>
 
-      <Pressable
+      <SuryoyeButton
+        label="Verstuur feedback"
         onPress={handleSubmit}
-        disabled={!canSubmit}
-        style={[styles.primaryBtn, { backgroundColor: canSubmit ? theme.primary : theme.border }]}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canSubmit }}
-      >
-        {submitting ? (
-          <ActivityIndicator size="small" color={theme.onPrimary} />
-        ) : (
-          <View style={styles.primaryBtnInner}>
-            <Send size={16} color={canSubmit ? theme.onPrimary : theme.textSecondary} />
-            <Text
-              style={[
-                styles.primaryBtnText,
-                { color: canSubmit ? theme.onPrimary : theme.textSecondary },
-              ]}
-            >
-              Verstuur feedback
-            </Text>
-          </View>
-        )}
-      </Pressable>
+        disabled={!canSubmit && !submitting}
+        loading={submitting}
+        icon={<Send size={16} color={canSubmit ? theme.onPrimary : theme.disabledText} />}
+        style={styles.submitBtn}
+      />
     </ScrollView>
   );
 }
@@ -267,7 +257,12 @@ export function FeedbackSheetModal({
       onRequestClose={handleRequestClose}
       statusBarTranslucent
     >
-      <View ref={rootRef} collapsable={false} style={styles.backdrop} onLayout={onContainerLayout}>
+      <View
+        ref={rootRef}
+        collapsable={false}
+        style={[styles.backdrop, { backgroundColor: theme.sheetBackdrop }]}
+        onLayout={onContainerLayout}
+      >
         <Pressable
           style={styles.backdropDismiss}
           onPress={handleRequestClose}
@@ -286,6 +281,7 @@ export function FeedbackSheetModal({
             animatedBottomStyle,
           ]}
         >
+          <View style={[styles.dragHandle, { backgroundColor: theme.sheetHandle }]} />
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: theme.textPrimary }]}>Feedback versturen</Text>
             <Pressable
@@ -330,7 +326,6 @@ export function FeedbackSheetModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
     justifyContent: "flex-end",
   },
   backdropDismiss: {
@@ -340,13 +335,20 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 600,
     alignSelf: "center",
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: RADII.sheetTop,
+    borderTopRightRadius: RADII.sheetTop,
     borderWidth: 1,
     borderBottomWidth: 0,
-    paddingTop: 18,
+    paddingTop: 10,
     paddingHorizontal: 18,
     maxHeight: "88%",
+  },
+  dragHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: RADII.pill,
+    alignSelf: "center",
+    marginBottom: 10,
   },
   headerRow: {
     flexDirection: "row",
@@ -391,11 +393,16 @@ const styles = StyleSheet.create({
   descriptionGroup: {
     gap: 6,
   },
+  textAreaRing: {
+    borderRadius: RADII.inner + 3,
+    padding: 3,
+    marginHorizontal: -3,
+  },
   textArea: {
     minHeight: 96,
     maxHeight: 160,
     borderWidth: 1.5,
-    borderRadius: 12,
+    borderRadius: RADII.inner,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -456,21 +463,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  primaryBtn: {
+  submitBtn: {
     width: "100%",
-    height: 48,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
     marginTop: 4,
-  },
-  primaryBtnInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
   },
 });

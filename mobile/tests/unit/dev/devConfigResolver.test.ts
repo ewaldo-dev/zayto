@@ -2,11 +2,11 @@ import {
   computeProfileFingerprint,
   resolveDevExperienceConfig,
 } from "../../../src/dev/devConfigResolver";
-import { DevExperienceConfig } from "../../../src/dev/devProfileTypes";
+import { DEV_PRESET_NAMES, DevStartupConfig, isDevPresetName } from "../../../src/dev/devPresets";
 import { totalXpForLevel } from "../../../src/engine/levels";
 
 describe("resolveDevExperienceConfig", () => {
-  const baseDisabled: DevExperienceConfig = {
+  const baseDisabled: DevStartupConfig = {
     enabled: false,
     applyMode: "on_change",
   };
@@ -128,6 +128,24 @@ describe("resolveDevExperienceConfig", () => {
       computeProfileFingerprint(scriptDone)
     );
 
+    const sentenceRtlTest = resolveDevExperienceConfig(
+      { enabled: true, preset: "sentence_rtl_test" },
+      {}
+    );
+    expect(sentenceRtlTest.totalXp).toBe(totalXpForLevel(5));
+    expect(sentenceRtlTest.todayXp).toBe(65);
+    expect(sentenceRtlTest.streakDays).toBe(7);
+    expect(sentenceRtlTest.scriptPhase.completedIds).toHaveLength(6);
+    expect(sentenceRtlTest.scriptPhase.examState).toBe("passed");
+    expect(sentenceRtlTest.chapters).toEqual({
+      1: "passed",
+      2: "passed",
+      3: "passed",
+      4: "passed",
+      5: "in_progress",
+    });
+    expect(sentenceRtlTest.passedPhaseExams).toEqual([1]);
+
     const phase2Done = resolveDevExperienceConfig({ enabled: true, preset: "phase_2_done" }, {});
     expect(phase2Done.totalXp).toBe(totalXpForLevel(7));
     expect(phase2Done.streakDays).toBe(10);
@@ -171,7 +189,7 @@ describe("resolveDevExperienceConfig", () => {
   });
 
   test("applies precedence: env > fileConfig > preset", () => {
-    const fileConfig: DevExperienceConfig = {
+    const fileConfig: DevStartupConfig = {
       enabled: true,
       preset: "phase_1_done",
       level: 8,
@@ -283,5 +301,50 @@ describe("resolveDevExperienceConfig", () => {
       { EXPO_PUBLIC_DEV_MIC_MODE: "unknown_value" }
     );
     expect(invalidEnv.onboardingMicMode).toBe("granted");
+  });
+
+  test.each(DEV_PRESET_NAMES)("resolves registered preset %s with valid invariants", (name) => {
+    const profile = resolveDevExperienceConfig({ enabled: true, preset: name }, {});
+    expect(profile.enabled).toBe(true);
+    expect(profile.preset).toBe(name);
+    expect(profile.totalXp).toBeGreaterThanOrEqual(0);
+    expect(profile.todayXp).toBeGreaterThanOrEqual(0);
+    expect(profile.todayXp).toBeLessThanOrEqual(profile.totalXp);
+    expect(profile.streakDays).toBeGreaterThanOrEqual(0);
+    expect(computeProfileFingerprint(profile).length).toBeGreaterThan(0);
+  });
+
+  test("rejects prototype keys and unknown preset names safely", () => {
+    for (const candidate of ["__proto__", "constructor", "toString", "valueOf", "nonexistent"]) {
+      expect(isDevPresetName(candidate)).toBe(false);
+      const profile = resolveDevExperienceConfig(baseDisabled, {
+        EXPO_PUBLIC_DEV_SEED_ENABLED: "true",
+        EXPO_PUBLIC_DEV_PRESET: candidate,
+      });
+      expect(profile.preset).toBeNull();
+    }
+  });
+
+  test("ignores empty EXPO_PUBLIC_DEV_PASSED_PHASES and clears only on explicit none", () => {
+    const withEmptyEnv = resolveDevExperienceConfig(
+      { enabled: true, preset: "phase_1_done" },
+      { EXPO_PUBLIC_DEV_PASSED_PHASES: "   " }
+    );
+    expect(withEmptyEnv.passedPhaseExams).toEqual([1]);
+
+    const withNoneEnv = resolveDevExperienceConfig(
+      { enabled: true, preset: "phase_1_done" },
+      { EXPO_PUBLIC_DEV_PASSED_PHASES: "none" }
+    );
+    expect(withNoneEnv.passedPhaseExams).toEqual([]);
+  });
+
+  test("re-derives passedPhaseExams when fileConfig.completedThroughChapter overrides preset", () => {
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "phase_1_done", completedThroughChapter: 2 },
+      {}
+    );
+    expect(profile.chapters).toEqual({ 1: "passed", 2: "passed" });
+    expect(profile.passedPhaseExams).toEqual([]);
   });
 });

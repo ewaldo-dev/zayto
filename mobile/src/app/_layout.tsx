@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Image, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  AppState,
+  I18nManager,
+  Image,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -20,6 +28,12 @@ import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
 
 export { RootErrorBoundary as ErrorBoundary } from "../components/suryoye-ui/RootErrorBoundary";
 
+// Keep app shell strictly LTR so explicit `row-reverse` Serto builders never double-flip on RTL locales.
+I18nManager.allowRTL(false);
+if (I18nManager.isRTL) {
+  I18nManager.forceRTL(false);
+}
+
 function RootLayout() {
   const theme = useSuryoyeTheme();
   const [dbReady, setDbReady] = useState(false);
@@ -28,7 +42,6 @@ function RootLayout() {
 
   const [fontsLoaded] = useFonts({
     "NotoSansSyriacWestern-Regular": require("../../assets/fonts/NotoSansSyriacWestern-Regular.ttf"),
-    "NotoSansSyriacWestern-Bold": require("../../assets/fonts/NotoSansSyriacWestern-Bold.ttf"),
     "NotoSans-Regular": require("../../assets/fonts/NotoSans-Regular.ttf"),
     "NotoSans-Bold": require("../../assets/fonts/NotoSans-Bold.ttf"),
   });
