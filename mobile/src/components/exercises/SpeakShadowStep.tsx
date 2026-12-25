@@ -77,11 +77,9 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   return (
     <View style={styles.wrapper}>
       {spokenCountThisRun > 0 && (
-        <View style={[styles.momentumPill, { backgroundColor: theme.oliveSoft }]}>
-          <Text style={[styles.momentumText, { color: theme.oliveText }]}>
-            {spokenCountThisRun} {spokenCountThisRun === 1 ? "woord" : "woorden"} hardop
-          </Text>
-        </View>
+        <Text style={[styles.momentumText, { color: theme.textSecondary }]}>
+          {spokenCountThisRun} {spokenCountThisRun === 1 ? "woord" : "woorden"} hardop
+        </Text>
       )}
 
       {quietFallback ? (
@@ -253,8 +251,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 6,
   },
-  momentumPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  momentumText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
+  momentumText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   wordCard: {
     width: "100%",
     borderRadius: 20,

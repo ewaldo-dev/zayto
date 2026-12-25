@@ -1,4 +1,5 @@
 import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SpeakShadowStep } from "../../../src/components/exercises/SpeakShadowStep";
 import { WordRow } from "../../../src/db/schema";
 import { LessonOption } from "../../../src/engine/lessonSession";
@@ -193,5 +194,21 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
       ? Object.assign({}, ...phraseSerto.props.style)
       : phraseSerto.props.style;
     expect(phraseSertoStyle.fontSize).toBe(Math.round(27 * 1.45));
+  });
+
+  test("renders de-pilled momentum counter as inline secondary text", async () => {
+    const { getByText } = await render(
+      <SpeakShadowStep
+        word={SAMPLE_WORD}
+        silentMode={false}
+        spokenCountThisRun={2}
+        onComplete={jest.fn()}
+      />
+    );
+
+    const counter = getByText("2 woorden hardop");
+    const counterStyle = StyleSheet.flatten(counter.props.style);
+    expect(counterStyle.backgroundColor).toBeUndefined();
+    expect(counterStyle.borderRadius).toBeUndefined();
   });
 });

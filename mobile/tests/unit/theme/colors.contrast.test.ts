@@ -104,6 +104,15 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
       WCAG_AA_TEXT_RATIO
     );
   });
+
+  test("containerless XpGainToast goldText achieves >= 4.5:1 on background and surfaceElevated", () => {
+    expect(contrastRatio(theme.goldText, theme.background)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+    expect(contrastRatio(theme.goldText, theme.surfaceElevated)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+  });
 });
 
 describe.each<ThemeMode>(["light", "dark"])(

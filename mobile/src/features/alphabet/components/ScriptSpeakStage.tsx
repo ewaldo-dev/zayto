@@ -196,11 +196,17 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
       <View style={styles.kickerRow}>
         <Text style={[styles.kicker, { color: theme.primaryText }]}>UITSPRAAK</Text>
         {spokenCountThisRun > 0 && (
-          <View style={[styles.momentumPill, { backgroundColor: theme.oliveSoft }]}>
-            <Text style={[styles.momentumText, { color: theme.oliveText }]}>
+          <>
+            <View
+              testID="script-speak-kicker-divider"
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              style={[styles.kickerDivider, { backgroundColor: theme.border }]}
+            />
+            <Text style={[styles.momentumText, { color: theme.textSecondary }]}>
               {spokenCountThisRun} {spokenCountThisRun === 1 ? "klank" : "klanken"} hardop
             </Text>
-          </View>
+          </>
         )}
       </View>
 
@@ -367,10 +373,16 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 
 const styles = StyleSheet.create({
   stage: { width: "100%", alignItems: "center", gap: 10 },
-  kickerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  kickerRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   kicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, letterSpacing: 1.1 },
-  momentumPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  momentumText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
+  kickerDivider: { width: 1, height: 12 },
+  momentumText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   heroCard: {
     width: "100%",
     borderRadius: 20,

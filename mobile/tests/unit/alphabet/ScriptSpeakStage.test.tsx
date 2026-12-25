@@ -1,4 +1,5 @@
 import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { ScriptSpeakStage } from "../../../src/features/alphabet/components/ScriptSpeakStage";
 import { ScriptSpeakPrompt } from "../../../src/features/alphabet/engine/scriptPronunciationMeta";
 import { SilentSoundCheck } from "../../../src/features/alphabet/engine/scriptSpeakingSelector";
@@ -132,5 +133,27 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
     );
     expect(getByText("RECORDER_ACTIVE")).toBeTruthy();
     expect(queryByText("Stille klankcheck")).toBeNull();
+  });
+
+  test("renders de-pilled momentum counter beside UITSPRAAK with a hairline divider", async () => {
+    const { getByTestId, getByText } = await render(
+      <ScriptSpeakStage
+        prompt={WAW_PROMPT}
+        silentMode={false}
+        spokenCountThisRun={2}
+        onComplete={jest.fn()}
+        onMuteSpeakingSession={jest.fn()}
+      />
+    );
+
+    const counter = getByText("2 klanken hardop");
+    expect(counter).toBeTruthy();
+    const counterStyle = StyleSheet.flatten(counter.props.style);
+    expect(counterStyle.backgroundColor).toBeUndefined();
+
+    const divider = getByTestId("script-speak-kicker-divider", { includeHiddenElements: true });
+    const dividerStyle = StyleSheet.flatten(divider.props.style);
+    expect(dividerStyle.width).toBe(1);
+    expect(dividerStyle.height).toBe(12);
   });
 });
