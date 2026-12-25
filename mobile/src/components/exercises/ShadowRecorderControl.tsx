@@ -9,10 +9,11 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Gauge, Mic, ShieldCheck, Volume2, VolumeX } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { OpenSettingsButton } from "../suryoye-ui/OpenSettingsButton";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
+import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { ShadowComparePanel } from "./ShadowComparePanel";
@@ -119,12 +120,12 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           >
             <Volume2
               size={15}
-              color={rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary}
+              color={rec.playbackPhase === "native" ? theme.onPrimary : theme.textPrimary}
             />
             <Text
               style={[
                 styles.audioPillText,
-                { color: rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
+                { color: rec.playbackPhase === "native" ? theme.onPrimary : theme.textPrimary },
               ]}
             >
               Luister
@@ -165,20 +166,15 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           <Text style={[styles.softAskBody, { color: theme.textSecondary }]}>
             100% offline: je stem wordt nergens opgeslagen of verzonden.
           </Text>
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              rec.requestPermission();
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.softAskBtn,
-              { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
-            ]}
-          >
-            <Mic size={16} color="#FFFFFF" />
-            <Text style={styles.softAskBtnText}>Microfoon inschakelen</Text>
-          </Pressable>
+          <SuryoyeButton
+            label="Microfoon inschakelen"
+            variant="primary"
+            haptic="selection"
+            onPress={rec.requestPermission}
+            icon={<Mic size={16} color={theme.onPrimary} />}
+            style={styles.softAskBtn}
+            labelStyle={styles.softAskBtnLabel}
+          />
         </View>
       )}
 
@@ -203,19 +199,31 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
                 },
               ]}
             >
-              <Mic size={30} color="#FFFFFF" />
+              <Mic size={30} color={rec.isRecording ? theme.onError : theme.onPrimary} />
             </Pressable>
           </View>
 
-          <Text style={[styles.holdCaption, { color: theme.textPrimary }]}>
-            {rec.isRecording
-              ? "Spreek nu in... laat los om te vergelijken"
-              : "Houd ingedrukt om in te spreken"}
+          <Text
+            android_hyphenationFrequency="none"
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="push-out"
+            style={[styles.holdCaption, { color: theme.textPrimary }]}
+          >
+            {preventOrphanWrap(
+              rec.isRecording
+                ? "Spreek nu in... laat los om te vergelijken"
+                : "Houd ingedrukt om in te spreken"
+            )}
           </Text>
 
           {!rec.isRecording && encouragementHintNl && (
-            <Text style={[styles.encouragementText, { color: theme.textSecondary }]}>
-              {encouragementHintNl}
+            <Text
+              android_hyphenationFrequency="none"
+              textBreakStrategy="balanced"
+              lineBreakStrategyIOS="push-out"
+              style={[styles.encouragementText, { color: theme.textSecondary }]}
+            >
+              {preventOrphanWrap(encouragementHintNl)}
             </Text>
           )}
 
@@ -259,7 +267,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
       {!hasRecording && onCantSpeakNow && (
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onCantSpeakNow();
           }}
           accessibilityRole="button"
@@ -302,15 +310,9 @@ const styles = StyleSheet.create({
   softAskTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, flex: 1 },
   softAskBody: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
   softAskBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 12,
-    paddingVertical: 12,
     marginTop: 4,
   },
-  softAskBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  softAskBtnLabel: { fontSize: 14 },
   recordStage: { alignItems: "center", paddingTop: 4 },
   micRingHolder: {
     width: 112,

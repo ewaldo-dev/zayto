@@ -1,10 +1,11 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Bookmark, Check, Mic, RotateCcw, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase } from "../../features/quiz/hooks/useShadowRecorder";
+import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
 
 interface ShadowComparePanelProps {
   playbackPhase: PlaybackPhase;
@@ -56,11 +57,14 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
               },
             ]}
           >
-            <Volume2 size={15} color={playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary} />
+            <Volume2
+              size={15}
+              color={playbackPhase === "native" ? theme.onPrimary : theme.textPrimary}
+            />
             <Text
               style={[
                 styles.audioPillText,
-                { color: playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary },
+                { color: playbackPhase === "native" ? theme.onPrimary : theme.textPrimary },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -84,11 +88,11 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
               },
             ]}
           >
-            <Mic size={15} color={playbackPhase === "user" ? "#FFFFFF" : theme.oliveText} />
+            <Mic size={15} color={playbackPhase === "user" ? theme.onOlive : theme.oliveText} />
             <Text
               style={[
                 styles.audioPillText,
-                { color: playbackPhase === "user" ? "#FFFFFF" : theme.oliveText },
+                { color: playbackPhase === "user" ? theme.onOlive : theme.oliveText },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -99,14 +103,19 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
           </Pressable>
         </View>
 
-        <Text style={[styles.compareHint, { color: theme.textMuted }]}>
-          Tik op Jouw stem om opnieuw te vergelijken
+        <Text
+          android_hyphenationFrequency="none"
+          textBreakStrategy="balanced"
+          lineBreakStrategyIOS="push-out"
+          style={[styles.compareHint, { color: theme.textMuted }]}
+        >
+          {preventOrphanWrap("Tik op Jouw stem om opnieuw te vergelijken")}
         </Text>
 
         {onNeedsPractice && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onRetry();
             }}
             hitSlop={8}
@@ -130,80 +139,48 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
       </View>
 
       {kinestheticCheckNl && (
-        <Text style={[styles.tipLine, { color: theme.textSecondary }]}>{kinestheticCheckNl}</Text>
+        <Text
+          android_hyphenationFrequency="none"
+          textBreakStrategy="balanced"
+          lineBreakStrategyIOS="push-out"
+          style={[styles.tipLine, { color: theme.textSecondary }]}
+        >
+          {preventOrphanWrap(kinestheticCheckNl)}
+        </Text>
       )}
 
       <View style={styles.evalButtonsRow}>
         {onNeedsPractice ? (
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              onNeedsPractice();
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.secondaryActionBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.84 : 1,
-              },
-            ]}
-          >
-            <Bookmark size={15} color={theme.textSecondary} />
-            <Text
-              style={[styles.secondaryActionText, { color: theme.textPrimary }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
-            >
-              {needsPracticeLabelNl}
-            </Text>
-          </Pressable>
+          <SuryoyeButton
+            label={needsPracticeLabelNl}
+            variant="secondary"
+            haptic="selection"
+            onPress={onNeedsPractice}
+            icon={<Bookmark size={15} color={theme.textSecondary} />}
+            style={styles.evalBtn}
+            labelStyle={styles.evalBtnLabel}
+          />
         ) : (
-          <Pressable
+          <SuryoyeButton
+            label="Nog eens"
+            variant="secondary"
+            haptic="selection"
             onPress={onRetry}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.secondaryActionBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.84 : 1,
-              },
-            ]}
-          >
-            <RotateCcw size={15} color={theme.textSecondary} />
-            <Text
-              style={[styles.secondaryActionText, { color: theme.textPrimary }]}
-              numberOfLines={1}
-            >
-              Nog eens
-            </Text>
-          </Pressable>
+            icon={<RotateCcw size={15} color={theme.textSecondary} />}
+            style={styles.evalBtn}
+            labelStyle={styles.evalBtnLabel}
+          />
         )}
 
-        <Pressable
-          onPress={() => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            onComplete();
-          }}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.doneBtn,
-            { backgroundColor: theme.olive, opacity: pressed ? 0.88 : 1 },
-          ]}
-        >
-          <Check size={16} color="#FFFFFF" strokeWidth={2.8} />
-          <Text
-            style={styles.doneText}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.85}
-          >
-            {doneLabelNl}
-          </Text>
-        </Pressable>
+        <SuryoyeButton
+          label={doneLabelNl}
+          variant="growth"
+          haptic="success"
+          onPress={onComplete}
+          icon={<Check size={16} color={theme.onOlive} strokeWidth={2.8} />}
+          style={styles.evalBtn}
+          labelStyle={styles.evalBtnLabel}
+        />
       </View>
     </View>
   );
@@ -260,32 +237,19 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: 10,
   },
-  evalButtonsRow: { flexDirection: "row", width: "100%", gap: 10, marginTop: 2 },
-  secondaryActionBtn: {
-    flex: 1,
-    minHeight: 48,
+  evalButtonsRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    overflow: "hidden",
+    flexWrap: "wrap",
+    width: "100%",
+    gap: 10,
+    marginTop: 2,
   },
-  secondaryActionText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
-  doneBtn: {
-    flex: 1.15,
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
+  evalBtn: {
+    flexGrow: 1,
+    flexBasis: 132,
     paddingHorizontal: 12,
-    borderRadius: 14,
-    overflow: "hidden",
   },
-  doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, color: "#FFFFFF", flexShrink: 1 },
+  evalBtnLabel: {
+    fontSize: 13,
+  },
 });

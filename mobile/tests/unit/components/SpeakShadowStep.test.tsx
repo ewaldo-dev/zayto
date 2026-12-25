@@ -11,8 +11,10 @@ jest.mock("lucide-react-native", () => ({
   XCircle: () => null,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerSelectionHaptic: jest.fn(),
+  triggerImpactHaptic: jest.fn(),
+  triggerNotificationHaptic: jest.fn(),
 }));
 
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
@@ -64,7 +66,21 @@ const SILENT_OPTIONS: LessonOption[] = [
   { id: "opt_tawdi", wordId: "word_tawdi", labelPrimary: "Dank je wel", isCorrect: false },
 ];
 
+const PHRASE_WORD: WordRow = {
+  ...SAMPLE_WORD,
+  id: "w_p03_haeiatayiyo_22fd5d",
+  suraytLat: "Haṯe i aṯtayḏi yo",
+  suraytLatSearch: "hate i attaydi yo",
+  suraytSerto: "ܗܰܬ݂ܶܐ ܐܝ ܐܰܬ݂ܬܰܝܕ݂ܝ ܝܐ",
+  suraytSertoUnvocalized: "ܗܬܐ ܐܝ ܐܬܬܝܕܝ ܝܐ",
+  translationNl: "Dit is mijn vrouw.",
+};
+
 describe("SpeakShadowStep reversible speaking toggle", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test("switches to silent check on cant-speak and returns to recorder on can-speak-again", async () => {
     const onMuteSpeakingSession = jest.fn();
     const onUnmuteSpeakingSession = jest.fn();
@@ -130,5 +146,52 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
     );
     expect(getByText("RECORDER_ACTIVE")).toBeTruthy();
     expect(queryByText("Stille check: wat betekent dit woord?")).toBeNull();
+  });
+
+  test("triggers a single selection haptic on can-speak-again button press", async () => {
+    const { triggerSelectionHaptic } = jest.requireMock("../../../src/core/utils/hapticsUtils");
+    const { getByText } = await render(
+      <SpeakShadowStep
+        word={SAMPLE_WORD}
+        silentOptions={SILENT_OPTIONS}
+        silentMode={true}
+        onComplete={jest.fn()}
+        onUnmuteSpeakingSession={jest.fn()}
+      />
+    );
+
+    await fireEvent.press(getByText("Ik kan weer spreken"));
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps hero scale for short words and adapts scale with orphan guard for long phrases", async () => {
+    const shortView = await render(
+      <SpeakShadowStep word={SAMPLE_WORD} silentMode={false} onComplete={jest.fn()} />
+    );
+    const shortSerto = shortView.getByText("\u2009ܫܠܳܡܳܐ\u2009");
+    expect(shortSerto.props.android_hyphenationFrequency).toBe("none");
+    expect(shortSerto.props.textBreakStrategy).toBe("balanced");
+    const shortStyle = Array.isArray(shortSerto.props.style)
+      ? Object.assign({}, ...shortSerto.props.style)
+      : shortSerto.props.style;
+    expect(shortStyle.fontSize).toBe(Math.round(34 * 1.45));
+
+    const phraseView = await render(
+      <SpeakShadowStep word={PHRASE_WORD} silentMode={false} onComplete={jest.fn()} />
+    );
+    const phraseSerto = phraseView.getByText("\u2009ܗܰܬ݂ܶܐ ܐܝ ܐܰܬ݂ܬܰܝܕ݂ܝ\u00A0ܝܐ\u2009");
+    const phraseLatin = phraseView.getByText("Haṯe i aṯtayḏi\u00A0yo");
+    const phraseNl = phraseView.getByText("Dit is mijn\u00A0vrouw.");
+
+    expect(phraseSerto.props.android_hyphenationFrequency).toBe("none");
+    expect(phraseSerto.props.textBreakStrategy).toBe("balanced");
+    expect(phraseLatin.props.android_hyphenationFrequency).toBe("none");
+    expect(phraseNl.props.android_hyphenationFrequency).toBe("none");
+    expect(phraseNl.props.textBreakStrategy).toBe("balanced");
+
+    const phraseSertoStyle = Array.isArray(phraseSerto.props.style)
+      ? Object.assign({}, ...phraseSerto.props.style)
+      : phraseSerto.props.style;
+    expect(phraseSertoStyle.fontSize).toBe(Math.round(27 * 1.45));
   });
 });

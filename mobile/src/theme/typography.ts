@@ -24,6 +24,86 @@ export const BASE_LATIN_SIZES: Record<TypographyVariant, { fontSize: number; lin
 
 const SYRIAC_UNICODE_REGEX = /[\u0700-\u074F]/;
 const THIN_SPACE = "\u2009";
+const NBSP = "\u00A0";
+const COMBINING_MARKS_REGEX = /[\u0730-\u074A\u0711\u0300-\u036F\u2009]/g;
+
+const VARIANT_ORDER: readonly TypographyVariant[] = ["xs", "sm", "md", "lg", "xl", "2xl", "hero"];
+
+/**
+ * Counts visible base glyphs and spaces, excluding zero-width Syriac Zow'e combining marks
+ * and thin-space padding so vocalized Serto is measured by visual width rather than code units.
+ */
+export function countVisibleBaseChars(text?: string | null): number {
+  if (!text) return 0;
+  return Array.from(text.replace(COMBINING_MARKS_REGEX, "")).length;
+}
+
+export interface AdaptiveVariantOptions {
+  serto?: string | null;
+  latin?: string | null;
+  mode?: "dual" | "serto_only" | "latin_only";
+}
+
+/**
+ * Steps down a base typography variant based on the visual length of only the visible script(s).
+ * Clamps Serto to at least "lg" (28px) so Zow'e vowels stay legible, unless baseVariant is smaller.
+ */
+export function resolveAdaptiveVariant(
+  baseVariant: TypographyVariant,
+  { serto, latin, mode = "dual" }: AdaptiveVariantOptions
+): TypographyVariant {
+  const baseIdx = VARIANT_ORDER.indexOf(baseVariant);
+  if (baseIdx <= 0) return baseVariant;
+
+  const measureSerto = mode !== "latin_only" && Boolean(serto?.trim());
+  const measureLatin = mode !== "serto_only" && Boolean(latin?.trim());
+
+  const sertoLen = measureSerto ? countVisibleBaseChars(serto?.trim()) : 0;
+  const latinLen = measureLatin ? countVisibleBaseChars(latin?.trim()) : 0;
+
+  let stepDown = 0;
+  if (sertoLen > 30 || latinLen > 38) {
+    stepDown = 3;
+  } else if (sertoLen > 18 || latinLen > 24) {
+    stepDown = 2;
+  } else if (sertoLen > 10 || latinLen > 14) {
+    stepDown = 1;
+  }
+
+  const floorVariant: TypographyVariant = measureSerto ? "lg" : "md";
+  const floorIdx = Math.min(baseIdx, VARIANT_ORDER.indexOf(floorVariant));
+  const targetIdx = Math.max(floorIdx, baseIdx - stepDown);
+
+  return VARIANT_ORDER[targetIdx];
+}
+
+/**
+ * Prevents awkward single-word orphan wraps on multi-word lines by joining the last two words
+ * with a non-breaking space (\u00A0, natively present in NotoSansSyriacWestern-Regular.ttf)
+ * only when the combined pair stays compact enough to avoid 320px overflow.
+ * Processes each line independently so explicit "\n" line breaks are always preserved.
+ */
+export function preventOrphanWrap(text?: string | null): string {
+  if (!text) return "";
+  return text
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return line;
+      const tokens = trimmed.split(/[ \t]+/);
+      if (tokens.length < 3) return line;
+
+      const prev = tokens[tokens.length - 2];
+      const last = tokens[tokens.length - 1];
+      const lastLen = countVisibleBaseChars(last);
+      const combinedLen = countVisibleBaseChars(prev) + 1 + lastLen;
+      const shouldGlue = (lastLen <= 6 && combinedLen <= 16) || combinedLen <= 14;
+      if (!shouldGlue) return line;
+
+      return line.replace(/[ \t]+(\S+)[ \t]*$/, `${NBSP}$1`);
+    })
+    .join("\n");
+}
 
 /**
  * Wraps Serto text with a Unicode Thin Space on both sides so Android StaticLayout/Skia

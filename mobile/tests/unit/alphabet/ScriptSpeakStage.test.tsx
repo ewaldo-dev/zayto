@@ -14,6 +14,10 @@ jest.mock("lucide-react-native", () => ({
 
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(),
+  impactAsync: jest.fn(),
+  notificationAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: "light" },
+  NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
 }));
 
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {

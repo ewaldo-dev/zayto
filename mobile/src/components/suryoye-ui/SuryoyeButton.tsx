@@ -1,17 +1,23 @@
 import React from "react";
 import { ActivityIndicator, StyleProp, StyleSheet, Text, TextStyle, ViewStyle } from "react-native";
-import { triggerImpactHaptic } from "../../core/utils/hapticsUtils";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { PressableScale } from "./PressableScale";
 
 export type SuryoyeButtonVariant = "primary" | "secondary" | "growth";
+export type SuryoyeButtonHaptic = "impact" | "selection" | "success" | "none";
 
 interface SuryoyeButtonProps {
   label: string;
   onPress: () => void;
   variant?: SuryoyeButtonVariant;
+  haptic?: SuryoyeButtonHaptic;
   disabled?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
@@ -30,6 +36,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   label,
   onPress,
   variant = "primary",
+  haptic = "impact",
   disabled = false,
   loading = false,
   icon,
@@ -71,7 +78,13 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
       testID={testID}
       onPress={() => {
         if (isDisabled) return;
-        triggerImpactHaptic();
+        if (haptic === "impact") {
+          triggerImpactHaptic();
+        } else if (haptic === "selection") {
+          triggerSelectionHaptic();
+        } else if (haptic === "success") {
+          triggerNotificationHaptic("success");
+        }
         onPress();
       }}
       disabled={isDisabled}
