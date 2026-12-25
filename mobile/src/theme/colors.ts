@@ -43,6 +43,7 @@ export const SURYOYE_PALETTE = {
     goldBorder: "#966E08",
     saffronIndicator: "#B57A22",
     sheetBackdrop: "rgba(35, 30, 23, 0.35)",
+    celebrationBackdrop: "#120E0C",
     sheetHandle: "#D6CDBA",
     onPrimary: "#FCFBF7",
     onPrimaryMuted: "rgba(252, 251, 247, 0.88)",
@@ -100,6 +101,7 @@ export const SURYOYE_PALETTE = {
     goldBorder: "#D4AF37",
     saffronIndicator: "#E09F3E",
     sheetBackdrop: "rgba(15, 12, 10, 0.55)",
+    celebrationBackdrop: "#120E0C",
     sheetHandle: "#5A5044",
     onPrimary: "#FCFBF7",
     onPrimaryMuted: "rgba(252, 251, 247, 0.88)",
@@ -163,6 +165,7 @@ export interface SuryoyeTheme {
   saffronIndicator: string;
   // Overlays & chrome
   sheetBackdrop: string;
+  celebrationBackdrop: string;
   sheetHandle: string;
   // Foreground tokens for solid accent fills (>= 4.5:1)
   onPrimary: string;
