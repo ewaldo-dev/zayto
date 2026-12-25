@@ -5,11 +5,8 @@ import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import {
-  type LearningPathActionItem,
-  mapChapterWordsToSheetItems,
-} from "../engine/learningPathActionModel";
-import { LearningPathActionSheet } from "./LearningPathActionSheet";
+import { mapChapterWordsToSheetItems } from "../engine/learningPathActionModel";
+import { type LearningPathActionItem, LearningPathActionSheet } from "./LearningPathActionSheet";
 
 interface ChapterActionModalProps {
   chapter: LessonWithProgress | null;

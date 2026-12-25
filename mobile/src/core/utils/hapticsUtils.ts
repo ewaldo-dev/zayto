@@ -19,7 +19,9 @@ const IMPACT_STYLE_MAP: Record<ImpactHapticKind, Haptics.ImpactFeedbackStyle> = 
  * Triggers a light selection haptic without rejecting on web or unsupported devices.
  */
 export function triggerSelectionHaptic(): void {
-  void Promise.resolve(Haptics.selectionAsync()).catch(() => {});
+  try {
+    void Promise.resolve(Haptics.selectionAsync?.()).catch(() => {});
+  } catch {}
 }
 
 /**
@@ -28,16 +30,20 @@ export function triggerSelectionHaptic(): void {
 export function triggerImpactHaptic(
   style: ImpactHapticKind | Haptics.ImpactFeedbackStyle = "light"
 ): void {
-  const resolved = IMPACT_STYLE_MAP[style as ImpactHapticKind] ?? style;
-  void Promise.resolve(Haptics.impactAsync?.(resolved as Haptics.ImpactFeedbackStyle)).catch(
-    () => {}
-  );
+  try {
+    const resolved = IMPACT_STYLE_MAP[style as ImpactHapticKind] ?? style;
+    void Promise.resolve(Haptics.impactAsync?.(resolved as Haptics.ImpactFeedbackStyle)).catch(
+      () => {}
+    );
+  } catch {}
 }
 
 /**
  * Triggers a notification haptic using a semantic kind so callers never import expo-haptics.
  */
 export function triggerNotificationHaptic(kind: NotificationHapticKind = "success"): void {
-  const feedbackType = NOTIFICATION_TYPE_MAP[kind];
-  void Promise.resolve(Haptics.notificationAsync?.(feedbackType)).catch(() => {});
+  try {
+    const feedbackType = NOTIFICATION_TYPE_MAP[kind];
+    void Promise.resolve(Haptics.notificationAsync?.(feedbackType)).catch(() => {});
+  } catch {}
 }

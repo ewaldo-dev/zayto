@@ -72,19 +72,30 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   const thumbOpacity = useSharedValue(isPlaying ? 1 : 0);
   const ctaScale = useSharedValue(1);
   const wasDisabledRef = useRef(isCompleteDisabled);
+  const wasPlayingRef = useRef(isPlaying);
 
   useEffect(() => {
     const targetX = isUserActive ? segmentWidth + ARROW_SLOT_WIDTH : 0;
     const targetOpacity = isPlaying ? 1 : 0;
+    const justStartedFromIdle = !wasPlayingRef.current && isPlaying;
+    wasPlayingRef.current = isPlaying;
 
     if (reduceMotion) {
-      thumbX.value = targetX;
+      if (isPlaying) {
+        thumbX.value = targetX;
+      }
       thumbOpacity.value = targetOpacity;
     } else {
-      thumbX.value = withTiming(targetX, {
-        duration: THUMB_SLIDE_MS,
-        easing: Easing.out(Easing.cubic),
-      });
+      if (isPlaying) {
+        if (justStartedFromIdle) {
+          thumbX.value = targetX;
+        } else {
+          thumbX.value = withTiming(targetX, {
+            duration: THUMB_SLIDE_MS,
+            easing: Easing.out(Easing.cubic),
+          });
+        }
+      }
       thumbOpacity.value = withTiming(targetOpacity, {
         duration: THUMB_SLIDE_MS,
         easing: Easing.out(Easing.quad),

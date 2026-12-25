@@ -105,9 +105,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   const statusColors =
     learningState === "mastered"
-      ? { bg: theme.oliveSoft, text: theme.success }
+      ? { bg: theme.oliveSoft, text: theme.oliveText }
       : learningState === "learning"
-        ? { bg: theme.goldSoft, text: theme.terracotta }
+        ? { bg: theme.goldSoft, text: theme.terracottaText }
         : { bg: theme.surface, text: theme.textMuted };
 
   const isWordLoading = audioState.activeItemId === word.id && audioState.status === "loading";
@@ -150,6 +150,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const headerTrailing = Boolean(word.audioUrl || word.audioAltUrl) ? (
     <Pressable
       onPress={() => {
+        triggerSelectionHaptic();
         suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
       }}
       style={[

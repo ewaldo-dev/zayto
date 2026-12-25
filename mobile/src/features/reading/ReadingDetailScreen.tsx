@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -227,8 +228,22 @@ export default function ReadingDetailScreen() {
         )}
 
         {isOnLastPage && (
-          <Pressable
+          <SuryoyeButton
+            label={
+              ctrl.isCompleted
+                ? "Verhaal gelezen (tik om te wijzigen)"
+                : "Markeer verhaal als gelezen"
+            }
+            variant="secondary"
+            haptic="none"
             onPress={ctrl.handleToggleCompleted}
+            icon={
+              ctrl.isCompleted ? (
+                <CheckCircle2 size={18} color={theme.oliveText} />
+              ) : (
+                <Circle size={18} color={theme.textMuted} />
+              )
+            }
             style={[
               styles.completeBtn,
               {
@@ -236,23 +251,11 @@ export default function ReadingDetailScreen() {
                 borderColor: ctrl.isCompleted ? theme.olive : theme.border,
               },
             ]}
-          >
-            {ctrl.isCompleted ? (
-              <CheckCircle2 size={18} color={theme.oliveText} />
-            ) : (
-              <Circle size={18} color={theme.textMuted} />
-            )}
-            <Text
-              style={[
-                styles.completeBtnText,
-                { color: ctrl.isCompleted ? theme.oliveText : theme.textPrimary },
-              ]}
-            >
-              {ctrl.isCompleted
-                ? "Verhaal gelezen (tik om te wijzigen)"
-                : "Markeer verhaal als gelezen"}
-            </Text>
-          </Pressable>
+            labelStyle={[
+              styles.completeBtnText,
+              { color: ctrl.isCompleted ? theme.oliveText : theme.textPrimary },
+            ]}
+          />
         )}
       </ScrollView>
 
@@ -348,14 +351,9 @@ const styles = StyleSheet.create({
   },
   colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
   completeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
     borderWidth: 1,
     paddingVertical: 13,
     paddingHorizontal: 16,
   },
-  completeBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
+  completeBtnText: { fontSize: 13.5 },
 });

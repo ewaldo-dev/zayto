@@ -36,6 +36,13 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
         ? theme.terracotta
         : theme.error;
 
+  const scoreTextTone =
+    evaluation.tier === "pass"
+      ? theme.onSuccess
+      : evaluation.tier === "close"
+        ? theme.onTerracotta
+        : theme.onError;
+
   const accessibilityLabel =
     evaluation.tier === "pass" && earnedXp > 0
       ? `${evaluation.totalScore}%, ${evaluation.feedbackNl}, +${earnedXp} XP`
@@ -54,7 +61,9 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
       ]}
     >
       <View style={[styles.scoreBadge, { backgroundColor: scoreTone }]}>
-        <Text style={styles.scoreBadgeText}>{evaluation.totalScore}%</Text>
+        <Text style={[styles.scoreBadgeText, { color: scoreTextTone }]}>
+          {evaluation.totalScore}%
+        </Text>
       </View>
       <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
         {evaluation.feedbackNl}
@@ -95,7 +104,6 @@ const styles = StyleSheet.create({
   scoreBadgeText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-    color: "#FFFFFF",
   },
   feedbackText: {
     flex: 1,

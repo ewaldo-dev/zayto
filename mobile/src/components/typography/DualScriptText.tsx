@@ -32,8 +32,6 @@ export interface DualScriptTextProps {
   forceMode?: ScriptDisplayMode;
   /** Which script renders as the primary heading in 'dual' mode */
   scriptPriority?: "serto_first" | "latin_first";
-  /** Allow tapping to toggle between script modes */
-  interactiveToggle?: boolean;
   /** Strip raw dictionary annotations like (m.) / (f.) from Latin display */
   cleanAnnotations?: boolean;
   /** Step down typography variant automatically for longer visible phrases */

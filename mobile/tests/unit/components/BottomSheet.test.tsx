@@ -98,4 +98,28 @@ describe("BottomSheet family", () => {
     await fireEvent.press(radioRow);
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
+
+  test("respects explicit contentPaddingTop when showHandle is false", async () => {
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="custom-top-sheet"
+        visible
+        showHandle={false}
+        contentPaddingHorizontal={16}
+        contentPaddingTop={0}
+        onClose={jest.fn()}
+      >
+        <Text>Inhoud</Text>
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("custom-top-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: { props: { style: unknown } }[];
+    };
+    const sheetView = rootView.children[1];
+    expect(sheetView.props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ paddingTop: 0, paddingHorizontal: 16 })])
+    );
+  });
 });

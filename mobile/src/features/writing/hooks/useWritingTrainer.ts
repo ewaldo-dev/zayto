@@ -47,6 +47,19 @@ export function useWritingTrainer({
   const [earnedXp, setEarnedXp] = useState(0);
   const recordedKeysRef = useRef<Set<string>>(new Set());
   const attemptStartRef = useRef<number>(0);
+  const isMountedRef = useRef<boolean>(true);
+  const trackedItemIdRef = useRef<string | null>(trackedItemId);
+
+  useEffect(() => {
+    trackedItemIdRef.current = trackedItemId;
+  }, [trackedItemId]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Synchronous state reset on route-param change (never deferred to useEffect)
   if (trackedItemId !== prevTrackedItemId) {
@@ -133,6 +146,7 @@ export function useWritingTrainer({
         recordedKeysRef.current.add(recordConfig.recordKey);
         const responseTimeMs =
           attemptStartRef.current > 0 ? Math.max(400, Date.now() - attemptStartRef.current) : 1500;
+        const expectedItemId = recordConfig.itemId;
         recordExerciseAttempt({
           itemId: recordConfig.itemId,
           itemType: recordConfig.itemType,
@@ -141,7 +155,11 @@ export function useWritingTrainer({
           responseTimeMs,
           explicitRating: recordConfig.explicitRating,
         })
-          .then((res) => setEarnedXp(res.xpEarned))
+          .then((res) => {
+            if (isMountedRef.current && trackedItemIdRef.current === expectedItemId) {
+              setEarnedXp(res.xpEarned);
+            }
+          })
           .catch(() => {});
       }
     }

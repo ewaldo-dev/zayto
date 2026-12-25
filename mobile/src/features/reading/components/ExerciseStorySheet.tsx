@@ -48,6 +48,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
       maxHeight="78%"
       showHandle={false}
       contentPaddingHorizontal={0}
+      contentPaddingTop={0}
       bottomInsetExtra={16}
       backdropAccessibilityLabel="Sluit verhaal"
     >

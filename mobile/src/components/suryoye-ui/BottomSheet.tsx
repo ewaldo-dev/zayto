@@ -24,6 +24,7 @@ export interface BottomSheetProps {
   animationType?: "fade" | "slide" | "none";
   backdropAccessibilityLabel?: string;
   contentPaddingHorizontal?: number;
+  contentPaddingTop?: number;
   bottomInsetExtra?: number;
   minBottomPadding?: number;
   maxWidth?: number;
@@ -47,6 +48,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   animationType = "fade",
   backdropAccessibilityLabel = "Sluit venster",
   contentPaddingHorizontal = 18,
+  contentPaddingTop,
   bottomInsetExtra = 18,
   minBottomPadding = 24,
   maxWidth,
@@ -59,7 +61,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   if (!visible) return null;
 
   const backgroundColor = tone === "canvas" ? theme.background : theme.surfaceElevated;
-  const topPadding = showHandle ? 10 : contentPaddingHorizontal === 0 ? 0 : 16;
+  const topPadding = contentPaddingTop ?? (showHandle ? 10 : 16);
 
   return (
     <Modal

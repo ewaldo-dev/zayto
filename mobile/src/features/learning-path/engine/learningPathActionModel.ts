@@ -1,18 +1,8 @@
-import type React from "react";
 import { alphabetRepository } from "../../../core/db/repositories";
 import type { WordRow } from "../../../db/schema";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { formatVowelCarrierSerto } from "../../alphabet/engine/alphabetQuiz";
 import type { ScriptLessonStatusItem } from "../../alphabet/engine/scriptCurriculum";
-
-export interface LearningPathActionItem {
-  key: string;
-  icon: React.ReactNode;
-  title: string;
-  subtitle?: string;
-  haptic?: boolean;
-  onPress: () => void;
-}
 
 export interface LearningPathListItem {
   id: string;

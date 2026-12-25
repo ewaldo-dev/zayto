@@ -29,6 +29,7 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
       tone="canvas"
       showHandle={false}
       contentPaddingHorizontal={0}
+      contentPaddingTop={0}
       minBottomPadding={26}
       backdropAccessibilityLabel="Sluit uitleg"
     >

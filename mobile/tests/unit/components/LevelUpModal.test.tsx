@@ -28,7 +28,7 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
 }));
 
 jest.mock("react-native-reanimated", () => {
-  const { View } = require("react-native");
+  const { View } = jest.requireActual<typeof import("react-native")>("react-native");
   const passthrough = (value: unknown) => value;
   return {
     __esModule: true,
@@ -36,6 +36,7 @@ jest.mock("react-native-reanimated", () => {
       View,
       createAnimatedComponent: (comp: unknown) => comp,
     },
+    cancelAnimation: jest.fn(),
     Easing: {
       linear: passthrough,
       quad: passthrough,
@@ -53,8 +54,8 @@ jest.mock("react-native-reanimated", () => {
 });
 
 jest.mock("react-native-svg", () => {
-  const ReactLib = require("react");
-  const { View } = require("react-native");
+  const ReactLib = jest.requireActual<typeof import("react")>("react");
+  const { View } = jest.requireActual<typeof import("react-native")>("react-native");
   const SvgMock = ({ children, ...props }: { children?: React.ReactNode }) =>
     ReactLib.createElement(View, props, children);
   return {

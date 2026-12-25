@@ -7,10 +7,16 @@ import { SheetActionRow } from "../../../components/suryoye-ui/SheetRows";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import type {
-  LearningPathActionItem,
-  LearningPathListItem,
-} from "../engine/learningPathActionModel";
+import type { LearningPathListItem } from "../engine/learningPathActionModel";
+
+export interface LearningPathActionItem {
+  key: string;
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  haptic?: boolean;
+  onPress: () => void;
+}
 
 export interface LearningPathActionSheetProps {
   visible: boolean;
@@ -51,21 +57,24 @@ export const LearningPathActionSheet: React.FC<LearningPathActionSheetProps> = (
   const renderListItem = ({ item }: { item: LearningPathListItem }) => {
     const hasAudio = Boolean(item.audioUrl || item.audioAltUrl);
 
-    if (item.rowPressPlaysAudio) {
+    if (item.sertoPosition === "leading") {
       return (
         <Pressable
+          disabled={!hasAudio || !item.rowPressPlaysAudio}
           onPress={() => {
-            if (!hasAudio) return;
+            if (!hasAudio || !item.rowPressPlaysAudio) return;
             triggerSelectionHaptic();
             list.onPlayAudio(item);
           }}
-          accessibilityRole={hasAudio ? "button" : undefined}
-          accessibilityLabel={hasAudio ? item.audioAccessibilityLabel : undefined}
+          accessibilityRole={hasAudio && item.rowPressPlaysAudio ? "button" : undefined}
+          accessibilityLabel={
+            hasAudio && item.rowPressPlaysAudio ? item.audioAccessibilityLabel : undefined
+          }
           style={({ pressed }) => [
             styles.entryRow,
             {
               borderBottomColor: theme.border,
-              opacity: pressed && hasAudio ? 0.72 : 1,
+              opacity: pressed && hasAudio && item.rowPressPlaysAudio ? 0.72 : 1,
             },
           ]}
         >

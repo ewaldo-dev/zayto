@@ -21,6 +21,7 @@ interface SuryoyeButtonProps {
   disabled?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -41,6 +42,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   disabled = false,
   loading = false,
   icon,
+  trailingIcon,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -124,6 +126,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
         <>
           {icon}
           <Text style={[styles.label, { color: textColor }, labelStyle]}>{label}</Text>
+          {trailingIcon}
         </>
       )}
     </PressableScale>

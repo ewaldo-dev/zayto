@@ -161,7 +161,6 @@ export default function DashboardScreen() {
               variant="xl"
               bold
               forceMode={isBrandNewScriptLearner ? "latin_only" : undefined}
-              interactiveToggle
             />
           </View>
 

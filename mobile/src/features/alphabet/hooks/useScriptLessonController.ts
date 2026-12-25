@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import * as Haptics from "expo-haptics";
 import {
   alphabetRepository,
   analyticsRepository,
@@ -9,9 +8,17 @@ import {
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
+import {
+  recordExerciseAttempt,
+  recordLessonCompletion,
+  recordSpeakingPractice,
+} from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { SpeakStepResult } from "../components/ScriptSpeakStage";
@@ -188,6 +195,8 @@ export function useScriptLessonController({
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
   const stepStartRef = useRef<number>(0);
+  const completedSpeakStepRef = useRef<Set<number>>(new Set());
+  const pendingSpeakPersistRef = useRef<Promise<unknown>>(Promise.resolve());
 
   if (paramsKey !== trackedParamsKey) {
     const freshDeck = buildDeckForParams(silentMode);
@@ -205,6 +214,10 @@ export function useScriptLessonController({
     setSessionSpeakingMuted(false);
     setSummaryMeta(null);
   }
+
+  useEffect(() => {
+    completedSpeakStepRef.current = new Set();
+  }, [paramsKey]);
 
   const activeStep = queue[stepIndex] ?? null;
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
@@ -272,9 +285,21 @@ export function useScriptLessonController({
   const finishLesson = (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck) return;
 
+    const persistAfterPendingSpeak = (remainingXp: number, label: string) => {
+      pendingSpeakPersistRef.current
+        .then(() => recordLessonCompletion(remainingXp))
+        .catch((err) => {
+          console.warn(label, err);
+        })
+        .finally(() => {
+          useAppStore.getState().triggerPendingLevelUp();
+        });
+    };
+
     if (isSpeakingCatchUpMode) {
       const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
       const earnedXp = finalSpeakBonusXp > 0 ? Math.max(5, finalSpeakBonusXp) : 0;
+      const remainingXp = Math.max(0, earnedXp - finalSpeakBonusXp);
       setSummaryMeta({
         accuracyPct: 100,
         passed: true,
@@ -285,13 +310,7 @@ export function useScriptLessonController({
         },
       });
       if (earnedXp > 0) {
-        recordLessonCompletion(earnedXp)
-          .catch((err) => {
-            console.warn("Failed to record speaking catch-up XP:", err);
-          })
-          .finally(() => {
-            useAppStore.getState().triggerPendingLevelUp();
-          });
+        persistAfterPendingSpeak(remainingXp, "Failed to record speaking catch-up XP:");
       } else {
         useAppStore.getState().triggerPendingLevelUp();
       }
@@ -304,6 +323,7 @@ export function useScriptLessonController({
       10,
       finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
     );
+    const remainingLessonXp = Math.max(0, earnedXp - finalSpeakBonusXp);
     let passed = true;
     let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
     if (isRemediationMode) {
@@ -328,22 +348,17 @@ export function useScriptLessonController({
       earnedXp,
       scriptProgress,
     });
-    recordLessonCompletion(earnedXp)
-      .catch((err) => {
-        console.warn("Failed to record script lesson XP:", err);
-      })
-      .finally(() => {
-        useAppStore.getState().triggerPendingLevelUp();
-      });
+    persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:");
   };
 
   const handleStartFromBriefing = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const freshDeck = buildDeckForParams(silentMode);
     if (freshDeck) {
       setDeck(freshDeck);
       setQueue([...freshDeck.steps]);
     }
+    completedSpeakStepRef.current = new Set();
     setStepIndex(0);
     setSelectedId(null);
     setJoiningIndex(0);
@@ -361,7 +376,7 @@ export function useScriptLessonController({
 
   const handleStepBack = () => {
     if (activeStep?.kind !== "intro" || stepBackAction.kind === "none") return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     if (stepBackAction.kind === "prev_form") {
       handleSelectJoiningIndex(stepBackAction.nextJoiningIndex);
       return;
@@ -374,7 +389,7 @@ export function useScriptLessonController({
 
   const handleAdvance = () => {
     if (activeStep?.kind === "intro" && joiningCta.nextUnvisitedIndex >= 0) {
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       handleSelectJoiningIndex(joiningCta.nextUnvisitedIndex);
       return;
     }
@@ -382,7 +397,7 @@ export function useScriptLessonController({
       finishLesson(firstPassCorrect);
       return;
     }
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setStepIndex((prev) => prev + 1);
     setSelectedId(null);
     setJoiningIndex(0);
@@ -419,9 +434,9 @@ export function useScriptLessonController({
       if (!activeStep.isRetry) {
         setFirstPassCorrect((prev) => prev + 1);
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
     } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      triggerNotificationHaptic("error");
       if (!activeStep.isRetry) {
         setQueue((prev) => [
           ...prev,
@@ -432,6 +447,11 @@ export function useScriptLessonController({
   };
 
   const handleCompleteSpeakStep = (result: SpeakStepResult) => {
+    if (completedSpeakStepRef.current.has(stepIndex)) {
+      return;
+    }
+    completedSpeakStepRef.current.add(stepIndex);
+
     let xpDelta = 0;
     let spokenDelta = 0;
 
@@ -456,14 +476,20 @@ export function useScriptLessonController({
     setSpeakBonusXp(nextBonus);
     setSpokenCountThisRun(nextSpoken);
     if (xpDelta > 0) {
-      useAppStore.getState().emitXpGain(xpDelta);
+      // Persist immediately so mid-lesson exits never leave phantom XP toasts;
+      // recordSpeakingPractice also emits the XP gain toast internally.
+      pendingSpeakPersistRef.current = pendingSpeakPersistRef.current
+        .then(() => recordSpeakingPractice(xpDelta))
+        .catch((err) => {
+          console.warn("Failed to record speaking practice XP:", err);
+        });
     }
 
     if (stepIndex + 1 >= queue.length) {
       finishLesson(firstPassCorrect, nextBonus);
       return;
     }
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setStepIndex((prev) => prev + 1);
     setSelectedId(null);
   };
@@ -493,7 +519,7 @@ export function useScriptLessonController({
       finishLesson(nextCorrect);
       return;
     }
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setStepIndex((prev) => prev + 1);
     setSelectedId(null);
   };
@@ -504,7 +530,7 @@ export function useScriptLessonController({
   };
 
   const handleUnmuteWritingSession = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setWritingMutedForSession(false);
   };
 
@@ -513,7 +539,7 @@ export function useScriptLessonController({
   };
 
   const handleUnmuteSpeakingSession = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setSessionSpeakingMuted(false);
     if (silentMode) {
       setSilentMode(false);
@@ -522,8 +548,9 @@ export function useScriptLessonController({
 
   const handleRestart = () => {
     if (!deck) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const refreshed = buildDeckForParams(useAppStore.getState().reviewSilentMode);
+    completedSpeakStepRef.current = new Set();
     setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);
     setStepIndex(0);
@@ -539,7 +566,7 @@ export function useScriptLessonController({
   };
 
   const toggleSilent = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const nextSilent = !silentMode;
     setSilentMode(nextSilent);
     if (!nextSilent) {
@@ -552,7 +579,7 @@ export function useScriptLessonController({
   };
 
   const toggleAutoPlay = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const next = !autoPlayAudio;
     setAutoPlayAudio(next);
     try {
@@ -561,7 +588,7 @@ export function useScriptLessonController({
   };
 
   const selectSpeakingMode = (nextMode: ScriptSpeakingMode) => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setSpeakingMode(nextMode);
     try {
       studyContentRepository.saveOnboardingPreferences({ scriptSpeakingMode: nextMode });

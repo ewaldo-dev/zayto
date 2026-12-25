@@ -6,6 +6,7 @@ import { padSertoText } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 
 interface QuizFeedbackDockProps {
   isCorrect: boolean;
@@ -126,17 +127,15 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         </View>
       )}
 
-      <Pressable
+      <SuryoyeButton
+        label="Volgende"
         onPress={onNext}
-        style={[styles.primaryBtn, { backgroundColor: isCorrect ? theme.olive : theme.primary }]}
-      >
-        <Text
-          style={[styles.primaryBtnText, { color: isCorrect ? theme.onOlive : theme.onPrimary }]}
-        >
-          Volgende
-        </Text>
-        <ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />
-      </Pressable>
+        variant={isCorrect ? "growth" : "primary"}
+        haptic="none"
+        trailingIcon={<ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />}
+        style={styles.nextBtn}
+        labelStyle={styles.nextBtnText}
+      />
     </View>
   );
 };
@@ -188,16 +187,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 4,
   },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+  nextBtn: {
     paddingVertical: 15,
     paddingHorizontal: 20,
-    borderRadius: 14,
   },
-  primaryBtnText: {
+  nextBtnText: {
     fontFamily: "NotoSans-Bold",
     fontSize: 16,
   },

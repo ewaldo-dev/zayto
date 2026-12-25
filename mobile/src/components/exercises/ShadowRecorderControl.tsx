@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -83,6 +84,10 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
       pulseOpacity.value = withTiming(0, { duration: 150 });
       pulseScale.value = withTiming(1, { duration: 150 });
     }
+    return () => {
+      cancelAnimation(pulseOpacity);
+      cancelAnimation(pulseScale);
+    };
   }, [rec.isRecording, pulseOpacity, pulseScale]);
 
   const pulseStyle = useAnimatedStyle(() => ({
@@ -113,19 +118,34 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
             style={[
               styles.audioPill,
               {
-                backgroundColor: rec.playbackPhase === "native" ? theme.primary : theme.surface,
-                borderColor: rec.playbackPhase === "native" ? theme.primary : theme.border,
+                backgroundColor:
+                  rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
+                    ? theme.primary
+                    : theme.surface,
+                borderColor:
+                  rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
+                    ? theme.primary
+                    : theme.border,
               },
             ]}
           >
             <Volume2
               size={15}
-              color={rec.playbackPhase === "native" ? theme.onPrimary : theme.textPrimary}
+              color={
+                rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
+                  ? theme.onPrimary
+                  : theme.textPrimary
+              }
             />
             <Text
               style={[
                 styles.audioPillText,
-                { color: rec.playbackPhase === "native" ? theme.onPrimary : theme.textPrimary },
+                {
+                  color:
+                    rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
+                      ? theme.onPrimary
+                      : theme.textPrimary,
+                },
               ]}
             >
               Luister
@@ -139,11 +159,39 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
               accessibilityLabel="Speel langzaam af op 0.75 keer snelheid"
               style={[
                 styles.audioPill,
-                { backgroundColor: theme.surface, borderColor: theme.border },
+                {
+                  backgroundColor:
+                    rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
+                      ? theme.primary
+                      : theme.surface,
+                  borderColor:
+                    rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
+                      ? theme.primary
+                      : theme.border,
+                },
               ]}
             >
-              <Gauge size={15} color={theme.textSecondary} />
-              <Text style={[styles.audioPillText, { color: theme.textSecondary }]}>0.75x</Text>
+              <Gauge
+                size={15}
+                color={
+                  rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
+                    ? theme.onPrimary
+                    : theme.textSecondary
+                }
+              />
+              <Text
+                style={[
+                  styles.audioPillText,
+                  {
+                    color:
+                      rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
+                        ? theme.onPrimary
+                        : theme.textSecondary,
+                  },
+                ]}
+              >
+                0.75x
+              </Text>
             </Pressable>
           )}
         </View>

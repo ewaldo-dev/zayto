@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Bookmark, PenTool, Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -51,7 +51,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const insets = useSafeAreaInsets();
   const audioState = useAudioPlaybackState();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
@@ -192,10 +191,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
         ref={scrollViewRef}
         showsVerticalScrollIndicator
         nestedScrollEnabled
-        contentContainerStyle={[
-          styles.scrollBody,
-          { paddingBottom: Math.max(24, insets.bottom + 16) },
-        ]}
+        contentContainerStyle={styles.scrollBody}
       >
         <View
           style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
@@ -240,9 +236,13 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
               </View>
 
               {audioTarget ? (
-                <Pressable
+                <SuryoyeButton
+                  label={audioTarget.buttonLabelNl}
+                  variant={isHeroPlaying ? "growth" : "primary"}
+                  haptic="selection"
+                  loading={isHeroLoading}
+                  accessibilityLabel={audioTarget.accessibilityLabelNl}
                   onPress={() => {
-                    triggerSelectionHaptic();
                     suraytAudio.togglePronunciation(
                       audioTarget.itemKey,
                       audioTarget.audioUrl,
@@ -250,26 +250,10 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                       audioTarget.audioAltUrl
                     );
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel={audioTarget.accessibilityLabelNl}
-                  accessibilityState={{ busy: isHeroLoading }}
-                  style={({ pressed }) => [
-                    styles.listenButton,
-                    {
-                      backgroundColor: isHeroPlaying ? theme.olive : theme.primary,
-                      opacity: pressed ? 0.85 : 1,
-                    },
-                  ]}
-                >
-                  {isHeroLoading ? (
-                    <ActivityIndicator size="small" color={listenInk} />
-                  ) : (
-                    <Volume2 size={16} color={listenInk} />
-                  )}
-                  <Text style={[styles.listenButtonText, { color: listenInk }]} numberOfLines={1}>
-                    {audioTarget.buttonLabelNl}
-                  </Text>
-                </Pressable>
+                  icon={<Volume2 size={16} color={listenInk} />}
+                  style={styles.heroActionBtn}
+                  labelStyle={styles.heroActionBtnLabel}
+                />
               ) : (
                 <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
                   Geen losse audio-opname beschikbaar.
@@ -277,31 +261,22 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
               )}
 
               {onOpenWrite && (
-                <Pressable
+                <SuryoyeButton
+                  label="Schrijf deze letter"
+                  variant="secondary"
+                  haptic="selection"
+                  accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
                   onPress={() => {
-                    triggerSelectionHaptic();
                     suraytAudio.stop();
                     onOpenWrite(letter);
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
-                  style={({ pressed }) => [
-                    styles.writeButton,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.primary,
-                      opacity: pressed ? 0.85 : 1,
-                    },
+                  icon={<PenTool size={15} color={theme.primaryText} />}
+                  style={[
+                    styles.heroActionBtn,
+                    { backgroundColor: theme.surfaceElevated, borderColor: theme.primary },
                   ]}
-                >
-                  <PenTool size={15} color={theme.primaryText} />
-                  <Text
-                    style={[styles.writeButtonText, { color: theme.primaryText }]}
-                    numberOfLines={1}
-                  >
-                    Schrijf deze letter
-                  </Text>
-                </Pressable>
+                  labelStyle={[styles.heroActionBtnLabel, { color: theme.primaryText }]}
+                />
               )}
             </View>
           </View>
@@ -373,6 +348,7 @@ const styles = StyleSheet.create({
   },
   scrollBody: {
     paddingTop: 2,
+    paddingBottom: 16,
   },
   heroCard: {
     borderRadius: 16,
@@ -414,34 +390,14 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
   },
-  listenButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 11,
-  },
-  listenButtonText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    flexShrink: 1,
-  },
-  writeButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
+  heroActionBtn: {
+    minHeight: 40,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 11,
-    borderWidth: 1.5,
   },
-  writeButtonText: {
-    fontFamily: SURAYT_FONTS.latinBold,
+  heroActionBtnLabel: {
     fontSize: 13,
-    flexShrink: 1,
   },
   audioErrorBanner: {
     fontFamily: SURAYT_FONTS.latinRegular,

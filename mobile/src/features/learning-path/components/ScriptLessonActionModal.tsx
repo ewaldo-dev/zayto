@@ -5,10 +5,9 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { ScriptLessonStatusItem } from "../../alphabet/engine/scriptCurriculum";
 import {
   buildScriptLessonPreviewEntries,
-  type LearningPathActionItem,
   mapScriptEntriesToSheetItems,
 } from "../engine/learningPathActionModel";
-import { LearningPathActionSheet } from "./LearningPathActionSheet";
+import { type LearningPathActionItem, LearningPathActionSheet } from "./LearningPathActionSheet";
 
 interface ScriptLessonActionModalProps {
   item: ScriptLessonStatusItem | null;

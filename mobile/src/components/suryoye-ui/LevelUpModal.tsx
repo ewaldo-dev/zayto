@@ -3,6 +3,7 @@ import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -48,14 +49,12 @@ function buildConfettiSeeds(screenWidth: number): ConfettiSeed[] {
 const ConfettiPiece: React.FC<{
   seed: ConfettiSeed;
   screenHeight: number;
-  active: boolean;
-}> = ({ seed, screenHeight, active }) => {
+}> = ({ seed, screenHeight }) => {
   const y = useSharedValue(-40);
   const rot = useSharedValue(0);
   const opacity = useSharedValue(0);
 
   useEffect(() => {
-    if (!active) return;
     y.value = -40;
     rot.value = 0;
     opacity.value = 0;
@@ -76,7 +75,13 @@ const ConfettiPiece: React.FC<{
       seed.delay,
       withRepeat(withTiming(360, { duration: 1500, easing: Easing.linear }), -1, false)
     );
-  }, [active, opacity, rot, screenHeight, seed.delay, seed.duration, y]);
+
+    return () => {
+      cancelAnimation(y);
+      cancelAnimation(rot);
+      cancelAnimation(opacity);
+    };
+  }, [opacity, rot, screenHeight, seed.delay, seed.duration, y]);
 
   const animStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -139,7 +144,6 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const confettiSeeds = useMemo(() => buildConfettiSeeds(screenWidth), [screenWidth]);
-  const visible = true;
 
   const badgeScale = useSharedValue(0.2);
   const raysRotation = useSharedValue(0);
@@ -174,6 +178,10 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
     return () => {
       clearTimeout(h1);
       clearTimeout(h2);
+      cancelAnimation(badgeScale);
+      cancelAnimation(raysRotation);
+      cancelAnimation(contentOpacity);
+      cancelAnimation(contentTranslateY);
     };
   }, [badgeScale, contentOpacity, contentTranslateY, raysRotation]);
 
@@ -193,7 +201,7 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
   return (
     <Modal
       testID="level-up-modal"
-      visible={visible}
+      visible
       transparent
       animationType="fade"
       statusBarTranslucent
@@ -208,7 +216,7 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
         {/* Falling confetti particles kept outside ScrollView */}
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {confettiSeeds.map((seed) => (
-            <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} active={visible} />
+            <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} />
           ))}
         </View>
 

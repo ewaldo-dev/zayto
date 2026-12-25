@@ -1,14 +1,21 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { BookOpen, Search, Volume2, X } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
+import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { findOfflineAudioForGlossary, type OfflineWordAudioMatch } from "../model/readingTextModel";
+
+interface EnrichedGlossaryItem {
+  item: ReadingGlossaryItem;
+  matchAudio: OfflineWordAudioMatch | null;
+}
 
 interface ReadingGlossarySheetProps {
   visible: boolean;
@@ -36,17 +43,45 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
+  const { keyboardHeightSv } = useKeyboardHeight({ insideModal: true });
+  const keyboardPaddingStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardHeightSv.value,
+  }));
   const [query, setQuery] = useState("");
   const [onlyCurrentParagraph, setOnlyCurrentParagraph] = useState(false);
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [prevStoryId, setPrevStoryId] = useState(storyId);
+
+  // Reset search/filter when opening (false -> true) or switching stories, never on close
+  // so there is no visual flash during exit animations.
+  if (visible !== prevVisible || storyId !== prevStoryId) {
+    const justOpened = !prevVisible && visible;
+    const storyChanged = storyId !== prevStoryId;
+    setPrevVisible(visible);
+    setPrevStoryId(storyId);
+    if (justOpened || storyChanged) {
+      setQuery("");
+      setOnlyCurrentParagraph(false);
+    }
+  }
 
   const activeSet = useMemo(
     () => (activeParagraphNums ? new Set(activeParagraphNums) : null),
     [activeParagraphNums]
   );
 
+  const enrichedItems = useMemo<EnrichedGlossaryItem[]>(
+    () =>
+      glossary.map((item) => ({
+        item,
+        matchAudio: findOfflineAudioForGlossary(item, audioIndex),
+      })),
+    [glossary, audioIndex]
+  );
+
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return glossary.filter((item) => {
+    return enrichedItems.filter(({ item }) => {
       if (onlyCurrentParagraph && activeSet && !activeSet.has(item.num)) {
         return false;
       }
@@ -57,13 +92,12 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
         item.suraytSerto.includes(q)
       );
     });
-  }, [glossary, query, onlyCurrentParagraph, activeSet]);
+  }, [enrichedItems, query, onlyCurrentParagraph, activeSet]);
 
   const selectedAudio = selectedItem ? findOfflineAudioForGlossary(selectedItem, audioIndex) : null;
 
-  const renderGlossaryRow = ({ item }: { item: ReadingGlossaryItem }) => {
-    const matchAudio = findOfflineAudioForGlossary(item, audioIndex);
-    return (
+  const renderGlossaryRow = useCallback(
+    ({ item: { item, matchAudio } }: { item: EnrichedGlossaryItem }) => (
       <View style={[styles.glossaryRow, { borderBottomColor: theme.border }]}>
         <View style={styles.glossaryMain}>
           <View style={styles.glossaryTop}>
@@ -96,8 +130,9 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
           </Pressable>
         )}
       </View>
-    );
-  };
+    ),
+    [storyId, theme]
+  );
 
   return (
     <BottomSheet
@@ -179,7 +214,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
           </Pressable>
         </ScrollView>
       ) : (
-        <View style={styles.listWrap}>
+        <Animated.View style={[styles.listWrap, keyboardPaddingStyle]}>
           <View
             style={[
               styles.searchBox,
@@ -250,7 +285,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
 
           <FlatList
             data={filteredItems}
-            keyExtractor={(item) => String(item.num)}
+            keyExtractor={(entry) => String(entry.item.num)}
             renderItem={renderGlossaryRow}
             style={styles.scrollList}
             contentContainerStyle={styles.scrollListContent}
@@ -264,7 +299,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               </Text>
             }
           />
-        </View>
+        </Animated.View>
       )}
     </BottomSheet>
   );
@@ -314,6 +349,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 10,
     flexShrink: 1,
+    minHeight: 0,
   },
   searchBox: {
     flexDirection: "row",
@@ -338,7 +374,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   filterChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollList: { maxHeight: 420, flexGrow: 0, flexShrink: 1 },
+  scrollList: { maxHeight: 420, flexGrow: 0, flexShrink: 1, minHeight: 0 },
   scrollListContent: { paddingBottom: 12 },
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,

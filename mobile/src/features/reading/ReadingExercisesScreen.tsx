@@ -56,6 +56,7 @@ export default function ReadingExercisesScreen() {
     []
   );
 
+  const [trackedId, setTrackedId] = useState<string | undefined>(id);
   const [progressMap, setProgressMap] = useState<Record<string, ExerciseQuestionStatus>>(() =>
     id ? studyContentRepository.getExerciseProgress(id) : {}
   );
@@ -68,6 +69,17 @@ export default function ReadingExercisesScreen() {
   const [storySheetOpen, setStorySheetOpen] = useState(false);
   const [storySheetParaIdx, setStorySheetParaIdx] = useState<number | null>(null);
   const [activeGrammarTerm, setActiveGrammarTerm] = useState<string | null>(null);
+
+  if (id !== trackedId) {
+    setTrackedId(id);
+    setProgressMap(id ? studyContentRepository.getExerciseProgress(id) : {});
+    setActiveTab("A");
+    setFilterMode("all");
+    setFocusIndex(0);
+    setStorySheetOpen(false);
+    setStorySheetParaIdx(null);
+    setActiveGrammarTerm(null);
+  }
 
   const tabs = useMemo(
     () => (story ? buildExerciseTabs(story, progressMap) : []),
