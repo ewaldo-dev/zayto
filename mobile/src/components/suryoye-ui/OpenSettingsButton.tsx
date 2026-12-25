@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Settings } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { SuryoyeTheme } from "../../theme/colors";
+import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { PressableScale } from "./PressableScale";
 
 interface OpenSettingsButtonProps {
   theme: SuryoyeTheme;
@@ -13,25 +15,24 @@ interface OpenSettingsButtonProps {
 /** Shared "Open instellingen" button shown when the OS blocks further microphone prompts. */
 export function OpenSettingsButton({ theme, onPress, backgroundColor }: OpenSettingsButtonProps) {
   return (
-    <Pressable
+    <PressableScale
       onPress={() => {
-        Haptics.selectionAsync();
+        void Haptics.selectionAsync();
         onPress();
       }}
       accessibilityRole="button"
       accessibilityLabel="Open instellingen van dit toestel"
-      style={({ pressed }) => [
+      style={[
         styles.button,
         {
-          borderColor: theme.border,
-          backgroundColor: backgroundColor ?? theme.surface,
-          opacity: pressed ? 0.8 : 1,
+          borderColor: theme.borderStrong,
+          backgroundColor: backgroundColor ?? theme.surfaceElevated,
         },
       ]}
     >
       <Settings size={15} color={theme.textPrimary} />
       <Text style={[styles.text, { color: theme.textPrimary }]}>Open instellingen</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -42,10 +43,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "center",
     gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    minHeight: 48,
+    borderRadius: RADII.inner,
+    borderWidth: 1.5,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     marginTop: 12,
   },
   text: {

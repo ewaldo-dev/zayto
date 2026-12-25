@@ -1,10 +1,14 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { HeatmapDayCell } from "../../../src/core/db/repositories";
 import { OliveBranchWeekCard } from "../../../src/features/stats/components/OliveBranchWeekCard";
 
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(),
+}));
+
+jest.mock("lucide-react-native", () => ({
+  ChevronRight: () => null,
 }));
 
 jest.mock("react-native-svg", () => ({
@@ -58,6 +62,36 @@ describe("OliveBranchWeekCard", () => {
     const detailStyle = StyleSheet.flatten(dayNode.parent?.props.style);
     expect(headerStyle).toMatchObject({ flexWrap: "wrap" });
     expect(detailStyle).toMatchObject({ flexWrap: "wrap" });
-    expect(StyleSheet.flatten(statsNode.props.style).textAlign).toBeUndefined();
+    expect(StyleSheet.flatten(statsNode.props.style).fontVariant).toEqual(["tabular-nums"]);
+  });
+
+  test("shows inviting empty state with Start les action when totalXp is 0", async () => {
+    const onStartLesson = jest.fn();
+    const { getByText } = await render(
+      <OliveBranchWeekCard
+        cells={[
+          {
+            dateIso: "2026-04-08",
+            xpEarned: 0,
+            reviewsCompleted: 0,
+            studySeconds: 0,
+            intensity: 0,
+          },
+        ]}
+        summary={{
+          totalXp: 0,
+          totalStudySeconds: 0,
+          activeDays: 0,
+          defaultSelectedIndex: 0,
+        }}
+        selectedIndex={0}
+        onSelectDay={jest.fn()}
+        onStartLesson={onStartLesson}
+      />
+    );
+
+    expect(getByText("Plant je eerste olijfblaadje vandaag")).toBeTruthy();
+    fireEvent.press(getByText("Start les"));
+    expect(onStartLesson).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,11 +1,13 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Settings } from "lucide-react-native";
+import { PressableScale } from "../../components/suryoye-ui/PressableScale";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { LETTER_SPACING, SPACING } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { OliveBranchWeekCard } from "./components/OliveBranchWeekCard";
 import { PassportStageCard } from "./components/PassportStageCard";
@@ -22,18 +24,18 @@ export default function StatsScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Voortgang</Text>
-          <Pressable
+          <PressableScale
             onPress={() => {
               void Haptics.selectionAsync();
               router.push("/settings" as any);
             }}
-            hitSlop={8}
+            activeScale={0.94}
             accessibilityRole="button"
             accessibilityLabel="Instellingen"
-            style={({ pressed }) => [styles.settingsBtn, { opacity: pressed ? 0.65 : 1 }]}
+            style={styles.settingsBtn}
           >
             <Settings size={22} color={theme.textPrimary} />
-          </Pressable>
+          </PressableScale>
         </View>
 
         <RankHeroCard
@@ -50,6 +52,7 @@ export default function StatsScreen() {
           summary={ctrl.weekSummary}
           selectedIndex={ctrl.selectedDayIndex}
           onSelectDay={ctrl.setSelectedDayIndex}
+          onStartLesson={() => router.push("/(tabs)/learn" as any)}
         />
 
         <View style={styles.passportHeader}>
@@ -110,26 +113,29 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 24,
+    fontSize: 28,
+    letterSpacing: LETTER_SPACING.screenTitle,
   },
   settingsBtn: {
-    width: 28,
-    height: 28,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
+    borderRadius: 22,
+    marginRight: -10,
   },
   passportHeader: {
-    marginTop: 4,
-    marginBottom: 10,
+    marginTop: SPACING.sectionTop - SPACING.cardGap,
+    marginBottom: 12,
     gap: 2,
   },
   passportHeading: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 17,
+    fontSize: 20,
+    letterSpacing: LETTER_SPACING.sectionHeading,
   },
   passportSub: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
+    fontSize: 13,
   },
 });

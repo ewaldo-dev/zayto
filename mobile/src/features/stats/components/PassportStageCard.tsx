@@ -3,12 +3,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { PressableScale } from "../../../components/suryoye-ui/PressableScale";
 import {
   ScriptMasteryBreakdown,
   StruggleWordItem,
   VocabularyBreakdown,
 } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { CARD_SHADOW, LETTER_SPACING, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { InkMosaicGroup, PassportStageItem } from "../model/statsModel";
 import { ScriptInkMosaicSection } from "./ScriptInkMosaicSection";
@@ -31,7 +33,11 @@ interface PassportStageCardProps {
   onOpenLearnPath: () => void;
 }
 
-const PassportSealSvg: React.FC<{ size?: number }> = ({ size = 30 }) => {
+const STATUS_SLOT_SIZE = 36;
+const ACTIVE_RING_R = 13;
+const ACTIVE_RING_CIRCUMFERENCE = 2 * Math.PI * ACTIVE_RING_R;
+
+const PassportSealSvg: React.FC<{ size?: number }> = ({ size = 32 }) => {
   const theme = useSuryoyeTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 36 36">
@@ -65,6 +71,38 @@ const PassportSealSvg: React.FC<{ size?: number }> = ({ size = 30 }) => {
   );
 };
 
+const ActiveProgressRingSvg: React.FC<{ ratio: number }> = ({ ratio }) => {
+  const theme = useSuryoyeTheme();
+  const clamped = Math.max(0.08, Math.min(1, ratio));
+  const dashOffset = ACTIVE_RING_CIRCUMFERENCE * (1 - clamped);
+  return (
+    <Svg width={32} height={32} viewBox="0 0 32 32">
+      <Circle
+        cx={16}
+        cy={16}
+        r={ACTIVE_RING_R}
+        stroke={theme.primarySoft}
+        strokeWidth={2.8}
+        fill="none"
+      />
+      <Circle
+        cx={16}
+        cy={16}
+        r={ACTIVE_RING_R}
+        stroke={theme.primary}
+        strokeWidth={2.8}
+        strokeLinecap="round"
+        strokeDasharray={`${ACTIVE_RING_CIRCUMFERENCE} ${ACTIVE_RING_CIRCUMFERENCE}`}
+        strokeDashoffset={dashOffset}
+        rotation={-90}
+        origin="16, 16"
+        fill="none"
+      />
+      <Circle cx={16} cy={16} r={3.5} fill={theme.primary} />
+    </Svg>
+  );
+};
+
 export const PassportStageCard: React.FC<PassportStageCardProps> = ({
   stage,
   expanded,
@@ -86,7 +124,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
   const isActive = stage.status === "active";
   const isUpcoming = stage.status === "upcoming";
 
-  const borderColor = isActive ? theme.primary : theme.border;
+  const borderColor = isActive ? theme.activeCardBorder : theme.border;
   const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const inProgressWords = breakdown.learningCount + breakdown.reviewCount;
   const totalWords = Math.max(dictionaryWordCount, breakdown.total);
@@ -99,48 +137,66 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
     <View
       style={[
         styles.card,
+        !isUpcoming && CARD_SHADOW,
         {
-          backgroundColor: isUpcoming ? theme.surface : theme.surfaceElevated,
+          backgroundColor: isUpcoming ? theme.disabledSurface : theme.surfaceElevated,
           borderColor,
-          opacity: isUpcoming ? 0.82 : 1,
+          borderWidth: isActive ? 1.5 : 1,
         },
       ]}
     >
-      <Pressable
+      {isActive && <View style={[styles.activeAccentBar, { backgroundColor: theme.primary }]} />}
+
+      <PressableScale
         onPress={() => {
           if (isUpcoming) return;
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync();
           onToggleExpand();
         }}
         disabled={isUpcoming}
+        showPressTint={!isUpcoming}
+        activeScale={0.99}
         accessible
         accessibilityRole={isUpcoming ? "none" : "button"}
+        accessibilityState={isUpcoming ? { disabled: true } : { expanded }}
         accessibilityLabel={`${stage.titleNl}, ${stage.summaryMetaNl}${
           isCompleted && stage.stampLabelNl ? `, ${stage.stampLabelNl}` : ""
         }`}
         style={styles.headerRow}
       >
-        {isCompleted ? (
-          <PassportSealSvg />
-        ) : isUpcoming ? (
-          <View style={[styles.upcomingIcon, { backgroundColor: theme.surfaceElevated }]}>
-            <Lock size={14} color={theme.textMuted} />
-          </View>
-        ) : (
-          <View style={[styles.activeDot, { backgroundColor: theme.primary }]} />
-        )}
+        <View style={styles.statusSlot}>
+          {isCompleted ? (
+            <PassportSealSvg />
+          ) : isUpcoming ? (
+            <View
+              style={[
+                styles.upcomingIcon,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+            >
+              <Lock size={14} color={theme.disabledText} />
+            </View>
+          ) : (
+            <ActiveProgressRingSvg ratio={stage.progressRatio} />
+          )}
+        </View>
 
         <View style={styles.titleCol}>
           <Text
             style={[
               styles.stageTitle,
-              { color: isUpcoming ? theme.textSecondary : theme.textPrimary },
+              { color: isUpcoming ? theme.disabledText : theme.textPrimary },
             ]}
           >
             {stage.titleNl}
           </Text>
           <View style={styles.metaRow}>
-            <Text style={[styles.stageMeta, { color: theme.textMuted }]}>
+            <Text
+              style={[
+                styles.stageMeta,
+                { color: isUpcoming ? theme.disabledText : theme.textMuted },
+              ]}
+            >
               {stage.summaryMetaNl}
             </Text>
             {isCompleted && stage.stampLabelNl && (
@@ -155,14 +211,14 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
 
         {!isUpcoming && (
           <View style={styles.rightCol}>
-            {expanded ? (
-              <ChevronDown size={18} color={theme.textMuted} />
-            ) : (
-              <ChevronRight size={18} color={theme.textMuted} />
-            )}
+            <ChevronDown
+              size={18}
+              color={theme.textMuted}
+              style={expanded ? styles.chevronExpanded : undefined}
+            />
           </View>
         )}
-      </Pressable>
+      </PressableScale>
 
       {expanded && stage.kind === "script" && (
         <View style={[styles.body, { borderTopColor: theme.border }]}>
@@ -318,31 +374,44 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    marginBottom: 12,
+    borderRadius: RADII.card,
+    padding: SPACING.cardPadding,
+    marginBottom: SPACING.cardGap,
+    overflow: "hidden",
+    position: "relative",
+  },
+  activeAccentBar: {
+    position: "absolute",
+    left: 0,
+    top: 14,
+    bottom: 14,
+    width: 3,
+    borderTopRightRadius: 3,
+    borderBottomRightRadius: 3,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 12,
+    borderRadius: RADII.inner,
+    marginHorizontal: -4,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
   },
-  activeDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginHorizontal: 4,
-    marginTop: 5,
+  statusSlot: {
+    width: STATUS_SLOT_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 1,
     flexShrink: 0,
   },
   upcomingIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    flexShrink: 0,
   },
   titleCol: {
     flex: 1,
@@ -366,24 +435,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     flexShrink: 1,
     minWidth: 0,
+    fontVariant: [...TABULAR_NUMS],
   },
   rightCol: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 20,
-    paddingTop: 1,
+    minHeight: 24,
+    paddingTop: 4,
     flexShrink: 0,
+  },
+  chevronExpanded: {
+    transform: [{ rotate: "180deg" }],
   },
   stampBadge: {
     alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: RADII.pill,
     flexShrink: 0,
   },
   stampText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
+    letterSpacing: LETTER_SPACING.badge,
+    fontVariant: [...TABULAR_NUMS],
   },
   body: {
     marginTop: 14,
@@ -430,10 +505,11 @@ const styles = StyleSheet.create({
   vocabMeta: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    fontVariant: [...TABULAR_NUMS],
   },
   vocabTrack: {
     height: 10,
-    borderRadius: 999,
+    borderRadius: RADII.pill,
     overflow: "hidden",
     flexDirection: "row",
   },
@@ -460,6 +536,7 @@ const styles = StyleSheet.create({
   vocabCount: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+    fontVariant: [...TABULAR_NUMS],
   },
   vocabCaption: {
     fontFamily: SURAYT_FONTS.latinRegular,

@@ -63,6 +63,7 @@ const SCRIPT_STAGE: PassportStageItem = {
   showVocabOverview: false,
   stampLabelNl: "92%",
   summaryMetaNl: "Schrift aangetoond",
+  progressRatio: 1,
   scriptLessonsDone: 0,
   scriptLessonsTotal: 6,
   scriptShortcut: true,

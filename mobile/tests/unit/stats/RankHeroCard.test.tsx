@@ -33,22 +33,25 @@ function makeLevelProgress(level: number, tierIndex: number): LevelProgress {
 
 describe("RankHeroCard", () => {
   test("renders full rank title with diacritics and colon without numberOfLines clipping beside Niveau pill", async () => {
-    const { getByText } = await render(
+    const { getByText, getByRole } = await render(
       <RankHeroCard
         levelProgress={makeLevelProgress(9, 2)}
         todayXp={50}
         dailyGoalXp={50}
         currentStreak={12}
         longestStreak={25}
-        learnedKpi={{ shortLabelNl: "142 woorden geleerd" }}
+        learnedKpi={{
+          shortLabelNl: "142 woorden geleerd",
+          valueLabel: "142",
+          captionNl: "Woorden geleerd",
+        }}
       />
     );
 
     const titleNode = getByText("Mšamšono: Hoeder");
     expect(titleNode.props.numberOfLines).toBeUndefined();
 
-    const levelNode = getByText("Niveau 9");
-    expect(levelNode).toBeTruthy();
+    expect(getByText("Niveau 9")).toBeTruthy();
 
     const dailyNode = getByText("Vandaag: 50/50 XP (doel behaald)");
     expect(dailyNode.props.numberOfLines).toBeUndefined();
@@ -56,35 +59,49 @@ describe("RankHeroCard", () => {
       flexShrink: 1,
       minWidth: 0,
     });
+
+    const progressBar = getByRole("progressbar");
+    expect(progressBar.props.accessibilityValue).toMatchObject({
+      min: 0,
+      max: 100,
+      now: 100,
+    });
   });
 
-  test("allows footer KPI pills to wrap cleanly with explicit flexShrink on Text", async () => {
-    const { getByText } = await render(
+  test("renders symmetrical 2-line KPI tiles with tabular numerals and clamps daily progress", async () => {
+    const { getByText, getByRole } = await render(
       <RankHeroCard
         levelProgress={makeLevelProgress(12, 3)}
         todayXp={20}
         dailyGoalXp={50}
         currentStreak={12}
         longestStreak={25}
-        learnedKpi={{ shortLabelNl: "142 woorden geleerd" }}
+        learnedKpi={{
+          shortLabelNl: "142 woorden geleerd",
+          valueLabel: "142",
+          captionNl: "Woorden geleerd",
+        }}
       />
     );
 
     expect(getByText("Niveau 12")).toBeTruthy();
     expect(getByText("Sofro: Kalligraaf").props.numberOfLines).toBeUndefined();
 
-    const streakNode = getByText("12d (max 25d)");
-    const learnedNode = getByText("142 woorden geleerd");
+    const streakValue = getByText("12 dagen");
+    const streakLabel = getByText("Reeks (max 25d)");
+    const learnedValue = getByText("142");
+    const learnedLabel = getByText("Woorden geleerd");
 
-    expect(streakNode.props.numberOfLines).toBeUndefined();
-    expect(learnedNode.props.numberOfLines).toBeUndefined();
-    expect(StyleSheet.flatten(streakNode.props.style)).toMatchObject({
-      flexShrink: 1,
-      minWidth: 0,
-    });
-    expect(StyleSheet.flatten(learnedNode.props.style)).toMatchObject({
-      flexShrink: 1,
-      minWidth: 0,
-    });
+    for (const node of [streakValue, streakLabel, learnedValue, learnedLabel]) {
+      expect(node.props.numberOfLines).toBeUndefined();
+      expect(StyleSheet.flatten(node.props.style)).toMatchObject({
+        flexShrink: 1,
+        minWidth: 0,
+      });
+    }
+
+    expect(StyleSheet.flatten(streakValue.props.style).fontVariant).toEqual(["tabular-nums"]);
+    expect(StyleSheet.flatten(learnedValue.props.style).fontVariant).toEqual(["tabular-nums"]);
+    expect(getByRole("progressbar").props.accessibilityValue.now).toBe(40);
   });
 });

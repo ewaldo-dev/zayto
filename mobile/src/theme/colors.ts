@@ -5,49 +5,60 @@ export type ThemeMode = "light" | "dark";
 export const SURYOYE_PALETTE = {
   // Light Mode (Midyat Limestone & Parchment)
   light: {
-    background: "#F6F0E6",
-    surface: "#EFE6D5",
-    surfaceElevated: "#FAF6F0",
-    border: "#DFD3BD",
+    background: "#F7F3EB",
+    surface: "#EFE9DD",
+    surfaceElevated: "#FCFBF7",
+    border: "#E6DFD2",
+    borderStrong: "#D8CEBD",
     archStroke: "#C9B99B",
-    textPrimary: "#231F1C",
-    textSecondary: "#5C5349",
-    textMuted: "#665B50",
-    primary: "#8C1D24",
-    primarySoft: "rgba(140, 29, 36, 0.12)",
+    inputBorder: "#DDD4C4",
+    inputFocusRing: "rgba(74, 93, 68, 0.14)",
+    textPrimary: "#231E17",
+    textSecondary: "#595146",
+    textMuted: "#635A50",
+    disabledSurface: "#ECE6DA",
+    disabledText: "#948B7E",
+    primary: "#832433",
+    primarySoft: "rgba(131, 36, 51, 0.12)",
+    activeCardBorder: "rgba(131, 36, 51, 0.28)",
+    pressTint: "rgba(35, 30, 23, 0.06)",
     gold: "#D4AF37",
     saffron: "#E09F3E",
     goldSoft: "rgba(212, 175, 55, 0.16)",
     terracotta: "#914427",
     terracottaSoft: "rgba(145, 68, 39, 0.12)",
-    olive: "#4A5D4E",
-    oliveSoft: "rgba(74, 93, 78, 0.15)",
+    olive: "#4A5D44",
+    oliveSoft: "rgba(74, 93, 68, 0.14)",
     success: "#2E6F40",
     warning: "#D9822B",
-    error: "#B91C1C",
-    primaryText: "#8C1D24",
+    error: "#B33A3A",
+    primaryText: "#832433",
     goldText: "#7A5B00",
     saffronText: "#8A5104",
     terracottaText: "#914427",
-    oliveText: "#4A5D4E",
+    oliveText: "#4A5D44",
     successText: "#2E6F40",
     warningText: "#8C4D06",
-    errorText: "#B91C1C",
+    errorText: "#B33A3A",
     goldBorder: "#966E08",
-    saffronIndicator: "#B26B07",
-    onPrimary: "#FFFFFF",
-    onPrimaryMuted: "rgba(255, 255, 255, 0.86)",
-    onGold: "#231F1C",
-    onSaffron: "#231F1C",
-    onSaffronMuted: "rgba(35, 31, 28, 0.82)",
-    onTerracotta: "#FFFFFF",
-    onTerracottaMuted: "rgba(255, 255, 255, 0.86)",
-    onOlive: "#FFFFFF",
-    onSuccess: "#FFFFFF",
-    onWarning: "#231F1C",
-    onError: "#FFFFFF",
-    onSolid: "#FFFFFF",
-    onSolidMuted: "rgba(255, 255, 255, 0.86)",
+    saffronIndicator: "#B57A22",
+    sheetBackdrop: "rgba(35, 30, 23, 0.35)",
+    sheetHandle: "#D6CDBA",
+    toastSurface: "#262018",
+    toastText: "#FCFBF7",
+    onPrimary: "#FCFBF7",
+    onPrimaryMuted: "rgba(252, 251, 247, 0.88)",
+    onGold: "#231E17",
+    onSaffron: "#231E17",
+    onSaffronMuted: "rgba(35, 30, 23, 0.82)",
+    onTerracotta: "#FCFBF7",
+    onTerracottaMuted: "rgba(252, 251, 247, 0.88)",
+    onOlive: "#FCFBF7",
+    onSuccess: "#FCFBF7",
+    onWarning: "#231E17",
+    onError: "#FCFBF7",
+    onSolid: "#FCFBF7",
+    onSolidMuted: "rgba(252, 251, 247, 0.88)",
     onSaffronInk: "#E09F3E",
   },
 
@@ -57,22 +68,29 @@ export const SURYOYE_PALETTE = {
     surface: "#211E1A",
     surfaceElevated: "#2B2722",
     border: "#38322B",
+    borderStrong: "#4C4339",
     archStroke: "#4F463B",
+    inputBorder: "#4A4137",
+    inputFocusRing: "rgba(150, 176, 154, 0.22)",
     textPrimary: "#F5EFE6",
     textSecondary: "#C4B7A6",
     textMuted: "#ADA192",
+    disabledSurface: "#27231E",
+    disabledText: "#7F7568",
     primary: "#A8242C",
     primarySoft: "rgba(229, 115, 123, 0.16)",
+    activeCardBorder: "rgba(235, 128, 136, 0.36)",
+    pressTint: "rgba(245, 239, 230, 0.08)",
     gold: "#D4AF37",
     saffron: "#E09F3E",
     goldSoft: "rgba(212, 175, 55, 0.16)",
     terracotta: "#9E4F2F",
     terracottaSoft: "rgba(223, 146, 112, 0.16)",
-    olive: "#4A5D4E",
+    olive: "#4A5D44",
     oliveSoft: "rgba(150, 176, 154, 0.16)",
     success: "#2E6F40",
     warning: "#D9822B",
-    error: "#B91C1C",
+    error: "#B33A3A",
     primaryText: "#EB8088",
     goldText: "#DEC054",
     saffronText: "#E8AE52",
@@ -83,19 +101,23 @@ export const SURYOYE_PALETTE = {
     errorText: "#F27979",
     goldBorder: "#D4AF37",
     saffronIndicator: "#E09F3E",
-    onPrimary: "#FFFFFF",
-    onPrimaryMuted: "rgba(255, 255, 255, 0.88)",
-    onGold: "#231F1C",
-    onSaffron: "#231F1C",
-    onSaffronMuted: "rgba(35, 31, 28, 0.82)",
-    onTerracotta: "#FFFFFF",
-    onTerracottaMuted: "rgba(255, 255, 255, 0.88)",
-    onOlive: "#FFFFFF",
-    onSuccess: "#FFFFFF",
-    onWarning: "#231F1C",
-    onError: "#FFFFFF",
-    onSolid: "#FFFFFF",
-    onSolidMuted: "rgba(255, 255, 255, 0.88)",
+    sheetBackdrop: "rgba(15, 12, 10, 0.55)",
+    sheetHandle: "#5A5044",
+    toastSurface: "#383129",
+    toastText: "#FCFBF7",
+    onPrimary: "#FCFBF7",
+    onPrimaryMuted: "rgba(252, 251, 247, 0.88)",
+    onGold: "#231E17",
+    onSaffron: "#231E17",
+    onSaffronMuted: "rgba(35, 30, 23, 0.82)",
+    onTerracotta: "#FCFBF7",
+    onTerracottaMuted: "rgba(252, 251, 247, 0.88)",
+    onOlive: "#FCFBF7",
+    onSuccess: "#FCFBF7",
+    onWarning: "#231E17",
+    onError: "#FCFBF7",
+    onSolid: "#FCFBF7",
+    onSolidMuted: "rgba(252, 251, 247, 0.88)",
     onSaffronInk: "#E09F3E",
   },
 } as const;
@@ -107,13 +129,20 @@ export interface SuryoyeTheme {
   surface: string;
   surfaceElevated: string;
   border: string;
+  borderStrong: string;
   archStroke: string;
+  inputBorder: string;
+  inputFocusRing: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
+  disabledSurface: string;
+  disabledText: string;
   // Brand & status fills / soft tints
   primary: string;
   primarySoft: string;
+  activeCardBorder: string;
+  pressTint: string;
   gold: string;
   saffron: string;
   goldSoft: string;
@@ -136,6 +165,11 @@ export interface SuryoyeTheme {
   // WCAG 1.4.11 graphical indicator & active border tokens (>= 3.0:1)
   goldBorder: string;
   saffronIndicator: string;
+  // Overlays & chrome
+  sheetBackdrop: string;
+  sheetHandle: string;
+  toastSurface: string;
+  toastText: string;
   // Foreground tokens for solid accent fills (>= 4.5:1)
   onPrimary: string;
   onPrimaryMuted: string;

@@ -2,7 +2,9 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Play, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { CARD_SHADOW, RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { StruggleWordItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -45,21 +47,13 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
         </Text>
       ) : (
         <View>
-          <Pressable
-            onPress={async () => {
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onPracticeStruggles();
-            }}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label="Oefen deze woorden"
             accessibilityLabel="Oefen moeilijke woorden"
-            style={({ pressed }) => [
-              styles.practiceBtn,
-              { backgroundColor: theme.primary, opacity: pressed ? 0.9 : 1 },
-            ]}
-          >
-            <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
-            <Text style={styles.practiceBtnText}>Oefen deze woorden</Text>
-          </Pressable>
+            onPress={onPracticeStruggles}
+            icon={<Play size={14} color={theme.onPrimary} fill={theme.onPrimary} />}
+            style={styles.practiceBtn}
+          />
 
           {struggleWords.map((item, idx) => (
             <View
@@ -111,7 +105,8 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 18,
+    ...CARD_SHADOW,
+    borderRadius: RADII.card,
     borderWidth: 1,
     padding: 16,
     marginBottom: 14,
@@ -131,15 +126,8 @@ const styles = StyleSheet.create({
   cardMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, flexShrink: 0 },
   emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 20 },
   practiceBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 12,
     marginBottom: 12,
   },
-  practiceBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
   wordRow: {
     flexDirection: "row",
     alignItems: "flex-start",

@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { Clock, Search, SlidersHorizontal, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
+import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICTIONARY_SEARCH_EXAMPLES, DictionaryFilter } from "../dictionaryModel";
 
@@ -94,43 +95,47 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
       </View>
 
       <View
-        style={[
-          styles.searchBox,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: isFocused ? theme.primary : theme.border,
-          },
-        ]}
+        style={[styles.searchFocusRing, isFocused && { backgroundColor: theme.inputFocusRing }]}
       >
-        <Search size={17} color={isFocused ? theme.primaryText : theme.textMuted} />
-        <TextInput
-          value={query}
-          onChangeText={onChangeQuery}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          onSubmitEditing={() => {
-            onSubmitSearch(query);
-            Keyboard.dismiss();
-          }}
-          placeholder="Zoek Nederlands of Surayt"
-          placeholderTextColor={theme.textMuted}
-          style={[styles.searchInput, { color: theme.textPrimary }]}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          accessibilityLabel="Zoek Nederlands of Surayt"
-        />
-        {query.length > 0 && (
-          <Pressable
-            onPress={handleClear}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Wis zoekopdracht"
-            style={styles.clearBtn}
-          >
-            <X size={16} color={theme.textMuted} />
-          </Pressable>
-        )}
+        <View
+          style={[
+            styles.searchBox,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: isFocused ? theme.olive : theme.inputBorder,
+            },
+          ]}
+        >
+          <Search size={17} color={isFocused ? theme.oliveText : theme.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={onChangeQuery}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            onSubmitEditing={() => {
+              onSubmitSearch(query);
+              Keyboard.dismiss();
+            }}
+            placeholder="Zoek Nederlands of Surayt"
+            placeholderTextColor={theme.textMuted}
+            style={[styles.searchInput, { color: theme.textPrimary }]}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            accessibilityLabel="Zoek Nederlands of Surayt"
+          />
+          {query.length > 0 && (
+            <Pressable
+              onPress={handleClear}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Wis zoekopdracht"
+              style={styles.clearBtn}
+            >
+              <X size={16} color={theme.textMuted} />
+            </Pressable>
+          )}
+        </View>
       </View>
 
       {activeFilter === "learned" && (
@@ -230,6 +235,7 @@ const styles = StyleSheet.create({
   countText: {
     fontSize: 12,
     fontFamily: SURAYT_FONTS.latinBold,
+    fontVariant: [...TABULAR_NUMS],
   },
   optionsBtn: {
     width: 34,
@@ -248,13 +254,18 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
   },
+  searchFocusRing: {
+    borderRadius: RADII.inner + 3,
+    padding: 3,
+    marginHorizontal: -3,
+  },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1.25,
+    minHeight: 48,
+    borderRadius: RADII.inner,
+    borderWidth: 1.5,
   },
   searchInput: {
     flex: 1,

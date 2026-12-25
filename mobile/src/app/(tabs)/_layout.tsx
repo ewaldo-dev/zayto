@@ -1,10 +1,12 @@
 import React from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Tabs } from "expo-router";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TAB_ICONS } from "../../theme/navigationIcons";
 import * as Haptics from "expo-haptics";
+import { TAB_ICONS } from "../../theme/navigationIcons";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { RADII } from "../../theme/tokens";
 
 const {
   start: StartIcon,
@@ -24,17 +26,28 @@ function TabIcon({
   children: React.ReactNode;
 }) {
   return (
-    <View
-      style={{
-        paddingHorizontal: 14,
-        paddingVertical: 6,
-        borderRadius: 14,
-        backgroundColor: focused ? activeBg : "transparent",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
+    <View style={[styles.tabPill, { backgroundColor: focused ? activeBg : "transparent" }]}>
       {children}
+    </View>
+  );
+}
+
+/**
+ * Renders a soft 12px gradient fade directly above the bottom tab bar so
+ * scrolled cards dissolve gently into the parchment canvas.
+ */
+function TabBarTopFade({ canvasColor }: { canvasColor: string }) {
+  return (
+    <View style={styles.topFade} pointerEvents="none">
+      <Svg width="100%" height="12" viewBox="0 0 100 12" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="tabFade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={canvasColor} stopOpacity="0" />
+            <Stop offset="1" stopColor={canvasColor} stopOpacity="1" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="12" fill="url(#tabFade)" />
+      </Svg>
     </View>
   );
 }
@@ -48,7 +61,7 @@ export default function TabsLayout() {
     <Tabs
       screenListeners={{
         tabPress: () => {
-          Haptics.selectionAsync();
+          void Haptics.selectionAsync();
         },
       }}
       screenOptions={{
@@ -56,16 +69,22 @@ export default function TabsLayout() {
         tabBarShowLabel: true,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textMuted,
+        tabBarBackground: () => (
+          <View style={StyleSheet.absoluteFill}>
+            <TabBarTopFade canvasColor={theme.background} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.surfaceElevated }]} />
+          </View>
+        ),
         tabBarLabelStyle: {
           fontFamily: "NotoSans-Bold",
           fontSize: 10,
-          marginTop: 2,
+          marginTop: 4,
         },
         tabBarStyle: {
           backgroundColor: theme.surfaceElevated,
           borderTopColor: theme.border,
           borderTopWidth: 1,
-          height: 62 + bottomInset,
+          height: 66 + bottomInset,
           paddingTop: 6,
           paddingBottom: bottomInset,
         },
@@ -134,3 +153,20 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: RADII.inner,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topFade: {
+    position: "absolute",
+    top: -13,
+    left: 0,
+    right: 0,
+    height: 12,
+  },
+});

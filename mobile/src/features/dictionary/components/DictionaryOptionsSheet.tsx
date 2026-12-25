@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowDownAZ, BookMarked, Check, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { DictionaryFilter, DictionarySortMode } from "../dictionaryModel";
 
@@ -37,7 +38,10 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: theme.sheetBackdrop }]}
+        onPress={onClose}
+      >
         <Pressable
           onPress={(e) => e.stopPropagation()}
           style={[
@@ -49,6 +53,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
             },
           ]}
         >
+          <View style={[styles.dragHandle, { backgroundColor: theme.sheetHandle }]} />
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: theme.textPrimary }]}>Lijstopties</Text>
             <Pressable
@@ -201,17 +206,23 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "flex-end",
   },
   sheet: {
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: RADII.sheetTop,
+    borderTopRightRadius: RADII.sheetTop,
     borderWidth: 1,
-    paddingTop: 16,
+    paddingTop: 10,
     paddingHorizontal: 18,
     paddingBottom: 28,
     gap: 16,
+  },
+  dragHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: RADII.pill,
+    alignSelf: "center",
+    marginBottom: 2,
   },
   headerRow: {
     flexDirection: "row",
