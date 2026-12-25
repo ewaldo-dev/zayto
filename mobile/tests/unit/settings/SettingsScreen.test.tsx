@@ -1,5 +1,5 @@
 import * as WebBrowser from "expo-web-browser";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { LEGAL_URLS, SOURCE_URLS } from "../../../src/core/config/legalUrls";
 import SettingsScreen from "../../../src/features/settings/SettingsScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -119,7 +119,9 @@ describe("SettingsScreen", () => {
     expect(useAppStore.getState().crashReportingEnabled).toBe(false);
     expect(mockSyncSentryActivation).not.toHaveBeenCalled();
 
-    useAppStore.setState({ crashReportingEnabled: true });
+    await act(async () => {
+      useAppStore.setState({ crashReportingEnabled: true });
+    });
     mockSetCrashReportingEnabled.mockImplementationOnce(() => {
       throw new Error("disk full");
     });

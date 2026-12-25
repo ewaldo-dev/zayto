@@ -6,6 +6,7 @@ import { padSertoText } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 
 interface QuizFeedbackDockProps {
   isCorrect: boolean;
@@ -40,6 +41,15 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         .join(", ")
     : "";
 
+  const positiveVisualText =
+    feedbackNote ?? (isRetry && earnedXp === 0 ? "Goed hersteld!" : "Goed!");
+  const positiveAccessibilityLabel =
+    isCorrect && earnedXp > 0
+      ? feedbackNote
+        ? `${feedbackNote}, +${earnedXp} XP`
+        : `Goed! +${earnedXp} XP`
+      : undefined;
+
   return (
     <View>
       <View style={styles.feedbackRow}>
@@ -49,11 +59,11 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
           <RotateCcw size={18} color={theme.errorText} />
         )}
         <Text
+          accessibilityLabel={positiveAccessibilityLabel}
           style={[styles.feedbackText, { color: isCorrect ? theme.oliveText : theme.errorText }]}
         >
           {isCorrect ? (
-            (feedbackNote ??
-            (isRetry && earnedXp === 0 ? "Goed hersteld!" : `Goed! +${earnedXp} XP`))
+            positiveVisualText
           ) : dialogueSentence ? (
             "Juiste zin:"
           ) : scriptCorrectAnswer ? (
@@ -117,17 +127,15 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         </View>
       )}
 
-      <Pressable
+      <SuryoyeButton
+        label="Volgende"
         onPress={onNext}
-        style={[styles.primaryBtn, { backgroundColor: isCorrect ? theme.olive : theme.primary }]}
-      >
-        <Text
-          style={[styles.primaryBtnText, { color: isCorrect ? theme.onOlive : theme.onPrimary }]}
-        >
-          Volgende
-        </Text>
-        <ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />
-      </Pressable>
+        variant={isCorrect ? "growth" : "primary"}
+        haptic="none"
+        trailingIcon={<ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />}
+        style={styles.nextBtn}
+        labelStyle={styles.nextBtnText}
+      />
     </View>
   );
 };
@@ -179,16 +187,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 4,
   },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+  nextBtn: {
     paddingVertical: 15,
     paddingHorizontal: 20,
-    borderRadius: 14,
   },
-  primaryBtnText: {
+  nextBtnText: {
     fontFamily: "NotoSans-Bold",
     fontSize: 16,
   },

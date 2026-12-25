@@ -1,0 +1,183 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { recordExerciseAttempt } from "../../../engine/tracker";
+import {
+  clearActiveStudyContext,
+  setActiveStudyContext,
+} from "../../feedback/model/breadcrumbTracker";
+import type { StrokePoint, WritingStage, WritingTarget } from "../model/writingTypes";
+import { useWritingController } from "./useWritingController";
+
+export interface WritingRecordConfig {
+  itemId: string;
+  itemType: "word" | "letter";
+  skillPillar: "grammar_roots" | "serto_reading";
+  recordKey: string;
+  shouldRecord: boolean;
+  explicitRating: 2 | 3;
+}
+
+export interface UseWritingTrainerConfig {
+  target: WritingTarget | null;
+  trackedItemId: string | null;
+  stepType: "word_write" | "letter_write";
+  stageHints: Record<WritingStage, string>;
+  recordConfig: WritingRecordConfig | null;
+  completedPrimaryLabel: string;
+  onCompletedPrimaryPress: () => void;
+  onResetTransientState?: () => void;
+}
+
+/**
+ * Shared writing trainer state, study-context tracking, XP recording, and
+ * primary-action orchestration for WordWritingScreen and LetterWritingScreen.
+ * Resets transient UI state synchronously during render when trackedItemId changes.
+ */
+export function useWritingTrainer({
+  target,
+  trackedItemId,
+  stepType,
+  stageHints,
+  recordConfig,
+  completedPrimaryLabel,
+  onCompletedPrimaryPress,
+  onResetTransientState,
+}: UseWritingTrainerConfig) {
+  const [prevTrackedItemId, setPrevTrackedItemId] = useState<string | null>(trackedItemId);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [earnedXp, setEarnedXp] = useState(0);
+  const recordedKeysRef = useRef<Set<string>>(new Set());
+  const attemptStartRef = useRef<number>(0);
+  const isMountedRef = useRef<boolean>(true);
+  const trackedItemIdRef = useRef<string | null>(trackedItemId);
+
+  useEffect(() => {
+    trackedItemIdRef.current = trackedItemId;
+  }, [trackedItemId]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Synchronous state reset on route-param change (never deferred to useEffect)
+  if (trackedItemId !== prevTrackedItemId) {
+    setPrevTrackedItemId(trackedItemId);
+    setIsDrawing(false);
+    setEarnedXp(0);
+  }
+
+  useEffect(() => {
+    attemptStartRef.current = 0;
+  }, [trackedItemId]);
+
+  useEffect(() => {
+    if (!trackedItemId) {
+      clearActiveStudyContext();
+      return;
+    }
+    setActiveStudyContext(
+      stepType === "word_write"
+        ? { wordId: trackedItemId, stepType }
+        : { letterId: trackedItemId, stepType }
+    );
+    return () => {
+      clearActiveStudyContext();
+    };
+  }, [stepType, trackedItemId]);
+
+  const ctrl = useWritingController(target);
+
+  const isPartCompleted = ctrl.evaluation?.tier === "pass" && ctrl.stage === "freehand";
+  const stageHintNl = stageHints[ctrl.stage];
+
+  const primaryLabel = ctrl.canAdvance
+    ? "Volgende stap"
+    : isPartCompleted
+      ? completedPrimaryLabel
+      : "Controleer";
+
+  const resetForSelectionChange = useCallback(() => {
+    setEarnedXp(0);
+    attemptStartRef.current = Date.now();
+    onResetTransientState?.();
+  }, [onResetTransientState]);
+
+  const handleSelectStage = useCallback(
+    (nextStage: WritingStage) => {
+      setEarnedXp(0);
+      attemptStartRef.current = Date.now();
+      onResetTransientState?.();
+      ctrl.selectStage(nextStage);
+    },
+    [ctrl, onResetTransientState]
+  );
+
+  const handleStrokeStart = useCallback(
+    (pt: StrokePoint) => {
+      if (attemptStartRef.current === 0) {
+        attemptStartRef.current = Date.now();
+      }
+      ctrl.handleStrokeStart(pt);
+    },
+    [ctrl]
+  );
+
+  const handlePrimaryPress = useCallback(() => {
+    if (ctrl.canAdvance) {
+      setEarnedXp(0);
+      attemptStartRef.current = 0;
+      onResetTransientState?.();
+      ctrl.advanceStage();
+      return;
+    }
+
+    if (isPartCompleted) {
+      setEarnedXp(0);
+      attemptStartRef.current = 0;
+      onCompletedPrimaryPress();
+      return;
+    }
+
+    const result = ctrl.checkDrawing();
+    if (result?.tier === "pass" && ctrl.stage === "freehand" && recordConfig?.shouldRecord) {
+      if (!recordedKeysRef.current.has(recordConfig.recordKey)) {
+        recordedKeysRef.current.add(recordConfig.recordKey);
+        const responseTimeMs =
+          attemptStartRef.current > 0 ? Math.max(400, Date.now() - attemptStartRef.current) : 1500;
+        const expectedItemId = recordConfig.itemId;
+        recordExerciseAttempt({
+          itemId: recordConfig.itemId,
+          itemType: recordConfig.itemType,
+          skillPillar: recordConfig.skillPillar,
+          isCorrect: true,
+          responseTimeMs,
+          explicitRating: recordConfig.explicitRating,
+        })
+          .then((res) => {
+            if (isMountedRef.current && trackedItemIdRef.current === expectedItemId) {
+              setEarnedXp(res.xpEarned);
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  }, [ctrl, isPartCompleted, onCompletedPrimaryPress, onResetTransientState, recordConfig]);
+
+  return {
+    ctrl,
+    isDrawing,
+    setIsDrawing,
+    earnedXp,
+    isPartCompleted,
+    stageHintNl,
+    primaryLabel,
+    resetForSelectionChange,
+    handleSelectStage,
+    handleStrokeStart,
+    handlePrimaryPress,
+  };
+}
+
+export type WritingTrainerHandle = ReturnType<typeof useWritingTrainer>;

@@ -1,4 +1,5 @@
 import { LEARNING_PHASES } from "../engine/learningPathMeta";
+import { totalXpForLevel } from "../engine/levels";
 import {
   DevChapterTargetState,
   DevExperienceConfig,
@@ -56,6 +57,11 @@ export const DEV_PRESETS = {
   script_done: scriptPreset("all"),
 
   // Targeted regression & feature presets
+  // 5 XP short of Level 2 (Yolufo) so any single correct answer or speaking check triggers the modal.
+  level_up_ready: scriptPreset(
+    { completedCount: 2 },
+    { totalXp: Math.max(0, totalXpForLevel(2) - 5), todayXp: 40, streakDays: 3 }
+  ),
   script_skipped_mid_phase_1: atChapter(3, "in_progress", {
     level: 3,
     todayXp: 55,

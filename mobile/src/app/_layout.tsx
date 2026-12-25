@@ -22,6 +22,7 @@ import { AudioErrorBanner } from "../components/suryoye-ui/AudioErrorBanner";
 import { AppErrorView } from "../components/suryoye-ui/AppErrorView";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
 import { RootErrorCatcher } from "../components/suryoye-ui/RootErrorBoundary";
+import { XpGainToast } from "../components/suryoye-ui/XpGainToast";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
 import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
@@ -175,6 +176,7 @@ function RootLayout() {
             />
           </Stack>
           <AudioErrorBanner />
+          <XpGainToast />
           <LevelUpModal />
         </FeedbackHost>
       </GestureHandlerRootView>

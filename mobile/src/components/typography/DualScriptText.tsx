@@ -5,6 +5,8 @@ import {
   getLatinTextStyle,
   getSertoTextStyle,
   padSertoText,
+  preventOrphanWrap,
+  resolveAdaptiveVariant,
   TypographyVariant,
 } from "../../theme/typography";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -30,10 +32,12 @@ export interface DualScriptTextProps {
   forceMode?: ScriptDisplayMode;
   /** Which script renders as the primary heading in 'dual' mode */
   scriptPriority?: "serto_first" | "latin_first";
-  /** Allow tapping to toggle between script modes */
-  interactiveToggle?: boolean;
   /** Strip raw dictionary annotations like (m.) / (f.) from Latin display */
   cleanAnnotations?: boolean;
+  /** Step down typography variant automatically for longer visible phrases */
+  adaptiveScale?: boolean;
+  /** Prevent single-word orphan wraps and enable balanced line breaking */
+  balanceWrap?: boolean;
   style?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -61,54 +65,86 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   forceMode,
   scriptPriority = "serto_first",
   cleanAnnotations = true,
+  adaptiveScale = false,
+  balanceWrap = false,
   style,
   containerStyle,
 }) => {
   const theme = useSuryoyeTheme();
   const activeMode = forceMode ?? "dual";
   const displayLatin = cleanAnnotations ? cleanLatinDisplay(latin) : latin;
+  const breakProps = balanceWrap
+    ? {
+        textBreakStrategy: "balanced" as const,
+        lineBreakStrategyIOS: "push-out" as const,
+      }
+    : {};
 
   // Case 1: Single 'text' prop -> automatic Unicode script detection
   if (text !== undefined && text !== null && !serto && !latin) {
     const isSyriac = containsSyriacScript(text);
+    const effectiveVariant = adaptiveScale
+      ? resolveAdaptiveVariant(variant, {
+          serto: isSyriac ? text : undefined,
+          latin: isSyriac ? undefined : text,
+          mode: isSyriac ? "serto_only" : "latin_only",
+        })
+      : variant;
     const baseStyle = isSyriac
-      ? getSertoTextStyle(variant, bold)
-      : getLatinTextStyle(variant, bold);
+      ? getSertoTextStyle(effectiveVariant, bold)
+      : getLatinTextStyle(effectiveVariant, bold);
+    const formatted = balanceWrap ? preventOrphanWrap(text) : text;
 
     return (
       <Text
+        android_hyphenationFrequency="none"
+        {...breakProps}
         style={[
           baseStyle,
           {
+            maxWidth: "100%",
             color: color ?? theme.textPrimary,
             textAlign: align === "auto" ? (isSyriac ? "right" : "left") : align,
           },
           style,
         ]}
       >
-        {isSyriac ? padSertoText(text) : text}
+        {isSyriac ? padSertoText(formatted) : formatted}
       </Text>
     );
   }
 
   // Case 2: Dual-Script (defaults to Serto + Latin)
   const effectiveSerto = cleanAnnotations ? cleanSertoDisplay(serto) : serto;
-  const paddedSerto = effectiveSerto ? padSertoText(effectiveSerto) : "";
+  const wrappedSerto = balanceWrap ? preventOrphanWrap(effectiveSerto) : (effectiveSerto ?? "");
+  const wrappedLatin = balanceWrap ? preventOrphanWrap(displayLatin) : (displayLatin ?? "");
+  const paddedSerto = wrappedSerto ? padSertoText(wrappedSerto) : "";
 
-  const sertoStyle = getSertoTextStyle(variant, bold);
-  const sertoSubVariant = subtitleVariant ?? SUBTITLE_VARIANT_MAP[variant];
+  const effectiveVariant = adaptiveScale
+    ? resolveAdaptiveVariant(variant, {
+        serto: effectiveSerto,
+        latin: displayLatin,
+        mode: activeMode,
+      })
+    : variant;
+
+  const sertoStyle = getSertoTextStyle(effectiveVariant, bold);
+  const sertoSubVariant = subtitleVariant ?? SUBTITLE_VARIANT_MAP[effectiveVariant];
   const sertoSubStyle = getSertoTextStyle(sertoSubVariant, false);
-  const latPrimaryStyle = getLatinTextStyle(variant, bold);
-  const latSubVariant = subtitleVariant ?? SUBTITLE_VARIANT_MAP[variant];
+  const latPrimaryStyle = getLatinTextStyle(effectiveVariant, bold);
+  const latSubVariant = subtitleVariant ?? SUBTITLE_VARIANT_MAP[effectiveVariant];
   const latSubStyle = getLatinTextStyle(latSubVariant, false);
 
   const renderContent = () => {
     if (activeMode === "serto_only" && paddedSerto) {
       return (
         <Text
+          android_hyphenationFrequency="none"
+          {...breakProps}
           style={[
             sertoStyle,
             {
+              maxWidth: "100%",
               color: color ?? theme.textPrimary,
               textAlign: align === "auto" ? "right" : align,
             },
@@ -120,24 +156,27 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
       );
     }
 
-    if (activeMode === "latin_only" && displayLatin) {
+    if (activeMode === "latin_only" && wrappedLatin) {
       return (
         <Text
+          android_hyphenationFrequency="none"
+          {...breakProps}
           style={[
             latPrimaryStyle,
             {
+              maxWidth: "100%",
               color: color ?? theme.textPrimary,
               textAlign: align === "auto" ? "left" : align,
             },
             style,
           ]}
         >
-          {displayLatin}
+          {wrappedLatin}
         </Text>
       );
     }
 
-    if (scriptPriority === "latin_first" && displayLatin) {
+    if (scriptPriority === "latin_first" && wrappedLatin) {
       return (
         <View
           style={[
@@ -150,23 +189,29 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
           ]}
         >
           <Text
+            android_hyphenationFrequency="none"
+            {...breakProps}
             style={[
               latPrimaryStyle,
               {
+                maxWidth: "100%",
                 color: color ?? theme.textPrimary,
                 textAlign: align === "center" ? "center" : "left",
               },
               style,
             ]}
           >
-            {displayLatin}
+            {wrappedLatin}
           </Text>
 
           {paddedSerto ? (
             <Text
+              android_hyphenationFrequency="none"
+              {...breakProps}
               style={[
                 sertoSubStyle,
                 {
+                  maxWidth: "100%",
                   color: subtitleColor ?? theme.textSecondary,
                   marginTop: 2,
                   textAlign: align === "center" ? "center" : "right",
@@ -194,9 +239,12 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
       >
         {paddedSerto ? (
           <Text
+            android_hyphenationFrequency="none"
+            {...breakProps}
             style={[
               sertoStyle,
               {
+                maxWidth: "100%",
                 color: color ?? theme.textPrimary,
                 textAlign: align === "center" ? "center" : "right",
               },
@@ -207,18 +255,21 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
           </Text>
         ) : null}
 
-        {displayLatin ? (
+        {wrappedLatin ? (
           <Text
+            android_hyphenationFrequency="none"
+            {...breakProps}
             style={[
               latSubStyle,
               {
+                maxWidth: "100%",
                 color: subtitleColor ?? theme.textSecondary,
                 marginTop: 2,
                 textAlign: align === "center" ? "center" : "left",
               },
             ]}
           >
-            {displayLatin}
+            {wrappedLatin}
           </Text>
         ) : null}
       </View>

@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo } from "react";
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -11,10 +14,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
-import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic, triggerNotificationHaptic } from "../../core/utils/hapticsUtils";
 import { useAppStore } from "../../store/useAppStore";
+import { useSuryoyeTheme } from "../../theme/colors";
+import { RADII } from "../../theme/tokens";
+import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { LevelBadge } from "./LevelBadge";
-import { padSertoText } from "../../theme/typography";
+import { SuryoyeButton } from "./SuryoyeButton";
 
 const CONFETTI_COLORS = ["#D4AF37", "#F2C94C", "#8C1D24", "#4A5D4E", "#FAF6F0", "#E09F3E"];
 
@@ -43,14 +49,12 @@ function buildConfettiSeeds(screenWidth: number): ConfettiSeed[] {
 const ConfettiPiece: React.FC<{
   seed: ConfettiSeed;
   screenHeight: number;
-  active: boolean;
-}> = ({ seed, screenHeight, active }) => {
+}> = ({ seed, screenHeight }) => {
   const y = useSharedValue(-40);
   const rot = useSharedValue(0);
   const opacity = useSharedValue(0);
 
   useEffect(() => {
-    if (!active) return;
     y.value = -40;
     rot.value = 0;
     opacity.value = 0;
@@ -71,7 +75,13 @@ const ConfettiPiece: React.FC<{
       seed.delay,
       withRepeat(withTiming(360, { duration: 1500, easing: Easing.linear }), -1, false)
     );
-  }, [active, opacity, rot, screenHeight, seed.delay, seed.duration, y]);
+
+    return () => {
+      cancelAnimation(y);
+      cancelAnimation(rot);
+      cancelAnimation(opacity);
+    };
+  }, [opacity, rot, screenHeight, seed.delay, seed.duration, y]);
 
   const animStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -130,9 +140,10 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
   tier,
   dismissLevelUp,
 }) => {
+  const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const confettiSeeds = useMemo(() => buildConfettiSeeds(screenWidth), [screenWidth]);
-  const visible = true;
 
   const badgeScale = useSharedValue(0.2);
   const raysRotation = useSharedValue(0);
@@ -141,9 +152,9 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
 
   useEffect(() => {
     // 3-step haptic celebration pattern
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const h1 = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 180);
-    const h2 = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 340);
+    triggerNotificationHaptic("success");
+    const h1 = setTimeout(() => triggerImpactHaptic("medium"), 180);
+    const h2 = setTimeout(() => triggerImpactHaptic("heavy"), 340);
 
     badgeScale.value = 0.2;
     contentOpacity.value = 0;
@@ -167,6 +178,10 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
     return () => {
       clearTimeout(h1);
       clearTimeout(h2);
+      cancelAnimation(badgeScale);
+      cancelAnimation(raysRotation);
+      cancelAnimation(contentOpacity);
+      cancelAnimation(contentTranslateY);
     };
   }, [badgeScale, contentOpacity, contentTranslateY, raysRotation]);
 
@@ -185,74 +200,99 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
 
   return (
     <Modal
-      visible={visible}
+      testID="level-up-modal"
+      visible
       transparent
       animationType="fade"
       statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={dismissLevelUp}
     >
-      <View style={styles.backdrop}>
-        {/* Falling confetti particles */}
-        {confettiSeeds.map((seed) => (
-          <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} active={visible} />
-        ))}
+      <StatusBar style="light" animated />
+      <View
+        testID="level-up-backdrop"
+        style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }]}
+      >
+        {/* Falling confetti particles kept outside ScrollView */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {confettiSeeds.map((seed) => (
+            <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} />
+          ))}
+        </View>
 
-        <View style={styles.centerContent}>
-          {/* Rotating golden sunrays + emblem */}
-          <View style={styles.emblemStage}>
-            <Animated.View style={[styles.raysWrap, raysAnimStyle]}>
-              <Svg width={260} height={260} viewBox="0 0 260 260">
-                {Array.from({ length: 12 }).map((_, idx) => {
-                  const angle = (idx * 30 * Math.PI) / 180;
-                  const a1 = angle - 0.08;
-                  const a2 = angle + 0.08;
-                  const x1 = 130 + Math.cos(a1) * 126;
-                  const y1 = 130 + Math.sin(a1) * 126;
-                  const x2 = 130 + Math.cos(a2) * 126;
-                  const y2 = 130 + Math.sin(a2) * 126;
-                  return (
-                    <Polygon
-                      key={idx}
-                      points={`130,130 ${x1},${y1} ${x2},${y2}`}
-                      fill={tier.secondaryColor}
-                      opacity={0.18}
-                    />
-                  );
-                })}
-              </Svg>
-            </Animated.View>
+        <ScrollView
+          style={styles.scroll}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingTop: Math.max(insets.top + 24, 32),
+              paddingBottom: Math.max(insets.bottom + 24, 32),
+            },
+          ]}
+        >
+          <View style={styles.centerContent}>
+            {/* Rotating golden sunrays + emblem */}
+            <View style={styles.emblemStage}>
+              <Animated.View pointerEvents="none" style={[styles.raysWrap, raysAnimStyle]}>
+                <Svg width={260} height={260} viewBox="0 0 260 260">
+                  {Array.from({ length: 12 }).map((_, idx) => {
+                    const angle = (idx * 30 * Math.PI) / 180;
+                    const a1 = angle - 0.08;
+                    const a2 = angle + 0.08;
+                    const x1 = 130 + Math.cos(a1) * 126;
+                    const y1 = 130 + Math.sin(a1) * 126;
+                    const x2 = 130 + Math.cos(a2) * 126;
+                    const y2 = 130 + Math.sin(a2) * 126;
+                    return (
+                      <Polygon
+                        key={idx}
+                        points={`130,130 ${x1},${y1} ${x2},${y2}`}
+                        fill={tier.secondaryColor}
+                        opacity={0.18}
+                      />
+                    );
+                  })}
+                </Svg>
+              </Animated.View>
 
-            <Animated.View style={badgeAnimStyle}>
-              <LevelBadge tier={tier} size={132} />
+              <Animated.View style={badgeAnimStyle}>
+                <LevelBadge tier={tier} size={132} />
+              </Animated.View>
+            </View>
+
+            <Animated.View style={[styles.textBlock, textAnimStyle]}>
+              <Text style={[styles.kicker, { color: tier.secondaryColor }]}>
+                Nieuw level behaald
+              </Text>
+              <Text style={[styles.levelHeading, { color: theme.onSolid }]}>Level {toLevel}</Text>
+
+              <Text style={[styles.sertoTitle, { color: theme.onSolid }]}>
+                {padSertoText(tier.titleSuraytSerto)}
+              </Text>
+              <Text style={[styles.rankSub, { color: theme.onSolidMuted }]}>
+                {tier.titleSuraytLat}
+              </Text>
+              <Text style={[styles.rankNl, { color: theme.onSolidMuted }]}>{tier.titleNl}</Text>
+
+              <SuryoyeButton
+                testID="level-up-continue-btn"
+                label="Doorgaan"
+                onPress={dismissLevelUp}
+                haptic="selection"
+                style={[
+                  styles.continueBtn,
+                  {
+                    backgroundColor: tier.secondaryColor,
+                    borderColor: tier.secondaryColor,
+                  },
+                ]}
+                labelStyle={[styles.continueText, { color: theme.onGold }]}
+              />
             </Animated.View>
           </View>
-
-          <Animated.View style={[styles.textBlock, textAnimStyle]}>
-            <Text style={[styles.kicker, { color: tier.secondaryColor }]}>NIEUW LEVEL BEHAALD</Text>
-            <Text style={styles.levelHeading}>Level {toLevel}</Text>
-
-            <Text style={styles.sertoTitle}>{padSertoText(tier.titleSuraytSerto)}</Text>
-            <Text style={styles.rankSub}>{tier.titleSuraytLat}</Text>
-            <Text style={styles.rankNl}>{tier.titleNl}</Text>
-
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                dismissLevelUp();
-              }}
-              style={({ pressed }) => [
-                styles.continueBtn,
-                {
-                  backgroundColor: tier.secondaryColor,
-                  opacity: pressed ? 0.9 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
-                },
-              ]}
-            >
-              <Text style={styles.continueText}>Doorgaan</Text>
-            </Pressable>
-          </Animated.View>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -261,7 +301,13 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(18, 14, 12, 0.93)",
+  },
+  scroll: {
+    flex: 1,
+    width: "100%",
+  },
+  scrollContent: {
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 28,
@@ -290,48 +336,49 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   kicker: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
     letterSpacing: 2,
+    textTransform: "uppercase",
     marginBottom: 6,
+    textAlign: "center",
   },
   levelHeading: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 38,
-    color: "#FFFFFF",
     marginBottom: 10,
+    textAlign: "center",
   },
   sertoTitle: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 32,
     lineHeight: 50,
-    color: "#F5EFE6",
     writingDirection: "rtl",
     includeFontPadding: true,
     paddingHorizontal: 10,
+    textAlign: "center",
   },
   rankSub: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 16,
-    color: "rgba(245, 239, 230, 0.9)",
     marginTop: 4,
+    textAlign: "center",
   },
   rankNl: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
-    color: "rgba(245, 239, 230, 0.68)",
+    opacity: 0.85,
     marginTop: 2,
     marginBottom: 34,
+    textAlign: "center",
   },
   continueBtn: {
     width: "100%",
     paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
+    borderRadius: RADII.inner,
   },
   continueText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 16,
-    color: "#1C1815",
   },
 });

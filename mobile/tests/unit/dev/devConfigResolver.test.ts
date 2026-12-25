@@ -3,7 +3,7 @@ import {
   resolveDevExperienceConfig,
 } from "../../../src/dev/devConfigResolver";
 import { DEV_PRESET_NAMES, DevStartupConfig, isDevPresetName } from "../../../src/dev/devPresets";
-import { totalXpForLevel } from "../../../src/engine/levels";
+import { getLevelProgress, totalXpForLevel } from "../../../src/engine/levels";
 
 describe("resolveDevExperienceConfig", () => {
   const baseDisabled: DevStartupConfig = {
@@ -88,6 +88,24 @@ describe("resolveDevExperienceConfig", () => {
     expect(scriptDone.scriptPhase.examState).toBe("passed");
     expect(scriptDone.scriptPhase.mastery).toBe("review");
     expect(scriptDone.chapters).toEqual({});
+
+    const levelUpReady = resolveDevExperienceConfig(
+      { enabled: true, preset: "level_up_ready" },
+      {}
+    );
+    expect(levelUpReady.totalXp).toBe(totalXpForLevel(2) - 5);
+    expect(levelUpReady.todayXp).toBe(40);
+    expect(levelUpReady.streakDays).toBe(3);
+    expect(levelUpReady.scriptPhase).toEqual({
+      completedIds: ["script_01_letters_a", "script_02_letters_b"],
+      skipped: false,
+      examState: "not_taken",
+      mastery: "learning",
+    });
+    const beforeLevelUp = getLevelProgress(levelUpReady.totalXp);
+    expect(beforeLevelUp.level).toBe(1);
+    expect(beforeLevelUp.xpRemaining).toBe(5);
+    expect(getLevelProgress(levelUpReady.totalXp + 5).level).toBe(2);
 
     const scriptSkippedMidPhase1 = resolveDevExperienceConfig(
       { enabled: true, preset: "script_skipped_mid_phase_1" },

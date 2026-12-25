@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, CheckCircle2, Mic, Volume2, VolumeX, XCircle } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { Check, CheckCircle2, Mic, VolumeX, XCircle } from "lucide-react-native";
 import {
   ShadowHeaderContext,
   ShadowRecorderControl,
 } from "../../../components/exercises/ShadowRecorderControl";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
@@ -83,7 +84,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   };
 
   const handleCanSpeakAgain = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setLocalMutedPromptId(null);
     setSelectedCheckId(null);
     onUnmuteSpeakingSession?.();
@@ -92,10 +93,8 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   const renderStimulusHeader = (ctx: ShadowHeaderContext) => {
     if (ctx.hasRecording) {
       return (
-        <Pressable
-          onPress={ctx.playNativeNormal}
-          accessibilityRole="button"
-          accessibilityLabel="Speel voorbeeld uitspraak opnieuw af"
+        <View
+          testID="script-speak-compact-header"
           style={[
             styles.compactHeader,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
@@ -105,15 +104,14 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             {padSertoText(prompt.sertoMain)}
           </Text>
           <View style={styles.compactMeta}>
-            <Text style={[styles.compactTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.compactTitle, { color: theme.textPrimary }]}>
               {prompt.audioSourceLabelNl}
             </Text>
             <Text style={[styles.compactSound, { color: theme.textSecondary }]}>
               Klank: {prompt.soundDisplay} ({prompt.articulationZoneNl})
             </Text>
           </View>
-          <Volume2 size={18} color={theme.primaryText} />
-        </Pressable>
+        </View>
       );
     }
 
@@ -196,11 +194,17 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
       <View style={styles.kickerRow}>
         <Text style={[styles.kicker, { color: theme.primaryText }]}>UITSPRAAK</Text>
         {spokenCountThisRun > 0 && (
-          <View style={[styles.momentumPill, { backgroundColor: theme.oliveSoft }]}>
-            <Text style={[styles.momentumText, { color: theme.oliveText }]}>
+          <>
+            <View
+              testID="script-speak-kicker-divider"
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              style={[styles.kickerDivider, { backgroundColor: theme.border }]}
+            />
+            <Text style={[styles.momentumText, { color: theme.textSecondary }]}>
               {spokenCountThisRun} {spokenCountThisRun === 1 ? "klank" : "klanken"} hardop
             </Text>
-          </View>
+          </>
         )}
       </View>
 
@@ -246,7 +250,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
                       key={opt.id}
                       disabled={showOutcome}
                       onPress={() => {
-                        Haptics.selectionAsync();
+                        triggerSelectionHaptic();
                         setSelectedCheckId(opt.id);
                       }}
                       accessibilityRole="button"
@@ -286,60 +290,33 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             Bewaard voor later om hardop te proberen (0 spreek-XP)
           </Text>
 
-          <Pressable
+          <SuryoyeButton
+            label="Bewaar voor later"
+            variant="primary"
+            haptic="selection"
             disabled={Boolean(silentCheck && selectedCheckId === null)}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onComplete({ itemId: prompt.targetItemId, outcome: "deferred" });
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.quietDoneBtn,
-              {
-                backgroundColor:
-                  silentCheck && selectedCheckId === null ? theme.surfaceElevated : theme.primary,
-                borderWidth: silentCheck && selectedCheckId === null ? 1 : 0,
-                borderColor: theme.border,
-                opacity: pressed ? 0.86 : 1,
-              },
-            ]}
-          >
-            <Check
-              size={17}
-              color={silentCheck && selectedCheckId === null ? theme.textSecondary : "#FFFFFF"}
-              strokeWidth={2.8}
-            />
-            <Text
-              style={[
-                styles.quietDoneText,
-                {
-                  color: silentCheck && selectedCheckId === null ? theme.textSecondary : "#FFFFFF",
-                },
-              ]}
-            >
-              Bewaar voor later
-            </Text>
-          </Pressable>
+            onPress={() => onComplete({ itemId: prompt.targetItemId, outcome: "deferred" })}
+            icon={
+              <Check
+                size={17}
+                color={
+                  silentCheck && selectedCheckId === null ? theme.disabledText : theme.onPrimary
+                }
+                strokeWidth={2.8}
+              />
+            }
+            labelStyle={styles.quietActionLabel}
+          />
 
-          <Pressable
-            onPress={handleCanSpeakAgain}
-            hitSlop={8}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label="Ik kan weer spreken"
+            variant="secondary"
+            haptic="selection"
             accessibilityLabel="Ik kan weer spreken, oefen hardop"
-            style={({ pressed }) => [
-              styles.canSpeakBtn,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <Mic size={15} color={theme.primaryText} />
-            <Text style={[styles.canSpeakText, { color: theme.primaryText }]}>
-              Ik kan weer spreken
-            </Text>
-          </Pressable>
+            onPress={handleCanSpeakAgain}
+            icon={<Mic size={15} color={theme.primaryText} />}
+            labelStyle={[styles.quietActionLabel, { color: theme.primaryText }]}
+          />
         </View>
       ) : (
         <ShadowRecorderControl
@@ -350,8 +327,8 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           showPrePermissionCard
           kinestheticCheckNl={prompt.kinestheticCheckNl}
           encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
-          doneLabelNl="Klinkt goed (+5 XP)"
-          needsPracticeLabelNl="Bewaar (+3 XP)"
+          doneLabelNl="Klinkt goed"
+          needsPracticeLabelNl="Bewaar voor later"
           cantSpeakLabelNl="Kan nu niet spreken"
           renderHeader={renderStimulusHeader}
           onNeedsPractice={() =>
@@ -367,10 +344,16 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 
 const styles = StyleSheet.create({
   stage: { width: "100%", alignItems: "center", gap: 10 },
-  kickerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  kickerRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   kicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, letterSpacing: 1.1 },
-  momentumPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  momentumText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
+  kickerDivider: { width: 1, height: 12 },
+  momentumText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   heroCard: {
     width: "100%",
     borderRadius: 20,
@@ -424,7 +407,7 @@ const styles = StyleSheet.create({
   compactHeader: {
     width: "100%",
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 14,
     borderRadius: 16,
     borderWidth: 1,
@@ -438,10 +421,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     includeFontPadding: true,
     writingDirection: "rtl",
+    flexShrink: 0,
   },
-  compactMeta: { flex: 1, gap: 2 },
-  compactTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
-  compactSound: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
+  compactMeta: { flex: 1, minWidth: 0, gap: 2 },
+  compactTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, flexShrink: 1 },
+  compactSound: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, flexShrink: 1 },
   quietCard: { width: "100%", borderRadius: 18, borderWidth: 1, padding: 18, gap: 12 },
   quietTopRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   quietBody: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 20 },
@@ -459,24 +443,5 @@ const styles = StyleSheet.create({
   },
   checkOptText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   deferredNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, textAlign: "center" },
-  quietDoneBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    paddingVertical: 14,
-  },
-  quietDoneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
-  canSpeakBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-  },
-  canSpeakText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  quietActionLabel: { fontSize: 14 },
 });

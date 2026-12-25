@@ -1,29 +1,27 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useCallback, useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, Eye, EyeOff, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { Eye, EyeOff } from "lucide-react-native";
 import { wordRepository } from "../../core/db/repositories";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
-import { recordExerciseAttempt } from "../../engine/tracker";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import { WritingActionBar } from "./components/WritingActionBar";
-import { WritingCanvas } from "./components/WritingCanvas";
-import { WritingFeedbackStrip } from "./components/WritingFeedbackStrip";
-import { WritingStageStepper } from "./components/WritingStageStepper";
+import { WritingTrainerScreen } from "./components/WritingTrainerScreen";
 import { buildWordTarget, extractWritableWordParts } from "./engine/writingTargetBuilder";
-import { useWritingController } from "./hooks/useWritingController";
-import {
-  clearActiveStudyContext,
-  setActiveStudyContext,
-} from "../feedback/model/breadcrumbTracker";
+import { useWritingTrainer } from "./hooks/useWritingTrainer";
+import type { WritingStage } from "./model/writingTypes";
+
+const WORD_STAGE_HINTS: Record<WritingStage, string> = {
+  guided: "Teken het woord met klinkers netjes over (rechts naar links).",
+  copy: "Schrijf het woord met klinkers na op het lege veld.",
+  freehand: "Schrijf het woord met klinkers uit je hoofd (rechts naar links).",
+};
 
 /**
  * Interactive Serto word writing screen (Overtekenen -> Naschrijven -> Vrij),
- * powered by the same shared writing engine as LetterWritingScreen.
+ * thin domain wrapper over WritingTrainerScreen.
  * Automatically handles any word in surayt.db and splits multi-word phrases into steps.
  */
 export default function WordWritingScreen() {
@@ -43,38 +41,14 @@ export default function WordWritingScreen() {
 
   const [trackedWordId, setTrackedWordId] = useState<string | null>(word?.id ?? null);
   const [partIndex, setPartIndex] = useState(0);
-  const [isDrawing, setIsDrawing] = useState(false);
   const [hintRevealed, setHintRevealed] = useState(false);
-  const [earnedXp, setEarnedXp] = useState(0);
-  const recordedWordIdsRef = useRef<Set<string>>(new Set());
-  const attemptStartRef = useRef<number>(0);
 
   const currentWordId = word?.id ?? null;
   if (currentWordId !== trackedWordId) {
     setTrackedWordId(currentWordId);
     setPartIndex(0);
-    setIsDrawing(false);
     setHintRevealed(false);
-    setEarnedXp(0);
   }
-
-  useEffect(() => {
-    attemptStartRef.current = 0;
-  }, [trackedWordId]);
-
-  useEffect(() => {
-    if (!trackedWordId) {
-      clearActiveStudyContext();
-      return;
-    }
-    setActiveStudyContext({
-      wordId: trackedWordId,
-      stepType: "word_write",
-    });
-    return () => {
-      clearActiveStudyContext();
-    };
-  }, [trackedWordId]);
 
   const safePartIndex = Math.min(partIndex, Math.max(0, wordParts.length - 1));
   const activePart = wordParts[safePartIndex] ?? "";
@@ -84,305 +58,152 @@ export default function WordWritingScreen() {
     return buildWordTarget(activePart);
   }, [activePart]);
 
-  const ctrl = useWritingController(target);
-
-  if (!word || !target) {
-    return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <View style={styles.emptyWrap}>
-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-            Woord kon niet worden geladen.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.fallbackBtn, { backgroundColor: theme.primary }]}
-          >
-            <Text style={styles.fallbackBtnText}>Terug</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  const latinDisplay = cleanLatinDisplay(word.suraytLat);
-  const hasAudio = Boolean(word.audioUrl || word.audioAltUrl);
   const hasNextPart = safePartIndex < wordParts.length - 1;
-  const isPartCompleted = ctrl.evaluation?.tier === "pass" && ctrl.stage === "freehand";
 
-  const showPromptSerto = ctrl.stage !== "freehand" || ctrl.evaluation !== null;
-  const hideLatinHint = ctrl.stage === "freehand" && ctrl.evaluation === null && !hintRevealed;
+  const handleResetHint = useCallback(() => {
+    setHintRevealed(false);
+  }, []);
 
-  const stageHintNl =
-    ctrl.stage === "guided"
-      ? "Teken het woord met klinkers netjes over (rechts naar links)."
-      : ctrl.stage === "copy"
-        ? "Schrijf het woord met klinkers na op het lege veld."
-        : "Schrijf het woord met klinkers uit je hoofd (rechts naar links).";
-
-  const handlePrimaryPress = () => {
-    if (ctrl.canAdvance) {
+  const handleCompletedPrimaryPress = useCallback(() => {
+    if (hasNextPart) {
+      triggerSelectionHaptic();
       setHintRevealed(false);
-      setEarnedXp(0);
-      attemptStartRef.current = 0;
-      ctrl.advanceStage();
-      return;
+      setPartIndex((prev) => prev + 1);
+    } else {
+      router.back();
     }
-    if (isPartCompleted) {
-      if (hasNextPart) {
-        Haptics.selectionAsync();
-        setHintRevealed(false);
-        setEarnedXp(0);
-        attemptStartRef.current = 0;
-        setPartIndex((prev) => prev + 1);
-      } else {
-        router.back();
-      }
-      return;
-    }
-    const result = ctrl.checkDrawing();
-    if (result?.tier === "pass" && ctrl.stage === "freehand" && !hasNextPart) {
-      if (!recordedWordIdsRef.current.has(word.id)) {
-        recordedWordIdsRef.current.add(word.id);
-        const responseTimeMs =
-          attemptStartRef.current > 0 ? Math.max(400, Date.now() - attemptStartRef.current) : 1500;
-        recordExerciseAttempt({
+  }, [hasNextPart, router]);
+
+  const trainer = useWritingTrainer({
+    target,
+    trackedItemId: currentWordId,
+    stepType: "word_write",
+    stageHints: WORD_STAGE_HINTS,
+    recordConfig: word
+      ? {
           itemId: word.id,
           itemType: "word",
           skillPillar: "grammar_roots",
-          isCorrect: true,
-          responseTimeMs,
+          recordKey: word.id,
+          shouldRecord: !hasNextPart,
           explicitRating: hintRevealed ? 2 : 3,
-        })
-          .then((res) => setEarnedXp(res.xpEarned))
-          .catch(() => {});
-      }
-    }
-  };
+        }
+      : null,
+    completedPrimaryLabel: hasNextPart ? "Volgende woord" : "Klaar",
+    onCompletedPrimaryPress: handleCompletedPrimaryPress,
+    onResetTransientState: handleResetHint,
+  });
 
-  const primaryLabel = ctrl.canAdvance
-    ? "Volgende stap"
-    : isPartCompleted
-      ? hasNextPart
-        ? "Volgende woord"
-        : "Klaar"
-      : "Controleer";
+  const latinDisplay = word ? cleanLatinDisplay(word.suraytLat) : "";
+  const hasAudio = Boolean(word && (word.audioUrl || word.audioAltUrl));
 
-  return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+  const showPromptSerto = trainer.ctrl.stage !== "freehand" || trainer.ctrl.evaluation !== null;
+  const hideLatinHint =
+    trainer.ctrl.stage === "freehand" && trainer.ctrl.evaluation === null && !hintRevealed;
+
+  const promptSlot = (
+    <View
+      style={[
+        styles.promptCard,
+        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+      ]}
     >
-      {/* Top navigation bar */}
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={styles.iconBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Terug"
-        >
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-
-        <View style={styles.headerMeta}>
-          <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            Schrijf: {hideLatinHint ? word.translationNl : latinDisplay}
-          </Text>
-          {!hideLatinHint && (
-            <Text style={[styles.headerSub, { color: theme.textMuted }]} numberOfLines={1}>
-              {word.translationNl}
+      {showPromptSerto ? (
+        <Text style={[styles.promptWord, { color: theme.primaryText }]}>
+          {padSertoText(activePart)}
+        </Text>
+      ) : (
+        <View style={styles.hiddenPromptWrap}>
+          <View style={styles.hiddenPromptRow}>
+            <EyeOff size={18} color={theme.textMuted} />
+            <Text style={[styles.hiddenPromptText, { color: theme.textMuted }]}>
+              Schrijf uit je hoofd
             </Text>
+          </View>
+          {hideLatinHint && (
+            <Pressable
+              onPress={() => {
+                triggerSelectionHaptic();
+                setHintRevealed(true);
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Toon klank"
+              style={[
+                styles.hintPill,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Eye size={13} color={theme.textSecondary} />
+              <Text style={[styles.hintPillText, { color: theme.textSecondary }]}>Toon klank</Text>
+            </Pressable>
           )}
         </View>
+      )}
 
-        {hasAudio && (
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Beluister uitspraak"
-            style={[
-              styles.audioBtn,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Volume2 size={18} color={theme.primaryText} />
-          </Pressable>
-        )}
-      </View>
-
-      <ScrollView
-        scrollEnabled={!isDrawing}
-        contentContainerStyle={styles.body}
-        bounces={false}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Prompt card with active vocalized Serto word (hidden in freehand until checked) */}
-        <View
-          style={[
-            styles.promptCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          {showPromptSerto ? (
-            <Text style={[styles.promptWord, { color: theme.primaryText }]}>
-              {padSertoText(activePart)}
-            </Text>
-          ) : (
-            <View style={styles.hiddenPromptWrap}>
-              <View style={styles.hiddenPromptRow}>
-                <EyeOff size={18} color={theme.textMuted} />
-                <Text style={[styles.hiddenPromptText, { color: theme.textMuted }]}>
-                  Schrijf uit je hoofd
-                </Text>
-              </View>
-              {hideLatinHint && (
-                <Pressable
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setHintRevealed(true);
-                  }}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel="Toon klank"
+      {wordParts.length > 1 && (
+        <View style={styles.partRow}>
+          {wordParts.map((part, idx) => {
+            const isActive = idx === safePartIndex;
+            return (
+              <Pressable
+                key={`${part}_${idx}`}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  trainer.resetForSelectionChange();
+                  setPartIndex(idx);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                style={[
+                  styles.pillBtn,
+                  {
+                    backgroundColor: isActive ? theme.primarySoft : theme.surface,
+                    borderColor: isActive ? theme.primary : theme.border,
+                  },
+                ]}
+              >
+                <Text
                   style={[
-                    styles.hintPill,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
+                    styles.pillText,
+                    { color: isActive ? theme.primaryText : theme.textSecondary },
                   ]}
                 >
-                  <Eye size={13} color={theme.textSecondary} />
-                  <Text style={[styles.hintPillText, { color: theme.textSecondary }]}>
-                    Toon klank
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-
-          {wordParts.length > 1 && (
-            <View style={styles.partRow}>
-              {wordParts.map((part, idx) => {
-                const isActive = idx === safePartIndex;
-                return (
-                  <Pressable
-                    key={`${part}_${idx}`}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setHintRevealed(false);
-                      setEarnedXp(0);
-                      attemptStartRef.current = Date.now();
-                      setPartIndex(idx);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    style={[
-                      styles.pillBtn,
-                      {
-                        backgroundColor: isActive ? theme.primarySoft : theme.surface,
-                        borderColor: isActive ? theme.primary : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.pillText,
-                        { color: isActive ? theme.primaryText : theme.textSecondary },
-                      ]}
-                    >
-                      Woord {idx + 1}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
+                  Woord {idx + 1}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
+      )}
+    </View>
+  );
 
-        {/* Connected 3-stage progression bar */}
-        <WritingStageStepper
-          activeStage={ctrl.stage}
-          completedStages={ctrl.completedStages}
-          onSelectStage={(nextStage) => {
-            setHintRevealed(false);
-            setEarnedXp(0);
-            attemptStartRef.current = Date.now();
-            ctrl.selectStage(nextStage);
-          }}
-        />
-
-        {/* Shared interactive writing canvas */}
-        <WritingCanvas
-          target={target}
-          stage={ctrl.stage}
-          userStrokes={ctrl.userStrokes}
-          activeStroke={ctrl.activeStroke}
-          isActiveOnGlyph={ctrl.isActiveOnGlyph}
-          showComparisonOverlay={ctrl.evaluation !== null}
-          missedDiacritics={ctrl.evaluation?.missedDiacritics}
-          onStrokeStart={(pt) => {
-            if (attemptStartRef.current === 0) attemptStartRef.current = Date.now();
-            ctrl.handleStrokeStart(pt);
-          }}
-          onStrokeMove={ctrl.handleStrokeMove}
-          onStrokeEnd={ctrl.handleStrokeEnd}
-          onDrawingStateChange={setIsDrawing}
-        />
-
-        {/* Borderless idle hint or highlighted evaluation banner */}
-        <WritingFeedbackStrip
-          evaluation={ctrl.evaluation}
-          hintTextNl={stageHintNl}
-          earnedXp={earnedXp}
-        />
-      </ScrollView>
-
-      {/* Shared bottom thumb-zone action bar */}
-      <WritingActionBar
-        hasInk={ctrl.hasInk}
-        primaryLabel={primaryLabel}
-        primaryDisabled={!ctrl.hasInk && !ctrl.canAdvance && !isPartCompleted}
-        primaryTone={ctrl.canAdvance || isPartCompleted ? "success" : "primary"}
-        onReset={ctrl.resetCanvas}
-        onPrimaryPress={handlePrimaryPress}
-      />
-    </SafeAreaView>
+  return (
+    <WritingTrainerScreen
+      hasTarget={Boolean(word && target)}
+      emptyMessageNl="Woord kon niet worden geladen."
+      onBack={() => router.back()}
+      title={`Schrijf: ${word ? (hideLatinHint ? word.translationNl : latinDisplay) : ""}`}
+      subtitle={word && !hideLatinHint ? word.translationNl : undefined}
+      audio={
+        word && hasAudio
+          ? {
+              accessibilityLabel: "Beluister uitspraak",
+              onPress: () =>
+                suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl),
+            }
+          : null
+      }
+      promptSlot={promptSlot}
+      trainer={trainer}
+      target={target}
+      bodyPaddingHorizontal={12}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    gap: 10,
-  },
-  iconBtn: { padding: 4 },
-  headerMeta: { flex: 1 },
-  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 17 },
-  headerSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  audioBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  body: {
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 16,
-    gap: 12,
-    width: "100%",
-    maxWidth: 660,
-    alignSelf: "center",
-  },
   promptCard: {
     borderRadius: 16,
     borderWidth: 1,
@@ -445,26 +266,5 @@ const styles = StyleSheet.create({
   pillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
-  },
-  emptyWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    gap: 16,
-  },
-  emptyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 15,
-  },
-  fallbackBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 14,
-  },
-  fallbackBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    color: "#FFFFFF",
   },
 });

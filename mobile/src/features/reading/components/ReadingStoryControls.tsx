@@ -1,9 +1,10 @@
 import type React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Languages, Layers, List } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
 import type { ReadingScriptMode, ReadingViewMode } from "../../../core/db/repositories";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface ReadingStoryControlsProps {
@@ -46,7 +47,7 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
             <Pressable
               key={opt.key}
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onChangeScriptMode(opt.key);
               }}
               style={[
@@ -73,7 +74,7 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
       <View style={styles.subControlRow}>
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onToggleViewMode();
           }}
           style={[
@@ -94,7 +95,7 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
         {hasAnyNlTranslation && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onToggleShowAllTranslations();
             }}
             style={[
@@ -125,17 +126,25 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
 };
 
 const styles = StyleSheet.create({
-  controlsWrap: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 8 },
+  controlsWrap: {
+    ...centeredContentStyle,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 8,
+    gap: 8,
+  },
   modeRow: { flexDirection: "row", gap: 8 },
   modeBtn: {
     flex: 1,
     borderRadius: 10,
     borderWidth: 1,
+    paddingHorizontal: 6,
     paddingVertical: 8,
     alignItems: "center",
+    justifyContent: "center",
   },
-  modeLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  subControlRow: { flexDirection: "row", gap: 8 },
+  modeLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, textAlign: "center" },
+  subControlRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   subControlBtn: {
     flex: 1,
     flexDirection: "row",
@@ -147,5 +156,10 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 10,
   },
-  subControlText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  subControlText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+    flexShrink: 1,
+    textAlign: "center",
+  },
 });

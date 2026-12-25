@@ -104,6 +104,15 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
       WCAG_AA_TEXT_RATIO
     );
   });
+
+  test("containerless XpGainToast goldText achieves >= 4.5:1 on background and surfaceElevated", () => {
+    expect(contrastRatio(theme.goldText, theme.background)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+    expect(contrastRatio(theme.goldText, theme.surfaceElevated)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+  });
 });
 
 describe.each<ThemeMode>(["light", "dark"])(
@@ -115,6 +124,8 @@ describe.each<ThemeMode>(["light", "dark"])(
       const terracottaSoftOnSurface = compositeToHex(theme.terracottaSoft, theme.surface);
       const primarySoftOnSurface = compositeToHex(theme.primarySoft, theme.surface);
       const oliveSoftOnSurface = compositeToHex(theme.oliveSoft, theme.surface);
+      const oliveSoftOnBackground = compositeToHex(theme.oliveSoft, theme.background);
+      const oliveSoftOnElevated = compositeToHex(theme.oliveSoft, theme.surfaceElevated);
 
       expect(contrastRatio(theme.textMuted, goldSoftOnSurface)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
@@ -140,6 +151,12 @@ describe.each<ThemeMode>(["light", "dark"])(
       expect(contrastRatio(theme.oliveText, oliveSoftOnSurface)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
+      expect(contrastRatio(theme.oliveText, oliveSoftOnBackground)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
+      expect(contrastRatio(theme.oliveText, oliveSoftOnElevated)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
     });
   }
 );
@@ -148,7 +165,6 @@ describe("Level tiers WCAG 2.1 AA contrast", () => {
   test("level tier primary and secondary colors meet contrast thresholds", () => {
     const light = buildSuryoyeTheme("light");
     const dark = buildSuryoyeTheme("dark");
-    const levelModalBackdrop = compositeToHex("rgba(18, 14, 12, 0.93)", light.background);
 
     for (const tier of LEVEL_TIERS) {
       expect(contrastRatio(tier.primaryColor, light.background)).toBeGreaterThanOrEqual(
@@ -157,13 +173,13 @@ describe("Level tiers WCAG 2.1 AA contrast", () => {
       expect(contrastRatio(tier.primaryColor, light.surface)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
-      expect(contrastRatio(tier.secondaryColor, levelModalBackdrop)).toBeGreaterThanOrEqual(
+      expect(contrastRatio(tier.secondaryColor, light.celebrationBackdrop)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
       expect(contrastRatio(tier.secondaryColor, dark.surface)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
-      expect(contrastRatio("#1C1815", tier.secondaryColor)).toBeGreaterThanOrEqual(
+      expect(contrastRatio(light.onGold, tier.secondaryColor)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
     }

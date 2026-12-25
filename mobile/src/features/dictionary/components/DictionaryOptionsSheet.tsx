@@ -1,10 +1,10 @@
 import React from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowDownAZ, BookMarked, Check, X } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { ArrowDownAZ, BookMarked } from "lucide-react-native";
+import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { DictionaryFilter, DictionarySortMode } from "../dictionaryModel";
 
@@ -32,206 +32,84 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const insets = useSafeAreaInsets();
 
-  if (!visible) return null;
+  const selectSort = (mode: DictionarySortMode) => {
+    onClose();
+    requestAnimationFrame(() => onChangeSortMode(mode));
+  };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: theme.sheetBackdrop }]}
-        onPress={onClose}
-      >
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              paddingBottom: Math.max(insets.bottom + 18, 28),
-            },
-          ]}
-        >
-          <View style={[styles.dragHandle, { backgroundColor: theme.sheetHandle }]} />
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>Lijstopties</Text>
-            <Pressable
-              onPress={onClose}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Sluiten"
-            >
-              <X size={20} color={theme.textSecondary} />
-            </Pressable>
-          </View>
+    <BottomSheet visible={visible} onClose={onClose} minBottomPadding={28}>
+      <SheetHeader title="Lijstopties" closeVariant="plain" onClose={onClose} />
 
-          <View style={styles.section}>
-            <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>VOLGORDE</Text>
-            <View style={styles.optionGroup}>
-              <Pressable
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  onClose();
-                  requestAnimationFrame(() => onChangeSortMode("curriculum"));
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sortMode === "curriculum" }}
-                style={[
-                  styles.optionRow,
-                  {
-                    backgroundColor: sortMode === "curriculum" ? theme.primarySoft : theme.surface,
-                    borderColor: sortMode === "curriculum" ? theme.primary : theme.border,
-                  },
-                ]}
-              >
+      <View style={styles.content}>
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>VOLGORDE</Text>
+          <View style={styles.optionGroup}>
+            <SheetOptionRow
+              icon={
                 <BookMarked
                   size={16}
                   color={sortMode === "curriculum" ? theme.primaryText : theme.textSecondary}
                 />
-                <View style={styles.optionTextWrap}>
-                  <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
-                    Leerpad (per les)
-                  </Text>
-                  <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                    Huidige les bovenaan
-                  </Text>
-                </View>
-                {sortMode === "curriculum" && <Check size={16} color={theme.primaryText} />}
-              </Pressable>
+              }
+              title="Leerpad (per les)"
+              subtitle="Huidige les bovenaan"
+              selected={sortMode === "curriculum"}
+              onPress={() => selectSort("curriculum")}
+            />
 
-              <Pressable
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  onClose();
-                  requestAnimationFrame(() => onChangeSortMode("az_nl"));
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sortMode === "az_nl" }}
-                style={[
-                  styles.optionRow,
-                  {
-                    backgroundColor: sortMode === "az_nl" ? theme.primarySoft : theme.surface,
-                    borderColor: sortMode === "az_nl" ? theme.primary : theme.border,
-                  },
-                ]}
-              >
+            <SheetOptionRow
+              icon={
                 <ArrowDownAZ
                   size={16}
                   color={sortMode === "az_nl" ? theme.primaryText : theme.textSecondary}
                 />
-                <View style={styles.optionTextWrap}>
-                  <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
-                    Alfabetisch: Nederlands
-                  </Text>
-                  <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                    Sorteer op Nederlandse beginletter
-                  </Text>
-                </View>
-                {sortMode === "az_nl" && <Check size={16} color={theme.primaryText} />}
-              </Pressable>
+              }
+              title="Alfabetisch: Nederlands"
+              subtitle="Sorteer op Nederlandse beginletter"
+              selected={sortMode === "az_nl"}
+              onPress={() => selectSort("az_nl")}
+            />
 
-              <Pressable
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  onClose();
-                  requestAnimationFrame(() => onChangeSortMode("az_surayt"));
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sortMode === "az_surayt" }}
-                style={[
-                  styles.optionRow,
-                  {
-                    backgroundColor: sortMode === "az_surayt" ? theme.primarySoft : theme.surface,
-                    borderColor: sortMode === "az_surayt" ? theme.primary : theme.border,
-                  },
-                ]}
-              >
+            <SheetOptionRow
+              icon={
                 <ArrowDownAZ
                   size={16}
                   color={sortMode === "az_surayt" ? theme.primaryText : theme.textSecondary}
                 />
-                <View style={styles.optionTextWrap}>
-                  <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
-                    Alfabetisch: Surayt
-                  </Text>
-                  <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                    Sorteer op Latijnse Surayt-beginletter
-                  </Text>
-                </View>
-                {sortMode === "az_surayt" && <Check size={16} color={theme.primaryText} />}
-              </Pressable>
-            </View>
+              }
+              title="Alfabetisch: Surayt"
+              subtitle="Sorteer op Latijnse Surayt-beginletter"
+              selected={sortMode === "az_surayt"}
+              onPress={() => selectSort("az_surayt")}
+            />
           </View>
+        </View>
 
-          {learnedCount > 0 && (
-            <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>FILTER</Text>
-              <Pressable
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  const nextFilter: DictionaryFilter =
-                    activeFilter === "learned" ? "all" : "learned";
-                  onClose();
-                  requestAnimationFrame(() => onChangeFilter(nextFilter));
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: activeFilter === "learned" }}
-                style={[
-                  styles.optionRow,
-                  {
-                    backgroundColor: activeFilter === "learned" ? theme.primarySoft : theme.surface,
-                    borderColor: activeFilter === "learned" ? theme.primary : theme.border,
-                  },
-                ]}
-              >
-                <View style={styles.optionTextWrap}>
-                  <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
-                    Alleen geleerde woorden ({learnedCount})
-                  </Text>
-                  <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                    Toon alleen woorden die je al geoefend hebt
-                  </Text>
-                </View>
-                {activeFilter === "learned" && <Check size={16} color={theme.primaryText} />}
-              </Pressable>
-            </View>
-          )}
-        </Pressable>
-      </Pressable>
-    </Modal>
+        {learnedCount > 0 && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>FILTER</Text>
+            <SheetOptionRow
+              title={`Alleen geleerde woorden (${learnedCount})`}
+              subtitle="Toon alleen woorden die je al geoefend hebt"
+              selected={activeFilter === "learned"}
+              onPress={() => {
+                const nextFilter: DictionaryFilter = activeFilter === "learned" ? "all" : "learned";
+                onClose();
+                requestAnimationFrame(() => onChangeFilter(nextFilter));
+              }}
+            />
+          </View>
+        )}
+      </View>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    borderTopLeftRadius: RADII.sheetTop,
-    borderTopRightRadius: RADII.sheetTop,
-    borderWidth: 1,
-    paddingTop: 10,
-    paddingHorizontal: 18,
-    paddingBottom: 28,
+  content: {
     gap: 16,
-  },
-  dragHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: RADII.pill,
-    alignSelf: "center",
-    marginBottom: 2,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  title: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 17,
   },
   section: {
     gap: 8,
@@ -243,26 +121,5 @@ const styles = StyleSheet.create({
   },
   optionGroup: {
     gap: 8,
-  },
-  optionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  optionTextWrap: {
-    flex: 1,
-  },
-  optionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-  },
-  optionSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 1,
   },
 });

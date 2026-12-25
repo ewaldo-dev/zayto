@@ -188,6 +188,9 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
+  if (xpEarned > 0) {
+    useAppStore.getState().emitXpGain(xpEarned);
+  }
 
   return {
     nextState: decision.nextState,
@@ -290,6 +293,9 @@ export async function recordDialogueAttempt(
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  if (xpEarned > 0) {
+    useAppStore.getState().emitXpGain(xpEarned);
+  }
   return xpEarned;
 }
 
@@ -310,6 +316,7 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  useAppStore.getState().emitXpGain(xpEarned);
   return xpEarned;
 }
 

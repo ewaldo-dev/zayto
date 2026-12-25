@@ -3,8 +3,11 @@ import { useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
@@ -36,17 +39,7 @@ export default function ReadingDetailScreen() {
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top"]}
       >
-        <View style={styles.emptyWrap}>
-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-            Leestekst niet gevonden.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.backPill, { backgroundColor: theme.primary }]}
-          >
-            <Text style={[styles.backPillText, { color: theme.onPrimary }]}>Terug</Text>
-          </Pressable>
-        </View>
+        <EmptyStateView message="Leestekst niet gevonden." onAction={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -74,61 +67,61 @@ export default function ReadingDetailScreen() {
     ctrl.viewMode === "full" || ctrl.currentParaIdx >= ctrl.alignedParagraphs.length - 1;
 
   const openExercises = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     ctrl.stopAudio();
     router.push(`/reading/exercises/${story.id}` as any);
   };
 
+  const storyTitle = story.titleNl || story.titleSuraytLat;
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <View style={styles.topBarInner}>
-          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-            <ArrowLeft size={22} color={theme.textPrimary} />
-          </Pressable>
-          <View style={styles.headerMeta}>
-            <Text style={[styles.kicker, { color: theme.primaryText }]}>
-              QËRYONO {story.sourceSection}
-            </Text>
-            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {story.titleNl || story.titleSuraytLat}
-            </Text>
-          </View>
-          <View style={styles.headerActions}>
-            {story.glossary.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  ctrl.openGlossary(null, null);
-                }}
-                style={[
-                  styles.headerChipBtn,
-                  { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-                ]}
-                accessibilityLabel="Open woordenlijst"
-              >
-                <BookOpen size={13} color={theme.primaryText} />
-                <Text style={[styles.headerChipText, { color: theme.primaryText }]}>
-                  {story.glossary.length}
-                </Text>
-              </Pressable>
-            )}
-            {story.exercises.length > 0 && (
-              <Pressable
-                onPress={openExercises}
-                style={[
-                  styles.headerChipBtn,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-                accessibilityLabel="Open oefeningen"
-              >
-                <ClipboardList size={13} color={theme.textPrimary} />
-                <Text style={[styles.headerChipText, { color: theme.textPrimary }]}>Oefenen</Text>
-              </Pressable>
-            )}
-          </View>
-        </View>
-      </View>
+      <ScreenTopBar
+        layout="two-tier"
+        centered
+        kicker={`QËRYONO ${story.sourceSection}`}
+        title={isOnFirstPage ? undefined : storyTitle}
+        onBack={() => router.back()}
+        right={
+          story.glossary.length > 0 || story.exercises.length > 0 ? (
+            <>
+              {story.glossary.length > 0 && (
+                <Pressable
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    ctrl.openGlossary(null, null);
+                  }}
+                  style={[
+                    styles.headerChipBtn,
+                    { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open woordenlijst"
+                >
+                  <BookOpen size={13} color={theme.primaryText} />
+                  <Text style={[styles.headerChipText, { color: theme.primaryText }]}>
+                    {story.glossary.length}
+                  </Text>
+                </Pressable>
+              )}
+              {story.exercises.length > 0 && (
+                <Pressable
+                  onPress={openExercises}
+                  style={[
+                    styles.headerChipBtn,
+                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open oefeningen"
+                >
+                  <ClipboardList size={13} color={theme.textPrimary} />
+                  <Text style={[styles.headerChipText, { color: theme.textPrimary }]}>Oefenen</Text>
+                </Pressable>
+              )}
+            </>
+          ) : undefined
+        }
+      />
 
       <ReadingStoryControls
         scriptMode={ctrl.scriptMode}
@@ -235,8 +228,22 @@ export default function ReadingDetailScreen() {
         )}
 
         {isOnLastPage && (
-          <Pressable
+          <SuryoyeButton
+            label={
+              ctrl.isCompleted
+                ? "Verhaal gelezen (tik om te wijzigen)"
+                : "Markeer verhaal als gelezen"
+            }
+            variant="secondary"
+            haptic="none"
             onPress={ctrl.handleToggleCompleted}
+            icon={
+              ctrl.isCompleted ? (
+                <CheckCircle2 size={18} color={theme.oliveText} />
+              ) : (
+                <Circle size={18} color={theme.textMuted} />
+              )
+            }
             style={[
               styles.completeBtn,
               {
@@ -244,23 +251,11 @@ export default function ReadingDetailScreen() {
                 borderColor: ctrl.isCompleted ? theme.olive : theme.border,
               },
             ]}
-          >
-            {ctrl.isCompleted ? (
-              <CheckCircle2 size={18} color={theme.oliveText} />
-            ) : (
-              <Circle size={18} color={theme.textMuted} />
-            )}
-            <Text
-              style={[
-                styles.completeBtnText,
-                { color: ctrl.isCompleted ? theme.oliveText : theme.textPrimary },
-              ]}
-            >
-              {ctrl.isCompleted
-                ? "Verhaal gelezen (tik om te wijzigen)"
-                : "Markeer verhaal als gelezen"}
-            </Text>
-          </Pressable>
+            labelStyle={[
+              styles.completeBtnText,
+              { color: ctrl.isCompleted ? theme.oliveText : theme.textPrimary },
+            ]}
+          />
         )}
       </ScrollView>
 
@@ -305,26 +300,6 @@ export default function ReadingDetailScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  topBar: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  topBarInner: {
-    ...centeredContentStyle,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  headerMeta: { flex: 1, minWidth: 0 },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
-  },
-  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, marginTop: 1 },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 6 },
   headerChipBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -376,18 +351,9 @@ const styles = StyleSheet.create({
   },
   colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
   completeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
     borderWidth: 1,
     paddingVertical: 13,
     paddingHorizontal: 16,
   },
-  completeBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
-  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
-  backPill: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
-  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  completeBtnText: { fontSize: 13.5 },
 });

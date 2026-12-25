@@ -1,21 +1,29 @@
 import React from "react";
 import { ActivityIndicator, StyleProp, StyleSheet, Text, TextStyle, ViewStyle } from "react-native";
-import { triggerImpactHaptic } from "../../core/utils/hapticsUtils";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { PressableScale } from "./PressableScale";
 
-export type SuryoyeButtonVariant = "primary" | "secondary" | "growth";
+export type SuryoyeButtonVariant = "primary" | "secondary" | "growth" | "ghost";
+export type SuryoyeButtonHaptic = "impact" | "selection" | "success" | "none";
 
 interface SuryoyeButtonProps {
   label: string;
   onPress: () => void;
   variant?: SuryoyeButtonVariant;
+  haptic?: SuryoyeButtonHaptic;
   disabled?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
   labelStyle?: StyleProp<TextStyle>;
@@ -30,10 +38,13 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   label,
   onPress,
   variant = "primary",
+  haptic = "impact",
   disabled = false,
   loading = false,
   icon,
+  trailingIcon,
   accessibilityLabel,
+  accessibilityHint,
   testID,
   style,
   labelStyle,
@@ -44,47 +55,67 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   const backgroundColor =
     disabled && !loading
       ? theme.disabledSurface
-      : variant === "secondary"
-        ? theme.surfaceElevated
-        : variant === "growth"
-          ? theme.olive
-          : theme.primary;
+      : variant === "ghost"
+        ? "transparent"
+        : variant === "secondary"
+          ? theme.surfaceElevated
+          : variant === "growth"
+            ? theme.olive
+            : theme.primary;
 
   const borderColor =
     disabled && !loading
-      ? theme.border
-      : variant === "secondary"
-        ? theme.borderStrong
-        : backgroundColor;
+      ? variant === "ghost"
+        ? "transparent"
+        : variant === "growth"
+          ? theme.disabledSurface
+          : theme.border
+      : variant === "ghost"
+        ? "transparent"
+        : variant === "secondary"
+          ? theme.borderStrong
+          : backgroundColor;
+
+  const borderWidth =
+    variant === "ghost" ? 0 : variant === "secondary" || variant === "growth" ? 1.5 : 1;
 
   const textColor =
     disabled && !loading
       ? theme.disabledText
-      : variant === "secondary"
+      : variant === "secondary" || variant === "ghost"
         ? theme.textPrimary
         : variant === "growth"
           ? theme.onOlive
           : theme.onPrimary;
+
+  const showPressTint = variant === "secondary" || variant === "ghost";
 
   return (
     <PressableScale
       testID={testID}
       onPress={() => {
         if (isDisabled) return;
-        triggerImpactHaptic();
+        if (haptic === "impact") {
+          triggerImpactHaptic();
+        } else if (haptic === "selection") {
+          triggerSelectionHaptic();
+        } else if (haptic === "success") {
+          triggerNotificationHaptic("success");
+        }
         onPress();
       }}
       disabled={isDisabled}
-      showPressTint={variant === "secondary"}
+      showPressTint={showPressTint}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={[
         styles.button,
         {
           backgroundColor,
           borderColor,
-          borderWidth: variant === "secondary" && !disabled ? 1.5 : 1,
+          borderWidth,
         },
         style,
       ]}
@@ -95,6 +126,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
         <>
           {icon}
           <Text style={[styles.label, { color: textColor }, labelStyle]}>{label}</Text>
+          {trailingIcon}
         </>
       )}
     </PressableScale>

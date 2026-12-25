@@ -250,4 +250,190 @@ describe("useShadowRecorder", () => {
       "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder."
     );
   });
+
+  test("playUserRecording plays only user audio and unlocks hasHeardOwnVoice when clip finishes", async () => {
+    jest.useFakeTimers();
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+    await act(async () => {
+      result.current.playUserRecording("file:///tmp/only-user.m4a", 700);
+    });
+
+    expect(mockPlayPronunciation).not.toHaveBeenCalled();
+    expect(mockCreateAudioPlayer).toHaveBeenCalledWith("file:///tmp/only-user.m4a");
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    expect(result.current.playbackPhase).toBe("user");
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1100);
+    });
+
+    expect(mockPlayer.release).toHaveBeenCalledTimes(1);
+    expect(result.current.playbackPhase).toBe("idle");
+    expect(result.current.hasHeardOwnVoice).toBe(true);
+  });
+
+  test("hasHeardOwnVoice stays false if native is interrupted before user clip, unlocks after user clip, and unlocks on player error", async () => {
+    jest.useFakeTimers();
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      await result.current.playABComparison("file:///tmp/auto.m4a", 800);
+    });
+    expect(result.current.playbackPhase).toBe("native");
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+
+    // Interrupt mid-native with manual Native replay: cancels pending user clip, keeps locked.
+    await act(async () => {
+      await result.current.playNativeNormal();
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(1200);
+    });
+    expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
+    expect(result.current.playbackPhase).toBe("idle");
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+
+    // Full A->B sequence finishes user clip -> unlocks hasHeardOwnVoice.
+    await act(async () => {
+      await result.current.playABComparison("file:///tmp/auto2.m4a", 800);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(result.current.playbackPhase).toBe("user");
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1200);
+    });
+    expect(result.current.playbackPhase).toBe("idle");
+    expect(result.current.hasHeardOwnVoice).toBe(true);
+
+    // Resetting clears hasHeardOwnVoice; audio player error unlocks immediately to prevent deadlock.
+    await act(async () => {
+      result.current.resetRecording();
+    });
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+
+    mockCreateAudioPlayer.mockImplementationOnce(() => {
+      throw new Error("Transient file missing");
+    });
+    await act(async () => {
+      result.current.playUserRecording("file:///tmp/broken.m4a", 800);
+    });
+    expect(result.current.playbackPhase).toBe("idle");
+    expect(result.current.hasHeardOwnVoice).toBe(true);
+  });
+
+  test("resetRecording clears hasHeardOwnVoice without firing a duplicate haptic", async () => {
+    const haptics = jest.requireMock("expo-haptics");
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      result.current.resetRecording();
+    });
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+    expect(haptics.selectionAsync).not.toHaveBeenCalled();
+  });
+
+  test("playABComparison skips silent native wait when no native audio URL is present", async () => {
+    jest.useFakeTimers();
+    const silentPrompt: ShadowPrompt = {
+      id: "silent_1",
+      audioUrl: null,
+      audioAltUrl: null,
+      minRecordMs: 160,
+      nativePlaybackMs: 500,
+    };
+
+    const { result } = await renderHook(() =>
+      useShadowRecorder(silentPrompt, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      await result.current.playABComparison("file:///tmp/user-only.m4a", 600);
+    });
+
+    expect(mockPlayPronunciation).not.toHaveBeenCalled();
+    expect(result.current.playbackPhase).toBe("user");
+    expect(result.current.activeNativeRate).toBeNull();
+    expect(mockCreateAudioPlayer).toHaveBeenCalledWith("file:///tmp/user-only.m4a");
+  });
+
+  test("unlocks hasHeardOwnVoice via didJustFinish listener once and removes subscription", async () => {
+    jest.useFakeTimers();
+    let statusListener: ((status: { didJustFinish?: boolean }) => void) | null = null;
+    const mockRemove = jest.fn();
+    mockCreateAudioPlayer.mockImplementationOnce(
+      () =>
+        ({
+          ...mockPlayer,
+          addListener: (_event: string, cb: (status: { didJustFinish?: boolean }) => void) => {
+            statusListener = cb;
+            return { remove: mockRemove };
+          },
+        }) as typeof mockPlayer
+    );
+
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      result.current.playUserRecording("file:///tmp/finish-event.m4a", 1200);
+    });
+
+    expect(result.current.playbackPhase).toBe("user");
+    expect(result.current.hasHeardOwnVoice).toBe(false);
+
+    await act(async () => {
+      statusListener?.({ didJustFinish: true });
+    });
+
+    expect(mockRemove).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.release).toHaveBeenCalledTimes(1);
+    expect(result.current.playbackPhase).toBe("idle");
+    expect(result.current.hasHeardOwnVoice).toBe(true);
+
+    // Fallback timer firing later must not double-release or double-remove.
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(mockRemove).toHaveBeenCalledTimes(1);
+    expect(mockPlayer.release).toHaveBeenCalledTimes(1);
+  });
+
+  test("tracks activeNativeRate for normal and slow native playback", async () => {
+    jest.useFakeTimers();
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+
+    await act(async () => {
+      await result.current.playNativeSlow();
+    });
+    expect(result.current.playbackPhase).toBe("native");
+    expect(result.current.activeNativeRate).toBe(0.75);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(result.current.playbackPhase).toBe("idle");
+    expect(result.current.activeNativeRate).toBeNull();
+
+    await act(async () => {
+      await result.current.playNativeNormal();
+    });
+    expect(result.current.playbackPhase).toBe("native");
+    expect(result.current.activeNativeRate).toBe(1.0);
+  });
 });

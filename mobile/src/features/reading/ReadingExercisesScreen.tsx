@@ -2,8 +2,10 @@ import React, { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, BookOpen } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { BookOpen } from "lucide-react-native";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { triggerNotificationHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import {
   ExerciseQuestionStatus,
   ReadingScriptMode,
@@ -54,6 +56,7 @@ export default function ReadingExercisesScreen() {
     []
   );
 
+  const [trackedId, setTrackedId] = useState<string | undefined>(id);
   const [progressMap, setProgressMap] = useState<Record<string, ExerciseQuestionStatus>>(() =>
     id ? studyContentRepository.getExerciseProgress(id) : {}
   );
@@ -66,6 +69,17 @@ export default function ReadingExercisesScreen() {
   const [storySheetOpen, setStorySheetOpen] = useState(false);
   const [storySheetParaIdx, setStorySheetParaIdx] = useState<number | null>(null);
   const [activeGrammarTerm, setActiveGrammarTerm] = useState<string | null>(null);
+
+  if (id !== trackedId) {
+    setTrackedId(id);
+    setProgressMap(id ? studyContentRepository.getExerciseProgress(id) : {});
+    setActiveTab("A");
+    setFilterMode("all");
+    setFocusIndex(0);
+    setStorySheetOpen(false);
+    setStorySheetParaIdx(null);
+    setActiveGrammarTerm(null);
+  }
 
   const tabs = useMemo(
     () => (story ? buildExerciseTabs(story, progressMap) : []),
@@ -100,9 +114,9 @@ export default function ReadingExercisesScreen() {
     const updated = studyContentRepository.setExerciseQuestionStatus(story.id, qKey, resolved);
     setProgressMap(updated);
     if (resolved === "understood") {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
     } else {
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
     }
   };
 
@@ -135,17 +149,7 @@ export default function ReadingExercisesScreen() {
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top"]}
       >
-        <View style={styles.emptyWrap}>
-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-            Oefeningen niet gevonden.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.backPill, { backgroundColor: theme.primary }]}
-          >
-            <Text style={[styles.backPillText, { color: theme.onPrimary }]}>Terug</Text>
-          </Pressable>
-        </View>
+        <EmptyStateView message="Oefeningen niet gevonden." onAction={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -156,24 +160,19 @@ export default function ReadingExercisesScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <View style={styles.topBarInner}>
-          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-            <ArrowLeft size={22} color={theme.textPrimary} />
-          </Pressable>
-          <View style={styles.headerMeta}>
-            <Text style={[styles.kicker, { color: theme.primaryText }]}>
-              OEFENINGEN ({story.sourceSection})
-            </Text>
-            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {story.titleNl || story.titleSuraytLat}
-            </Text>
-          </View>
+      <ScreenTopBar
+        layout="two-tier"
+        centered
+        kicker={`OEFENINGEN (${story.sourceSection})`}
+        title={story.titleNl || story.titleSuraytLat}
+        onBack={() => router.back()}
+        right={
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               handleOpenStoryParagraph(null);
             }}
+            accessibilityRole="button"
             style={[
               styles.storyBtn,
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
@@ -182,8 +181,8 @@ export default function ReadingExercisesScreen() {
             <BookOpen size={13} color={theme.primaryText} />
             <Text style={[styles.storyBtnText, { color: theme.textPrimary }]}>Verhaal</Text>
           </Pressable>
-        </View>
-      </View>
+        }
+      />
 
       <ScrollView
         ref={scrollRef}
@@ -315,25 +314,6 @@ export default function ReadingExercisesScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  topBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  topBarInner: {
-    ...centeredContentStyle,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  headerMeta: { flex: 1, minWidth: 0 },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
-  },
-  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, marginTop: 1 },
   storyBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -377,8 +357,4 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     textAlign: "center",
   },
-  emptyWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
-  backPill: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999 },
-  backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
 });

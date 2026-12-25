@@ -1,8 +1,8 @@
 import React from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X } from "lucide-react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { AlphabetIndexEntry, DictionarySortMode } from "../dictionaryModel";
@@ -31,187 +31,129 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const insets = useSafeAreaInsets();
-
-  if (!visible) return null;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              paddingBottom: Math.max(insets.bottom + 18, 28),
-            },
-          ]}
-        >
-          <View style={styles.headerRow}>
-            <View>
-              <Text style={[styles.title, { color: theme.textPrimary }]}>Spring naar letter</Text>
-              <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                Gesorteerd op {sortMode === "az_nl" ? "Nederlands" : "Surayt (Latijn)"}
-              </Text>
-            </View>
-            <Pressable
-              onPress={onClose}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Sluiten"
-              style={styles.closeBtn}
-            >
-              <X size={20} color={theme.textSecondary} />
-            </Pressable>
-          </View>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      maxHeight="78%"
+      contentPaddingHorizontal={16}
+      minBottomPadding={28}
+    >
+      <SheetHeader
+        title="Spring naar letter"
+        subtitle={`Gesorteerd op ${sortMode === "az_nl" ? "Nederlands" : "Surayt (Latijn)"}`}
+        closeVariant="plain"
+        onClose={onClose}
+      />
 
-          <View
+      <View
+        style={[
+          styles.langToggleRow,
+          { backgroundColor: theme.surface, borderColor: theme.border },
+        ]}
+      >
+        <Pressable
+          onPress={() => {
+            triggerSelectionHaptic();
+            onChangeSortMode("az_nl");
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ selected: sortMode === "az_nl" }}
+          style={[styles.langBtn, sortMode === "az_nl" && { backgroundColor: theme.primary }]}
+        >
+          <Text
             style={[
-              styles.langToggleRow,
-              { backgroundColor: theme.surface, borderColor: theme.border },
+              styles.langBtnText,
+              { color: sortMode === "az_nl" ? theme.onPrimary : theme.textSecondary },
             ]}
           >
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                onChangeSortMode("az_nl");
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: sortMode === "az_nl" }}
-              style={[styles.langBtn, sortMode === "az_nl" && { backgroundColor: theme.primary }]}
-            >
-              <Text
-                style={[
-                  styles.langBtnText,
-                  { color: sortMode === "az_nl" ? "#FFFFFF" : theme.textSecondary },
-                ]}
-              >
-                Nederlands
-              </Text>
-            </Pressable>
+            Nederlands
+          </Text>
+        </Pressable>
 
+        <Pressable
+          onPress={() => {
+            triggerSelectionHaptic();
+            onChangeSortMode("az_surayt");
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ selected: sortMode === "az_surayt" }}
+          style={[styles.langBtn, sortMode === "az_surayt" && { backgroundColor: theme.primary }]}
+        >
+          <Text
+            style={[
+              styles.langBtnText,
+              { color: sortMode === "az_surayt" ? theme.onPrimary : theme.textSecondary },
+            ]}
+          >
+            Surayt
+          </Text>
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.gridScroll}
+        contentContainerStyle={styles.grid}
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+      >
+        {items.map((entry) => {
+          const isSelected = activeLetter === entry.letter;
+          return (
             <Pressable
+              key={entry.letter}
               onPress={() => {
-                Haptics.selectionAsync();
-                onChangeSortMode("az_surayt");
+                triggerSelectionHaptic();
+                onClose();
+                requestAnimationFrame(() => onSelectEntry(entry));
               }}
               accessibilityRole="button"
-              accessibilityState={{ selected: sortMode === "az_surayt" }}
-              style={[
-                styles.langBtn,
-                sortMode === "az_surayt" && { backgroundColor: theme.primary },
+              accessibilityLabel={`Spring naar ${entry.displayTitle}, ${entry.count} woorden`}
+              accessibilityState={{ selected: isSelected }}
+              style={({ pressed }) => [
+                styles.tile,
+                {
+                  backgroundColor: isSelected ? theme.primary : theme.surface,
+                  borderColor: isSelected ? theme.primary : theme.border,
+                  opacity: pressed ? 0.8 : 1,
+                },
               ]}
             >
               <Text
                 style={[
-                  styles.langBtnText,
-                  { color: sortMode === "az_surayt" ? "#FFFFFF" : theme.textSecondary },
+                  styles.tileLetter,
+                  { color: isSelected ? theme.onPrimary : theme.textPrimary },
                 ]}
+                numberOfLines={1}
               >
-                Surayt
+                {entry.letter}
+              </Text>
+              <Text
+                style={[
+                  styles.tileCount,
+                  { color: isSelected ? theme.onPrimaryMuted : theme.textMuted },
+                ]}
+                numberOfLines={1}
+              >
+                {entry.count}
               </Text>
             </Pressable>
-          </View>
-
-          <ScrollView
-            style={styles.gridScroll}
-            contentContainerStyle={styles.grid}
-            showsVerticalScrollIndicator={false}
-          >
-            {items.map((entry) => {
-              const isSelected = activeLetter === entry.letter;
-              return (
-                <Pressable
-                  key={entry.letter}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    onClose();
-                    requestAnimationFrame(() => onSelectEntry(entry));
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Spring naar ${entry.displayTitle}, ${entry.count} woorden`}
-                  accessibilityState={{ selected: isSelected }}
-                  style={({ pressed }) => [
-                    styles.tile,
-                    {
-                      backgroundColor: isSelected ? theme.primary : theme.surface,
-                      borderColor: isSelected ? theme.primary : theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.tileLetter,
-                      { color: isSelected ? "#FFFFFF" : theme.textPrimary },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {entry.letter}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.tileCount,
-                      { color: isSelected ? "rgba(255,255,255,0.85)" : theme.textMuted },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {entry.count}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+          );
+        })}
+      </ScrollView>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderWidth: 1,
-    paddingTop: 16,
-    paddingHorizontal: 16,
-    paddingBottom: 28,
-    maxHeight: "78%",
-    gap: 12,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  title: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 17,
-  },
-  subtitle: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   langToggleRow: {
     flexDirection: "row",
     padding: 3,
     borderRadius: 12,
     borderWidth: 1,
     gap: 4,
+    marginBottom: 12,
   },
   langBtn: {
     flex: 1,

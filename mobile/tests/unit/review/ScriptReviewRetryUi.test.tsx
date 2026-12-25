@@ -61,4 +61,18 @@ describe("script review retry and feedback UI", () => {
     );
     expect(getWrongText(/\(b\)/)).toBeTruthy();
   });
+
+  test("keeps QuizFeedbackDock visual text clean while exposing earnedXp in accessibilityLabel", async () => {
+    const { getByText, queryByText } = await render(
+      <QuizFeedbackDock isCorrect earnedXp={8} onNext={jest.fn()} />
+    );
+    const visualNode = getByText("Goed!");
+    expect(visualNode.props.accessibilityLabel).toBe("Goed! +8 XP");
+    expect(queryByText("Goed! +8 XP")).toBeNull();
+
+    const { getByText: getNoteText } = await render(
+      <QuizFeedbackDock isCorrect earnedXp={10} feedbackNote="Perfecte zin!" onNext={jest.fn()} />
+    );
+    expect(getNoteText("Perfecte zin!").props.accessibilityLabel).toBe("Perfecte zin!, +10 XP");
+  });
 });
