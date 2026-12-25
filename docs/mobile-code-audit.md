@@ -1,7 +1,7 @@
 # Code Audit: Zayto Mobile (React Native / Expo)
 
-Date: 2026-12-25
-Scope: `mobile/` (Expo app). Source code was read-only; this report is the only new file.
+Date: 2026-12-25 (updated after commits `6644f1c` and `f3eff58`)
+Scope: `mobile/` (Expo app). Original audit was read-only; status notes below track completed refactors.
 
 ## 1. Summary
 
@@ -15,7 +15,7 @@ Zayto is an offline-first Expo Router app in `mobile/` (part of a monorepo along
 | Styling | `StyleSheet.create` + `useSuryoyeTheme()` from `mobile/src/theme/colors.ts` (`SURYOYE_PALETTE`, light/dark), tokens in `mobile/src/theme/tokens.ts`, typography in `mobile/src/theme/typography.ts`, `centeredContentStyle` in `mobile/src/theme/layout.ts`; no NativeWind/Tailwind |
 | State and data | Zustand in `mobile/src/store/useAppStore.ts` (transient UI + hydrated stats), Drizzle ORM + `expo-sqlite` (web: `sql.js`) via OOP repositories |
 | Relevant modules already installed | `expo-audio`, `expo-haptics`, `expo-blur`, `expo-screen-capture`, `expo-sensors`, `expo-file-system`, `expo-web-browser`, `expo-constants`, `@react-native-community/netinfo`, `react-native-safe-area-context`, `react-native-reanimated`, `react-native-gesture-handler`, `react-native-svg`, `lucide-react-native` |
-| Size | 311 TS/TSX files, 71,883 LOC, 23 `*Screen.tsx`, 132 test files; 392 inline `<Pressable>` usages, 14 `<Modal>` usages; 82 files import `expo-haptics` directly (256 calls), 11 files use `hapticsUtils`; `SuryoyeButton` is used in 4 feature files and `PressableScale` in 5 |
+| Size | Original baseline: 311 TS/TSX files, 71,883 LOC, 23 `*Screen.tsx`, 132 test files; 392 inline `<Pressable>` usages, 14 `<Modal>` usages; `SuryoyeButton` in 4 feature files, `PressableScale` in 5. After `6644f1c` and `f3eff58`: 66 files still import `expo-haptics` directly (down from 82), 27 files use `hapticsUtils` (up from 11), 11 files import `BottomSheet` (covering all 12 sheets via `LearningPathActionSheet`), and 3 screens use `ScreenTopBar` and `EmptyStateView`. |
 
 Navigation and platform:
 - `mobile/src/app/_layout.tsx` is the root Stack (`headerShown: false`, `animation: "fade_from_bottom"`) with `(tabs)`, `onboarding`, `exam/[key]`, and `settings/*`; `(tabs)/_layout.tsx` contains the five tabs Start, Leerpad, Oefenen, Naslag, and Voortgang.
@@ -23,17 +23,19 @@ Navigation and platform:
 - There is one platform-specific source file: `mobile/src/db/client.web.ts`. Other platform differences live inline via `Platform.OS` (`useKeyboardHeight`, `engine/audio.ts`, `useMicPermission`, `FeedbackHost`, `FeedbackPromptBanner`, `useExamProctoring`). Safe areas are handled via `SafeAreaView`/`useSafeAreaInsets` from `react-native-safe-area-context`.
 - The app shell forces LTR (`I18nManager.allowRTL(false)` in `_layout.tsx`) because of explicit Serto builders. Serto typography invariants (`padSertoText`, `DualScriptText`, `MixedScriptText`, `NotoSansSyriacWestern-Regular`) must remain intact in every consolidation.
 
-### Top 3 Quick Wins
+### Top 3 Quick Wins (All Completed)
 
-1. **One `BottomSheet` family** for the 12 hand-rolled bottom sheets (`ChapterActionModal`, `ScriptLessonActionModal`, `ScriptLessonSettingsSheet`, `DictionaryOptionsSheet`, `AlphabetPickerModal`, `VerbConjugationModal`, `WordDetailModal`, `LetterDetailModal`, `StoryWordGlossModal`, `ReadingGlossarySheet`, `ExerciseStorySheet`, `GrammarTermSheet`). Same backdrop, sheet container, handle, header, close button, safe-area bottom, and option rows; also unifies Android modal props (`statusBarTranslucent`/`navigationBarTranslucent`) and accessibility.
-2. **`WritingTrainerScreen` for `WordWritingScreen` and `LetterWritingScreen`.** Two near-identical screens (470 and 412 LOC) sharing the same flow (`useWritingController`, `WritingCanvas`, `WritingStageStepper`, `WritingActionBar`, `WritingFeedbackStrip`), top bar, empty state, and primary-action logic. The existing `/dictionary/write` and `/alphabet/write` routes stay unchanged as thin wrappers.
-3. **`LearningPathActionSheet` for `ChapterActionModal` and `ScriptLessonActionModal`.** Both are functionally the same action panel for a learning-path stop (chapter or script lesson): header with title/subtitle/score pill, action rows with icon and subtitle, and a list mode with words or characters and audio. They differ only in data and actions.
+1. **One `BottomSheet` family (Done in `6644f1c`)** for the 12 hand-rolled bottom sheets (`ChapterActionModal`, `ScriptLessonActionModal`, `ScriptLessonSettingsSheet`, `DictionaryOptionsSheet`, `AlphabetPickerModal`, `VerbConjugationModal`, `WordDetailModal`, `LetterDetailModal`, `StoryWordGlossModal`, `ReadingGlossarySheet`, `ExerciseStorySheet`, `GrammarTermSheet`). Unified via `BottomSheet.tsx`, `SheetHeader.tsx`, and `SheetRows.tsx` with Android `statusBarTranslucent`/`navigationBarTranslucent`, safe-area bottom padding, and accessibility labels.
+2. **`WritingTrainerScreen` for `WordWritingScreen` and `LetterWritingScreen` (Done in `6644f1c`).** Unified into `WritingTrainerScreen.tsx` and `useWritingTrainer.ts`, keeping `/dictionary/write` and `/alphabet/write` as thin routes.
+3. **`LearningPathActionSheet` for `ChapterActionModal` and `ScriptLessonActionModal` (Done in `6644f1c`).** Unified into `LearningPathActionSheet.tsx` and `learningPathActionModel.ts`, built on top of `BottomSheet`.
 
 Beyond those, the largest structural win comes from repeated inline JSX patterns (section 2.10): buttons, progress bars, stat tiles, empty states, top bars, search fields, audio icon buttons, and list rows recur dozens of times with nearly identical styling and states.
 
 ## 2. Consolidation Candidates (Highest Value First)
 
-### 2.1 Bottom Sheet and Modal Family: Shared `BottomSheet` + `SheetHeader` + `SheetOptionRow` / `SheetActionRow`
+### 2.1 Bottom Sheet and Modal Family: Shared `BottomSheet` + `SheetHeader` + `SheetOptionRow` / `SheetActionRow` (Done)
+
+> **Status (`6644f1c`):** Completed. Added `BottomSheet.tsx`, `SheetHeader.tsx`, and `SheetRows.tsx` in `mobile/src/components/suryoye-ui/` with unified Android translucent modal props, safe-area bottom padding, and preserved `FlatList` flex chains. All 12 sheets are migrated (10 directly, plus `ChapterActionModal` and `ScriptLessonActionModal` via `LearningPathActionSheet`). Covered by `mobile/tests/unit/components/BottomSheet.test.tsx`. `LevelUpModal` and `FeedbackSheetModal` remain intentionally separate.
 
 **Files involved**
 
@@ -81,7 +83,9 @@ Do not fold into the same component: `LevelUpModal` (full-screen celebration wit
 - `DictionaryOptionsSheet` and `AlphabetPickerModal` use `requestAnimationFrame(() => onChange...)` after closing; keep that order so the Modal close animation does not overwrite the state update.
 - `I18nManager` LTR and Serto text: the sheet must not set its own `writingDirection`; leave `padSertoText` and `DualScriptText`/`MixedScriptText` untouched.
 
-### 2.2 `WordWritingScreen` + `LetterWritingScreen` into One Writing Trainer
+### 2.2 `WordWritingScreen` + `LetterWritingScreen` into One Writing Trainer (Done)
+
+> **Status (`6644f1c`):** Completed. Extracted `mobile/src/features/writing/components/WritingTrainerScreen.tsx` (using `ScreenTopBar` and `EmptyStateView`) and `mobile/src/features/writing/hooks/useWritingTrainer.ts`. `WordWritingScreen.tsx` and `LetterWritingScreen.tsx` are now thin wrappers keeping `/dictionary/write` and `/alphabet/write` unchanged. Covered by `mobile/tests/unit/writing/WritingTrainerScreen.test.tsx`.
 
 **Files involved**
 - `mobile/src/features/writing/WordWritingScreen.tsx` (470 LOC), route `mobile/src/app/dictionary/write.tsx`
@@ -105,7 +109,9 @@ Do not fold into the same component: `LevelUpModal` (full-screen celebration wit
 - The word version handles multi-word phrases and `hasNextPart`; the letter version does not. Do not add `partIndex` logic to the letter wrapper.
 - Web: both screens also work on web via `WritingCanvas` (no platform split). Keep `bounces={false}` and the scroll setup.
 
-### 2.3 `ChapterActionModal` + `ScriptLessonActionModal` into One `LearningPathActionSheet`
+### 2.3 `ChapterActionModal` + `ScriptLessonActionModal` into One `LearningPathActionSheet` (Done)
+
+> **Status (`6644f1c`):** Completed. Extracted `mobile/src/features/learning-path/components/LearningPathActionSheet.tsx` and `mobile/src/features/learning-path/engine/learningPathActionModel.ts`, built on `BottomSheet`. `ChapterActionModal.tsx` and `ScriptLessonActionModal.tsx` now delegate to it. Covered by `ChapterActionModal.test.tsx` and `ScriptLessonActionModal.test.tsx`.
 
 **Files involved**
 - `mobile/src/features/learning-path/components/ChapterActionModal.tsx` (383 LOC)
@@ -297,9 +303,9 @@ The patterns below recur with nearly identical styling, structure, and states (`
 | Pattern | Where it recurs | Proposal | Notes |
 |---|---|---|---|
 | Primary/secondary CTA buttons | 19 files with `primaryBtn:`; including `LessonSummaryView.tsx`, `ReviewSummaryView.tsx`, `ScriptLessonSummaryView.tsx`, `AlphabetPracticeSummary.tsx`, `ExamReportView.tsx`, `ExamGateView.tsx`, `StoryIntroView.tsx`, `StoryComprehensionView.tsx`, `ScriptExamScreen.tsx`, `ScriptLessonScreen.tsx`, `ReviewLobbyScreen.tsx`, `QuizFeedbackDock.tsx`, `WritingActionBar.tsx`, `WritingExerciseStep.tsx`, `ReviewEmptyStateCard.tsx`, `OnboardingScreen.tsx` | Extend `SuryoyeButton` (tone, trailing icon, disabled/loading, optional haptic) and migrate bare `Pressable` buttons | `SuryoyeButton` currently always triggers an impact haptic; make it configurable. Use WCAG tokens (`onPrimary`, `onOlive`, `onSaffron`, `onSolid`) instead of hardcoded `#FFFFFF`. Keep labels and `accessibilityLabel`s for tests. |
-| Close/icon buttons | `X` + `hitSlop={10}` in all 12 sheets; `ArrowLeft` back buttons in `AlphabetHubScreen`, `ChapterStoryScreen`, `ReadingDetailScreen`, `ReadingExercisesScreen`, `ReadingLibraryScreen`, `SurcofoDetailScreen`, `WordWritingScreen`, `LetterWritingScreen` | `SheetHeader` (2.1) and `ScreenTopBar`/`BackIconButton` | Keep 44 px hit target and `accessibilityLabel="Terug"`/`"Sluiten"`. |
-| Detail screen top bars | `AlphabetHubScreen` (back + title + subtitle + `Oefenen` pill), `ChapterStoryScreen` (back + kicker + title + step pill), `ReadingDetailScreen` (back + kicker + title + chips), `ReadingExercisesScreen` (back + kicker + title + `Verhaal` button), `SurcofoDetailScreen` (back + kicker + title), `ReadingLibraryScreen` (back + title + Serto), `WordWritingScreen` and `LetterWritingScreen` (back + title + sub + audio) | `ScreenTopBar` with `back`, `kicker?`, `title`, `subtitle?`, `right?`, `border?`, `centered` | `SettingsTopBar` stays for settings (it has its own `/(tabs)` fallback); consider basing it on `ScreenTopBar` later. Some titles use `numberOfLines={1}` (see anti-truncation rule in AGENTS.md). |
-| Empty/not-found states | `AlphabetPracticeScreen` (`Geen alfabetgegevens...`), `ReadingDetailScreen` (`Leestekst niet gevonden.`), `ReadingExercisesScreen`, `SurcofoDetailScreen`, `ChapterStoryScreen`, `ScriptLessonScreen`, `WordWritingScreen`, `LetterWritingScreen`, `LessonScreen`, `ReviewSessionScreen`, `ExamScreen` | `EmptyStateView` with `message`, `title?`, `icon?`, `actions` (back button) | Some screens use `SmoothProgressBar` or a `SuryoyeButton` back button; keep the existing route fallback. |
+| Close/icon buttons | `X` + `hitSlop={10}` in all 12 sheets; `ArrowLeft` back buttons in `AlphabetHubScreen`, `ChapterStoryScreen`, `ReadingDetailScreen`, `ReadingExercisesScreen`, `ReadingLibraryScreen`, `SurcofoDetailScreen`, `WordWritingScreen`, `LetterWritingScreen` | `SheetHeader` (2.1, done) and `ScreenTopBar` (partial) | All 12 sheets migrated to `SheetHeader` (`6644f1c`). `ScreenTopBar` is adopted by `WritingTrainerScreen`, `ReadingDetailScreen`, and `ReadingExercisesScreen`; remaining detail screens are pending. |
+| Detail screen top bars | `AlphabetHubScreen`, `ChapterStoryScreen`, `ReadingDetailScreen` (done), `ReadingExercisesScreen` (done), `SurcofoDetailScreen`, `ReadingLibraryScreen`, `WritingTrainerScreen` (done for word/letter writing) | `ScreenTopBar` with `back`, `kicker?`, `title?`, `subtitle?`, `right?`, `border?`, `layout="inline" \| "two-tier"`, `centered?` | Created in `6644f1c` and extended with `two-tier` + `kicker` + `centered` in `f3eff58` (`ScreenTopBar.test.tsx`). Remaining screens (`AlphabetHubScreen`, `ChapterStoryScreen`, `SurcofoDetailScreen`, `ReadingLibraryScreen`) still to migrate. |
+| Empty/not-found states | `AlphabetPracticeScreen`, `ReadingDetailScreen` (done), `ReadingExercisesScreen` (done), `SurcofoDetailScreen`, `ChapterStoryScreen`, `ScriptLessonScreen`, `WritingTrainerScreen` (done for word/letter writing), `LessonScreen`, `ReviewSessionScreen`, `ExamScreen` | `EmptyStateView` with `message`, `title?`, `icon?`, `actions` (back button) | Created in `6644f1c` and adopted in `WritingTrainerScreen`, `ReadingDetailScreen`, and `ReadingExercisesScreen`. Remaining screens still to migrate. |
 | Progress bars | `AlphabetPracticeScreen` (`progressTrack`/`progressFill`), `ScriptLessonSummaryView`, `ScriptExamScreen`, `ExamScreen`, `ExerciseSummaryHeader`, `ReviewSessionScreen`, `ReviewSummaryView` (daily goal), `ExamReportView` (pillars) | Extend `SmoothProgressBar` with `style`, `height`, `radius` and reuse everywhere (or a `ProgressBar` variant without `flex: 1`) | Keep existing thresholds (`Math.max(4, progressPct)`, etc.) per screen; preserve `withTiming` animation. |
 | Stat tiles | `LessonSummaryView` (`summaryBox`), `ReviewSummaryView` (`kpiBox`), `ScriptLessonSummaryView` (`statCard`), `AlphabetPracticeSummary` (`statCard`) | `SummaryStatTile` (`value`, `label`, `tone`) | Preserve test values and order; ties into 2.7. |
 | Score and status pills | `ChapterActionModal`/`ScriptLessonActionModal` (`scorePill`), `ReviewSessionScreen` (`retryBadge`), `ScriptLessonQuizStage` (`retryBadge`), `StoryComprehensionView` (`xpPill`), `ExamScreen`/`ScriptExamScreen` (`timerPill`), `ScriptLessonScreen`/`LessonScreen` (`speakMutedPill`), `ReviewLobbyScreen` (`soundToggle`, `heroPill`), `DictionaryHeader` (`activeFilterChip`) | `Pill`/`StatusPill` (`tone`, `icon?`, `label`) | Many pills are `Pressable` (mute, filters); keep the distinction between static badge and button. |
@@ -308,7 +314,7 @@ The patterns below recur with nearly identical styling, structure, and states (`
 | Word list rows (NL + Latin + Serto + audio) | `ChapterActionModal` (`wordRow`), `ScriptLessonActionModal` (`entryRow`), `StoryWordGlossModal` (`wordRow`), `ReadingGlossarySheet` (`glossaryRow`), `ExamReportView` (`missedRow`), `WordDetailModal` (missed/related rows) | `WordListRow` with `translationNl`, `latin`, `serto`, `audio?`, `onPress?`, `trailing?` | Differences in `cleanSertoDisplay`/`cleanLatinDisplay` and font sizes (20 to 24 px); do not accidentally drop text sanitization. RTL text remains wrapped with `padSertoText`. |
 | Silent-check options | `SpeakShadowStep` (lines 106-151) and `ScriptSpeakStage` (lines 233-280) | `SilentCheckOptions` (option, correct/wrong highlight, `CheckCircle2`/`XCircle`) | Ties into 2.6; keep `accessibilityRole="button"` and disabled after selection. |
 | Segmented controls/tabs | `NaslagSectionTabs`, `ReadingLibraryScreen` tab row, `ReadingStoryControls` `modeRow`, `ExerciseSummaryHeader` `tabRow`, `AlphabetHubScreen` tabs, `AlphabetModeBar` | `SegmentedControl`/`SegmentedTab` with `options`, `value`, `onChange`, `size` | `NaslagSectionTabs` has an extra compact stacked mode at `<520 px` or high `fontScale`; that responsive logic belongs in the shared component or a variant. |
-| Haptics calls | 256 direct `Haptics.*` calls in 82 files, often without `void`/`.catch`; `mobile/src/core/utils/hapticsUtils.ts` only has `triggerSelectionHaptic` and `triggerImpactHaptic` and is used in 11 files | Add `triggerNotificationHaptic(type)` and `triggerWarningHaptic()` and use the helper everywhere | The helper handles web/unsupported devices cleanly; some tests mock `Haptics` directly (`useShadowRecorder`, `ShadowComparePanel`, `LevelUpModal`). Keep existing calls in tests compatible. |
+| Haptics calls | Original baseline: 256 direct `Haptics.*` calls in 82 files. After `6644f1c` and `f3eff58`: 66 files import `expo-haptics` directly and 27 files use `hapticsUtils` | `triggerNotificationHaptic(kind)` added in `f3eff58` (`"success" \| "warning" \| "error"`); continue replacing direct calls | Partial. Helper already handles web/unsupported devices cleanly; some tests mock `Haptics` directly (`useShadowRecorder`, `ShadowComparePanel`, `LevelUpModal`). |
 | Keyboard-lift wrapper | `LessonScreen`, `ReviewSessionScreen`, and `ExamScreen` repeat `useKeyboardHeight()` + `useAnimatedStyle(() => ({ paddingBottom: keyboardHeightSv.value }))` and `edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}`; `FeedbackSheetModal` repeats the animated style with `insideModal: true` | Return `keyboardLiftStyle` from `useKeyboardHeight` or add `KeyboardLiftContainer` (`Animated.View` + `ref` + `onLayout`) | Do not replace the underlying hook with `KeyboardAvoidingView` (AGENTS.md: Android `behavior={undefined}` is forbidden). iOS uses `keyboardWillShow`, Android uses `keyboardDidShow`; preserve that. |
 | mm:ss formatter | `ExamScreen.formatTime`, `ScriptExamScreen.formatClock`, `HeroCardParts.formatHeroRemaining` are identical | One `formatClockDuration(sec)` in a domain-named model file (e.g. `engine/timeFormat.ts`) | No `utils.ts` filename (AGENTS.md); place alongside other formatters. |
 | Inline Serto formatting in error explanations | `ScriptLessonScreen` (lines 321-331) and `AlphabetPracticeScreen` (lines 250-262) split explanations on Syriac runs and wrap each run in a nested `<Text>` with `padSertoText` | `InlineSertoText` or reuse `MixedScriptText` for these explanation sentences | `MixedScriptText` already performs run splitting; verify font sizes/line heights match before replacing one with the other. |
@@ -342,11 +348,13 @@ Additionally, `expo-audio` ~58.0.12 provides `AudioPlaylist` (`createAudioPlayli
 **Replacement:** type players as `AudioPlayer` and statuses as `AudioStatus` from `expo-audio` (both exported in SDK 58). Use `player.remove()` (present on `AudioPlayer`) and `status.didJustFinish`/`status.isBuffering`/`status.playing`. The web branch (`window.Audio`) intentionally stays custom because the native player is not used there; do not replace `Platform.OS === "web"` branches. Keep existing race-condition tokens (`activeRequestId`, `previewRequestId`) and the `onFinished` callback; they are tested in `audioPlaybackManager.test.ts`.
 **Risks:** exact error fields differ per platform in `expo-audio`; where code currently relies on `status.error`/`playbackState === "failed"`, verify `AudioStatus` fields in the installed version or retain a narrow type guard instead of `any`.
 
-### 3.4 Haptics: Use the Existing Web-Safe Wrappers
+### 3.4 Haptics: Use the Existing Web-Safe Wrappers (In Progress)
 
-**File(s):** 82 files import `expo-haptics` directly (256 calls), for example `PhoneticTypeInput.tsx`, `ShadowComparePanel.tsx`, `ShadowRecorderControl.tsx`, `SpeakShadowStep.tsx`, `ScriptSpeakStage.tsx`, `LevelUpModal.tsx`, `AlphabetHubScreen.tsx`, `ReviewLobbyScreen.tsx`, `ScriptLessonScreen.tsx`, `WordDetailModal.tsx`.
-**Current custom code:** scattered `Haptics.selectionAsync()`, `Haptics.impactAsync(...)`, `Haptics.notificationAsync(...)` calls, partly without `void`/`.catch`, while `mobile/src/core/utils/hapticsUtils.ts` already provides `triggerSelectionHaptic()` and `triggerImpactHaptic()` with `Promise.resolve(...).catch(() => {})`.
-**Replacement:** extend `hapticsUtils.ts` with `triggerNotificationHaptic(type)` (and optionally `triggerWarningHaptic()`) and gradually replace direct calls in UI components. This is an internal helper over `expo-haptics`, not a new dependency. It avoids unhandled promise rejections on web/older devices and keeps behavior consistent.
+> **Status (`6644f1c`, `f3eff58`):** `triggerNotificationHaptic(kind: "success" | "warning" | "error")` is now implemented in `mobile/src/core/utils/hapticsUtils.ts`. Direct `expo-haptics` imports dropped from 82 files to 66, and `hapticsUtils` usage grew from 11 files to 27.
+
+**File(s):** 66 remaining files import `expo-haptics` directly (for example `PhoneticTypeInput.tsx`, `ShadowComparePanel.tsx`, `ShadowRecorderControl.tsx`, `SpeakShadowStep.tsx`, `ScriptSpeakStage.tsx`, `LevelUpModal.tsx`, `AlphabetHubScreen.tsx`, `ReviewLobbyScreen.tsx`, `ScriptLessonScreen.tsx`).
+**Current custom code:** scattered `Haptics.selectionAsync()`, `Haptics.impactAsync(...)`, `Haptics.notificationAsync(...)` calls, partly without `void`/`.catch`, while `mobile/src/core/utils/hapticsUtils.ts` provides `triggerSelectionHaptic()`, `triggerImpactHaptic()`, and `triggerNotificationHaptic()` with `Promise.resolve(...).catch(() => {})`.
+**Replacement:** continue migrating remaining UI components to `hapticsUtils.ts` (and optionally add `triggerWarningHaptic()` if needed). This is an internal helper over `expo-haptics`, not a new dependency. It avoids unhandled promise rejections on web/older devices and keeps behavior consistent.
 **Risks:** some tests mock `Haptics` methods and assert direct calls (including `useShadowRecorder`, `ShadowComparePanel`, `LevelUpModal`); migrate file by file and adjust mocks only where needed. `hapticsUtils` is fire-and-forget, which is desirable for UI feedback.
 
 ### 3.5 `useKeyboardHeight`: Return the Lift Style Directly
@@ -379,25 +387,26 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 
 ## 5. Priority Matrix
 
-| Item | Impact | Effort | Risk |
-|---|---|---|---|
-| Shared `BottomSheet` + `SheetHeader` + `SheetOptionRow`/`SheetActionRow` (2.1) | High | Medium | Medium |
-| `WritingTrainerScreen` for `WordWritingScreen` + `LetterWritingScreen` (2.2) | High | Medium | Low to medium |
-| `LearningPathActionSheet` for `ChapterActionModal` + `ScriptLessonActionModal` (2.3) | Medium | Low | Low |
-| Share quiz stimulus and answer state (2.4) | High | Medium to high | Medium |
-| Share exam session and exam chrome (2.5) | High | High | High (anti-cheat) |
-| Speaking stages: `SilentCheckOptions`/`ShadowSpeakStage` (2.6) | Medium | Medium | Medium |
-| Summary primitives: `SuryoyeButton`, `SummaryStatTile`, `ResultHero`, `SmoothProgressBar` (2.7) | High | Medium | Low to medium |
-| Learning-path rail `PathRailNode`/`PathRow` (2.8) | Medium | Medium | Medium |
-| `ReadingLibraryScreen` redirect/reuse `NaslagSectionTabs` (2.9) | Low | Low | Low to medium (deep links/back stack) |
-| Inline JSX: `ScreenTopBar`, `EmptyStateView`, `SearchField`, `AudioIconButton`, `WordListRow`, `Pill` (2.10) | High | Low to medium | Low |
-| `SegmentedControl` and `WordListRow` (2.10) | Medium | Medium | Low to medium |
-| Extend haptics via `hapticsUtils` (3.4, 2.10) | Low to medium | Low | Low |
-| `useShadowRecorder` on audio events (3.1) | Medium | Low to medium | Low to medium |
-| `useAudioSequencePlayer`: reuse `useAudioPlaybackState()` (3.2) | Low | Low | Low |
-| Type `engine/audio.ts` with `AudioPlayer`/`AudioStatus` (3.3) | Low | Low | Low to medium |
-| `AudioPlaylist` replacing `useAudioSequencePlayer` (3.2) | Medium to high | High | High (rate/fallback unconfirmed) |
-| `useKeyboardHeight` lift style/container (3.5) | Low | Low | Low |
-| mm:ss formatter and typed route casts (3.6) | Low | Low | Low |
+| Item | Impact | Effort | Risk | Status |
+|---|---|---|---|---|
+| Shared `BottomSheet` + `SheetHeader` + `SheetOptionRow`/`SheetActionRow` (2.1) | High | Medium | Medium | Done (`6644f1c`) |
+| `WritingTrainerScreen` for `WordWritingScreen` + `LetterWritingScreen` (2.2) | High | Medium | Low to medium | Done (`6644f1c`) |
+| `LearningPathActionSheet` for `ChapterActionModal` + `ScriptLessonActionModal` (2.3) | Medium | Low | Low | Done (`6644f1c`) |
+| Share quiz stimulus and answer state (2.4) | High | Medium to high | Medium | Pending |
+| Share exam session and exam chrome (2.5) | High | High | High (anti-cheat) | Pending |
+| Speaking stages: `SilentCheckOptions`/`ShadowSpeakStage` (2.6) | Medium | Medium | Medium | Pending |
+| Summary primitives: `SuryoyeButton`, `SummaryStatTile`, `ResultHero`, `SmoothProgressBar` (2.7) | High | Medium | Low to medium | Pending |
+| Learning-path rail `PathRailNode`/`PathRow` (2.8) | Medium | Medium | Medium | Pending |
+| `ReadingLibraryScreen` redirect/reuse `NaslagSectionTabs` (2.9) | Low | Low | Low to medium (deep links/back stack) | Pending |
+| Inline JSX: `ScreenTopBar`, `EmptyStateView` (2.10) | High | Low | Low | Partial (`6644f1c`, `f3eff58`: 3 screens done) |
+| Inline JSX: `SearchField`, `AudioIconButton`, `WordListRow`, `Pill` (2.10) | High | Low to medium | Low | Pending |
+| `SegmentedControl` and `WordListRow` (2.10) | Medium | Medium | Low to medium | Pending |
+| Extend haptics via `hapticsUtils` (3.4, 2.10) | Low to medium | Low | Low | Partial (`f3eff58`: helper complete; 27/93 migrated) |
+| `useShadowRecorder` on audio events (3.1) | Medium | Low to medium | Low to medium | Pending |
+| `useAudioSequencePlayer`: reuse `useAudioPlaybackState()` (3.2) | Low | Low | Low | Pending |
+| Type `engine/audio.ts` with `AudioPlayer`/`AudioStatus` (3.3) | Low | Low | Low to medium | Pending |
+| `AudioPlaylist` replacing `useAudioSequencePlayer` (3.2) | Medium to high | High | High (rate/fallback unconfirmed) | Pending |
+| `useKeyboardHeight` lift style/container (3.5) | Low | Low | Low | Pending |
+| mm:ss formatter and typed route casts (3.6) | Low | Low | Low | Pending |
 
-Recommended order: start with 2.1 (the four simple sheets only), 2.3, and the low-risk inline primitives from 2.10 (buttons, top bars, empty states, search fields, haptics); then 2.2 and 2.7; and only after that 2.4, 2.5, and 2.6. Keep `cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test` and Prettier green at every step, and for modal and exam changes explicitly verify Android (edge-to-edge, hardware back, split-screen) and iOS (keyboard events and safe areas).
+Recommended next order: finish adopting `ScreenTopBar` and `EmptyStateView` on the remaining detail screens (2.10), then tackle the remaining low-risk inline primitives (`SearchField`, `AudioIconButton`, `WordListRow`, `Pill`, `SuryoyeButton`/summary primitives in 2.7) and `hapticsUtils` cleanup (3.4); only after that move to 2.4, 2.5, and 2.6. Keep `cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test` and Prettier green at every step, and for modal and exam changes explicitly verify Android (edge-to-edge, hardware back, split-screen) and iOS (keyboard events and safe areas).
