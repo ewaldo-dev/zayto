@@ -1,18 +1,10 @@
 import React, { useMemo, useState } from "react";
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { BookOpen, Search, Volume2, X } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -30,8 +22,8 @@ interface ReadingGlossarySheetProps {
 }
 
 /**
- * Dual-mode Fušoqe bottom sheet with detached backdrop overlay so Android touch
- * gestures never block inner ScrollView or FlatList scrolling.
+ * Dual-mode Fušoqe bottom sheet built on the detached-backdrop BottomSheet
+ * so Android touch gestures never block inner ScrollView or FlatList scrolling.
  */
 export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   visible,
@@ -44,7 +36,6 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
   const [onlyCurrentParagraph, setOnlyCurrentParagraph] = useState(false);
 
@@ -68,8 +59,6 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
     });
   }, [glossary, query, onlyCurrentParagraph, activeSet]);
 
-  if (!visible) return null;
-
   const selectedAudio = selectedItem ? findOfflineAudioForGlossary(selectedItem, audioIndex) : null;
 
   const renderGlossaryRow = ({ item }: { item: ReadingGlossaryItem }) => {
@@ -90,7 +79,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
         {matchAudio && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               suraytAudio.playPreview(
                 `${storyId}_gloss_${item.num}`,
                 matchAudio.audioUrl,
@@ -99,6 +88,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               );
             }}
             style={[styles.rowAudioBtn, { backgroundColor: theme.primarySoft }]}
+            accessibilityRole="button"
             accessibilityLabel={`Beluister ${item.suraytLat}`}
             hitSlop={6}
           >
@@ -110,224 +100,177 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.modalRoot}>
-        <Pressable
-          style={[StyleSheet.absoluteFill, styles.backdrop]}
-          onPress={onClose}
-          accessibilityLabel="Sluit woordverklaring"
-        />
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      maxHeight="82%"
+      contentPaddingHorizontal={0}
+      bottomInsetExtra={14}
+      minBottomPadding={24}
+      backdropAccessibilityLabel="Sluit woordverklaring"
+    >
+      <SheetHeader
+        title={selectedItem ? "Woordverklaring (Fušoqe)" : `Woordenlijst (${glossary.length})`}
+        icon={<BookOpen size={16} color={theme.primaryText} />}
+        closeVariant="plain"
+        bordered
+        onClose={onClose}
+      />
 
-        <View
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              paddingBottom: Math.max(insets.bottom + 14, 24),
-            },
-          ]}
+      {selectedItem ? (
+        <ScrollView
+          style={styles.singleScroll}
+          contentContainerStyle={styles.singleBody}
+          showsVerticalScrollIndicator
+          nestedScrollEnabled
+          bounces={false}
         >
-          <View style={styles.handleWrap}>
-            <View style={[styles.handleBar, { backgroundColor: theme.border }]} />
-          </View>
+          {Boolean(selectedItem.suraytSerto) && (
+            <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
+              {padSertoText(selectedItem.suraytSerto)}
+            </Text>
+          )}
+          <Text style={[styles.singleLat, { color: theme.primaryText }]}>
+            {selectedItem.suraytLat}
+          </Text>
+          <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
+            {selectedItem.translationNl}
+          </Text>
 
-          <View style={[styles.headerRow, { borderBottomColor: theme.border }]}>
-            <View style={styles.headerTitleWrap}>
-              <BookOpen size={16} color={theme.primaryText} />
-              <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-                {selectedItem ? "Woordverklaring (Fušoqe)" : `Woordenlijst (${glossary.length})`}
-              </Text>
-            </View>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Sluiten">
-              <X size={20} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-
-          {selectedItem ? (
-            <ScrollView
-              style={styles.singleScroll}
-              contentContainerStyle={styles.singleBody}
-              showsVerticalScrollIndicator
-              nestedScrollEnabled
-              bounces={false}
+          {selectedAudio && (
+            <Pressable
+              onPress={() => {
+                triggerSelectionHaptic();
+                suraytAudio.playPreview(
+                  `${storyId}_gloss_${selectedItem.num}`,
+                  selectedAudio.audioUrl,
+                  1.0,
+                  selectedAudio.audioAltUrl
+                );
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.audioBtn,
+                {
+                  backgroundColor: theme.primarySoft,
+                  borderColor: theme.primary,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
             >
-              {Boolean(selectedItem.suraytSerto) && (
-                <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
-                  {padSertoText(selectedItem.suraytSerto)}
-                </Text>
-              )}
-              <Text style={[styles.singleLat, { color: theme.primaryText }]}>
-                {selectedItem.suraytLat}
+              <Volume2 size={15} color={theme.primaryText} />
+              <Text style={[styles.audioBtnText, { color: theme.primaryText }]}>
+                Beluister woorduitspraak (woordenboek)
               </Text>
-              <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
-                {selectedItem.translationNl}
-              </Text>
+            </Pressable>
+          )}
 
-              {selectedAudio && (
-                <Pressable
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    suraytAudio.playPreview(
-                      `${storyId}_gloss_${selectedItem.num}`,
-                      selectedAudio.audioUrl,
-                      1.0,
-                      selectedAudio.audioAltUrl
-                    );
-                  }}
-                  style={({ pressed }) => [
-                    styles.audioBtn,
-                    {
-                      backgroundColor: theme.primarySoft,
-                      borderColor: theme.primary,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Volume2 size={15} color={theme.primaryText} />
-                  <Text style={[styles.audioBtnText, { color: theme.primaryText }]}>
-                    Beluister woorduitspraak (woordenboek)
-                  </Text>
-                </Pressable>
-              )}
-
-              <Pressable
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  onSelectItem(null);
-                }}
-                style={[styles.allLinkBtn, { borderColor: theme.border }]}
-              >
-                <Text style={[styles.allLinkText, { color: theme.textSecondary }]}>
-                  Bekijk volledige woordenlijst ({glossary.length})
-                </Text>
+          <Pressable
+            onPress={() => {
+              triggerSelectionHaptic();
+              onSelectItem(null);
+            }}
+            accessibilityRole="button"
+            style={[styles.allLinkBtn, { borderColor: theme.border }]}
+          >
+            <Text style={[styles.allLinkText, { color: theme.textSecondary }]}>
+              Bekijk volledige woordenlijst ({glossary.length})
+            </Text>
+          </Pressable>
+        </ScrollView>
+      ) : (
+        <View style={styles.listWrap}>
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <Search size={14} color={theme.textMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Zoek woord of betekenis..."
+              placeholderTextColor={theme.textMuted}
+              style={[styles.searchInput, { color: theme.textPrimary }]}
+            />
+            {query.length > 0 && (
+              <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                <X size={14} color={theme.textMuted} />
               </Pressable>
-            </ScrollView>
-          ) : (
-            <View style={styles.listWrap}>
-              <View
+            )}
+          </View>
+
+          {activeSet && activeSet.size > 0 && (
+            <View style={styles.filterRow}>
+              <Pressable
+                onPress={() => setOnlyCurrentParagraph(false)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !onlyCurrentParagraph }}
                 style={[
-                  styles.searchBox,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
+                  styles.filterChip,
+                  {
+                    backgroundColor: !onlyCurrentParagraph ? theme.primary : theme.surface,
+                    borderColor: !onlyCurrentParagraph ? theme.primary : theme.border,
+                  },
                 ]}
               >
-                <Search size={14} color={theme.textMuted} />
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Zoek woord of betekenis..."
-                  placeholderTextColor={theme.textMuted}
-                  style={[styles.searchInput, { color: theme.textPrimary }]}
-                />
-                {query.length > 0 && (
-                  <Pressable onPress={() => setQuery("")} hitSlop={8}>
-                    <X size={14} color={theme.textMuted} />
-                  </Pressable>
-                )}
-              </View>
-
-              {activeSet && activeSet.size > 0 && (
-                <View style={styles.filterRow}>
-                  <Pressable
-                    onPress={() => setOnlyCurrentParagraph(false)}
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor: !onlyCurrentParagraph ? theme.primary : theme.surface,
-                        borderColor: !onlyCurrentParagraph ? theme.primary : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        { color: !onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
-                      ]}
-                    >
-                      Hele verhaal ({glossary.length})
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setOnlyCurrentParagraph(true)}
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor: onlyCurrentParagraph ? theme.primary : theme.surface,
-                        borderColor: onlyCurrentParagraph ? theme.primary : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        { color: onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
-                      ]}
-                    >
-                      Deze alinea ({activeSet.size})
-                    </Text>
-                  </Pressable>
-                </View>
-              )}
-
-              <FlatList
-                data={filteredItems}
-                keyExtractor={(item) => String(item.num)}
-                renderItem={renderGlossaryRow}
-                style={styles.scrollList}
-                contentContainerStyle={styles.scrollListContent}
-                showsVerticalScrollIndicator
-                nestedScrollEnabled
-                keyboardShouldPersistTaps="handled"
-                initialNumToRender={16}
-                ListEmptyComponent={
-                  <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                    Geen woordverklaringen gevonden.
-                  </Text>
-                }
-              />
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    { color: !onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
+                  ]}
+                >
+                  Hele verhaal ({glossary.length})
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setOnlyCurrentParagraph(true)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: onlyCurrentParagraph }}
+                style={[
+                  styles.filterChip,
+                  {
+                    backgroundColor: onlyCurrentParagraph ? theme.primary : theme.surface,
+                    borderColor: onlyCurrentParagraph ? theme.primary : theme.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    { color: onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
+                  ]}
+                >
+                  Deze alinea ({activeSet.size})
+                </Text>
+              </Pressable>
             </View>
           )}
+
+          <FlatList
+            data={filteredItems}
+            keyExtractor={(item) => String(item.num)}
+            renderItem={renderGlossaryRow}
+            style={styles.scrollList}
+            contentContainerStyle={styles.scrollListContent}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={16}
+            ListEmptyComponent={
+              <Text style={[styles.emptyText, { color: theme.textMuted }]}>
+                Geen woordverklaringen gevonden.
+              </Text>
+            }
+          />
         </View>
-      </View>
-    </Modal>
+      )}
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  modalRoot: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  backdrop: {
-    backgroundColor: "rgba(0,0,0,0.46)",
-  },
-  sheet: {
-    maxHeight: "82%",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    overflow: "hidden",
-  },
-  handleWrap: {
-    alignItems: "center",
-    paddingTop: 10,
-    paddingBottom: 2,
-  },
-  handleBar: {
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerTitleWrap: { flexDirection: "row", alignItems: "center", gap: 8 },
-  headerTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
   singleScroll: { flexGrow: 0 },
   singleBody: { padding: 20, gap: 10 },
   singleSerto: {
@@ -390,7 +333,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   filterChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollList: { maxHeight: 420 },
+  scrollList: { maxHeight: 420, flexGrow: 0, flexShrink: 1 },
   scrollListContent: { paddingBottom: 12 },
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -405,7 +348,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  glossaryMain: { flex: 1, gap: 2 },
+  glossaryMain: { flex: 1, minWidth: 0, gap: 2 },
   glossaryTop: {
     flexDirection: "row",
     alignItems: "center",

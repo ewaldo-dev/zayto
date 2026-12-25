@@ -1,17 +1,11 @@
 import React, { useCallback, useEffect, useRef } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bookmark, PenTool, Volume2, X } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { Bookmark, PenTool, Volume2 } from "lucide-react-native";
+import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -103,297 +97,244 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   const familyVariants = getLinkedVariants(familyRoot, allLetters);
   const familyMembers = familyVariants.length > 0 ? [familyRoot, ...familyVariants] : [];
 
+  const listenInk = isHeroPlaying ? theme.onOlive : theme.onPrimary;
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={handleClose}>
-      <View style={styles.backdrop}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={handleClose}
-          accessibilityRole="button"
-          accessibilityLabel="Sluit letterdetails"
-        />
-
-        <View
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              paddingBottom: Math.max(18, insets.bottom + 10),
-            },
-          ]}
-        >
-          <View style={styles.headerRow}>
-            <View style={styles.headerMeta}>
-              <Text
-                style={[styles.letterName, { color: theme.textPrimary }]}
-                accessibilityRole="header"
-              >
-                {letter.nameLat}
-              </Text>
-              <Text style={[styles.letterSub, { color: theme.textSecondary }]}>{soundSummary}</Text>
-            </View>
-
-            <View style={styles.headerActions}>
-              {onToggleSave && (
+    <BottomSheet
+      visible
+      onClose={handleClose}
+      maxHeight="90%"
+      showHandle={false}
+      bottomInsetExtra={10}
+      minBottomPadding={18}
+      backdropAccessibilityLabel="Sluit letterdetails"
+    >
+      <SheetHeader
+        title={letter.nameLat}
+        subtitle={soundSummary}
+        titleAccessibilityRole="header"
+        closeVariant="plain"
+        onClose={handleClose}
+        style={styles.headerSpacing}
+        trailing={
+          onToggleSave ? (
+            <Pressable
+              onPress={() => onToggleSave(letter.id)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSaved }}
+              accessibilityLabel={
+                isSaved ? "Verwijder uit bewaarde letters" : "Bewaar letter in naslag"
+              }
+              style={[
+                styles.bookmarkBtn,
+                {
+                  backgroundColor: isSaved ? theme.primarySoft : theme.surface,
+                  borderColor: isSaved ? theme.primary : theme.border,
+                },
+              ]}
+            >
+              <Bookmark
+                size={17}
+                color={isSaved ? theme.primaryText : theme.textSecondary}
+                fill={isSaved ? theme.primary : "none"}
+              />
+            </Pressable>
+          ) : undefined
+        }
+      >
+        {familyMembers.length > 1 && (
+          <View style={styles.familyRow}>
+            {familyMembers.map((member) => {
+              const isActive = member.id === letter.id;
+              return (
                 <Pressable
-                  onPress={() => onToggleSave(letter.id)}
-                  hitSlop={8}
+                  key={member.id}
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    onSelectLetter(member);
+                  }}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: isSaved }}
-                  accessibilityLabel={
-                    isSaved ? "Verwijder uit bewaarde letters" : "Bewaar letter in naslag"
-                  }
+                  accessibilityState={{ selected: isActive }}
+                  accessibilityLabel={`Bekijk ${member.nameLat}, klank ${member.latinChar}`}
                   style={[
-                    styles.bookmarkBtn,
+                    styles.familyChip,
                     {
-                      backgroundColor: isSaved ? theme.primarySoft : theme.surface,
-                      borderColor: isSaved ? theme.primary : theme.border,
+                      backgroundColor: isActive ? theme.primary : theme.surface,
+                      borderColor: isActive ? theme.primary : theme.border,
                     },
                   ]}
                 >
-                  <Bookmark
-                    size={17}
-                    color={isSaved ? theme.primaryText : theme.textSecondary}
-                    fill={isSaved ? theme.primary : "none"}
-                  />
-                </Pressable>
-              )}
-              <Pressable
-                onPress={handleClose}
-                hitSlop={10}
-                style={styles.closeBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Sluiten"
-              >
-                <X size={22} color={theme.textSecondary} />
-              </Pressable>
-            </View>
-          </View>
-
-          {familyMembers.length > 1 && (
-            <View style={styles.familyRow}>
-              {familyMembers.map((member) => {
-                const isActive = member.id === letter.id;
-                return (
-                  <Pressable
-                    key={member.id}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      onSelectLetter(member);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    accessibilityLabel={`Bekijk ${member.nameLat}, klank ${member.latinChar}`}
+                  <Text
                     style={[
-                      styles.familyChip,
+                      styles.familySerto,
+                      { color: isActive ? theme.onPrimary : theme.textPrimary },
+                    ]}
+                  >
+                    {padSertoText(member.sertoIsolated)}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.familyLabel,
+                      { color: isActive ? theme.onPrimary : theme.textSecondary },
+                    ]}
+                  >
+                    {member.latinChar}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </SheetHeader>
+
+      <ScrollView
+        ref={scrollViewRef}
+        showsVerticalScrollIndicator
+        nestedScrollEnabled
+        contentContainerStyle={[
+          styles.scrollBody,
+          { paddingBottom: Math.max(24, insets.bottom + 16) },
+        ]}
+      >
+        <View
+          style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        >
+          <View style={styles.heroTopRow}>
+            <Text style={[styles.heroGlyph, { color: theme.primaryText }]}>
+              {padSertoText(letter.sertoIsolated)}
+            </Text>
+
+            <View style={styles.heroRight}>
+              <View style={styles.badgeRow}>
+                <View
+                  style={[
+                    styles.infoBadge,
+                    {
+                      backgroundColor: joiningModel.isRightOnly
+                        ? theme.terracottaSoft
+                        : theme.oliveSoft,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.infoBadgeText,
                       {
-                        backgroundColor: isActive ? theme.primary : theme.surface,
-                        borderColor: isActive ? theme.primary : theme.border,
+                        color: joiningModel.isRightOnly ? theme.terracottaText : theme.oliveText,
                       },
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.familySerto,
-                        { color: isActive ? "#FFFFFF" : theme.textPrimary },
-                      ]}
-                    >
-                      {padSertoText(member.sertoIsolated)}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.familyLabel,
-                        { color: isActive ? "#FFFFFF" : theme.textSecondary },
-                      ]}
-                    >
-                      {member.latinChar}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-
-          <ScrollView
-            ref={scrollViewRef}
-            showsVerticalScrollIndicator
-            nestedScrollEnabled
-            contentContainerStyle={[
-              styles.scrollBody,
-              { paddingBottom: Math.max(24, insets.bottom + 16) },
-            ]}
-          >
-            <View
-              style={[
-                styles.heroCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <View style={styles.heroTopRow}>
-                <Text style={[styles.heroGlyph, { color: theme.primaryText }]}>
-                  {padSertoText(letter.sertoIsolated)}
-                </Text>
-
-                <View style={styles.heroRight}>
-                  <View style={styles.badgeRow}>
-                    <View
-                      style={[
-                        styles.infoBadge,
-                        {
-                          backgroundColor: joiningModel.isRightOnly
-                            ? theme.terracottaSoft
-                            : theme.oliveSoft,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.infoBadgeText,
-                          {
-                            color: joiningModel.isRightOnly
-                              ? theme.terracottaText
-                              : theme.oliveText,
-                          },
-                        ]}
-                      >
-                        {joiningModel.isRightOnly
-                          ? `${formCountLabel} (alleen rechts)`
-                          : `${formCountLabel} (beide kanten)`}
-                      </Text>
-                    </View>
-                    {letter.isBegadkefat && (
-                      <View style={[styles.infoBadge, { backgroundColor: theme.goldSoft }]}>
-                        <Text style={[styles.infoBadgeText, { color: theme.textPrimary }]}>
-                          Hard en zacht paar
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-
-                  {audioTarget ? (
-                    <Pressable
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        suraytAudio.togglePronunciation(
-                          audioTarget.itemKey,
-                          audioTarget.audioUrl,
-                          1.0,
-                          audioTarget.audioAltUrl
-                        );
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={audioTarget.accessibilityLabelNl}
-                      accessibilityState={{ busy: isHeroLoading }}
-                      style={({ pressed }) => [
-                        styles.listenButton,
-                        {
-                          backgroundColor: isHeroPlaying ? theme.olive : theme.primary,
-                          opacity: pressed ? 0.85 : 1,
-                        },
-                      ]}
-                    >
-                      {isHeroLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                      ) : (
-                        <Volume2 size={16} color="#FFFFFF" />
-                      )}
-                      <Text style={styles.listenButtonText} numberOfLines={1}>
-                        {audioTarget.buttonLabelNl}
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
-                      Geen losse audio-opname beschikbaar.
-                    </Text>
-                  )}
-
-                  {onOpenWrite && (
-                    <Pressable
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        suraytAudio.stop();
-                        onOpenWrite(letter);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
-                      style={({ pressed }) => [
-                        styles.writeButton,
-                        {
-                          backgroundColor: theme.surfaceElevated,
-                          borderColor: theme.primary,
-                          opacity: pressed ? 0.85 : 1,
-                        },
-                      ]}
-                    >
-                      <PenTool size={15} color={theme.primaryText} />
-                      <Text
-                        style={[styles.writeButtonText, { color: theme.primaryText }]}
-                        numberOfLines={1}
-                      >
-                        Schrijf deze letter
-                      </Text>
-                    </Pressable>
-                  )}
+                    {joiningModel.isRightOnly
+                      ? `${formCountLabel} (alleen rechts)`
+                      : `${formCountLabel} (beide kanten)`}
+                  </Text>
                 </View>
+                {letter.isBegadkefat && (
+                  <View style={[styles.infoBadge, { backgroundColor: theme.goldSoft }]}>
+                    <Text style={[styles.infoBadgeText, { color: theme.textPrimary }]}>
+                      Hard en zacht paar
+                    </Text>
+                  </View>
+                )}
               </View>
 
-              {hasHeroError && (
-                <Text
-                  style={[styles.audioErrorBanner, { color: theme.errorText }]}
-                  accessibilityLiveRegion="polite"
+              {audioTarget ? (
+                <Pressable
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    suraytAudio.togglePronunciation(
+                      audioTarget.itemKey,
+                      audioTarget.audioUrl,
+                      1.0,
+                      audioTarget.audioAltUrl
+                    );
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={audioTarget.accessibilityLabelNl}
+                  accessibilityState={{ busy: isHeroLoading }}
+                  style={({ pressed }) => [
+                    styles.listenButton,
+                    {
+                      backgroundColor: isHeroPlaying ? theme.olive : theme.primary,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
                 >
-                  Audio niet beschikbaar (controleer je internetverbinding)
+                  {isHeroLoading ? (
+                    <ActivityIndicator size="small" color={listenInk} />
+                  ) : (
+                    <Volume2 size={16} color={listenInk} />
+                  )}
+                  <Text style={[styles.listenButtonText, { color: listenInk }]} numberOfLines={1}>
+                    {audioTarget.buttonLabelNl}
+                  </Text>
+                </Pressable>
+              ) : (
+                <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
+                  Geen losse audio-opname beschikbaar.
                 </Text>
               )}
+
+              {onOpenWrite && (
+                <Pressable
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    suraytAudio.stop();
+                    onOpenWrite(letter);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
+                  style={({ pressed }) => [
+                    styles.writeButton,
+                    {
+                      backgroundColor: theme.surfaceElevated,
+                      borderColor: theme.primary,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <PenTool size={15} color={theme.primaryText} />
+                  <Text
+                    style={[styles.writeButtonText, { color: theme.primaryText }]}
+                    numberOfLines={1}
+                  >
+                    Schrijf deze letter
+                  </Text>
+                </Pressable>
+              )}
             </View>
+          </View>
 
-            <JoiningFormsSection model={joiningModel} showIntro={false} />
-
-            <LetterPronunciationSection
-              letter={letter}
-              allLetters={allLetters}
-              pronunciationNote={pronunciationNote}
-              contrastTwin={contrastTwin}
-              audioState={audioState}
-              onSelectLetter={onSelectLetter}
-              onOpenVowelsTab={onOpenVowelsTab}
-            />
-          </ScrollView>
+          {hasHeroError && (
+            <Text
+              style={[styles.audioErrorBanner, { color: theme.errorText }]}
+              accessibilityLiveRegion="polite"
+            >
+              Audio niet beschikbaar (controleer je internetverbinding)
+            </Text>
+          )}
         </View>
-      </View>
-    </Modal>
+
+        <JoiningFormsSection model={joiningModel} showIntro={false} />
+
+        <LetterPronunciationSection
+          letter={letter}
+          allLetters={allLetters}
+          pronunciationNote={pronunciationNote}
+          contrastTwin={contrastTwin}
+          audioState={audioState}
+          onSelectLetter={onSelectLetter}
+          onOpenVowelsTab={onOpenVowelsTab}
+        />
+      </ScrollView>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.48)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    maxHeight: "90%",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    paddingTop: 16,
-    paddingHorizontal: 18,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
+  headerSpacing: {
     marginBottom: 10,
-    gap: 10,
-  },
-  headerMeta: {
-    flex: 1,
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
   },
   bookmarkBtn: {
     width: 36,
@@ -403,24 +344,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  closeBtn: {
-    padding: 4,
-  },
-  letterName: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 20,
-  },
-  letterSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 2,
-  },
   familyRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginBottom: 10,
+    marginTop: 10,
   },
   familyChip: {
     flexDirection: "row",
@@ -498,7 +426,6 @@ const styles = StyleSheet.create({
   listenButtonText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-    color: "#FFFFFF",
     flexShrink: 1,
   },
   writeButton: {

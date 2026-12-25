@@ -1,7 +1,8 @@
 import React, { useMemo } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Volume2, X } from "lucide-react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Volume2 } from "lucide-react-native";
+import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -22,7 +23,6 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const insets = useSafeAreaInsets();
 
   const groupedByTense = useMemo(() => {
     const map = new Map<string, VerbConjugationRow[]>();
@@ -36,109 +36,74 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
 
   if (!word) return null;
 
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              paddingBottom: Math.max(insets.bottom + 18, 24),
-            },
-          ]}
-        >
-          <View style={styles.headerRow}>
-            <View style={styles.headerMeta}>
-              <Text style={[styles.verbTitle, { color: theme.textPrimary }]}>{word.suraytLat}</Text>
-              <Text style={[styles.verbNl, { color: theme.textSecondary }]}>
-                {word.translationNl}
-              </Text>
-            </View>
-            {Boolean(word.audioUrl || word.audioAltUrl) && (
-              <Pressable
-                onPress={() =>
-                  suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl)
-                }
-                style={[styles.audioBtn, { backgroundColor: theme.primarySoft }]}
-                accessibilityLabel="Beluister werkwoord"
-              >
-                <Volume2 size={17} color={theme.primaryText} />
-              </Pressable>
-            )}
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Sluiten">
-              <X size={22} color={theme.textSecondary} />
-            </Pressable>
-          </View>
+  const hasAudio = Boolean(word.audioUrl || word.audioAltUrl);
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
-            {groupedByTense.map(([tense, rows]) => (
-              <View key={tense} style={styles.tenseBlock}>
-                <Text style={[styles.tenseTitle, { color: theme.primaryText }]}>
-                  {tense.toUpperCase()}
-                </Text>
+  return (
+    <BottomSheet visible onClose={onClose} maxHeight="84%" minBottomPadding={24}>
+      <SheetHeader
+        title={word.suraytLat}
+        subtitle={word.translationNl}
+        closeVariant="plain"
+        onClose={onClose}
+        trailing={
+          hasAudio ? (
+            <Pressable
+              onPress={() =>
+                suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl)
+              }
+              style={[styles.audioBtn, { backgroundColor: theme.primarySoft }]}
+              accessibilityRole="button"
+              accessibilityLabel="Beluister werkwoord"
+            >
+              <Volume2 size={17} color={theme.primaryText} />
+            </Pressable>
+          ) : undefined
+        }
+      />
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+        contentContainerStyle={styles.body}
+      >
+        {groupedByTense.map(([tense, rows]) => (
+          <View key={tense} style={styles.tenseBlock}>
+            <Text style={[styles.tenseTitle, { color: theme.primaryText }]}>
+              {tense.toUpperCase()}
+            </Text>
+            <View
+              style={[
+                styles.tableCard,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              {rows.map((r, idx) => (
                 <View
+                  key={`${tense}_${r.person}_${idx}`}
                   style={[
-                    styles.tableCard,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
+                    styles.row,
+                    idx < rows.length - 1 && {
+                      borderBottomColor: theme.border,
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                    },
                   ]}
                 >
-                  {rows.map((r, idx) => (
-                    <View
-                      key={`${tense}_${r.person}_${idx}`}
-                      style={[
-                        styles.row,
-                        idx < rows.length - 1 && {
-                          borderBottomColor: theme.border,
-                          borderBottomWidth: StyleSheet.hairlineWidth,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.personCol, { color: theme.textMuted }]}>{r.person}</Text>
-                      <Text style={[styles.latCol, { color: theme.textPrimary }]}>
-                        {r.suraytLat}
-                      </Text>
-                      <Text style={[styles.sertoCol, { color: theme.textPrimary }]}>
-                        {padSertoText(r.suraytSerto)}
-                      </Text>
-                    </View>
-                  ))}
+                  <Text style={[styles.personCol, { color: theme.textMuted }]}>{r.person}</Text>
+                  <Text style={[styles.latCol, { color: theme.textPrimary }]}>{r.suraytLat}</Text>
+                  <Text style={[styles.sertoCol, { color: theme.textPrimary }]}>
+                    {padSertoText(r.suraytSerto)}
+                  </Text>
                 </View>
-              </View>
-            ))}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+              ))}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+    </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.48)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    maxHeight: "84%",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    paddingTop: 18,
-    paddingHorizontal: 18,
-    paddingBottom: 24,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 14,
-  },
-  headerMeta: { flex: 1 },
-  verbTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 19 },
-  verbNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
   audioBtn: {
     width: 34,
     height: 34,
