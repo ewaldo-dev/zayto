@@ -15,6 +15,7 @@ import { DevExperienceConfig } from "./devProfileTypes";
  *   - "script_done"        : Level 2, 3d streak, 6/6 script lessons + Fasetoets 1 passed, Chapter 1 unlocked
  *   - "script_skipped_mid_phase_1" : Level 3, 5d streak, Deel 1 skipped (script skip) + Fasetoets 1 passed, UI Fase 2 halfway (Ch 1-2 passed, Ch 3 in progress)
  *   - "p1_bayto_leak_test" : Level 4, 5d streak, Script + Ch 1-3 + parked Ch 98 (lesson_01_olafbeth-1, includes plan) passed, Ch 4 (lesson_06_bayto) unlocked
+ *   - "sentence_rtl_test"  : Level 5, 7d streak, Script + Ch 1-4 + Phase 1 passed, Ch 5 (lesson_03b_voorstellen) in progress for RTL sentence_build testing
  *   - "mid_phase_1"        : Level 3, 5d streak, Script + Chapters 1-2 passed, Chapter 3 in progress
  *   - "phase_1_done"       : Level 5, 7d streak, Deel 1 + UI Fase 2 (Basis, Ch 1-4) passed, UI Fase 3 unlocked
  *   - "phase_2_done"       : Level 7, 10d streak, Deel 1 + UI Fases 2-3 (Ch 1-8) passed, UI Fase 4 unlocked

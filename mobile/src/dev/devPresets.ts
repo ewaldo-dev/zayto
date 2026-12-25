@@ -80,6 +80,17 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
     },
     passedPhaseExams: [],
   },
+  sentence_rtl_test: {
+    level: 5,
+    todayXp: 65,
+    streakDays: 7,
+    scriptPhase: "all",
+    completedThroughChapter: 4,
+    chapters: {
+      5: "in_progress",
+    },
+    passedPhaseExams: [1],
+  },
   mid_phase_1: {
     level: 3,
     todayXp: 55,

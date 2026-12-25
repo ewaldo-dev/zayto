@@ -13,6 +13,7 @@ export type DevPresetName =
   | "script_done"
   | "script_skipped_mid_phase_1"
   | "p1_bayto_leak_test"
+  | "sentence_rtl_test"
   | "mid_phase_1"
   | "phase_1_done"
   | "phase_2_done"

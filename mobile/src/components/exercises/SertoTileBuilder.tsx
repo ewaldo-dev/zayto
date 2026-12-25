@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Delete, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import { WordRow } from "../../db/schema";
 import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
+import { BuilderBackspaceButton, BuilderKeycap } from "./ExerciseBuilderPrimitives";
 
 interface TileItem {
   idx: number;
@@ -65,13 +65,11 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
   const handlePickTile = (tile: TileItem) => {
     if (disabled || pickedIds.has(tile.idx)) return;
-    Haptics.selectionAsync();
     setPicked((prev) => [...prev, tile]);
   };
 
   const handleBackspace = () => {
     if (disabled || picked.length === 0) return;
-    Haptics.selectionAsync();
     setPicked((prev) => prev.slice(0, -1));
   };
 
@@ -144,16 +142,11 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           )}
 
           {picked.length > 0 && !disabled && (
-            <Pressable
+            <BuilderBackspaceButton
               testID="serto-backspace-btn"
-              onPress={handleBackspace}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Laatste tegel verwijderen"
-              style={styles.backspaceBtn}
-            >
-              <Delete size={18} color={theme.textSecondary} />
-            </Pressable>
+              onPress={handleBackspace}
+            />
           )}
         </View>
       </View>
@@ -163,27 +156,19 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         {shuffledTiles.map((tile) => {
           const used = pickedIds.has(tile.idx);
           return (
-            <Pressable
+            <BuilderKeycap
               key={tile.idx}
               testID={`serto-tile-${tile.idx}`}
-              accessibilityRole="button"
               accessibilityLabel={tile.display}
-              disabled={disabled || used}
+              used={used}
+              disabled={disabled}
               onPress={() => handlePickTile(tile)}
-              style={({ pressed }) => [
-                styles.tileKeycap,
-                {
-                  backgroundColor: used ? theme.surface : theme.surfaceElevated,
-                  borderColor: theme.border,
-                  opacity: used ? 0.25 : pressed ? 0.8 : 1,
-                  transform: [{ translateY: pressed && !used ? 2 : 0 }],
-                },
-              ]}
+              style={styles.tileKeycap}
             >
               <Text selectable={false} style={[styles.tileGlyph, { color: theme.textPrimary }]}>
                 {padSertoText(tile.display)}
               </Text>
-            </Pressable>
+            </BuilderKeycap>
           );
         })}
       </View>
@@ -292,9 +277,6 @@ const styles = StyleSheet.create({
     fontFamily: "NotoSans-Regular",
     fontSize: 14,
   },
-  backspaceBtn: {
-    padding: 6,
-  },
   tilesGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -306,10 +288,6 @@ const styles = StyleSheet.create({
     minWidth: 92,
     minHeight: 80,
     borderRadius: 16,
-    borderWidth: 1,
-    borderBottomWidth: 3,
-    alignItems: "center",
-    justifyContent: "center",
     paddingHorizontal: 14,
     paddingVertical: 10,
   },

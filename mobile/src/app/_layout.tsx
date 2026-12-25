@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Image, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  AppState,
+  I18nManager,
+  Image,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -19,6 +27,12 @@ import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncSer
 import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
 
 export { RootErrorBoundary as ErrorBoundary } from "../components/suryoye-ui/RootErrorBoundary";
+
+// Keep app shell strictly LTR so explicit `row-reverse` Serto builders never double-flip on RTL locales.
+I18nManager.allowRTL(false);
+if (I18nManager.isRTL) {
+  I18nManager.forceRTL(false);
+}
 
 function RootLayout() {
   const theme = useSuryoyeTheme();

@@ -128,6 +128,24 @@ describe("resolveDevExperienceConfig", () => {
       computeProfileFingerprint(scriptDone)
     );
 
+    const sentenceRtlTest = resolveDevExperienceConfig(
+      { enabled: true, preset: "sentence_rtl_test" },
+      {}
+    );
+    expect(sentenceRtlTest.totalXp).toBe(totalXpForLevel(5));
+    expect(sentenceRtlTest.todayXp).toBe(65);
+    expect(sentenceRtlTest.streakDays).toBe(7);
+    expect(sentenceRtlTest.scriptPhase.completedIds).toHaveLength(6);
+    expect(sentenceRtlTest.scriptPhase.examState).toBe("passed");
+    expect(sentenceRtlTest.chapters).toEqual({
+      1: "passed",
+      2: "passed",
+      3: "passed",
+      4: "passed",
+      5: "in_progress",
+    });
+    expect(sentenceRtlTest.passedPhaseExams).toEqual([1]);
+
     const phase2Done = resolveDevExperienceConfig({ enabled: true, preset: "phase_2_done" }, {});
     expect(phase2Done.totalXp).toBe(totalXpForLevel(7));
     expect(phase2Done.streakDays).toBe(10);

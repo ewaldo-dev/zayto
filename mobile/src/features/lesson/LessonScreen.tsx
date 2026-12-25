@@ -143,6 +143,7 @@ export default function LessonScreen() {
 
   const step = ctrl.currentStep;
   const isTypingStep = step?.type === "nl_to_surayt_type";
+  const isSentenceBuildStep = step?.type === "sentence_build";
   const progressPct = Math.round(
     ((ctrl.currentIdx + (ctrl.isAnswered ? 1 : 0)) / ctrl.steps.length) * 100
   );
@@ -202,11 +203,13 @@ export default function LessonScreen() {
         </View>
 
         <ScrollView
+          style={styles.stageScroll}
           contentContainerStyle={[
             styles.stageContent,
+            isSentenceBuildStep && styles.stageContentSentenceBuild,
             (isTypingStep || isKeyboardVisible) && styles.stageContentTopAnchored,
           ]}
-          showsVerticalScrollIndicator={isKeyboardVisible}
+          showsVerticalScrollIndicator={isKeyboardVisible || isSentenceBuildStep}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!isDrawing}
         >
@@ -256,11 +259,19 @@ const styles = StyleSheet.create({
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
   },
+  stageScroll: {
+    flex: 1,
+  },
   stageContent: {
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 18,
     paddingVertical: 16,
+  },
+  stageContentSentenceBuild: {
+    justifyContent: "flex-start",
+    paddingTop: 12,
+    paddingBottom: 32,
   },
   stageContentTopAnchored: {
     justifyContent: "flex-start",
