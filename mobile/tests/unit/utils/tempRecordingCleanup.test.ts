@@ -1,5 +1,11 @@
 import { Platform } from "react-native";
 
+import { Directory, File } from "expo-file-system";
+import {
+  deleteTempRecordingFile,
+  purgeOrphanedTempRecordings,
+} from "../../../src/core/utils/tempRecordingCleanup";
+
 const mockExistingPaths = new Set<string>();
 const mockDeletedUris: string[] = [];
 const mockListCalls: string[] = [];
@@ -64,12 +70,6 @@ jest.mock("expo-file-system", () => {
     },
   };
 });
-
-import { Directory, File } from "expo-file-system";
-import {
-  deleteTempRecordingFile,
-  purgeOrphanedTempRecordings,
-} from "../../../src/core/utils/tempRecordingCleanup";
 
 describe("tempRecordingCleanup", () => {
   const originalPlatformOs = Platform.OS;
