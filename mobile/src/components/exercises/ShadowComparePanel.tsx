@@ -27,7 +27,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   playbackPhase,
   kinestheticCheckNl,
   doneLabelNl,
-  needsPracticeLabelNl = "Bewaar (+3 XP)",
+  needsPracticeLabelNl = "Bewaar voor later",
   onPlayNative,
   onReplayComparison,
   onRetry,
@@ -149,38 +149,41 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
         </Text>
       )}
 
-      <View style={styles.evalButtonsRow}>
+      <View style={styles.evalActionsStack}>
+        <SuryoyeButton
+          testID="shadow-eval-complete-btn"
+          label={doneLabelNl}
+          variant="growth"
+          haptic="success"
+          onPress={onComplete}
+          icon={<Check size={17} color={theme.onOlive} strokeWidth={2.8} />}
+          style={styles.primaryEvalBtn}
+          labelStyle={styles.primaryEvalLabel}
+        />
+
         {onNeedsPractice ? (
           <SuryoyeButton
+            testID="shadow-eval-save-btn"
             label={needsPracticeLabelNl}
             variant="secondary"
             haptic="selection"
             onPress={onNeedsPractice}
             icon={<Bookmark size={15} color={theme.textSecondary} />}
-            style={styles.evalBtn}
-            labelStyle={styles.evalBtnLabel}
+            style={styles.secondaryEvalBtn}
+            labelStyle={[styles.secondaryEvalLabel, { color: theme.textSecondary }]}
           />
         ) : (
           <SuryoyeButton
+            testID="shadow-eval-retry-btn"
             label="Nog eens"
             variant="secondary"
             haptic="selection"
             onPress={onRetry}
             icon={<RotateCcw size={15} color={theme.textSecondary} />}
-            style={styles.evalBtn}
-            labelStyle={styles.evalBtnLabel}
+            style={styles.secondaryEvalBtn}
+            labelStyle={[styles.secondaryEvalLabel, { color: theme.textSecondary }]}
           />
         )}
-
-        <SuryoyeButton
-          label={doneLabelNl}
-          variant="growth"
-          haptic="success"
-          onPress={onComplete}
-          icon={<Check size={16} color={theme.onOlive} strokeWidth={2.8} />}
-          style={styles.evalBtn}
-          labelStyle={styles.evalBtnLabel}
-        />
       </View>
     </View>
   );
@@ -237,19 +240,27 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: 10,
   },
-  evalButtonsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  evalActionsStack: {
     width: "100%",
-    gap: 10,
+    gap: 8,
     marginTop: 2,
   },
-  evalBtn: {
-    flexGrow: 1,
-    flexBasis: 132,
-    paddingHorizontal: 12,
+  primaryEvalBtn: {
+    width: "100%",
+    minHeight: 48,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
   },
-  evalBtnLabel: {
-    fontSize: 13,
+  primaryEvalLabel: {
+    fontSize: 15,
+  },
+  secondaryEvalBtn: {
+    width: "100%",
+    minHeight: 44,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  secondaryEvalLabel: {
+    fontSize: 14,
   },
 });

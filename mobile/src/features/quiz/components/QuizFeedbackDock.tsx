@@ -40,6 +40,15 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         .join(", ")
     : "";
 
+  const positiveVisualText =
+    feedbackNote ?? (isRetry && earnedXp === 0 ? "Goed hersteld!" : "Goed!");
+  const positiveAccessibilityLabel =
+    isCorrect && earnedXp > 0
+      ? feedbackNote
+        ? `${feedbackNote}, +${earnedXp} XP`
+        : `Goed! +${earnedXp} XP`
+      : undefined;
+
   return (
     <View>
       <View style={styles.feedbackRow}>
@@ -49,11 +58,11 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
           <RotateCcw size={18} color={theme.errorText} />
         )}
         <Text
+          accessibilityLabel={positiveAccessibilityLabel}
           style={[styles.feedbackText, { color: isCorrect ? theme.oliveText : theme.errorText }]}
         >
           {isCorrect ? (
-            (feedbackNote ??
-            (isRetry && earnedXp === 0 ? "Goed hersteld!" : `Goed! +${earnedXp} XP`))
+            positiveVisualText
           ) : dialogueSentence ? (
             "Juiste zin:"
           ) : scriptCorrectAnswer ? (

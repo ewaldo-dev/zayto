@@ -455,6 +455,9 @@ export function useScriptLessonController({
     const nextSpoken = spokenCountThisRun + spokenDelta;
     setSpeakBonusXp(nextBonus);
     setSpokenCountThisRun(nextSpoken);
+    if (xpDelta > 0) {
+      useAppStore.getState().emitXpGain(xpDelta);
+    }
 
     if (stepIndex + 1 >= queue.length) {
       finishLesson(firstPassCorrect, nextBonus);

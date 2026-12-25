@@ -229,8 +229,8 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
             showPrePermissionCard
             kinestheticCheckNl={phoneticTipNl}
             encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
-            doneLabelNl="Klinkt goed (+5 XP)"
-            needsPracticeLabelNl="Bewaar (+3 XP)"
+            doneLabelNl="Klinkt goed"
+            needsPracticeLabelNl="Bewaar voor later"
             cantSpeakLabelNl="Kan nu niet spreken"
             onNeedsPractice={() => onComplete("needs_practice")}
             onComplete={() => onComplete("confident")}

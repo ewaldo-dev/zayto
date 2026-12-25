@@ -26,12 +26,12 @@ describe("ShadowComparePanel", () => {
     const onNeedsPractice = jest.fn();
     const onComplete = jest.fn();
 
-    const { getByText } = await render(
+    const { getByText, getByTestId } = await render(
       <ShadowComparePanel
         playbackPhase="idle"
         kinestheticCheckNl="Houd je lippen ontspannen voor de zachte klank."
-        doneLabelNl="Klinkt goed (+5 XP)"
-        needsPracticeLabelNl="Bewaar (+3 XP)"
+        doneLabelNl="Klinkt goed"
+        needsPracticeLabelNl="Bewaar voor later"
         onPlayNative={jest.fn()}
         onReplayComparison={jest.fn()}
         onRetry={jest.fn()}
@@ -47,11 +47,15 @@ describe("ShadowComparePanel", () => {
     const hintNode = getByText("Tik op Jouw stem om opnieuw te\u00A0vergelijken");
     expect(hintNode.props.textBreakStrategy).toBe("balanced");
 
-    await fireEvent.press(getByText("Bewaar (+3 XP)"));
+    const saveBtn = getByTestId("shadow-eval-save-btn");
+    expect(saveBtn).toBeTruthy();
+    await fireEvent.press(getByText("Bewaar voor later"));
     expect(onNeedsPractice).toHaveBeenCalledTimes(1);
     expect(haptics.triggerSelectionHaptic).toHaveBeenCalledTimes(1);
 
-    await fireEvent.press(getByText("Klinkt goed (+5 XP)"));
+    const completeBtn = getByTestId("shadow-eval-complete-btn");
+    expect(completeBtn).toBeTruthy();
+    await fireEvent.press(getByText("Klinkt goed"));
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(haptics.triggerNotificationHaptic).toHaveBeenCalledWith("success");
     expect(haptics.triggerNotificationHaptic).toHaveBeenCalledTimes(1);

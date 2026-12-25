@@ -14,6 +14,14 @@ export interface SyncedUserStats {
   lastActiveDateIso: string | null;
 }
 
+export interface XpGainEvent {
+  id: number;
+  pulseSeq: number;
+  amount: number;
+}
+
+let nextXpGainId = 1;
+
 interface AppState {
   scriptMode: ScriptDisplayMode;
   themeMode: ThemeMode;
@@ -31,9 +39,10 @@ interface AppState {
   longestStreak: number;
   lastActiveDateIso: string | null;
 
-  // Global Level-Up celebration queue
+  // Global Level-Up celebration queue & transient XP toast
   pendingLevelUp: LevelUpEvent | null;
   showLevelUpModal: boolean;
+  xpGainEvent: XpGainEvent | null;
 
   // In-app feedback state (hydrated from SQLite app_meta + feedback_outbox)
   legalAccepted: boolean;
@@ -59,6 +68,8 @@ interface AppState {
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
   dismissLevelUp: () => void;
+  emitXpGain: (amount: number) => void;
+  clearXpGain: (id: number, pulseSeq: number) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -79,6 +90,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   pendingLevelUp: null,
   showLevelUpModal: false,
+  xpGainEvent: null,
 
   legalAccepted: false,
   feedbackShakeEnabled: true,
@@ -131,18 +143,56 @@ export const useAppStore = create<AppState>((set) => ({
             totalXp: event.totalXp,
           }
         : event;
+      const nextShowModal = showImmediately ? true : state.showLevelUpModal;
       return {
         pendingLevelUp: merged,
-        showLevelUpModal: showImmediately ? true : state.showLevelUpModal,
+        showLevelUpModal: nextShowModal,
+        xpGainEvent: nextShowModal ? null : state.xpGainEvent,
       };
     }),
 
   triggerPendingLevelUp: () =>
-    set((state) => (state.pendingLevelUp ? { showLevelUpModal: true } : state)),
+    set((state) => (state.pendingLevelUp ? { showLevelUpModal: true, xpGainEvent: null } : state)),
 
   dismissLevelUp: () =>
     set({
       pendingLevelUp: null,
       showLevelUpModal: false,
+    }),
+
+  emitXpGain: (amount) =>
+    set((state) => {
+      const safeAmount = Math.floor(amount);
+      if (!Number.isFinite(safeAmount) || safeAmount <= 0 || state.showLevelUpModal) {
+        return state;
+      }
+      if (state.xpGainEvent) {
+        return {
+          xpGainEvent: {
+            id: state.xpGainEvent.id,
+            pulseSeq: state.xpGainEvent.pulseSeq + 1,
+            amount: state.xpGainEvent.amount + safeAmount,
+          },
+        };
+      }
+      return {
+        xpGainEvent: {
+          id: nextXpGainId++,
+          pulseSeq: 1,
+          amount: safeAmount,
+        },
+      };
+    }),
+
+  clearXpGain: (id, pulseSeq) =>
+    set((state) => {
+      if (
+        state.xpGainEvent &&
+        state.xpGainEvent.id === id &&
+        state.xpGainEvent.pulseSeq === pulseSeq
+      ) {
+        return { xpGainEvent: null };
+      }
+      return state;
     }),
 }));

@@ -350,8 +350,8 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           showPrePermissionCard
           kinestheticCheckNl={prompt.kinestheticCheckNl}
           encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
-          doneLabelNl="Klinkt goed (+5 XP)"
-          needsPracticeLabelNl="Bewaar (+3 XP)"
+          doneLabelNl="Klinkt goed"
+          needsPracticeLabelNl="Bewaar voor later"
           cantSpeakLabelNl="Kan nu niet spreken"
           renderHeader={renderStimulusHeader}
           onNeedsPractice={() =>

@@ -36,8 +36,15 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
         ? theme.terracotta
         : theme.error;
 
+  const accessibilityLabel =
+    evaluation.tier === "pass" && earnedXp > 0
+      ? `${evaluation.totalScore}%, ${evaluation.feedbackNl}, +${earnedXp} XP`
+      : `${evaluation.totalScore}%, ${evaluation.feedbackNl}`;
+
   return (
     <View
+      accessible
+      accessibilityLabel={accessibilityLabel}
       style={[
         styles.evaluatedCard,
         {
@@ -52,11 +59,6 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
       <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
         {evaluation.feedbackNl}
       </Text>
-      {evaluation.tier === "pass" && earnedXp > 0 && (
-        <View style={[styles.xpBadge, { backgroundColor: theme.goldSoft }]}>
-          <Text style={[styles.xpBadgeText, { color: theme.goldText }]}>+{earnedXp} XP</Text>
-        </View>
-      )}
     </View>
   );
 };
@@ -99,14 +101,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-  },
-  xpBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  xpBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
 });
