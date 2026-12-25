@@ -1,7 +1,11 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import {
   analyticsRepository,
   chapterStoryRepository,
@@ -173,7 +177,7 @@ export function useLearnPathController(
   const handleJumpToActive = useCallback(() => {
     const rect = computeActiveAbsoluteRect();
     if (!rect) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     scrollViewRef.current?.scrollTo({
       y: Math.max(0, rect.y - 110),
       animated: true,
@@ -220,51 +224,51 @@ export function useLearnPathController(
     }, [])
   );
 
-  const openLesson = async (lessonId: string, query?: string) => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const openLesson = (lessonId: string, query?: string) => {
+    triggerImpactHaptic("light");
     const suffix = query ? `?${query}` : "";
     router.push(`/lesson/${lessonId}${suffix}` as any);
   };
 
-  const openExam = async (examKey: string) => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  const openExam = (examKey: string) => {
+    triggerImpactHaptic("medium");
     router.push(`/exam/${examKey}` as any);
   };
 
-  const handleTapChapterStory = async (
+  const handleTapChapterStory = (
     story: ChapterStoryDefinition,
     isUnlocked: boolean,
     anchorTitleNl: string
   ) => {
     if (!isUnlocked) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      triggerNotificationHaptic("warning");
       Alert.alert(
         "Hoofdstukverhaal vergrendeld",
         `Rond eerst "${anchorTitleNl}" af om dit verhaal vrij te spelen.`
       );
       return;
     }
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerImpactHaptic("light");
     router.push(`/chapter-story/${story.id}` as any);
   };
 
-  const handleOpenScriptLesson = async (lessonId: ScriptLessonId) => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const handleOpenScriptLesson = (lessonId: ScriptLessonId) => {
+    triggerImpactHaptic("light");
     router.push(`/alphabet/lesson/${lessonId}` as any);
   };
 
-  const handleOpenPlacement = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const handleOpenPlacement = () => {
+    triggerImpactHaptic("light");
     router.push("/alphabet/exam?mode=placement" as any);
   };
 
-  const handleOpenScriptPhaseExam = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  const handleOpenScriptPhaseExam = () => {
+    triggerImpactHaptic("medium");
     router.push("/alphabet/exam?mode=phase" as any);
   };
 
-  const handleOpenScriptRemediation = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const handleOpenScriptRemediation = () => {
+    triggerImpactHaptic("light");
     router.push(
       `/alphabet/lesson/script_01_letters_a?mode=remediation&examKey=${SCRIPT_PHASE_EXAM_KEY}` as any
     );
@@ -277,7 +281,7 @@ export function useLearnPathController(
   const handleTapChapter = (lesson: LessonWithProgress) => {
     const lockInfo = progress.chapterLocks[lesson.id];
     if (lockInfo?.isLocked) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      triggerNotificationHaptic("warning");
       if (lockInfo.reason === "script_phase_incomplete") {
         const primaryAction = scriptSummary.phaseExamNeedsRemediation
           ? {
@@ -323,7 +327,7 @@ export function useLearnPathController(
       return;
     }
     if (lesson.chapterState === "passed") {
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       setWordListMode(false);
       setSelectedChapter(lesson);
       return;
@@ -350,7 +354,7 @@ export function useLearnPathController(
     lastPhaseLessonId: string
   ) => {
     if (!isPhaseExamUnlocked) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      triggerNotificationHaptic("warning");
       Alert.alert(
         "Fasetoets vergrendeld",
         lockMessageNl ?? "Haal eerst alle hoofdstukken van deze fase."
@@ -374,7 +378,7 @@ export function useLearnPathController(
     ? () => {
         const storyId = selectedChapterStory.id;
         closeModal();
-        Haptics.selectionAsync();
+        triggerSelectionHaptic();
         router.push(`/chapter-story/${storyId}` as any);
       }
     : undefined;
@@ -396,7 +400,7 @@ export function useLearnPathController(
 
   const handleOpenChapterWordList = () => {
     if (!selectedChapter) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setChapterWords(selectedChapterWords);
     setWordListMode(true);
   };

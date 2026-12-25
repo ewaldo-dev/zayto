@@ -7,10 +7,6 @@ jest.mock("lucide-react-native", () => ({
   Volume2: () => null,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-}));
-
 jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
   useAudioPlaybackState: () => ({
     activeItemId: null,

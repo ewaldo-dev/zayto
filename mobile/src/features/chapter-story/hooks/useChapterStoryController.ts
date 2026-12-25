@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
-import * as Haptics from "expo-haptics";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import {
   chapterStoryRepository,
   ReadingScriptMode,
@@ -224,25 +228,25 @@ export function useChapterStoryController(
   }, [stopPreview]);
 
   const startReading = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerImpactHaptic("light");
     setReadingMode("reading");
     setPhase("read");
   }, []);
 
   const goToQuestions = useCallback(() => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     stopAndResetAudio();
     setPhase("questions");
   }, [stopAndResetAudio]);
 
   const returnToStoryFromQuestions = useCallback(() => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setReadingMode("question_review");
     setPhase("read");
   }, []);
 
   const handleOpenPostCompletionReview = useCallback(() => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     stopAndResetAudio();
     setReadingMode("post_completion_review");
     setShowAllPostReviewNl(true);
@@ -253,7 +257,7 @@ export function useChapterStoryController(
 
   const handleSelectAnswer = useCallback((questionId: string, optionNl: string) => {
     if (answersByQuestionIdRef.current[questionId]) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const next = { ...answersByQuestionIdRef.current, [questionId]: optionNl };
     answersByQuestionIdRef.current = next;
     setAnswersByQuestionId(next);
@@ -262,7 +266,7 @@ export function useChapterStoryController(
   const handleAdvanceQuestion = useCallback(() => {
     if (!story) return;
     if (questionIndex + 1 < shuffledQuestions.length) {
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       setQuestionIndex((prev) => prev + 1);
       return;
     }
@@ -280,7 +284,7 @@ export function useChapterStoryController(
       const result = chapterStoryRepository.recordStoryCompletionWithXp(story.id, scorePct, 25);
       syncUserStatsFromDb();
       setCompletionResult(result);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
       setPhase("complete");
     } catch (err) {
       isSubmittingRef.current = false;
@@ -290,7 +294,7 @@ export function useChapterStoryController(
 
   const handleRestartStory = useCallback(() => {
     if (!story) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     stopAndResetAudio();
     isSubmittingRef.current = false;
     answersByQuestionIdRef.current = {};

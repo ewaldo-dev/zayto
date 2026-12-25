@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   BookOpen,
   ChevronDown,
@@ -93,7 +93,7 @@ export const WordDetailExamplesCard: React.FC<WordDetailExamplesCardProps> = ({
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 setShowAll((prev) => !prev);
               }}
               accessibilityRole="button"
@@ -290,7 +290,7 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
     return (
       <Pressable
         onPress={() => {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           suraytAudio.stop();
           onSelectExpression(item.entry.word.id);
         }}

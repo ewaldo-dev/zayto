@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetVowelItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
@@ -60,7 +60,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                   disabled={!hasAudio}
                   onPress={() => {
                     if (!item.audioExample) return;
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     suraytAudio.togglePronunciation(
                       itemKey,
                       item.audioExample.audioUrl,
@@ -147,7 +147,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
         >
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setShowClassical((prev) => !prev);
             }}
             accessibilityRole="button"

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, ChevronUp, Mic, PenTool, Pin } from "lucide-react-native";
 import { speakingProgressRepository, type SpeakingStatus } from "../../../core/db/repositories";
 import { ShadowRecorderControl } from "../../../components/exercises/ShadowRecorderControl";
@@ -47,7 +47,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
   if (!canWrite && !hasAudio) return null;
 
   const handleTogglePin = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     speakingProgressRepository.togglePinned(word.id, "word");
     setItemState(speakingProgressRepository.getItemState(word.id));
   };
@@ -71,7 +71,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
         {canWrite && onOpenWrite && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               suraytAudio.stop();
               onOpenWrite(word);
             }}
@@ -97,7 +97,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
           <View style={styles.speakGroup}>
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 setExpanded((prev) => !prev);
               }}
               accessibilityRole="button"

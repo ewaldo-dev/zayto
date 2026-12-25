@@ -1,7 +1,7 @@
 import React, { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
-import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { usePathname } from "expo-router";
 import { captureRef } from "react-native-view-shot";
 import { feedbackRepository } from "../../../core/db/repositories";
@@ -133,7 +133,7 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
 
   // Trigger 2: Deliberate device shake -> haptic tick + open feedback sheet
   useShakeFeedbackTrigger(triggersAllowed && shakeEnabled, () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    triggerImpactHaptic("light");
     openModalWithCapture("shake").catch(() => undefined);
   });
 

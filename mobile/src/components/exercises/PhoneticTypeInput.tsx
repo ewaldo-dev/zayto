@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { WordRow } from "../../db/schema";
 import {
@@ -53,7 +53,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
 
   const handleClear = () => {
     if (disabled) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setValue("");
   };
 

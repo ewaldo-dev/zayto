@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
 import {
   AlertCircle,
   ArrowRight,
@@ -126,7 +125,7 @@ export default function ReviewLobbyScreen() {
         : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen.";
 
   const startSession = (mode: "due" | "early" | "struggle") => {
-    triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
+    triggerImpactHaptic("light");
     const silentParam = reviewSilentMode ? "1" : "0";
     router.push(`/review-session?mode=${mode}&silent=${silentParam}` as any);
   };
@@ -248,7 +247,7 @@ export default function ReviewLobbyScreen() {
             ) : (
               <Pressable
                 onPress={() => {
-                  triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
+                  triggerImpactHaptic("light");
                   router.push("/alphabet/practice" as any);
                 }}
                 style={({ pressed }) => [
@@ -268,7 +267,7 @@ export default function ReviewLobbyScreen() {
             <ReviewEmptyStateCard
               copy={vm.emptyCopy}
               onGoToLearnPath={() => {
-                triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
+                triggerImpactHaptic("light");
                 router.push("/(tabs)/learn" as any);
               }}
             />

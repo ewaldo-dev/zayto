@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetExampleItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -36,7 +36,7 @@ export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
       disabled={!hasAudio}
       onPress={() => {
         if (hasAudio) {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           suraytAudio.togglePronunciation(itemKey, example.audioUrl, 1.0, example.audioAltUrl);
         }
       }}

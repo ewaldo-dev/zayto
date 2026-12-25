@@ -16,7 +16,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { type AlphabetIndexEntry, resolveAlphabetIndexFromY } from "../dictionaryModel";
@@ -114,7 +114,7 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
           const entry = currentItems[nextIdx];
           setDragIndex(nextIdx);
           setLastDraggedEntry(entry);
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           onSelectRef.current(entry);
         }
       },

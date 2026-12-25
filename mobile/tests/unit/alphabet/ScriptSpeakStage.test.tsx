@@ -13,14 +13,6 @@ jest.mock("lucide-react-native", () => ({
   XCircle: () => null,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-  impactAsync: jest.fn(),
-  notificationAsync: jest.fn(),
-  ImpactFeedbackStyle: { Light: "light" },
-  NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
-}));
-
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { Pressable, Text, View } =

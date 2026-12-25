@@ -6,16 +6,38 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const mobileRoot = path.resolve(__dirname, "..");
 const srcRoot = path.join(mobileRoot, "src");
+const appRoot = path.join(mobileRoot, "app");
 
 const MAX_LINES = 1000;
 const ALLOWED_RAW_SQLITE_FILES = new Set([
   path.join(srcRoot, "db", "client.ts"),
   path.join(srcRoot, "db", "client.web.ts"),
 ]);
+const ALLOWED_DIRECT_HAPTICS_FILES = new Set([
+  path.join(srcRoot, "core", "utils", "hapticsUtils.ts"),
+]);
 
 const FORBIDDEN_PACKAGES = ["nativewind", "tailwindcss", "react-native-mmkv"];
 
+function stripComments(content) {
+  return content.replace(
+    /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (match) => (match.startsWith("/") ? "" : match)
+  );
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasModuleImport(strippedContent, moduleName, caseInsensitive = false) {
+  const escaped = escapeRegExp(moduleName);
+  const pattern = `(?:\\bfrom\\s+["']${escaped}["']|\\bimport\\s+["']${escaped}["']|\\bimport\\s*\\(\\s*["']${escaped}["']\\s*\\)|\\brequire\\s*\\(\\s*["']${escaped}["']\\s*\\))`;
+  return new RegExp(pattern, caseInsensitive ? "i" : "").test(strippedContent);
+}
+
 function walkFiles(dir, results = []) {
+  if (!fs.existsSync(dir)) return results;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -41,35 +63,36 @@ for (const pkg of FORBIDDEN_PACKAGES) {
   }
 }
 
-// 2. Scan mobile/src/ for architectural invariants
-const sourceFiles = walkFiles(srcRoot);
+// 2. Scan mobile/src/ (and mobile/app/ if present) for architectural invariants
+const sourceFiles = [...walkFiles(srcRoot), ...walkFiles(appRoot)];
 for (const filePath of sourceFiles) {
   const relPath = path.relative(mobileRoot, filePath).replace(/\\/g, "/");
   const content = fs.readFileSync(filePath, "utf8");
+  const stripped = stripComments(content);
   const lineCount = content.split(/\r?\n/).length;
 
   if (lineCount > MAX_LINES) {
     errors.push(`File exceeds ${MAX_LINES} LOC limit (${lineCount} lines): ${relPath}`);
   }
 
-  if (!ALLOWED_RAW_SQLITE_FILES.has(filePath) && /\bgetRawSqlite\s*\(/.test(content)) {
+  if (!ALLOWED_RAW_SQLITE_FILES.has(filePath) && /\bgetRawSqlite\s*\(/.test(stripped)) {
     errors.push(`Forbidden getRawSqlite() usage outside client*.ts: ${relPath}`);
   }
 
-  if (
-    !ALLOWED_RAW_SQLITE_FILES.has(filePath) &&
-    /(?:from\s+["']expo-sqlite["']|require\(["']expo-sqlite["']\))/.test(content)
-  ) {
+  if (!ALLOWED_RAW_SQLITE_FILES.has(filePath) && hasModuleImport(stripped, "expo-sqlite")) {
     errors.push(`Forbidden direct expo-sqlite import outside client*.ts: ${relPath}`);
   }
 
-  if (/\bsql\.raw\s*\(/.test(content)) {
+  if (!ALLOWED_DIRECT_HAPTICS_FILES.has(filePath) && hasModuleImport(stripped, "expo-haptics")) {
+    errors.push(`Forbidden direct expo-haptics import outside hapticsUtils.ts: ${relPath}`);
+  }
+
+  if (/\bsql\.raw\s*\(/.test(stripped)) {
     errors.push(`Forbidden Drizzle sql.raw() usage (use parameterized sql tags): ${relPath}`);
   }
 
   for (const pkg of FORBIDDEN_PACKAGES) {
-    const importRe = new RegExp(`(?:from\\s+["']${pkg}|require\\(["']${pkg})`, "i");
-    if (importRe.test(content)) {
+    if (hasModuleImport(stripped, pkg, true)) {
       errors.push(`Forbidden import "${pkg}" found in: ${relPath}`);
     }
   }

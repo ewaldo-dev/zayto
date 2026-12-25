@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, Languages, RotateCcw } from "lucide-react-native";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -18,7 +18,7 @@ export const DictionaryQuickLinksBar: React.FC<DictionaryQuickLinksBarProps> = (
   <View style={[styles.quickLinksRow, { borderBottomColor: theme.border }]}>
     <Pressable
       onPress={() => {
-        Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onNavigate("/alphabet");
       }}
       accessibilityRole="button"
@@ -57,7 +57,7 @@ export const DictionarySectionHeader: React.FC<DictionarySectionHeaderProps> = (
     return (
       <Pressable
         onPress={() => {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           onOpenAlphabetPicker();
         }}
         accessibilityRole="button"

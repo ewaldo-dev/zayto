@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { StudyTableCell } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -117,7 +117,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
     return (
       <Pressable
         onPress={() => {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           suraytAudio.playPronunciation(cellKey, primaryAudio, 1.0, altAudio);
         }}
         style={({ pressed }) => [

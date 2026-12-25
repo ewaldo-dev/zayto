@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -96,7 +96,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         {canResume && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onResume();
             }}
             style={[styles.resumeBtn, { backgroundColor: theme.primary }]}
@@ -117,7 +117,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
             <Pressable
               key={tab.key}
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onSelectTab(tab.key);
               }}
               style={[
@@ -160,7 +160,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
       >
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onToggleDisplayMode();
           }}
           style={[
@@ -188,7 +188,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onCycleScriptMode();
           }}
           style={[
@@ -215,7 +215,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onToggleShowNl();
           }}
           style={[
@@ -239,7 +239,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onToggleFilter();
           }}
           style={[

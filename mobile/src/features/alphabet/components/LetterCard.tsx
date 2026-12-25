@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Bookmark, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
@@ -46,7 +46,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
 
   const handlePlayAudio = () => {
     if (!audioTarget) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     suraytAudio.togglePronunciation(
       audioTarget.itemKey,
       audioTarget.audioUrl,
@@ -69,7 +69,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
   return (
     <Pressable
       onPress={() => {
-        Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onPress(letter);
       }}
       accessibilityRole="button"

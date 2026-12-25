@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -136,7 +136,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           </Text>
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setSettingsOpen(true);
             }}
             hitSlop={8}

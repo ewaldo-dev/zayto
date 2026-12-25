@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -97,7 +97,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
 
   const handleGiveUp = () => {
     if (isLocked) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const score = ctrl.evaluation?.totalScore ?? 0;
     setFinalized(true);
     onComplete({
@@ -139,7 +139,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             (isSubtitleHidden ? (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   setHintRevealed(true);
                 }}
                 hitSlop={6}
@@ -166,7 +166,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           {hasAudio && audioItemId && (
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 suraytAudio.togglePronunciation(audioItemId, audioUrl ?? null, 1.0, audioAltUrl);
               }}
               hitSlop={8}
@@ -273,7 +273,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       {!isLocked && onSkipWritingSession && (
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onSkipWritingSession();
           }}
           hitSlop={8}

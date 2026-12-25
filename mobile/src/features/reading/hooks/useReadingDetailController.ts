@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
-import * as Haptics from "expo-haptics";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import {
   ReadingGlossaryItem,
   ReadingParagraphItem,
@@ -185,9 +188,9 @@ export function useReadingDetailController(
     const next = studyContentRepository.toggleReadingCompleted(story.id);
     setIsCompleted(next);
     if (next) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
     } else {
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
     }
   };
 

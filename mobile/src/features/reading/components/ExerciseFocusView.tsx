@@ -9,7 +9,7 @@ import {
   EyeOff,
   RotateCcw,
 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ExerciseQuestionStatus, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -165,7 +165,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         {hasHint && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onOpenStoryParagraph(row.hintParagraphIndex as number);
             }}
             style={[styles.hintBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
@@ -239,7 +239,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
 
       <Pressable
         onPress={() => {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           setRevealed((prev) => !prev);
         }}
         style={[
@@ -316,7 +316,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         <Pressable
           onPress={() => {
             if (safeIdx > 0) {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onChangeIndex(safeIdx - 1);
             }
           }}
@@ -337,7 +337,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         <Pressable
           onPress={() => {
             if (safeIdx < items.length - 1) {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onChangeIndex(safeIdx + 1);
             }
           }}

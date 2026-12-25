@@ -42,10 +42,10 @@ jest.mock("expo-audio", () => ({
   createAudioPlayer: (uri: string) => mockCreateAudioPlayer(uri),
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-  impactAsync: jest.fn(),
-  ImpactFeedbackStyle: { Medium: "medium" },
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerSelectionHaptic: jest.fn(),
+  triggerImpactHaptic: jest.fn(),
+  triggerNotificationHaptic: jest.fn(),
 }));
 
 jest.mock("../../../src/core/utils/tempRecordingCleanup", () => ({
@@ -612,7 +612,7 @@ describe("useShadowRecorder", () => {
   });
 
   test("resetRecording clears hasHeardOwnVoice without firing a duplicate haptic", async () => {
-    const haptics = jest.requireMock("expo-haptics");
+    const haptics = jest.requireMock("../../../src/core/utils/hapticsUtils");
     const { result } = await renderHook(() =>
       useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
     );
@@ -621,7 +621,7 @@ describe("useShadowRecorder", () => {
       result.current.resetRecording();
     });
     expect(result.current.hasHeardOwnVoice).toBe(false);
-    expect(haptics.selectionAsync).not.toHaveBeenCalled();
+    expect(haptics.triggerSelectionHaptic).not.toHaveBeenCalled();
   });
 
   test("playABComparison skips silent native wait when no native audio URL is present", async () => {

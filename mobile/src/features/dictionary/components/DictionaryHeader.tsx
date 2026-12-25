@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { Clock, Search, SlidersHorizontal, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
@@ -51,7 +51,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   const countLabel = visibleCount === 1 ? "1 woord" : `${formattedCount} woorden`;
 
   const handleClear = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     onChangeQuery("");
   };
 
@@ -69,7 +69,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
           )}
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onOpenOptions();
             }}
             accessibilityRole="button"
@@ -142,7 +142,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
         <View style={styles.activeFilterRow}>
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onClearLearnedFilter();
             }}
             accessibilityRole="button"
@@ -169,7 +169,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
                 <Pressable
                   key={`recent_${term}`}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     onSelectSuggestion(term);
                     Keyboard.dismiss();
                   }}
@@ -189,7 +189,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
               <Pressable
                 key={`example_${example}`}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onSelectSuggestion(example);
                   Keyboard.dismiss();
                 }}

@@ -8,10 +8,6 @@ jest.mock("lucide-react-native", () => ({
   Search: () => null,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-}));
-
 const mockUseWindowDimensions = jest.fn();
 
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp, Mic, Pin } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import {
   SpeakingItemKind,
   speakingProgressRepository,
@@ -55,7 +55,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
   const [itemState, setItemState] = useState(() => speakingProgressRepository.getItemState(itemId));
 
   const handleTogglePin = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     speakingProgressRepository.togglePinned(itemId, itemKind);
     setItemState(speakingProgressRepository.getItemState(itemId));
     onSpeakingStateChanged?.();
@@ -86,7 +86,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
       <View style={styles.topRow}>
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             setExpanded((prev) => !prev);
           }}
           accessibilityRole="button"

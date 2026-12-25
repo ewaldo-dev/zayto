@@ -8,10 +8,6 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(() => Promise.resolve()),
-}));
-
 jest.mock("lucide-react-native", () => ({
   AlertTriangle: () => null,
   ExternalLink: () => null,

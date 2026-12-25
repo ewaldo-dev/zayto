@@ -18,10 +18,6 @@ jest.mock("lucide-react-native", () => ({
   Lock: () => null,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-}));
-
 function makePassedLesson(orderIndex: number): LessonWithProgress {
   return {
     id: `lesson_${orderIndex}`,

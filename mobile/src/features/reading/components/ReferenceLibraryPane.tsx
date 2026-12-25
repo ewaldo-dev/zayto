@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, ChevronRight, Search, Volume2, X } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
   ReadingTextItem,
@@ -179,7 +179,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                   <Pressable
                     key={story.id}
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      triggerSelectionHaptic();
                       router.push(`/reading/${story.id}` as any);
                     }}
                     style={({ pressed }) => [
@@ -282,7 +282,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                         <Pressable
                           key={sec.id}
                           onPress={() => {
-                            Haptics.selectionAsync();
+                            triggerSelectionHaptic();
                             router.push(`/surcofo/${sec.id}` as any);
                           }}
                           style={({ pressed }) => [

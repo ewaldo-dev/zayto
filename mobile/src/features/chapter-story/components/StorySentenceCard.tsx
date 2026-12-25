@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Eye, EyeOff, HelpCircle, Pause, Play, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode, StoryWordGloss } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -77,7 +77,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
           {hasAudio && (
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onPressPlay(index);
               }}
               hitSlop={8}
@@ -143,7 +143,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
                 <Pressable
                   key={`s_${tIdx}`}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     onPressWordGloss(sentence.id, gloss, sentenceGlosses, sentence.translationNl);
                   }}
                   hitSlop={4}
@@ -197,7 +197,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
                 <Pressable
                   key={`l_${tIdx}`}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     onPressWordGloss(sentence.id, gloss, sentenceGlosses, sentence.translationNl);
                   }}
                   hitSlop={4}
@@ -217,7 +217,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
             {sentenceGlosses.length > 0 && (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl);
                 }}
                 hitSlop={6}
@@ -238,7 +238,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
             {showHelpPill && (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl);
                 }}
                 hitSlop={6}
@@ -257,7 +257,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
             {canToggleNl && (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onToggleNl(sentence.id);
                 }}
                 hitSlop={6}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   ArrowRight,
   BookOpen,
@@ -56,8 +56,8 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
 
   const ReviewTabIcon = TAB_ICONS.review;
 
-  const handleToggleHowItWorks = async () => {
-    await Haptics.selectionAsync();
+  const handleToggleHowItWorks = () => {
+    triggerSelectionHaptic();
     setShowHowItWorks((prev) => !prev);
   };
 

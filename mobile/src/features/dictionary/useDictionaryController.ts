@@ -2,7 +2,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import type { FlatList } from "react-native";
 import { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useFocusEffect } from "expo-router";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import {
   lessonRepository,
   studyContentRepository,
@@ -228,7 +228,7 @@ export function useDictionaryController(
 
   const handleOpenDetail = useCallback(
     (entry: DictionaryWordEntry) => {
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       setDetailHistory([]);
       setSelectedEntry(entry);
       setSelectedContext(loadWordDetailContext(entry.word, catalog));
@@ -340,7 +340,7 @@ export function useDictionaryController(
   );
 
   const handleResetFilters = useCallback(() => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     handleChangeQuery("");
     startTransition(() => {
       setActiveFilter("all");

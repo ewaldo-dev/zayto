@@ -20,10 +20,6 @@ jest.mock("lucide-react-native", () => ({
   Volume2: () => null,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-}));
-
 const ZAY84_SENTENCE: SentenceRow = {
   id: "s_u03_017bd60f28",
   lessonId: "lesson_03_slomo",

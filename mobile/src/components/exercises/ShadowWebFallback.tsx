@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 
@@ -28,7 +28,7 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
   const [webStep, setWebStep] = useState<0 | 1 | 2>(0);
 
   const handleAdvance = async () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     if (webStep === 0) {
       await onPlayNative();
       setWebStep(1);

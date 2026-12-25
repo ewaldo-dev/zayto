@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { ArrowLeftRight } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem, wordRepository } from "../../../core/db/repositories";
 import { WordRow } from "../../../db/schema";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -93,7 +93,7 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
         twinLetter ? (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onSelectLetter(twinLetter);
             }}
             accessibilityRole="button"

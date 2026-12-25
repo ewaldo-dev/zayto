@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as Haptics from "expo-haptics";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import { alphabetRepository, studyContentRepository } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
@@ -85,9 +88,9 @@ export function useAlphabetPracticeController(focusParam?: string) {
     logPracticeAttempt(current, isRight, nowMs() - questionStartRef.current);
     if (isRight) {
       setCorrectCount((prev) => prev + 1);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
     } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      triggerNotificationHaptic("error");
     }
   };
 
@@ -156,12 +159,12 @@ export function useAlphabetPracticeController(focusParam?: string) {
   };
 
   const handleUnmuteWriting = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setWritingMuted(false);
   };
 
   const handleRestart = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const { reviewSilentMode: nextSilent, writingMutedForSession: nextWritingMuted } =
       useAppStore.getState();
     setQuestions(
@@ -179,7 +182,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
   };
 
   const toggleSilent = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     const nextSilent = !silentMode;
     setSilentMode(nextSilent);
     if (nextSilent) {

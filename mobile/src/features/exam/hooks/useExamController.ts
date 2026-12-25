@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
-import * as Haptics from "expo-haptics";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import { examRepository, lessonRepository } from "../../../core/db/repositories";
 import { ExamType } from "../../../db/schema";
 import {
@@ -161,13 +164,13 @@ export function useExamController(examKey: string) {
       }
 
       if (passed) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        triggerNotificationHaptic("success");
         try {
           await recordLessonCompletion(40);
           useAppStore.getState().triggerPendingLevelUp();
         } catch {}
       } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        triggerNotificationHaptic("error");
       }
     },
     [examKey, parsed]
@@ -285,7 +288,7 @@ export function useExamController(examKey: string) {
       ];
       const nextIdx = s.currentIndex + 1;
 
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       setAnswers(nextAnswers);
 
       if (nextIdx >= s.questions.length) {

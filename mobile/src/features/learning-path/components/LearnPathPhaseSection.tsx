@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, Check, ChevronDown, ChevronUp, Lock } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { ChapterLockInfo, PhaseProgressSummary } from "../../../engine/learningProgress";
@@ -107,7 +107,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
       >
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             setManualExpanded(true);
           }}
           accessible
@@ -161,7 +161,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
         {isCollapsedByDefault && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setManualExpanded(false);
             }}
             hitSlop={8}

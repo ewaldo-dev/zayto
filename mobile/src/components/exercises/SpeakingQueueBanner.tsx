@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Mic } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { SpeakingSummary } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -49,7 +49,7 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
   return (
     <Pressable
       onPress={() => {
-        Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onStartCatchUp();
       }}
       accessibilityRole="button"
