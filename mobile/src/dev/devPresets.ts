@@ -1,176 +1,97 @@
-import { DevExperienceConfig, DevPresetName } from "./devProfileTypes";
+import { LEARNING_PHASES } from "../engine/learningPathMeta";
+import {
+  DevChapterTargetState,
+  DevExperienceConfig,
+  DevPresetConfig,
+  DevScriptPhaseConfig,
+} from "./devProfileTypes";
 
-export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabled" | "preset">> = {
-  fresh: {
-    level: 1,
-    totalXp: 0,
-    todayXp: 0,
-    streakDays: 0,
-    scriptPhase: "none",
-    completedThroughChapter: 0,
-    chapters: {},
-    passedPhaseExams: [],
-  },
-  beginner: {
-    level: 2,
-    totalXp: 120,
-    todayXp: 35,
-    streakDays: 2,
-    scriptPhase: { completedCount: 2 },
-    completedThroughChapter: 0,
-    chapters: {},
-    passedPhaseExams: [],
-  },
-  script_joining_ready: {
-    level: 2,
-    totalXp: 180,
-    todayXp: 40,
-    streakDays: 3,
-    scriptPhase: { completedCount: 3 },
-    completedThroughChapter: 0,
-    chapters: {},
-    passedPhaseExams: [],
-  },
-  script_exam_ready: {
-    level: 2,
-    todayXp: 40,
-    streakDays: 3,
-    scriptPhase: "ready_for_exam",
-    completedThroughChapter: 0,
-    chapters: {},
-    passedPhaseExams: [],
-  },
-  script_remediation: {
-    level: 2,
-    todayXp: 35,
-    streakDays: 3,
-    scriptPhase: "needs_remediation",
-    completedThroughChapter: 0,
-    chapters: {},
-    passedPhaseExams: [],
-  },
-  script_done: {
-    level: 2,
-    todayXp: 40,
-    streakDays: 3,
-    scriptPhase: "all",
-    completedThroughChapter: 0,
-    chapters: {},
-    passedPhaseExams: [],
-  },
-  script_skipped_mid_phase_1: {
-    level: 3,
-    todayXp: 55,
-    streakDays: 5,
-    scriptPhase: "skip",
-    completedThroughChapter: 2,
-    chapters: {
-      3: "in_progress",
-    },
-    passedPhaseExams: [],
-  },
-  p1_bayto_leak_test: {
-    level: 4,
+const MAX_ACTIVE_CHAPTER_ORDER = Math.max(...LEARNING_PHASES.map((phase) => phase.maxOrder));
+
+function scriptPreset(
+  scriptPhase: DevScriptPhaseConfig,
+  overrides: DevPresetConfig = {}
+): DevPresetConfig {
+  return { level: 2, todayXp: 40, streakDays: 3, scriptPhase, ...overrides };
+}
+
+function chapterPreset(
+  completedThroughChapter: number,
+  overrides: DevPresetConfig = {}
+): DevPresetConfig {
+  return {
+    level: 5,
     todayXp: 60,
     streakDays: 5,
     scriptPhase: "all",
-    completedThroughChapter: 3,
-    chapters: {
-      98: "passed",
-    },
-    passedPhaseExams: [],
-  },
-  sentence_rtl_test: {
-    level: 5,
-    todayXp: 65,
-    streakDays: 7,
-    scriptPhase: "all",
-    completedThroughChapter: 4,
-    chapters: {
-      5: "in_progress",
-    },
-    passedPhaseExams: [1],
-  },
-  mid_phase_1: {
+    completedThroughChapter,
+    ...overrides,
+  };
+}
+
+function atChapter(
+  orderIndex: number,
+  state: DevChapterTargetState = "in_progress",
+  overrides: DevPresetConfig = {}
+): DevPresetConfig {
+  const { chapters, ...rest } = overrides;
+  return chapterPreset(Math.max(0, orderIndex - 1), {
+    ...rest,
+    chapters: { [orderIndex]: state, ...chapters },
+  });
+}
+
+/**
+ * Single source of truth for developer startup presets.
+ * Add a new key here and `DevPresetName`, env parsing, and unit invariants update automatically.
+ * `passedPhaseExams` is derived automatically from completed chapters unless overridden.
+ */
+export const DEV_PRESETS = {
+  // Part 1: Script / alphabet progression
+  fresh: { level: 1, totalXp: 0, todayXp: 0, streakDays: 0, scriptPhase: "none" },
+  beginner: scriptPreset({ completedCount: 2 }, { totalXp: 120, todayXp: 35, streakDays: 2 }),
+  script_joining_ready: scriptPreset({ completedCount: 3 }, { totalXp: 180 }),
+  script_exam_ready: scriptPreset("ready_for_exam"),
+  script_remediation: scriptPreset("needs_remediation", { todayXp: 35 }),
+  script_done: scriptPreset("all"),
+
+  // Targeted regression & feature presets
+  script_skipped_mid_phase_1: atChapter(3, "in_progress", {
     level: 3,
     todayXp: 55,
-    streakDays: 5,
-    scriptPhase: "all",
-    completedThroughChapter: 2,
-    chapters: {
-      3: "in_progress",
-    },
-    passedPhaseExams: [],
-  },
-  phase_1_done: {
-    level: 5,
-    todayXp: 65,
-    streakDays: 7,
-    scriptPhase: "all",
-    completedThroughChapter: 4,
-    chapters: {},
-    passedPhaseExams: [1],
-  },
-  phase_2_done: {
-    level: 7,
-    todayXp: 70,
-    streakDays: 10,
-    scriptPhase: "all",
-    completedThroughChapter: 8,
-    chapters: {},
-    passedPhaseExams: [1, 2],
-  },
-  mid_course: {
-    level: 9,
-    todayXp: 80,
-    streakDays: 14,
-    scriptPhase: "all",
-    completedThroughChapter: 14,
-    chapters: {
-      15: "ready_for_exam",
-    },
-    passedPhaseExams: [1, 2, 3],
-  },
-  story_stress_test: {
-    level: 11,
-    todayXp: 0,
-    streakDays: 0,
-    scriptPhase: "all",
-    completedThroughChapter: 34,
-    chapters: {},
-    passedPhaseExams: [1, 2, 3, 4, 5, 6, 7],
-  },
-  part_2_done: {
-    level: 12,
-    todayXp: 85,
-    streakDays: 18,
-    scriptPhase: "all",
-    completedThroughChapter: 34,
-    chapters: {},
-    passedPhaseExams: [1, 2, 3, 4, 5, 6, 7],
-  },
-  almost_done: {
+    scriptPhase: "skip",
+  }),
+  p1_bayto_leak_test: chapterPreset(3, { level: 4, chapters: { 98: "passed" } }),
+  sentence_rtl_test: atChapter(5, "in_progress", { todayXp: 65, streakDays: 7 }),
+  story_stress_test: chapterPreset(34, { level: 11, todayXp: 0, streakDays: 0 }),
+
+  // Main course milestones
+  mid_phase_1: atChapter(3, "in_progress", { level: 3, todayXp: 55 }),
+  phase_1_done: chapterPreset(4, { todayXp: 65, streakDays: 7 }),
+  phase_2_done: chapterPreset(8, { level: 7, todayXp: 70, streakDays: 10 }),
+  mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),
+  part_2_done: chapterPreset(34, { level: 12, todayXp: 85, streakDays: 18 }),
+  almost_done: atChapter(45, "ready_for_exam", {
     level: 15,
     todayXp: 90,
     streakDays: 25,
     scriptPhase: "mastered",
-    completedThroughChapter: 44,
-    chapters: {
-      45: "ready_for_exam",
-    },
-    passedPhaseExams: [1, 2, 3, 4, 5, 6, 7, 8],
-  },
+  }),
   advanced_all: {
     level: 16,
     todayXp: 100,
     streakDays: 30,
     scriptPhase: "mastered",
-    completedThroughChapter: 0,
-    chapters: Object.fromEntries(Array.from({ length: 45 }, (_, idx) => [idx + 1, "mastered"])),
-    passedPhaseExams: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    chapters: Object.fromEntries(
+      Array.from({ length: MAX_ACTIVE_CHAPTER_ORDER }, (_, idx) => [idx + 1, "mastered"] as const)
+    ),
   },
-};
+} satisfies Record<string, DevPresetConfig>;
+
+export type DevPresetName = keyof typeof DEV_PRESETS;
+export const DEV_PRESET_NAMES = Object.keys(DEV_PRESETS) as DevPresetName[];
+export type DevStartupConfig = DevExperienceConfig<DevPresetName>;
 
 export function isDevPresetName(value: string): value is DevPresetName {
-  return Object.prototype.hasOwnProperty.call(DEV_PRESETS, value);
+  return Object.hasOwn(DEV_PRESETS, value);
 }

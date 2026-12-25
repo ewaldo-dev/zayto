@@ -1,13 +1,13 @@
 import { totalXpForLevel } from "../engine/levels";
 import { LEARNING_PHASES } from "../engine/learningPathMeta";
 import { SCRIPT_LESSONS, ScriptLessonId } from "../features/alphabet/engine/scriptCurriculum";
-import { DEV_PRESETS, isDevPresetName } from "./devPresets";
+import { DEV_PRESETS, DevPresetName, isDevPresetName } from "./devPresets";
 import {
   DevApplyMode,
   DevChapterTargetState,
   DevExperienceConfig,
   DevOnboardingMicMode,
-  DevPresetName,
+  DevPresetConfig,
   DevScriptExamState,
   DevScriptMasteryLevel,
   DevScriptPhaseConfig,
@@ -301,9 +301,9 @@ function cleanChaptersMap(
  * into a fully normalized profile. Precedence: env > fileConfig > preset > safe defaults.
  */
 export function resolveDevExperienceConfig(
-  fileConfig: DevExperienceConfig,
+  fileConfig: DevExperienceConfig<DevPresetName>,
   env: DevEnvRecord = process.env
-): ResolvedDevExperienceProfile {
+): ResolvedDevExperienceProfile<DevPresetName> {
   const envEnabled = parseOptionalBool(env.EXPO_PUBLIC_DEV_SEED_ENABLED);
   const enabled = envEnabled ?? Boolean(fileConfig.enabled);
 
@@ -318,7 +318,7 @@ export function resolveDevExperienceConfig(
         ? fileConfig.preset
         : null;
 
-  const presetBase = presetName ? DEV_PRESETS[presetName] : null;
+  const presetBase: DevPresetConfig | null = presetName ? DEV_PRESETS[presetName] : null;
 
   // XP & Level resolution: env totalXp > env level > file totalXp > file level > preset totalXp > preset level > 0
   const envTotalXp = parseOptionalInt(env.EXPO_PUBLIC_DEV_TOTAL_XP);

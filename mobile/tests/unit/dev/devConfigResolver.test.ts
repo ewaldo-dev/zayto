@@ -2,11 +2,11 @@ import {
   computeProfileFingerprint,
   resolveDevExperienceConfig,
 } from "../../../src/dev/devConfigResolver";
-import { DevExperienceConfig } from "../../../src/dev/devProfileTypes";
+import { DEV_PRESET_NAMES, DevStartupConfig, isDevPresetName } from "../../../src/dev/devPresets";
 import { totalXpForLevel } from "../../../src/engine/levels";
 
 describe("resolveDevExperienceConfig", () => {
-  const baseDisabled: DevExperienceConfig = {
+  const baseDisabled: DevStartupConfig = {
     enabled: false,
     applyMode: "on_change",
   };
@@ -189,7 +189,7 @@ describe("resolveDevExperienceConfig", () => {
   });
 
   test("applies precedence: env > fileConfig > preset", () => {
-    const fileConfig: DevExperienceConfig = {
+    const fileConfig: DevStartupConfig = {
       enabled: true,
       preset: "phase_1_done",
       level: 8,
@@ -301,5 +301,27 @@ describe("resolveDevExperienceConfig", () => {
       { EXPO_PUBLIC_DEV_MIC_MODE: "unknown_value" }
     );
     expect(invalidEnv.onboardingMicMode).toBe("granted");
+  });
+
+  test.each(DEV_PRESET_NAMES)("resolves registered preset %s with valid invariants", (name) => {
+    const profile = resolveDevExperienceConfig({ enabled: true, preset: name }, {});
+    expect(profile.enabled).toBe(true);
+    expect(profile.preset).toBe(name);
+    expect(profile.totalXp).toBeGreaterThanOrEqual(0);
+    expect(profile.todayXp).toBeGreaterThanOrEqual(0);
+    expect(profile.todayXp).toBeLessThanOrEqual(profile.totalXp);
+    expect(profile.streakDays).toBeGreaterThanOrEqual(0);
+    expect(computeProfileFingerprint(profile).length).toBeGreaterThan(0);
+  });
+
+  test("rejects prototype keys and unknown preset names safely", () => {
+    for (const candidate of ["__proto__", "constructor", "toString", "valueOf", "nonexistent"]) {
+      expect(isDevPresetName(candidate)).toBe(false);
+      const profile = resolveDevExperienceConfig(baseDisabled, {
+        EXPO_PUBLIC_DEV_SEED_ENABLED: "true",
+        EXPO_PUBLIC_DEV_PRESET: candidate,
+      });
+      expect(profile.preset).toBeNull();
+    }
   });
 });

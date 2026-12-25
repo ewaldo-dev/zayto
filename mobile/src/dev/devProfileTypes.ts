@@ -4,25 +4,6 @@ export type DevApplyMode = "on_change" | "always";
 
 export type DevOnboardingMicMode = "system" | "force_idle" | "granted" | "denied";
 
-export type DevPresetName =
-  | "fresh"
-  | "beginner"
-  | "script_joining_ready"
-  | "script_exam_ready"
-  | "script_remediation"
-  | "script_done"
-  | "script_skipped_mid_phase_1"
-  | "p1_bayto_leak_test"
-  | "sentence_rtl_test"
-  | "mid_phase_1"
-  | "phase_1_done"
-  | "phase_2_done"
-  | "mid_course"
-  | "story_stress_test"
-  | "part_2_done"
-  | "almost_done"
-  | "advanced_all";
-
 export type DevChapterTargetState =
   "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed" | "mastered";
 
@@ -45,16 +26,12 @@ export type DevScriptPhaseConfig =
       mastery?: DevScriptMasteryLevel;
     };
 
-export interface DevExperienceConfig {
-  /** Master switch. Keep false in git; enable locally or via EXPO_PUBLIC_DEV_SEED_ENABLED=true. */
-  enabled: boolean;
+export interface DevPresetConfig {
   /**
    * - "on_change" (default): re-seeds only when the resolved config changes (tracks fingerprint in app_meta).
    * - "always": resets user progress to this profile on every app start/reload.
    */
   applyMode?: DevApplyMode;
-  /** Optional base preset that individual fields below can override. */
-  preset?: DevPresetName;
   /** Target level (>= 1). Converted to minimum XP via totalXpForLevel(level) unless totalXp is set. */
   level?: number;
   /** Exact total XP override (>= 0). Takes precedence over `level`. */
@@ -63,14 +40,14 @@ export interface DevExperienceConfig {
   todayXp?: number;
   /** Consecutive active days ending today (>= 0). */
   streakDays?: number;
-  /** Alphabet / script phase state (lessons 1..5). */
+  /** Alphabet / script phase state (lessons 1..6). */
   scriptPhase?: DevScriptPhaseConfig;
-  /** Shorthand: marks chapters 1..N as "passed" (0..24). */
+  /** Shorthand: marks chapters 1..N as "passed" (0..45). */
   completedThroughChapter?: number;
-  /** Per-chapter state overrides keyed by chapter orderIndex (1..24). */
+  /** Per-chapter state overrides keyed by chapter orderIndex (1..45 or parked 98..99). */
   chapters?: Record<number, DevChapterTargetState>;
   /**
-   * Explicit passed phase exam IDs (1..6).
+   * Explicit passed phase exam IDs (1..9).
    * When omitted, automatically derived from phases where all chapters are "passed" or "mastered".
    */
   passedPhaseExams?: number[];
@@ -83,6 +60,13 @@ export interface DevExperienceConfig {
   onboardingMicMode?: DevOnboardingMicMode;
 }
 
+export interface DevExperienceConfig<TPreset extends string = string> extends DevPresetConfig {
+  /** Master switch. Keep false in git; enable locally or via EXPO_PUBLIC_DEV_SEED_ENABLED=true. */
+  enabled: boolean;
+  /** Optional base preset that individual fields below can override. */
+  preset?: TPreset;
+}
+
 export interface ResolvedScriptPhase {
   completedIds: ScriptLessonId[];
   skipped: boolean;
@@ -90,10 +74,10 @@ export interface ResolvedScriptPhase {
   mastery: DevScriptMasteryLevel;
 }
 
-export interface ResolvedDevExperienceProfile {
+export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   enabled: boolean;
   applyMode: DevApplyMode;
-  preset: DevPresetName | null;
+  preset: TPreset | null;
   totalXp: number;
   todayXp: number;
   streakDays: number;
