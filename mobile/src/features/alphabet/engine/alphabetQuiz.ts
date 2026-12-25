@@ -38,7 +38,7 @@ const VOWEL_QUIZ_LABEL_BY_ID: Record<string, string> = {
   vowel_letter_12: "oe",
 };
 
-function formatVowelQuizLabel(vowel: AlphabetVowelItem): string {
+export function formatVowelQuizLabel(vowel: AlphabetVowelItem): string {
   const mapped = VOWEL_QUIZ_LABEL_BY_ID[vowel.id];
   if (mapped) return mapped;
   const raw = vowel.latinValue.trim();

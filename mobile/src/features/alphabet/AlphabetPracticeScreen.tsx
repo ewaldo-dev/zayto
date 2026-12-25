@@ -1,33 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  ArrowLeft,
-  Award,
-  CheckCircle2,
-  PenOff,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  XCircle,
-} from "lucide-react-native";
-import * as Haptics from "expo-haptics";
-import { alphabetRepository, studyContentRepository } from "../../core/db/repositories";
+import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import { suraytAudio } from "../../engine/audio";
-import { recordLessonCompletion } from "../../engine/tracker";
-import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import {
-  WritingExerciseOutcome,
-  WritingExerciseStep,
-} from "../writing/components/WritingExerciseStep";
-import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
-import { AlphabetQuizQuestion, buildAlphabetQuiz } from "./engine/alphabetQuiz";
-
-const ROUND_SIZE = 10;
+import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
+import { AlphabetPracticeSummary } from "./components/AlphabetPracticeSummary";
+import { useAlphabetPracticeController } from "./hooks/useAlphabetPracticeController";
 
 /**
  * Interactive 10-question practice round for Surayt letters, joining forms, and Zow'e vowels.
@@ -36,153 +17,9 @@ export default function AlphabetPracticeScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const quizFocus = focus === "letters" || focus === "vowels" || focus === "write" ? focus : "all";
-  const silentMode = useAppStore((s) => s.reviewSilentMode);
-  const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
-  const writingMuted = useAppStore((s) => s.writingMutedForSession);
-  const setWritingMuted = useAppStore((s) => s.setWritingMutedForSession);
+  const ctrl = useAlphabetPracticeController(focus);
 
-  const letters = useMemo(() => alphabetRepository.getAllLetters("syriac"), []);
-  const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
-
-  const [questions, setQuestions] = useState<AlphabetQuizQuestion[]>(() =>
-    buildAlphabetQuiz(letters, vowels, {
-      count: quizFocus === "write" ? 8 : ROUND_SIZE,
-      silentMode,
-      focus: quizFocus,
-      includeWriting: !writingMuted,
-    })
-  );
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
-  const [isDrawing, setIsDrawing] = useState(false);
-
-  const current = questions[currentIndex] ?? null;
-  const activeWriteTarget = useMemo(() => {
-    if (current?.type !== "write_letter" || !current.writeGlyph) return null;
-    return buildLetterTarget(current.writeGlyph, {
-      form: current.writeForm ?? "isolated",
-    });
-  }, [current]);
-
-  useEffect(() => {
-    return () => {
-      suraytAudio.stop();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!current || isFinished || silentMode) return;
-    if (current.type === "audio_to_serto" && (current.audioUrl || current.audioAltUrl)) {
-      suraytAudio.playPronunciation(current.id, current.audioUrl, 1.0, current.audioAltUrl);
-    }
-  }, [current, isFinished, silentMode]);
-
-  const handleSelect = (optionId: string) => {
-    if (!current || selectedId !== null) return;
-    setSelectedId(optionId);
-    const isRight = optionId === current.correctOptionId;
-    if (isRight) {
-      setCorrectCount((prev) => prev + 1);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    }
-  };
-
-  const handleNext = (overrideCorrectCount?: number) => {
-    const effectiveCorrect = overrideCorrectCount ?? correctCount;
-    if (currentIndex + 1 >= questions.length) {
-      const accuracyPct = Math.round((effectiveCorrect / questions.length) * 100);
-      const earnedXp = Math.max(5, effectiveCorrect * 2);
-      setIsFinished(true);
-      try {
-        studyContentRepository.recordAlphabetQuizScore(accuracyPct);
-      } catch (err) {
-        console.warn("Failed to record alphabet quiz milestone:", err);
-      }
-      recordLessonCompletion(earnedXp).catch((err) => {
-        console.warn("Failed to record alphabet practice XP:", err);
-      });
-      return;
-    }
-    setCurrentIndex((prev) => prev + 1);
-    setSelectedId(null);
-  };
-
-  const handleWriteComplete = (outcome: WritingExerciseOutcome) => {
-    const nextCorrect = outcome.passed ? correctCount + 1 : correctCount;
-    if (outcome.passed) {
-      setCorrectCount(nextCorrect);
-    }
-    handleNext(nextCorrect);
-  };
-
-  const replaceRemainingQuestions = (
-    predicate: (q: AlphabetQuizQuestion) => boolean,
-    fromIndex: number,
-    nextSilent: boolean,
-    nextWritingMuted: boolean
-  ) => {
-    setQuestions((prev) => {
-      const toReplaceCount = prev.slice(fromIndex).filter(predicate).length;
-      if (toReplaceCount === 0) return prev;
-      const fallbackFocus = quizFocus === "write" && nextWritingMuted ? "letters" : quizFocus;
-      const replacements = buildAlphabetQuiz(letters, vowels, {
-        count: Math.max(toReplaceCount * 2, ROUND_SIZE),
-        silentMode: nextSilent,
-        focus: fallbackFocus,
-        includeWriting: !nextWritingMuted,
-      }).filter((q) => !predicate(q));
-      let repIdx = 0;
-      return prev.map((q, idx) => {
-        if (idx < fromIndex || !predicate(q)) return q;
-        const replacement = replacements[repIdx];
-        if (!replacement) return q;
-        repIdx += 1;
-        return { ...replacement, id: `${replacement.id}_sub_${idx}` };
-      });
-    });
-  };
-
-  const handleSkipWriting = () => {
-    setWritingMuted(true);
-    setSelectedId(null);
-    replaceRemainingQuestions((q) => q.type === "write_letter", currentIndex, silentMode, true);
-  };
-
-  const handleRestart = () => {
-    Haptics.selectionAsync();
-    const { reviewSilentMode: nextSilent, writingMutedForSession: nextWritingMuted } =
-      useAppStore.getState();
-    setQuestions(
-      buildAlphabetQuiz(letters, vowels, {
-        count: quizFocus === "write" ? 8 : ROUND_SIZE,
-        silentMode: nextSilent,
-        focus: quizFocus,
-        includeWriting: !nextWritingMuted,
-      })
-    );
-    setCurrentIndex(0);
-    setSelectedId(null);
-    setCorrectCount(0);
-    setIsFinished(false);
-  };
-
-  const toggleSilent = () => {
-    Haptics.selectionAsync();
-    const nextSilent = !silentMode;
-    setSilentMode(nextSilent);
-    if (nextSilent) {
-      suraytAudio.stop();
-      const fromIndex = selectedId === null ? currentIndex : currentIndex + 1;
-      replaceRemainingQuestions((q) => q.type === "audio_to_serto", fromIndex, true, writingMuted);
-    }
-  };
-
-  if (questions.length === 0) {
+  if (ctrl.questions.length === 0) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
@@ -196,99 +33,29 @@ export default function AlphabetPracticeScreen() {
             onPress={() => router.back()}
             style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
           >
-            <Text style={styles.primaryBtnText}>Terug</Text>
+            <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Terug</Text>
           </Pressable>
         </View>
       </SafeAreaView>
     );
   }
 
-  if (isFinished) {
-    const accuracyPct = Math.round((correctCount / questions.length) * 100);
-    const earnedXp = Math.max(5, correctCount * 2);
-
+  if (ctrl.isFinished) {
     return (
-      <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: theme.background }]}
-        edges={["top"]}
-      >
-        <View style={styles.summaryWrap}>
-          <View style={[styles.awardCircle, { backgroundColor: theme.oliveSoft }]}>
-            <Award size={36} color={theme.oliveText} />
-          </View>
-          <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-            Alfabetronde voltooid
-          </Text>
-          <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
-            Goed geoefend met letters, verbindingsvormen en klinkers.
-          </Text>
-
-          <View style={styles.statsRow}>
-            <View
-              style={[
-                styles.statCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.statVal, { color: theme.textPrimary }]}>
-                {correctCount}/{questions.length}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Goed</Text>
-            </View>
-            <View
-              style={[
-                styles.statCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.statVal, { color: theme.oliveText }]}>{accuracyPct}%</Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Score</Text>
-            </View>
-            <View
-              style={[
-                styles.statCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.statVal, { color: theme.primaryText }]}>+{earnedXp} XP</Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Beloning</Text>
-            </View>
-          </View>
-
-          <Pressable
-            onPress={handleRestart}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <RotateCcw size={16} color="#FFFFFF" />
-            <Text style={styles.primaryBtnText}>Nog een ronde</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => [
-              styles.secondaryBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-              Terug naar alfabet
-            </Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+      <AlphabetPracticeSummary
+        correctCount={ctrl.correctCount}
+        totalCount={ctrl.questions.length}
+        onRestart={ctrl.handleRestart}
+        onBack={() => router.back()}
+      />
     );
   }
 
-  const progressPct = ((currentIndex + (selectedId ? 1 : 0)) / questions.length) * 100;
-  const isAnswered = selectedId !== null;
-  const isCorrect = selectedId === current?.correctOptionId;
+  const current = ctrl.current;
+  const progressPct =
+    ((ctrl.currentIndex + (ctrl.selectedId ? 1 : 0)) / ctrl.questions.length) * 100;
+  const isAnswered = ctrl.selectedId !== null;
+  const isCorrect = ctrl.selectedId === current?.correctOptionId;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -305,14 +72,11 @@ export default function AlphabetPracticeScreen() {
           />
         </View>
         <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
-          {currentIndex + 1}/{questions.length}
+          {ctrl.currentIndex + 1}/{ctrl.questions.length}
         </Text>
-        {writingMuted && quizFocus !== "write" && (
+        {ctrl.writingMuted && ctrl.quizFocus !== "write" && (
           <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              setWritingMuted(false);
-            }}
+            onPress={ctrl.handleUnmuteWriting}
             hitSlop={8}
             accessibilityLabel="Schrijven weer aanzetten"
           >
@@ -320,11 +84,11 @@ export default function AlphabetPracticeScreen() {
           </Pressable>
         )}
         <Pressable
-          onPress={toggleSilent}
+          onPress={ctrl.toggleSilent}
           hitSlop={10}
-          accessibilityLabel={silentMode ? "Geluid aanzetten" : "Stil oefenen"}
+          accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen"}
         >
-          {silentMode ? (
+          {ctrl.silentMode ? (
             <VolumeX size={20} color={theme.textMuted} />
           ) : (
             <Volume2 size={20} color={theme.primaryText} />
@@ -336,22 +100,22 @@ export default function AlphabetPracticeScreen() {
         <ScrollView
           contentContainerStyle={styles.body}
           showsVerticalScrollIndicator={false}
-          scrollEnabled={!isDrawing}
+          scrollEnabled={!ctrl.isDrawing}
         >
-          {current.type === "write_letter" && activeWriteTarget ? (
+          {current.type === "write_letter" && ctrl.activeWriteTarget ? (
             <WritingExerciseStep
               key={current.id}
-              target={activeWriteTarget}
+              target={ctrl.activeWriteTarget}
               stage={current.writeStage ?? "copy"}
               promptTitleNl={current.promptTitleNl}
               promptSubtitleNl={current.promptSubtitleNl}
               audioItemId={current.id}
               audioUrl={current.audioUrl}
               audioAltUrl={current.audioAltUrl}
-              silentMode={silentMode}
-              onComplete={handleWriteComplete}
-              onSkipWritingSession={quizFocus === "write" ? undefined : handleSkipWriting}
-              onDrawingStateChange={setIsDrawing}
+              silentMode={ctrl.silentMode}
+              onComplete={ctrl.handleWriteComplete}
+              onSkipWritingSession={ctrl.quizFocus === "write" ? undefined : ctrl.handleSkipWriting}
+              onDrawingStateChange={ctrl.setIsDrawing}
             />
           ) : (
             <>
@@ -392,8 +156,10 @@ export default function AlphabetPracticeScreen() {
                         { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
                       ]}
                     >
-                      <Volume2 size={20} color="#FFFFFF" />
-                      <Text style={styles.audioPlayText}>Luister</Text>
+                      <Volume2 size={20} color={theme.onPrimary} />
+                      <Text style={[styles.audioPlayText, { color: theme.onPrimary }]}>
+                        Luister
+                      </Text>
                     </Pressable>
                     <Pressable
                       onPress={() =>
@@ -423,7 +189,7 @@ export default function AlphabetPracticeScreen() {
 
               <View style={styles.optionsGrid}>
                 {current.options.map((opt) => {
-                  const isSelected = selectedId === opt.id;
+                  const isSelected = ctrl.selectedId === opt.id;
                   const isOptCorrect = opt.id === current.correctOptionId;
 
                   let borderColor = theme.border;
@@ -440,7 +206,7 @@ export default function AlphabetPracticeScreen() {
                     <Pressable
                       key={opt.id}
                       disabled={isAnswered}
-                      onPress={() => handleSelect(opt.id)}
+                      onPress={() => ctrl.handleSelect(opt.id)}
                       style={({ pressed }) => [
                         styles.optionCard,
                         {
@@ -505,17 +271,24 @@ export default function AlphabetPracticeScreen() {
                     )}
                   </Text>
                   <Pressable
-                    onPress={() => handleNext()}
+                    onPress={() => ctrl.handleNext()}
                     style={({ pressed }) => [
                       styles.nextBtn,
                       {
-                        backgroundColor: isCorrect ? theme.success : theme.primary,
+                        backgroundColor: isCorrect ? theme.olive : theme.primary,
                         opacity: pressed ? 0.85 : 1,
                       },
                     ]}
                   >
-                    <Text style={styles.nextBtnText}>
-                      {currentIndex + 1 >= questions.length ? "Bekijk resultaat" : "Volgende"}
+                    <Text
+                      style={[
+                        styles.nextBtnText,
+                        { color: isCorrect ? theme.onOlive : theme.onPrimary },
+                      ]}
+                    >
+                      {ctrl.currentIndex + 1 >= ctrl.questions.length
+                        ? "Bekijk resultaat"
+                        : "Volgende"}
                     </Text>
                   </Pressable>
                 </View>
@@ -603,7 +376,6 @@ const styles = StyleSheet.create({
   audioPlayText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
-    color: "#FFFFFF",
   },
   audioSlowBtn: {
     borderRadius: 14,
@@ -682,55 +454,6 @@ const styles = StyleSheet.create({
   nextBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
-    color: "#FFFFFF",
-  },
-  summaryWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    ...centeredContentStyle,
-  },
-  awardCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  summaryTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 22,
-  },
-  summarySub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    textAlign: "center",
-    marginTop: 6,
-    marginBottom: 22,
-  },
-  statsRow: {
-    flexDirection: "row",
-    gap: 10,
-    width: "100%",
-    marginBottom: 24,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  statVal: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 18,
-  },
-  statLabel: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    marginTop: 2,
   },
   primaryBtn: {
     width: "100%",
@@ -745,18 +468,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
-    color: "#FFFFFF",
-  },
-  secondaryBtn: {
-    width: "100%",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 13,
-    alignItems: "center",
-  },
-  secondaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
   emptyWrap: {
     flex: 1,

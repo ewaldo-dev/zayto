@@ -81,6 +81,7 @@ export default function StatsScreen() {
                 )
               }
               onOpenAlphabet={() => router.push("/alphabet" as any)}
+              onOpenAlphabetPractice={() => router.push("/alphabet/practice" as any)}
               onPracticeStruggles={() => router.push("/review-session?mode=struggle" as any)}
               onOpenLearnPath={() => router.push("/(tabs)/learn" as any)}
             />

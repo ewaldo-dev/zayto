@@ -7,7 +7,7 @@ import {
   studyContentRepository,
 } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
+import { recordExerciseAttemptsBatch, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import {
   buildScriptReplacementQuestion,
@@ -141,18 +141,18 @@ export function useScriptExamController(mode: ScriptExamMode) {
         }
       }
 
-      for (const ans of finalAnswers) {
-        try {
-          await recordExerciseAttempt({
+      try {
+        await recordExerciseAttemptsBatch(
+          finalAnswers.map((ans) => ({
             itemId: ans.itemId,
             itemType: ans.itemType,
             skillPillar: ans.skillPillar,
             isCorrect: ans.isCorrect,
             responseTimeMs: Math.max(400, ans.responseTimeMs),
             isRetry: false,
-          });
-        } catch {}
-      }
+          }))
+        );
+      } catch {}
 
       if (passed) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

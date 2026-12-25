@@ -114,6 +114,7 @@ CREATE TABLE IF NOT EXISTS alphabet_letters (
   example_medial_serto TEXT NOT NULL DEFAULT '',
   example_final_serto TEXT NOT NULL DEFAULT '',
   is_begadkefat INTEGER NOT NULL DEFAULT 0,
+  is_variant INTEGER NOT NULL DEFAULT 0,
   begadkefat_json TEXT NOT NULL DEFAULT '[]',
   pronunciation_note_nl TEXT NOT NULL DEFAULT '',
   examples_json TEXT NOT NULL DEFAULT '[]',

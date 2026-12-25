@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS alphabet_letters (
     example_medial_serto TEXT NOT NULL DEFAULT '',
     example_final_serto TEXT NOT NULL DEFAULT '',
     is_begadkefat INTEGER NOT NULL DEFAULT 0,
+    is_variant INTEGER NOT NULL DEFAULT 0,
     begadkefat_json TEXT NOT NULL DEFAULT '[]',
     pronunciation_note_nl TEXT NOT NULL DEFAULT '',
     examples_json TEXT NOT NULL DEFAULT '[]',
@@ -679,9 +680,9 @@ class SuraytDatabaseBuilder:
                     id, order_syriac, order_latin, name_lat, latin_char, latin_upper,
                     phonetic_value, serto_isolated, serto_initial, serto_medial, serto_final,
                     joining_type, example_initial_serto, example_medial_serto, example_final_serto,
-                    is_begadkefat, begadkefat_json, pronunciation_note_nl, examples_json,
+                    is_begadkefat, is_variant, begadkefat_json, pronunciation_note_nl, examples_json,
                     audio_url, audio_alt_url, audio_verified, audio_kind, audio_example_label
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     order_syriac = excluded.order_syriac,
                     order_latin = excluded.order_latin,
@@ -698,6 +699,7 @@ class SuraytDatabaseBuilder:
                     example_medial_serto = excluded.example_medial_serto,
                     example_final_serto = excluded.example_final_serto,
                     is_begadkefat = excluded.is_begadkefat,
+                    is_variant = excluded.is_variant,
                     begadkefat_json = excluded.begadkefat_json,
                     pronunciation_note_nl = excluded.pronunciation_note_nl,
                     examples_json = excluded.examples_json,
@@ -724,6 +726,11 @@ class SuraytDatabaseBuilder:
                     letter.get("example_medial_serto", ""),
                     letter.get("example_final_serto", ""),
                     1 if letter.get("is_begadkefat") else 0,
+                    1
+                    if letter.get(
+                        "is_variant", letter["order_syriac"] in {3, 5, 6, 8, 12, 17, 24, 29, 31}
+                    )
+                    else 0,
                     json.dumps(letter.get("begadkefat_examples", []), ensure_ascii=False),
                     letter.get("pronunciation_note_nl", ""),
                     json.dumps(letter.get("examples", []), ensure_ascii=False),

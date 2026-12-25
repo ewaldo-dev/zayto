@@ -26,6 +26,7 @@ interface PassportStageCardProps {
   onPracticeWeakAll: () => void;
   onPracticeSingleWeak: (itemId: string) => void;
   onOpenAlphabet: () => void;
+  onOpenAlphabetPractice: () => void;
   onPracticeStruggles: () => void;
   onOpenLearnPath: () => void;
 }
@@ -76,6 +77,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
   onPracticeWeakAll,
   onPracticeSingleWeak,
   onOpenAlphabet,
+  onOpenAlphabetPractice,
   onPracticeStruggles,
   onOpenLearnPath,
 }) => {
@@ -169,9 +171,11 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
             groups={inkGroups}
             lessonsDone={stage.scriptLessonsDone}
             lessonsTotal={stage.scriptLessonsTotal}
+            shortcutMode={stage.scriptShortcut === true}
             onPracticeWeakAll={onPracticeWeakAll}
             onPracticeSingleWeak={onPracticeSingleWeak}
             onOpenAlphabet={onOpenAlphabet}
+            onOpenAlphabetPractice={onOpenAlphabetPractice}
           />
         </View>
       )}

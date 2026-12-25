@@ -20,7 +20,7 @@ interface LearnPathScriptPhaseProps {
   summary: ScriptPhaseSummary;
   showActiveHighlight: boolean;
   isPhaseExamActive: boolean;
-  scriptMasteredCount: number;
+  scriptLearnedCount: number;
   scriptTotalCount: number;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
   onOpenCompletedLesson: (item: ScriptLessonStatusItem) => void;
@@ -41,7 +41,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   summary,
   showActiveHighlight,
   isPhaseExamActive,
-  scriptMasteredCount,
+  scriptLearnedCount,
   scriptTotalCount,
   onOpenScriptLesson,
   onOpenCompletedLesson,
@@ -59,17 +59,23 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   const isExpanded = !isAnchorByDefault || manualExpanded;
 
   if (!isExpanded) {
-    const scoreMeta = summary.phaseExamPassed
-      ? `Fasetoets 1: ${summary.phaseExamBestScore ?? 100}%`
-      : "Vrijgesteld via plaatsingstoets";
-    const srsMeta =
-      scriptTotalCount > 0 ? `, ${scriptMasteredCount}/${scriptTotalCount} tekens beheerst` : "";
+    const scoreMeta = summary.isSkipped
+      ? summary.phaseExamBestScore !== null
+        ? `Schrift aangetoond (${summary.phaseExamBestScore}%)`
+        : "Schrift aangetoond"
+      : summary.phaseExamPassed
+        ? `Fasetoets 1: ${summary.phaseExamBestScore ?? 100}%`
+        : "Schrift aangetoond";
+    const learnedMeta =
+      !summary.isSkipped && scriptTotalCount > 0
+        ? `, ${scriptLearnedCount}/${scriptTotalCount} tekens geleerd`
+        : "";
 
     return (
       <View onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}>
         <CompletedPartAnchorCard
           titleNl="Schrift-fundament (Deel 1)"
-          subtitleNl={`${scoreMeta}${srsMeta}`}
+          subtitleNl={`${scoreMeta}${learnedMeta}`}
           onExpand={() => setManualExpanded(true)}
         />
       </View>

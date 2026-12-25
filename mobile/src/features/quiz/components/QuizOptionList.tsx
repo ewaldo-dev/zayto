@@ -7,7 +7,7 @@ import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 
 export interface QuizOptionItem {
   id: string;
-  wordId: string;
+  wordId?: string;
   labelPrimary: string;
   isCorrect: boolean;
 }

@@ -1,5 +1,6 @@
-import { and, desc, eq, gt, lt, or, SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, or, SQL, sql } from "drizzle-orm";
 import {
+  alphabetLetters,
   dailyActivity,
   SkillPillar,
   SrsCardRow,
@@ -8,6 +9,7 @@ import {
   SrsItemType,
 } from "../../../db/schema";
 import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
+import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
@@ -20,6 +22,7 @@ export interface TrackerAttemptInput {
   skillPillar: SkillPillar;
   rating: ReviewRating;
   isCorrect: boolean;
+  isRetry?: boolean;
   responseTimeMs: number;
   nowMs: number;
   todayIso: string;
@@ -34,13 +37,20 @@ export interface TrackerCardDecision {
 
 /**
  * Pure card decision executed inside the repository transaction. It receives the stored
- * card (or a fresh default), the pillars passed so far and the resolved item type.
+ * card (or a fresh default), the pillars passed so far, the resolved item type, and
+ * for script items the DB-resolved kind (`base_letter`, `variant`, or `vowel`).
  */
 export type ComputeNextCard = (
   card: SrsCardRow,
   passedPillars: readonly SkillPillar[],
-  resolvedItemType: SrsItemType
+  resolvedItemType: SrsItemType,
+  resolvedScriptItemKind?: ScriptItemKind
 ) => TrackerCardDecision;
+
+export interface TrackerBatchAttemptEntry {
+  input: TrackerAttemptInput;
+  computeNext: ComputeNextCard;
+}
 
 export interface TrackerDialogueAttemptInput {
   sentenceId: string | null;
@@ -115,37 +125,118 @@ function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
 export class TrackerRepository extends BaseRepository {
   /**
    * Applies one answered exercise: reads the card inside the transaction, lets the caller
-   * compute the next state, then upserts the card, logs the review and books daily activity.
+   * compute the next state, then upserts the card, logs non-retry reviews and books daily activity.
    */
   applyExerciseAttempt(
     input: TrackerAttemptInput,
     computeNext: ComputeNextCard
   ): TrackerCardDecision {
+    return this.db.transaction((tx) => this.applySingleAttemptInTx(tx, input, computeNext));
+  }
+
+  /**
+   * Applies multiple answered exercises sequentially inside a single transaction.
+   * Processing sequentially ensures duplicate itemIds in the same batch (e.g. a vowel
+   * tested multiple times in one exam) build on the updated card and log state.
+   */
+  applyExerciseAttemptsBatch(entries: readonly TrackerBatchAttemptEntry[]): TrackerCardDecision[] {
+    if (!entries.length) return [];
     return this.db.transaction((tx) => {
-      const existing = tx.select().from(srsCards).where(eq(srsCards.itemId, input.itemId)).get();
+      const letterIds = Array.from(
+        new Set(
+          entries
+            .filter(({ input }) => input.itemType === "letter" || input.itemType === undefined)
+            .map(({ input }) => input.itemId)
+        )
+      );
+      const letterMetaById = new Map<string, { orderSyriac: number; isVariant: number }>();
+      if (letterIds.length > 0) {
+        const rows = tx
+          .select({
+            id: alphabetLetters.id,
+            orderSyriac: alphabetLetters.orderSyriac,
+            isVariant: alphabetLetters.isVariant,
+          })
+          .from(alphabetLetters)
+          .where(inArray(alphabetLetters.id, letterIds))
+          .all();
+        for (const row of rows) {
+          letterMetaById.set(row.id, { orderSyriac: row.orderSyriac, isVariant: row.isVariant });
+        }
+      }
 
-      const resolvedItemType: SrsItemType = existing?.itemType ?? input.itemType ?? "word";
-      const currentCard = existing ?? buildDefaultCard(input.itemId, resolvedItemType);
+      const decisions: TrackerCardDecision[] = [];
+      for (const { input, computeNext } of entries) {
+        decisions.push(this.applySingleAttemptInTx(tx, input, computeNext, letterMetaById));
+      }
+      return decisions;
+    });
+  }
 
-      const passedPillars = this.getPassedPillars(tx, input.itemId);
-      const decision = computeNext(currentCard, passedPillars, resolvedItemType);
+  private resolveScriptItemKindInTx(
+    tx: TrackerTx,
+    itemId: string,
+    resolvedItemType: SrsItemType,
+    letterMetaById?: ReadonlyMap<string, { orderSyriac: number; isVariant: number }>
+  ): ScriptItemKind | undefined {
+    if (resolvedItemType === "vowel") return "vowel";
+    if (resolvedItemType !== "letter") return undefined;
+    const meta =
+      letterMetaById?.get(itemId) ??
+      tx
+        .select({
+          orderSyriac: alphabetLetters.orderSyriac,
+          isVariant: alphabetLetters.isVariant,
+        })
+        .from(alphabetLetters)
+        .where(eq(alphabetLetters.id, itemId))
+        .get();
+    if (!meta) return "base_letter";
+    return isScriptVariantLetter(meta) ? "variant" : "base_letter";
+  }
 
-      tx.insert(srsCards)
-        .values({
-          itemId: input.itemId,
-          itemType: currentCard.itemType,
+  private applySingleAttemptInTx(
+    tx: TrackerTx,
+    input: TrackerAttemptInput,
+    computeNext: ComputeNextCard,
+    letterMetaById?: ReadonlyMap<string, { orderSyriac: number; isVariant: number }>
+  ): TrackerCardDecision {
+    const existing = tx.select().from(srsCards).where(eq(srsCards.itemId, input.itemId)).get();
+
+    const resolvedItemType: SrsItemType = existing?.itemType ?? input.itemType ?? "word";
+    const currentCard = existing ?? buildDefaultCard(input.itemId, resolvedItemType);
+
+    const passedPillars = this.getPassedPillars(tx, input.itemId);
+    const resolvedScriptItemKind = this.resolveScriptItemKindInTx(
+      tx,
+      input.itemId,
+      resolvedItemType,
+      letterMetaById
+    );
+    const decision = computeNext(
+      currentCard,
+      passedPillars,
+      resolvedItemType,
+      resolvedScriptItemKind
+    );
+
+    tx.insert(srsCards)
+      .values({
+        itemId: input.itemId,
+        itemType: currentCard.itemType,
+        meaningQualified: decision.meaningQualified,
+        ...decision.nextState,
+      })
+      .onConflictDoUpdate({
+        target: srsCards.itemId,
+        set: {
           meaningQualified: decision.meaningQualified,
           ...decision.nextState,
-        })
-        .onConflictDoUpdate({
-          target: srsCards.itemId,
-          set: {
-            meaningQualified: decision.meaningQualified,
-            ...decision.nextState,
-          },
-        })
-        .run();
+        },
+      })
+      .run();
 
+    if (!input.isRetry) {
       tx.insert(srsReviewLogs)
         .values({
           itemId: input.itemId,
@@ -156,17 +247,17 @@ export class TrackerRepository extends BaseRepository {
           reviewedAt: input.nowMs,
         })
         .run();
+    }
 
-      this.upsertDailyActivity(tx, {
-        dateIso: input.todayIso,
-        studySeconds: input.studySeconds,
-        reviewsCompleted: 1,
-        lessonsCompleted: 0,
-        xpEarned: input.xpEarned,
-      });
-
-      return decision;
+    this.upsertDailyActivity(tx, {
+      dateIso: input.todayIso,
+      studySeconds: input.studySeconds,
+      reviewsCompleted: 1,
+      lessonsCompleted: 0,
+      xpEarned: input.xpEarned,
     });
+
+    return decision;
   }
 
   /**
@@ -339,11 +430,11 @@ export class TrackerRepository extends BaseRepository {
 
   private getPassedPillars(tx: TrackerTx, itemId: string): SkillPillar[] {
     const rows = tx
-      .select({ skillPillar: srsReviewLogs.skillPillar })
+      .selectDistinct({ skillPillar: srsReviewLogs.skillPillar })
       .from(srsReviewLogs)
       .where(and(eq(srsReviewLogs.itemId, itemId), eq(srsReviewLogs.isCorrect, 1)))
       .all();
-    return Array.from(new Set(rows.map((r) => r.skillPillar)));
+    return rows.map((r) => r.skillPillar);
   }
 
   private upsertDailyActivity(tx: TrackerTx, input: TrackerActivityInput): void {

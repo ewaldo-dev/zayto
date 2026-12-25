@@ -89,6 +89,26 @@ describe("resolveDevExperienceConfig", () => {
     expect(scriptDone.scriptPhase.mastery).toBe("review");
     expect(scriptDone.chapters).toEqual({});
 
+    const scriptSkippedMidPhase1 = resolveDevExperienceConfig(
+      { enabled: true, preset: "script_skipped_mid_phase_1" },
+      {}
+    );
+    expect(scriptSkippedMidPhase1.totalXp).toBe(totalXpForLevel(3));
+    expect(scriptSkippedMidPhase1.todayXp).toBe(55);
+    expect(scriptSkippedMidPhase1.streakDays).toBe(5);
+    expect(scriptSkippedMidPhase1.scriptPhase).toEqual({
+      completedIds: [],
+      skipped: true,
+      examState: "passed",
+      mastery: "review",
+    });
+    expect(scriptSkippedMidPhase1.chapters).toEqual({
+      1: "passed",
+      2: "passed",
+      3: "in_progress",
+    });
+    expect(scriptSkippedMidPhase1.passedPhaseExams).toEqual([]);
+
     const baytoLeakTest = resolveDevExperienceConfig(
       { enabled: true, preset: "p1_bayto_leak_test" },
       {}

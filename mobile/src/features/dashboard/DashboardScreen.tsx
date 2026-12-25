@@ -13,6 +13,7 @@ import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
+import { formatDueCountsNl } from "../review/model/reviewDueModel";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
 
@@ -48,14 +49,24 @@ export default function DashboardScreen() {
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
 
-  const { progress, breakdown, dictionaryWordCount, wordOfTheDay, scriptPhase, onboardingPrefs } =
-    useDashboardSnapshot();
+  const {
+    progress,
+    breakdown,
+    scriptDueCount,
+    scriptLearnedCount,
+    dictionaryWordCount,
+    wordOfTheDay,
+    scriptPhase,
+    onboardingPrefs,
+  } = useDashboardSnapshot();
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
 
   const dailyGoalReached = todayXp >= dailyGoalXp;
-  const dueCount = breakdown.dueNowCount;
+  const wordDueCount = breakdown.dueNowCount;
+  const totalDueCount = wordDueCount + scriptDueCount;
   const totalLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+  const hasReviewActivity = totalLearned > 0 || scriptLearnedCount > 0 || totalDueCount > 0;
   const totalWordsLabel =
     dictionaryWordCount > 0 ? dictionaryWordCount.toLocaleString("nl-NL") : null;
   const showWordOfTheDay =
@@ -275,8 +286,8 @@ export default function DashboardScreen() {
               style={({ pressed }) => [
                 styles.bentoTile,
                 {
-                  backgroundColor: totalLearned === 0 ? theme.surfaceElevated : theme.oliveSoft,
-                  borderColor: totalLearned === 0 ? theme.border : theme.olive,
+                  backgroundColor: hasReviewActivity ? theme.oliveSoft : theme.surfaceElevated,
+                  borderColor: hasReviewActivity ? theme.olive : theme.border,
                   opacity: pressed ? 0.9 : 1,
                   transform: [{ scale: pressed ? 0.97 : 1 }],
                 },
@@ -285,28 +296,28 @@ export default function DashboardScreen() {
               <View
                 style={[
                   styles.bentoIconWrap,
-                  { backgroundColor: totalLearned === 0 ? theme.surface : theme.olive },
+                  { backgroundColor: hasReviewActivity ? theme.olive : theme.surface },
                 ]}
               >
-                {totalLearned === 0 || dueCount > 0 ? (
-                  <Layers size={18} color={totalLearned === 0 ? theme.textMuted : "#FFFFFF"} />
+                {!hasReviewActivity || totalDueCount > 0 ? (
+                  <Layers size={18} color={!hasReviewActivity ? theme.textMuted : theme.onOlive} />
                 ) : (
-                  <CheckCircle2 size={18} color="#FFFFFF" />
+                  <CheckCircle2 size={18} color={theme.onOlive} />
                 )}
               </View>
 
-              {totalLearned > 0 && (
+              {hasReviewActivity && (
                 <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
-                  {dueCount > 0 ? dueCount : "Klaar"}
+                  {totalDueCount > 0 ? totalDueCount : "Klaar"}
                 </Text>
               )}
               <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Oefenen</Text>
               <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
-                {totalLearned === 0
-                  ? "Beschikbaar na les 1"
-                  : dueCount > 0
-                    ? "woorden klaar"
-                    : "Alles bijgewerkt"}
+                {totalDueCount > 0
+                  ? formatDueCountsNl(wordDueCount, scriptDueCount)
+                  : hasReviewActivity
+                    ? "Alles bijgewerkt"
+                    : "Beschikbaar na les 1"}
               </Text>
             </Pressable>
 

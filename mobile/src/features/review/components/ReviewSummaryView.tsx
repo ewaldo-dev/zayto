@@ -5,14 +5,18 @@ import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
-import { ReviewSessionMode } from "../hooks/useReviewSessionController";
+import { ReviewSessionMode } from "../model/reviewBatchBuilder";
+import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
 interface ReviewSummaryViewProps {
   mode: ReviewSessionMode;
   cardCount: number;
+  wordCount: number;
+  scriptCount: number;
   accuracy: number;
   sessionXp: number;
-  remainingDueCount: number;
+  remainingWordDueCount: number;
+  remainingScriptDueCount: number;
   onNextRound: () => void;
   onFinish: () => void;
 }
@@ -20,9 +24,12 @@ interface ReviewSummaryViewProps {
 export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   mode,
   cardCount,
+  wordCount,
+  scriptCount,
   accuracy,
   sessionXp,
-  remainingDueCount,
+  remainingWordDueCount,
+  remainingScriptDueCount,
   onNextRound,
   onFinish,
 }) => {
@@ -30,11 +37,24 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
+  const remainingDueCount = remainingWordDueCount + remainingScriptDueCount;
+  const remainingLabel =
+    remainingWordDueCount > 0 && remainingScriptDueCount > 0
+      ? `${remainingWordDueCount} ${remainingWordDueCount === 1 ? "woord" : "woorden"} en ${remainingScriptDueCount} ${remainingScriptDueCount === 1 ? "teken" : "tekens"}`
+      : remainingWordDueCount > 0
+        ? `${remainingWordDueCount} ${remainingWordDueCount === 1 ? "woord" : "woorden"}`
+        : `${remainingScriptDueCount} ${remainingScriptDueCount === 1 ? "teken" : "tekens"}`;
+  const mixLabel =
+    wordCount > 0 && scriptCount > 0 ? "Woorden en tekens" : scriptCount > 0 ? "Tekens" : "Woorden";
 
   const dailyPct = Math.min(100, Math.round((todayXp / Math.max(1, dailyGoalXp)) * 100));
   const dailyGoalReached = todayXp >= dailyGoalXp;
   const allDueFinished = mode === "due" && remainingDueCount === 0;
   const canContinueDue = mode === "due" && remainingDueCount > 0;
+  const nextRoundSize = resolvePlannedReviewCounts(
+    remainingWordDueCount,
+    remainingScriptDueCount
+  ).totalCount;
 
   return (
     <SafeAreaView
@@ -55,7 +75,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
         </Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
           {canContinueDue
-            ? `Nog ${remainingDueCount} ${remainingDueCount === 1 ? "woord" : "woorden"} klaar voor vandaag`
+            ? `Nog ${remainingLabel} klaar voor vandaag`
             : mode === "struggle"
               ? "Je moeilijke woorden zijn weer versterkt."
               : "Je geheugen is weer aangescherpt voor vandaag."}
@@ -69,7 +89,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
             ]}
           >
             <Text style={[styles.kpiNum, { color: theme.oliveText }]}>{cardCount}</Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Woorden</Text>
+            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>{mixLabel}</Text>
           </View>
 
           <View
@@ -135,7 +155,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
                 style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
               >
                 <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
-                  Nog een ronde ({Math.min(10, remainingDueCount)})
+                  Nog een ronde ({nextRoundSize})
                 </Text>
                 <ArrowRight size={18} color={theme.onOlive} />
               </Pressable>

@@ -1,53 +1,120 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import * as Haptics from "expo-haptics";
-import { analyticsRepository, DueReviewCard, wordRepository } from "../../../core/db/repositories";
-import { convertWordWriteStepToFallback, WordLessonStep } from "../../../engine/lessonSession";
+import {
+  alphabetRepository,
+  analyticsRepository,
+  studyContentRepository,
+  wordRepository,
+} from "../../../core/db/repositories";
+import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
 import { ReviewRating } from "../../../engine/srs";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
-import { ReviewQuizSession } from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import {
   clearActiveStudyContext,
   setActiveStudyContext,
 } from "../../feedback/model/breadcrumbTracker";
+import {
+  buildMixedReviewBatch,
+  getReviewStepItemId,
+  isScriptReviewStep,
+  ReviewSessionMode,
+  ReviewStep,
+} from "../model/reviewBatchBuilder";
+import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
-export type ReviewSessionMode = "due" | "early" | "struggle";
+export type { ReviewSessionMode } from "../model/reviewBatchBuilder";
 
-const REVIEW_BATCH_SIZE = 10;
 const ROUND_COMPLETION_BONUS_XP = 15;
+
+interface InitialReviewBatch {
+  steps: ReviewStep[];
+  wordCount: number;
+  scriptCount: number;
+}
 
 function buildInitialBatch(
   mode: ReviewSessionMode,
   silentMode: boolean,
   writingMuted: boolean
-): WordLessonStep[] {
+): InitialReviewBatch {
   const pool = wordRepository.getDistractorPool(80);
-  let cards: DueReviewCard[] = [];
 
-  if (mode === "struggle") {
-    cards = analyticsRepository.getStruggleReviewCards(REVIEW_BATCH_SIZE);
-  } else if (mode === "early") {
-    cards = analyticsRepository.getLearnedPracticeQueue(REVIEW_BATCH_SIZE);
-  } else {
-    cards = analyticsRepository.getDueReviewQueue(REVIEW_BATCH_SIZE);
+  if (mode !== "due") {
+    const cards =
+      mode === "struggle"
+        ? analyticsRepository.getStruggleReviewCards(10)
+        : analyticsRepository.getLearnedPracticeQueue(10);
+    const result = buildMixedReviewBatch({
+      mode,
+      silentMode,
+      writingMuted,
+      wordDue: cards.length,
+      scriptDue: 0,
+      wordCards: cards,
+      scriptCards: [],
+      wordPool: pool,
+      allLetters: [],
+      allVowels: [],
+      planned: { wordCount: cards.length, scriptCount: 0, totalCount: cards.length },
+    });
+    return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
   }
 
-  return new ReviewQuizSession(cards, pool, silentMode, writingMuted).getSteps();
+  const includeScript = !studyContentRepository.isScriptPhaseSkipped();
+  const wordDue = analyticsRepository.getVocabularyBreakdown().dueNowCount;
+  const scriptDue = includeScript
+    ? analyticsRepository.getDueScriptReviewCount(Date.now(), true)
+    : 0;
+  const planned = resolvePlannedReviewCounts(wordDue, scriptDue);
+  const wordCards = analyticsRepository.getDueReviewQueue(planned.wordCount);
+  const scriptCards =
+    includeScript && planned.scriptCount > 0
+      ? analyticsRepository.getDueScriptReviewQueue(planned.scriptCount, Date.now(), true)
+      : [];
+  const result = buildMixedReviewBatch({
+    mode,
+    silentMode,
+    writingMuted,
+    wordDue,
+    scriptDue,
+    wordCards,
+    scriptCards,
+    wordPool: pool,
+    allLetters: scriptCards.length ? alphabetRepository.getAllLetters("syriac") : [],
+    allVowels: scriptCards.length ? alphabetRepository.getAllVowels() : [],
+    planned,
+  });
+  return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
 }
 
 export function useReviewSessionController(mode: ReviewSessionMode, silentMode: boolean) {
   const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
   const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
 
-  const [steps, setSteps] = useState<WordLessonStep[]>(() =>
-    buildInitialBatch(mode, silentMode, writingMutedForSession)
-  );
-  const [initialCardCount, setInitialCardCount] = useState<number>(() => steps.length);
+  const [batchMeta, setBatchMeta] = useState<{
+    steps: ReviewStep[];
+    initialCardCount: number;
+    initialWordCount: number;
+    initialScriptCount: number;
+  }>(() => {
+    const initial = buildInitialBatch(mode, silentMode, writingMutedForSession);
+    return {
+      steps: initial.steps,
+      initialCardCount: initial.steps.length,
+      initialWordCount: initial.wordCount,
+      initialScriptCount: initial.scriptCount,
+    };
+  });
+  const { steps, initialCardCount, initialWordCount, initialScriptCount } = batchMeta;
+  const setSteps = useCallback((updater: (prev: ReviewStep[]) => ReviewStep[]) => {
+    setBatchMeta((prev) => ({ ...prev, steps: updater(prev.steps) }));
+  }, []);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -60,29 +127,29 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const [firstTryTotal, setFirstTryTotal] = useState(0);
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
-  const [remainingDueCount, setRemainingDueCount] = useState(0);
+  const [remainingWordDueCount, setRemainingWordDueCount] = useState(0);
+  const [remainingScriptDueCount, setRemainingScriptDueCount] = useState(0);
 
   const stepStartRef = useRef<number>(0);
-  const retriedWordIdsRef = useRef<Set<string>>(new Set());
+  const retriedItemIdsRef = useRef<Set<string>>(new Set());
   const isFinishingRef = useRef(false);
 
   const currentStep = steps[currentIdx] ?? null;
-  const currentWordId = currentStep?.word.id;
-  const currentStepType = currentStep?.type;
+  const currentWordStep = currentStep && !isScriptReviewStep(currentStep) ? currentStep : null;
 
   useEffect(() => {
-    if (isCompleted || !currentStepType || !currentWordId) {
+    if (isCompleted || !currentWordStep) {
       clearActiveStudyContext();
       return;
     }
     setActiveStudyContext({
-      wordId: currentWordId,
-      stepType: currentStepType,
+      wordId: currentWordStep.word.id,
+      stepType: currentWordStep.type,
     });
     return () => {
       clearActiveStudyContext();
     };
-  }, [isCompleted, currentWordId, currentStepType]);
+  }, [isCompleted, currentWordStep]);
 
   useEffect(() => {
     return () => {
@@ -93,17 +160,23 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   useEffect(() => {
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
-    if (!silentMode && (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl")) {
-      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+    if (!silentMode && currentWordStep) {
+      if (currentWordStep.type === "audio_only" || currentWordStep.type === "surayt_to_nl") {
+        suraytAudio.playPronunciation(currentWordStep.word.id, currentWordStep.word.audioUrl, 1.0);
+      }
     }
-  }, [currentStep, isCompleted, silentMode]);
+  }, [currentStep, currentWordStep, isCompleted, silentMode]);
 
   const startNewRound = useCallback(() => {
-    const nextSteps = buildInitialBatch(mode, silentMode, writingMutedForSession);
-    retriedWordIdsRef.current = new Set();
+    const next = buildInitialBatch(mode, silentMode, writingMutedForSession);
+    retriedItemIdsRef.current = new Set();
     isFinishingRef.current = false;
-    setSteps(nextSteps);
-    setInitialCardCount(nextSteps.length);
+    setBatchMeta({
+      steps: next.steps,
+      initialCardCount: next.steps.length,
+      initialWordCount: next.wordCount,
+      initialScriptCount: next.scriptCount,
+    });
     setCurrentIdx(0);
     setSelectedOptionId(null);
     setIsAnswered(false);
@@ -115,7 +188,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     setFirstTryTotal(0);
     setFirstTryCorrect(0);
     setSessionXp(0);
-    setRemainingDueCount(0);
+    setRemainingWordDueCount(0);
+    setRemainingScriptDueCount(0);
     stepStartRef.current = Date.now();
   }, [mode, silentMode, writingMutedForSession]);
 
@@ -144,33 +218,56 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       // Queue max 1 in-session retry at the end of the round
-      if (!isRetry && !retriedWordIdsRef.current.has(currentStep.word.id)) {
-        retriedWordIdsRef.current.add(currentStep.word.id);
+      const itemId = getReviewStepItemId(currentStep);
+      if (!isRetry && !retriedItemIdsRef.current.has(itemId)) {
+        retriedItemIdsRef.current.add(itemId);
         setSteps((prev) => [
           ...prev,
           {
             ...currentStep,
             stepKey: `${currentStep.stepKey}_retry`,
             isRetry: true,
-          },
+          } as ReviewStep,
         ]);
       }
     }
 
     if (!silentMode) {
-      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      if (isScriptReviewStep(currentStep)) {
+        if (currentStep.audioUrl || currentStep.audioAltUrl) {
+          suraytAudio.playPronunciation(
+            currentStep.itemId,
+            currentStep.audioUrl,
+            1.0,
+            currentStep.audioAltUrl
+          );
+        }
+      } else {
+        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+      }
     }
 
     try {
-      const res = await recordExerciseAttempt({
-        itemId: currentStep.word.id,
-        skillPillar: currentStep.skillPillar,
-        isCorrect,
-        responseTimeMs,
-        explicitRating,
-        isRetry,
-        immediateLevelUpModal: false,
-      });
+      const res = isScriptReviewStep(currentStep)
+        ? await recordExerciseAttempt({
+            itemId: currentStep.itemId,
+            itemType: currentStep.itemType,
+            skillPillar: currentStep.skillPillar,
+            isCorrect,
+            responseTimeMs,
+            explicitRating,
+            isRetry,
+            immediateLevelUpModal: false,
+          })
+        : await recordExerciseAttempt({
+            itemId: currentStep.word.id,
+            skillPillar: currentStep.skillPillar,
+            isCorrect,
+            responseTimeMs,
+            explicitRating,
+            isRetry,
+            immediateLevelUpModal: false,
+          });
       setLastEarnedXp(res.xpEarned);
       setSessionXp((xp) => xp + res.xpEarned);
     } catch {
@@ -206,7 +303,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   const handleSkipWritingSession = () => {
     setWritingMutedForSession(true);
     setSteps((prev) =>
-      prev.map((step, idx) => (idx >= currentIdx ? convertWordWriteStepToFallback(step) : step))
+      prev.map((step, idx) => {
+        if (idx < currentIdx || isScriptReviewStep(step) || step.type !== "word_write") {
+          return step;
+        }
+        return convertWordWriteStepToFallback(step);
+      })
     );
   };
 
@@ -239,7 +341,11 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     } catch {
       // Ignore transient XP bonus errors
     }
-    setRemainingDueCount(analyticsRepository.getVocabularyBreakdown().dueNowCount);
+    const includeScript = !studyContentRepository.isScriptPhaseSkipped();
+    setRemainingWordDueCount(analyticsRepository.getVocabularyBreakdown().dueNowCount);
+    setRemainingScriptDueCount(
+      includeScript ? analyticsRepository.getDueScriptReviewCount(Date.now(), true) : 0
+    );
     setIsCompleted(true);
   };
 
@@ -248,7 +354,13 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
       onExit();
       return;
     }
-    Alert.alert("Oefening stoppen?", "Je beantwoorde woorden tot nu toe blijven bewaard.", [
+    const exitItemLabel =
+      initialWordCount > 0 && initialScriptCount > 0
+        ? "woorden en tekens"
+        : initialScriptCount > 0
+          ? "tekens"
+          : "woorden";
+    Alert.alert("Oefening stoppen?", `Je beantwoorde ${exitItemLabel} blijven bewaard.`, [
       { text: "Doorgaan", style: "cancel" },
       { text: "Stoppen", style: "destructive", onPress: onExit },
     ]);
@@ -259,6 +371,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   return {
     steps,
     initialCardCount,
+    initialWordCount,
+    initialScriptCount,
     currentIdx,
     currentStep,
     selectedOptionId,
@@ -272,7 +386,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     isCompleted,
     accuracy,
     sessionXp,
-    remainingDueCount,
+    remainingWordDueCount,
+    remainingScriptDueCount,
     handleSelectOption,
     handleTypingSubmit,
     handleTileSubmit,

@@ -143,3 +143,60 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
     nextReviewAt,
   };
 }
+
+export interface SrsRetryInput {
+  card: SrsCardRow;
+  isCorrect: boolean;
+  responseTimeMs: number;
+  nowMs?: number;
+}
+
+/**
+ * Retry attempts are recovery actions inside the same session: a correct retry restores
+ * a lapsed card to a short learning interval without advancing its streak, interval,
+ * or diluting its totalReviews/totalCorrect error rate.
+ */
+export function calculateRetryRecoveryState(input: SrsRetryInput): SrsCalculationResult {
+  const { card, isCorrect } = input;
+  const nowMs = input.nowMs ?? Date.now();
+  const clampedResponseMs = Math.max(250, Math.min(input.responseTimeMs, 30000));
+  const avgResponseMs =
+    card.totalReviews === 0
+      ? clampedResponseMs
+      : Math.round(card.avgResponseMs * 0.7 + clampedResponseMs * 0.3);
+
+  if (!isCorrect) {
+    return {
+      status: card.status,
+      easinessFactor: card.easinessFactor,
+      stability: card.stability,
+      difficulty: card.difficulty,
+      intervalDays: card.intervalDays,
+      repetitions: card.repetitions,
+      lapses: card.lapses,
+      correctStreak: card.correctStreak,
+      totalReviews: card.totalReviews,
+      totalCorrect: card.totalCorrect,
+      avgResponseMs,
+      lastReviewedAt: nowMs,
+      nextReviewAt: card.nextReviewAt,
+    };
+  }
+
+  const isLapsed = card.intervalDays < 1 || card.repetitions === 0;
+  return {
+    status: isLapsed ? "learning" : card.status,
+    easinessFactor: card.easinessFactor,
+    stability: isLapsed ? Math.max(1, card.stability) : card.stability,
+    difficulty: card.difficulty,
+    intervalDays: isLapsed ? 1 : card.intervalDays,
+    repetitions: Math.max(1, card.repetitions),
+    lapses: card.lapses,
+    correctStreak: card.correctStreak,
+    totalReviews: card.totalReviews,
+    totalCorrect: card.totalCorrect,
+    avgResponseMs,
+    lastReviewedAt: nowMs,
+    nextReviewAt: isLapsed ? nowMs + MS_PER_DAY : card.nextReviewAt,
+  };
+}

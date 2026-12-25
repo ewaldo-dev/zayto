@@ -58,6 +58,7 @@ export interface PassportStageItem {
   summaryMetaNl: string;
   scriptLessonsDone?: number;
   scriptLessonsTotal?: number;
+  scriptShortcut?: boolean;
   phaseSummary?: PhaseProgressSummary;
 }
 
@@ -126,13 +127,13 @@ export function resolvePhaseAwareLearnedKpi(
   if (progress.isScriptGateActive) {
     const valueLabel = `${scriptMastery.learnedTotal}/${scriptMastery.totalItems}`;
     return {
-      shortLabelNl: `${valueLabel} tekens`,
+      shortLabelNl: `${valueLabel} tekens geleerd`,
     };
   }
   const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const wordNoun = learnedWords === 1 ? "woord" : "woorden";
   return {
-    shortLabelNl: `${learnedWords} ${wordNoun}`,
+    shortLabelNl: `${learnedWords} ${wordNoun} geleerd`,
   };
 }
 
@@ -206,10 +207,13 @@ export function buildPassportStages(
   const scriptExam = examResults[SCRIPT_PHASE_EXAM_KEY];
   const scriptStampScore =
     scriptStatus === "completed" && scriptExam?.passed ? scriptExam.bestScore : null;
+  const scriptShortcut = scriptStatus === "completed" && scriptPhase.isSkipped;
   const scriptStampLabel =
     scriptStatus === "completed"
       ? scriptPhase.isSkipped
-        ? "Vrijgesteld"
+        ? scriptStampScore !== null
+          ? `${scriptStampScore}%`
+          : "Aangetoond"
         : scriptStampScore !== null
           ? `${scriptStampScore}%`
           : "Behaald"
@@ -223,9 +227,12 @@ export function buildPassportStages(
     defaultExpanded: scriptStatus === "active",
     showVocabOverview: false,
     stampLabelNl: scriptStampLabel,
-    summaryMetaNl: `${scriptMastery.learnedTotal}/${scriptMastery.totalItems} tekens`,
+    summaryMetaNl: scriptShortcut
+      ? "Schrift aangetoond"
+      : `${scriptMastery.learnedTotal}/${scriptMastery.totalItems} tekens geleerd`,
     scriptLessonsDone: scriptPhase.completedCount,
     scriptLessonsTotal: scriptPhase.totalCount,
+    scriptShortcut,
   });
 
   const activePhaseId = !progress.isScriptGateActive

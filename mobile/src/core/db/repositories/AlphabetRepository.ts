@@ -37,6 +37,7 @@ export interface AlphabetLetterItem {
   exampleMedialSerto: string;
   exampleFinalSerto: string;
   isBegadkefat: boolean;
+  isVariant?: boolean;
   begadkefatExamples: AlphabetExampleItem[];
   pronunciationNoteNl: string;
   examples: AlphabetExampleItem[];
@@ -106,7 +107,7 @@ function parseExampleList(rawJson: string): AlphabetExampleItem[] {
   }
 }
 
-function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
+export function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
   return {
     id: row.id,
     orderSyriac: row.orderSyriac,
@@ -124,6 +125,7 @@ function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
     exampleMedialSerto: row.exampleMedialSerto,
     exampleFinalSerto: row.exampleFinalSerto,
     isBegadkefat: row.isBegadkefat === 1,
+    isVariant: row.isVariant === 1,
     begadkefatExamples: parseExampleList(row.begadkefatJson),
     pronunciationNoteNl: row.pronunciationNoteNl,
     examples: parseExampleList(row.examplesJson),
@@ -135,7 +137,7 @@ function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
   };
 }
 
-function mapVowelRow(row: AlphabetVowelRow): AlphabetVowelItem {
+export function mapVowelRow(row: AlphabetVowelRow): AlphabetVowelItem {
   const normalizedSystem: AlphabetVowelSystem =
     row.system === "classical" || row.system === "phonetic" ? row.system : "surayt";
 

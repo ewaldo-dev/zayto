@@ -69,6 +69,7 @@ export {
 export {
   AnalyticsRepository,
   DueReviewCard,
+  DueScriptReviewCard,
   VocabularyBreakdown,
   StruggleWordItem,
   HeatmapDayCell,
@@ -104,6 +105,7 @@ export {
 export {
   TrackerRepository,
   TrackerAttemptInput,
+  TrackerBatchAttemptEntry,
   TrackerActivityInput,
   TrackerCardDecision,
   TrackerDialogueAttemptInput,

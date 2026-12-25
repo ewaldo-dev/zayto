@@ -14,9 +14,11 @@ interface ScriptInkMosaicSectionProps {
   groups: readonly InkMosaicGroup[];
   lessonsDone?: number;
   lessonsTotal?: number;
+  shortcutMode?: boolean;
   onPracticeWeakAll: () => void;
   onPracticeSingleWeak: (itemId: string) => void;
   onOpenAlphabet: () => void;
+  onOpenAlphabetPractice: () => void;
 }
 
 const COLS = 11;
@@ -49,7 +51,7 @@ const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = ({ group }) => {
       <View style={styles.groupHeader}>
         <Text style={[styles.groupLabel, { color: theme.textPrimary }]}>{group.labelNl}</Text>
         <Text style={[styles.groupCount, { color: theme.textSecondary }]}>
-          {group.learned}/{group.total}
+          {group.learned}/{group.total} geleerd
         </Text>
       </View>
 
@@ -85,9 +87,11 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
   groups,
   lessonsDone,
   lessonsTotal,
+  shortcutMode = false,
   onPracticeWeakAll,
   onPracticeSingleWeak,
   onOpenAlphabet,
+  onOpenAlphabetPractice,
 }) => {
   const theme = useSuryoyeTheme();
   const weakItemsById = new Map<string, InkMosaicItem>();
@@ -100,71 +104,106 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <Text style={[styles.subInfo, { color: theme.textSecondary }]}>
-          {lessonsTotal && lessonsTotal > 0
-            ? `${lessonsDone ?? 0}/${lessonsTotal} schriftlessen afgerond`
-            : `Overzicht van alle ${mastery.totalItems} tekens`}
-        </Text>
-        <Pressable
-          onPress={onOpenAlphabet}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Open alfabetoverzicht, ${mastery.learnedTotal} van ${mastery.totalItems} tekens`}
-          style={styles.alphabetLink}
-        >
-          <Text style={[styles.alphabetLinkText, { color: theme.primaryText }]}>
-            {mastery.learnedTotal}/{mastery.totalItems} tekens
+      {shortcutMode ? (
+        <View style={styles.shortcutHeader}>
+          <Text style={[styles.shortcutIntro, { color: theme.textSecondary }]}>
+            Je hebt het schrift aangetoond via de plaatsingstoets.
           </Text>
-          <ChevronRight size={15} color={theme.primaryText} />
-        </Pressable>
-      </View>
-
-      <View style={styles.groupsWrap}>
-        {groups.map((group) => (
-          <MosaicGroupRow key={group.key} group={group} />
-        ))}
-      </View>
-
-      <View style={styles.legendRow}>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendSwatch, { backgroundColor: theme.olive }]} />
-          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Beheerst</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.legendSwatch, { backgroundColor: theme.saffronIndicator }]} />
-          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Aan het leren</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View
-            style={[
-              styles.legendSwatch,
-              { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+          <Pressable
+            onPress={onOpenAlphabetPractice}
+            hitSlop={8}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.alphabetLink,
+              styles.shortcutAction,
+              { opacity: pressed ? 0.7 : 1 },
             ]}
-          />
-          <Text style={[styles.legendText, { color: theme.textSecondary }]}>Nieuw</Text>
+          >
+            <Text style={[styles.alphabetLinkText, { color: theme.primaryText }]}>
+              Alfabet oefenen
+            </Text>
+            <ChevronRight size={15} color={theme.primaryText} />
+          </Pressable>
         </View>
-        {hasWeakItems && (
-          <View style={styles.legendItem}>
-            <View
-              style={[
-                styles.legendSwatch,
-                {
-                  backgroundColor: theme.saffronIndicator,
-                  borderWidth: 1.8,
-                  borderColor: theme.primary,
-                },
-              ]}
-            />
-            <Text style={[styles.legendText, { color: theme.textSecondary }]}>Herhalen</Text>
+      ) : (
+        <>
+          <View style={styles.headerRow}>
+            <Text style={[styles.subInfo, { color: theme.textSecondary }]}>
+              {lessonsTotal && lessonsTotal > 0
+                ? `${lessonsDone ?? 0}/${lessonsTotal} schriftlessen afgerond`
+                : `Overzicht van alle ${mastery.totalItems} tekens`}
+            </Text>
+            <Pressable
+              onPress={onOpenAlphabet}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Open alfabetoverzicht, ${mastery.learnedTotal} van ${mastery.totalItems} tekens geleerd, ${mastery.masteredTotal} beheerst`}
+              style={styles.alphabetLink}
+            >
+              <Text style={[styles.alphabetLinkText, { color: theme.primaryText }]}>
+                Open alfabet
+              </Text>
+              <ChevronRight size={15} color={theme.primaryText} />
+            </Pressable>
           </View>
-        )}
-      </View>
+          <View style={styles.metricsRow}>
+            <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+              Geleerd {mastery.learnedTotal}/{mastery.totalItems}
+            </Text>
+            <Text style={[styles.metricText, { color: theme.oliveText }]}>
+              Beheerst {mastery.masteredTotal}/{mastery.totalItems}
+            </Text>
+          </View>
+
+          <View style={styles.groupsWrap}>
+            {groups.map((group) => (
+              <MosaicGroupRow key={group.key} group={group} />
+            ))}
+          </View>
+
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendSwatch, { backgroundColor: theme.olive }]} />
+              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Beheerst</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendSwatch, { backgroundColor: theme.saffronIndicator }]} />
+              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Aan het leren</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View
+                style={[
+                  styles.legendSwatch,
+                  { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+                ]}
+              />
+              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Nieuw</Text>
+            </View>
+            {hasWeakItems && (
+              <View style={styles.legendItem}>
+                <View
+                  style={[
+                    styles.legendSwatch,
+                    {
+                      backgroundColor: theme.saffronIndicator,
+                      borderWidth: 1.8,
+                      borderColor: theme.primary,
+                    },
+                  ]}
+                />
+                <Text style={[styles.legendText, { color: theme.textSecondary }]}>Herhalen</Text>
+              </View>
+            )}
+          </View>
+        </>
+      )}
 
       {hasWeakItems && (
         <View style={[styles.weakSection, { borderTopColor: theme.border }]}>
           <View style={styles.weakHeader}>
-            <Text style={[styles.weakTitle, { color: theme.textPrimary }]}>Even herhalen</Text>
+            <Text style={[styles.weakTitle, { color: theme.textPrimary }]}>
+              {shortcutMode ? "Zwakke tekens" : "Even herhalen"}
+            </Text>
             <Text style={[styles.weakHint, { color: theme.textMuted }]}>
               Tik op een teken om direct te oefenen
             </Text>
@@ -247,10 +286,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
+  shortcutHeader: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  shortcutIntro: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 19,
+    alignSelf: "stretch",
+  },
+  shortcutAction: {
+    minHeight: 40,
+    justifyContent: "center",
+  },
   subInfo: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     flexShrink: 1,
+  },
+  metricsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  metricText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
   alphabetLink: {
     flexDirection: "row",
