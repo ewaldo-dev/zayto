@@ -9,6 +9,7 @@ import { centeredContentStyle } from "../../theme/layout";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -181,11 +182,7 @@ export default function ReviewSessionScreen() {
           scrollEnabled={!isDrawing}
         >
           {currentStep.isRetry && (
-            <View style={[styles.retryBadge, { backgroundColor: theme.goldSoft }]}>
-              <Text style={[styles.retryBadgeText, { color: theme.saffronText }]}>
-                Nog een keer proberen
-              </Text>
-            </View>
+            <Pill label="Nog een keer proberen" tone="gold" size="sm" style={styles.retryBadge} />
           )}
           <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>
             {getPromptLabel()}
@@ -397,14 +394,7 @@ const styles = StyleSheet.create({
   },
   retryBadge: {
     alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
     marginBottom: 8,
-  },
-  retryBadgeText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
   },
   promptLabel: {
     fontFamily: "NotoSans-Bold",

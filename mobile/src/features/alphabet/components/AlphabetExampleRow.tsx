@@ -1,6 +1,6 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetExampleItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -79,18 +79,7 @@ export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
           </Text>
         )}
         {hasAudio ? (
-          <View
-            style={[
-              styles.audioPill,
-              { backgroundColor: isPlaying ? theme.primary : theme.primarySoft },
-            ]}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color={theme.primaryText} />
-            ) : (
-              <Volume2 size={15} color={isPlaying ? "#FFFFFF" : theme.primaryText} />
-            )}
-          </View>
+          <AudioIconButton playing={isPlaying} loading={isLoading} playingIcon="volume" size="sm" />
         ) : showNoAudioTag ? (
           <Text style={[styles.noAudioTag, { color: theme.textMuted }]}>Geen opname</Text>
         ) : null}

@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
@@ -47,16 +47,12 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
         onClose={onClose}
         trailing={
           hasAudio ? (
-            <Pressable
+            <AudioIconButton
               onPress={() =>
                 suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl)
               }
-              style={[styles.audioBtn, { backgroundColor: theme.primarySoft }]}
-              accessibilityRole="button"
               accessibilityLabel="Beluister werkwoord"
-            >
-              <Volume2 size={17} color={theme.primaryText} />
-            </Pressable>
+            />
           ) : undefined
         }
       />
@@ -104,13 +100,6 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  audioBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   body: {
     paddingBottom: 16,
     gap: 14,

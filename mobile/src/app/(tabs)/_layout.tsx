@@ -76,6 +76,7 @@ export default function TabsLayout() {
       }}
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarShowLabel: true,
         tabBarActiveTintColor: theme.primaryText,
         tabBarInactiveTintColor: theme.textMuted,

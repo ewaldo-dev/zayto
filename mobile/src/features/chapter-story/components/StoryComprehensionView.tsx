@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -74,11 +75,12 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           </Text>
 
           {awardedXp > 0 && (
-            <View style={[styles.xpPill, { backgroundColor: theme.oliveSoft }]}>
-              <Text style={[styles.xpPillText, { color: theme.oliveText }]}>
-                +{awardedXp} XP voor eerste afronding
-              </Text>
-            </View>
+            <Pill
+              label={`+${awardedXp} XP voor eerste afronding`}
+              tone="olive"
+              size="md"
+              style={styles.xpPill}
+            />
           )}
 
           <Text style={[styles.completeNote, { color: theme.textSecondary }]}>
@@ -364,14 +366,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   xpPill: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    alignSelf: "center",
     marginTop: 2,
-  },
-  xpPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12.5,
   },
   completeNote: {
     fontFamily: SURAYT_FONTS.latinRegular,

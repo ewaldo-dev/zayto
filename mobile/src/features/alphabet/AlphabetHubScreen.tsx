@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowUpDown, Bookmark, Info, Play, Search, X } from "lucide-react-native";
+import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { SearchField } from "../../components/suryoye-ui/SearchField";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -116,33 +117,13 @@ export default function AlphabetHubScreen() {
         {ctrl.activeTab === "letters" ? (
           <>
             <View style={styles.searchSortRow}>
-              <View
-                style={[
-                  styles.searchBox,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Search size={16} color={theme.textMuted} />
-                <TextInput
-                  value={ctrl.searchQuery}
-                  onChangeText={ctrl.setSearchQuery}
-                  placeholder="Zoek letter of klank..."
-                  placeholderTextColor={theme.textMuted}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={[styles.searchInput, { color: theme.textPrimary }]}
-                />
-                {ctrl.searchQuery.length > 0 && (
-                  <Pressable
-                    onPress={() => ctrl.setSearchQuery("")}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel="Wis zoekopdracht"
-                  >
-                    <X size={16} color={theme.textMuted} />
-                  </Pressable>
-                )}
-              </View>
+              <SearchField
+                value={ctrl.searchQuery}
+                onChangeText={ctrl.setSearchQuery}
+                placeholder="Zoek letter of klank..."
+                size="sm"
+                style={styles.searchField}
+              />
 
               <Pressable
                 onPress={ctrl.toggleSortOrder}
@@ -355,21 +336,9 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
   },
-  searchBox: {
+  searchField: {
     flex: 1,
-    height: 38,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: 11,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    paddingVertical: 0,
+    minWidth: 0,
   },
   sortBtn: {
     height: 38,

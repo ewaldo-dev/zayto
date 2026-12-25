@@ -9,10 +9,10 @@ import {
   ShieldAlert,
   XCircle,
 } from "lucide-react-native";
+import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText } from "../../../theme/typography";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
-import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 
 interface ExamReportViewProps {
   examTitle: string;
@@ -133,34 +133,26 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>
               AANDACHTSPUNTEN ({evaluation.missedQuestions.length})
             </Text>
-            {evaluation.missedQuestions.map((q) => (
-              <View key={q.id} style={[styles.missedRow, { borderBottomColor: theme.border }]}>
-                {isDialogueExamQuestion(q) ? (
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.missedNl, { color: theme.textPrimary }]}>
-                      {q.sentence.translationNl}
-                    </Text>
-                    <Text style={[styles.missedLat, { color: theme.textSecondary }]}>
-                      {cleanLatinDisplay(q.sentence.suraytLat)}
-                    </Text>
-                  </View>
-                ) : (
-                  <>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.missedNl, { color: theme.textPrimary }]}>
-                        {q.word.translationNl}
-                      </Text>
-                      <Text style={[styles.missedLat, { color: theme.textSecondary }]}>
-                        {cleanLatinDisplay(q.word.suraytLat)}
-                      </Text>
-                    </View>
-                    <Text style={[styles.missedSerto, { color: theme.textPrimary }]}>
-                      {padSertoText(cleanSertoDisplay(q.word.suraytSerto))}
-                    </Text>
-                  </>
-                )}
-              </View>
-            ))}
+            {evaluation.missedQuestions.map((q, idx) =>
+              isDialogueExamQuestion(q) ? (
+                <WordListRow
+                  key={q.id}
+                  primaryText={q.sentence.translationNl}
+                  secondaryText={cleanLatinDisplay(q.sentence.suraytLat)}
+                  showDivider={idx < evaluation.missedQuestions.length - 1}
+                />
+              ) : (
+                <WordListRow
+                  key={q.id}
+                  primaryText={q.word.translationNl}
+                  secondaryText={cleanLatinDisplay(q.word.suraytLat)}
+                  serto={q.word.suraytSerto}
+                  sertoPosition="trailing"
+                  sertoVariant="sm"
+                  showDivider={idx < evaluation.missedQuestions.length - 1}
+                />
+              )
+            )}
           </View>
         )}
 

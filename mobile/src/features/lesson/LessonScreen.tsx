@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -7,6 +7,7 @@ import { MicOff, PenOff, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
@@ -163,38 +164,26 @@ export default function LessonScreen() {
           <SmoothProgressBar progressPct={Math.max(4, progressPct)} trackColor={theme.surface} />
 
           {ctrl.sessionSpeakingMuted && (
-            <Pressable
+            <Pill
+              label="Spreken uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteSpeakingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Spreken weer aanzetten"
-              style={[
-                styles.speakMutedPill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <MicOff size={14} color={theme.textMuted} />
-              <Text style={[styles.speakMutedPillText, { color: theme.textMuted }]}>
-                Spreken uit
-              </Text>
-            </Pressable>
+              leadingIcon={<MicOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
           {ctrl.writingMutedForSession && !ctrl.isWriteTrainingMode && (
-            <Pressable
+            <Pill
+              label="Schrijven uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteWritingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Schrijven weer aanzetten"
-              style={[
-                styles.speakMutedPill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <PenOff size={14} color={theme.textMuted} />
-              <Text style={[styles.speakMutedPillText, { color: theme.textMuted }]}>
-                Schrijven uit
-              </Text>
-            </Pressable>
+              leadingIcon={<PenOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
         </View>
 
@@ -235,19 +224,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   closeBtn: { padding: 4 },
-  speakMutedPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  speakMutedPillText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
-  },
   stageScroll: {
     flex: 1,
   },

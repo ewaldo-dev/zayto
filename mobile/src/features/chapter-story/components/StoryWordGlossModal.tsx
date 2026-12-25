@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -119,33 +120,26 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
           </View>
         ) : listItems.length > 0 ? (
           <View>
-            {listItems.map((item) => (
-              <View key={item.wordId} style={[styles.wordRow, { borderBottomColor: theme.border }]}>
-                <View style={styles.wordRowText}>
-                  <Text style={[styles.rowNl, { color: theme.textPrimary }]}>
-                    {item.translationNl}
-                  </Text>
-                  <Text style={[styles.rowLat, { color: theme.textSecondary }]}>
-                    {cleanLatinDisplay(item.suraytLat)}
-                  </Text>
-                </View>
-                {Boolean(item.suraytSerto) && (
-                  <Text style={[styles.rowSerto, { color: theme.textPrimary }]}>
-                    {padSertoText(cleanSertoDisplay(item.suraytSerto))}
-                  </Text>
-                )}
-                {item.audioUrl && (
-                  <Pressable
-                    onPress={() => handlePlayWord(item)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Beluister ${cleanLatinDisplay(item.suraytLat)}`}
-                    style={[styles.rowAudioBtn, { backgroundColor: theme.primarySoft }]}
-                  >
-                    <Volume2 size={15} color={theme.primaryText} />
-                  </Pressable>
-                )}
-              </View>
+            {listItems.map((item, idx) => (
+              <WordListRow
+                key={item.wordId}
+                primaryText={item.translationNl}
+                secondaryText={cleanLatinDisplay(item.suraytLat)}
+                serto={item.suraytSerto}
+                sertoPosition="trailing"
+                sertoVariant="sm"
+                showDivider={idx < listItems.length - 1}
+                audio={
+                  item.audioUrl
+                    ? {
+                        size: "sm",
+                        haptic: true,
+                        onPress: () => handlePlayWord(item),
+                        accessibilityLabel: `Beluister ${cleanLatinDisplay(item.suraytLat)}`,
+                      }
+                    : undefined
+                }
+              />
             ))}
           </View>
         ) : (

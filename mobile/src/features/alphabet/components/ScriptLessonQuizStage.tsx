@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -29,9 +30,13 @@ export const ScriptLessonQuizStage: React.FC<ScriptLessonQuizStageProps> = ({
   return (
     <View style={styles.quizStage}>
       {isRetry && (
-        <View style={[styles.retryBadge, { backgroundColor: theme.goldSoft }]}>
-          <Text style={[styles.retryBadgeText, { color: theme.textPrimary }]}>HERKANSING</Text>
-        </View>
+        <Pill
+          label="HERKANSING"
+          tone="gold"
+          size="xs"
+          uppercase
+          textStyle={styles.retryBadgeText}
+        />
       )}
 
       <View style={styles.promptWrap}>
@@ -122,13 +127,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 18,
   },
-  retryBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
   retryBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 10,
     letterSpacing: 0.8,
   },

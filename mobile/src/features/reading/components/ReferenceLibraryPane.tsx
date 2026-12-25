@@ -1,8 +1,9 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { BookOpen, CheckCircle2, ChevronRight, Search, Volume2, X } from "lucide-react-native";
+import { BookOpen, CheckCircle2, ChevronRight, Volume2 } from "lucide-react-native";
+import { SearchField } from "../../../components/suryoye-ui/SearchField";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
@@ -11,7 +12,6 @@ import {
 } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { RADII } from "../../../theme/tokens";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 export type ReferencePaneMode = "readings" | "surcofo";
@@ -43,7 +43,6 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
   const insets = useSafeAreaInsets();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     mode === "readings" ? studyContentRepository.getCompletedReadingIds() : new Set()
   );
@@ -104,45 +103,15 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
   return (
     <View style={styles.container}>
       <View style={styles.searchWrap}>
-        <View
-          style={[
-            styles.searchFocusRing,
-            searchFocused && { backgroundColor: theme.inputFocusRing },
-          ]}
-        >
-          <View
-            style={[
-              styles.searchBox,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: searchFocused ? theme.olive : theme.inputBorder,
-              },
-            ]}
-          >
-            <Search size={15} color={searchFocused ? theme.oliveText : theme.textMuted} />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              placeholder={
-                mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
-              }
-              placeholderTextColor={theme.textMuted}
-              style={[styles.searchInput, { color: theme.textPrimary }]}
-              returnKeyType="search"
-            />
-            {searchQuery.length > 0 && (
-              <Pressable
-                onPress={() => setSearchQuery("")}
-                hitSlop={8}
-                accessibilityLabel="Zoekveld wissen"
-              >
-                <X size={15} color={theme.textMuted} />
-              </Pressable>
-            )}
-          </View>
-        </View>
+        <SearchField
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          size="sm"
+          placeholder={
+            mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
+          }
+          clearAccessibilityLabel="Zoekveld wissen"
+        />
       </View>
 
       <ScrollView
@@ -324,26 +293,6 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     paddingTop: 4,
     ...centeredContentStyle,
-  },
-  searchFocusRing: {
-    borderRadius: RADII.inner + 3,
-    padding: 3,
-    marginHorizontal: -3,
-  },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: RADII.inner,
-    borderWidth: 1.5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    paddingVertical: 0,
   },
   scrollContent: {
     padding: 16,

@@ -1,10 +1,9 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Volume2 } from "lucide-react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../../components/suryoye-ui/ScreenTopBar";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { WritingTrainerHandle } from "../hooks/useWritingTrainer";
 import type { WritingTarget } from "../model/writingTypes";
@@ -71,21 +70,13 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
         onBack={onBack}
         right={
           audio ? (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                audio.onPress();
-              }}
+            <AudioIconButton
+              onPress={audio.onPress}
+              variant="elevated"
+              size="lg"
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel={audio.accessibilityLabel}
-              style={[
-                styles.audioBtn,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Volume2 size={18} color={theme.primaryText} />
-            </Pressable>
+            />
           ) : undefined
         }
       />

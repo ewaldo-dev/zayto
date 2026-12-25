@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronDown, ChevronUp, Volume2 } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetVowelItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -97,18 +98,12 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                     </View>
 
                     {hasAudio && (
-                      <View
-                        style={[
-                          styles.audioIcon,
-                          { backgroundColor: isPlaying ? theme.primary : theme.primarySoft },
-                        ]}
-                      >
-                        {isLoading ? (
-                          <ActivityIndicator size="small" color={theme.primaryText} />
-                        ) : (
-                          <Volume2 size={14} color={isPlaying ? "#FFFFFF" : theme.primaryText} />
-                        )}
-                      </View>
+                      <AudioIconButton
+                        playing={isPlaying}
+                        loading={isLoading}
+                        playingIcon="volume"
+                        size="sm"
+                      />
                     )}
                   </View>
 

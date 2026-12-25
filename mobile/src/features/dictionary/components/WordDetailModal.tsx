@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -9,8 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { ArrowLeft, BookText, ChevronDown, Layers, Square, Volume2 } from "lucide-react-native";
+import { ArrowLeft, BookText, ChevronDown, Layers } from "lucide-react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
@@ -103,12 +104,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         ? `In oefening (${repetitions}x herhaald)`
         : "Nog niet geoefend";
 
-  const statusColors =
-    learningState === "mastered"
-      ? { bg: theme.oliveSoft, text: theme.oliveText }
-      : learningState === "learning"
-        ? { bg: theme.goldSoft, text: theme.terracottaText }
-        : { bg: theme.surface, text: theme.textMuted };
+  const statusTone =
+    learningState === "mastered" ? "olive" : learningState === "learning" ? "gold" : "neutral";
 
   const isWordLoading = audioState.activeItemId === word.id && audioState.status === "loading";
   const isWordPlaying = audioState.activeItemId === word.id && audioState.status === "playing";
@@ -142,32 +139,19 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         </Text>
       </Pressable>
     ) : (
-      <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
-        <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>{statusLabel}</Text>
-      </View>
+      <Pill label={statusLabel} tone={statusTone} size="xs" />
     );
 
   const headerTrailing = Boolean(word.audioUrl || word.audioAltUrl) ? (
-    <Pressable
+    <AudioIconButton
       onPress={() => {
-        triggerSelectionHaptic();
         suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
       }}
-      style={[
-        styles.audioBtn,
-        { backgroundColor: isWordPlaying ? theme.primary : theme.primarySoft },
-      ]}
-      accessibilityRole="button"
+      playing={isWordPlaying}
+      loading={isWordLoading}
+      size="lg"
       accessibilityLabel={isWordPlaying ? "Stop uitspraak" : "Beluister uitspraak"}
-    >
-      {isWordLoading ? (
-        <ActivityIndicator size="small" color={theme.primaryText} />
-      ) : isWordPlaying ? (
-        <Square size={14} color={theme.onPrimary} fill={theme.onPrimary} />
-      ) : (
-        <Volume2 size={18} color={theme.primaryText} />
-      )}
-    </Pressable>
+    />
   ) : undefined;
 
   return (
@@ -228,11 +212,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
         {previousEntry && onNavigateBack && (
           <View style={styles.inlineStatusRow}>
-            <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
-              <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>
-                {statusLabel}
-              </Text>
-            </View>
+            <Pill label={statusLabel} tone={statusTone} size="xs" />
           </View>
         )}
 

@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
@@ -141,65 +142,46 @@ export default function ScriptLessonScreen() {
           <SmoothProgressBar progressPct={progressPct} />
 
           {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
-            <Pressable
+            <Pill
+              label="Spreken uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteSpeakingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Spreken weer aanzetten"
-              style={[
-                styles.mutePill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <MicOff size={14} color={theme.textMuted} />
-              <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Spreken uit</Text>
-            </Pressable>
+              leadingIcon={<MicOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
 
           {!ctrl.showBriefing && ctrl.writingMutedForSession && (
-            <Pressable
+            <Pill
+              label="Schrijven uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteWritingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Schrijven weer aanzetten"
-              style={[
-                styles.mutePill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <PenOff size={14} color={theme.textMuted} />
-              <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Schrijven uit</Text>
-            </Pressable>
+              leadingIcon={<PenOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
 
-          <Pressable
+          <Pill
+            label={ctrl.silentMode ? "Stil" : "Geluid"}
+            tone={ctrl.silentMode ? "elevated" : "neutral"}
+            bordered
             onPress={ctrl.toggleSilent}
-            hitSlop={8}
             accessibilityRole="switch"
-            accessibilityState={{ checked: !ctrl.silentMode }}
+            checked={!ctrl.silentMode}
             accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
-            style={[
-              styles.mutePill,
-              {
-                backgroundColor: ctrl.silentMode ? theme.surfaceElevated : theme.surface,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            {ctrl.silentMode ? (
-              <VolumeX size={14} color={theme.textMuted} />
-            ) : (
-              <Volume2 size={14} color={theme.textSecondary} />
-            )}
-            <Text
-              style={[
-                styles.mutePillText,
-                { color: ctrl.silentMode ? theme.textMuted : theme.textSecondary },
-              ]}
-            >
-              {ctrl.silentMode ? "Stil" : "Geluid"}
-            </Text>
-          </Pressable>
+            leadingIcon={
+              ctrl.silentMode ? (
+                <VolumeX size={14} color={theme.textMuted} />
+              ) : (
+                <Volume2 size={14} color={theme.textSecondary} />
+              )
+            }
+            textStyle={{ color: ctrl.silentMode ? theme.textMuted : theme.textSecondary }}
+          />
         </View>
       </View>
 
@@ -392,19 +374,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-  },
-  mutePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  mutePillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   stageScroll: { flex: 1 },
   stageContent: {

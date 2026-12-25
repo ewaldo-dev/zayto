@@ -1,12 +1,11 @@
 import React from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { SheetActionRow } from "../../../components/suryoye-ui/SheetRows";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import type { LearningPathListItem } from "../engine/learningPathActionModel";
 
 export interface LearningPathActionItem {
@@ -54,74 +53,47 @@ export const LearningPathActionSheet: React.FC<LearningPathActionSheetProps> = (
 }) => {
   const theme = useSuryoyeTheme();
 
-  const renderListItem = ({ item }: { item: LearningPathListItem }) => {
+  const renderListItem = ({ item, index }: { item: LearningPathListItem; index: number }) => {
     const hasAudio = Boolean(item.audioUrl || item.audioAltUrl);
+    const isLast = index === list.items.length - 1;
 
     if (item.sertoPosition === "leading") {
       return (
-        <Pressable
-          disabled={!hasAudio || !item.rowPressPlaysAudio}
-          onPress={() => {
-            if (!hasAudio || !item.rowPressPlaysAudio) return;
-            triggerSelectionHaptic();
-            list.onPlayAudio(item);
-          }}
-          accessibilityRole={hasAudio && item.rowPressPlaysAudio ? "button" : undefined}
+        <WordListRow
+          primaryText={item.primaryText}
+          secondaryText={item.secondaryText}
+          serto={item.serto}
+          cleanSerto={false}
+          sertoPosition="leading"
+          sertoVariant="lg"
+          showDivider={!isLast}
+          onPress={hasAudio && item.rowPressPlaysAudio ? () => list.onPlayAudio(item) : undefined}
           accessibilityLabel={
             hasAudio && item.rowPressPlaysAudio ? item.audioAccessibilityLabel : undefined
           }
-          style={({ pressed }) => [
-            styles.entryRow,
-            {
-              borderBottomColor: theme.border,
-              opacity: pressed && hasAudio && item.rowPressPlaysAudio ? 0.72 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.leadingSerto, { color: theme.primaryText }]}>
-            {padSertoText(item.serto)}
-          </Text>
-          <View style={styles.rowTextWrap}>
-            <Text style={[styles.rowPrimary, { color: theme.textPrimary }]}>
-              {item.primaryText}
-            </Text>
-            {Boolean(item.secondaryText) && (
-              <Text style={[styles.entrySecondary, { color: theme.textMuted }]}>
-                {item.secondaryText}
-              </Text>
-            )}
-          </View>
-          {hasAudio && <Volume2 size={16} color={theme.textSecondary} />}
-        </Pressable>
+          trailing={hasAudio ? <Volume2 size={16} color={theme.textSecondary} /> : undefined}
+        />
       );
     }
 
     return (
-      <View style={[styles.wordRow, { borderBottomColor: theme.border }]}>
-        <View style={styles.rowTextWrap}>
-          <Text style={[styles.rowPrimary, { color: theme.textPrimary }]}>{item.primaryText}</Text>
-          {Boolean(item.secondaryText) && (
-            <Text style={[styles.wordSecondary, { color: theme.textSecondary }]}>
-              {item.secondaryText}
-            </Text>
-          )}
-        </View>
-
-        <Text style={[styles.trailingSerto, { color: theme.textPrimary }]}>
-          {padSertoText(item.serto)}
-        </Text>
-
-        {hasAudio && (
-          <Pressable
-            onPress={() => list.onPlayAudio(item)}
-            style={[styles.wordAudioBtn, { backgroundColor: theme.primarySoft }]}
-            accessibilityRole="button"
-            accessibilityLabel={item.audioAccessibilityLabel}
-          >
-            <Volume2 size={16} color={theme.primaryText} />
-          </Pressable>
-        )}
-      </View>
+      <WordListRow
+        primaryText={item.primaryText}
+        secondaryText={item.secondaryText}
+        serto={item.serto}
+        cleanSerto={false}
+        sertoPosition="trailing"
+        sertoVariant="md"
+        showDivider={!isLast}
+        audio={
+          hasAudio
+            ? {
+                onPress: () => list.onPlayAudio(item),
+                accessibilityLabel: item.audioAccessibilityLabel,
+              }
+            : undefined
+        }
+      />
     );
   };
 
@@ -193,65 +165,5 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: 12,
-  },
-  rowTextWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  rowPrimary: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-  },
-  wordRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 10,
-  },
-  wordSecondary: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  trailingSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 22,
-    lineHeight: 38,
-    writingDirection: "rtl",
-    includeFontPadding: true,
-    paddingHorizontal: 8,
-    flexShrink: 0,
-  },
-  wordAudioBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  entryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  leadingSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 30,
-    lineHeight: 44,
-    width: 48,
-    textAlign: "center",
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    flexShrink: 0,
-  },
-  entrySecondary: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    marginTop: 1,
   },
 });

@@ -11,7 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react-native";
-import { useSuryoyeTheme, withAlpha } from "../../theme/colors";
+import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useAppStore } from "../../store/useAppStore";
@@ -23,6 +23,7 @@ import {
   studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
@@ -150,33 +151,22 @@ export default function ReviewLobbyScreen() {
           </View>
 
           {vm.showSoundToggle && (
-            <Pressable
+            <Pill
+              label={reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
+              tone={reviewSilentMode ? "neutral" : "primary"}
+              size="md"
+              bordered
               onPress={toggleSilentMode}
               accessibilityRole="switch"
-              accessibilityState={{ checked: !reviewSilentMode }}
-              style={({ pressed }) => [
-                styles.soundToggle,
-                {
-                  backgroundColor: reviewSilentMode ? theme.surface : theme.primarySoft,
-                  borderColor: reviewSilentMode ? theme.border : theme.primary,
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              {reviewSilentMode ? (
-                <VolumeX size={15} color={theme.textSecondary} />
-              ) : (
-                <Volume2 size={15} color={theme.primaryText} />
-              )}
-              <Text
-                style={[
-                  styles.soundToggleText,
-                  { color: reviewSilentMode ? theme.textSecondary : theme.primaryText },
-                ]}
-              >
-                {reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
-              </Text>
-            </Pressable>
+              checked={!reviewSilentMode}
+              leadingIcon={
+                reviewSilentMode ? (
+                  <VolumeX size={15} color={theme.textSecondary} />
+                ) : (
+                  <Volume2 size={15} color={theme.primaryText} />
+                )
+              }
+            />
           )}
         </View>
 
@@ -191,11 +181,11 @@ export default function ReviewLobbyScreen() {
                   KLAAR VOOR HERHALING
                 </Text>
               </View>
-              <View style={[styles.heroPill, { backgroundColor: withAlpha(theme.onSolid, 0.2) }]}>
-                <Text style={[styles.heroPillText, { color: theme.onSolid }]}>
-                  {formatDueCountsNl(wordDueCount, scriptDueCount)} open
-                </Text>
-              </View>
+              <Pill
+                label={`${formatDueCountsNl(wordDueCount, scriptDueCount)} open`}
+                tone="solidTranslucent"
+                style={styles.heroPill}
+              />
             </View>
 
             <Text style={[styles.heroTitle, { color: theme.onSolid }]}>
@@ -347,16 +337,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingBottom: 48,
   },
-  soundToggle: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  soundToggleText: { fontFamily: "NotoSans-Bold", fontSize: 12 },
   heroCard: {
     borderRadius: 22,
     padding: 20,
@@ -383,12 +363,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   heroPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
     flexShrink: 0,
   },
-  heroPillText: { fontFamily: "NotoSans-Bold", fontSize: 12 },
   heroTitle: { fontFamily: "NotoSans-Bold", fontSize: 22, marginBottom: 6 },
   heroBody: {
     fontFamily: "NotoSans-Regular",
