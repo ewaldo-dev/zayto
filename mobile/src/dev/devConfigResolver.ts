@@ -249,7 +249,8 @@ function parseEnvChapterStates(raw: string | undefined): Record<number, DevChapt
 function parseEnvPhaseList(raw: string | undefined): number[] | undefined {
   if (raw === undefined) return undefined;
   const trimmed = raw.trim();
-  if (trimmed === "" || trimmed.toLowerCase() === "none") return [];
+  if (trimmed === "") return undefined;
+  if (trimmed.toLowerCase() === "none") return [];
   const validIds = new Set(LEARNING_PHASES.map((p) => p.id));
   const ids = new Set<number>();
   for (const token of trimmed.split(",")) {
@@ -402,6 +403,7 @@ export function resolveDevExperienceConfig(
   const hasChapterOverride =
     envCompletedThrough !== undefined ||
     Object.keys(envChapterOverrides).length > 0 ||
+    fileConfig.completedThroughChapter !== undefined ||
     fileConfig.chapters !== undefined;
   let passedPhaseExams: number[];
   if (envPassedPhases !== undefined) {

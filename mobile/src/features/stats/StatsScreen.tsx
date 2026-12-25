@@ -2,9 +2,9 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
 import { Settings } from "lucide-react-native";
 import { PressableScale } from "../../components/suryoye-ui/PressableScale";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { LETTER_SPACING, SPACING } from "../../theme/tokens";
@@ -26,7 +26,7 @@ export default function StatsScreen() {
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Voortgang</Text>
           <PressableScale
             onPress={() => {
-              void Haptics.selectionAsync();
+              triggerSelectionHaptic();
               router.push("/settings" as any);
             }}
             activeScale={0.94}
@@ -50,8 +50,6 @@ export default function StatsScreen() {
         <OliveBranchWeekCard
           cells={ctrl.weekCells}
           summary={ctrl.weekSummary}
-          selectedIndex={ctrl.selectedDayIndex}
-          onSelectDay={ctrl.setSelectedDayIndex}
           onStartLesson={() => router.push("/(tabs)/learn" as any)}
         />
 

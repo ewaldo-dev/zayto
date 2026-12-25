@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleProp, StyleSheet, ViewStyle } from "react-native";
 import { Delete } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 
 /**
@@ -51,9 +51,10 @@ export const BuilderKeycap: React.FC<BuilderKeycapProps> = ({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !isInteractive }}
       disabled={!isInteractive}
       onPress={() => {
-        Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onPress();
       }}
       style={({ pressed }) => [
@@ -101,7 +102,7 @@ export const BuilderBackspaceButton: React.FC<BuilderBackspaceButtonProps> = ({
     <Pressable
       testID={testID}
       onPress={() => {
-        Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onPress();
       }}
       disabled={isDisabled}

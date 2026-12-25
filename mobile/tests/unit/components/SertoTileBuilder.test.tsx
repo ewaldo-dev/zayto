@@ -77,4 +77,24 @@ describe("SertoTileBuilder", () => {
     expect(getByTestId(`serto-tile-${chunks.length}`)).toBeTruthy();
     expect(getByLabelText("ܐ|ܒ")).toBeTruthy();
   });
+
+  test("keeps backspace mounted with opacity 0 when empty and when disabled to prevent layout jumps", async () => {
+    const { getByTestId, rerender } = await render(
+      <SertoTileBuilder word={targetWord} disabled={false} onSubmit={jest.fn()} />
+    );
+
+    const emptyBackspace = getByTestId("serto-backspace-btn", { includeHiddenElements: true });
+    expect(emptyBackspace.props.accessibilityState?.disabled).toBe(true);
+    expect(StyleSheet.flatten(emptyBackspace.props.style).opacity).toBe(0);
+
+    await fireEvent.press(getByTestId("serto-tile-0"));
+    const activeBackspace = getByTestId("serto-backspace-btn");
+    expect(activeBackspace.props.accessibilityState?.disabled).toBe(false);
+    expect(StyleSheet.flatten(activeBackspace.props.style).opacity).toBe(1);
+
+    await rerender(<SertoTileBuilder word={targetWord} disabled={true} onSubmit={jest.fn()} />);
+    const disabledBackspace = getByTestId("serto-backspace-btn", { includeHiddenElements: true });
+    expect(disabledBackspace.props.accessibilityState?.disabled).toBe(true);
+    expect(StyleSheet.flatten(disabledBackspace.props.style).opacity).toBe(0);
+  });
 });

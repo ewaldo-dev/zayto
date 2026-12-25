@@ -1,8 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Play, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -81,8 +81,8 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 
               {(item.audioUrl || item.audioAltUrl) && (
                 <Pressable
-                  onPress={async () => {
-                    await Haptics.selectionAsync();
+                  onPress={() => {
+                    triggerSelectionHaptic();
                     suraytAudio.playPronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl);
                   }}
                   accessibilityRole="button"

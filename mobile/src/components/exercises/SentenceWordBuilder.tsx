@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import { SentenceRow } from "../../db/schema";
@@ -186,7 +186,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
                   testID={`sentence-placed-chip-${chip.id}`}
                   disabled={disabled}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     onRemoveChip(chip.id);
                   }}
                   style={({ pressed }) => [

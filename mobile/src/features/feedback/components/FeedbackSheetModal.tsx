@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Keyboard,
   Modal,
@@ -15,6 +14,7 @@ import {
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History, Send, X } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII } from "../../../theme/tokens";
@@ -206,29 +206,14 @@ function FeedbackFormContent({
         altijd als tekst meegestuurd, nooit automatisch een screenshot.
       </Text>
 
-      <Pressable
+      <SuryoyeButton
+        label="Verstuur feedback"
         onPress={handleSubmit}
-        disabled={!canSubmit}
-        style={[styles.primaryBtn, { backgroundColor: canSubmit ? theme.primary : theme.border }]}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canSubmit }}
-      >
-        {submitting ? (
-          <ActivityIndicator size="small" color={theme.onPrimary} />
-        ) : (
-          <View style={styles.primaryBtnInner}>
-            <Send size={16} color={canSubmit ? theme.onPrimary : theme.textSecondary} />
-            <Text
-              style={[
-                styles.primaryBtnText,
-                { color: canSubmit ? theme.onPrimary : theme.textSecondary },
-              ]}
-            >
-              Verstuur feedback
-            </Text>
-          </View>
-        )}
-      </Pressable>
+        disabled={!canSubmit && !submitting}
+        loading={submitting}
+        icon={<Send size={16} color={canSubmit ? theme.onPrimary : theme.disabledText} />}
+        style={styles.submitBtn}
+      />
     </ScrollView>
   );
 }
@@ -478,21 +463,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  primaryBtn: {
+  submitBtn: {
     width: "100%",
-    height: 48,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
     marginTop: 4,
-  },
-  primaryBtnInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
   },
 });

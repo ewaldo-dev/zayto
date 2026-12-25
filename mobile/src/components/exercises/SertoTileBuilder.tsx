@@ -7,6 +7,7 @@ import { WordRow } from "../../db/schema";
 import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
+import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
 import { BuilderBackspaceButton, BuilderKeycap } from "./ExerciseBuilderPrimitives";
 
 interface TileItem {
@@ -141,13 +142,12 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
             </View>
           )}
 
-          {picked.length > 0 && !disabled && (
-            <BuilderBackspaceButton
-              testID="serto-backspace-btn"
-              accessibilityLabel="Laatste tegel verwijderen"
-              onPress={handleBackspace}
-            />
-          )}
+          <BuilderBackspaceButton
+            testID="serto-backspace-btn"
+            accessibilityLabel="Laatste tegel verwijderen"
+            hidden={picked.length === 0 || disabled}
+            onPress={handleBackspace}
+          />
         </View>
       </View>
 
@@ -174,24 +174,14 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       </View>
 
       {!disabled && (
-        <Pressable
+        <SuryoyeButton
+          testID="serto-check-btn"
+          label="Controleer"
           disabled={!canCheck}
           onPress={handleCheck}
-          style={[
-            styles.checkBtn,
-            {
-              backgroundColor: canCheck ? theme.primary : theme.surface,
-              borderColor: canCheck ? theme.primary : theme.border,
-              borderWidth: canCheck ? 0 : 1,
-            },
-          ]}
-        >
-          <Text
-            style={[styles.checkBtnText, { color: canCheck ? theme.onPrimary : theme.textMuted }]}
-          >
-            Controleer
-          </Text>
-        </Pressable>
+          style={styles.checkBtn}
+          labelStyle={styles.checkBtnText}
+        />
       )}
     </View>
   );
@@ -306,10 +296,8 @@ const styles = StyleSheet.create({
   checkBtn: {
     paddingVertical: 15,
     borderRadius: 14,
-    alignItems: "center",
   },
   checkBtnText: {
-    fontFamily: "NotoSans-Bold",
     fontSize: 16,
   },
 });

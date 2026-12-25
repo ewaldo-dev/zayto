@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
@@ -48,8 +49,8 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
         </View>
 
         <Pressable
-          onPress={async () => {
-            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress={() => {
+            triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
             suraytAudio.playPronunciation(word.id, word.audioUrl);
           }}
           style={({ pressed }) => [
@@ -61,7 +62,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
             },
           ]}
         >
-          <Volume2 size={22} color="#FFFFFF" />
+          <Volume2 size={22} color={theme.onTerracotta} />
         </Pressable>
       </View>
 

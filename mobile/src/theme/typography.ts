@@ -4,7 +4,6 @@ export const SURAYT_FONTS = {
   latinRegular: "NotoSans-Regular",
   latinBold: "NotoSans-Bold",
   sertoRegular: "NotoSansSyriacWestern-Regular",
-  sertoBold: "NotoSansSyriacWestern-Bold",
 } as const;
 
 export const SERTO_FONT_SCALE = 1.45; // +45% optical scale for open, legible Serto

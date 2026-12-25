@@ -4,6 +4,7 @@ import Animated, {
   Easing,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -11,7 +12,6 @@ import Svg, { Circle } from "react-native-svg";
 import { BookCheck, Flame, Target } from "lucide-react-native";
 import { LevelBadge } from "../../../components/suryoye-ui/LevelBadge";
 import { LevelProgress } from "../../../engine/levels";
-import { useReducedMotionPreference } from "../../../hooks/useReducedMotionPreference";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, LETTER_SPACING, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -45,7 +45,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
   learnedKpi,
 }) => {
   const theme = useSuryoyeTheme();
-  const reduceMotion = useReducedMotionPreference();
+  const reduceMotion = Boolean(useReducedMotion());
   const safeGoal = Math.max(1, dailyGoalXp);
   const dailyRatio = Math.max(0, Math.min(1, todayXp / safeGoal));
   const levelRatio = Math.max(0, Math.min(1, levelProgress.progressPercent / 100));

@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { Tabs } from "expo-router";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { TAB_ICONS } from "../../theme/navigationIcons";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { RADII } from "../../theme/tokens";
@@ -57,24 +57,29 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 10);
 
+  const renderTabBarBackground = useCallback(
+    () => (
+      <View style={StyleSheet.absoluteFill}>
+        <TabBarTopFade canvasColor={theme.background} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.surfaceElevated }]} />
+      </View>
+    ),
+    [theme.background, theme.surfaceElevated]
+  );
+
   return (
     <Tabs
       screenListeners={{
         tabPress: () => {
-          void Haptics.selectionAsync();
+          triggerSelectionHaptic();
         },
       }}
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: theme.primary,
+        tabBarActiveTintColor: theme.primaryText,
         tabBarInactiveTintColor: theme.textMuted,
-        tabBarBackground: () => (
-          <View style={StyleSheet.absoluteFill}>
-            <TabBarTopFade canvasColor={theme.background} />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.surfaceElevated }]} />
-          </View>
-        ),
+        tabBarBackground: renderTabBarBackground,
         tabBarLabelStyle: {
           fontFamily: "NotoSans-Bold",
           fontSize: 10,

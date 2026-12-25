@@ -81,8 +81,6 @@ const mockController = {
   },
   weekCells: [],
   weekSummary: { totalXp: 0, totalStudySeconds: 0, activeDays: 0, defaultSelectedIndex: 0 },
-  selectedDayIndex: 0,
-  setSelectedDayIndex: jest.fn(),
   learnedKpi: { shortLabelNl: "0 woorden geleerd" },
   breakdown: EMPTY_BREAKDOWN,
   dictionaryWordCount: 0,

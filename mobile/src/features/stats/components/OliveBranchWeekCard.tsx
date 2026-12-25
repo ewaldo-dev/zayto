@@ -1,8 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 import { ChevronRight } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { PressableScale } from "../../../components/suryoye-ui/PressableScale";
 import { HeatmapDayCell } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -18,8 +18,6 @@ import {
 interface OliveBranchWeekCardProps {
   cells: readonly HeatmapDayCell[];
   summary: WeekActivitySummary;
-  selectedIndex: number;
-  onSelectDay: (index: number) => void;
   onStartLesson?: () => void;
 }
 
@@ -114,12 +112,15 @@ const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isTo
 export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
   cells,
   summary,
-  selectedIndex,
-  onSelectDay,
   onStartLesson,
 }) => {
   const theme = useSuryoyeTheme();
-  const selectedCell = cells[selectedIndex] ?? null;
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const effectiveSelectedIndex =
+    selectedIndex !== null && selectedIndex < cells.length
+      ? selectedIndex
+      : summary.defaultSelectedIndex;
+  const selectedCell = cells[effectiveSelectedIndex] ?? null;
 
   const headerMeta =
     summary.totalXp > 0
@@ -127,7 +128,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
       : `${summary.activeDays}/7 dagen`;
 
   const selectedDayTitle = selectedCell ? getFullDayLabelNl(selectedCell.dateIso) : "";
-  const selectedIsToday = selectedIndex === cells.length - 1;
+  const selectedIsToday = effectiveSelectedIndex === cells.length - 1;
   const isEmptyWeek = summary.totalXp === 0;
 
   return (
@@ -160,17 +161,20 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
         <View style={styles.branchRow}>
           {cells.map((cell, idx) => {
             const isToday = idx === cells.length - 1;
-            const isSelected = idx === selectedIndex;
+            const isSelected = !isEmptyWeek && idx === effectiveSelectedIndex;
             return (
               <PressableScale
                 key={cell.dateIso}
+                disabled={isEmptyWeek}
+                showPressTint={!isEmptyWeek}
+                hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}
                 onPress={() => {
-                  void Haptics.selectionAsync();
-                  onSelectDay(idx);
+                  triggerSelectionHaptic();
+                  setSelectedIndex(idx);
                 }}
                 activeScale={0.94}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
+                accessibilityRole={isEmptyWeek ? "none" : "button"}
+                accessibilityState={isEmptyWeek ? { disabled: true } : { selected: isSelected }}
                 accessibilityLabel={`${getFullDayLabelNl(cell.dateIso)}, ${cell.xpEarned} XP`}
                 style={styles.dayCol}
               >
@@ -216,7 +220,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
           {onStartLesson ? (
             <Pressable
               onPress={() => {
-                void Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onStartLesson();
               }}
               hitSlop={8}
@@ -298,7 +302,7 @@ const styles = StyleSheet.create({
   },
   dayCol: {
     flex: 1,
-    minWidth: 44,
+    minWidth: 0,
     minHeight: 44,
     alignItems: "center",
     borderRadius: RADII.inner,

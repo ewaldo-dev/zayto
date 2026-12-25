@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from "react-native";
 import { Settings } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { SuryoyeTheme } from "../../theme/colors";
 import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -17,7 +17,7 @@ export function OpenSettingsButton({ theme, onPress, backgroundColor }: OpenSett
   return (
     <PressableScale
       onPress={() => {
-        void Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onPress();
       }}
       accessibilityRole="button"
@@ -53,5 +53,6 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+    flexShrink: 1,
   },
 });

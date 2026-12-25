@@ -1,6 +1,6 @@
 import React from "react";
-import { StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
-import * as Haptics from "expo-haptics";
+import { ActivityIndicator, StyleProp, StyleSheet, Text, TextStyle, ViewStyle } from "react-native";
+import { triggerImpactHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -13,61 +13,72 @@ interface SuryoyeButtonProps {
   onPress: () => void;
   variant?: SuryoyeButtonVariant;
   disabled?: boolean;
+  loading?: boolean;
   icon?: React.ReactNode;
   accessibilityLabel?: string;
+  testID?: string;
   style?: StyleProp<ViewStyle>;
+  labelStyle?: StyleProp<TextStyle>;
 }
 
 /**
  * Shared action button matching Zayto's parchment design system:
- * 48px minimum height, 14px radius, press scale feedback, and explicit
- * disabled surface/text tokens (no faded opacity text).
+ * 48px minimum height, 14px radius, press scale feedback, loading spinner support,
+ * and explicit disabled surface/text tokens (no faded opacity text).
  */
 export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   label,
   onPress,
   variant = "primary",
   disabled = false,
+  loading = false,
   icon,
   accessibilityLabel,
+  testID,
   style,
+  labelStyle,
 }) => {
   const theme = useSuryoyeTheme();
+  const isDisabled = disabled || loading;
 
-  const backgroundColor = disabled
-    ? theme.disabledSurface
-    : variant === "secondary"
-      ? theme.surfaceElevated
-      : variant === "growth"
-        ? theme.olive
-        : theme.primary;
+  const backgroundColor =
+    disabled && !loading
+      ? theme.disabledSurface
+      : variant === "secondary"
+        ? theme.surfaceElevated
+        : variant === "growth"
+          ? theme.olive
+          : theme.primary;
 
-  const borderColor = disabled
-    ? theme.border
-    : variant === "secondary"
-      ? theme.borderStrong
-      : backgroundColor;
+  const borderColor =
+    disabled && !loading
+      ? theme.border
+      : variant === "secondary"
+        ? theme.borderStrong
+        : backgroundColor;
 
-  const textColor = disabled
-    ? theme.disabledText
-    : variant === "secondary"
-      ? theme.textPrimary
-      : variant === "growth"
-        ? theme.onOlive
-        : theme.onPrimary;
+  const textColor =
+    disabled && !loading
+      ? theme.disabledText
+      : variant === "secondary"
+        ? theme.textPrimary
+        : variant === "growth"
+          ? theme.onOlive
+          : theme.onPrimary;
 
   return (
     <PressableScale
+      testID={testID}
       onPress={() => {
-        if (disabled) return;
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (isDisabled) return;
+        triggerImpactHaptic();
         onPress();
       }}
-      disabled={disabled}
+      disabled={isDisabled}
       showPressTint={variant === "secondary"}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={[
         styles.button,
         {
@@ -78,8 +89,14 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
         style,
       ]}
     >
-      {icon}
-      <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+      {loading ? (
+        <ActivityIndicator size="small" color={textColor} />
+      ) : (
+        <>
+          {icon}
+          <Text style={[styles.label, { color: textColor }, labelStyle]}>{label}</Text>
+        </>
+      )}
     </PressableScale>
   );
 };

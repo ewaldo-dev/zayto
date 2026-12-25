@@ -98,6 +98,12 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
       }
     }
   });
+
+  test("locked card textMuted achieves >= 4.5:1 on disabledSurface", () => {
+    expect(contrastRatio(theme.textMuted, theme.disabledSurface)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+  });
 });
 
 describe.each<ThemeMode>(["light", "dark"])(
@@ -187,9 +193,9 @@ describe("Static source guard against low-contrast accent usage", () => {
     expect(violations).toEqual([]);
   });
 
-  test("forbids raw fill tokens (primary/terracotta/olive/success/error) as text/icon color", () => {
+  test("forbids raw fill tokens (primary/terracotta/olive/success/error) as text/icon/tint color", () => {
     const forbiddenRe =
-      /\bcolor\s*(?::|=)\s*\{?[^}\n]*\btheme\.(?:primary|terracotta|olive|success|error)\b(?!Text|Soft)/;
+      /\b(?:color|tabBarActiveTintColor|tabBarInactiveTintColor|tintColor)\s*(?::|=)\s*\{?[^}\n]*\btheme\.(?:primary|terracotta|olive|success|error)\b(?!Text|Soft)/;
     const violations: string[] = [];
 
     for (const filePath of sourceFiles) {

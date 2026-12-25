@@ -324,4 +324,27 @@ describe("resolveDevExperienceConfig", () => {
       expect(profile.preset).toBeNull();
     }
   });
+
+  test("ignores empty EXPO_PUBLIC_DEV_PASSED_PHASES and clears only on explicit none", () => {
+    const withEmptyEnv = resolveDevExperienceConfig(
+      { enabled: true, preset: "phase_1_done" },
+      { EXPO_PUBLIC_DEV_PASSED_PHASES: "   " }
+    );
+    expect(withEmptyEnv.passedPhaseExams).toEqual([1]);
+
+    const withNoneEnv = resolveDevExperienceConfig(
+      { enabled: true, preset: "phase_1_done" },
+      { EXPO_PUBLIC_DEV_PASSED_PHASES: "none" }
+    );
+    expect(withNoneEnv.passedPhaseExams).toEqual([]);
+  });
+
+  test("re-derives passedPhaseExams when fileConfig.completedThroughChapter overrides preset", () => {
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "phase_1_done", completedThroughChapter: 2 },
+      {}
+    );
+    expect(profile.chapters).toEqual({ 1: "passed", 2: "passed" });
+    expect(profile.passedPhaseExams).toEqual([]);
+  });
 });

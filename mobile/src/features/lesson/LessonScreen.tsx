@@ -7,6 +7,7 @@ import { MicOff, PenOff, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
@@ -131,12 +132,7 @@ export default function LessonScreen() {
         <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
           Geen woorden gevonden voor deze les.
         </Text>
-        <Pressable
-          onPress={safeBack}
-          style={[styles.primaryBtn, { backgroundColor: theme.primary, marginTop: 16 }]}
-        >
-          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Terug</Text>
-        </Pressable>
+        <SuryoyeButton label="Terug" onPress={safeBack} style={styles.emptyBackBtn} />
       </SafeAreaView>
     );
   }
@@ -278,14 +274,8 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 28,
   },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    borderRadius: 14,
+  emptyBackBtn: {
+    marginTop: 16,
+    minWidth: 120,
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 16 },
 });

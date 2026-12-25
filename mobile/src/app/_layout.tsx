@@ -42,7 +42,6 @@ function RootLayout() {
 
   const [fontsLoaded] = useFonts({
     "NotoSansSyriacWestern-Regular": require("../../assets/fonts/NotoSansSyriacWestern-Regular.ttf"),
-    "NotoSansSyriacWestern-Bold": require("../../assets/fonts/NotoSansSyriacWestern-Bold.ttf"),
     "NotoSans-Regular": require("../../assets/fonts/NotoSans-Regular.ttf"),
     "NotoSans-Bold": require("../../assets/fonts/NotoSans-Bold.ttf"),
   });

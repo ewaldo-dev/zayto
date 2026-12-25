@@ -23,15 +23,6 @@ jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
   }),
 }));
 
-jest.mock("react-native-reanimated", () => {
-  const { View } = require("react-native");
-  return {
-    __esModule: true,
-    default: { View },
-    useAnimatedStyle: (fn: () => unknown) => fn(),
-  };
-});
-
 describe("FeedbackSheetModal", () => {
   const baseProps = {
     visible: true,
