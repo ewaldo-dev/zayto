@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
-import * as Haptics from "expo-haptics";
 import {
   alphabetRepository,
   analyticsRepository,
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
@@ -214,9 +216,9 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     }
 
     if (isCorrect) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
     } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      triggerNotificationHaptic("error");
       // Queue max 1 in-session retry at the end of the round
       const itemId = getReviewStepItemId(currentStep);
       if (!isRetry && !retriedItemIdsRef.current.has(itemId)) {
@@ -313,12 +315,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
   };
 
   const handleUnmuteWritingSession = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setWritingMutedForSession(false);
   };
 
   const handleNext = async () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     if (currentIdx + 1 < steps.length) {
       setCurrentIdx((n) => n + 1);
       setSelectedOptionId(null);
@@ -349,22 +351,14 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     setIsCompleted(true);
   };
 
-  const confirmExit = (onExit: () => void) => {
-    if (isCompleted || firstTryTotal === 0) {
-      onExit();
-      return;
-    }
-    const exitItemLabel =
-      initialWordCount > 0 && initialScriptCount > 0
-        ? "woorden en tekens"
-        : initialScriptCount > 0
-          ? "tekens"
-          : "woorden";
-    Alert.alert("Oefening stoppen?", `Je beantwoorde ${exitItemLabel} blijven bewaard.`, [
-      { text: "Doorgaan", style: "cancel" },
-      { text: "Stoppen", style: "destructive", onPress: onExit },
-    ]);
-  };
+  const exitItemLabel =
+    initialWordCount > 0 && initialScriptCount > 0
+      ? "woorden en tekens"
+      : initialScriptCount > 0
+        ? "tekens"
+        : "woorden";
+  const exitMessage = `Je beantwoorde ${exitItemLabel} blijven bewaard.`;
+  const hasSessionProgress = !isCompleted && firstTryTotal > 0;
 
   const accuracy = firstTryTotal > 0 ? Math.round((firstTryCorrect / firstTryTotal) * 100) : 100;
 
@@ -396,6 +390,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     handleUnmuteWritingSession,
     handleNext,
     startNewRound,
-    confirmExit,
+    hasSessionProgress,
+    exitMessage,
   };
 }

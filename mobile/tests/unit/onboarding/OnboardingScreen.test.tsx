@@ -2,6 +2,7 @@ import { Linking } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../../src/core/config/legalUrls";
+import { useAppStore } from "../../../src/store/useAppStore";
 import OnboardingScreen from "../../../src/features/onboarding/OnboardingScreen";
 
 jest.mock("lucide-react-native", () => ({
@@ -59,6 +60,8 @@ jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
 
 describe("OnboardingScreen", () => {
   beforeEach(() => {
+    useAppStore.getState().setScriptSpeakingMode("all");
+    useAppStore.getState().setScriptAutoPlayAudio(false);
     mockReplace.mockReset();
     mockGetOnboardingPreferences.mockReset();
     mockSaveOnboardingPreferences.mockReset();
@@ -169,12 +172,13 @@ describe("OnboardingScreen", () => {
       completed: true,
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
-      scriptSpeakingEnabled: true,
+      scriptSpeakingMode: "all",
     });
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
     expect(mockReplace).toHaveBeenCalledWith("/alphabet/lesson/script_01_letters_a?skipBriefing=1");
   });
 
-  test("allows continuing without microphone when denied and routes readers to placement", async () => {
+  test("allows continuing without microphone when denied, persists silent speaking mode, and routes readers to placement", async () => {
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
@@ -196,12 +200,14 @@ describe("OnboardingScreen", () => {
       completed: true,
       learnerProfile: "reader",
       scriptAutoPlayAudio: false,
-      scriptSpeakingEnabled: true,
+      scriptSpeakingMode: "silent",
     });
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
+    expect(useAppStore.getState().scriptSpeakingEnabled).toBe(false);
     expect(mockReplace).toHaveBeenCalledWith("/alphabet/exam?mode=placement");
   });
 
-  test("allows skipping microphone primer via secondary CTA without OS prompt", async () => {
+  test("persists silent speaking mode immediately on Step 2 opt-out and keeps it through Lesson 1 start", async () => {
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
@@ -209,7 +215,83 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(getByText("Niet nu, stil oefenen"));
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
+      scriptSpeakingMode: "silent",
+    });
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
+    expect(useAppStore.getState().scriptSpeakingEnabled).toBe(false);
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+
+    await fireEvent.press(getByText("Start mijn eerste les"));
+    expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
+      completed: true,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingMode: "silent",
+    });
+    expect(mockReplace).toHaveBeenCalledWith("/alphabet/lesson/script_01_letters_a?skipBriefing=1");
+  });
+
+  test("restores speaking mode to all if user goes back from Step 3 and grants microphone", async () => {
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    await fireEvent.press(getByText("Niet nu, stil oefenen"));
+    expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+
+    await fireEvent.press(getByLabelText("Vorige stap"));
+    await fireEvent.press(getByText("Microfoon inschakelen"));
+    await waitFor(() => {
+      expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+    });
+
+    await fireEvent.press(getByText("Start mijn eerste les"));
+    expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
+      completed: true,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingMode: "all",
+    });
+  });
+
+  test("persists silent speaking mode when skipping onboarding from Step 2 without granting microphone", async () => {
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    await fireEvent.press(getByText("Overslaan"));
+    expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
+      completed: true,
+      learnerProfile: "beginner",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingMode: "silent",
+    });
+    expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
+  });
+
+  test("keeps heritage profile silent by default even after granting microphone", async () => {
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    await fireEvent.press(getByText("Microfoon inschakelen"));
+    await waitFor(() => {
+      expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+    });
+
+    await fireEvent.press(getByText("Ik spreek of versta al Surayt"));
+    await fireEvent.press(getByText("Start mijn eerste les"));
+
+    expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
+      completed: true,
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingMode: "silent",
+    });
   });
 
   test("shows open settings button when microphone is permanently denied and opens settings", async () => {

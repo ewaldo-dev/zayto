@@ -12,6 +12,7 @@ import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
@@ -32,6 +33,12 @@ export default function ReviewSessionScreen() {
   const silentMode = params.silent === "1";
 
   const ctrl = useReviewSessionController(mode, silentMode);
+  const exitGuard = useSessionExitGuard({
+    enabled: ctrl.hasSessionProgress,
+    title: "Oefening stoppen?",
+    message: ctrl.exitMessage,
+    onConfirmExit: () => router.back(),
+  });
   const [isDrawing, setIsDrawing] = useState(false);
   const activeWriteWord =
     ctrl.currentStep &&
@@ -129,9 +136,10 @@ export default function ReviewSessionScreen() {
       >
         <View style={styles.topBar}>
           <Pressable
-            onPress={() => ctrl.confirmExit(() => router.back())}
+            onPress={exitGuard.requestExit}
             hitSlop={10}
             style={styles.closeBtn}
+            accessibilityLabel="Sluiten"
           >
             <X size={22} color={theme.textSecondary} />
           </Pressable>
