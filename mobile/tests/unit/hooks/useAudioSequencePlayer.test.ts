@@ -1,9 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { AudioPlaybackSnapshot } from "../../../src/engine/audio";
+import { AudioPlaybackSnapshot, type PlayPronunciationOptions } from "../../../src/engine/audio";
 import { useAudioSequencePlayer } from "../../../src/hooks/useAudioSequencePlayer";
 
 const mockListeners = new Set<() => void>();
 const mockFinishCallbacks = new Map<string, (() => void) | null>();
+let mockActiveOwnerToken: symbol | null = null;
 
 let mockState: AudioPlaybackSnapshot = {
   activeItemId: null,
@@ -28,8 +29,14 @@ const mockPlayPronunciation = jest.fn(
     _audioUrl: string | null | undefined,
     _rate: number,
     _altUrl: string | null,
-    onFinished?: () => void
+    onFinishedOrOptions?: (() => void) | PlayPronunciationOptions
   ) => {
+    const onFinished =
+      typeof onFinishedOrOptions === "function"
+        ? onFinishedOrOptions
+        : onFinishedOrOptions?.onFinished;
+    mockActiveOwnerToken =
+      typeof onFinishedOrOptions === "function" ? null : (onFinishedOrOptions?.ownerToken ?? null);
     mockFinishCallbacks.set(itemId, onFinished ?? null);
     mockSetState({ activeItemId: itemId, status: "playing", errorItemId: null });
     return true;
@@ -49,8 +56,15 @@ const mockResume = jest.fn(async (_rate?: number) => {
 });
 
 const mockStop = jest.fn(() => {
+  mockActiveOwnerToken = null;
   mockFinishCallbacks.clear();
   mockSetState({ activeItemId: null, status: "idle", errorItemId: null });
+});
+
+const mockStopOwned = jest.fn((ownerToken: symbol) => {
+  if (mockActiveOwnerToken !== ownerToken) return false;
+  mockStop();
+  return true;
 });
 
 const mockSetPlaybackRate = jest.fn();
@@ -70,6 +84,7 @@ jest.mock("../../../src/engine/audio", () => ({
     pause: () => mockPause(),
     resume: (rate?: number) => mockResume(rate),
     stop: () => mockStop(),
+    stopOwned: (ownerToken: symbol) => mockStopOwned(ownerToken),
     stopPreview: () => mockStopPreview(),
     setPlaybackRate: (rate: number) => mockSetPlaybackRate(rate),
   },
@@ -92,12 +107,14 @@ async function finishActiveItem(itemId: string) {
 
 beforeEach(() => {
   mockState = { activeItemId: null, status: "idle", errorItemId: null };
+  mockActiveOwnerToken = null;
   mockFinishCallbacks.clear();
   mockListeners.clear();
   mockPlayPronunciation.mockClear();
   mockPause.mockClear();
   mockResume.mockClear();
   mockStop.mockClear();
+  mockStopOwned.mockClear();
   mockSetPlaybackRate.mockClear();
   mockStopPreview.mockClear();
 });
@@ -242,7 +259,7 @@ describe("useAudioSequencePlayer", () => {
     expect(result.current.pausedIdx).toBeNull();
   });
 
-  it("stops audio on unmount", async () => {
+  it("stops owned audio on unmount without interrupting a foreign owner", async () => {
     const { result, unmount } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
 
     await act(async () => {
@@ -253,7 +270,23 @@ describe("useAudioSequencePlayer", () => {
       unmount();
     });
 
+    expect(mockStopOwned).toHaveBeenCalledTimes(1);
     expect(mockStop).toHaveBeenCalledTimes(1);
+
+    // Foreign owner active when another sequence unmounts must NOT be stopped.
+    mockStop.mockClear();
+    mockStopOwned.mockClear();
+    const second = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+    await act(async () => {
+      second.result.current.toggleSingle(0);
+    });
+    mockActiveOwnerToken = Symbol("foreign_screen");
+    await act(async () => {
+      second.unmount();
+    });
+
+    expect(mockStopOwned).toHaveBeenCalledTimes(1);
+    expect(mockStop).not.toHaveBeenCalled();
   });
 
   it("pauses the active clip for gloss inspection and reports its index", async () => {

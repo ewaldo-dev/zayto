@@ -185,7 +185,12 @@ export class SuraytAudioManager {
     const callback = this.activeSettlementCallback;
     this.activeSettlementCallback = null;
     this.activeOwnerToken = null;
-    callback?.(reason);
+    if (!callback) return;
+    try {
+      callback(reason);
+    } catch (error) {
+      console.warn(`Audio settlement callback threw for reason '${reason}':`, error);
+    }
   }
 
   private disposeManagedPlayer(managed: ManagedAudioPlayer): void {
@@ -341,10 +346,19 @@ export class SuraytAudioManager {
    */
   public stop(): void {
     this.activeRequestId += 1;
+    const prevCallback = this.activeSettlementCallback;
+    this.activeSettlementCallback = null;
+    this.activeOwnerToken = null;
     this.stopPreview();
     this.disposeCurrentPlayer();
     this.setState(IDLE_SNAPSHOT);
-    this.settleActiveRequest("stopped");
+    if (prevCallback) {
+      try {
+        prevCallback("stopped");
+      } catch (error) {
+        console.warn("Audio settlement callback threw for reason 'stopped':", error);
+      }
+    }
   }
 
   /**
@@ -614,22 +628,30 @@ export class SuraytAudioManager {
 
   /**
    * Toggles pronunciation playback: stops immediately if the same item is already
-   * loading or playing, otherwise starts playing the requested item.
+   * loading or playing (with symmetric selection haptic), otherwise starts playing.
    */
   public async togglePronunciation(
     itemId: string,
     remoteAudioUrl?: string | null,
     playbackRate = 1.0,
-    fallbackAudioUrl?: string | null
+    fallbackAudioUrl?: string | null,
+    onFinishedOrOptions?: (() => void) | PlayPronunciationOptions
   ): Promise<boolean> {
     if (
       this.state.activeItemId === itemId &&
       (this.state.status === "loading" || this.state.status === "playing")
     ) {
+      triggerSelectionHaptic();
       this.stop();
       return false;
     }
-    return this.playPronunciation(itemId, remoteAudioUrl, playbackRate, fallbackAudioUrl);
+    return this.playPronunciation(
+      itemId,
+      remoteAudioUrl,
+      playbackRate,
+      fallbackAudioUrl,
+      onFinishedOrOptions
+    );
   }
 
   /**
@@ -658,15 +680,45 @@ export class SuraytAudioManager {
           }
         : null;
 
-    // Settle any previous active request as preempted before registering the new owner.
-    this.settleActiveRequest("preempted");
+    if (!itemId) {
+      try {
+        settlementCallback?.("error");
+      } catch (error) {
+        console.warn("Audio settlement callback threw for empty itemId:", error);
+      }
+      return false;
+    }
+
+    // Increment requestId and detach previous owner/callback BEFORE invoking the
+    // previous callback so synchronous re-entry inside onSettled("preempted") wins cleanly.
     const requestId = ++this.activeRequestId;
+    const prevCallback = this.activeSettlementCallback;
+    this.activeSettlementCallback = null;
+    this.activeOwnerToken = null;
+    this.stopPreview();
+    this.disposeCurrentPlayer();
+
+    if (prevCallback) {
+      try {
+        prevCallback("preempted");
+      } catch (error) {
+        console.warn("Audio settlement callback threw for reason 'preempted':", error);
+      }
+    }
+
+    if (requestId !== this.activeRequestId) {
+      try {
+        settlementCallback?.("preempted");
+      } catch (error) {
+        console.warn("Audio settlement callback threw for aborted request:", error);
+      }
+      return false;
+    }
+
     this.activeOwnerToken = opts.ownerToken ?? null;
     this.activeSettlementCallback = settlementCallback;
-    this.stopPreview();
     this.currentPlaybackRate = playbackRate;
     this.appliedPlaybackRate = 1.0;
-    this.disposeCurrentPlayer();
     this.setState({ activeItemId: itemId, status: "loading", errorItemId: null });
 
     try {

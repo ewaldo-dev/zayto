@@ -1,6 +1,7 @@
 import { createAudioPlayer } from "expo-audio";
 import Constants from "expo-constants";
 import { File } from "expo-file-system";
+import * as hapticsUtils from "../../../src/core/utils/hapticsUtils";
 import { AudioSettlementReason, SuraytAudioManager } from "../../../src/engine/audio";
 
 jest.mock("expo-constants", () => ({
@@ -676,6 +677,158 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       expect(ok).toBe(true);
       expect(mockDownload).toHaveBeenCalledTimes(1);
       expect(mockDownload.mock.calls[0][0]).toBe(remoteUrl);
+    });
+
+    test("handles synchronous re-entry inside onSettled('preempted') without clobbering the winning request", async () => {
+      const p1 = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      const p3 = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(p1).mockReturnValueOnce(p3);
+
+      const manager = new SuraytAudioManager();
+      const events: string[] = [];
+      const owner1 = Symbol("owner_1");
+      const owner2 = Symbol("owner_2");
+      const owner3 = Symbol("owner_3");
+
+      await manager.playPronunciation("w_1", "https://textbook.surayt.com/ok1.mp3", 1.0, null, {
+        ownerToken: owner1,
+        onSettled: (reason) => {
+          events.push(`w_1:${reason}`);
+          void manager.playPronunciation("w_3", "https://textbook.surayt.com/ok3.mp3", 1.0, null, {
+            ownerToken: owner3,
+            onSettled: (r3) => events.push(`w_3:${r3}`),
+          });
+        },
+      });
+
+      const ok2 = await manager.playPronunciation(
+        "w_2",
+        "https://textbook.surayt.com/ok2.mp3",
+        1.0,
+        null,
+        {
+          ownerToken: owner2,
+          onSettled: (r2) => events.push(`w_2:${r2}`),
+        }
+      );
+
+      expect(ok2).toBe(false);
+      expect(events).toEqual(["w_1:preempted", "w_2:preempted"]);
+      expect(manager.getPlaybackState().activeItemId).toBe("w_3");
+      expect(manager.stopOwned(owner2)).toBe(false);
+      expect(manager.stopOwned(owner3)).toBe(true);
+      expect(events).toEqual(["w_1:preempted", "w_2:preempted", "w_3:stopped"]);
+    });
+
+    test("isolates exceptions thrown by onSettled('preempted') and 'stopped'", async () => {
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const p1 = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      const p2 = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(p1).mockReturnValueOnce(p2);
+
+      const manager = new SuraytAudioManager();
+      await manager.playPronunciation("w_1", "https://textbook.surayt.com/ok1.mp3", 1.0, null, {
+        onSettled: () => {
+          throw new Error("boom preempt");
+        },
+      });
+
+      const ok2 = await manager.playPronunciation(
+        "w_2",
+        "https://textbook.surayt.com/ok2.mp3",
+        1.0,
+        null,
+        {
+          onSettled: () => {
+            throw new Error("boom stop");
+          },
+        }
+      );
+
+      expect(ok2).toBe(true);
+      expect(manager.getPlaybackState().activeItemId).toBe("w_2");
+      expect(() => manager.stop()).not.toThrow();
+      expect(manager.getPlaybackState().status).toBe("idle");
+      warnSpy.mockRestore();
+    });
+
+    test("togglePronunciation forwards ownerToken and fires symmetric selection haptic on stop", async () => {
+      const hapticSpy = jest
+        .spyOn(hapticsUtils, "triggerSelectionHaptic")
+        .mockImplementation(() => {});
+
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      const manager = new SuraytAudioManager();
+      const owner = Symbol("toggle_owner");
+      await manager.togglePronunciation("w_tog", "https://textbook.surayt.com/ok1.mp3", 1.0, null, {
+        ownerToken: owner,
+      });
+      expect(hapticSpy).toHaveBeenCalledTimes(1);
+
+      const stoppedByToggle = await manager.togglePronunciation(
+        "w_tog",
+        "https://textbook.surayt.com/ok1.mp3",
+        1.0,
+        null,
+        { ownerToken: owner }
+      );
+      expect(stoppedByToggle).toBe(false);
+      expect(hapticSpy).toHaveBeenCalledTimes(2);
+      expect(manager.getPlaybackState().status).toBe("idle");
+      hapticSpy.mockRestore();
+    });
+
+    test("rejects empty itemId cleanly without leaving dangling owner state", async () => {
+      const manager = new SuraytAudioManager();
+      const owner = Symbol("empty_owner");
+      const onSettled = jest.fn<void, [AudioSettlementReason]>();
+
+      const ok = await manager.playPronunciation(
+        "",
+        "https://textbook.surayt.com/ok1.mp3",
+        1.0,
+        null,
+        {
+          ownerToken: owner,
+          onSettled,
+        }
+      );
+
+      expect(ok).toBe(false);
+      expect(onSettled).toHaveBeenCalledWith("error");
+      expect(manager.stopOwned(owner)).toBe(false);
     });
   });
 });
