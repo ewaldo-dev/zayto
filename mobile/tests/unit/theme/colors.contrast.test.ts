@@ -113,6 +113,12 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
       WCAG_AA_TEXT_RATIO
     );
   });
+
+  test("Pill error tone and ExamWarningBanner errorText on surfaceElevated achieve >= 4.5:1", () => {
+    expect(contrastRatio(theme.errorText, theme.surfaceElevated)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+  });
 });
 
 describe.each<ThemeMode>(["light", "dark"])(

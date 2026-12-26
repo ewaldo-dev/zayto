@@ -19,6 +19,7 @@ export type PillTone =
   | "olive"
   | "gold"
   | "terracotta"
+  | "error"
   | "neutral"
   | "elevated"
   | "solidPrimary"
@@ -30,6 +31,7 @@ export interface PillBaseProps {
   label: string;
   tone?: PillTone;
   bordered?: boolean;
+  selectable?: boolean;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
   uppercase?: boolean;
@@ -89,7 +91,8 @@ export const Pill: React.FC<PillProps> = ({
   label,
   tone = "primary",
   size = "sm",
-  bordered = false,
+  bordered,
+  selectable,
   leadingIcon,
   trailingIcon,
   uppercase = false,
@@ -109,14 +112,15 @@ export const Pill: React.FC<PillProps> = ({
   const theme = useSuryoyeTheme();
 
   const colors = resolvePillColors(tone, theme);
+  const isBordered = bordered ?? tone === "error";
   const sizeStyles = SIZE_STYLES[size];
   const containerStyle: StyleProp<ViewStyle> = [
     styles.base,
     sizeStyles.container,
     {
       backgroundColor: colors.bg,
-      borderColor: bordered ? colors.border : "transparent",
-      borderWidth: bordered ? 1 : 0,
+      borderColor: isBordered ? colors.border : "transparent",
+      borderWidth: isBordered ? 1 : 0,
     },
     style,
   ];
@@ -131,7 +135,7 @@ export const Pill: React.FC<PillProps> = ({
   const content = (
     <>
       {leadingIcon}
-      <Text style={labelStyle} numberOfLines={numberOfLines}>
+      <Text selectable={selectable} style={labelStyle} numberOfLines={numberOfLines}>
         {label}
       </Text>
       {trailingIcon}
@@ -190,6 +194,12 @@ function resolvePillColors(
         bg: theme.terracottaSoft,
         text: theme.terracottaText,
         border: theme.terracotta,
+      };
+    case "error":
+      return {
+        bg: theme.surfaceElevated,
+        text: theme.errorText,
+        border: theme.errorText,
       };
     case "neutral":
       return { bg: theme.surface, text: theme.textSecondary, border: theme.border };

@@ -49,6 +49,7 @@ describe("ResultHero", () => {
   test.each([
     ["primary", theme.primarySoft, theme.primaryText, 72],
     ["saffron", theme.goldSoft, theme.saffronText, 60],
+    ["terracotta", theme.terracottaSoft, theme.terracottaText, 72],
   ] as const)(
     "applies %s tone tokens and size metrics",
     async (tone, expectedBg, expectedKicker, sizePx) => {
@@ -58,7 +59,7 @@ describe("ResultHero", () => {
           kicker="STATUS"
           title="Titel"
           tone={tone}
-          size={tone === "primary" ? "md" : "sm"}
+          size={tone === "saffron" ? "sm" : "md"}
         />
       );
 
