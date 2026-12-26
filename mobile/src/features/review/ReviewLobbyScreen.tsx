@@ -2,18 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  Layers,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-} from "lucide-react-native";
+import { AlertCircle, ArrowRight, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
-import { CARD_SHADOW, LETTER_SPACING, RADII, SPACING } from "../../theme/tokens";
+import { CARD_SHADOW, LETTER_SPACING, RADII } from "../../theme/tokens";
 import { preventOrphanWrap } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useAppStore } from "../../store/useAppStore";
@@ -26,14 +18,17 @@ import {
   VocabularyBreakdown,
 } from "../../core/db/repositories";
 import { Pill } from "../../components/suryoye-ui/Pill";
-import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
-import { ReviewEmptyStateCard } from "./components/ReviewEmptyStateCard";
+import {
+  ReviewCaughtUpCard,
+  ReviewDueHeroCard,
+  ReviewEmptyStateCard,
+} from "./components/ReviewLobbyStatusCards";
 import { buildReviewLobbyViewModel } from "./reviewLobbyModel";
-import { formatDueCountsNl, resolvePlannedReviewCounts } from "./model/reviewDueModel";
+import { resolvePlannedReviewCounts } from "./model/reviewDueModel";
 
 interface ReviewLobbyState {
   breakdown: VocabularyBreakdown;
@@ -184,114 +179,24 @@ export default function ReviewLobbyScreen() {
         </View>
 
         {totalDueCount > 0 ? (
-          <View
-            testID="review-hero-card"
-            style={[
-              styles.heroCard,
-              isCompactHeight && styles.heroCardCompact,
-              { backgroundColor: theme.olive, shadowColor: theme.olive },
-            ]}
-          >
-            <View style={styles.heroTopRow}>
-              <View style={styles.kickerRow}>
-                <Layers size={14} color={theme.onOlive} />
-                <Text style={[styles.heroKicker, { color: theme.onSolidMuted }]}>
-                  KLAAR VOOR HERHALING
-                </Text>
-              </View>
-              <Pill
-                label={`${formatDueCountsNl(wordDueCount, scriptDueCount)} open`}
-                tone="solidTranslucent"
-                style={styles.heroPill}
-              />
-            </View>
-
-            <Text style={[styles.heroTitle, { color: theme.onSolid }]}>
-              {formatDueCountsNl(planned.wordCount, planned.scriptCount)} oefenen
-            </Text>
-            <Text style={[styles.heroBody, { color: theme.onSolidMuted }]}>{heroBody}</Text>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => startSession("due")}
-              style={({ pressed }) => [
-                styles.heroCtaBtn,
-                isCompactHeight && styles.btnCompact,
-                { backgroundColor: theme.onSolid, opacity: pressed ? 0.92 : 1 },
-              ]}
-            >
-              {/* contrast-allow: white-pill */}
-              <Text style={[styles.heroCtaText, { color: theme.olive }]}>Start oefening</Text>
-              {/* contrast-allow: white-pill */}
-              <ArrowRight size={16} color={theme.olive} style={styles.btnIcon} />
-            </Pressable>
-          </View>
+          <ReviewDueHeroCard
+            wordDueCount={wordDueCount}
+            scriptDueCount={scriptDueCount}
+            plannedWordCount={planned.wordCount}
+            plannedScriptCount={planned.scriptCount}
+            heroBody={heroBody}
+            compact={isCompactHeight}
+            onStartDue={() => startSession("due")}
+          />
         ) : vm.isCaughtUp ? (
-          <View
-            testID="review-caught-up-card"
-            style={[
-              styles.card,
-              isCompactHeight && styles.cardCompact,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <View
-              style={[
-                styles.iconCircle,
-                isCompactHeight && styles.iconCircleCompact,
-                { backgroundColor: theme.oliveSoft },
-              ]}
-            >
-              <CheckCircle2 size={isCompactHeight ? 26 : 30} color={theme.oliveText} />
-            </View>
-            <Text
-              style={[
-                styles.cardTitle,
-                isCompactHeight && styles.cardTitleCompact,
-                { color: theme.textPrimary },
-              ]}
-            >
-              Helemaal bijgewerkt voor vandaag
-            </Text>
-            <Text
-              style={[
-                styles.cardBody,
-                isCompactHeight && styles.cardBodyCompact,
-                { color: theme.textSecondary },
-              ]}
-            >
-              {caughtUpBody}
-            </Text>
-
-            {learnedCount > 0 ? (
-              <View style={styles.earlyActionWrap}>
-                <SuryoyeButton
-                  testID="review-early-btn"
-                  label="Vroeg herhalen"
-                  variant="growth"
-                  icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
-                  onPress={() => startSession("early")}
-                  style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
-                />
-                <Text
-                  testID="review-early-meta"
-                  style={[styles.btnMeta, { color: theme.textMuted }]}
-                >
-                  Korte ronde van {earlyRoundSize} {earlyRoundSize === 1 ? "woord" : "woorden"}
-                </Text>
-              </View>
-            ) : (
-              <SuryoyeButton
-                testID="review-alphabet-btn"
-                label="Alfabet oefenen"
-                variant="growth"
-                haptic="impact"
-                icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
-                onPress={() => router.push("/alphabet/practice")}
-                style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
-              />
-            )}
-          </View>
+          <ReviewCaughtUpCard
+            caughtUpBody={caughtUpBody}
+            learnedCount={learnedCount}
+            earlyRoundSize={earlyRoundSize}
+            compact={isCompactHeight}
+            onStartEarly={() => startSession("early")}
+            onPracticeAlphabet={() => router.push("/alphabet/practice")}
+          />
         ) : (
           <View style={[styles.emptyCenterWrap, isCompactHeight && styles.emptyCenterWrapCompact]}>
             <ReviewEmptyStateCard
@@ -394,128 +299,6 @@ const styles = StyleSheet.create({
   },
   emptyCenterWrapCompact: {
     paddingBottom: 16,
-  },
-  heroCard: {
-    borderRadius: RADII.card,
-    padding: 20,
-    marginBottom: SPACING.cardGap,
-    elevation: 4,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-  },
-  heroCardCompact: {
-    padding: 16,
-  },
-  heroTopRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-    columnGap: 8,
-    rowGap: 6,
-  },
-  kickerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
-  heroKicker: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
-    letterSpacing: 1.1,
-    flexShrink: 1,
-  },
-  heroPill: {
-    flexShrink: 0,
-  },
-  heroTitle: { fontFamily: "NotoSans-Bold", fontSize: 22, marginBottom: 6 },
-  heroBody: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 13,
-    lineHeight: 20,
-    marginBottom: 18,
-  },
-  heroCtaBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 13,
-    paddingHorizontal: 18,
-    borderRadius: 14,
-    gap: 8,
-  },
-  heroCtaText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
-    flexShrink: 1,
-    textAlign: "center",
-  },
-  card: {
-    ...CARD_SHADOW,
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    padding: 22,
-    alignItems: "center",
-    marginBottom: SPACING.cardGap,
-  },
-  cardCompact: {
-    padding: 16,
-  },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  iconCircleCompact: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginBottom: 10,
-  },
-  cardTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 19,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  cardTitleCompact: {
-    fontSize: 18,
-    marginBottom: 6,
-  },
-  cardBody: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-    marginBottom: 20,
-  },
-  cardBodyCompact: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 14,
-  },
-  earlyActionWrap: {
-    width: "100%",
-    alignItems: "center",
-  },
-  fullWidthBtn: {
-    width: "100%",
-  },
-  btnMeta: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: "center",
-    marginTop: 8,
-  },
-  btnCompact: {
-    minHeight: 44,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  btnIcon: {
-    flexShrink: 0,
   },
   struggleCard: {
     ...CARD_SHADOW,
