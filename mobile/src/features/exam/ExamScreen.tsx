@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { AlertTriangle, Lock, ShieldAlert } from "lucide-react-native";
+import { Lock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
@@ -11,6 +11,7 @@ import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { examRepository, lessonRepository } from "../../core/db/repositories";
+import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../engine/learningProgress";
@@ -20,7 +21,9 @@ import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { ExamGateView } from "./components/ExamGateView";
 import { ExamReportView } from "./components/ExamReportView";
+import { ExamShieldOverlay } from "./components/ExamShieldOverlay";
 import { ExamTopBar } from "./components/ExamTopBar";
+import { ExamWarningBanner } from "./components/ExamWarningBanner";
 import { useExamController } from "./hooks/useExamController";
 import { useExamGestureLock } from "./hooks/useExamGestureLock";
 import { useExamProctoring } from "./hooks/useExamProctoring";
@@ -33,11 +36,18 @@ export default function ExamScreen() {
 
   const ctrl = useExamController(examKey);
   useExamGestureLock(ctrl.isActive);
+
+  const handleShieldActivated = useCallback(() => {
+    Keyboard.dismiss();
+    suraytAudio.stop();
+  }, []);
+
   const { isPrivacyShielded, isSplitScreenBlocked } = useExamProctoring({
     active: ctrl.isActive,
     onReplaceCurrentQuestion: ctrl.replaceCurrentQuestion,
     onBackgroundStrike: ctrl.handleBackgroundStrike,
     onConfirmAbort: ctrl.confirmAbort,
+    onShieldActivated: handleShieldActivated,
   });
 
   const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
@@ -181,21 +191,12 @@ export default function ExamScreen() {
           currentQuestion={ctrl.currentIndex + 1}
           totalQuestions={ctrl.questions.length}
           remainingSec={ctrl.remainingSec}
+          leaveWarnings={ctrl.leaveWarnings}
           onAbort={ctrl.confirmAbort}
         />
 
         {ctrl.warningBanner && (
-          <View
-            style={[
-              styles.warningBanner,
-              { backgroundColor: theme.primarySoft, borderColor: theme.error },
-            ]}
-          >
-            <AlertTriangle size={16} color={theme.errorText} />
-            <Text selectable={false} style={[styles.warningText, { color: theme.errorText }]}>
-              {ctrl.warningBanner}
-            </Text>
-          </View>
+          <ExamWarningBanner message={ctrl.warningBanner} style={styles.warningBanner} />
         )}
 
         <ScrollView
@@ -247,24 +248,10 @@ export default function ExamScreen() {
         </ScrollView>
       </Animated.View>
 
-      {isPrivacyShielded && (
-        <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
-          <Lock size={36} color={theme.primaryText} />
-          <Text style={[styles.shieldTitle, { color: theme.textPrimary }]}>Toets gepauzeerd</Text>
-        </View>
-      )}
-
-      {isSplitScreenBlocked && (
-        <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
-          <ShieldAlert size={38} color={theme.errorText} />
-          <Text style={[styles.shieldTitle, { color: theme.textPrimary }]}>
-            Sluit split-screen om verder te gaan
-          </Text>
-          <Text style={[styles.shieldSub, { color: theme.textSecondary }]}>
-            Tijdens een toets moet Zayto op volledig scherm openstaan.
-          </Text>
-        </View>
-      )}
+      <ExamShieldOverlay
+        isPrivacyShielded={isPrivacyShielded}
+        isSplitScreenBlocked={isSplitScreenBlocked}
+      />
     </SafeAreaView>
   );
 }
@@ -279,41 +266,15 @@ const styles = StyleSheet.create({
   },
   container: { flex: 1, ...centeredContentStyle },
   warningBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
     marginHorizontal: 18,
-    marginBottom: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
+    marginTop: 8,
+    marginBottom: 4,
   },
-  warningText: { fontFamily: "NotoSans-Regular", fontSize: 12, flex: 1, lineHeight: 17 },
   stageContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 32 },
   promptLabel: {
     fontFamily: "NotoSans-Bold",
     fontSize: 14,
     textAlign: "center",
     marginBottom: 18,
-  },
-  shieldOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 28,
-    zIndex: 99,
-  },
-  shieldTitle: { fontFamily: "NotoSans-Bold", fontSize: 20, marginTop: 14, textAlign: "center" },
-  shieldSub: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 14,
-    marginTop: 8,
-    textAlign: "center",
-    lineHeight: 20,
   },
 });
