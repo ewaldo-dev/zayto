@@ -7,7 +7,6 @@ import { AlertTriangle, Lock, ShieldAlert } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
-import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
@@ -17,6 +16,8 @@ import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learnin
 import { resolveLearningProgress } from "../../engine/learningProgress";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
+import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
+import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { ExamGateView } from "./components/ExamGateView";
 import { ExamReportView } from "./components/ExamReportView";
 import { ExamTopBar } from "./components/ExamTopBar";
@@ -160,13 +161,7 @@ export default function ExamScreen() {
     );
   }
 
-  const promptLabels: Record<typeof q.type, string> = {
-    serto_only_to_nl: "Lees het Serto en kies de vertaling",
-    audio_only: "Luister goed en kies de vertaling",
-    dialogue_listen: "Dialoog: wat hoor je?",
-    nl_to_surayt_type: "Typ het Surayt-woord",
-    serto_tile_build: "Bouw het woord in Serto",
-  };
+  const promptLabel = getWordQuizPromptLabel({ type: q.type, examMode: true });
 
   return (
     <SafeAreaView
@@ -207,27 +202,11 @@ export default function ExamScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text selectable={false} style={[styles.promptLabel, { color: theme.textSecondary }]}>
-            {promptLabels[q.type]}
+            {promptLabel}
           </Text>
 
           {q.type === "serto_only_to_nl" && (
-            <View
-              style={[
-                styles.stimulusCard,
-                {
-                  backgroundColor: theme.surfaceElevated,
-                  borderColor: theme.border,
-                },
-              ]}
-            >
-              <DualScriptText
-                serto={q.word.suraytSerto}
-                forceMode="serto_only"
-                variant="hero"
-                bold
-                align="center"
-              />
-            </View>
+            <WordQuizStimulus mode="serto_only_to_nl" word={q.word} examMode />
           )}
 
           {(q.type === "audio_only" || q.type === "dialogue_listen") && (
@@ -315,14 +294,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: "center",
     marginBottom: 18,
-  },
-  stimulusCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    alignItems: "center",
-    marginBottom: 20,
   },
   shieldOverlay: {
     position: "absolute",
