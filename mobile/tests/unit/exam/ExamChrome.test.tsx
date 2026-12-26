@@ -41,9 +41,7 @@ describe("ExamChrome components", () => {
     });
 
     it("supports terracotta tone", async () => {
-      const { getByRole } = await render(
-        <ExamWarningBanner message="Let op" tone="terracotta" />
-      );
+      const { getByRole } = await render(<ExamWarningBanner message="Let op" tone="terracotta" />);
       const bannerStyle = StyleSheet.flatten(getByRole("alert").props.style) as {
         backgroundColor?: string;
         borderColor?: string;

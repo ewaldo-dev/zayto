@@ -193,11 +193,7 @@ export function useExamSession<
   );
 
   const finalizeExam = useCallback(
-    async (
-      finalQuestions: TQuestion[],
-      finalAnswers: TAnswer[],
-      forcedFailReason?: string
-    ) => {
+    async (finalQuestions: TQuestion[], finalAnswers: TAnswer[], forcedFailReason?: string) => {
       if (isFinishedRef.current) return;
       if (activeSessionKeyRef.current !== adapterRef.current.sessionKey) return;
       isFinishedRef.current = true;

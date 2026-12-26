@@ -292,7 +292,7 @@ describe("useExamSession", () => {
     await act(async () => {
       result.current.confirmAbort();
     });
-    const buttons = alertSpy.mock.calls[0][2] as Array<{ onPress?: () => void }>;
+    const buttons = alertSpy.mock.calls[0][2] as { onPress?: () => void }[];
     // Cancel leaves exam active
     expect(result.current.evaluation).toBeNull();
 
