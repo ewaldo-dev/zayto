@@ -1,8 +1,5 @@
-import { useCallback, useRef, useState } from "react";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { useAppStore } from "../../../store/useAppStore";
@@ -67,6 +64,16 @@ export function useQuizStepState({
   const stepTokenRef = useRef(0);
   const sessionTokenRef = useRef(0);
   const inFlightPromisesRef = useRef<Set<Promise<void>>>(new Set());
+  const onAnswerFinalizedRef = useRef(onAnswerFinalized);
+  const persistAnswerRef = useRef(persistAnswer);
+
+  useEffect(() => {
+    onAnswerFinalizedRef.current = onAnswerFinalized;
+  }, [onAnswerFinalized]);
+
+  useEffect(() => {
+    persistAnswerRef.current = persistAnswer;
+  }, [persistAnswer]);
 
   const markStepStarted = useCallback(() => {
     stepStartRef.current = Date.now();
@@ -116,7 +123,7 @@ export function useQuizStepState({
       if (!hasActiveStep || isAnsweredRef.current) return;
       isAnsweredRef.current = true;
 
-      const elapsed = Date.now() - stepStartRef.current;
+      const elapsed = stepStartRef.current > 0 ? Date.now() - stepStartRef.current : 0;
       const responseTimeMs = Math.max(minResponseTimeMs, elapsed);
       const normalizedNote = note ?? null;
       const stepToken = stepTokenRef.current;
@@ -134,11 +141,11 @@ export function useQuizStepState({
         note: normalizedNote,
       };
 
-      onAnswerFinalized?.(ctx);
+      onAnswerFinalizedRef.current?.(ctx);
 
       const trackedPromise = (async () => {
         try {
-          const earnedXp = await persistAnswer(ctx);
+          const earnedXp = await persistAnswerRef.current(ctx);
           if (sessionToken !== sessionTokenRef.current) return;
           if (stepToken === stepTokenRef.current) {
             setLastEarnedXp(earnedXp);
@@ -146,7 +153,8 @@ export function useQuizStepState({
           if (earnedXp > 0) {
             setSessionXp((prev) => prev + earnedXp);
           }
-        } catch {
+        } catch (err) {
+          console.warn("Failed to persist quiz answer:", err);
           if (sessionToken === sessionTokenRef.current && stepToken === stepTokenRef.current) {
             setLastEarnedXp(0);
           }
@@ -160,7 +168,7 @@ export function useQuizStepState({
         inFlightPromisesRef.current.delete(trackedPromise);
       }
     },
-    [hasActiveStep, minResponseTimeMs, onAnswerFinalized, persistAnswer]
+    [hasActiveStep, minResponseTimeMs]
   );
 
   const handleSelectOption = useCallback(
@@ -201,7 +209,6 @@ export function useQuizStepState({
   );
 
   const handleUnmuteWritingSession = useCallback(() => {
-    triggerSelectionHaptic();
     setWritingMutedForSession(false);
   }, [setWritingMutedForSession]);
 

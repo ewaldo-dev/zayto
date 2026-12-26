@@ -71,6 +71,7 @@ export function useLessonController(
 
   const mountedRouteKeyRef = useRef<string>(routeKey);
   const completingRef = useRef<boolean>(false);
+  const speakingCompletingRef = useRef<boolean>(false);
   const d1OutcomeBySentenceRef = useRef<Record<string, boolean>>({});
 
   const currentStep = steps[currentIdx] ?? null;
@@ -148,6 +149,7 @@ export function useLessonController(
   const applyLoadedRound = useCallback(
     (loaded: ReturnType<typeof loadLessonRoundForMode>) => {
       completingRef.current = false;
+      speakingCompletingRef.current = false;
       d1OutcomeBySentenceRef.current = {};
       setRoundData(loaded.roundData);
       setSteps(loaded.steps);
@@ -210,6 +212,7 @@ export function useLessonController(
       return;
     }
     mountedStepKeyRef.current = currentStepKey;
+    speakingCompletingRef.current = false;
     setSentenceBuildPicked([]);
   }, [currentStepKey]);
 
@@ -268,8 +271,10 @@ export function useLessonController(
     );
   };
 
-  const handleContinue = async () => {
-    triggerSelectionHaptic();
+  const handleContinue = async (options?: { skipHaptic?: boolean }) => {
+    if (!options?.skipHaptic) {
+      triggerSelectionHaptic();
+    }
     if (currentIdx + 1 < steps.length) {
       setCurrentIdx((prev) => prev + 1);
       resetStepAnswerState();
@@ -306,8 +311,10 @@ export function useLessonController(
     triggerNotificationHaptic("success");
     if (isRemediationMode && examKey && id) {
       try {
-        const allLessons = lessonRepository.getAllWithProgress({ includeNonPath: true });
-        if (doesLessonMatchExamKey(id, examKey, allLessons)) {
+        const lessonList = roundData?.lesson
+          ? [roundData.lesson]
+          : lessonRepository.getAllWithProgress({ includeNonPath: true });
+        if (doesLessonMatchExamKey(id, examKey, lessonList)) {
           examRepository.clearRemediation(examKey);
         }
       } catch {}
@@ -322,6 +329,9 @@ export function useLessonController(
   };
 
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
+    if (speakingCompletingRef.current) return;
+    speakingCompletingRef.current = true;
+
     const wordId =
       currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
@@ -345,7 +355,7 @@ export function useLessonController(
         quizState.addSessionXp(earned);
       } catch {}
     }
-    await handleContinue();
+    await handleContinue({ skipHaptic: true });
   };
 
   const handleMuteSpeakingSession = () => {

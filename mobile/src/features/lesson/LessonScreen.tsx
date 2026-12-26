@@ -190,6 +190,7 @@ export default function LessonScreen() {
               label="Schrijven uit"
               tone="elevated"
               bordered
+              haptic
               onPress={ctrl.handleUnmuteWritingSession}
               accessibilityLabel="Schrijven weer aanzetten"
               leadingIcon={<PenOff size={14} color={theme.textMuted} />}

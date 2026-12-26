@@ -91,6 +91,7 @@ function buildInitialBatch(
 
 export function useReviewSessionController(mode: ReviewSessionMode, silentMode: boolean) {
   const initialWritingMuted = useAppStore.getState().writingMutedForSession;
+  const routeKey = `${mode}|${silentMode}`;
 
   const [batchMeta, setBatchMeta] = useState<{
     steps: ReviewStep[];
@@ -120,6 +121,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
 
   const retriedItemIdsRef = useRef<Set<string>>(new Set());
   const isFinishingRef = useRef(false);
+  const mountedRouteKeyRef = useRef(routeKey);
 
   const currentStep = steps[currentIdx] ?? null;
   const currentWordStep = currentStep && !isScriptReviewStep(currentStep) ? currentStep : null;
@@ -261,6 +263,14 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     setRemainingScriptDueCount(0);
     resetSessionAnswerState();
   }, [mode, silentMode, writingMutedForSession, resetSessionAnswerState]);
+
+  useEffect(() => {
+    if (mountedRouteKeyRef.current === routeKey) {
+      return;
+    }
+    mountedRouteKeyRef.current = routeKey;
+    startNewRound();
+  }, [routeKey, startNewRound]);
 
   const handleSkipWritingSession = () => {
     setWritingMutedForSession(true);

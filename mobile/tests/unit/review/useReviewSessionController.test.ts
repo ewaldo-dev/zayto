@@ -109,4 +109,20 @@ describe("useReviewSessionController final-card completion guard", () => {
     expect(mockGetVocabularyBreakdown).toHaveBeenCalledTimes(1);
     expect(mockGetDueScriptReviewCount).toHaveBeenCalledTimes(1);
   });
+
+  test("reloads batch when mode or silentMode changes while mounted", async () => {
+    const { result, rerender } = await renderHook(
+      ({ mode, silentMode }: { mode: "struggle" | "due"; silentMode: boolean }) =>
+        useReviewSessionController(mode, silentMode),
+      { initialProps: { mode: "struggle", silentMode: true } }
+    );
+
+    expect(result.current.steps).toHaveLength(1);
+
+    await rerender({ mode: "due", silentMode: false });
+
+    expect(result.current.steps).toHaveLength(0);
+    expect(result.current.isCompleted).toBe(false);
+    expect(result.current.currentIdx).toBe(0);
+  });
 });

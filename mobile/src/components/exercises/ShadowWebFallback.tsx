@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Check, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -26,19 +26,26 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const [webStep, setWebStep] = useState<0 | 1 | 2>(0);
+  const isAdvancingRef = useRef(false);
 
   const handleAdvance = async () => {
-    if (webStep === 0) {
-      await onPlayNative();
-      setWebStep(1);
-      return;
+    if (isAdvancingRef.current) return;
+    isAdvancingRef.current = true;
+    try {
+      if (webStep === 0) {
+        await onPlayNative();
+        setWebStep(1);
+        return;
+      }
+      if (webStep === 1) {
+        await onPlayNative();
+        setWebStep(2);
+        return;
+      }
+      onComplete();
+    } finally {
+      isAdvancingRef.current = false;
     }
-    if (webStep === 1) {
-      await onPlayNative();
-      setWebStep(2);
-      return;
-    }
-    onComplete();
   };
 
   return (

@@ -213,4 +213,62 @@ describe("useQuizStepState", () => {
       })
     );
   });
+
+  test("uses safe elapsed time when markStepStarted was never called and warns on persist failure", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const persistAnswer = jest.fn(async () => {
+      throw new Error("sqlite busy");
+    });
+
+    const { result } = await renderHook(() =>
+      useQuizStepState({
+        hasActiveStep: true,
+        minResponseTimeMs: 300,
+        persistAnswer,
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleTileSubmit(true);
+    });
+
+    expect(persistAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        responseTimeMs: 300,
+      })
+    );
+    expect(warnSpy).toHaveBeenCalledWith("Failed to persist quiz answer:", expect.any(Error));
+    expect(result.current.lastEarnedXp).toBe(0);
+    warnSpy.mockRestore();
+  });
+
+  test("keeps handler references stable when callback props change between renders", async () => {
+    const { result, rerender } = await renderHook(
+      ({ stepTag }: { stepTag: string }) =>
+        useQuizStepState({
+          hasActiveStep: true,
+          onAnswerFinalized: () => {
+            void stepTag;
+          },
+          persistAnswer: async () => (stepTag === "a" ? 5 : 9),
+        }),
+      { initialProps: { stepTag: "a" } }
+    );
+
+    const firstFinalize = result.current.finalizeAnswer;
+    const firstSelect = result.current.handleSelectOption;
+    const firstTile = result.current.handleTileSubmit;
+
+    await rerender({ stepTag: "b" });
+
+    expect(result.current.finalizeAnswer).toBe(firstFinalize);
+    expect(result.current.handleSelectOption).toBe(firstSelect);
+    expect(result.current.handleTileSubmit).toBe(firstTile);
+
+    await act(async () => {
+      await result.current.handleTileSubmit(true);
+    });
+
+    expect(result.current.lastEarnedXp).toBe(9);
+  });
 });

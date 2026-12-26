@@ -7,6 +7,7 @@ import { PenOff, VolumeX, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { suraytAudio } from "../../engine/audio";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
@@ -130,6 +131,7 @@ export default function ReviewSessionScreen() {
             onPress={exitGuard.requestExit}
             hitSlop={10}
             style={styles.closeBtn}
+            accessibilityRole="button"
             accessibilityLabel="Sluiten"
           >
             <X size={22} color={theme.textSecondary} />
@@ -145,7 +147,10 @@ export default function ReviewSessionScreen() {
           <View style={styles.topRightMeta}>
             {ctrl.writingMutedForSession && (
               <Pressable
-                onPress={ctrl.handleUnmuteWritingSession}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  ctrl.handleUnmuteWritingSession();
+                }}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Schrijven weer aanzetten"
