@@ -93,10 +93,24 @@ jest.mock("react-native-reanimated", () => {
       inOut: (fn: (t: number) => number) => fn,
     },
     useReducedMotion: jest.fn(() => false),
-    useSharedValue: <T>(initial: T) => ({ value: initial }),
+    useSharedValue: <T>(initial: T) => {
+      const ref = mockReact.useRef<{ value: T; get: () => T; set: (next: T) => void } | null>(null);
+      if (!ref.current) {
+        const sv = {
+          value: initial,
+          get: () => sv.value,
+          set: (next: T) => {
+            sv.value = next;
+          },
+        };
+        ref.current = sv;
+      }
+      return ref.current;
+    },
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
     withTiming: <T>(toValue: T) => toValue,
+    withSpring: <T>(toValue: T) => toValue,
     withSequence: <T>(...values: T[]) => values[values.length - 1],
     withRepeat: <T>(value: T) => value,
   };
