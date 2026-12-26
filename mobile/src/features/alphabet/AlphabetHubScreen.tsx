@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   type LayoutChangeEvent,
   Pressable,
@@ -14,6 +14,8 @@ import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScroll
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { SearchField } from "../../components/suryoye-ui/SearchField";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { suraytAudio } from "../../engine/audio";
+import { useAudioPlaybackState } from "../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../theme/colors";
 import {
   centeredContentStyle,
@@ -27,6 +29,7 @@ import { LetterDetailModal } from "./components/LetterDetailModal";
 import { VowelTabView } from "./components/VowelTabView";
 import { useAlphabetHubController } from "./hooks/useAlphabetHubController";
 import {
+  CardAudioTarget,
   getCardAudioTarget,
   getLetterCardSoundDisplay,
   JOINING_CONCEPT_EXPLANATION_NL,
@@ -44,6 +47,7 @@ const LETTER_GRID_GAP = 10;
 export default function AlphabetHubScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useAlphabetHubController();
+  const audioState = useAudioPlaybackState();
   const { width: windowWidth } = useWindowDimensions();
   const isCompactWidth = windowWidth < COMPACT_WIDTH_BREAKPOINT;
   const gridColumns = isCompactWidth ? 2 : 3;
@@ -52,6 +56,21 @@ export default function AlphabetHubScreen() {
   const effectiveGridWidth = measuredGridWidth > 0 ? measuredGridWidth : fallbackGridWidth;
   const letterCardWidth = computeGridCardWidth(effectiveGridWidth, gridColumns, LETTER_GRID_GAP);
   const isBaseBrowse = ctrl.activeFilter === "base" && ctrl.searchQuery.trim().length === 0;
+
+  const letterCardItems = useMemo(
+    () =>
+      ctrl.visibleLetters.map((letter) => ({
+        letter,
+        soundDisplay: getLetterCardSoundDisplay(letter, ctrl.allLetters, isBaseBrowse),
+        audioTarget: getCardAudioTarget(letter),
+      })),
+    [ctrl.visibleLetters, ctrl.allLetters, isBaseBrowse]
+  );
+
+  const handlePlayCardAudio = useCallback((target: CardAudioTarget) => {
+    triggerSelectionHaptic();
+    suraytAudio.togglePronunciation(target.itemKey, target.audioUrl, 1.0, target.audioAltUrl);
+  }, []);
 
   const handleGridLayout = (event: LayoutChangeEvent) => {
     const nextWidth = event.nativeEvent.layout.width;
@@ -302,14 +321,25 @@ export default function AlphabetHubScreen() {
                 onLayout={handleGridLayout}
                 testID="alphabet-letter-grid"
               >
-                {ctrl.visibleLetters.map((letter) => (
+                {letterCardItems.map(({ letter, soundDisplay, audioTarget }) => (
                   <LetterCard
                     key={letter.id}
                     letter={letter}
                     cardWidth={letterCardWidth}
-                    soundDisplay={getLetterCardSoundDisplay(letter, ctrl.allLetters, isBaseBrowse)}
-                    audioTarget={getCardAudioTarget(letter)}
+                    soundDisplay={soundDisplay}
+                    audioTarget={audioTarget}
                     isSaved={ctrl.savedLetterIds.has(letter.id)}
+                    isAudioLoading={
+                      Boolean(audioTarget) &&
+                      audioState.activeItemId === audioTarget?.itemKey &&
+                      audioState.status === "loading"
+                    }
+                    isAudioPlaying={
+                      Boolean(audioTarget) &&
+                      audioState.activeItemId === audioTarget?.itemKey &&
+                      audioState.status === "playing"
+                    }
+                    onPlayAudio={handlePlayCardAudio}
                     onPress={ctrl.setSelectedLetter}
                   />
                 ))}

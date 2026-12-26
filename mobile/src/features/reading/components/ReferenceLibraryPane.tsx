@@ -80,23 +80,40 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
   const filterKey = `${mode}::${normalizedQuery}`;
   const prevFilterKeyRef = useRef(filterKey);
   const pendingScrollResetRef = useRef(false);
+  const scrollResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingScrollReset = useCallback(() => {
+    pendingScrollResetRef.current = false;
+    if (scrollResetTimeoutRef.current !== null) {
+      clearTimeout(scrollResetTimeoutRef.current);
+      scrollResetTimeoutRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     if (prevFilterKeyRef.current === filterKey) return;
     prevFilterKeyRef.current = filterKey;
+    clearPendingScrollReset();
     pendingScrollResetRef.current = true;
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
-  }, [filterKey]);
+    scrollResetTimeoutRef.current = setTimeout(() => {
+      pendingScrollResetRef.current = false;
+      scrollResetTimeoutRef.current = null;
+    }, 250);
+    return () => {
+      clearPendingScrollReset();
+    };
+  }, [filterKey, clearPendingScrollReset]);
 
   const handleContentSizeChange = useCallback(() => {
     if (!pendingScrollResetRef.current) return;
-    pendingScrollResetRef.current = false;
+    clearPendingScrollReset();
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
-  }, []);
+  }, [clearPendingScrollReset]);
 
   const handleScrollBeginDrag = useCallback(() => {
-    pendingScrollResetRef.current = false;
-  }, []);
+    clearPendingScrollReset();
+  }, [clearPendingScrollReset]);
 
   const filteredReadings = useMemo(() => {
     if (!normalizedQuery) return readings;
@@ -144,6 +161,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
 
       <ScrollView
         ref={scrollViewRef}
+        testID="reference-library-scroll"
         onContentSizeChange={handleContentSizeChange}
         onScrollBeginDrag={handleScrollBeginDrag}
         contentContainerStyle={[

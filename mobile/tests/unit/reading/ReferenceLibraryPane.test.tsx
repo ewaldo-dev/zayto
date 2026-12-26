@@ -83,4 +83,26 @@ describe("ReferenceLibraryPane", () => {
 
     scrollToSpy.mockRestore();
   });
+
+  test("clears pending scroll reset after 250ms when contentSizeChange does not fire", async () => {
+    jest.useFakeTimers();
+    const scrollToSpy = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+
+    const { getByLabelText, getByTestId } = await render(
+      <ReferenceLibraryPane mode="readings" insideTabBar />
+    );
+    const searchInput = getByLabelText("Zoek een verhaal...");
+    const scrollView = getByTestId("reference-library-scroll");
+
+    await fireEvent.changeText(searchInput, "eerste_geen_resultaat");
+    expect(scrollToSpy).toHaveBeenCalledTimes(1);
+
+    scrollToSpy.mockClear();
+    jest.advanceTimersByTime(260);
+    await fireEvent(scrollView, "contentSizeChange", 320, 400);
+    expect(scrollToSpy).not.toHaveBeenCalled();
+
+    scrollToSpy.mockRestore();
+    jest.useRealTimers();
+  });
 });

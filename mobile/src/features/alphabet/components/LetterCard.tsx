@@ -4,7 +4,6 @@ import { Bookmark, Volume2 } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { CardAudioTarget, getLetterFormCountLabelNl } from "../model/alphabetHubModel";
@@ -15,6 +14,9 @@ interface LetterCardProps {
   audioTarget: CardAudioTarget | null;
   cardWidth?: number;
   isSaved?: boolean;
+  isAudioLoading?: boolean;
+  isAudioPlaying?: boolean;
+  onPlayAudio?: (target: CardAudioTarget) => void;
   onPress: (letter: AlphabetLetterItem) => void;
 }
 
@@ -24,30 +26,30 @@ interface LetterCardProps {
  * 2. Center: fixed Serto glyph box with Android-safe padding.
  * 3. Bottom: letter name + symmetric form-count indicator ('2 vormen' or '4 vormen').
  */
-export const LetterCard: React.FC<LetterCardProps> = ({
+const LetterCardComponent: React.FC<LetterCardProps> = ({
   letter,
   soundDisplay,
   audioTarget,
   cardWidth,
   isSaved = false,
+  isAudioLoading = false,
+  isAudioPlaying = false,
+  onPlayAudio,
   onPress,
 }) => {
   const theme = useSuryoyeTheme();
-  const audioState = useAudioPlaybackState();
   const isRightOnly = letter.joiningType === "right_only";
   const formCountLabel = getLetterFormCountLabelNl(letter);
 
-  const isLoading =
-    Boolean(audioTarget) &&
-    audioState.activeItemId === audioTarget?.itemKey &&
-    audioState.status === "loading";
-  const isPlaying =
-    Boolean(audioTarget) &&
-    audioState.activeItemId === audioTarget?.itemKey &&
-    audioState.status === "playing";
+  const isLoading = Boolean(audioTarget) && isAudioLoading;
+  const isPlaying = Boolean(audioTarget) && isAudioPlaying;
 
   const handlePlayAudio = () => {
     if (!audioTarget) return;
+    if (onPlayAudio) {
+      onPlayAudio(audioTarget);
+      return;
+    }
     triggerSelectionHaptic();
     suraytAudio.togglePronunciation(
       audioTarget.itemKey,
@@ -152,6 +154,8 @@ export const LetterCard: React.FC<LetterCardProps> = ({
     </Pressable>
   );
 };
+
+export const LetterCard = React.memo(LetterCardComponent);
 
 const styles = StyleSheet.create({
   card: {
