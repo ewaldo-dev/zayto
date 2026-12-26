@@ -13,6 +13,7 @@ import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
 import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { SearchField } from "../../components/suryoye-ui/SearchField";
+import { SegmentedControl } from "../../components/suryoye-ui/SegmentedControl";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
 import { useAudioPlaybackState } from "../../engine/useAudioPlaybackState";
@@ -107,57 +108,18 @@ export default function AlphabetHubScreen() {
         }
       />
 
-      <View style={styles.tabRow}>
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            ctrl.setActiveTab("letters");
-          }}
-          accessibilityRole="button"
-          accessibilityState={{ selected: ctrl.activeTab === "letters" }}
-          style={[
-            styles.tabBtn,
-            {
-              backgroundColor: ctrl.activeTab === "letters" ? theme.primary : theme.surfaceElevated,
-              borderColor: ctrl.activeTab === "letters" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: ctrl.activeTab === "letters" ? theme.onPrimary : theme.textSecondary },
-            ]}
-          >
-            Letters ({ctrl.counts.base})
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            ctrl.setActiveTab("vowels");
-          }}
-          accessibilityRole="button"
-          accessibilityState={{ selected: ctrl.activeTab === "vowels" }}
-          style={[
-            styles.tabBtn,
-            {
-              backgroundColor: ctrl.activeTab === "vowels" ? theme.primary : theme.surfaceElevated,
-              borderColor: ctrl.activeTab === "vowels" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: ctrl.activeTab === "vowels" ? theme.onPrimary : theme.textSecondary },
-            ]}
-          >
-            Klinkers ({ctrl.vowelSummary.suraytVowelCount})
-          </Text>
-        </Pressable>
-      </View>
+      <SegmentedControl
+        variant="cards"
+        size="md"
+        haptic="selection"
+        options={[
+          { value: "letters", label: `Letters (${ctrl.counts.base})` },
+          { value: "vowels", label: `Klinkers (${ctrl.vowelSummary.suraytVowelCount})` },
+        ]}
+        value={ctrl.activeTab}
+        onChange={ctrl.setActiveTab}
+        style={styles.tabRow}
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -383,21 +345,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   tabRow: {
-    flexDirection: "row",
-    gap: 10,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 8,
     ...centeredContentStyle,
   },
-  tabBtn: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 9,
-    alignItems: "center",
-  },
-  tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
