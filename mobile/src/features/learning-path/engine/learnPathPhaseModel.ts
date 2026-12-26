@@ -29,6 +29,43 @@ export interface ChapterNodeModel {
   anchoredStoryProgress: ChapterStoryProgress | undefined;
 }
 
+import type { PathConnectorState } from "../components/PathRailNode";
+
+export interface RailConnectorsInput {
+  isFirst: boolean;
+  isPassed: boolean;
+  isCurrentOrReady: boolean;
+  prevPassed?: boolean;
+  muteCompleted?: boolean;
+}
+
+/**
+ * Resolves top and bottom timeline rail connector states for both Part 1 script
+ * lessons and Part 2+ chapters so passed->active transitions never split colors.
+ */
+export function resolveRailConnectors({
+  isFirst,
+  isPassed,
+  isCurrentOrReady,
+  prevPassed = false,
+  muteCompleted = false,
+}: RailConnectorsInput): {
+  topConnector: PathConnectorState;
+  bottomConnector: PathConnectorState;
+} {
+  const completedState: PathConnectorState = muteCompleted ? "completedMuted" : "completed";
+  const topConnector: PathConnectorState = isFirst
+    ? "hidden"
+    : isPassed
+      ? completedState
+      : isCurrentOrReady || prevPassed
+        ? "completed"
+        : "default";
+  const bottomConnector: PathConnectorState = isPassed ? completedState : "default";
+
+  return { topConnector, bottomConnector };
+}
+
 export interface ChapterNodeModelInput {
   lesson: LessonWithProgress;
   lockInfo: ChapterLockInfo | undefined;

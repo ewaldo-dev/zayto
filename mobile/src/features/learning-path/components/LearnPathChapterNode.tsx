@@ -3,7 +3,7 @@ import { ClipboardCheck, Lock } from "lucide-react-native";
 import type { LessonWithProgress } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
-import type { ChapterNodeModel } from "../engine/learnPathPhaseModel";
+import { ChapterNodeModel, resolveRailConnectors } from "../engine/learnPathPhaseModel";
 import { ActivePathCard } from "./ActivePathCard";
 import { buildChapterActiveCardModel } from "./activePathCardModel";
 import { ChapterStoryPathRow } from "./ChapterStoryPathRow";
@@ -50,16 +50,12 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
     anchoredStoryProgress,
   } = model;
 
-  const topConnector: PathRailNodeProps["topConnector"] = isFirst
-    ? "hidden"
-    : isPassed
-      ? "completedMuted"
-      : isCurrent || isReadyForExam
-        ? "completed"
-        : "default";
-  const bottomConnector: PathRailNodeProps["bottomConnector"] = isPassed
-    ? "completedMuted"
-    : "default";
+  const { topConnector, bottomConnector } = resolveRailConnectors({
+    isFirst,
+    isPassed,
+    isCurrentOrReady: isCurrent || isReadyForExam,
+    muteCompleted: true,
+  });
 
   const rail: PathRailNodeProps = isPassed
     ? {

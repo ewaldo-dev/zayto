@@ -18,6 +18,7 @@ import {
   ScriptLessonStatusItem,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import { resolveRailConnectors } from "../engine/learnPathPhaseModel";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
 import { PathExamLockedMeta, PathRow, PathRowTag } from "./PathRow";
 
@@ -233,18 +234,17 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
       {summary.lessons.map((item, idx) => {
         const isFirst = idx === 0;
+        const prevPassed = idx > 0 && summary.lessons[idx - 1].state === "completed";
         const isPassed = item.state === "completed";
         const isActive = showActiveHighlight && item.state === "active" && !isPhaseExamActive;
         const isLocked = item.isLocked;
 
-        const topConnector: PathRailNodeProps["topConnector"] = isFirst
-          ? "hidden"
-          : isPassed
-            ? "completed"
-            : "default";
-        const bottomConnector: PathRailNodeProps["bottomConnector"] = isPassed
-          ? "completed"
-          : "default";
+        const { topConnector, bottomConnector } = resolveRailConnectors({
+          isFirst,
+          isPassed,
+          isCurrentOrReady: isActive,
+          prevPassed,
+        });
 
         const rail: PathRailNodeProps = isActive
           ? {

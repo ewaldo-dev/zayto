@@ -38,26 +38,23 @@ describe("PathRow", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test("does not render a button role when onPress is omitted", async () => {
-    const { queryByRole, getByText } = await render(
-      <PathRow title="Vergrendeld hoofdstuk" dimmed trailing={<PathExamLockedMeta />} />
-    );
-
-    expect(queryByRole("button")).toBeNull();
-    expect(getByText("Vergrendeld hoofdstuk")).toBeTruthy();
-    expect(getByText("20 vragen")).toBeTruthy();
-  });
-
-  test("supports disabled state without firing onPress", async () => {
+  test("provides visual pressed-opacity feedback on dimmed locked rows", async () => {
     const onPress = jest.fn();
-    const { getByRole } = await render(
-      <PathRow title="Uitgeschakeld" disabled onPress={onPress} />
+    const { getByRole, getByText } = await render(
+      <PathRow
+        title="Vergrendeld hoofdstuk"
+        dimmed
+        trailing={<PathExamLockedMeta />}
+        onPress={onPress}
+      />
     );
 
     const button = getByRole("button");
-    expect(button.props.accessibilityState).toEqual({ disabled: true });
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ opacity: 0.65 });
+    expect(getByText("20 vragen")).toBeTruthy();
+
     fireEvent.press(button);
-    expect(onPress).not.toHaveBeenCalled();
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   test("aligns trailing content with the first line via flex-start row layout", async () => {

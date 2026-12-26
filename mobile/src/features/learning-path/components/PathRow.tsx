@@ -5,7 +5,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 export type PathRowTitleTone = "primary" | "secondary" | "muted" | "olive";
-export type PathRowSubtitleTone = "muted" | "olive" | "secondary";
+export type PathRowSubtitleTone = "muted" | "olive";
 export type PathRowDensity = "default" | "compact";
 export type PathRowTitleSize = "sm" | "md" | "lg";
 export type PathRowTagTone = "olive" | "primary" | "terracotta";
@@ -18,9 +18,8 @@ export interface PathRowProps {
   density?: PathRowDensity;
   titleSize?: PathRowTitleSize;
   dimmed?: boolean;
-  disabled?: boolean;
   trailing?: React.ReactNode;
-  onPress?: () => void;
+  onPress: () => void;
   accessibilityLabel?: string;
 }
 
@@ -30,12 +29,8 @@ export interface PathRowTagProps {
   compact?: boolean;
 }
 
-export interface PathExamLockedMetaProps {
-  label?: string;
-}
-
 /**
- * Shared pressable (or static when non-interactive) content row for Learning Path stops.
+ * Shared pressable content row for Learning Path stops.
  * Haptic-free by design so callers remain the sole owner of selection/warning haptics.
  * Enforces 320dp anti-truncation wrapping and aligns trailing badges with the first title line.
  */
@@ -47,14 +42,12 @@ export const PathRow: React.FC<PathRowProps> = ({
   density = "default",
   titleSize = "md",
   dimmed = false,
-  disabled = false,
   trailing,
   onPress,
   accessibilityLabel,
 }) => {
   const theme = useSuryoyeTheme();
   const isCompact = density === "compact";
-  const isInteractive = Boolean(onPress) && !disabled;
 
   const titleColor =
     titleTone === "olive"
@@ -65,18 +58,22 @@ export const PathRow: React.FC<PathRowProps> = ({
           ? theme.textMuted
           : theme.textPrimary;
 
-  const subtitleColor =
-    subtitleTone === "olive"
-      ? theme.oliveText
-      : subtitleTone === "secondary"
-        ? theme.textSecondary
-        : theme.textMuted;
+  const subtitleColor = subtitleTone === "olive" ? theme.oliveText : theme.textMuted;
 
   const sizeStyle =
     titleSize === "lg" ? styles.titleLg : titleSize === "sm" ? styles.titleSm : styles.titleMd;
 
-  const content = (
-    <>
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={isCompact ? { top: 4, bottom: 4 } : undefined}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [
+        isCompact ? styles.compactRow : styles.defaultRow,
+        { opacity: pressed ? (dimmed ? 0.45 : 0.65) : dimmed ? 0.65 : 1 },
+      ]}
+    >
       <View style={styles.textCol}>
         <Text
           style={[
@@ -105,36 +102,6 @@ export const PathRow: React.FC<PathRowProps> = ({
           {trailing}
         </View>
       )}
-    </>
-  );
-
-  const baseRowStyle = [
-    isCompact ? styles.compactRow : styles.defaultRow,
-    { opacity: dimmed ? 0.65 : 1 },
-  ];
-
-  if (!onPress) {
-    return (
-      <View style={baseRowStyle} accessibilityLabel={accessibilityLabel}>
-        {content}
-      </View>
-    );
-  }
-
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!isInteractive}
-      hitSlop={isCompact ? { top: 4, bottom: 4 } : undefined}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !isInteractive }}
-      style={({ pressed }) => [
-        isCompact ? styles.compactRow : styles.defaultRow,
-        { opacity: pressed && isInteractive ? 0.65 : dimmed ? 0.65 : 1 },
-      ]}
-    >
-      {content}
     </Pressable>
   );
 };
@@ -157,12 +124,12 @@ export const PathRowTag: React.FC<PathRowTagProps> = ({ label, tone, compact = f
 /**
  * Compact locked metadata badge used on locked phase exam rows in Part 1 and Part 2+.
  */
-export const PathExamLockedMeta: React.FC<PathExamLockedMetaProps> = ({ label = "20 vragen" }) => {
+export const PathExamLockedMeta: React.FC = () => {
   const theme = useSuryoyeTheme();
   return (
     <View style={styles.lockedMeta}>
       <Lock size={11} color={theme.textMuted} />
-      <Text style={[styles.lockedMetaText, { color: theme.textMuted }]}>{label}</Text>
+      <Text style={[styles.lockedMetaText, { color: theme.textMuted }]}>20 vragen</Text>
     </View>
   );
 };

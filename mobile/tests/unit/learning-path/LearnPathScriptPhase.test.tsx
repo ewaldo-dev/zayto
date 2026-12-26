@@ -9,6 +9,7 @@ import { useAppStore } from "../../../src/store/useAppStore";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
+  ArrowRight: () => null,
   Award: () => null,
   BookOpen: () => null,
   Check: () => null,
@@ -195,5 +196,57 @@ describe("LearnPathScriptPhase", () => {
 
     await unmount();
     useAppStore.setState({ themeMode: "light" });
+  });
+
+  test("keeps olive topConnector on active script lesson following a completed lesson", async () => {
+    const summary: ScriptPhaseSummary = {
+      lessons: [
+        { lesson: SCRIPT_LESSONS[0], state: "completed", bestScore: 100, isLocked: false },
+        { lesson: SCRIPT_LESSONS[1], state: "active", bestScore: null, isLocked: false },
+      ],
+      completedCount: 1,
+      totalCount: 2,
+      isCompleted: false,
+      isSkipped: false,
+      activeLesson: SCRIPT_LESSONS[1],
+      phaseExamKey: "phase_script",
+      phaseExamPassed: false,
+      phaseExamBestScore: null,
+      phaseExamNeedsRemediation: false,
+      isPhaseExamUnlocked: false,
+      isPhaseExamReady: false,
+      isPhaseFullyPassed: false,
+      isPlacementRelevant: false,
+    };
+
+    const { toJSON } = await render(
+      <LearnPathScriptPhase
+        summary={summary}
+        showActiveHighlight
+        isPhaseExamActive={false}
+        scriptLearnedCount={7}
+        scriptTotalCount={38}
+        onOpenScriptLesson={jest.fn()}
+        onOpenCompletedLesson={jest.fn()}
+        onOpenPhaseExam={jest.fn()}
+        onOpenRemediation={jest.fn()}
+        onOpenPlacement={jest.fn()}
+        onOpenAlphabetReference={jest.fn()}
+      />
+    );
+
+    const tree = toJSON() as unknown as {
+      children: Array<{
+        children?: Array<{
+          children?: Array<{ props?: { style?: unknown } }>;
+        }>;
+      }>;
+    };
+    const activeStopRow = tree.children[2];
+    const activeRailCol = activeStopRow.children?.[0];
+    const activeTopConnector = activeRailCol?.children?.[0];
+    expect(StyleSheet.flatten(activeTopConnector?.props?.style)).toMatchObject({
+      backgroundColor: SURYOYE_PALETTE.light.olive,
+    });
   });
 });
