@@ -4,6 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { containsSyriacScript, padSertoText } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { getAnswerOptionVisualState } from "../model/answerOptionVisualState";
 
 export interface QuizOptionItem {
   id: string;
@@ -33,21 +34,12 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
     <View style={styles.optionsList}>
       {options.map((opt) => {
         const isSelected = selectedOptionId === opt.id;
-        let bg: string = theme.surfaceElevated;
-        let border: string = theme.border;
-        let textColor: string = theme.textPrimary;
-
-        if (!examMode && isAnswered) {
-          if (opt.isCorrect) {
-            bg = theme.oliveSoft;
-            border = theme.olive;
-            textColor = theme.oliveText;
-          } else if (isSelected && !opt.isCorrect) {
-            bg = theme.primarySoft;
-            border = theme.error;
-            textColor = theme.errorText;
-          }
-        }
+        const visual = getAnswerOptionVisualState(theme, {
+          isAnswered,
+          isSelected,
+          isCorrect: opt.isCorrect,
+          examMode,
+        });
 
         const isSyriac = containsSyriacScript(opt.labelPrimary);
 
@@ -60,9 +52,9 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
               styles.optionBtn,
               examMode && styles.optionBtnExam,
               {
-                backgroundColor: bg,
-                borderColor: border,
-                borderWidth: !examMode && isAnswered && (opt.isCorrect || isSelected) ? 2 : 1.2,
+                backgroundColor: visual.backgroundColor,
+                borderColor: visual.borderColor,
+                borderWidth: visual.isHighlighted ? 2 : 1.2,
                 opacity: (!isAnswered || examMode) && pressed ? 0.85 : 1,
               },
             ]}
@@ -72,17 +64,17 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
               style={[
                 isSyriac ? styles.optionTextSerto : styles.optionText,
                 examMode && styles.optionTextCenter,
-                { color: textColor },
+                { color: visual.textColor },
               ]}
             >
               {isSyriac ? padSertoText(cleanSertoDisplay(opt.labelPrimary)) : opt.labelPrimary}
             </Text>
 
-            {!examMode && isAnswered && opt.isCorrect && (
-              <CheckCircle2 size={20} color={theme.oliveText} />
+            {visual.kind === "correct" && visual.iconColor && (
+              <CheckCircle2 size={20} color={visual.iconColor} />
             )}
-            {!examMode && isAnswered && isSelected && !opt.isCorrect && (
-              <XCircle size={20} color={theme.errorText} />
+            {visual.kind === "wrong" && visual.iconColor && (
+              <XCircle size={20} color={visual.iconColor} />
             )}
           </Pressable>
         );
