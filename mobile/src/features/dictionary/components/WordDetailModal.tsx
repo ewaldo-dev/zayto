@@ -301,6 +301,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   scrollView: {
+    flexGrow: 0,
     flexShrink: 1,
   },
   body: {

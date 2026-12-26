@@ -189,8 +189,10 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
 
       <ScrollView
         ref={scrollViewRef}
+        style={styles.scrollView}
         showsVerticalScrollIndicator
         nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollBody}
       >
         <View
@@ -345,6 +347,10 @@ const styles = StyleSheet.create({
   familyLabel: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+  },
+  scrollView: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   scrollBody: {
     paddingTop: 2,

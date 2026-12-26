@@ -95,8 +95,9 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
       <ScrollView
         style={styles.gridScroll}
         contentContainerStyle={styles.grid}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator
         nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
       >
         {items.map((entry) => {
           const isSelected = activeLetter === entry.letter;
@@ -171,6 +172,7 @@ const styles = StyleSheet.create({
   },
   gridScroll: {
     flexGrow: 0,
+    flexShrink: 1,
   },
   grid: {
     flexDirection: "row",

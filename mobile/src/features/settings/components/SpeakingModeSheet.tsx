@@ -47,12 +47,12 @@ export const SpeakingModeSheet: React.FC<SpeakingModeSheetProps> = ({
     <BottomSheet
       visible={visible}
       onClose={onClose}
+      scrollable
       maxWidth={540}
       contentPaddingHorizontal={20}
       minBottomPadding={28}
+      header={<SheetHeader title="Meespreken" closeVariant="plain" onClose={onClose} />}
     >
-      <SheetHeader title="Meespreken" closeVariant="plain" onClose={onClose} />
-
       <View style={styles.content}>
         <Text style={[styles.hint, { color: theme.textSecondary }]}>
           {SPEAKING_PRIVACY_HINT_NL}

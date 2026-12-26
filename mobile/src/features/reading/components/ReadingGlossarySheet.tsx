@@ -155,6 +155,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
           contentContainerStyle={styles.singleBody}
           showsVerticalScrollIndicator
           nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
           bounces={false}
         >
           {Boolean(selectedItem.suraytSerto) && (
@@ -291,7 +292,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
 };
 
 const styles = StyleSheet.create({
-  singleScroll: { flexGrow: 0 },
+  singleScroll: { flexGrow: 0, flexShrink: 1 },
   singleBody: { padding: 20, gap: 10 },
   singleSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   filterChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollList: { maxHeight: 420, flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  scrollList: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   scrollListContent: { paddingBottom: 12 },
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,

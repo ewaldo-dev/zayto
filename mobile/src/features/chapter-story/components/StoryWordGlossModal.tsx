@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
@@ -61,148 +61,131 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
     <BottomSheet
       visible={modalState !== null}
       onClose={handleClose}
+      scrollable
       maxHeight="78%"
       contentPaddingHorizontal={20}
       bottomInsetExtra={14}
       minBottomPadding={22}
       backdropAccessibilityLabel="Sluit woorduitleg"
+      header={<SheetHeader title={headerTitle} onClose={handleClose} />}
     >
-      <SheetHeader title={headerTitle} onClose={handleClose} />
-
-      <ScrollView
-        style={styles.scrollBody}
-        contentContainerStyle={styles.scrollBodyContent}
-        showsVerticalScrollIndicator
-        nestedScrollEnabled
-        bounces={false}
-      >
-        {selected ? (
-          <View
-            style={[
-              styles.singleCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.singleTopRow}>
-              <View style={styles.singleMeta}>
-                {Boolean(selected.suraytSerto) && (
-                  <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
-                    {padSertoText(cleanSertoDisplay(selected.suraytSerto))}
-                  </Text>
-                )}
-                <Text style={[styles.singleLat, { color: theme.textSecondary }]}>
-                  {cleanLatinDisplay(selected.suraytLat)}
+      {selected ? (
+        <View
+          style={[styles.singleCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        >
+          <View style={styles.singleTopRow}>
+            <View style={styles.singleMeta}>
+              {Boolean(selected.suraytSerto) && (
+                <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
+                  {padSertoText(cleanSertoDisplay(selected.suraytSerto))}
                 </Text>
-              </View>
-              {selected.audioUrl && (
-                <Pressable
-                  onPress={() => handlePlayWord(selected)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Beluister ${cleanLatinDisplay(selected.suraytLat)}`}
-                  style={[styles.audioPill, { backgroundColor: theme.primarySoft }]}
-                >
-                  <Volume2 size={16} color={theme.primaryText} />
-                  <Text style={[styles.audioPillText, { color: theme.primaryText }]}>
-                    Beluister
-                  </Text>
-                </Pressable>
               )}
-            </View>
-
-            <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
-              {selected.translationNl}
-            </Text>
-            {Boolean(selected.partOfSpeech) && (
-              <Text style={[styles.posTag, { color: theme.textMuted }]}>
-                {selected.partOfSpeech}
+              <Text style={[styles.singleLat, { color: theme.textSecondary }]}>
+                {cleanLatinDisplay(selected.suraytLat)}
               </Text>
-            )}
-          </View>
-        ) : listItems.length > 0 ? (
-          <View>
-            {listItems.map((item, idx) => (
-              <WordListRow
-                key={item.wordId}
-                primaryText={item.translationNl}
-                secondaryText={cleanLatinDisplay(item.suraytLat)}
-                serto={item.suraytSerto}
-                sertoPosition="trailing"
-                sertoVariant="sm"
-                showDivider={idx < listItems.length - 1}
-                audio={
-                  item.audioUrl
-                    ? {
-                        size: "sm",
-                        onPress: () => handlePlayWord(item),
-                        accessibilityLabel: `Beluister ${cleanLatinDisplay(item.suraytLat)}`,
-                      }
-                    : undefined
-                }
-              />
-            ))}
-          </View>
-        ) : (
-          <Text style={[styles.emptyWordsText, { color: theme.textSecondary }]}>
-            Voor deze zin zijn nog geen losse woorden gekoppeld.
-          </Text>
-        )}
-
-        {showSentenceNlSection && (
-          <View style={[styles.sentenceHintWrap, { borderTopColor: theme.border }]}>
-            {isSentenceNlExpanded ? (
-              <View
-                style={[
-                  styles.sentenceHintCard,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}
-              >
-                <Text style={[styles.sentenceHintLabel, { color: theme.textMuted }]}>
-                  Hele zin in het Nederlands
-                </Text>
-                <Text style={[styles.sentenceHintText, { color: theme.textPrimary }]}>
-                  {effectiveTranslationNl}
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    setExpandedSentenceId(null);
-                  }}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Verberg Nederlandse zin"
-                  style={styles.sentenceHintToggleBtn}
-                >
-                  <Text style={[styles.sentenceHintLink, { color: theme.textMuted }]}>
-                    Verberg zin in NL
-                  </Text>
-                </Pressable>
-              </View>
-            ) : (
+            </View>
+            {selected.audioUrl && (
               <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  setExpandedSentenceId(sentenceId);
-                }}
-                hitSlop={8}
+                onPress={() => handlePlayWord(selected)}
                 accessibilityRole="button"
-                accessibilityLabel="Kom je er niet uit? Toon zin in het Nederlands"
-                style={styles.sentenceHintTrigger}
+                accessibilityLabel={`Beluister ${cleanLatinDisplay(selected.suraytLat)}`}
+                style={[styles.audioPill, { backgroundColor: theme.primarySoft }]}
               >
-                <Text style={[styles.sentenceHintLink, { color: theme.textMuted }]}>
-                  Kom je er niet uit? Toon zin in NL
-                </Text>
+                <Volume2 size={16} color={theme.primaryText} />
+                <Text style={[styles.audioPillText, { color: theme.primaryText }]}>Beluister</Text>
               </Pressable>
             )}
           </View>
-        )}
-      </ScrollView>
+
+          <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
+            {selected.translationNl}
+          </Text>
+          {Boolean(selected.partOfSpeech) && (
+            <Text style={[styles.posTag, { color: theme.textMuted }]}>{selected.partOfSpeech}</Text>
+          )}
+        </View>
+      ) : listItems.length > 0 ? (
+        <View>
+          {listItems.map((item, idx) => (
+            <WordListRow
+              key={item.wordId}
+              primaryText={item.translationNl}
+              secondaryText={cleanLatinDisplay(item.suraytLat)}
+              serto={item.suraytSerto}
+              sertoPosition="trailing"
+              sertoVariant="sm"
+              showDivider={idx < listItems.length - 1}
+              audio={
+                item.audioUrl
+                  ? {
+                      size: "sm",
+                      onPress: () => handlePlayWord(item),
+                      accessibilityLabel: `Beluister ${cleanLatinDisplay(item.suraytLat)}`,
+                    }
+                  : undefined
+              }
+            />
+          ))}
+        </View>
+      ) : (
+        <Text style={[styles.emptyWordsText, { color: theme.textSecondary }]}>
+          Voor deze zin zijn nog geen losse woorden gekoppeld.
+        </Text>
+      )}
+
+      {showSentenceNlSection && (
+        <View style={[styles.sentenceHintWrap, { borderTopColor: theme.border }]}>
+          {isSentenceNlExpanded ? (
+            <View
+              style={[
+                styles.sentenceHintCard,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Text style={[styles.sentenceHintLabel, { color: theme.textMuted }]}>
+                Hele zin in het Nederlands
+              </Text>
+              <Text style={[styles.sentenceHintText, { color: theme.textPrimary }]}>
+                {effectiveTranslationNl}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setExpandedSentenceId(null);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Verberg Nederlandse zin"
+                style={styles.sentenceHintToggleBtn}
+              >
+                <Text style={[styles.sentenceHintLink, { color: theme.textMuted }]}>
+                  Verberg zin in NL
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => {
+                triggerSelectionHaptic();
+                setExpandedSentenceId(sentenceId);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Kom je er niet uit? Toon zin in het Nederlands"
+              style={styles.sentenceHintTrigger}
+            >
+              <Text style={[styles.sentenceHintLink, { color: theme.textMuted }]}>
+                Kom je er niet uit? Toon zin in NL
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
     </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  scrollBody: { flexGrow: 0 },
-  scrollBodyContent: { paddingBottom: 8 },
   singleCard: {
     borderRadius: 16,
     borderWidth: 1,
