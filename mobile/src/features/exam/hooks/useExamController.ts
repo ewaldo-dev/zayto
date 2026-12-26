@@ -17,8 +17,9 @@ import { getDisplayPhaseNumber, LEARNING_PHASES } from "../../../engine/learning
 import { resolveLearningProgress } from "../../../engine/learningProgress";
 import {
   recordDialogueAttempt,
-  recordExerciseAttempt,
+  recordExerciseAttemptsBatch,
   recordLessonCompletion,
+  RecordExerciseParams,
 } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
@@ -167,8 +168,11 @@ export function useExamController(examKey: string) {
                 .map((q) => q.word.id),
       });
 
+      const questionById = new Map(finalQuestions.map((q) => [q.id, q]));
+      const wordAttempts: RecordExerciseParams[] = [];
+
       for (const ans of finalAnswers) {
-        const q = finalQuestions.find((item) => item.id === ans.questionId);
+        const q = questionById.get(ans.questionId);
         if (!q) continue;
         if (q.type === "dialogue_listen") {
           if (q.sentence) {
@@ -188,14 +192,18 @@ export function useExamController(examKey: string) {
             : q.pillar === "listening"
               ? "listening"
               : "grammar_roots";
+        wordAttempts.push({
+          itemId: q.word.id,
+          skillPillar,
+          isCorrect: ans.isCorrect,
+          responseTimeMs: Math.max(400, ans.responseTimeMs),
+          isRetry: false,
+        });
+      }
+
+      if (wordAttempts.length > 0) {
         try {
-          await recordExerciseAttempt({
-            itemId: q.word.id,
-            skillPillar,
-            isCorrect: ans.isCorrect,
-            responseTimeMs: Math.max(400, ans.responseTimeMs),
-            isRetry: false,
-          });
+          await recordExerciseAttemptsBatch(wordAttempts);
         } catch {}
       }
 
@@ -286,13 +294,18 @@ export function useExamController(examKey: string) {
     currentIndex: session.currentIndex,
     currentQuestion: session.currentQuestion,
     leaveWarnings: session.leaveWarnings,
+    startedAt: session.startedAt,
+    timeLimitSec: session.timeLimitSec,
     remainingSec: session.remainingSec,
     warningBanner: session.warningBanner,
     evaluation: session.evaluation,
     abortReason: session.abortReason,
+    outcomePersisted: session.outcomePersisted,
     submitAnswer: session.submitAnswer,
     replaceCurrentQuestion: session.replaceCurrentQuestion,
     handleBackgroundStrike: session.handleBackgroundStrike,
+    handleShieldDismissed: session.handleShieldDismissed,
+    markPendingTimerReset: session.markPendingTimerReset,
     confirmAbort: session.confirmAbort,
     handlePlayExamAudio,
   };

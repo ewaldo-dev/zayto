@@ -1,3 +1,4 @@
+import { Alert } from "react-native";
 import { act, renderHook } from "@testing-library/react-native";
 import { useScriptExamController } from "../../../src/features/alphabet/hooks/useScriptExamController";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
@@ -217,5 +218,59 @@ describe("useScriptExamController", () => {
     expect(mockSetScriptPhaseSkipped).not.toHaveBeenCalled();
     expect(mockRecordOutcome).not.toHaveBeenCalled();
     expect(mockRecordScriptLessonCompletion).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears creditedLessonIds on abort, timeout, and 2 background strikes during placement exam", async () => {
+    jest.useFakeTimers();
+    try {
+      mockEvaluateScript.mockReturnValue({
+        totalCorrect: 1,
+        totalQuestions: 2,
+        totalPct: 50,
+        passed: false,
+        pillarScores: [],
+        missedItemIds: ["letter_2"],
+        creditedLessonIds: ["script_01_letters_a", "script_02_letters_b"],
+      });
+      mockGeneratePlacement.mockReturnValue({
+        examKey: "placement_script",
+        mode: "placement",
+        titleNl: "Diagnostische plaatsingstoets",
+        timeLimitSec: 15,
+        questions: [...sampleQuestions, { ...sampleQuestions[0], id: "sq2", itemId: "letter_2" }],
+      });
+
+      // 1. Abort
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const abortHook = await renderHook(() => useScriptExamController("placement"));
+      await act(async () => {
+        abortHook.result.current.confirmAbort();
+      });
+      const buttons = alertSpy.mock.calls[0][2] as { onPress?: () => void }[];
+      await act(async () => {
+        buttons[1]?.onPress?.();
+      });
+      expect(abortHook.result.current.evaluation?.creditedLessonIds).toEqual([]);
+      expect(mockRecordScriptLessonCompletion).not.toHaveBeenCalled();
+
+      // 2. Timeout
+      const timeoutHook = await renderHook(() => useScriptExamController("placement"));
+      await act(async () => {
+        jest.advanceTimersByTime(16_000);
+      });
+      expect(timeoutHook.result.current.evaluation?.creditedLessonIds).toEqual([]);
+      expect(mockRecordScriptLessonCompletion).not.toHaveBeenCalled();
+
+      // 3. 2 background strikes
+      const strikeHook = await renderHook(() => useScriptExamController("placement"));
+      await act(async () => {
+        strikeHook.result.current.handleBackgroundStrike();
+        strikeHook.result.current.handleBackgroundStrike();
+      });
+      expect(strikeHook.result.current.evaluation?.creditedLessonIds).toEqual([]);
+      expect(mockRecordScriptLessonCompletion).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

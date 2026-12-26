@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { useExamController } from "../../../src/features/exam/hooks/useExamController";
 
 const mockGetResult = jest.fn();
@@ -31,9 +31,14 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
+const mockRecordExerciseAttempt = jest.fn();
+const mockRecordExerciseAttemptsBatch = jest.fn().mockResolvedValue(undefined);
+const mockRecordDialogueAttempt = jest.fn().mockResolvedValue(undefined);
+
 jest.mock("../../../src/engine/tracker", () => ({
-  recordDialogueAttempt: jest.fn(),
-  recordExerciseAttempt: jest.fn(),
+  recordDialogueAttempt: (...args: unknown[]) => mockRecordDialogueAttempt(...args),
+  recordExerciseAttempt: (...args: unknown[]) => mockRecordExerciseAttempt(...args),
+  recordExerciseAttemptsBatch: (...args: unknown[]) => mockRecordExerciseAttemptsBatch(...args),
   recordLessonCompletion: jest.fn(),
 }));
 
@@ -138,5 +143,42 @@ describe("useExamController fallback phase exam titles", () => {
     expect(result.current.isActive).toBe(false);
     expect(result.current.lockMessageNl).toBeTruthy();
     expect(mockSaveActiveSession).not.toHaveBeenCalled();
+  });
+
+  test("persists non-dialogue word attempts in a single batch call on exam completion", async () => {
+    mockGetResult.mockReturnValue(null);
+    mockGetActiveSession.mockReturnValue({
+      examKey: "chapter_lesson_1",
+      examType: "chapter",
+      questionsJson: JSON.stringify([
+        { id: "q1", type: "audio_only", pillar: "listening", word: { id: "w1", audioUrl: null } },
+        {
+          id: "q2",
+          type: "serto_only_to_nl",
+          pillar: "serto_reading",
+          word: { id: "w2", audioUrl: null },
+        },
+      ]),
+      answersJson: JSON.stringify([]),
+      currentIndex: 0,
+      leaveWarnings: 0,
+      startedAt: Date.now(),
+      timeLimitSec: 420,
+    });
+
+    const { result } = await renderHook(() => useExamController("chapter_lesson_1"));
+    await act(async () => {
+      result.current.submitAnswer(true);
+    });
+    await act(async () => {
+      result.current.submitAnswer(false);
+    });
+
+    expect(mockRecordExerciseAttempt).not.toHaveBeenCalled();
+    expect(mockRecordExerciseAttemptsBatch).toHaveBeenCalledTimes(1);
+    expect(mockRecordExerciseAttemptsBatch).toHaveBeenCalledWith([
+      expect.objectContaining({ itemId: "w1", skillPillar: "listening", isCorrect: true }),
+      expect.objectContaining({ itemId: "w2", skillPillar: "serto_reading", isCorrect: false }),
+    ]);
   });
 });

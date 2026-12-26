@@ -342,7 +342,7 @@ export function generateScriptPlacementExam(
   return {
     examKey: "placement_script",
     mode: "placement",
-    titleNl: "Diagnostische Plaatsingstoets",
+    titleNl: "Diagnostische plaatsingstoets",
     timeLimitSec: SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };

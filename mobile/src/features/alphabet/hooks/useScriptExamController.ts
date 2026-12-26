@@ -205,6 +205,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
     isPersisted: isPhaseMode,
     initSession: () => initScriptExamState(mode, letters, vowels, silentMode),
     evaluate: (qs, ans) => evaluateScriptExam(qs, ans, mode),
+    onForceFail: (ev) => ({ ...ev, passed: false, creditedLessonIds: [] }),
     buildAnswer: (curQ, selectedOptionId, responseTimeMs, timedOut) => ({
       questionId: curQ.id,
       itemId: curQ.itemId,
@@ -262,6 +263,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
     currentQuestion: session.currentQuestion,
     currentIndex: session.currentIndex,
     leaveWarnings: session.leaveWarnings,
+    startedAt: session.startedAt,
+    timeLimitSec: session.timeLimitSec,
     remainingSec: session.remainingSec,
     warningBanner: session.warningBanner,
     evaluation: session.evaluation,
@@ -270,6 +273,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
     submitAnswer: session.submitAnswer,
     replaceCurrentQuestion: session.replaceCurrentQuestion,
     handleBackgroundStrike: session.handleBackgroundStrike,
+    handleShieldDismissed: session.handleShieldDismissed,
+    markPendingTimerReset: session.markPendingTimerReset,
     confirmAbort: session.confirmAbort,
     playQuestionAudio,
   };
