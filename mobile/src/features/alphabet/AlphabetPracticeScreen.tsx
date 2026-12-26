@@ -5,12 +5,15 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
+import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
 import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
@@ -132,64 +135,85 @@ export default function AlphabetPracticeScreen() {
                 </Text>
               )}
 
-              <View
-                style={[
-                  styles.promptCard,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                {Boolean(current.promptSerto) && (
-                  <Text style={[styles.promptSerto, { color: theme.textPrimary }]}>
-                    {padSertoText(current.promptSerto)}
-                  </Text>
-                )}
+              {!current.promptSerto && (current.audioUrl || current.audioAltUrl) ? (
+                <AudioPromptCard
+                  onPlayNormal={() =>
+                    suraytAudio.playPronunciation(
+                      current.id,
+                      current.audioUrl,
+                      1.0,
+                      current.audioAltUrl
+                    )
+                  }
+                  onPlaySlow={() =>
+                    suraytAudio.playPronunciation(
+                      current.id,
+                      current.audioUrl,
+                      0.75,
+                      current.audioAltUrl
+                    )
+                  }
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.promptCard,
+                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                  ]}
+                >
+                  {Boolean(current.promptSerto) && (
+                    <Text style={[styles.promptSerto, { color: theme.textPrimary }]}>
+                      {padSertoText(current.promptSerto)}
+                    </Text>
+                  )}
 
-                {Boolean(current.audioUrl || current.audioAltUrl) && (
-                  <View style={styles.audioControls}>
-                    <Pressable
-                      onPress={() =>
-                        suraytAudio.playPronunciation(
-                          current.id,
-                          current.audioUrl,
-                          1.0,
-                          current.audioAltUrl
-                        )
-                      }
-                      style={({ pressed }) => [
-                        styles.audioPlayBtn,
-                        { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                      ]}
-                    >
-                      <Volume2 size={20} color={theme.onPrimary} />
-                      <Text style={[styles.audioPlayText, { color: theme.onPrimary }]}>
-                        Luister
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() =>
-                        suraytAudio.playPronunciation(
-                          current.id,
-                          current.audioUrl,
-                          0.75,
-                          current.audioAltUrl
-                        )
-                      }
-                      style={({ pressed }) => [
-                        styles.audioSlowBtn,
-                        {
-                          backgroundColor: theme.surface,
-                          borderColor: theme.border,
-                          opacity: pressed ? 0.8 : 1,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.audioSlowText, { color: theme.textPrimary }]}>
-                        0.75x
-                      </Text>
-                    </Pressable>
-                  </View>
-                )}
-              </View>
+                  {Boolean(current.audioUrl || current.audioAltUrl) && (
+                    <View style={styles.audioControls}>
+                      <Pressable
+                        onPress={() =>
+                          suraytAudio.playPronunciation(
+                            current.id,
+                            current.audioUrl,
+                            1.0,
+                            current.audioAltUrl
+                          )
+                        }
+                        style={({ pressed }) => [
+                          styles.audioPlayBtn,
+                          { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
+                        ]}
+                      >
+                        <Volume2 size={20} color={theme.onPrimary} />
+                        <Text style={[styles.audioPlayText, { color: theme.onPrimary }]}>
+                          Luister
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          suraytAudio.playPronunciation(
+                            current.id,
+                            current.audioUrl,
+                            0.75,
+                            current.audioAltUrl
+                          )
+                        }
+                        style={({ pressed }) => [
+                          styles.audioSlowBtn,
+                          {
+                            backgroundColor: theme.surface,
+                            borderColor: theme.border,
+                            opacity: pressed ? 0.8 : 1,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.audioSlowText, { color: theme.textPrimary }]}>
+                          0.75x
+                        </Text>
+                      </Pressable>
+                    </View>
+                  )}
+                </View>
+              )}
 
               <ScriptOptionGrid
                 options={current.options}
@@ -223,38 +247,22 @@ export default function AlphabetPracticeScreen() {
                       {isCorrect ? "Goed!" : "Nog even oefenen"}
                     </Text>
                   </View>
-                  <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
-                    {current.explanationNl.split(/([\u0700-\u074F\u200D]+)/g).map((part, idx) =>
-                      /[\u0700-\u074F]/.test(part) ? (
-                        <Text key={idx} style={styles.inlineSerto}>
-                          {padSertoText(part)}
-                        </Text>
-                      ) : (
-                        part
-                      )
-                    )}
-                  </Text>
-                  <Pressable
-                    onPress={() => ctrl.handleNext()}
-                    style={({ pressed }) => [
-                      styles.nextBtn,
-                      {
-                        backgroundColor: isCorrect ? theme.olive : theme.primary,
-                        opacity: pressed ? 0.85 : 1,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.nextBtnText,
-                        { color: isCorrect ? theme.onOlive : theme.onPrimary },
-                      ]}
-                    >
-                      {ctrl.currentIndex + 1 >= ctrl.questions.length
+                  <MixedScriptText
+                    text={current.explanationNl}
+                    fontSize={14}
+                    lineHeight={20}
+                    color={theme.textPrimary}
+                  />
+                  <SuryoyeButton
+                    label={
+                      ctrl.currentIndex + 1 >= ctrl.questions.length
                         ? "Bekijk resultaat"
-                        : "Volgende"}
-                    </Text>
-                  </Pressable>
+                        : "Volgende"
+                    }
+                    variant={isCorrect ? "growth" : "primary"}
+                    onPress={() => ctrl.handleNext()}
+                    style={styles.nextBtn}
+                  />
                 </View>
               )}
             </>
@@ -316,7 +324,9 @@ const styles = StyleSheet.create({
   },
   audioControls: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
+    justifyContent: "center",
     gap: 10,
   },
   audioPlayBtn: {
@@ -357,24 +367,7 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
   },
-  feedbackText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  inlineSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 20,
-    includeFontPadding: true,
-  },
   nextBtn: {
     marginTop: 6,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  nextBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
 });

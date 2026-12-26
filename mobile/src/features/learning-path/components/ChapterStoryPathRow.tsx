@@ -4,6 +4,7 @@ import { BookOpen, Lock } from "lucide-react-native";
 import type { ChapterStoryProgress } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import type { ChapterStoryRailState } from "../../chapter-story/model/chapterStoryModel";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
@@ -87,9 +88,7 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
             </Text>
           </View>
 
-          <View style={[styles.startBadge, { backgroundColor: theme.primarySoft }]}>
-            <Text style={[styles.startBadgeText, { color: theme.primaryText }]}>Lees</Text>
-          </View>
+          <Pill label="Lees" tone="primary" size="xs" style={styles.startBadge} />
         </Pressable>
       ) : (
         <PathRow
@@ -137,14 +136,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   startBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
     marginTop: 1,
     flexShrink: 0,
-  },
-  startBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11.5,
   },
 });

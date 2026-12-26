@@ -5,6 +5,7 @@ import { SertoTileBuilder } from "../../../components/exercises/SertoTileBuilder
 import { SentenceWordBuilder } from "../../../components/exercises/SentenceWordBuilder";
 import { PhoneticTypeInput } from "../../../components/exercises/PhoneticTypeInput";
 import { SpeakShadowStep } from "../../../components/exercises/SpeakShadowStep";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { LessonStep } from "../../../engine/lessonSession";
 import { AudioPromptCard } from "../../quiz/components/AudioPromptCard";
@@ -149,16 +150,13 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
           )}
 
           {step.type === "dialogue_listen" && (
-            <View
-              style={[
-                styles.dialogueContextBadge,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.dialogueContextBadgeText, { color: theme.textSecondary }]}>
-                {step.dialogueContextLabel ?? "Herken de zin"}
-              </Text>
-            </View>
+            <Pill
+              label={step.dialogueContextLabel ?? "Herken de zin"}
+              tone="neutral"
+              size="sm"
+              bordered
+              style={styles.dialogueContextBadge}
+            />
           )}
 
           {(step.type === "audio_only" || step.type === "dialogue_listen") && (
@@ -189,15 +187,7 @@ const styles = StyleSheet.create({
   },
   dialogueContextBadge: {
     alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
     marginBottom: 10,
-  },
-  dialogueContextBadgeText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
   },
   quizWrapper: { flex: 1 },
 });

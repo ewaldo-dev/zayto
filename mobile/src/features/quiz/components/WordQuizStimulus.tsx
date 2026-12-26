@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Eye, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 
 export interface WordQuizStimulusWord {
   suraytSerto: string;
@@ -92,35 +93,30 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
       />
 
       {showHintPill && (
-        <Pressable
-          onPress={onRevealLatinHint}
+        <Pill
+          label="Uitspraak-hint"
+          tone="neutral"
+          size="md"
           hitSlop={8}
-          accessibilityRole="button"
+          onPress={onRevealLatinHint}
           accessibilityLabel="Uitspraak-hint"
-          style={({ pressed }) => [
-            styles.inlineAudioPill,
-            { backgroundColor: theme.surface, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Eye size={14} color={theme.textSecondary} />
-          <Text style={[styles.hintText, { color: theme.textSecondary }]}>Uitspraak-hint</Text>
-        </Pressable>
+          leadingIcon={<Eye size={14} color={theme.textSecondary} />}
+          style={styles.inlineAudioPill}
+          textStyle={{ color: theme.textSecondary }}
+        />
       )}
 
       {showAudioPill && (
-        <Pressable
-          onPress={onPlayAudio}
+        <Pill
+          label="Opnieuw horen"
+          tone="primary"
+          size="md"
           hitSlop={8}
-          accessibilityRole="button"
+          onPress={onPlayAudio}
           accessibilityLabel="Opnieuw horen"
-          style={({ pressed }) => [
-            styles.inlineAudioPill,
-            { backgroundColor: theme.primarySoft, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Volume2 size={16} color={theme.primaryText} />
-          <Text style={[styles.inlineAudioText, { color: theme.primaryText }]}>Opnieuw horen</Text>
-        </Pressable>
+          leadingIcon={<Volume2 size={16} color={theme.primaryText} />}
+          style={styles.inlineAudioPill}
+        />
       )}
     </View>
   );
@@ -141,21 +137,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   inlineAudioPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
     minHeight: 36,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
     marginTop: 12,
-  },
-  inlineAudioText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 13,
-  },
-  hintText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 13,
   },
 });

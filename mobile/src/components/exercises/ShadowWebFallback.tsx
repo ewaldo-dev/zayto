@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Check, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { Pill } from "../suryoye-ui/Pill";
 import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
 
 interface ShadowWebFallbackProps {
@@ -55,35 +56,13 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
           const active = webStep === idx;
           const done = webStep > idx;
           return (
-            <View
+            <Pill
               key={label}
-              style={[
-                styles.webStepPill,
-                {
-                  backgroundColor: active
-                    ? theme.primarySoft
-                    : done
-                      ? theme.oliveSoft
-                      : theme.surface,
-                  borderColor: active ? theme.primary : done ? theme.olive : theme.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.webStepText,
-                  {
-                    color: active
-                      ? theme.primaryText
-                      : done
-                        ? theme.oliveText
-                        : theme.textSecondary,
-                  },
-                ]}
-              >
-                {label}
-              </Text>
-            </View>
+              label={label}
+              tone={active ? "primary" : done ? "olive" : "neutral"}
+              size="xs"
+              bordered
+            />
           );
         })}
       </View>
@@ -125,13 +104,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  webStepPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  webStepText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   tipLine: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,

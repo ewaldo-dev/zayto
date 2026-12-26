@@ -7,6 +7,7 @@ import {
   ShadowSpeakStageSilentCheck,
 } from "../../../components/exercises/ShadowSpeakStage";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -100,11 +101,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <View style={[styles.zonePill, { backgroundColor: theme.primarySoft }]}>
-          <Text style={[styles.zonePillText, { color: theme.primaryText }]}>
-            {prompt.articulationZoneNl}
-          </Text>
-        </View>
+        <Pill label={prompt.articulationZoneNl} tone="primary" size="xs" />
 
         <Pressable
           onPress={ctx.playNativeNormal}
@@ -218,8 +215,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  zonePill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  zonePillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   glyphTapRow: {
     flexDirection: "row",
     alignItems: "center",

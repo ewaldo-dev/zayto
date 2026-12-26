@@ -7,6 +7,7 @@ import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { ChapterLockInfo, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import { shouldCollapsePhaseByDefault } from "../engine/learnPathLayoutModel";
 import {
@@ -211,12 +212,12 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           FASE {displayPhaseNum}: {phase.title.toUpperCase()}
         </Text>
         {isPhaseLockedForDisplay && (
-          <View style={[styles.phaseLockedBadge, { backgroundColor: theme.surface }]}>
-            <Lock size={10} color={theme.textMuted} />
-            <Text style={[styles.phaseLockedBadgeText, { color: theme.textMuted }]}>
-              Vergrendeld
-            </Text>
-          </View>
+          <Pill
+            label="Vergrendeld"
+            tone="neutral"
+            size="xs"
+            leadingIcon={<Lock size={10} color={theme.textMuted} />}
+          />
         )}
         {isCollapsedByDefault && (
           <Pressable
@@ -343,19 +344,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     flexShrink: 1,
     minWidth: 0,
-  },
-  phaseLockedBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  phaseLockedBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.4,
   },
   collapsePhaseBtn: {
     flexDirection: "row",
