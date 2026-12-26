@@ -2,8 +2,9 @@ import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { AlertTriangle, ArrowRight, Clock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { formatClockDuration } from "../../../engine/timeFormat";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import { DashboardHeroActionHandlers, formatHeroRemaining } from "./HeroCardParts";
+import { DashboardHeroActionHandlers } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type ResumeExamAction = Extract<LearningNextAction, { kind: "resume_exam" }>;
@@ -28,7 +29,7 @@ export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({ action, 
             <Text style={styles.heroKicker}>TOETS LOOPT</Text>
           </View>
           <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>{formatHeroRemaining(action.remainingSec)} over</Text>
+            <Text style={styles.heroPillText}>{formatClockDuration(action.remainingSec)} over</Text>
           </View>
         </View>
 

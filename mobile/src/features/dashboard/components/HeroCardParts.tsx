@@ -17,13 +17,6 @@ export interface DashboardHeroActionHandlers {
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
 }
 
-export function formatHeroRemaining(sec: number): string {
-  const clamped = Math.max(0, Math.floor(sec));
-  const m = Math.floor(clamped / 60);
-  const s = clamped % 60;
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
-}
-
 export function formatHeroPhasePillNl(orderIndex: number): string | null {
   const displayPhaseNumber = getDisplayPhaseNumberForOrder(orderIndex);
   return displayPhaseNumber !== null ? `Fase ${displayPhaseNumber}` : null;

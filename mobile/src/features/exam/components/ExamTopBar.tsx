@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Clock, X } from "lucide-react-native";
 import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
+import { formatClockDuration } from "../../../engine/timeFormat";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -16,16 +17,6 @@ export interface ExamTopBarProps {
   onAbort: () => void;
   abortAccessibilityLabel?: string;
   bordered?: boolean;
-}
-
-/**
- * Formats remaining exam seconds as M:SS, clamping negative values to 0:00.
- */
-export function formatExamClock(sec: number): string {
-  const clamped = Math.max(0, Math.floor(Number.isFinite(sec) ? sec : 0));
-  const m = Math.floor(clamped / 60);
-  const s = clamped % 60;
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
 /**
@@ -94,7 +85,7 @@ export const ExamTopBar: React.FC<ExamTopBarProps> = ({
               selectable={false}
               style={[styles.timerText, { color: isLowTime ? theme.errorText : theme.textPrimary }]}
             >
-              {formatExamClock(remainingSec)}
+              {formatClockDuration(remainingSec)}
             </Text>
           </View>
         </View>
