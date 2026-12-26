@@ -6,6 +6,8 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import type { ChapterStoryRailState } from "../../chapter-story/model/chapterStoryModel";
+import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
+import { PathRow } from "./PathRow";
 
 interface ChapterStoryPathRowProps {
   story: ChapterStoryDefinition;
@@ -29,148 +31,84 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
   const isAvailable = state === "available";
   const isCompleted = state === "completed";
 
-  return (
-    <View style={styles.stopRow}>
-      <View style={styles.railCol}>
-        <View
-          style={[
-            styles.railHalf,
-            {
-              backgroundColor: isLocked ? theme.border : theme.olive,
-              opacity: isCompleted ? 0.55 : 1,
-            },
-          ]}
-        />
-        <View
-          style={[
-            isCompleted ? styles.nodeDone : styles.nodeSmall,
-            {
-              backgroundColor: isCompleted
-                ? theme.olive
-                : isAvailable
-                  ? theme.primarySoft
-                  : theme.surface,
-              borderColor: isCompleted ? theme.olive : isAvailable ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          {isCompleted ? (
-            <BookOpen size={11} color={theme.onOlive} strokeWidth={2.5} />
-          ) : isAvailable ? (
-            <BookOpen size={12} color={theme.primaryText} />
-          ) : (
-            <Lock size={10} color={theme.textMuted} />
-          )}
-        </View>
-        <View
-          style={[
-            styles.railHalf,
-            {
-              backgroundColor: isCompleted ? theme.olive : theme.border,
-              opacity: isCompleted ? 0.55 : 1,
-            },
-          ]}
-        />
-      </View>
+  const topConnector: PathRailNodeProps["topConnector"] = isLocked
+    ? "default"
+    : isCompleted
+      ? "completedMuted"
+      : "completed";
+  const bottomConnector: PathRailNodeProps["bottomConnector"] = isCompleted
+    ? "completedMuted"
+    : "default";
 
-      <View style={[styles.contentCol, isCompleted && styles.contentColCompact]}>
+  const rail: PathRailNodeProps = isCompleted
+    ? {
+        variant: "done",
+        icon: <BookOpen size={11} color={theme.onOlive} strokeWidth={2.5} />,
+        topConnector,
+        bottomConnector,
+      }
+    : isAvailable
+      ? {
+          variant: "storyAvailable",
+          icon: <BookOpen size={12} color={theme.primaryText} />,
+          topConnector,
+          bottomConnector,
+        }
+      : {
+          variant: "locked",
+          icon: <Lock size={10} color={theme.textMuted} />,
+          topConnector,
+          bottomConnector,
+        };
+
+  const completedSubtitle =
+    typeof progress?.bestScore === "number" ? `Verhaal (${progress.bestScore}%)` : "Gelezen";
+
+  return (
+    <PathStopRow rail={rail} compact={isCompleted}>
+      {isAvailable ? (
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={`Hoofdstukverhaal: ${story.titleNl}`}
           style={({ pressed }) => [
-            isAvailable
-              ? [
-                  styles.availableCard,
-                  {
-                    backgroundColor: theme.surfaceElevated,
-                    borderColor: theme.primary,
-                  },
-                ]
-              : styles.plainRow,
-            { opacity: pressed ? 0.72 : isLocked ? 0.65 : 1 },
+            styles.availableCard,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.primary,
+              opacity: pressed ? 0.72 : 1,
+            },
           ]}
         >
           <View style={styles.textCol}>
-            <Text
-              style={[
-                isCompleted ? styles.completedTitle : styles.rowTitle,
-                {
-                  color: isLocked
-                    ? theme.textMuted
-                    : isCompleted
-                      ? theme.textMuted
-                      : theme.textPrimary,
-                },
-              ]}
-            >
-              {story.titleNl}
+            <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{story.titleNl}</Text>
+            <Text style={[styles.availableSub, { color: theme.textSecondary }]}>
+              Luisteren, meelezen en 2 vragen
             </Text>
-            {isAvailable && (
-              <Text style={[styles.availableSub, { color: theme.textSecondary }]}>
-                Luisteren, meelezen en 2 vragen
-              </Text>
-            )}
-            {isCompleted && (
-              <Text style={[styles.tagDone, { color: theme.oliveText }]}>
-                {typeof progress?.bestScore === "number"
-                  ? `Verhaal (${progress.bestScore}%)`
-                  : "Gelezen"}
-              </Text>
-            )}
-            {isLocked && (
-              <Text style={[styles.lockedTag, { color: theme.textMuted }]}>Verhaal</Text>
-            )}
           </View>
 
-          {isAvailable && (
-            <View style={[styles.startBadge, { backgroundColor: theme.primarySoft }]}>
-              <Text style={[styles.startBadgeText, { color: theme.primaryText }]}>Lees</Text>
-            </View>
-          )}
+          <View style={[styles.startBadge, { backgroundColor: theme.primarySoft }]}>
+            <Text style={[styles.startBadgeText, { color: theme.primaryText }]}>Lees</Text>
+          </View>
         </Pressable>
-      </View>
-    </View>
+      ) : (
+        <PathRow
+          title={story.titleNl}
+          subtitle={isCompleted ? completedSubtitle : "Verhaal"}
+          titleTone="muted"
+          subtitleTone={isCompleted ? "olive" : "muted"}
+          titleSize="sm"
+          density="compact"
+          dimmed={isLocked}
+          accessibilityLabel={`Hoofdstukverhaal: ${story.titleNl}`}
+          onPress={onPress}
+        />
+      )}
+    </PathStopRow>
   );
 };
 
 const styles = StyleSheet.create({
-  stopRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  railCol: {
-    width: 34,
-    alignItems: "center",
-    marginRight: 12,
-  },
-  railHalf: {
-    width: 2,
-    flex: 1,
-  },
-  nodeDone: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeSmall: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  contentCol: {
-    flex: 1,
-    justifyContent: "center",
-    paddingVertical: 4,
-  },
-  contentColCompact: {
-    paddingVertical: 2,
-  },
   availableCard: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -181,25 +119,14 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     gap: 10,
   },
-  plainRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    paddingVertical: 8,
-    paddingRight: 6,
-    gap: 8,
+  textCol: {
+    flex: 1,
+    minWidth: 0,
   },
-  textCol: { flex: 1, minWidth: 0 },
   rowTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13.5,
     lineHeight: 19,
-    flexShrink: 1,
-  },
-  completedTitle: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
     flexShrink: 1,
   },
   availableSub: {
@@ -219,18 +146,5 @@ const styles = StyleSheet.create({
   startBadgeText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11.5,
-  },
-  tagDone: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    lineHeight: 15,
-    marginTop: 2,
-    opacity: 0.85,
-  },
-  lockedTag: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11.5,
-    lineHeight: 15,
-    marginTop: 2,
   },
 });
