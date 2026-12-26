@@ -171,6 +171,10 @@ function RootLayout() {
                 options={{ headerShown: false, gestureEnabled: false }}
               />
               <Stack.Screen
+                name="alphabet/exam"
+                options={{ headerShown: false, gestureEnabled: false }}
+              />
+              <Stack.Screen
                 name="settings/index"
                 options={{ headerShown: false, animation: "slide_from_right" }}
               />

@@ -16,6 +16,7 @@ import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { ExamTopBar } from "../exam/components/ExamTopBar";
+import { useExamGestureLock } from "../exam/hooks/useExamGestureLock";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
 import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
 import {
@@ -33,6 +34,7 @@ export default function ScriptExamScreen() {
   const mode: ScriptExamMode = params.mode === "placement" ? "placement" : "phase";
 
   const ctrl = useScriptExamController(mode);
+  useExamGestureLock(ctrl.isRunning);
   const { isPrivacyShielded, isSplitScreenBlocked } = useExamProctoring({
     active: ctrl.isRunning,
     onReplaceCurrentQuestion: ctrl.replaceCurrentQuestion,

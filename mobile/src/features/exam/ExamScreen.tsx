@@ -22,6 +22,7 @@ import { ExamGateView } from "./components/ExamGateView";
 import { ExamReportView } from "./components/ExamReportView";
 import { ExamTopBar } from "./components/ExamTopBar";
 import { useExamController } from "./hooks/useExamController";
+import { useExamGestureLock } from "./hooks/useExamGestureLock";
 import { useExamProctoring } from "./hooks/useExamProctoring";
 
 export default function ExamScreen() {
@@ -31,6 +32,7 @@ export default function ExamScreen() {
   const examKey = typeof key === "string" ? key : "";
 
   const ctrl = useExamController(examKey);
+  useExamGestureLock(ctrl.isActive);
   const { isPrivacyShielded, isSplitScreenBlocked } = useExamProctoring({
     active: ctrl.isActive,
     onReplaceCurrentQuestion: ctrl.replaceCurrentQuestion,

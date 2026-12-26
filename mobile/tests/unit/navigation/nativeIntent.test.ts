@@ -43,10 +43,19 @@ describe("redirectSystemPath (+native-intent) reading and scheme handling", () =
     );
   });
 
-  it("still blocks /exam routes across relative and custom-scheme URLs", () => {
+  it("still blocks /exam and /alphabet/exam routes across relative and custom-scheme URLs", () => {
     expect(redirectSystemPath({ path: "/exam/phase_1", initial: true })).toBe("/(tabs)/learn");
     expect(redirectSystemPath({ path: "zayto://exam/phase_1", initial: true })).toBe(
       "/(tabs)/learn"
     );
+    expect(redirectSystemPath({ path: "zayto://alphabet/exam?mode=phase", initial: true })).toBe(
+      "/(tabs)/learn"
+    );
+    expect(
+      redirectSystemPath({
+        path: "zayto://alphabet/lesson/script_01_letters_a?mode=remediation&examKey=phase_script",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
   });
 });

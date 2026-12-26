@@ -28,11 +28,16 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
   }
 
   const lowerPath = normalizeIntentPathname(pathname);
-  if (lowerPath === "/exam" || lowerPath.startsWith("/exam/")) {
+  if (
+    lowerPath === "/exam" ||
+    lowerPath.startsWith("/exam/") ||
+    lowerPath === "/alphabet/exam" ||
+    lowerPath.startsWith("/alphabet/exam/")
+  ) {
     return "/(tabs)/learn";
   }
 
-  if (lowerPath.startsWith("/lesson/")) {
+  if (lowerPath.startsWith("/lesson/") || lowerPath.startsWith("/alphabet/lesson/")) {
     const params = new URLSearchParams(search);
     if (params.get("mode") === "remediation" || params.has("examKey")) {
       return "/(tabs)/learn";
