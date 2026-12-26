@@ -36,32 +36,27 @@ export interface RailConnectorsInput {
   isPassed: boolean;
   isCurrentOrReady: boolean;
   prevPassed?: boolean;
-  muteCompleted?: boolean;
 }
 
 /**
  * Resolves top and bottom timeline rail connector states for both Part 1 script
- * lessons and Part 2+ chapters so passed->active transitions never split colors.
+ * lessons and Part 2+ chapters so every shared segment uses one uniform color.
  */
 export function resolveRailConnectors({
   isFirst,
   isPassed,
   isCurrentOrReady,
   prevPassed = false,
-  muteCompleted = false,
 }: RailConnectorsInput): {
   topConnector: PathConnectorState;
   bottomConnector: PathConnectorState;
 } {
-  const completedState: PathConnectorState = muteCompleted ? "completedMuted" : "completed";
   const topConnector: PathConnectorState = isFirst
     ? "hidden"
-    : isPassed
-      ? completedState
-      : isCurrentOrReady || prevPassed
-        ? "completed"
-        : "default";
-  const bottomConnector: PathConnectorState = isPassed ? completedState : "default";
+    : isPassed || isCurrentOrReady || prevPassed
+      ? "completed"
+      : "default";
+  const bottomConnector: PathConnectorState = isPassed ? "completed" : "default";
 
   return { topConnector, bottomConnector };
 }

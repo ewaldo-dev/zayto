@@ -4,6 +4,7 @@ import {
   PathRailNode,
   PathStopRow,
 } from "../../../src/features/learning-path/components/PathRailNode";
+import { resolveRailConnectors } from "../../../src/features/learning-path/engine/learnPathPhaseModel";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
@@ -21,11 +22,11 @@ describe("PathRailNode and PathStopRow", () => {
     useAppStore.setState({ themeMode: "light" });
   });
 
-  test("renders compact 20px done node with theme.olive connector in dark mode", async () => {
+  test("renders compact 20px done node with solid opaque railCompleted connectors in dark mode", async () => {
     useAppStore.setState({ themeMode: "dark" });
 
     const { toJSON, unmount } = await render(
-      <PathRailNode variant="done" topConnector="completed" bottomConnector="completedMuted" />
+      <PathRailNode variant="done" topConnector="completed" bottomConnector="completed" />
     );
 
     const root = toJSON() as unknown as {
@@ -42,10 +43,10 @@ describe("PathRailNode and PathStopRow", () => {
     );
 
     expect(topLine).toMatchObject({
-      backgroundColor: SURYOYE_PALETTE.dark.olive,
-      opacity: 1,
+      backgroundColor: SURYOYE_PALETTE.dark.railCompleted,
     });
     expect(topLine?.backgroundColor).not.toBe(SURYOYE_PALETTE.dark.oliveText);
+    expect(topLine?.opacity).toBeUndefined();
     expect(doneCircle).toMatchObject({
       width: 20,
       height: 20,
@@ -53,10 +54,77 @@ describe("PathRailNode and PathStopRow", () => {
       backgroundColor: SURYOYE_PALETTE.dark.olive,
     });
     expect(bottomLine).toMatchObject({
-      backgroundColor: SURYOYE_PALETTE.dark.olive,
-      opacity: 0.55,
+      backgroundColor: SURYOYE_PALETTE.dark.railCompleted,
     });
+    expect(bottomLine?.opacity).toBeUndefined();
     await unmount();
+  });
+
+  test.each(["light", "dark"] as const)(
+    "uses solid hex colors without sub-1 opacity for completed and default connectors in %s mode",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+
+      const { toJSON, unmount } = await render(
+        <PathRailNode variant="active" topConnector="completed" bottomConnector="default" />
+      );
+
+      const root = toJSON() as unknown as {
+        children: { props: Record<string, unknown> }[];
+      };
+      const topLine = StyleSheet.flatten(
+        root.children[0].props.style as Parameters<typeof StyleSheet.flatten>[0]
+      );
+      const bottomLine = StyleSheet.flatten(
+        root.children[2].props.style as Parameters<typeof StyleSheet.flatten>[0]
+      );
+
+      expect(topLine?.backgroundColor).toBe(SURYOYE_PALETTE[mode].railCompleted);
+      expect(topLine?.backgroundColor).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(topLine?.opacity === undefined || topLine.opacity === 1).toBe(true);
+
+      expect(bottomLine?.backgroundColor).toBe(SURYOYE_PALETTE[mode].border);
+      expect(bottomLine?.backgroundColor).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(bottomLine?.opacity === undefined || bottomLine.opacity === 1).toBe(true);
+
+      await unmount();
+    }
+  );
+
+  test("resolveRailConnectors keeps shared segments uniform across completed, active, and locked stops", () => {
+    const completedFirst = resolveRailConnectors({
+      isFirst: true,
+      isPassed: true,
+      isCurrentOrReady: false,
+    });
+    const completedSecond = resolveRailConnectors({
+      isFirst: false,
+      isPassed: true,
+      isCurrentOrReady: false,
+      prevPassed: true,
+    });
+    const activeThird = resolveRailConnectors({
+      isFirst: false,
+      isPassed: false,
+      isCurrentOrReady: true,
+      prevPassed: true,
+    });
+    const lockedFourth = resolveRailConnectors({
+      isFirst: false,
+      isPassed: false,
+      isCurrentOrReady: false,
+      prevPassed: false,
+    });
+
+    expect(completedFirst.topConnector).toBe("hidden");
+    expect(completedFirst.bottomConnector).toBe("completed");
+    expect(completedSecond.topConnector).toBe("completed");
+    expect(completedSecond.bottomConnector).toBe("completed");
+    expect(activeThird.topConnector).toBe("completed");
+    expect(completedSecond.bottomConnector).toBe(activeThird.topConnector);
+    expect(activeThird.bottomConnector).toBe("default");
+    expect(lockedFourth.topConnector).toBe("default");
+    expect(lockedFourth.bottomConnector).toBe("default");
   });
 
   test("renders active node tones and label", async () => {

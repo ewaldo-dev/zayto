@@ -28,6 +28,7 @@ export const SURYOYE_PALETTE = {
     terracottaSoft: "rgba(145, 68, 39, 0.12)",
     olive: "#4A5D44",
     oliveSoft: "rgba(74, 93, 68, 0.14)",
+    railCompleted: "#7E8A76",
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B33A3A",
@@ -85,6 +86,7 @@ export const SURYOYE_PALETTE = {
     terracottaSoft: "rgba(223, 146, 112, 0.16)",
     olive: "#4A5D44",
     oliveSoft: "rgba(150, 176, 154, 0.16)",
+    railCompleted: "#5C7355",
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B33A3A",
@@ -145,6 +147,7 @@ export interface SuryoyeTheme {
   terracottaSoft: string;
   olive: string;
   oliveSoft: string;
+  railCompleted: string;
   success: string;
   warning: string;
   error: string;

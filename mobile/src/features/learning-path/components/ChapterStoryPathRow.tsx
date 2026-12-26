@@ -32,13 +32,9 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
   const isAvailable = state === "available";
   const isCompleted = state === "completed";
 
-  const topConnector: PathRailNodeProps["topConnector"] = isLocked
-    ? "default"
-    : isCompleted
-      ? "completedMuted"
-      : "completed";
+  const topConnector: PathRailNodeProps["topConnector"] = isLocked ? "default" : "completed";
   const bottomConnector: PathRailNodeProps["bottomConnector"] = isCompleted
-    ? "completedMuted"
+    ? "completed"
     : "default";
 
   const rail: PathRailNodeProps = isCompleted

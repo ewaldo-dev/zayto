@@ -145,9 +145,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   }
 
   const examTopConnector: PathRailNodeProps["topConnector"] = allChaptersPassed
-    ? phasePassed
-      ? "completedMuted"
-      : "completed"
+    ? "completed"
     : "default";
 
   const examRail: PathRailNodeProps = isPhaseExamActive

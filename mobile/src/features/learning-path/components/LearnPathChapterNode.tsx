@@ -54,7 +54,6 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
     isFirst,
     isPassed,
     isCurrentOrReady: isCurrent || isReadyForExam,
-    muteCompleted: true,
   });
 
   const rail: PathRailNodeProps = isPassed

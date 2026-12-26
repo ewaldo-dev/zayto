@@ -4,7 +4,7 @@ import { Check, Lock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
-export type PathConnectorState = "hidden" | "default" | "completed" | "completedMuted";
+export type PathConnectorState = "hidden" | "default" | "completed";
 
 export type PathNodeVariant =
   "done" | "active" | "idle" | "locked" | "ready" | "remediation" | "examReady" | "storyAvailable";
@@ -32,21 +32,19 @@ export interface PathStopRowProps {
   children: React.ReactNode;
 }
 
-function resolveConnectorStyle(
+function resolveConnectorColor(
   state: PathConnectorState,
-  olive: string,
-  border: string
-): { backgroundColor: string; opacity: number } {
+  completedColor: string,
+  upcomingColor: string
+): string {
   switch (state) {
     case "hidden":
-      return { backgroundColor: "transparent", opacity: 1 };
+      return "transparent";
     case "completed":
-      return { backgroundColor: olive, opacity: 1 };
-    case "completedMuted":
-      return { backgroundColor: olive, opacity: 0.55 };
+      return completedColor;
     case "default":
     default:
-      return { backgroundColor: border, opacity: 1 };
+      return upcomingColor;
   }
 }
 
@@ -65,8 +63,8 @@ export const PathRailNode: React.FC<PathRailNodeProps> = ({
   compactLabel = false,
 }) => {
   const theme = useSuryoyeTheme();
-  const topStyle = resolveConnectorStyle(topConnector, theme.olive, theme.border);
-  const bottomStyle = resolveConnectorStyle(bottomConnector, theme.olive, theme.border);
+  const topColor = resolveConnectorColor(topConnector, theme.railCompleted, theme.border);
+  const bottomColor = resolveConnectorColor(bottomConnector, theme.railCompleted, theme.border);
   const labelStyle = compactLabel ? styles.nodeNumCompact : styles.nodeNum;
 
   const renderNode = () => {
@@ -174,9 +172,9 @@ export const PathRailNode: React.FC<PathRailNodeProps> = ({
 
   return (
     <View style={styles.railCol}>
-      <View style={[styles.railHalf, topStyle]} />
+      <View style={[styles.railHalf, styles.railHalfTop, { backgroundColor: topColor }]} />
       {renderNode()}
-      <View style={[styles.railHalf, bottomStyle]} />
+      <View style={[styles.railHalf, styles.railHalfBottom, { backgroundColor: bottomColor }]} />
     </View>
   );
 };
@@ -206,6 +204,12 @@ const styles = StyleSheet.create({
   railHalf: {
     width: 2,
     flex: 1,
+  },
+  railHalfTop: {
+    marginTop: -StyleSheet.hairlineWidth,
+  },
+  railHalfBottom: {
+    marginBottom: -StyleSheet.hairlineWidth,
   },
   nodeCompactDone: {
     width: 20,

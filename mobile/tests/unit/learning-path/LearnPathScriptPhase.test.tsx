@@ -192,6 +192,7 @@ describe("LearnPathScriptPhase", () => {
 
     const jsonString = JSON.stringify(toJSON());
     expect(jsonString).toContain(SURYOYE_PALETTE.dark.olive);
+    expect(jsonString).toContain(SURYOYE_PALETTE.dark.railCompleted);
     expect(jsonString).not.toContain(`"backgroundColor":"${SURYOYE_PALETTE.dark.oliveText}"`);
 
     await unmount();
@@ -242,11 +243,20 @@ describe("LearnPathScriptPhase", () => {
         }>;
       }>;
     };
+    const completedStopRow = tree.children[1];
+    const completedBottomConnector = completedStopRow.children?.[0]?.children?.[2];
     const activeStopRow = tree.children[2];
     const activeRailCol = activeStopRow.children?.[0];
     const activeTopConnector = activeRailCol?.children?.[0];
-    expect(StyleSheet.flatten(activeTopConnector?.props?.style)).toMatchObject({
-      backgroundColor: SURYOYE_PALETTE.light.olive,
+    const completedBottomStyle = StyleSheet.flatten(completedBottomConnector?.props?.style);
+    const activeTopStyle = StyleSheet.flatten(activeTopConnector?.props?.style);
+    expect(completedBottomStyle).toMatchObject({
+      backgroundColor: SURYOYE_PALETTE.light.railCompleted,
     });
+    expect(activeTopStyle).toMatchObject({
+      backgroundColor: SURYOYE_PALETTE.light.railCompleted,
+    });
+    expect(completedBottomStyle?.opacity).toBeUndefined();
+    expect(activeTopStyle?.opacity).toBeUndefined();
   });
 });
