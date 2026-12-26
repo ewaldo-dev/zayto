@@ -1,0 +1,52 @@
+import { redirectSystemPath } from "../../../src/app/+native-intent";
+
+describe("redirectSystemPath (+native-intent) reading and scheme handling", () => {
+  it("redirects /reading variants and custom schemes to readings section", () => {
+    expect(redirectSystemPath({ path: "/reading", initial: true })).toBe(
+      "/(tabs)/dictionary?section=readings"
+    );
+    expect(redirectSystemPath({ path: "/reading/", initial: false })).toBe(
+      "/(tabs)/dictionary?section=readings"
+    );
+    expect(redirectSystemPath({ path: "zayto://reading", initial: true })).toBe(
+      "/(tabs)/dictionary?section=readings"
+    );
+    expect(redirectSystemPath({ path: "zayto:///reading/", initial: false })).toBe(
+      "/(tabs)/dictionary?section=readings"
+    );
+  });
+
+  it("redirects ?tab=surcofo variants (case-insensitive, stripping #fragments)", () => {
+    expect(redirectSystemPath({ path: "/reading?tab=surcofo", initial: true })).toBe(
+      "/(tabs)/dictionary?section=surcofo"
+    );
+    expect(redirectSystemPath({ path: "zayto://reading?tab=surcofo", initial: true })).toBe(
+      "/(tabs)/dictionary?section=surcofo"
+    );
+    expect(redirectSystemPath({ path: "zayto://reading?tab=SURCOFO#top", initial: false })).toBe(
+      "/(tabs)/dictionary?section=surcofo"
+    );
+    expect(redirectSystemPath({ path: "/reading?tab=unknown#frag", initial: false })).toBe(
+      "/(tabs)/dictionary?section=readings"
+    );
+  });
+
+  it("leaves /reading/[id] and /reading/exercises/[id] untouched", () => {
+    expect(redirectSystemPath({ path: "/reading/reading_1", initial: false })).toBe(
+      "/reading/reading_1"
+    );
+    expect(redirectSystemPath({ path: "zayto://reading/reading_1", initial: true })).toBe(
+      "zayto://reading/reading_1"
+    );
+    expect(redirectSystemPath({ path: "/reading/exercises/reading_1", initial: false })).toBe(
+      "/reading/exercises/reading_1"
+    );
+  });
+
+  it("still blocks /exam routes across relative and custom-scheme URLs", () => {
+    expect(redirectSystemPath({ path: "/exam/phase_1", initial: true })).toBe("/(tabs)/learn");
+    expect(redirectSystemPath({ path: "zayto://exam/phase_1", initial: true })).toBe(
+      "/(tabs)/learn"
+    );
+  });
+});

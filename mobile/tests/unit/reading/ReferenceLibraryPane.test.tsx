@@ -13,10 +13,6 @@ jest.mock("lucide-react-native", () => ({
   X: () => null,
 }));
 
-jest.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn() }),
   useFocusEffect: () => undefined,
@@ -58,7 +54,7 @@ describe("ReferenceLibraryPane", () => {
     const scrollToSpy = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
 
     const { getByLabelText, getByText, queryByText, rerender } = await render(
-      <ReferenceLibraryPane mode="readings" insideTabBar />
+      <ReferenceLibraryPane mode="readings" />
     );
 
     expect(getByText(/Verhalen \(Qëryono\):/)).toBeTruthy();
@@ -78,7 +74,7 @@ describe("ReferenceLibraryPane", () => {
     expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: false });
 
     scrollToSpy.mockClear();
-    await rerender(<ReferenceLibraryPane mode="surcofo" insideTabBar />);
+    await rerender(<ReferenceLibraryPane mode="surcofo" />);
     expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: false });
 
     scrollToSpy.mockRestore();
@@ -88,9 +84,7 @@ describe("ReferenceLibraryPane", () => {
     jest.useFakeTimers();
     const scrollToSpy = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
 
-    const { getByLabelText, getByTestId } = await render(
-      <ReferenceLibraryPane mode="readings" insideTabBar />
-    );
+    const { getByLabelText, getByTestId } = await render(<ReferenceLibraryPane mode="readings" />);
     const searchInput = getByLabelText("Zoek een verhaal...");
     const scrollView = getByTestId("reference-library-scroll");
 

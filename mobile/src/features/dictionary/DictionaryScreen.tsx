@@ -34,25 +34,49 @@ const keyExtractor = (item: DictionaryListItem): string => item.key;
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { section } = useLocalSearchParams<{ section?: string }>();
+  const { section } = useLocalSearchParams<{ section?: string | string[] }>();
   const flatListRef = useRef<FlatList<DictionaryListItem>>(null);
   const ctrl = useDictionaryController(flatListRef);
 
+  const rawSectionParam = Array.isArray(section) ? section[0] : section;
   const normalizedSectionParam: NaslagSection | null =
-    section === "readings" || section === "surcofo" || section === "words" ? section : null;
+    rawSectionParam === "readings" || rawSectionParam === "surcofo" || rawSectionParam === "words"
+      ? rawSectionParam
+      : null;
   const [prevSectionParam, setPrevSectionParam] = useState<NaslagSection | null>(
     normalizedSectionParam
   );
   const [activeSection, setActiveSection] = useState<NaslagSection>(
     normalizedSectionParam ?? "words"
   );
+  const [pendingSection, setPendingSection] = useState<NaslagSection | null>(null);
 
   if (normalizedSectionParam !== prevSectionParam) {
     setPrevSectionParam(normalizedSectionParam);
     if (normalizedSectionParam !== null) {
-      setActiveSection(normalizedSectionParam);
+      if (pendingSection === normalizedSectionParam) {
+        setPendingSection(null);
+      } else if (pendingSection === null) {
+        setActiveSection(normalizedSectionParam);
+      } else {
+        setPendingSection(null);
+      }
+    } else if (pendingSection !== null) {
+      setPendingSection(null);
     }
   }
+
+  const handleSelectSection = useCallback(
+    (next: NaslagSection) => {
+      if (next === activeSection) {
+        return;
+      }
+      setActiveSection(next);
+      setPendingSection(next === normalizedSectionParam ? null : next);
+      router.setParams({ section: next });
+    },
+    [activeSection, normalizedSectionParam, router]
+  );
 
   const handleNavigate = useCallback(
     (path: Href) => {
@@ -133,12 +157,12 @@ export default function DictionaryScreen() {
       <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
         <View style={styles.naslagBarInner}>
           <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
-          <NaslagSectionTabs activeSection={activeSection} onSelectSection={setActiveSection} />
+          <NaslagSectionTabs activeSection={activeSection} onSelectSection={handleSelectSection} />
         </View>
       </View>
 
       {activeSection !== "words" ? (
-        <ReferenceLibraryPane mode={activeSection} insideTabBar />
+        <ReferenceLibraryPane mode={activeSection} />
       ) : (
         <>
           <DictionaryHeader
