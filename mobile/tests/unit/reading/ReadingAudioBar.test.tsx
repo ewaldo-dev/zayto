@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
+import { PILL_ROW_HIT_SLOP } from "../../../src/components/suryoye-ui/Pill";
 import { ReadingAudioBar } from "../../../src/features/reading/components/ReadingAudioBar";
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -71,7 +72,9 @@ describe("ReadingAudioBar", () => {
     expect(pausedSubtitle.props.numberOfLines).toBeUndefined();
     expect(pausedSubtitle.props.children).not.toContain("\u00B7");
 
-    await fireEvent.press(getByLabelText("Wissel afspeelsnelheid"));
+    const speedBtn = getByLabelText("Afspeelsnelheid 0.75x, tik om te wisselen");
+    expect(speedBtn.props.hitSlop).toEqual(PILL_ROW_HIT_SLOP);
+    await fireEvent.press(speedBtn);
     expect(onToggleSpeed).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(getByLabelText("Vorige audio-alinea"));

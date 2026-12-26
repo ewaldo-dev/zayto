@@ -1,15 +1,7 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  BookOpen,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  HelpCircle,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { StyleSheet, Text, View } from "react-native";
+import { BookOpen, Eye, EyeOff, HelpCircle, Sparkles } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import type {
   ExerciseQuestionStatus,
   ExerciseRowItem,
@@ -24,6 +16,7 @@ import {
   extractRowScripts,
   isTrackableExerciseRow,
 } from "../model/readingExerciseModel";
+import { ExerciseEvalRow } from "./ExerciseEvalRow";
 
 interface GroupedGrammarCardProps {
   exercise: LessonExerciseItem;
@@ -134,11 +127,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
     >
       <View style={styles.headerBlock}>
         <View style={styles.badgeRow}>
-          <View style={[styles.taskBadge, { backgroundColor: theme.primarySoft }]}>
-            <Text style={[styles.taskBadgeText, { color: theme.primaryText }]}>
-              {exercise.taskLabelNl || "Grammatica"}
-            </Text>
-          </View>
+          <Pill label={exercise.taskLabelNl || "Grammatica"} size="xs" tone="primary" uppercase />
           <Text style={[styles.countText, { color: theme.textMuted }]}>
             {visibleRows.length} {visibleRows.length === 1 ? "onderdeel" : "onderdelen"}
           </Text>
@@ -168,22 +157,17 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               const def = getGrammarTermDefinition(termKey);
               if (!def) return null;
               return (
-                <Pressable
+                <Pill
                   key={`${exercise.id}_term_${termKey}`}
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    onOpenGrammarTerm(termKey);
-                  }}
-                  style={[
-                    styles.termChip,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                  ]}
-                >
-                  <HelpCircle size={11} color={theme.primaryText} />
-                  <Text style={[styles.termChipText, { color: theme.textPrimary }]}>
-                    {def.suraytLat} ({def.labelNl})
-                  </Text>
-                </Pressable>
+                  label={`${def.suraytLat} (${def.labelNl})`}
+                  size="sm"
+                  tone="neutral"
+                  bordered
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  onPress={() => onOpenGrammarTerm(termKey)}
+                  leadingIcon={<HelpCircle size={11} color={theme.primaryText} />}
+                />
               );
             })}
           </View>
@@ -270,106 +254,43 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               </View>
 
               <View style={styles.subActionRow}>
-                <Pressable
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    setRevealedKeys((prev) => ({ ...prev, [qKey]: !prev[qKey] }));
-                  }}
-                  style={[
-                    styles.actionChip,
-                    {
-                      backgroundColor: isRevealed ? theme.primarySoft : theme.surfaceElevated,
-                      borderColor: isRevealed ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  {isRevealed ? (
-                    <EyeOff size={12} color={theme.primaryText} />
-                  ) : (
-                    <Eye size={12} color={theme.textSecondary} />
-                  )}
-                  <Text
-                    style={[
-                      styles.actionChipText,
-                      { color: isRevealed ? theme.primaryText : theme.textSecondary },
-                    ]}
-                  >
-                    {isRevealed ? "Verberg antwoord" : "Toon antwoord"}
-                  </Text>
-                </Pressable>
+                <Pill
+                  label={isRevealed ? "Verberg antwoord" : "Toon antwoord"}
+                  size="sm"
+                  tone={isRevealed ? "primary" : "elevated"}
+                  bordered
+                  selected={isRevealed}
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  onPress={() => setRevealedKeys((prev) => ({ ...prev, [qKey]: !prev[qKey] }))}
+                  leadingIcon={
+                    isRevealed ? (
+                      <EyeOff size={12} color={theme.primaryText} />
+                    ) : (
+                      <Eye size={12} color={theme.textSecondary} />
+                    )
+                  }
+                />
 
                 {hasHint && (
-                  <Pressable
-                    onPress={() => {
-                      triggerSelectionHaptic();
-                      onOpenStoryParagraph(row.hintParagraphIndex as number);
-                    }}
-                    style={[
-                      styles.actionChip,
-                      { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                    ]}
-                  >
-                    <BookOpen size={12} color={theme.primaryText} />
-                    <Text style={[styles.actionChipText, { color: theme.primaryText }]}>
-                      Deel {(row.hintParagraphIndex ?? 0) + 1}
-                    </Text>
-                  </Pressable>
+                  <Pill
+                    label={`Deel ${(row.hintParagraphIndex ?? 0) + 1}`}
+                    size="sm"
+                    tone="elevated"
+                    bordered
+                    haptic
+                    hitSlop={PILL_ROW_HIT_SLOP}
+                    onPress={() => onOpenStoryParagraph(row.hintParagraphIndex as number)}
+                    leadingIcon={<BookOpen size={12} color={theme.primaryText} />}
+                  />
                 )}
               </View>
 
               {isRevealed && renderAnswerBlock(row, qKey, false)}
 
               {(isRevealed || Boolean(status)) && (
-                <View style={[styles.evalRow, { borderTopColor: theme.border }]}>
-                  <Pressable
-                    onPress={() => onSetStatus(qKey, "understood")}
-                    style={[
-                      styles.evalBtn,
-                      {
-                        backgroundColor:
-                          status === "understood" ? theme.oliveSoft : theme.surfaceElevated,
-                        borderColor: status === "understood" ? theme.olive : theme.border,
-                      },
-                    ]}
-                  >
-                    <CheckCircle2
-                      size={13}
-                      color={status === "understood" ? theme.oliveText : theme.textMuted}
-                    />
-                    <Text
-                      style={[
-                        styles.evalText,
-                        { color: status === "understood" ? theme.oliveText : theme.textSecondary },
-                      ]}
-                    >
-                      Begrepen
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => onSetStatus(qKey, "practice")}
-                    style={[
-                      styles.evalBtn,
-                      {
-                        backgroundColor:
-                          status === "practice" ? theme.primarySoft : theme.surfaceElevated,
-                        borderColor: status === "practice" ? theme.primary : theme.border,
-                      },
-                    ]}
-                  >
-                    <RotateCcw
-                      size={13}
-                      color={status === "practice" ? theme.primaryText : theme.textMuted}
-                    />
-                    <Text
-                      style={[
-                        styles.evalText,
-                        { color: status === "practice" ? theme.primaryText : theme.textSecondary },
-                      ]}
-                    >
-                      Nog oefenen
-                    </Text>
-                  </Pressable>
+                <View style={[styles.evalDivider, { borderTopColor: theme.border }]}>
+                  <ExerciseEvalRow status={status} onSelect={(next) => onSetStatus(qKey, next)} />
                 </View>
               )}
             </View>
@@ -393,17 +314,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  taskBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  taskBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
   countText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
   instructionNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14.5, lineHeight: 21 },
   promptLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5, lineHeight: 18 },
@@ -416,17 +326,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "right",
   },
-  termRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
-  termChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  termChipText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11 },
+  termRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
   exampleBox: {
     borderRadius: 12,
     borderWidth: 1,
@@ -465,16 +365,6 @@ const styles = StyleSheet.create({
   },
   itemNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5, lineHeight: 18 },
   subActionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  actionChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  actionChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
   answerBox: {
     borderRadius: 10,
     borderWidth: 1,
@@ -502,21 +392,8 @@ const styles = StyleSheet.create({
   },
   fieldNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
   answerNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
-  evalRow: {
-    flexDirection: "row",
-    gap: 8,
+  evalDivider: {
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  evalBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    borderRadius: 9,
-    borderWidth: 1,
-    paddingVertical: 7,
-  },
-  evalText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
 });

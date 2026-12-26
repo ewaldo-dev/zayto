@@ -1,6 +1,6 @@
 # Google Play Store Assets (v1.0)
 
-Store graphics for **Zayto** v1.0.0 (`ZAY-14`, `ZAY-5`). All PNG files in this directory are
+Store graphics for **Zayto** v1.0.0. All PNG files in this directory are
 exported as **24-bit RGB PNG** (`Format24bppRgb`, no alpha channel) to comply with Google Play
 Console upload requirements.
 

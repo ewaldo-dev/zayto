@@ -39,6 +39,7 @@ export interface PillBaseProps {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   testID?: string;
 }
 
@@ -82,6 +83,9 @@ const DEFAULT_HIT_SLOP: Record<Exclude<PillSize, "xs">, Insets> = {
   md: { top: 8, bottom: 8, left: 8, right: 8 },
 };
 
+/** Vertical-only hitSlop for interactive pills in rows with rowGap >= 8. */
+export const PILL_ROW_HIT_SLOP: Insets = { top: 4, bottom: 4, left: 0, right: 0 };
+
 /**
  * Shared WCAG-compliant status badge and interactive chip/switch pill.
  * Renders a plain View when static, or a Pressable with a >= 44px effective
@@ -100,6 +104,7 @@ export const Pill: React.FC<PillProps> = ({
   style,
   textStyle,
   accessibilityLabel,
+  accessibilityHint,
   testID,
   onPress,
   accessibilityRole,
@@ -117,6 +122,7 @@ export const Pill: React.FC<PillProps> = ({
   const containerStyle: StyleProp<ViewStyle> = [
     styles.base,
     sizeStyles.container,
+    onPress ? styles.interactiveTarget : null,
     {
       backgroundColor: colors.bg,
       borderColor: isBordered ? colors.border : "transparent",
@@ -172,6 +178,7 @@ export const Pill: React.FC<PillProps> = ({
       hitSlop={hitSlop ?? DEFAULT_HIT_SLOP[interactiveSize]}
       accessibilityRole={resolvedRole}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={resolvedState}
       style={({ pressed }) => [containerStyle, { opacity: disabled ? 0.55 : pressed ? 0.8 : 1 }]}
     >
@@ -229,7 +236,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "flex-start",
+    maxWidth: "100%",
     borderRadius: RADII.pill,
+  },
+  interactiveTarget: {
+    minHeight: 36,
+    minWidth: 44,
   },
   text: {
     fontFamily: SURAYT_FONTS.latinBold,

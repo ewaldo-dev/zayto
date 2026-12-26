@@ -142,7 +142,7 @@ docker compose up --build mobile
 ```
 
 ### DevContainer
-Open `C:\coding\zayto` in VS Code / Antigravity (with Dev Containers extension) or GitHub Codespaces and select **Reopen in Container**. `postCreateCommand` automatically installs both `mobile` (`npm ci`) and `scraper` (`uv venv` + `requirements.txt`).
+Open the repository root in VS Code / Antigravity (with Dev Containers extension) or GitHub Codespaces and select **Reopen in Container**. `postCreateCommand` automatically installs both `mobile` (`npm ci`) and `scraper` (`uv venv` + `requirements.txt`).
 
 ---
 

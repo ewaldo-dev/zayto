@@ -1,10 +1,11 @@
 import type React from "react";
 import { useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../components/suryoye-ui/Pill";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
@@ -94,37 +95,29 @@ export default function ReadingDetailScreen() {
           story.glossary.length > 0 || story.exercises.length > 0 ? (
             <>
               {story.glossary.length > 0 && (
-                <Pressable
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    ctrl.openGlossary(null, null);
-                  }}
-                  style={[
-                    styles.headerChipBtn,
-                    { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-                  ]}
-                  accessibilityRole="button"
+                <Pill
+                  label={String(story.glossary.length)}
+                  size="sm"
+                  tone="primary"
+                  bordered
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  onPress={() => ctrl.openGlossary(null, null)}
+                  leadingIcon={<BookOpen size={13} color={theme.primaryText} />}
                   accessibilityLabel="Open woordenlijst"
-                >
-                  <BookOpen size={13} color={theme.primaryText} />
-                  <Text style={[styles.headerChipText, { color: theme.primaryText }]}>
-                    {story.glossary.length}
-                  </Text>
-                </Pressable>
+                />
               )}
               {story.exercises.length > 0 && (
-                <Pressable
+                <Pill
+                  label="Oefenen"
+                  size="sm"
+                  tone="elevated"
+                  bordered
+                  hitSlop={PILL_ROW_HIT_SLOP}
                   onPress={openExercises}
-                  style={[
-                    styles.headerChipBtn,
-                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                  ]}
-                  accessibilityRole="button"
+                  leadingIcon={<ClipboardList size={13} color={theme.textSecondary} />}
                   accessibilityLabel="Open oefeningen"
-                >
-                  <ClipboardList size={13} color={theme.textPrimary} />
-                  <Text style={[styles.headerChipText, { color: theme.textPrimary }]}>Oefenen</Text>
-                </Pressable>
+                />
               )}
             </>
           ) : undefined
@@ -242,26 +235,15 @@ export default function ReadingDetailScreen() {
                 ? "Verhaal gelezen (tik om te wijzigen)"
                 : "Markeer verhaal als gelezen"
             }
-            variant="secondary"
+            variant={ctrl.isCompleted ? "growth" : "secondary"}
             onPress={ctrl.handleToggleCompleted}
             icon={
               ctrl.isCompleted ? (
-                <CheckCircle2 size={18} color={theme.oliveText} />
+                <CheckCircle2 size={18} color={theme.onOlive} />
               ) : (
-                <Circle size={18} color={theme.textMuted} />
+                <Circle size={18} color={theme.textPrimary} />
               )
             }
-            style={[
-              styles.completeBtn,
-              {
-                backgroundColor: ctrl.isCompleted ? theme.oliveSoft : theme.surfaceElevated,
-                borderColor: ctrl.isCompleted ? theme.olive : theme.border,
-              },
-            ]}
-            labelStyle={[
-              styles.completeBtnText,
-              { color: ctrl.isCompleted ? theme.oliveText : theme.textPrimary },
-            ]}
           />
         )}
       </ScrollView>
@@ -307,16 +289,6 @@ export default function ReadingDetailScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  headerChipBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-  },
-  headerChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
   scrollContent: {
     ...centeredContentStyle,
     paddingHorizontal: 16,
@@ -357,10 +329,4 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
-  completeBtn: {
-    borderWidth: 1,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-  },
-  completeBtnText: { fontSize: 13.5 },
 });

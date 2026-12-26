@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexWrap: "wrap",
     columnGap: 8,
-    rowGap: 6,
+    rowGap: 8,
   },
   backBtn: {
     padding: 4,
@@ -212,7 +212,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 6,
+    columnGap: 6,
+    rowGap: 8,
     flexShrink: 0,
   },
   twoTierTitleWrap: {

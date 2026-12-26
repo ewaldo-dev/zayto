@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -52,71 +53,44 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
             {SCRIPT_OPTIONS.map((opt) => {
               const active = ctrl.scriptMode === opt.mode;
               return (
-                <Pressable
+                <Pill
                   key={opt.mode}
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    ctrl.handleChangeScriptMode(opt.mode);
-                  }}
-                  style={[
-                    styles.scriptChip,
-                    {
-                      backgroundColor: active ? theme.primary : theme.surfaceElevated,
-                      borderColor: active ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.scriptChipText,
-                      { color: active ? theme.onPrimary : theme.textSecondary },
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </Pressable>
+                  label={opt.label}
+                  size="sm"
+                  tone={active ? "solidPrimary" : "elevated"}
+                  bordered
+                  selected={active}
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  onPress={() => ctrl.handleChangeScriptMode(opt.mode)}
+                />
               );
             })}
           </View>
 
           {ctrl.readingMode === "post_completion_review" && (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                ctrl.handleToggleAllPostReviewNl();
-              }}
-              accessibilityRole="button"
+            <Pill
+              label={ctrl.allPostReviewNlOpen ? "Verberg alle NL" : "Toon alle NL"}
+              size="sm"
+              tone={ctrl.allPostReviewNlOpen ? "primary" : "elevated"}
+              bordered
+              selected={ctrl.allPostReviewNlOpen}
+              haptic
+              hitSlop={PILL_ROW_HIT_SLOP}
+              onPress={ctrl.handleToggleAllPostReviewNl}
               accessibilityLabel={
                 ctrl.allPostReviewNlOpen
                   ? "Verberg alle Nederlandse vertalingen"
                   : "Toon alle Nederlandse vertalingen"
               }
-              style={[
-                styles.nlAllBtn,
-                {
-                  backgroundColor: ctrl.allPostReviewNlOpen
-                    ? theme.primarySoft
-                    : theme.surfaceElevated,
-                  borderColor: ctrl.allPostReviewNlOpen ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              {ctrl.allPostReviewNlOpen ? (
-                <EyeOff size={13} color={theme.primaryText} />
-              ) : (
-                <Eye size={13} color={theme.textSecondary} />
-              )}
-              <Text
-                style={[
-                  styles.nlAllText,
-                  {
-                    color: ctrl.allPostReviewNlOpen ? theme.primaryText : theme.textSecondary,
-                  },
-                ]}
-              >
-                {ctrl.allPostReviewNlOpen ? "Verberg alle NL" : "Toon alle NL"}
-              </Text>
-            </Pressable>
+              leadingIcon={
+                ctrl.allPostReviewNlOpen ? (
+                  <EyeOff size={13} color={theme.primaryText} />
+                ) : (
+                  <Eye size={13} color={theme.textSecondary} />
+                )
+              }
+            />
           )}
         </View>
       </View>
@@ -188,32 +162,17 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
       >
         <View style={styles.bottomDockStack}>
           <View style={styles.bottomDockInner}>
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                ctrl.handleTogglePlaybackRate();
-              }}
-              style={[
-                styles.rateBtn,
-                {
-                  backgroundColor: ctrl.playbackRate === 0.75 ? theme.primarySoft : theme.surface,
-                  borderColor: ctrl.playbackRate === 0.75 ? theme.primary : theme.border,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Wissel afspeelsnelheid"
-            >
-              <Text
-                style={[
-                  styles.rateText,
-                  {
-                    color: ctrl.playbackRate === 0.75 ? theme.primaryText : theme.textSecondary,
-                  },
-                ]}
-              >
-                {ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}
-              </Text>
-            </Pressable>
+            <Pill
+              label={ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}
+              size="sm"
+              tone={ctrl.playbackRate === 0.75 ? "primary" : "neutral"}
+              bordered
+              selected={ctrl.playbackRate === 0.75}
+              haptic
+              hitSlop={PILL_ROW_HIT_SLOP}
+              onPress={ctrl.handleTogglePlaybackRate}
+              accessibilityLabel={`Afspeelsnelheid ${ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}, tik om te wisselen`}
+            />
 
             <Pressable
               onPress={() => {
@@ -243,7 +202,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
               ) : (
                 <Play size={15} color={theme.primaryText} />
               )}
-              <Text numberOfLines={1} style={[styles.playAllText, { color: theme.primaryText }]}>
+              <Text style={[styles.playAllText, { color: theme.primaryText }]}>
                 {ctrl.isAutoPlaying ? "Pauzeer" : isSequencePaused ? "Hervat" : "Speel alles"}
               </Text>
             </Pressable>
@@ -278,10 +237,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
                 accessibilityLabel="Verhaal opnieuw oefenen"
               >
                 <RotateCcw size={14} color={theme.textSecondary} />
-                <Text
-                  numberOfLines={1}
-                  style={[styles.restartCompactText, { color: theme.textSecondary }]}
-                >
+                <Text style={[styles.restartCompactText, { color: theme.textSecondary }]}>
                   Opnieuw
                 </Text>
               </Pressable>
@@ -338,26 +294,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 8,
   },
-  scriptGroup: { flexDirection: "row", alignItems: "center", gap: 6 },
-  scriptChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-  },
-  scriptChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  nlAllBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  nlAllText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  scriptGroup: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 14,
@@ -386,14 +326,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  rateBtn: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 11,
-    flexShrink: 0,
-  },
-  rateText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
   playAllBtn: {
     flex: 1,
     flexShrink: 1,
@@ -407,7 +339,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 10,
   },
-  playAllText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
+  playAllText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5, flexShrink: 1 },
   restartCompactBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -419,7 +351,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     flexShrink: 0,
   },
-  restartCompactText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
+  restartCompactText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5, flexShrink: 1 },
   nextStepBtn: {
     flexDirection: "row",
     alignItems: "center",

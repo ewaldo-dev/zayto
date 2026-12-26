@@ -1,12 +1,12 @@
 import React, { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { BookOpen, Pause, Play } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import type {
   ReadingGlossaryItem,
   ReadingParagraphItem,
   ReadingScriptMode,
 } from "../../../core/db/repositories";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { AlignedSentencePair } from "../model/readingTextModel";
@@ -76,53 +76,35 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
           </Text>
           <View style={styles.paraHeaderActions}>
             {Boolean(paragraph.audioUrl) && (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  onPlayAudio(paragraphIndex);
-                }}
-                hitSlop={6}
-                style={[
-                  styles.paraChipBtn,
-                  {
-                    backgroundColor: isPlaying ? theme.primary : theme.primarySoft,
-                    borderColor: theme.primary,
-                  },
-                ]}
-              >
-                {isPlaying ? (
-                  <Pause size={12} color={theme.onPrimary} />
-                ) : (
-                  <Play size={12} color={theme.primaryText} />
-                )}
-                <Text
-                  style={[
-                    styles.paraChipText,
-                    { color: isPlaying ? theme.onPrimary : theme.primaryText },
-                  ]}
-                >
-                  {isPlaying ? "Pauzeer" : isPaused ? "Hervat" : "Luister"}
-                </Text>
-              </Pressable>
+              <Pill
+                label={isPlaying ? "Pauzeer" : isPaused ? "Hervat" : "Luister"}
+                size="sm"
+                tone={isPlaying ? "solidPrimary" : "primary"}
+                bordered
+                haptic
+                hitSlop={PILL_ROW_HIT_SLOP}
+                onPress={() => onPlayAudio(paragraphIndex)}
+                leadingIcon={
+                  isPlaying ? (
+                    <Pause size={12} color={theme.onPrimary} />
+                  ) : (
+                    <Play size={12} color={theme.primaryText} />
+                  )
+                }
+              />
             )}
 
             {paraNums.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  onOpenParagraphGlossary(paraNums);
-                }}
-                hitSlop={6}
-                style={[
-                  styles.paraChipBtn,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}
-              >
-                <BookOpen size={12} color={theme.primaryText} />
-                <Text style={[styles.paraChipText, { color: theme.primaryText }]}>
-                  Woorden ({paraNums.length})
-                </Text>
-              </Pressable>
+              <Pill
+                label={`Woorden (${paraNums.length})`}
+                size="sm"
+                tone="neutral"
+                bordered
+                haptic
+                hitSlop={PILL_ROW_HIT_SLOP}
+                onPress={() => onOpenParagraphGlossary(paraNums)}
+                leadingIcon={<BookOpen size={12} color={theme.primaryText} />}
+              />
             )}
           </View>
         </View>
@@ -166,15 +148,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   paraIndexLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5, flexShrink: 1 },
-  paraHeaderActions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
-  paraChipBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  paraChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5, flexShrink: 1 },
+  paraHeaderActions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
 });

@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
-import { Pill } from "../../../src/components/suryoye-ui/Pill";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../src/components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
@@ -104,5 +104,49 @@ describe("Pill", () => {
     expect(containerStyle.borderWidth).toBe(1);
     expect(labelStyle.color).toBe(theme.errorText);
     expect(labelNode.props.selectable).toBe(false);
+  });
+
+  it("exports vertical-only PILL_ROW_HIT_SLOP and forwards it to Pressable", async () => {
+    expect(PILL_ROW_HIT_SLOP).toEqual({ top: 4, bottom: 4, left: 0, right: 0 });
+    const { getByRole } = await render(
+      <Pill label="Latijn" size="sm" hitSlop={PILL_ROW_HIT_SLOP} onPress={jest.fn()} />
+    );
+
+    const button = getByRole("button");
+    expect(button.props.hitSlop).toEqual({ top: 4, bottom: 4, left: 0, right: 0 });
+  });
+
+  it("applies minHeight 36 and minWidth 44 plus maxWidth 100% only on interactive pills", async () => {
+    const { getByRole, getByTestId } = await render(
+      <>
+        <Pill label="4" onPress={jest.fn()} />
+        <Pill testID="static-pill" label="Badge" size="xs" />
+      </>
+    );
+
+    const interactive = StyleSheet.flatten(getByRole("button").props.style) as {
+      minHeight?: number;
+      minWidth?: number;
+      maxWidth?: string;
+    };
+    expect(interactive.minHeight).toBe(36);
+    expect(interactive.minWidth).toBe(44);
+    expect(interactive.maxWidth).toBe("100%");
+
+    const badge = StyleSheet.flatten(getByTestId("static-pill").props.style) as {
+      minHeight?: number;
+      minWidth?: number;
+      maxWidth?: string;
+    };
+    expect(badge.minHeight).toBeUndefined();
+    expect(badge.minWidth).toBeUndefined();
+    expect(badge.maxWidth).toBe("100%");
+  });
+
+  it("forwards accessibilityHint to the interactive pill", async () => {
+    const { getByRole } = await render(
+      <Pill label="Beide schriften" accessibilityHint="Tik om te wisselen" onPress={jest.fn()} />
+    );
+    expect(getByRole("button").props.accessibilityHint).toBe("Tik om te wisselen");
   });
 });
