@@ -1,0 +1,132 @@
+import { AppState } from "react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { useRootAppBootstrap } from "../../../src/hooks/useRootAppBootstrap";
+import { useAppStore } from "../../../src/store/useAppStore";
+
+const order: string[] = [];
+const mockInitDb = jest.fn(() => {
+  order.push("db");
+  return Promise.resolve();
+});
+const mockPurgeTemp = jest.fn(() => {
+  order.push("purge");
+});
+const mockSyncUserStats = jest.fn(() => {
+  order.push("stats");
+});
+const mockInitFeedback = jest.fn(() => {
+  order.push("feedback_init");
+});
+const mockStartNetSync = jest.fn(() => {
+  order.push("feedback_net_start");
+});
+const mockStopNetSync = jest.fn();
+const mockFlushPending = jest.fn().mockResolvedValue(undefined);
+const mockSetQueueListener = jest.fn();
+const mockSyncSentry = jest.fn();
+const mockRemoveAppState = jest.fn();
+let appStateHandler: ((state: string) => void) | null = null;
+
+jest.mock("../../../src/db/client", () => ({
+  initializeDatabase: () => mockInitDb(),
+}));
+
+jest.mock("../../../src/dev/applyDevExperience", () => ({
+  applyDevExperienceOnStartup: jest.fn(),
+}));
+
+jest.mock("../../../src/core/utils/tempRecordingCleanup", () => ({
+  purgeOrphanedTempRecordings: () => mockPurgeTemp(),
+}));
+
+jest.mock("../../../src/engine/tracker", () => ({
+  syncUserStatsFromDb: () => mockSyncUserStats(),
+}));
+
+jest.mock("../../../src/core/db/repositories", () => ({
+  studyContentRepository: {
+    getOnboardingPreferences: () => ({
+      scriptAutoPlayAudio: false,
+      scriptSpeakingMode: "all",
+      legalAcceptedAt: "2026-01-01T00:00:00Z",
+    }),
+  },
+  feedbackRepository: {
+    getCrashReportingEnabled: () => true,
+    getShakeEnabled: () => false,
+  },
+}));
+
+jest.mock("../../../src/features/feedback/engine/feedbackSyncService", () => ({
+  feedbackSyncService: {
+    setQueueStatusListener: (...args: unknown[]) => mockSetQueueListener(...args),
+    initializeStartup: () => mockInitFeedback(),
+    startNetworkSync: () => mockStartNetSync(),
+    stopNetworkSync: () => mockStopNetSync(),
+    flushPending: () => mockFlushPending(),
+  },
+}));
+
+jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
+  syncSentryActivation: (...args: unknown[]) => mockSyncSentry(...args),
+}));
+
+describe("useRootAppBootstrap", () => {
+  beforeEach(() => {
+    order.length = 0;
+    appStateHandler = null;
+    jest.clearAllMocks();
+    useAppStore.setState({ legalAccepted: false });
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      appStateHandler = handler as (state: string) => void;
+      return { remove: mockRemoveAppState };
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("runs startup sequence in order, hydrates store, refreshes on foreground, and cleans up listeners", async () => {
+    const { result, unmount } = await renderHook(() => useRootAppBootstrap());
+
+    await waitFor(() => {
+      expect(result.current.dbReady).toBe(true);
+    });
+
+    expect(order).toEqual(["purge", "db", "stats", "feedback_init", "feedback_net_start"]);
+    expect(useAppStore.getState().legalAccepted).toBe(true);
+    expect(mockSyncSentry).toHaveBeenCalledWith(true, true);
+    expect(mockFlushPending).toHaveBeenCalledTimes(1);
+
+    mockSyncUserStats.mockClear();
+    mockFlushPending.mockClear();
+    await act(async () => {
+      appStateHandler?.("active");
+    });
+    expect(mockSyncUserStats).toHaveBeenCalledTimes(1);
+    expect(mockFlushPending).toHaveBeenCalledTimes(1);
+
+    await unmount();
+    expect(mockRemoveAppState).toHaveBeenCalledTimes(1);
+    expect(mockStopNetSync).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets dbError when database initialization fails and recovers on retryInit", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    mockInitDb.mockRejectedValueOnce(new Error("boom"));
+
+    const { result } = await renderHook(() => useRootAppBootstrap());
+    await waitFor(() => {
+      expect(result.current.dbError).toBe(true);
+    });
+
+    await act(async () => {
+      result.current.retryInit();
+    });
+    await waitFor(() => {
+      expect(result.current.dbReady).toBe(true);
+      expect(result.current.dbError).toBe(false);
+    });
+  });
+});

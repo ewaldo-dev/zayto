@@ -1,9 +1,17 @@
-import { AppState, Dimensions, Keyboard } from "react-native";
+import { AppState, Dimensions, Keyboard, Platform } from "react-native";
 import { act, renderHook } from "@testing-library/react-native";
 import {
   classifyWindowResize,
   useExamProctoring,
 } from "../../../src/features/exam/hooks/useExamProctoring";
+
+const mockSetOptions = jest.fn();
+
+jest.mock("expo-router", () => ({
+  useNavigation: () => ({
+    setOptions: (...args: unknown[]) => mockSetOptions(...args),
+  }),
+}));
 
 describe("classifyWindowResize", () => {
   it("allows 90-degree tablet rotation from portrait to landscape", () => {
@@ -112,17 +120,22 @@ describe("useExamProctoring hook", () => {
     | null = null;
   let appStateListener: ((state: string) => void) | null = null;
 
+  const originalOs = Platform.OS;
+
   beforeEach(() => {
     jest.useFakeTimers();
+    jest.clearAllMocks();
     dimListener = null;
     appStateListener = null;
+    Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
 
-    jest.spyOn(Dimensions, "get").mockReturnValue({
-      width: 800,
-      height: 1280,
-      scale: 2,
-      fontScale: 1,
-    });
+    jest
+      .spyOn(Dimensions, "get")
+      .mockImplementation((dim) =>
+        dim === "screen"
+          ? { width: 800, height: 1280, scale: 2, fontScale: 1 }
+          : { width: 800, height: 1280, scale: 2, fontScale: 1 }
+      );
     jest.spyOn(Dimensions, "addEventListener").mockImplementation((_type, handler) => {
       dimListener = handler as typeof dimListener;
       return { remove: jest.fn() };
@@ -137,6 +150,7 @@ describe("useExamProctoring hook", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+    Object.defineProperty(Platform, "OS", { value: originalOs, configurable: true });
   });
 
   it("blocks split_immediate on Dimensions change, unblocks on rotation, and derives false when inactive", async () => {
@@ -213,5 +227,183 @@ describe("useExamProctoring hook", () => {
     });
     expect(result.current.isSplitScreenBlocked).toBe(true);
     expect(onReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets sticky shield states across active true -> false -> true and invokes onShieldActivated", async () => {
+    const onShieldActivated = jest.fn();
+    const { result, rerender } = await renderHook(
+      ({ active }: { active: boolean }) =>
+        useExamProctoring({
+          active,
+          onReplaceCurrentQuestion: jest.fn(),
+          onBackgroundStrike: jest.fn(),
+          onConfirmAbort: jest.fn(),
+          onShieldActivated,
+        }),
+      { initialProps: { active: true } }
+    );
+
+    await act(async () => {
+      appStateListener?.("inactive");
+    });
+    expect(result.current.isPrivacyShielded).toBe(true);
+    expect(onShieldActivated).toHaveBeenCalledTimes(1);
+
+    await rerender({ active: false });
+    expect(result.current.isPrivacyShielded).toBe(false);
+
+    // Re-activating must start clean without inheriting previous shield state
+    await rerender({ active: true });
+    expect(result.current.isPrivacyShielded).toBe(false);
+    expect(result.current.isSplitScreenBlocked).toBe(false);
+  });
+
+  it("does not re-register native listeners when callback references change", async () => {
+    const dimSpy = Dimensions.addEventListener as jest.Mock;
+    const appSpy = AppState.addEventListener as jest.Mock;
+
+    const { rerender } = await renderHook(
+      ({ tick }: { tick: number }) =>
+        useExamProctoring({
+          active: true,
+          onReplaceCurrentQuestion: () => void tick,
+          onBackgroundStrike: () => void tick,
+          onConfirmAbort: () => void tick,
+          onShieldActivated: () => void tick,
+        }),
+      { initialProps: { tick: 0 } }
+    );
+
+    const initialDimCalls = dimSpy.mock.calls.length;
+    const initialAppCalls = appSpy.mock.calls.length;
+
+    await rerender({ tick: 1 });
+    await rerender({ tick: 2 });
+
+    expect(dimSpy.mock.calls.length).toBe(initialDimCalls);
+    expect(appSpy.mock.calls.length).toBe(initialAppCalls);
+  });
+
+  it("disables iOS swipe-back while active, re-enables when inactive/unmounted, and no-ops on Android", async () => {
+    const { rerender, unmount } = await renderHook(
+      ({ active }: { active: boolean }) =>
+        useExamProctoring({
+          active,
+          onReplaceCurrentQuestion: jest.fn(),
+          onBackgroundStrike: jest.fn(),
+          onConfirmAbort: jest.fn(),
+        }),
+      { initialProps: { active: true } }
+    );
+    expect(mockSetOptions).toHaveBeenCalledWith({ gestureEnabled: false });
+
+    mockSetOptions.mockClear();
+    await rerender({ active: false });
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+
+    mockSetOptions.mockClear();
+    await unmount();
+    expect(mockSetOptions).toHaveBeenCalledWith({ gestureEnabled: true });
+
+    mockSetOptions.mockClear();
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    await renderHook(() =>
+      useExamProctoring({
+        active: true,
+        onReplaceCurrentQuestion: jest.fn(),
+        onBackgroundStrike: jest.fn(),
+        onConfirmAbort: jest.fn(),
+      })
+    );
+    expect(mockSetOptions).not.toHaveBeenCalled();
+  });
+
+  it("blocks initial split-screen at mount without strike and allows normal Android system bar insets", async () => {
+    // Normal Android fullscreen with status + 3-button nav bar (~12% height inset)
+    jest
+      .spyOn(Dimensions, "get")
+      .mockImplementation((dim) =>
+        dim === "screen"
+          ? { width: 412, height: 915, scale: 2.6, fontScale: 1 }
+          : { width: 412, height: 805, scale: 2.6, fontScale: 1 }
+      );
+    const normalRes = await renderHook(() =>
+      useExamProctoring({
+        active: true,
+        onReplaceCurrentQuestion: jest.fn(),
+        onBackgroundStrike: jest.fn(),
+        onConfirmAbort: jest.fn(),
+      })
+    );
+    expect(normalRes.result.current.isSplitScreenBlocked).toBe(false);
+
+    // Side-by-side split-screen already active before exam starts
+    jest
+      .spyOn(Dimensions, "get")
+      .mockImplementation((dim) =>
+        dim === "screen"
+          ? { width: 800, height: 1280, scale: 2, fontScale: 1 }
+          : { width: 400, height: 1280, scale: 2, fontScale: 1 }
+      );
+    const onStrike = jest.fn();
+    const onShieldActivated = jest.fn();
+    const onInitialSplitBlocked = jest.fn();
+    const onShieldDismissed = jest.fn();
+    const { result } = await renderHook(() =>
+      useExamProctoring({
+        active: true,
+        onReplaceCurrentQuestion: jest.fn(),
+        onBackgroundStrike: onStrike,
+        onConfirmAbort: jest.fn(),
+        onShieldActivated,
+        onInitialSplitBlocked,
+        onShieldDismissed,
+      })
+    );
+
+    expect(result.current.isSplitScreenBlocked).toBe(true);
+    expect(onStrike).not.toHaveBeenCalled();
+    expect(onShieldActivated).toHaveBeenCalledTimes(1);
+    expect(onInitialSplitBlocked).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      dimListener?.({
+        window: { width: 800, height: 1280, scale: 2, fontScale: 1 },
+        screen: { width: 800, height: 1280, scale: 2, fontScale: 1 },
+      });
+    });
+    expect(result.current.isSplitScreenBlocked).toBe(false);
+    expect(onShieldDismissed).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires onShieldDismissed on inactive->active and background->active without changing clock rules", async () => {
+    const onStrike = jest.fn();
+    const onDismissed = jest.fn();
+
+    await renderHook(() =>
+      useExamProctoring({
+        active: true,
+        onReplaceCurrentQuestion: jest.fn(),
+        onBackgroundStrike: onStrike,
+        onConfirmAbort: jest.fn(),
+        onShieldDismissed: onDismissed,
+      })
+    );
+
+    // Control Center / notification shade: no strike, fires dismissed on return
+    await act(async () => {
+      appStateListener?.("inactive");
+      appStateListener?.("active");
+    });
+    expect(onStrike).not.toHaveBeenCalled();
+    expect(onDismissed).toHaveBeenCalledTimes(1);
+
+    // Background strike: records strike and fires dismissed on return
+    await act(async () => {
+      appStateListener?.("background");
+      appStateListener?.("active");
+    });
+    expect(onStrike).toHaveBeenCalledTimes(1);
+    expect(onDismissed).toHaveBeenCalledTimes(2);
   });
 });

@@ -3,7 +3,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 
-export type ResultHeroTone = "olive" | "primary" | "saffron";
+export type ResultHeroTone = "olive" | "primary" | "saffron" | "terracotta";
 export type ResultHeroSize = "sm" | "md" | "lg";
 
 export interface ResultHeroProps {
@@ -46,15 +46,29 @@ export const ResultHero: React.FC<ResultHeroProps> = ({
   const metrics = SIZE_METRICS[size];
 
   const badgeBg =
-    tone === "primary" ? theme.primarySoft : tone === "saffron" ? theme.goldSoft : theme.oliveSoft;
+    tone === "primary"
+      ? theme.primarySoft
+      : tone === "saffron"
+        ? theme.goldSoft
+        : tone === "terracotta"
+          ? theme.terracottaSoft
+          : theme.oliveSoft;
   const borderColor =
-    tone === "primary" ? theme.primary : tone === "saffron" ? theme.goldBorder : theme.olive;
+    tone === "primary"
+      ? theme.primary
+      : tone === "saffron"
+        ? theme.goldBorder
+        : tone === "terracotta"
+          ? theme.terracotta
+          : theme.olive;
   const kickerColor =
     tone === "primary"
       ? theme.primaryText
       : tone === "saffron"
         ? theme.saffronText
-        : theme.oliveText;
+        : tone === "terracotta"
+          ? theme.terracottaText
+          : theme.oliveText;
 
   return (
     <View style={[styles.container, style]}>

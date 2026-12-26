@@ -1,14 +1,40 @@
+function decodeBounded(value: string, maxPasses = 3): string {
+  let current = value;
+  for (let i = 0; i < maxPasses; i++) {
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      current = next;
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
 function normalizeIntentPathname(pathname: string): string {
-  const withoutScheme = pathname.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "/");
+  const decoded = decodeBounded(pathname);
+  const withoutHttpHost = decoded.replace(/^https?:\/\/[^/?#]+/i, "/");
+  const withoutScheme = withoutHttpHost.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "/");
   const normalized = withoutScheme.replace(/^\/+/, "/");
   return normalized.toLowerCase();
 }
 
+function parseNormalizedParams(search: string): Map<string, string> {
+  const decodedSearch = decodeBounded(search);
+  const rawParams = new URLSearchParams(decodedSearch);
+  const map = new Map<string, string>();
+  rawParams.forEach((value, key) => {
+    map.set(key.toLowerCase(), value.toLowerCase());
+  });
+  return map;
+}
+
 /**
- * Sanitizes incoming external deep links (`zayto://...`) before Expo Router resolves them.
- * Blocks external apps or web pages from directly launching state-mutating exam or
- * remediation routes without user interaction inside the app, and redirects legacy
- * `/reading` links into the unified Naslag tab.
+ * Sanitizes incoming external deep links (`zayto://...` and universal `https://...` links)
+ * before Expo Router resolves them. Blocks external apps or web pages from directly launching
+ * state-mutating exam or remediation routes without user interaction inside the app, and
+ * redirects legacy `/reading` links into the unified Naslag tab.
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
   void initial;
@@ -28,21 +54,26 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
   }
 
   const lowerPath = normalizeIntentPathname(pathname);
-  if (lowerPath === "/exam" || lowerPath.startsWith("/exam/")) {
+  if (
+    lowerPath === "/exam" ||
+    lowerPath.startsWith("/exam/") ||
+    lowerPath === "/alphabet/exam" ||
+    lowerPath.startsWith("/alphabet/exam/")
+  ) {
     return "/(tabs)/learn";
   }
 
-  if (lowerPath.startsWith("/lesson/")) {
-    const params = new URLSearchParams(search);
-    if (params.get("mode") === "remediation" || params.has("examKey")) {
+  if (lowerPath.startsWith("/lesson/") || lowerPath.startsWith("/alphabet/lesson/")) {
+    const params = parseNormalizedParams(search);
+    if (params.get("mode") === "remediation" || params.has("examkey")) {
       return "/(tabs)/learn";
     }
   }
 
   if (lowerPath === "/reading" || lowerPath === "/reading/") {
-    const params = new URLSearchParams(search);
+    const params = parseNormalizedParams(search);
     const rawTab = params.get("tab");
-    const section = rawTab?.toLowerCase() === "surcofo" ? "surcofo" : "readings";
+    const section = rawTab === "surcofo" ? "surcofo" : "readings";
     return `/(tabs)/dictionary?section=${section}`;
   }
 

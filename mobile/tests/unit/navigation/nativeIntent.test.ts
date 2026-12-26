@@ -43,10 +43,47 @@ describe("redirectSystemPath (+native-intent) reading and scheme handling", () =
     );
   });
 
-  it("still blocks /exam routes across relative and custom-scheme URLs", () => {
+  it("still blocks /exam and /alphabet/exam routes across relative and custom-scheme URLs", () => {
     expect(redirectSystemPath({ path: "/exam/phase_1", initial: true })).toBe("/(tabs)/learn");
     expect(redirectSystemPath({ path: "zayto://exam/phase_1", initial: true })).toBe(
       "/(tabs)/learn"
     );
+    expect(redirectSystemPath({ path: "zayto://alphabet/exam?mode=phase", initial: true })).toBe(
+      "/(tabs)/learn"
+    );
+    expect(
+      redirectSystemPath({
+        path: "zayto://alphabet/lesson/script_01_letters_a?mode=remediation&examKey=phase_script",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
+  });
+
+  it("blocks uppercase, doubly encoded, percent-encoded query params, and universal https exam links", () => {
+    expect(redirectSystemPath({ path: "/Exam/phase_1", initial: true })).toBe("/(tabs)/learn");
+    expect(redirectSystemPath({ path: "zayto://%2565xam/phase_1", initial: true })).toBe(
+      "/(tabs)/learn"
+    );
+    expect(redirectSystemPath({ path: "https://zayto.app/exam/phase_1", initial: true })).toBe(
+      "/(tabs)/learn"
+    );
+    expect(
+      redirectSystemPath({
+        path: "https://zayto.app/alphabet/exam?mode=phase",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
+    expect(
+      redirectSystemPath({
+        path: "zayto://lesson/lesson_1?%6d%6f%64%65=REMEDIATION",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
+    expect(
+      redirectSystemPath({
+        path: "zayto://lesson/lesson_1?%65xam%4bey=phase_1",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
   });
 });

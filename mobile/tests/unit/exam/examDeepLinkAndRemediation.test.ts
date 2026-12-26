@@ -14,6 +14,13 @@ describe("Exam deep-link filter and access guards", () => {
         "/(tabs)/learn"
       );
       expect(redirectSystemPath({ path: "/exam", initial: true })).toBe("/(tabs)/learn");
+      expect(redirectSystemPath({ path: "/alphabet/exam", initial: true })).toBe("/(tabs)/learn");
+      expect(redirectSystemPath({ path: "/alphabet/exam?mode=phase", initial: true })).toBe(
+        "/(tabs)/learn"
+      );
+      expect(redirectSystemPath({ path: "/alphabet/exam?mode=placement", initial: false })).toBe(
+        "/(tabs)/learn"
+      );
     });
 
     it("blocks external deep links to remediation lesson routes", () => {
@@ -26,6 +33,18 @@ describe("Exam deep-link filter and access guards", () => {
       expect(redirectSystemPath({ path: "/lesson/lesson_1?examKey=phase_1", initial: false })).toBe(
         "/(tabs)/learn"
       );
+      expect(
+        redirectSystemPath({
+          path: "/alphabet/lesson/script_01_letters_a?mode=remediation&examKey=phase_script",
+          initial: true,
+        })
+      ).toBe("/(tabs)/learn");
+      expect(
+        redirectSystemPath({
+          path: "/alphabet/lesson/script_01_letters_a?examKey=phase_script",
+          initial: false,
+        })
+      ).toBe("/(tabs)/learn");
     });
 
     it("allows safe read-only and normal tab routes", () => {
@@ -35,6 +54,9 @@ describe("Exam deep-link filter and access guards", () => {
       expect(redirectSystemPath({ path: "/reading/reading_1", initial: false })).toBe(
         "/reading/reading_1"
       );
+      expect(
+        redirectSystemPath({ path: "/alphabet/lesson/script_01_letters_a", initial: false })
+      ).toBe("/alphabet/lesson/script_01_letters_a");
     });
   });
 

@@ -1,8 +1,9 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Pill } from "../../../src/components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerSelectionHaptic: jest.fn(),
@@ -82,5 +83,26 @@ describe("Pill", () => {
     await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
     expect(mockTriggerSelectionHaptic).not.toHaveBeenCalled();
+  });
+
+  it("enables border by default for tone='error' and forwards selectable={false}", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const { getByTestId, getByText } = await render(
+      <Pill testID="error-pill" label="0:25" tone="error" selectable={false} />
+    );
+
+    const containerStyle = StyleSheet.flatten(getByTestId("error-pill").props.style) as {
+      backgroundColor?: string;
+      borderColor?: string;
+      borderWidth?: number;
+    };
+    const labelNode = getByText("0:25");
+    const labelStyle = StyleSheet.flatten(labelNode.props.style) as { color?: string };
+
+    expect(containerStyle.backgroundColor).toBe(theme.surfaceElevated);
+    expect(containerStyle.borderColor).toBe(theme.errorText);
+    expect(containerStyle.borderWidth).toBe(1);
+    expect(labelStyle.color).toBe(theme.errorText);
+    expect(labelNode.props.selectable).toBe(false);
   });
 });

@@ -18,7 +18,8 @@ import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { PressableScale } from "./PressableScale";
 
-export type SuryoyeButtonVariant = "primary" | "secondary" | "growth" | "saffron" | "ghost";
+export type SuryoyeButtonVariant =
+  "primary" | "secondary" | "growth" | "saffron" | "terracotta" | "ghost";
 export type SuryoyeButtonHaptic = "impact" | "selection" | "success" | "none";
 
 interface SuryoyeButtonProps {
@@ -71,7 +72,9 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
             ? theme.olive
             : variant === "saffron"
               ? theme.saffron
-              : theme.primary;
+              : variant === "terracotta"
+                ? theme.terracotta
+                : theme.primary;
 
   const borderColor =
     disabled && !loading
@@ -98,7 +101,9 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
           ? theme.onOlive
           : variant === "saffron"
             ? theme.onSaffron
-            : theme.onPrimary;
+            : variant === "terracotta"
+              ? theme.onTerracotta
+              : theme.onPrimary;
 
   const showPressTint = variant === "secondary" || variant === "ghost";
   const flattenedLabel = StyleSheet.flatten(labelStyle);

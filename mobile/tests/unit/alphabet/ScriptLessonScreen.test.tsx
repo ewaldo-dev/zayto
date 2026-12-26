@@ -50,8 +50,8 @@ jest.mock("../../../src/features/alphabet/components/ScriptLessonBriefingView", 
 jest.mock("../../../src/features/alphabet/components/ScriptIntroCardView", () => ({
   ScriptIntroCardView: () => null,
 }));
-jest.mock("../../../src/features/alphabet/components/ScriptLessonQuizStage", () => ({
-  ScriptLessonQuizStage: () => null,
+jest.mock("../../../src/features/quiz/components/ScriptQuizStage", () => ({
+  ScriptQuizStage: () => null,
 }));
 jest.mock("../../../src/features/alphabet/components/ScriptLessonSummaryView", () => ({
   ScriptLessonSummaryView: () => null,

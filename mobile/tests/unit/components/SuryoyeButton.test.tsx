@@ -30,6 +30,7 @@ describe("SuryoyeButton", () => {
     ["secondary", theme.surfaceElevated, theme.textPrimary],
     ["growth", theme.olive, theme.onOlive],
     ["saffron", theme.saffron, theme.onSaffron],
+    ["terracotta", theme.terracotta, theme.onTerracotta],
     ["ghost", "transparent", theme.textPrimary],
   ])("renders %s variant with WCAG tokens", async (variant, expectedBg, expectedInk) => {
     const { getByRole, getByText } = await render(

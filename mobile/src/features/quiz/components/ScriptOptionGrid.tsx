@@ -65,6 +65,7 @@ export const ScriptOptionGrid: React.FC<ScriptOptionGridProps> = ({
             ]}
           >
             <Text
+              selectable={examMode ? false : undefined}
               style={[
                 opt.isSerto ? styles.optionSerto : styles.optionLatin,
                 { color: visual.textColor },
@@ -73,7 +74,12 @@ export const ScriptOptionGrid: React.FC<ScriptOptionGridProps> = ({
               {opt.isSerto ? padSertoText(opt.label) : opt.label}
             </Text>
             {Boolean(opt.sublabel) && (
-              <Text style={[styles.optionSub, { color: theme.textSecondary }]}>{opt.sublabel}</Text>
+              <Text
+                selectable={examMode ? false : undefined}
+                style={[styles.optionSub, { color: theme.textSecondary }]}
+              >
+                {opt.sublabel}
+              </Text>
             )}
           </Pressable>
         );
