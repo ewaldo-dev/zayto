@@ -129,11 +129,13 @@ describe("useExamProctoring hook", () => {
     appStateListener = null;
     Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
 
-    jest.spyOn(Dimensions, "get").mockImplementation((dim) =>
-      dim === "screen"
-        ? { width: 800, height: 1280, scale: 2, fontScale: 1 }
-        : { width: 800, height: 1280, scale: 2, fontScale: 1 }
-    );
+    jest
+      .spyOn(Dimensions, "get")
+      .mockImplementation((dim) =>
+        dim === "screen"
+          ? { width: 800, height: 1280, scale: 2, fontScale: 1 }
+          : { width: 800, height: 1280, scale: 2, fontScale: 1 }
+      );
     jest.spyOn(Dimensions, "addEventListener").mockImplementation((_type, handler) => {
       dimListener = handler as typeof dimListener;
       return { remove: jest.fn() };
@@ -318,11 +320,13 @@ describe("useExamProctoring hook", () => {
 
   it("blocks initial split-screen at mount without strike and allows normal Android system bar insets", async () => {
     // Normal Android fullscreen with status + 3-button nav bar (~12% height inset)
-    jest.spyOn(Dimensions, "get").mockImplementation((dim) =>
-      dim === "screen"
-        ? { width: 412, height: 915, scale: 2.6, fontScale: 1 }
-        : { width: 412, height: 805, scale: 2.6, fontScale: 1 }
-    );
+    jest
+      .spyOn(Dimensions, "get")
+      .mockImplementation((dim) =>
+        dim === "screen"
+          ? { width: 412, height: 915, scale: 2.6, fontScale: 1 }
+          : { width: 412, height: 805, scale: 2.6, fontScale: 1 }
+      );
     const normalRes = await renderHook(() =>
       useExamProctoring({
         active: true,
@@ -334,11 +338,13 @@ describe("useExamProctoring hook", () => {
     expect(normalRes.result.current.isSplitScreenBlocked).toBe(false);
 
     // Side-by-side split-screen already active before exam starts
-    jest.spyOn(Dimensions, "get").mockImplementation((dim) =>
-      dim === "screen"
-        ? { width: 800, height: 1280, scale: 2, fontScale: 1 }
-        : { width: 400, height: 1280, scale: 2, fontScale: 1 }
-    );
+    jest
+      .spyOn(Dimensions, "get")
+      .mockImplementation((dim) =>
+        dim === "screen"
+          ? { width: 800, height: 1280, scale: 2, fontScale: 1 }
+          : { width: 400, height: 1280, scale: 2, fontScale: 1 }
+      );
     const onStrike = jest.fn();
     const onShieldActivated = jest.fn();
     const onInitialSplitBlocked = jest.fn();

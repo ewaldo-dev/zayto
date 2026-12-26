@@ -132,7 +132,10 @@ describe("tryRestoreExamSession", () => {
     ["non-array questions", { questionsJson: "{}", answersJson: "[]", currentIndex: 0 }],
     [
       "question missing id",
-      { questionsJson: JSON.stringify([{ id: "", type: "audio_only", pillar: "listening" }]), currentIndex: 0 },
+      {
+        questionsJson: JSON.stringify([{ id: "", type: "audio_only", pillar: "listening" }]),
+        currentIndex: 0,
+      },
     ],
     [
       "question missing type",
@@ -146,7 +149,10 @@ describe("tryRestoreExamSession", () => {
     ["non-array answers", { answersJson: "{}" }],
     ["corrupt null answer item", { answersJson: JSON.stringify([null]) }],
     ["answer missing questionId", { answersJson: JSON.stringify([{ isCorrect: true }]) }],
-    ["answer with non-boolean isCorrect", { answersJson: JSON.stringify([{ questionId: "q1", isCorrect: "yes" }]) }],
+    [
+      "answer with non-boolean isCorrect",
+      { answersJson: JSON.stringify([{ questionId: "q1", isCorrect: "yes" }]) },
+    ],
     [
       "answers longer than questions",
       {
