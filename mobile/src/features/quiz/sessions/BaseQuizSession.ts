@@ -18,6 +18,20 @@ import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 const MAX_WRITING_PER_REVIEW_ROUND = 3;
 
 /**
+ * Computes a clamped integer percentage (0-100) for session progress bars.
+ */
+export function computeQuizProgressPct(
+  currentIndex: number,
+  totalSteps: number,
+  isAnswered: boolean,
+  minPct = 0
+): number {
+  if (totalSteps <= 0) return 0;
+  const raw = Math.round(((currentIndex + (isAnswered ? 1 : 0)) / totalSteps) * 100);
+  return Math.max(minPct, Math.min(100, raw));
+}
+
+/**
  * Abstract OOP base class for all practice sessions (Lesson, Refresh, Remediation, Review, Writing).
  */
 export abstract class BaseQuizSession<TStep = LessonStep> {
@@ -29,6 +43,14 @@ export abstract class BaseQuizSession<TStep = LessonStep> {
 
   getSteps(): TStep[] {
     return this.steps;
+  }
+
+  get totalSteps(): number {
+    return this.steps.length;
+  }
+
+  getProgressPercent(currentIndex: number, isAnswered: boolean, minPct = 0): number {
+    return computeQuizProgressPct(currentIndex, this.steps.length, isAnswered, minPct);
   }
 }
 
