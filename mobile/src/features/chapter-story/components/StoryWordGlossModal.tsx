@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -119,33 +120,25 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
           </View>
         ) : listItems.length > 0 ? (
           <View>
-            {listItems.map((item) => (
-              <View key={item.wordId} style={[styles.wordRow, { borderBottomColor: theme.border }]}>
-                <View style={styles.wordRowText}>
-                  <Text style={[styles.rowNl, { color: theme.textPrimary }]}>
-                    {item.translationNl}
-                  </Text>
-                  <Text style={[styles.rowLat, { color: theme.textSecondary }]}>
-                    {cleanLatinDisplay(item.suraytLat)}
-                  </Text>
-                </View>
-                {Boolean(item.suraytSerto) && (
-                  <Text style={[styles.rowSerto, { color: theme.textPrimary }]}>
-                    {padSertoText(cleanSertoDisplay(item.suraytSerto))}
-                  </Text>
-                )}
-                {item.audioUrl && (
-                  <Pressable
-                    onPress={() => handlePlayWord(item)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Beluister ${cleanLatinDisplay(item.suraytLat)}`}
-                    style={[styles.rowAudioBtn, { backgroundColor: theme.primarySoft }]}
-                  >
-                    <Volume2 size={15} color={theme.primaryText} />
-                  </Pressable>
-                )}
-              </View>
+            {listItems.map((item, idx) => (
+              <WordListRow
+                key={item.wordId}
+                primaryText={item.translationNl}
+                secondaryText={cleanLatinDisplay(item.suraytLat)}
+                serto={item.suraytSerto}
+                sertoPosition="trailing"
+                sertoVariant="sm"
+                showDivider={idx < listItems.length - 1}
+                audio={
+                  item.audioUrl
+                    ? {
+                        size: "sm",
+                        onPress: () => handlePlayWord(item),
+                        accessibilityLabel: `Beluister ${cleanLatinDisplay(item.suraytLat)}`,
+                      }
+                    : undefined
+                }
+              />
             ))}
           </View>
         ) : (
@@ -244,31 +237,6 @@ const styles = StyleSheet.create({
   audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
   singleNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, marginTop: 4 },
   posTag: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  wordRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  wordRowText: { flex: 1, minWidth: 0 },
-  rowNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  rowLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
-  rowSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 20,
-    lineHeight: 34,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  rowAudioBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   emptyWordsText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,

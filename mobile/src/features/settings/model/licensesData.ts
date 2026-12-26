@@ -124,6 +124,7 @@ export const RUNTIME_LICENSE_GROUPS: readonly RuntimeLicenseGroup[] = [
       { name: "expo-audio", copyright: EXPO_COPYRIGHT },
       { name: "expo-blur", copyright: EXPO_COPYRIGHT },
       { name: "expo-constants", copyright: EXPO_COPYRIGHT },
+      { name: "expo-dev-client", copyright: EXPO_COPYRIGHT },
       { name: "expo-file-system", copyright: EXPO_COPYRIGHT },
       { name: "expo-font", copyright: EXPO_COPYRIGHT },
       { name: "expo-haptics", copyright: EXPO_COPYRIGHT },
@@ -140,6 +141,10 @@ export const RUNTIME_LICENSE_GROUPS: readonly RuntimeLicenseGroup[] = [
       {
         name: "react-native-gesture-handler",
         copyright: "Copyright (c) 2016 Software Mansion <swmansion.com>",
+      },
+      {
+        name: "react-native-keyboard-controller",
+        copyright: "Copyright (c) 2021 Kiryl Ziusko",
       },
       {
         name: "react-native-reanimated",

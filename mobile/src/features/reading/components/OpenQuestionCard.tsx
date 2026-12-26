@@ -11,7 +11,7 @@ import {
   Languages,
   RotateCcw,
 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type {
   ExerciseQuestionStatus,
   ExerciseRowItem,
@@ -76,7 +76,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
     >
       <Pressable
         onPress={() => {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           setExpanded((prev) => !prev);
         }}
         style={styles.bodyPressable}
@@ -127,7 +127,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
         {Boolean(row.questionNl) && !showAllNl && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setRevealNl((prev) => !prev);
             }}
             style={[styles.chip, { backgroundColor: theme.surface, borderColor: theme.border }]}
@@ -142,7 +142,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
         {hasHint && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onOpenStoryParagraph(row.hintParagraphIndex as number);
             }}
             style={[styles.chip, { backgroundColor: theme.surface, borderColor: theme.border }]}
@@ -157,7 +157,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
         {Boolean(row.backgroundNoteNl) && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setRevealBg((prev) => !prev);
             }}
             style={[
@@ -183,7 +183,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
         {Boolean(row.answerNl) && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setRevealAnswer((prev) => !prev);
               setExpanded(true);
             }}

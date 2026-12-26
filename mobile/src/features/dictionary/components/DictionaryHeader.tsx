@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import * as Haptics from "expo-haptics";
-import { Clock, Search, SlidersHorizontal, X } from "lucide-react-native";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Clock, SlidersHorizontal, X } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
+import { SearchField } from "../../../components/suryoye-ui/SearchField";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
+import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICTIONARY_SEARCH_EXAMPLES, DictionaryFilter } from "../dictionaryModel";
 
@@ -50,11 +52,6 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   const formattedCount = visibleCount.toLocaleString("nl-NL");
   const countLabel = visibleCount === 1 ? "1 woord" : `${formattedCount} woorden`;
 
-  const handleClear = () => {
-    Haptics.selectionAsync();
-    onChangeQuery("");
-  };
-
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
@@ -69,7 +66,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
           )}
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onOpenOptions();
             }}
             accessibilityRole="button"
@@ -94,69 +91,27 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
         </View>
       </View>
 
-      <View
-        style={[styles.searchFocusRing, isFocused && { backgroundColor: theme.inputFocusRing }]}
-      >
-        <View
-          style={[
-            styles.searchBox,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: isFocused ? theme.olive : theme.inputBorder,
-            },
-          ]}
-        >
-          <Search size={17} color={isFocused ? theme.oliveText : theme.textMuted} />
-          <TextInput
-            value={query}
-            onChangeText={onChangeQuery}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            onSubmitEditing={() => {
-              onSubmitSearch(query);
-              Keyboard.dismiss();
-            }}
-            placeholder="Zoek Nederlands of Surayt"
-            placeholderTextColor={theme.textMuted}
-            style={[styles.searchInput, { color: theme.textPrimary }]}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-            accessibilityLabel="Zoek Nederlands of Surayt"
-          />
-          {query.length > 0 && (
-            <Pressable
-              onPress={handleClear}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Wis zoekopdracht"
-              style={styles.clearBtn}
-            >
-              <X size={16} color={theme.textMuted} />
-            </Pressable>
-          )}
-        </View>
-      </View>
+      <SearchField
+        value={query}
+        onChangeText={onChangeQuery}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        onSubmit={onSubmitSearch}
+        dismissOnSubmit
+        placeholder="Zoek Nederlands of Surayt"
+      />
 
       {activeFilter === "learned" && (
         <View style={styles.activeFilterRow}>
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              onClearLearnedFilter();
-            }}
-            accessibilityRole="button"
+          <Pill
+            label={`Alleen geleerd (${learnedCount})`}
+            tone="primary"
+            bordered
+            haptic
+            onPress={onClearLearnedFilter}
             accessibilityLabel="Wis filter Alleen geleerd"
-            style={[
-              styles.activeFilterChip,
-              { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-            ]}
-          >
-            <Text style={[styles.activeFilterText, { color: theme.primaryText }]}>
-              Alleen geleerd ({learnedCount})
-            </Text>
-            <X size={13} color={theme.primaryText} />
-          </Pressable>
+            trailingIcon={<X size={13} color={theme.primaryText} />}
+          />
         </View>
       )}
 
@@ -169,7 +124,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
                 <Pressable
                   key={`recent_${term}`}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     onSelectSuggestion(term);
                     Keyboard.dismiss();
                   }}
@@ -189,7 +144,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
               <Pressable
                 key={`example_${example}`}
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onSelectSuggestion(example);
                   Keyboard.dismiss();
                 }}
@@ -254,45 +209,9 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
   },
-  searchFocusRing: {
-    borderRadius: RADII.inner + 3,
-    padding: 3,
-    marginHorizontal: -3,
-  },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    minHeight: 48,
-    borderRadius: RADII.inner,
-    borderWidth: 1.5,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 15,
-    fontFamily: SURAYT_FONTS.latinRegular,
-    paddingVertical: 0,
-  },
-  clearBtn: {
-    padding: 4,
-  },
   activeFilterRow: {
     flexDirection: "row",
     marginTop: 8,
-  },
-  activeFilterChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  activeFilterText: {
-    fontSize: 12,
-    fontFamily: SURAYT_FONTS.latinBold,
   },
   suggestionsWrap: {
     marginTop: 8,

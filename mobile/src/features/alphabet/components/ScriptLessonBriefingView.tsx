@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -136,7 +136,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           </Text>
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setSettingsOpen(true);
             }}
             hitSlop={8}
@@ -166,8 +166,8 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
             { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
           ]}
         >
-          <Text style={styles.startBtnText}>Start les</Text>
-          <ArrowRight size={17} color="#FFFFFF" />
+          <Text style={[styles.startBtnText, { color: theme.onPrimary }]}>Start les</Text>
+          <ArrowRight size={17} color={theme.onPrimary} />
         </Pressable>
       </View>
 
@@ -311,5 +311,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     width: "100%",
   },
-  startBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, color: "#FFFFFF" },
+  startBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
 });

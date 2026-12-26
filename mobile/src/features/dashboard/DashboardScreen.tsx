@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers, Settings } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -89,29 +89,29 @@ export default function DashboardScreen() {
     }
   }, [isBrandNewScriptLearner, onboardingPrefs.completed, onboardingPrefs.legalAcceptedAt, router]);
 
-  const openAlphabetOverview = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const openAlphabetOverview = () => {
+    triggerImpactHaptic("light");
     router.push("/alphabet" as any);
   };
 
-  const openLesson = async (lessonId: string, query?: string) => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const openLesson = (lessonId: string, query?: string) => {
+    triggerImpactHaptic("light");
     const suffix = query ? `?${query}` : "";
     router.push(`/lesson/${lessonId}${suffix}` as any);
   };
 
-  const openScriptLesson = async (lessonId: ScriptLessonId) => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const openScriptLesson = (lessonId: ScriptLessonId) => {
+    triggerImpactHaptic("light");
     router.push(`/alphabet/lesson/${lessonId}` as any);
   };
 
-  const openScriptPlacement = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const openScriptPlacement = () => {
+    triggerImpactHaptic("light");
     router.push("/alphabet/exam?mode=placement" as any);
   };
 
-  const openExam = async (examKey: string) => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  const openExam = (examKey: string) => {
+    triggerImpactHaptic("medium");
     if (examKey === "phase_script") {
       router.push("/alphabet/exam?mode=phase" as any);
       return;
@@ -119,18 +119,18 @@ export default function DashboardScreen() {
     router.push(`/exam/${examKey}` as any);
   };
 
-  const openLearnPath = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const openLearnPath = () => {
+    triggerImpactHaptic("light");
     router.push("/(tabs)/learn" as any);
   };
 
-  const openReview = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  const openReview = () => {
+    triggerImpactHaptic("light");
     router.push("/(tabs)/review" as any);
   };
 
   const openSettings = () => {
-    void Haptics.selectionAsync();
+    triggerSelectionHaptic();
     router.push("/settings" as any);
   };
 
@@ -315,8 +315,8 @@ export default function DashboardScreen() {
             </Pressable>
 
             <Pressable
-              onPress={async () => {
-                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onPress={() => {
+                triggerImpactHaptic("light");
                 router.push("/(tabs)/dictionary" as any);
               }}
               style={({ pressed }) => [

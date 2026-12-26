@@ -7,7 +7,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { Grid2x2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
@@ -84,7 +84,7 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
           <Pressable
             onPress={() => {
               if (activeSortMode === "az_nl") return;
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onSelectSortMode("az_nl");
             }}
             accessibilityRole="button"
@@ -94,7 +94,7 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
             <Text
               style={[
                 styles.langText,
-                { color: activeSortMode === "az_nl" ? "#FFFFFF" : theme.textSecondary },
+                { color: activeSortMode === "az_nl" ? theme.onPrimary : theme.textSecondary },
               ]}
             >
               Nederlands
@@ -104,7 +104,7 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
           <Pressable
             onPress={() => {
               if (activeSortMode === "az_surayt") return;
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onSelectSortMode("az_surayt");
             }}
             accessibilityRole="button"
@@ -114,7 +114,7 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
             <Text
               style={[
                 styles.langText,
-                { color: activeSortMode === "az_surayt" ? "#FFFFFF" : theme.textSecondary },
+                { color: activeSortMode === "az_surayt" ? theme.onPrimary : theme.textSecondary },
               ]}
             >
               Surayt
@@ -125,7 +125,7 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
         {showPickerButton && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onOpenPicker();
             }}
             accessibilityRole="button"

@@ -1,5 +1,9 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { FeedbackSheetModal } from "../../../src/features/feedback/components/FeedbackSheetModal";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { RADII } from "../../../src/theme/tokens";
 
 jest.mock("lucide-react-native", () => ({
   AlertTriangle: () => null,
@@ -38,6 +42,12 @@ describe("FeedbackSheetModal", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      useAppStore.setState({ themeMode: "light" });
+    });
   });
 
   test("renders PII and under-16 warning visibly with concise accessibilityHint", async () => {
@@ -132,4 +142,39 @@ describe("FeedbackSheetModal", () => {
       )
     ).toBeTruthy();
   });
+
+  test.each(["light", "dark"] as const)(
+    "uses a single rounded multiline TextInput with constant 1.5px border and oliveText focus color (%s mode)",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const theme = buildSuryoyeTheme(mode);
+      const { getByPlaceholderText } = await render(<FeedbackSheetModal {...baseProps} />);
+
+      const input = getByPlaceholderText("Vertel kort wat er niet klopt of beter kan");
+      expect(input.props.underlineColorAndroid).toBe("transparent");
+
+      const getInputStyle = () =>
+        StyleSheet.flatten(input.props.style) as {
+          borderRadius?: number;
+          borderWidth?: number;
+          borderColor?: string;
+        };
+
+      expect(getInputStyle().borderRadius).toBe(RADII.inner);
+      expect(getInputStyle().borderWidth).toBe(1.5);
+      expect(getInputStyle().borderColor).toBe(theme.inputBorder);
+
+      await fireEvent(input, "focus");
+      expect(getInputStyle().borderWidth).toBe(1.5);
+      expect(getInputStyle().borderColor).toBe(theme.oliveText);
+
+      // No translucent outer focus-ring wrapper around the TextInput.
+      const parentStyle = StyleSheet.flatten(input.parent?.props.style) as {
+        backgroundColor?: string;
+        padding?: number;
+      };
+      expect(parentStyle?.backgroundColor).toBeUndefined();
+      expect(parentStyle?.padding).toBeUndefined();
+    }
+  );
 });

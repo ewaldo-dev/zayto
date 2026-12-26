@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertTriangle, Clock, Lock, ShieldAlert, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -73,29 +74,16 @@ export default function ExamScreen() {
 
   if (ctrl.lockMessageNl) {
     return (
-      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <Lock size={44} color={theme.primaryText} />
-        <Text style={[styles.emptyTitle, { color: theme.textPrimary, marginTop: 12 }]}>
-          Toets vergrendeld
-        </Text>
-        <Text
-          style={{
-            color: theme.textSecondary,
-            textAlign: "center",
-            marginTop: 8,
-            paddingHorizontal: 24,
-            fontSize: 14,
-            lineHeight: 20,
-          }}
-        >
-          {ctrl.lockMessageNl}
-        </Text>
-        <Pressable
-          onPress={() => router.back()}
-          style={[styles.backBtn, { backgroundColor: theme.primary, marginTop: 20 }]}
-        >
-          <Text style={[styles.backBtnText, { color: theme.onPrimary }]}>Terug</Text>
-        </Pressable>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.background }]}
+        edges={["top", "bottom"]}
+      >
+        <EmptyStateView
+          icon={<Lock size={44} color={theme.primaryText} />}
+          title="Toets vergrendeld"
+          message={ctrl.lockMessageNl}
+          onAction={() => router.back()}
+        />
       </SafeAreaView>
     );
   }
@@ -157,16 +145,11 @@ export default function ExamScreen() {
   const q = ctrl.currentQuestion;
   if (!q) {
     return (
-      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-          Kon deze toets niet laden.
-        </Text>
-        <Pressable
-          onPress={() => router.back()}
-          style={[styles.backBtn, { backgroundColor: theme.primary }]}
-        >
-          <Text style={[styles.backBtnText, { color: theme.onPrimary }]}>Terug</Text>
-        </Pressable>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.background }]}
+        edges={["top", "bottom"]}
+      >
+        <EmptyStateView message="Kon deze toets niet laden." onAction={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -357,9 +340,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 18, marginBottom: 14 },
-  backBtn: { paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 },
-  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   container: { flex: 1, ...centeredContentStyle },
   topBar: {
     flexDirection: "row",

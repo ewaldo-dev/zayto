@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Play, Volume2 } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Play } from "lucide-react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -73,27 +74,22 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
                 </Text>
               </View>
 
-              <View style={[styles.missPill, { backgroundColor: theme.primarySoft }]}>
-                <Text style={[styles.missText, { color: theme.primaryText }]}>
-                  {Math.max(1, item.lapses, item.totalReviews - item.totalCorrect)}x fout
-                </Text>
-              </View>
+              <Pill
+                label={`${Math.max(1, item.lapses, item.totalReviews - item.totalCorrect)}x fout`}
+                tone="primary"
+                size="xs"
+                style={styles.missPill}
+              />
 
               {(item.audioUrl || item.audioAltUrl) && (
-                <Pressable
+                <AudioIconButton
                   onPress={() => {
-                    triggerSelectionHaptic();
                     suraytAudio.playPronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl);
                   }}
-                  accessibilityRole="button"
+                  variant="surface"
+                  size="lg"
                   accessibilityLabel={`Beluister uitspraak van ${item.suraytLat}`}
-                  style={[
-                    styles.audioBtn,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                  ]}
-                >
-                  <Volume2 size={16} color={theme.primaryText} />
-                </Pressable>
+                />
               )}
             </View>
           ))}
@@ -141,14 +137,4 @@ const styles = StyleSheet.create({
   },
   wordTrans: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
   missPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexShrink: 0 },
-  missText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  audioBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
 });

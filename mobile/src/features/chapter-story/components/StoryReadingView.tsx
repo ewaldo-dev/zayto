@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
@@ -55,7 +55,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
                 <Pressable
                   key={opt.mode}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     ctrl.handleChangeScriptMode(opt.mode);
                   }}
                   style={[
@@ -82,7 +82,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
           {ctrl.readingMode === "post_completion_review" && (
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 ctrl.handleToggleAllPostReviewNl();
               }}
               accessibilityRole="button"
@@ -190,7 +190,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
           <View style={styles.bottomDockInner}>
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 ctrl.handleTogglePlaybackRate();
               }}
               style={[
@@ -217,7 +217,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
 
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 ctrl.handleToggleAutoPlay();
               }}
               style={[

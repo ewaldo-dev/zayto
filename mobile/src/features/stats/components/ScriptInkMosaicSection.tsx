@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 import { ArrowRight, ChevronRight } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { ScriptMasteryBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -218,7 +218,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
                 <Pressable
                   key={item.id}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    triggerImpactHaptic("light");
                     onPracticeSingleWeak(item.id);
                   }}
                   accessibilityRole="button"
@@ -256,7 +256,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
 
           <Pressable
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              triggerImpactHaptic("light");
               onPracticeWeakAll();
             }}
             accessibilityRole="button"

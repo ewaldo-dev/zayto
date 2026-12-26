@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, EyeOff, Languages } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingGlossaryItem, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -75,7 +75,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
                     key={tIdx}
                     onPress={() => {
                       if (!gItem) return;
-                      Haptics.selectionAsync();
+                      triggerSelectionHaptic();
                       onPressGlossaryWord(gItem);
                     }}
                     style={[
@@ -103,7 +103,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
                 key={tIdx}
                 onPress={() => {
                   if (!gItem) return;
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   onPressGlossaryWord(gItem);
                 }}
                 style={[
@@ -123,7 +123,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
           {hasSentenceNl && (
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onToggleNl();
               }}
               hitSlop={6}
@@ -154,7 +154,7 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
           {showLatinPeekBtn && (
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onToggleLatinPeek();
               }}
               hitSlop={6}

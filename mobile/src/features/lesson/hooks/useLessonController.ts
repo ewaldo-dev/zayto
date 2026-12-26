@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Haptics from "expo-haptics";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import {
   examRepository,
   lessonRepository,
@@ -214,9 +217,9 @@ export function useLessonController(
     setTotalQuizAttempts((prev) => prev + 1);
     if (isCorrect) {
       setCorrectQuizAttempts((prev) => prev + 1);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
     } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      triggerNotificationHaptic("error");
     }
 
     if (
@@ -320,12 +323,12 @@ export function useLessonController(
   };
 
   const handleUnmuteWritingSession = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setWritingMutedForSession(false);
   };
 
   const handleContinue = async () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     if (currentIdx + 1 < steps.length) {
       setCurrentIdx((prev) => prev + 1);
       setSelectedOptionId(null);
@@ -365,7 +368,7 @@ export function useLessonController(
 
     setCompletionResolution(resolution);
     setIsCompleted(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    triggerNotificationHaptic("success");
     if (isRemediationMode && examKey && id) {
       try {
         const allLessons = lessonRepository.getAllWithProgress({ includeNonPath: true });
@@ -415,17 +418,37 @@ export function useLessonController(
   };
 
   const handleUnmuteSpeakingSession = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setSessionSpeakingMuted(false);
     if (reviewSilentMode) {
       setReviewSilentMode(false);
     }
   };
 
+  const hasSessionProgress =
+    !isCompleted &&
+    Boolean(roundData) &&
+    steps.length > 0 &&
+    (currentIdx > 0 || isAnswered || spokenCountThisRun > 0);
+
+  const exitTitle =
+    isRemediationMode || isSpeakingCatchUpMode || isWriteTrainingMode
+      ? "Oefening stoppen?"
+      : "Les stoppen?";
+
+  const exitMessage = isRemediationMode
+    ? "Als je nu stopt, blijft het fouten oefenen voor de toets openstaan en begin je de volgende keer opnieuw."
+    : isSpeakingCatchUpMode
+      ? "Je ingesproken woorden blijven bewaard. Je kunt de rest later verder oefenen."
+      : "Als je nu stopt, begin je de volgende keer weer bij het begin van deze ronde. Je beantwoorde vragen blijven wel bewaard voor je voortgang.";
+
   return {
     isRemediationMode,
     isSpeakingCatchUpMode,
     isWriteTrainingMode,
+    hasSessionProgress,
+    exitTitle,
+    exitMessage,
     roundData,
     steps,
     currentIdx,

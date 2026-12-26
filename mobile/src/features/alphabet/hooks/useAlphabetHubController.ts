@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
+import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   AlphabetLetterItem,
   alphabetRepository,
@@ -103,37 +103,37 @@ export function useAlphabetHubController() {
   }, [counts]);
 
   const toggleSortOrder = useCallback(() => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setSortOrder((prev) => (prev === "syriac" ? "latin" : "syriac"));
   }, []);
 
   const toggleSavedLetter = useCallback((letterId: string) => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     speakingProgressRepository.togglePinned(letterId, "letter");
     setSavedLetterIds(readSavedLetterIds());
   }, []);
 
   const selectFilter = useCallback((nextFilter: AlphabetLetterFilter) => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setSearchQuery("");
     setFilter(nextFilter);
   }, []);
 
   const openPractice = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerImpactHaptic("light");
     const focusParam = activeTab === "vowels" ? "vowels" : "letters";
     router.push(`/alphabet/practice?focus=${focusParam}` as any);
   }, [activeTab, router]);
 
   const openVowelsTab = useCallback(() => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setSelectedLetter(null);
     setActiveTab("vowels");
   }, []);
 
   const openLetterWrite = useCallback(
     (letter: AlphabetLetterItem) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      triggerImpactHaptic("light");
       setSelectedLetter(null);
       router.push({ pathname: "/alphabet/write", params: { letterId: letter.id } } as any);
     },

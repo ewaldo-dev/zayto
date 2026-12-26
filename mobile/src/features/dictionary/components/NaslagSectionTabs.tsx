@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { BookOpen, BookText, Search } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -65,7 +65,7 @@ export const NaslagSectionTabs: React.FC<NaslagSectionTabsProps> = ({
               key={tab.key}
               testID={`naslag-tab-${tab.key}`}
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onSelectSection(tab.key);
               }}
               accessibilityRole="tab"

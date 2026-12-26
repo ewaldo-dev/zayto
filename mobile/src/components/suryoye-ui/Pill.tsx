@@ -1,0 +1,247 @@
+import React from "react";
+import {
+  Insets,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextStyle,
+  View,
+  ViewStyle,
+} from "react-native";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { useSuryoyeTheme, withAlpha } from "../../theme/colors";
+import { LETTER_SPACING, RADII } from "../../theme/tokens";
+import { SURAYT_FONTS } from "../../theme/typography";
+
+export type PillTone =
+  | "primary"
+  | "olive"
+  | "gold"
+  | "terracotta"
+  | "neutral"
+  | "elevated"
+  | "solidPrimary"
+  | "solidTranslucent";
+
+export type PillSize = "xs" | "sm" | "md";
+
+export interface PillBaseProps {
+  label: string;
+  tone?: PillTone;
+  bordered?: boolean;
+  leadingIcon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
+  uppercase?: boolean;
+  numberOfLines?: number;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+  accessibilityLabel?: string;
+  testID?: string;
+}
+
+export interface StaticPillProps extends PillBaseProps {
+  size?: PillSize;
+  onPress?: undefined;
+  accessibilityRole?: undefined;
+  selected?: undefined;
+  checked?: undefined;
+  haptic?: undefined;
+  disabled?: undefined;
+  hitSlop?: undefined;
+}
+
+export interface InteractiveButtonPillProps extends PillBaseProps {
+  size?: Exclude<PillSize, "xs">;
+  onPress: () => void;
+  accessibilityRole?: "button";
+  selected?: boolean;
+  checked?: undefined;
+  haptic?: boolean;
+  disabled?: boolean;
+  hitSlop?: Insets | number;
+}
+
+export interface InteractiveSwitchPillProps extends PillBaseProps {
+  size?: Exclude<PillSize, "xs">;
+  onPress: () => void;
+  accessibilityRole: "switch";
+  checked: boolean;
+  selected?: undefined;
+  haptic?: boolean;
+  disabled?: boolean;
+  hitSlop?: Insets | number;
+}
+
+export type PillProps = StaticPillProps | InteractiveButtonPillProps | InteractiveSwitchPillProps;
+
+const DEFAULT_HIT_SLOP: Record<Exclude<PillSize, "xs">, Insets> = {
+  sm: { top: 10, bottom: 10, left: 8, right: 8 },
+  md: { top: 8, bottom: 8, left: 8, right: 8 },
+};
+
+/**
+ * Shared WCAG-compliant status badge and interactive chip/switch pill.
+ * Renders a plain View when static, or a Pressable with a >= 44px effective
+ * touch target when interactive. Haptics default to false to avoid double cues.
+ */
+export const Pill: React.FC<PillProps> = ({
+  label,
+  tone = "primary",
+  size = "sm",
+  bordered = false,
+  leadingIcon,
+  trailingIcon,
+  uppercase = false,
+  numberOfLines,
+  style,
+  textStyle,
+  accessibilityLabel,
+  testID,
+  onPress,
+  accessibilityRole,
+  selected,
+  checked,
+  haptic = false,
+  disabled = false,
+  hitSlop,
+}) => {
+  const theme = useSuryoyeTheme();
+
+  const colors = resolvePillColors(tone, theme);
+  const sizeStyles = SIZE_STYLES[size];
+  const containerStyle: StyleProp<ViewStyle> = [
+    styles.base,
+    sizeStyles.container,
+    {
+      backgroundColor: colors.bg,
+      borderColor: bordered ? colors.border : "transparent",
+      borderWidth: bordered ? 1 : 0,
+    },
+    style,
+  ];
+  const labelStyle: StyleProp<TextStyle> = [
+    styles.text,
+    sizeStyles.text,
+    { color: colors.text },
+    uppercase && styles.uppercase,
+    textStyle,
+  ];
+
+  const content = (
+    <>
+      {leadingIcon}
+      <Text style={labelStyle} numberOfLines={numberOfLines}>
+        {label}
+      </Text>
+      {trailingIcon}
+    </>
+  );
+
+  if (!onPress) {
+    return (
+      <View testID={testID} style={containerStyle} accessibilityLabel={accessibilityLabel}>
+        {content}
+      </View>
+    );
+  }
+
+  const interactiveSize: Exclude<PillSize, "xs"> = size === "xs" ? "sm" : size;
+  const resolvedRole = accessibilityRole ?? "button";
+  const resolvedState =
+    resolvedRole === "switch"
+      ? { checked: Boolean(checked), disabled: Boolean(disabled) }
+      : {
+          ...(selected !== undefined ? { selected } : {}),
+          ...(disabled ? { disabled: true } : {}),
+        };
+
+  return (
+    <Pressable
+      testID={testID}
+      onPress={() => {
+        if (disabled) return;
+        if (haptic) triggerSelectionHaptic();
+        onPress();
+      }}
+      disabled={disabled}
+      hitSlop={hitSlop ?? DEFAULT_HIT_SLOP[interactiveSize]}
+      accessibilityRole={resolvedRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={resolvedState}
+      style={({ pressed }) => [containerStyle, { opacity: disabled ? 0.55 : pressed ? 0.8 : 1 }]}
+    >
+      {content}
+    </Pressable>
+  );
+};
+
+function resolvePillColors(
+  tone: PillTone,
+  theme: ReturnType<typeof useSuryoyeTheme>
+): { bg: string; text: string; border: string } {
+  switch (tone) {
+    case "olive":
+      return { bg: theme.oliveSoft, text: theme.oliveText, border: theme.olive };
+    case "gold":
+      return { bg: theme.goldSoft, text: theme.saffronText, border: theme.goldBorder };
+    case "terracotta":
+      return {
+        bg: theme.terracottaSoft,
+        text: theme.terracottaText,
+        border: theme.terracotta,
+      };
+    case "neutral":
+      return { bg: theme.surface, text: theme.textSecondary, border: theme.border };
+    case "elevated":
+      return {
+        bg: theme.surfaceElevated,
+        text: theme.textSecondary,
+        border: theme.border,
+      };
+    case "solidPrimary":
+      return { bg: theme.primary, text: theme.onPrimary, border: theme.primary };
+    case "solidTranslucent":
+      return {
+        bg: withAlpha(theme.onSolid, 0.2),
+        text: theme.onSolid,
+        border: withAlpha(theme.onSolid, 0.3),
+      };
+    case "primary":
+    default:
+      return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primary };
+  }
+}
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "flex-start",
+    borderRadius: RADII.pill,
+  },
+  text: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    flexShrink: 1,
+  },
+  uppercase: {
+    letterSpacing: LETTER_SPACING.badge,
+    textTransform: "uppercase",
+  },
+});
+
+const SIZE_STYLES: Record<PillSize, { container: ViewStyle; text: TextStyle }> = {
+  xs: {
+    container: { paddingHorizontal: 8, paddingVertical: 2, gap: 4 },
+    text: { fontSize: 10.5 },
+  },
+  sm: {
+    container: { paddingHorizontal: 10, paddingVertical: 4, gap: 5 },
+    text: { fontSize: 11.5 },
+  },
+  md: {
+    container: { paddingHorizontal: 12, paddingVertical: 6, gap: 6 },
+    text: { fontSize: 12.5 },
+  },
+};

@@ -1,6 +1,9 @@
 import { StyleSheet } from "react-native";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { PhoneticTypeInput } from "../../../src/components/exercises/PhoneticTypeInput";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { RADII } from "../../../src/theme/tokens";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 jest.mock("lucide-react-native", () => ({
@@ -16,6 +19,12 @@ jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
 }));
 
 describe("PhoneticTypeInput", () => {
+  afterEach(async () => {
+    await act(async () => {
+      useAppStore.setState({ themeMode: "light" });
+    });
+  });
+
   const promptWord = {
     ...SAMPLE_WORDS[0],
     id: "w_u03_koat_e8270b",
@@ -68,4 +77,37 @@ describe("PhoneticTypeInput", () => {
       isCorrect: true,
     });
   });
+
+  test.each(["light", "dark"] as const)(
+    "uses a constant 1.5px rounded border with oliveText focus color and transparent Android underline (%s mode)",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const theme = buildSuryoyeTheme(mode);
+      const { getByPlaceholderText } = await render(
+        <PhoneticTypeInput word={promptWord} disabled={false} onSubmit={jest.fn()} />
+      );
+
+      const input = getByPlaceholderText("Typ in Surayt...");
+      expect(input.props.underlineColorAndroid).toBe("transparent");
+
+      const rowStyle = () =>
+        StyleSheet.flatten(input.parent?.props.style) as {
+          borderRadius?: number;
+          borderWidth?: number;
+          borderColor?: string;
+        };
+
+      expect(rowStyle().borderRadius).toBe(RADII.inner);
+      expect(rowStyle().borderWidth).toBe(1.5);
+      expect(rowStyle().borderColor).toBe(theme.inputBorder);
+
+      await fireEvent(input, "focus");
+      expect(rowStyle().borderWidth).toBe(1.5);
+      expect(rowStyle().borderColor).toBe(theme.oliveText);
+
+      await fireEvent(input, "blur");
+      expect(rowStyle().borderWidth).toBe(1.5);
+      expect(rowStyle().borderColor).toBe(theme.inputBorder);
+    }
+  );
 });

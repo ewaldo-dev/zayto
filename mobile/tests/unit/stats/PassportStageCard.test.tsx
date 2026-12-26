@@ -6,10 +6,6 @@ import type {
 import { PassportStageCard } from "../../../src/features/stats/components/PassportStageCard";
 import type { PassportStageItem } from "../../../src/features/stats/model/statsModel";
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-}));
-
 jest.mock("lucide-react-native", () => ({
   ChevronDown: () => null,
   ChevronRight: () => null,

@@ -121,31 +121,28 @@ function FeedbackFormContent({
           Deel geen naam, e-mailadres of andere persoonsgegevens. Ben je jonger dan 16 jaar? Vraag
           eerst toestemming aan een ouder of verzorger.
         </Text>
-        <View
-          style={[styles.textAreaRing, inputFocused && { backgroundColor: theme.inputFocusRing }]}
-        >
-          <TextInput
-            value={message}
-            onChangeText={setMessage}
-            onFocus={() => setInputFocused(true)}
-            onBlur={() => setInputFocused(false)}
-            editable={!submitting}
-            placeholder="Vertel kort wat er niet klopt of beter kan"
-            placeholderTextColor={theme.textMuted}
-            accessibilityHint="Deel geen persoonsgegevens."
-            multiline
-            maxLength={1000}
-            textAlignVertical="top"
-            style={[
-              styles.textArea,
-              {
-                backgroundColor: theme.surfaceElevated,
-                color: theme.textPrimary,
-                borderColor: inputFocused ? theme.olive : theme.inputBorder,
-              },
-            ]}
-          />
-        </View>
+        <TextInput
+          value={message}
+          onChangeText={setMessage}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
+          editable={!submitting}
+          placeholder="Vertel kort wat er niet klopt of beter kan"
+          placeholderTextColor={theme.textMuted}
+          accessibilityHint="Deel geen persoonsgegevens."
+          multiline
+          maxLength={1000}
+          textAlignVertical="top"
+          underlineColorAndroid="transparent"
+          style={[
+            styles.textArea,
+            {
+              backgroundColor: theme.surfaceElevated,
+              color: theme.textPrimary,
+              borderColor: inputFocused ? theme.oliveText : theme.inputBorder,
+            },
+          ]}
+        />
       </View>
 
       {screenshotUri ? (
@@ -392,11 +389,6 @@ const styles = StyleSheet.create({
   },
   descriptionGroup: {
     gap: 6,
-  },
-  textAreaRing: {
-    borderRadius: RADII.inner + 3,
-    padding: 3,
-    marginHorizontal: -3,
   },
   textArea: {
     minHeight: 96,

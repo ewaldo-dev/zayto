@@ -16,7 +16,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { type AlphabetIndexEntry, resolveAlphabetIndexFromY } from "../dictionaryModel";
@@ -114,7 +114,7 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
           const entry = currentItems[nextIdx];
           setDragIndex(nextIdx);
           setLastDraggedEntry(entry);
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           onSelectRef.current(entry);
         }
       },
@@ -173,10 +173,10 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
               calloutAnimatedStyle,
             ]}
           >
-            <Text style={styles.calloutLetter} numberOfLines={1}>
+            <Text style={[styles.calloutLetter, { color: theme.onPrimary }]} numberOfLines={1}>
               {lastDraggedEntry.letter}
             </Text>
-            <Text style={styles.calloutCount} numberOfLines={1}>
+            <Text style={[styles.calloutCount, { color: theme.onPrimaryMuted }]} numberOfLines={1}>
               {lastDraggedEntry.count}
             </Text>
           </Animated.View>
@@ -215,7 +215,7 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
                   <Text
                     style={[
                       styles.letterText,
-                      { color: isSelected ? "#FFFFFF" : theme.primaryText },
+                      { color: isSelected ? theme.onPrimary : theme.primaryText },
                     ]}
                   >
                     {item.letter}
@@ -291,13 +291,11 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   calloutLetter: {
-    color: "#FFFFFF",
     fontSize: 22,
     lineHeight: 24,
     fontFamily: SURAYT_FONTS.latinBold,
   },
   calloutCount: {
-    color: "rgba(255,255,255,0.88)",
     fontSize: 10,
     lineHeight: 12,
     fontFamily: SURAYT_FONTS.latinBold,

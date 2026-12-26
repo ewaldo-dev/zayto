@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MicOff, PenOff, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
-import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
@@ -42,6 +44,13 @@ export default function LessonScreen() {
     }
     router.replace("/(tabs)/learn" as any);
   }, [router]);
+
+  const exitGuard = useSessionExitGuard({
+    enabled: ctrl.hasSessionProgress,
+    title: ctrl.exitTitle,
+    message: ctrl.exitMessage,
+    onConfirmExit: safeBack,
+  });
 
   const goToLearnPath = useCallback(() => {
     router.replace("/(tabs)/learn" as any);
@@ -128,11 +137,11 @@ export default function LessonScreen() {
 
   if (!ctrl.roundData || ctrl.steps.length === 0) {
     return (
-      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-          Geen woorden gevonden voor deze les.
-        </Text>
-        <SuryoyeButton label="Terug" onPress={safeBack} style={styles.emptyBackBtn} />
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.background }]}
+        edges={["top", "bottom"]}
+      >
+        <EmptyStateView message="Geen woorden gevonden voor deze les." onAction={safeBack} />
       </SafeAreaView>
     );
   }
@@ -156,45 +165,39 @@ export default function LessonScreen() {
         onLayout={onContainerLayout}
       >
         <View style={styles.topBar}>
-          <Pressable onPress={safeBack} hitSlop={10} style={styles.closeBtn}>
+          <Pressable
+            onPress={exitGuard.requestExit}
+            hitSlop={10}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Sluiten"
+          >
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
           <SmoothProgressBar progressPct={Math.max(4, progressPct)} trackColor={theme.surface} />
 
           {ctrl.sessionSpeakingMuted && (
-            <Pressable
+            <Pill
+              label="Spreken uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteSpeakingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Spreken weer aanzetten"
-              style={[
-                styles.speakMutedPill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <MicOff size={14} color={theme.textMuted} />
-              <Text style={[styles.speakMutedPillText, { color: theme.textMuted }]}>
-                Spreken uit
-              </Text>
-            </Pressable>
+              leadingIcon={<MicOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
           {ctrl.writingMutedForSession && !ctrl.isWriteTrainingMode && (
-            <Pressable
+            <Pill
+              label="Schrijven uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteWritingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Schrijven weer aanzetten"
-              style={[
-                styles.speakMutedPill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <PenOff size={14} color={theme.textMuted} />
-              <Text style={[styles.speakMutedPillText, { color: theme.textMuted }]}>
-                Schrijven uit
-              </Text>
-            </Pressable>
+              leadingIcon={<PenOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
         </View>
 
@@ -225,13 +228,6 @@ export default function LessonScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  centerScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, textAlign: "center" },
   container: { flex: 1, ...centeredContentStyle },
   topBar: {
     flexDirection: "row",
@@ -242,19 +238,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   closeBtn: { padding: 4 },
-  speakMutedPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  speakMutedPillText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
-  },
   stageScroll: {
     flex: 1,
   },
@@ -273,9 +256,5 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     paddingTop: 12,
     paddingBottom: 28,
-  },
-  emptyBackBtn: {
-    marginTop: 16,
-    minWidth: 120,
   },
 });

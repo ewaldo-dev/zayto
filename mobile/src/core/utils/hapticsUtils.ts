@@ -1,24 +1,36 @@
+import { Platform } from "react-native";
 import * as Haptics from "expo-haptics";
 
 export type NotificationHapticKind = "success" | "warning" | "error";
 export type ImpactHapticKind = "light" | "medium" | "heavy";
 
-const NOTIFICATION_TYPE_MAP: Record<NotificationHapticKind, Haptics.NotificationFeedbackType> = {
-  success: Haptics.NotificationFeedbackType?.Success,
-  warning: Haptics.NotificationFeedbackType?.Warning,
-  error: Haptics.NotificationFeedbackType?.Error,
-};
+function resolveImpactStyle(kind: ImpactHapticKind): Haptics.ImpactFeedbackStyle {
+  switch (kind) {
+    case "medium":
+      return Haptics.ImpactFeedbackStyle.Medium;
+    case "heavy":
+      return Haptics.ImpactFeedbackStyle.Heavy;
+    default:
+      return Haptics.ImpactFeedbackStyle.Light;
+  }
+}
 
-const IMPACT_STYLE_MAP: Record<ImpactHapticKind, Haptics.ImpactFeedbackStyle> = {
-  light: Haptics.ImpactFeedbackStyle?.Light,
-  medium: Haptics.ImpactFeedbackStyle?.Medium,
-  heavy: Haptics.ImpactFeedbackStyle?.Heavy,
-};
+function resolveNotificationType(kind: NotificationHapticKind): Haptics.NotificationFeedbackType {
+  switch (kind) {
+    case "warning":
+      return Haptics.NotificationFeedbackType.Warning;
+    case "error":
+      return Haptics.NotificationFeedbackType.Error;
+    default:
+      return Haptics.NotificationFeedbackType.Success;
+  }
+}
 
 /**
  * Triggers a light selection haptic without rejecting on web or unsupported devices.
  */
 export function triggerSelectionHaptic(): void {
+  if (Platform.OS === "web") return;
   try {
     void Promise.resolve(Haptics.selectionAsync?.()).catch(() => {});
   } catch {}
@@ -27,14 +39,10 @@ export function triggerSelectionHaptic(): void {
 /**
  * Triggers an impact haptic without rejecting on web or unsupported devices.
  */
-export function triggerImpactHaptic(
-  style: ImpactHapticKind | Haptics.ImpactFeedbackStyle = "light"
-): void {
+export function triggerImpactHaptic(style: ImpactHapticKind = "light"): void {
+  if (Platform.OS === "web") return;
   try {
-    const resolved = IMPACT_STYLE_MAP[style as ImpactHapticKind] ?? style;
-    void Promise.resolve(Haptics.impactAsync?.(resolved as Haptics.ImpactFeedbackStyle)).catch(
-      () => {}
-    );
+    void Promise.resolve(Haptics.impactAsync?.(resolveImpactStyle(style))).catch(() => {});
   } catch {}
 }
 
@@ -42,8 +50,10 @@ export function triggerImpactHaptic(
  * Triggers a notification haptic using a semantic kind so callers never import expo-haptics.
  */
 export function triggerNotificationHaptic(kind: NotificationHapticKind = "success"): void {
+  if (Platform.OS === "web") return;
   try {
-    const feedbackType = NOTIFICATION_TYPE_MAP[kind];
-    void Promise.resolve(Haptics.notificationAsync?.(feedbackType)).catch(() => {});
+    void Promise.resolve(Haptics.notificationAsync?.(resolveNotificationType(kind))).catch(
+      () => {}
+    );
   } catch {}
 }

@@ -1,0 +1,94 @@
+import { Platform } from "react-native";
+import * as Haptics from "expo-haptics";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../src/core/utils/hapticsUtils";
+
+describe("hapticsUtils", () => {
+  const originalOsDescriptor = Object.getOwnPropertyDescriptor(Platform, "OS");
+
+  afterEach(() => {
+    jest.clearAllMocks();
+    if (originalOsDescriptor) {
+      Object.defineProperty(Platform, "OS", originalOsDescriptor);
+    }
+  });
+
+  test("triggers selection, impact, and notification haptics with semantic mappings", () => {
+    triggerSelectionHaptic();
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+
+    triggerImpactHaptic();
+    triggerImpactHaptic("medium");
+    triggerImpactHaptic("heavy");
+    expect(Haptics.impactAsync).toHaveBeenNthCalledWith(1, Haptics.ImpactFeedbackStyle.Light);
+    expect(Haptics.impactAsync).toHaveBeenNthCalledWith(2, Haptics.ImpactFeedbackStyle.Medium);
+    expect(Haptics.impactAsync).toHaveBeenNthCalledWith(3, Haptics.ImpactFeedbackStyle.Heavy);
+
+    triggerNotificationHaptic();
+    triggerNotificationHaptic("warning");
+    triggerNotificationHaptic("error");
+    expect(Haptics.notificationAsync).toHaveBeenNthCalledWith(
+      1,
+      Haptics.NotificationFeedbackType.Success
+    );
+    expect(Haptics.notificationAsync).toHaveBeenNthCalledWith(
+      2,
+      Haptics.NotificationFeedbackType.Warning
+    );
+    expect(Haptics.notificationAsync).toHaveBeenNthCalledWith(
+      3,
+      Haptics.NotificationFeedbackType.Error
+    );
+  });
+
+  test("is a no-op on web and does not invoke expo-haptics", () => {
+    Object.defineProperty(Platform, "OS", {
+      value: "web",
+      configurable: true,
+    });
+
+    triggerSelectionHaptic();
+    triggerImpactHaptic("medium");
+    triggerNotificationHaptic("warning");
+
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+
+  test("swallows synchronous throws from expo-haptics", () => {
+    (Haptics.selectionAsync as jest.Mock).mockImplementationOnce(() => {
+      throw new Error("Unsupported");
+    });
+    (Haptics.impactAsync as jest.Mock).mockImplementationOnce(() => {
+      throw new Error("Unsupported");
+    });
+    (Haptics.notificationAsync as jest.Mock).mockImplementationOnce(() => {
+      throw new Error("Unsupported");
+    });
+
+    expect(() => triggerSelectionHaptic()).not.toThrow();
+    expect(() => triggerImpactHaptic("heavy")).not.toThrow();
+    expect(() => triggerNotificationHaptic("error")).not.toThrow();
+  });
+
+  test("swallows rejected promises from expo-haptics without unhandled rejections", async () => {
+    (Haptics.selectionAsync as jest.Mock).mockRejectedValueOnce(new Error("Unavailable"));
+    (Haptics.impactAsync as jest.Mock).mockRejectedValueOnce(new Error("Unavailable"));
+    (Haptics.notificationAsync as jest.Mock).mockRejectedValueOnce(new Error("Unavailable"));
+
+    triggerSelectionHaptic();
+    triggerImpactHaptic("light");
+    triggerNotificationHaptic("success");
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  });
+});

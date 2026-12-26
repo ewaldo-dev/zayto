@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
@@ -48,7 +48,7 @@ export const WordDetailChipSection: React.FC<WordDetailChipSectionProps> = ({
             <Pressable
               key={item.word.id}
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 suraytAudio.stop();
                 onSelectWord(item.word.id);
               }}

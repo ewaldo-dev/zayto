@@ -2,8 +2,8 @@ import React from "react";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { Pill } from "./Pill";
 
 export interface SheetHeaderPill {
   label: string;
@@ -47,13 +47,6 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
-  const pillColors =
-    pill?.tone === "primary"
-      ? { bg: theme.primarySoft, text: theme.primaryText }
-      : pill?.tone === "neutral"
-        ? { bg: theme.surface, text: theme.textSecondary }
-        : { bg: theme.oliveSoft, text: theme.oliveText };
-
   const isSimpleTitleOnly = Boolean(title) && !subtitle && !pill && !icon && !leading;
 
   return (
@@ -92,11 +85,7 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
                 {Boolean(subtitle) && (
                   <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
                 )}
-                {pill && (
-                  <View style={[styles.pill, { backgroundColor: pillColors.bg }]}>
-                    <Text style={[styles.pillText, { color: pillColors.text }]}>{pill.label}</Text>
-                  </View>
-                )}
+                {pill && <Pill label={pill.label} tone={pill.tone ?? "olive"} size="xs" />}
               </View>
             )}
           </View>
@@ -178,15 +167,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     flexShrink: 1,
-  },
-  pill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: RADII.pill,
-  },
-  pillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   actions: {
     flexDirection: "row",

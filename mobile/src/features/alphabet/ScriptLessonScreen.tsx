@@ -12,7 +12,11 @@ import {
   VolumeX,
   XCircle,
 } from "lucide-react-native";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
+import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS, padSertoText } from "../../theme/typography";
@@ -70,23 +74,33 @@ export default function ScriptLessonScreen() {
     router.replace("/(tabs)" as any);
   };
 
+  const exitTitle =
+    ctrl.isRemediationMode || ctrl.isWeakMode || ctrl.isSpeakingCatchUpMode
+      ? "Oefening stoppen?"
+      : "Les stoppen?";
+
+  const exitMessage = ctrl.isRemediationMode
+    ? "Als je nu stopt, blijft het fouten oefenen voor de toets openstaan en begin je de volgende keer opnieuw."
+    : ctrl.isWeakMode
+      ? "Als je nu stopt, sluit deze oefenronde af. Je beantwoorde tekens blijven wel bewaard voor je voortgang."
+      : ctrl.isSpeakingCatchUpMode
+        ? "Je ingesproken tekens blijven bewaard. Je kunt de rest later verder oefenen."
+        : "Als je nu stopt, begin je de volgende keer weer bij het begin van deze les. Je beantwoorde vragen blijven wel bewaard voor je voortgang.";
+
+  const exitGuard = useSessionExitGuard({
+    enabled: ctrl.hasSessionProgress,
+    title: exitTitle,
+    message: exitMessage,
+    onConfirmExit: handleExit,
+  });
+
   if (!ctrl.deck) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <View style={styles.emptyWrap}>
-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-            Schriftles niet gevonden.
-          </Text>
-          <Pressable
-            onPress={handleExit}
-            style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-          >
-            <Text style={styles.primaryBtnText}>Terug</Text>
-          </Pressable>
-        </View>
+        <EmptyStateView message="Schriftles niet gevonden." onAction={handleExit} />
       </SafeAreaView>
     );
   }
@@ -121,72 +135,53 @@ export default function ScriptLessonScreen() {
       {/* 1. Calm 3-Element Tunnel-Vision Top Bar: Back + Smooth Animated Bar + Neutral Mute */}
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
-          <Pressable onPress={handleExit} hitSlop={10} accessibilityLabel="Sluiten">
+          <Pressable onPress={exitGuard.requestExit} hitSlop={10} accessibilityLabel="Sluiten">
             <ArrowLeft size={22} color={theme.textPrimary} />
           </Pressable>
 
           <SmoothProgressBar progressPct={progressPct} />
 
           {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
-            <Pressable
+            <Pill
+              label="Spreken uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteSpeakingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Spreken weer aanzetten"
-              style={[
-                styles.mutePill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <MicOff size={14} color={theme.textMuted} />
-              <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Spreken uit</Text>
-            </Pressable>
+              leadingIcon={<MicOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
 
           {!ctrl.showBriefing && ctrl.writingMutedForSession && (
-            <Pressable
+            <Pill
+              label="Schrijven uit"
+              tone="elevated"
+              bordered
               onPress={ctrl.handleUnmuteWritingSession}
-              hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Schrijven weer aanzetten"
-              style={[
-                styles.mutePill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <PenOff size={14} color={theme.textMuted} />
-              <Text style={[styles.mutePillText, { color: theme.textMuted }]}>Schrijven uit</Text>
-            </Pressable>
+              leadingIcon={<PenOff size={14} color={theme.textMuted} />}
+              textStyle={{ color: theme.textMuted }}
+            />
           )}
 
-          <Pressable
+          <Pill
+            label={ctrl.silentMode ? "Stil" : "Geluid"}
+            tone={ctrl.silentMode ? "elevated" : "neutral"}
+            bordered
             onPress={ctrl.toggleSilent}
-            hitSlop={8}
             accessibilityRole="switch"
-            accessibilityState={{ checked: !ctrl.silentMode }}
+            checked={!ctrl.silentMode}
             accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
-            style={[
-              styles.mutePill,
-              {
-                backgroundColor: ctrl.silentMode ? theme.surfaceElevated : theme.surface,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            {ctrl.silentMode ? (
-              <VolumeX size={14} color={theme.textMuted} />
-            ) : (
-              <Volume2 size={14} color={theme.textSecondary} />
-            )}
-            <Text
-              style={[
-                styles.mutePillText,
-                { color: ctrl.silentMode ? theme.textMuted : theme.textSecondary },
-              ]}
-            >
-              {ctrl.silentMode ? "Stil" : "Geluid"}
-            </Text>
-          </Pressable>
+            leadingIcon={
+              ctrl.silentMode ? (
+                <VolumeX size={14} color={theme.textMuted} />
+              ) : (
+                <Volume2 size={14} color={theme.textSecondary} />
+              )
+            }
+            textStyle={{ color: ctrl.silentMode ? theme.textMuted : theme.textSecondary }}
+          />
         </View>
       </View>
 
@@ -280,17 +275,18 @@ export default function ScriptLessonScreen() {
                         </Text>
                       </Pressable>
                     )}
-                    <Pressable
+                    <SuryoyeButton
+                      label={ctrl.introCtaLabel}
                       onPress={ctrl.handleAdvance}
-                      style={({ pressed }) => [
-                        styles.dockPrimaryBtn,
-                        styles.dockPrimaryFlex,
-                        { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
-                      ]}
-                    >
-                      <Text style={styles.primaryBtnText}>{ctrl.introCtaLabel}</Text>
-                      {!ctrl.introCtaIsJoiningStep && <ArrowRight size={17} color="#FFFFFF" />}
-                    </Pressable>
+                      variant="primary"
+                      haptic="none"
+                      trailingIcon={
+                        !ctrl.introCtaIsJoiningStep ? (
+                          <ArrowRight size={17} color={theme.onPrimary} />
+                        ) : undefined
+                      }
+                      style={styles.dockPrimaryFlex}
+                    />
                   </View>
                 ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (
                   (() => {
@@ -331,23 +327,23 @@ export default function ScriptLessonScreen() {
                               )}
                           </Text>
                         </View>
-                        <Pressable
-                          onPress={ctrl.handleAdvance}
-                          style={({ pressed }) => [
-                            styles.dockPrimaryBtn,
-                            {
-                              backgroundColor: isCorrectAnswer ? theme.olive : theme.primary,
-                              opacity: pressed ? 0.86 : 1,
-                            },
-                          ]}
-                        >
-                          <Text style={styles.primaryBtnText}>
-                            {ctrl.stepIndex + 1 >= ctrl.queue.length
+                        <SuryoyeButton
+                          label={
+                            ctrl.stepIndex + 1 >= ctrl.queue.length
                               ? "Bekijk resultaat"
-                              : "Volgende"}
-                          </Text>
-                          <ArrowRight size={17} color="#FFFFFF" />
-                        </Pressable>
+                              : "Volgende"
+                          }
+                          onPress={ctrl.handleAdvance}
+                          variant={isCorrectAnswer ? "growth" : "primary"}
+                          haptic="none"
+                          trailingIcon={
+                            <ArrowRight
+                              size={17}
+                              color={isCorrectAnswer ? theme.onOlive : theme.onPrimary}
+                            />
+                          }
+                          style={styles.dockPrimaryBtn}
+                        />
                       </View>
                     );
                   })()
@@ -378,19 +374,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-  },
-  mutePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  mutePillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   stageScroll: { flex: 1 },
   stageContent: {
@@ -424,13 +407,6 @@ const styles = StyleSheet.create({
   backStepText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   dockPrimaryFlex: { flex: 1 },
   dockPrimaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
     width: "100%",
   },
   feedbackDock: { gap: 10 },
@@ -456,24 +432,4 @@ const styles = StyleSheet.create({
   },
   dockHintWrap: { height: 48, alignItems: "center", justifyContent: "center" },
   dockHintText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    paddingVertical: 13,
-    paddingHorizontal: 20,
-    width: "100%",
-    maxWidth: 320,
-  },
-  primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, color: "#FFFFFF" },
-  emptyWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-    gap: 14,
-  },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15 },
 });

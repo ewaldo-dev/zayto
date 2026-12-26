@@ -16,7 +16,8 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
 
 ## 2. Architecture, ORM & Dependencies
 - **100% Drizzle ORM + OOP Repositories:** Route all app queries through `BaseRepository` subclasses in `mobile/src/core/db/repositories/`. Never call `getRawSqlite()` or write raw SQLite in screens, hooks, or engines; `getRawSqlite()` is restricted to `mobile/src/db/client.ts` and `client.web.ts` bootstrap/DDL.
-- **Offline-First SQLite Source of Truth:** Persist all user state (XP, streaks, SRS cards, review logs, exam results, active exam sessions) in SQLite. Never reintroduce `react-native-mmkv` (fails silently in Expo Go). Keep `useAppStore` (Zustand) strictly for transient UI state and SQLite-hydrated stats.
+- **Offline-First SQLite Source of Truth:** Persist all user state (XP, streaks, SRS cards, review logs, exam results, active exam sessions) in SQLite. Never reintroduce `react-native-mmkv`. Keep `useAppStore` (Zustand) strictly for transient UI state and SQLite-hydrated stats.
+- **Android Dev Build (No Expo Go):** Required by native modules; flag any new native dependency (see `ADR-019`).
 - **Non-Destructive DB Upgrades:** Sync bundled `surayt.db` updates via JS `withTransactionSync` UPSERTs (`content_version`), never `ATTACH DATABASE`.
 - **Styling:** No NativeWind or Tailwind CSS. Use `StyleSheet.create` and `SuryoyePalette` (`mobile/src/theme/colors.ts`) exclusively.
 - **WCAG 2.1 AA Contrast Tokens:** Never use raw fill accents (`theme.saffron`, `theme.gold`, `theme.warning`) as text/icon `color`, or hardcoded `#FFFFFF`/`#231F1C`/low-alpha inks on solid fills. Use `*Text` (`>= 4.5:1`) for text and informative icons on neutral/soft surfaces, `goldBorder`/`saffronIndicator` (`>= 3.0:1`) for graphical indicators and borders, and `on*`/`on*Muted` inks on solid fills (enforced by `mobile/tests/unit/theme/colors.contrast.test.ts`).
@@ -30,7 +31,7 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
   - Never interpolate Serto inside a Latin `NotoSans` `<Text>` (triggers system Estrangelo fallback). Use `DualScriptText` or a nested `<Text>` with `fontFamily: "NotoSansSyriacWestern-Regular"`.
   - Strip Syriac parenthetical annotations like `(ܐܬܹ)` via `cleanSertoDisplay()`.
   - Use `buildSertoTileChunks()` (2-3 letter ZWJ chunks respecting `SYRIAC_RIGHT_JOIN_ONLY`) for words with `>= 5` graphemes.
-- **Cross-Platform Keyboard UX:** Never rely on Android `KeyboardAvoidingView` (`behavior={undefined}`). Use `useKeyboardHeight()` (`Animated.View` `paddingBottom`), top-anchored typing layouts, short non-truncating placeholders, explicit focus borders, WCAG AA disabled button contrast, and `Keyboard.dismiss()` on submit (unless `keepKeyboardOpen` is true for consecutive exam typing questions).
+- **Cross-Platform Keyboard UX:** Never rely on Android `KeyboardAvoidingView` (`behavior={undefined}`). Follow the window-model split in `ADR-019` (`KeyboardProvider` + `KeyboardScrollSpacer` on tabs vs. `useKeyboardHeight` for `<Modal>`/stack screens), with single-border focus states, WCAG AA disabled buttons, and `Keyboard.dismiss()` on submit (except `keepKeyboardOpen` in exams).
 
 ## 4. Curriculum, Progression, Exams & Anti-Cheat Invariants
 - **Script Gate & Family-First Part 2:** Part 1 (*Het Schrift*: S1-S6 + Fasetoets 1, skippable via the 24-question placement exam) is mandatory (`isScriptGateActive = true` without prior Part 2 progress). Part 2 (*Eerste gesprekken*) begins directly with everyday family Surayt (`lesson_03_slomo` -> `lesson_04_iqartho` -> `lesson_10_muklo` -> `lesson_06_bayto`); active Part 2 chapters span `order_index` 1-34 (full path 1-45), while Alphabet I/II phonetic chapters are parked off the main path at `order_index` 98-99 (`priority_tier = 3`).
@@ -93,16 +94,9 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
   - **Wrapping & Anti-Truncation (320px + font scaling):** Never put `numberOfLines={1}` on variable titles, prompts, or KPI labels competing with inline badges, icons, or actions. Give flex text columns `minWidth: 0` and `<Text>` elements beside icons explicit `flexShrink: 1`; add `flexWrap: "wrap"` on metadata/header/footer rows, align multi-line rows with `alignItems: "flex-start"`, and move wide badges onto a dedicated metadata line instead of squeezing the title column.
 
 ### Mobile Reuse & Platform-First Rules (ADR-019)
-See `ADR-019` in `docs/decisions.md` (grounded in `docs/mobile-code-audit.md`).
-- **Expo & RN first:** For new code, check standard React patterns, RN APIs, and installed Expo SDK modules in `mobile/package.json` before writing custom wrappers or adding packages; flag any module that requires a native rebuild/dev build. Keep intentional exceptions (`useKeyboardHeight`, `useMicPermission`, web `window.Audio` branch).
-- **Reuse before duplicating:** Check `mobile/src/components/` and existing features before creating UI. Reuse or extend components when role matches and risk/impact is low to medium (Rule of Three). Avoid over-abstraction and do not opportunistically touch high-risk areas (exam/proctoring, Serto text primitives, learning-path phase sections).
-- **Active now (already exist):**
-  - **Buttons:** Use/extend `SuryoyeButton` (`tone`, `trailingIcon`, optional haptic) instead of inline `Pressable` + `primaryBtn`; use contrast tokens (`onPrimary`, `onOlive`, `onSaffron`), never `#FFFFFF`.
-  - **Progress bars:** Use/extend `SmoothProgressBar` (`style`, `height`, `radius`) instead of new `progressTrack`/`progressFill` views.
-  - **Haptics:** Use/extend `mobile/src/core/utils/hapticsUtils.ts` (`triggerNotificationHaptic` when needed); no direct `expo-haptics` imports in new or modified code.
-- **Create just-in-time (do not exist yet):**
-  - **Bottom sheets:** When adding a new sheet (or editing a simple existing one) and `BottomSheet` + `SheetHeader` do not yet exist in `mobile/src/components/suryoye-ui/`, create them first (sibling backdrop `Pressable`, `statusBarTranslucent`, `navigationBarTranslucent`, safe-area bottom).
-  - **Top bars & empty states:** When adding a detail screen or empty state and `ScreenTopBar` / `EmptyStateView` do not yet exist in `mobile/src/components/suryoye-ui/`, create the shared primitive first instead of duplicating inline.
+Read `ADR-019` in `docs/decisions.md` before adding UI primitives, native dependencies, or keyboard handling.
+- **Expo & RN first:** Reuse installed APIs/modules before adding packages; flag native rebuild requirements.
+- **Reuse before duplicating:** Prefer existing `mobile/src/components/suryoye-ui/` primitives and `mobile/src/core/utils/hapticsUtils.ts` (direct `expo-haptics` blocked by `check:arch`), and avoid touching high-risk areas (exam/proctoring, Serto text primitives, learning-path phase sections).
 
 # 8. Performance & Optimization Protocol
 

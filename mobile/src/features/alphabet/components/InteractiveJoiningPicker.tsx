@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, MoveLeft } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { LetterJoiningFormCard, LetterJoiningModel } from "../model/alphabetHubModel";
@@ -47,7 +47,7 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
   const visitedCount = Math.min(visitedSet.size, cards.length);
 
   const handleSelect = (idx: number) => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     if (onSelectIndex) {
       onSelectIndex(idx);
       return;

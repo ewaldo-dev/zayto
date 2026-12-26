@@ -4,6 +4,10 @@ import { Mic, MicOff, Volume2, VolumeX } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
+import {
+  buildSpeakingModeOptions,
+  SPEAKING_PRIVACY_HINT_NL,
+} from "../../../core/config/speakingModeOptions";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -37,27 +41,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
 }) => {
   const theme = useSuryoyeTheme();
 
-  const speakingOptions: readonly {
-    mode: ScriptSpeakingMode;
-    titleNl: string;
-    subtitleNl: string;
-  }[] = [
-    {
-      mode: "all",
-      titleNl: "Alle tekens",
-      subtitleNl: `Aanbevolen (${totalTargetCount} tekens)`,
-    },
-    {
-      mode: "focus",
-      titleNl: "Focus",
-      subtitleNl: "3 kernklanken",
-    },
-    {
-      mode: "silent",
-      titleNl: "Stil oefenen",
-      subtitleNl: "Zonder microfoon",
-    },
-  ];
+  const speakingOptions = buildSpeakingModeOptions(totalTargetCount);
 
   return (
     <BottomSheet
@@ -96,7 +80,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
           <View style={styles.section}>
             <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>MEESPREKEN</Text>
             <Text style={[styles.sectionHint, { color: theme.textSecondary }]}>
-              Hardop nazeggen helpt je sneller onthouden. 100% prive op je telefoon.
+              {SPEAKING_PRIVACY_HINT_NL}
             </Text>
             <View style={styles.optionGroup}>
               {speakingOptions.map((opt) => {

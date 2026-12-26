@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Haptics from "expo-haptics";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import { evaluateDrawing, isPointNearTarget } from "../engine/writingEvaluatorEngine";
 import {
   StrokePoint,
@@ -63,7 +66,7 @@ export function useWritingController(
 
   const selectStage = useCallback(
     (nextStage: WritingStage) => {
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       setStage(nextStage);
       resetCanvas();
     },
@@ -123,16 +126,16 @@ export function useWritingController(
     setEvaluation(result);
 
     if (result.tier === "pass") {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      triggerNotificationHaptic("success");
       setCompletedStages((prev) => new Set(prev).add(stage));
     } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      triggerNotificationHaptic("warning");
     }
     return result;
   }, [activeStroke, stage, target, userStrokes]);
 
   const advanceStage = useCallback(() => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     if (stage === "guided") {
       setStage("copy");
       resetCanvas();

@@ -3,8 +3,13 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../core/utils/hapticsUtils";
 import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { LearnerProfile, studyContentRepository } from "../../core/db/repositories";
 import { resolveDevExperienceConfig } from "../../dev/devConfigResolver";
@@ -18,6 +23,10 @@ import { MicPermissionState, useMicPermission } from "../../hooks/useMicPermissi
 import { OnboardingMicStatus, OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
+import {
+  resolveOnboardingMicChoice,
+  resolveOnboardingSpeakingMode,
+} from "./model/onboardingPreferencesModel";
 
 type OnboardingStepKey = "welcome" | "microphone" | "profile";
 
@@ -49,7 +58,7 @@ export default function OnboardingScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const setScriptAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
-  const setScriptSpeakingEnabled = useAppStore((s) => s.setScriptSpeakingEnabled);
+  const setScriptSpeakingMode = useAppStore((s) => s.setScriptSpeakingMode);
 
   const existingPrefs = useMemo(() => studyContentRepository.getOnboardingPreferences(), []);
   const isLegalOnlyUpgrade = existingPrefs.completed && !existingPrefs.legalAcceptedAt;
@@ -72,6 +81,7 @@ export default function OnboardingScreen() {
   );
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(false);
+  const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
 
   const currentStep = steps[stepIndex] ?? "profile";
 
@@ -94,16 +104,21 @@ export default function OnboardingScreen() {
     selectedAutoPlay: boolean,
     destination: "lesson" | "placement" | "dashboard"
   ) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const speakingByDefault = selectedProfile !== "heritage";
+    triggerImpactHaptic("light");
+    const micChoice = resolveOnboardingMicChoice({ micStatus, optedSilentOnMicStep });
+    const scriptSpeakingMode = resolveOnboardingSpeakingMode({
+      isWeb: Platform.OS === "web",
+      micChoice,
+      profile: selectedProfile,
+    });
     studyContentRepository.saveOnboardingPreferences({
       completed: true,
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
-      scriptSpeakingEnabled: speakingByDefault,
+      scriptSpeakingMode,
     });
     setScriptAutoPlayAudio(selectedAutoPlay);
-    setScriptSpeakingEnabled(speakingByDefault);
+    setScriptSpeakingMode(scriptSpeakingMode);
 
     if (destination === "placement") {
       router.replace("/alphabet/exam?mode=placement" as any);
@@ -125,15 +140,23 @@ export default function OnboardingScreen() {
     saveAndNavigate("beginner", false, "dashboard");
   };
 
+  const handleOptSilentOnMicStep = () => {
+    setOptedSilentOnMicStep(true);
+    studyContentRepository.saveOnboardingPreferences({ scriptSpeakingMode: "silent" });
+    setScriptSpeakingMode("silent");
+    advanceStep();
+  };
+
   const handleRequestMicrophone = async () => {
     if (micRequesting) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setMicRequesting(true);
     setDevMicOverride(false);
     const result = await mic.request();
     setMicRequesting(false);
     if (result.granted) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setOptedSilentOnMicStep(false);
+      triggerNotificationHaptic("success");
       advanceStep();
     }
   };
@@ -141,7 +164,7 @@ export default function OnboardingScreen() {
   const handlePrimaryAction = () => {
     if (currentStep === "welcome") {
       if (!legalAccepted) return;
-      Haptics.selectionAsync();
+      triggerSelectionHaptic();
       persistLegalConsent();
       if (isLegalOnlyUpgrade) {
         router.replace("/(tabs)" as any);
@@ -157,18 +180,20 @@ export default function OnboardingScreen() {
         return;
       }
       if (micStatus === "requesting") return;
-      Haptics.selectionAsync();
+      if (micStatus === "granted") {
+        setOptedSilentOnMicStep(false);
+      }
+      triggerSelectionHaptic();
       advanceStep();
       return;
     }
 
-    Haptics.selectionAsync();
     saveAndNavigate(profile, autoPlay, profile === "reader" ? "placement" : "lesson");
   };
 
   const handleBack = () => {
     if (stepIndex === 0) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setStepIndex((prev) => Math.max(0, prev - 1));
   };
 
@@ -237,7 +262,7 @@ export default function OnboardingScreen() {
             theme={theme}
             legalAccepted={legalAccepted}
             onToggleLegal={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setLegalAccepted((prev) => !prev);
             }}
             onOpenPrivacy={() => openLegalUrl(LEGAL_URLS.privacyPolicy)}
@@ -260,11 +285,11 @@ export default function OnboardingScreen() {
             profile={profile}
             autoPlay={autoPlay}
             onSelectProfile={(nextProfile) => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setProfile(nextProfile);
             }}
             onToggleAutoPlay={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setAutoPlay((prev) => !prev);
             }}
           />
@@ -272,48 +297,37 @@ export default function OnboardingScreen() {
       </ScrollView>
 
       <View style={styles.bottomDock}>
-        <Pressable
+        <SuryoyeButton
+          label={ctaLabel}
           onPress={handlePrimaryAction}
+          variant="primary"
+          haptic="none"
           disabled={isPrimaryDisabled}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isPrimaryDisabled }}
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            {
-              backgroundColor: isPrimaryDisabled ? theme.border : theme.primary,
-              opacity: pressed && !isPrimaryDisabled ? 0.86 : 1,
-            },
-          ]}
-        >
-          {currentStep === "microphone" && micStatus === "idle" && (
-            <Mic size={17} color="#FFFFFF" />
-          )}
-          <Text
-            style={[
-              styles.primaryBtnText,
-              { color: isPrimaryDisabled ? theme.textSecondary : "#FFFFFF" },
-            ]}
-          >
-            {ctaLabel}
-          </Text>
-          {!(currentStep === "microphone" && micStatus === "idle") && (
-            <ArrowRight size={17} color={isPrimaryDisabled ? theme.textSecondary : "#FFFFFF"} />
-          )}
-        </Pressable>
+          icon={
+            currentStep === "microphone" && micStatus === "idle" ? (
+              <Mic size={17} color={isPrimaryDisabled ? theme.disabledText : theme.onPrimary} />
+            ) : undefined
+          }
+          trailingIcon={
+            !(currentStep === "microphone" && micStatus === "idle") ? (
+              <ArrowRight
+                size={17}
+                color={isPrimaryDisabled ? theme.disabledText : theme.onPrimary}
+              />
+            ) : undefined
+          }
+          style={styles.primaryBtn}
+        />
 
         {showMicSecondarySkip && (
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync();
-              advanceStep();
-            }}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label="Niet nu, stil oefenen"
+            onPress={handleOptSilentOnMicStep}
+            variant="ghost"
+            haptic="selection"
             style={styles.secondaryBtn}
-          >
-            <Text style={[styles.secondaryBtnText, { color: theme.textSecondary }]}>
-              Niet nu, stil oefenen
-            </Text>
-          </Pressable>
+            labelStyle={[styles.secondaryBtnText, { color: theme.textSecondary }]}
+          />
         )}
       </View>
     </SafeAreaView>
@@ -362,24 +376,13 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
     width: "100%",
   },
-  primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
   secondaryBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
+    width: "100%",
     marginTop: 4,
   },
   secondaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
   },
 });

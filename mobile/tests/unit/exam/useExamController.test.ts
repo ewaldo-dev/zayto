@@ -5,12 +5,6 @@ const mockGetResult = jest.fn();
 const mockGetActiveSession = jest.fn();
 const mockGetLatestLessonIdForPhase = jest.fn(() => "lesson_5");
 
-jest.mock("expo-haptics", () => ({
-  notificationAsync: jest.fn(),
-  selectionAsync: jest.fn(),
-  NotificationFeedbackType: { Success: "success", Error: "error" },
-}));
-
 jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: {
     getResult: (...args: unknown[]) => mockGetResult(...args),

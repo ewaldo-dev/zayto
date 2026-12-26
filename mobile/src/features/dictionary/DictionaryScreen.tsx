@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
 import { AlphabetModeBar } from "./components/AlphabetModeBar";
@@ -37,15 +38,21 @@ export default function DictionaryScreen() {
   const flatListRef = useRef<FlatList<DictionaryListItem>>(null);
   const ctrl = useDictionaryController(flatListRef);
 
-  const [activeSection, setActiveSection] = useState<NaslagSection>(() =>
-    section === "readings" || section === "surcofo" ? section : "words"
+  const normalizedSectionParam: NaslagSection | null =
+    section === "readings" || section === "surcofo" || section === "words" ? section : null;
+  const [prevSectionParam, setPrevSectionParam] = useState<NaslagSection | null>(
+    normalizedSectionParam
+  );
+  const [activeSection, setActiveSection] = useState<NaslagSection>(
+    normalizedSectionParam ?? "words"
   );
 
-  useEffect(() => {
-    if (section === "readings" || section === "surcofo" || section === "words") {
-      setActiveSection(section);
+  if (normalizedSectionParam !== prevSectionParam) {
+    setPrevSectionParam(normalizedSectionParam);
+    if (normalizedSectionParam !== null) {
+      setActiveSection(normalizedSectionParam);
     }
-  }, [section]);
+  }
 
   const handleNavigate = useCallback(
     (path: string) => {
@@ -131,7 +138,7 @@ export default function DictionaryScreen() {
       </View>
 
       {activeSection !== "words" ? (
-        <ReferenceLibraryPane mode={activeSection} />
+        <ReferenceLibraryPane mode={activeSection} insideTabBar />
       ) : (
         <>
           <DictionaryHeader
@@ -185,6 +192,7 @@ export default function DictionaryScreen() {
                 ]}
                 onScrollToIndexFailed={ctrl.handleScrollToIndexFailed}
                 ListEmptyComponent={emptyComponent}
+                ListFooterComponent={<KeyboardScrollSpacer insideTabBar />}
               />
             </Animated.View>
 

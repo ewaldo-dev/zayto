@@ -1,14 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
-import {
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Square,
-  Volume2,
-} from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BookOpen, ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { SentenceRow, WordRow } from "../../../db/schema";
 import { AudioPlaybackSnapshot, suraytAudio } from "../../../engine/audio";
@@ -93,7 +87,7 @@ export const WordDetailExamplesCard: React.FC<WordDetailExamplesCardProps> = ({
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 setShowAll((prev) => !prev);
               }}
               accessibilityRole="button"
@@ -259,27 +253,17 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
 
       <View style={styles.actionsCol}>
         {hasAudio && (
-          <Pressable
-            onPress={(e) => {
-              e.stopPropagation();
+          <AudioIconButton
+            onPress={() => {
               suraytAudio.togglePronunciation(audioId, audioUrl, 1.0, audioAltUrl);
             }}
-            hitSlop={6}
-            style={[
-              styles.audioBtn,
-              { backgroundColor: isPlaying ? theme.primarySoft : theme.surfaceElevated },
-            ]}
-            accessibilityRole="button"
+            stopPropagation
+            playing={isPlaying}
+            loading={isLoading}
+            variant="elevated"
+            size="sm"
             accessibilityLabel={isPlaying ? "Stop audio" : `Beluister ${rawLat}`}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color={theme.primaryText} />
-            ) : isPlaying ? (
-              <Square size={13} color={theme.primaryText} fill={theme.primaryText} />
-            ) : (
-              <Volume2 size={15} color={theme.primaryText} />
-            )}
-          </Pressable>
+          />
         )}
         {isExpression && <ChevronRight size={15} color={theme.textMuted} />}
       </View>
@@ -290,7 +274,7 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
     return (
       <Pressable
         onPress={() => {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           suraytAudio.stop();
           onSelectExpression(item.entry.word.id);
         }}
@@ -390,13 +374,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-  },
-  audioBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
   },
   toggleFooter: {
     flexDirection: "row",

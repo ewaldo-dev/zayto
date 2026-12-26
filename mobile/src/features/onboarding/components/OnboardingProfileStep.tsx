@@ -85,7 +85,7 @@ export function OnboardingProfileStep({
                   },
                 ]}
               >
-                {selected && <Check size={14} color="#FFFFFF" />}
+                {selected && <Check size={14} color={theme.onPrimary} />}
               </View>
             </Pressable>
           );

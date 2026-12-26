@@ -8,10 +8,14 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill } from "../../components/suryoye-ui/Pill";
+import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
@@ -32,6 +36,12 @@ export default function ReviewSessionScreen() {
   const silentMode = params.silent === "1";
 
   const ctrl = useReviewSessionController(mode, silentMode);
+  const exitGuard = useSessionExitGuard({
+    enabled: ctrl.hasSessionProgress,
+    title: "Oefening stoppen?",
+    message: ctrl.exitMessage,
+    onConfirmExit: () => router.back(),
+  });
   const [isDrawing, setIsDrawing] = useState(false);
   const activeWriteWord =
     ctrl.currentStep &&
@@ -75,18 +85,14 @@ export default function ReviewSessionScreen() {
   if (!currentStep) {
     return (
       <SafeAreaView
-        style={[styles.centerScreen, { backgroundColor: theme.background }]}
+        style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-          Geen woorden klaar om te oefenen.
-        </Text>
-        <Pressable
-          onPress={() => router.back()}
-          style={[styles.backBtn, { backgroundColor: theme.olive }]}
-        >
-          <Text style={[styles.backBtnText, { color: theme.onOlive }]}>Terug</Text>
-        </Pressable>
+        <EmptyStateView
+          message="Geen woorden klaar om te oefenen."
+          actionVariant="growth"
+          onAction={() => router.back()}
+        />
       </SafeAreaView>
     );
   }
@@ -129,24 +135,20 @@ export default function ReviewSessionScreen() {
       >
         <View style={styles.topBar}>
           <Pressable
-            onPress={() => ctrl.confirmExit(() => router.back())}
+            onPress={exitGuard.requestExit}
             hitSlop={10}
             style={styles.closeBtn}
+            accessibilityLabel="Sluiten"
           >
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
-          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${Math.max(5, progressPct)}%`,
-                  backgroundColor: theme.olive,
-                },
-              ]}
-            />
-          </View>
+          <SmoothProgressBar
+            progressPct={Math.max(5, progressPct)}
+            trackColor={theme.surface}
+            fillColor={theme.olive}
+            height={8}
+          />
 
           <View style={styles.topRightMeta}>
             {ctrl.writingMutedForSession && (
@@ -176,11 +178,7 @@ export default function ReviewSessionScreen() {
           scrollEnabled={!isDrawing}
         >
           {currentStep.isRetry && (
-            <View style={[styles.retryBadge, { backgroundColor: theme.goldSoft }]}>
-              <Text style={[styles.retryBadgeText, { color: theme.saffronText }]}>
-                Nog een keer proberen
-              </Text>
-            </View>
+            <Pill label="Nog een keer proberen" tone="gold" size="sm" style={styles.retryBadge} />
           )}
           <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>
             {getPromptLabel()}
@@ -366,20 +364,6 @@ export default function ReviewSessionScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   outer: { flex: 1, ...centeredContentStyle },
-  centerScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, textAlign: "center" },
-  backBtn: {
-    marginTop: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-  },
-  backBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -389,8 +373,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   closeBtn: { padding: 4 },
-  progressTrack: { flex: 1, height: 8, borderRadius: 999, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 999 },
   topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
   counter: { fontSize: 12, fontFamily: "NotoSans-Bold" },
   stageContent: {
@@ -406,14 +388,7 @@ const styles = StyleSheet.create({
   },
   retryBadge: {
     alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
     marginBottom: 8,
-  },
-  retryBadgeText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
   },
   promptLabel: {
     fontFamily: "NotoSans-Bold",

@@ -9,11 +9,17 @@ import {
   Info,
   LifeBuoy,
   MessageSquarePlus,
+  Mic,
+  MicOff,
   Scale,
   ShieldCheck,
   Smartphone,
+  Volume2,
+  VolumeX,
 } from "lucide-react-native";
+import { OpenSettingsButton } from "../../components/suryoye-ui/OpenSettingsButton";
 import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
+import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -21,6 +27,7 @@ import { GitHubIcon } from "./components/GitHubIcon";
 import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
+import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
 
 /**
@@ -39,6 +46,61 @@ export default function SettingsScreen() {
       <SettingsTopBar title="Instellingen" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <SettingsSection title="Leren en audio">
+          <SettingsActionRow
+            icon={
+              ctrl.scriptSpeakingMode === "silent" ? (
+                <MicOff size={19} color={theme.textSecondary} />
+              ) : (
+                <Mic size={19} color={theme.primaryText} />
+              )
+            }
+            label="Meespreken"
+            sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
+            onPress={ctrl.openSpeakingSheet}
+          />
+          <SettingsToggleRow
+            icon={
+              ctrl.scriptAutoPlayAudio ? (
+                <Volume2 size={19} color={theme.primaryText} />
+              ) : (
+                <VolumeX size={19} color={theme.textSecondary} />
+              )
+            }
+            label="Geluid automatisch afspelen"
+            sublabel="Speelt uitspraak direct af bij nieuwe kaarten"
+            value={ctrl.scriptAutoPlayAudio}
+            onValueChange={ctrl.handleToggleAutoPlayAudio}
+            accessibilityLabel="Geluid automatisch afspelen"
+            showDivider
+          />
+        </SettingsSection>
+
+        {ctrl.micRevokedNotice ? (
+          <View
+            style={[
+              styles.micNoticeBanner,
+              { backgroundColor: theme.goldSoft, borderColor: theme.goldBorder },
+            ]}
+          >
+            <View style={styles.micNoticeHeader}>
+              <MicOff size={15} color={theme.terracottaText} />
+              <Text style={[styles.statusText, { color: theme.terracottaText }]}>
+                {ctrl.micCanAskAgain
+                  ? "Microfoontoegang is nog niet verleend voor spreekopdrachten."
+                  : "Microfoontoegang staat uit in je toestelinstellingen."}
+              </Text>
+            </View>
+            {!ctrl.micCanAskAgain ? (
+              <OpenSettingsButton
+                theme={theme}
+                onPress={ctrl.openMicSettings}
+                backgroundColor={theme.surfaceElevated}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
         <SettingsSection title="Feedback en hulp">
           <SettingsActionRow
             icon={<MessageSquarePlus size={19} color={theme.primaryText} />}
@@ -163,6 +225,20 @@ export default function SettingsScreen() {
           {`Zayto versie ${ctrl.appVersion}`}
         </Text>
       </ScrollView>
+
+      <SpeakingModeSheet
+        visible={ctrl.speakingSheetOpen}
+        speakingMode={ctrl.scriptSpeakingMode}
+        isWeb={ctrl.isWeb}
+        micDenied={ctrl.micDenied}
+        canAskAgain={ctrl.micCanAskAgain}
+        micRequesting={ctrl.micRequesting}
+        onSelectSpeakingMode={(mode) => {
+          void ctrl.handleSelectSpeakingMode(mode);
+        }}
+        onOpenSettings={ctrl.openMicSettings}
+        onClose={ctrl.closeSpeakingSheet}
+      />
     </SafeAreaView>
   );
 }
@@ -186,6 +262,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
     marginTop: -8,
+  },
+  micNoticeBanner: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 4,
+    marginTop: -8,
+  },
+  micNoticeHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   failedBanner: {
     flexDirection: "row",

@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, BookOpen, BookText } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { BookOpen, BookText } from "lucide-react-native";
+import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
@@ -26,22 +27,21 @@ export default function ReadingLibraryScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-        <View style={styles.titleWrap}>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>Naslag</Text>
+      <ScreenTopBar
+        centered
+        title="Naslag"
+        titleAccessory={
           <Text style={[styles.titleSerto, { color: theme.primaryText }]}>
             {padSertoText(headerSerto)}
           </Text>
-        </View>
-      </View>
+        }
+        onBack={() => router.back()}
+      />
 
       <View style={styles.tabRow}>
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             setActiveTab("readings");
           }}
           style={[
@@ -67,7 +67,7 @@ export default function ReadingLibraryScreen() {
         </Pressable>
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             setActiveTab("surcofo");
           }}
           style={[
@@ -100,20 +100,10 @@ export default function ReadingLibraryScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    gap: 10,
-  },
-  titleWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 18 },
   titleSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 22,
-    lineHeight: 34,
+    lineHeight: 36,
     paddingHorizontal: 6,
     includeFontPadding: true,
     writingDirection: "rtl",

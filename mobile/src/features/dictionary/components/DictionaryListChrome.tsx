@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, Languages, RotateCcw } from "lucide-react-native";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -18,7 +18,7 @@ export const DictionaryQuickLinksBar: React.FC<DictionaryQuickLinksBarProps> = (
   <View style={[styles.quickLinksRow, { borderBottomColor: theme.border }]}>
     <Pressable
       onPress={() => {
-        Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onNavigate("/alphabet");
       }}
       accessibilityRole="button"
@@ -57,7 +57,7 @@ export const DictionarySectionHeader: React.FC<DictionarySectionHeaderProps> = (
     return (
       <Pressable
         onPress={() => {
-          Haptics.selectionAsync();
+          triggerSelectionHaptic();
           onOpenAlphabetPicker();
         }}
         accessibilityRole="button"
@@ -122,8 +122,8 @@ export const DictionaryEmptyState: React.FC<DictionaryEmptyStateProps> = ({
         accessibilityRole="button"
         accessibilityLabel="Zoekopdracht wissen"
       >
-        <RotateCcw size={14} color="#FFFFFF" />
-        <Text style={styles.resetBtnText}>Opnieuw tonen</Text>
+        <RotateCcw size={14} color={theme.onPrimary} />
+        <Text style={[styles.resetBtnText, { color: theme.onPrimary }]}>Opnieuw tonen</Text>
       </Pressable>
     )}
   </View>
@@ -202,7 +202,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   resetBtnText: {
-    color: "#FFFFFF",
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },

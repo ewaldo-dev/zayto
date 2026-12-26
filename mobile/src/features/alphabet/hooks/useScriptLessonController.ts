@@ -192,6 +192,7 @@ export function useScriptLessonController({
   const [firstPassCorrect, setFirstPassCorrect] = useState(0);
   const [speakBonusXp, setSpeakBonusXp] = useState(0);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
+  const [completedWriteCount, setCompletedWriteCount] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
   const stepStartRef = useRef<number>(0);
@@ -211,6 +212,7 @@ export function useScriptLessonController({
     setFirstPassCorrect(0);
     setSpeakBonusXp(0);
     setSpokenCountThisRun(0);
+    setCompletedWriteCount(0);
     setSessionSpeakingMuted(false);
     setSummaryMeta(null);
   }
@@ -366,6 +368,7 @@ export function useScriptLessonController({
     setFirstPassCorrect(0);
     setSpeakBonusXp(0);
     setSpokenCountThisRun(0);
+    setCompletedWriteCount(0);
     setShowBriefing(false);
   };
 
@@ -514,6 +517,7 @@ export function useScriptLessonController({
     if (outcome.passed && !activeStep.isRetry) {
       setFirstPassCorrect(nextCorrect);
     }
+    setCompletedWriteCount((prev) => prev + 1);
 
     if (stepIndex + 1 >= queue.length) {
       finishLesson(nextCorrect);
@@ -560,6 +564,7 @@ export function useScriptLessonController({
     setFirstPassCorrect(0);
     setSpeakBonusXp(0);
     setSpokenCountThisRun(0);
+    setCompletedWriteCount(0);
     setSessionSpeakingMuted(false);
     setSummaryMeta(null);
     setShowBriefing(false);
@@ -590,10 +595,19 @@ export function useScriptLessonController({
   const selectSpeakingMode = (nextMode: ScriptSpeakingMode) => {
     triggerSelectionHaptic();
     setSpeakingMode(nextMode);
+    if (nextMode !== "silent") {
+      setSilentMode(false);
+    }
     try {
       studyContentRepository.saveOnboardingPreferences({ scriptSpeakingMode: nextMode });
     } catch {}
   };
+
+  const hasSessionProgress =
+    !showBriefing &&
+    !summaryMeta &&
+    Boolean(deck) &&
+    (stepIndex > 0 || selectedId !== null || spokenCountThisRun > 0 || completedWriteCount > 0);
 
   return {
     deck,
@@ -601,6 +615,7 @@ export function useScriptLessonController({
     isWeakMode,
     isSpeakingCatchUpMode,
     showBriefing,
+    hasSessionProgress,
     queue,
     stepIndex,
     activeStep,

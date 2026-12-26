@@ -3,10 +3,6 @@ import { StyleSheet } from "react-native";
 import type { HeatmapDayCell } from "../../../src/core/db/repositories";
 import { OliveBranchWeekCard } from "../../../src/features/stats/components/OliveBranchWeekCard";
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-}));
-
 jest.mock("lucide-react-native", () => ({
   ChevronRight: () => null,
 }));

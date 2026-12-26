@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { RADII } from "../../theme/tokens";
 import { WordRow } from "../../db/schema";
 import {
   evaluatePhoneticTyping,
@@ -53,11 +54,11 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
 
   const handleClear = () => {
     if (disabled) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setValue("");
   };
 
-  let inputBorderColor: string = isFocused ? theme.primary : theme.border;
+  let inputBorderColor: string = isFocused ? theme.oliveText : theme.inputBorder;
   let inputBgColor: string = theme.surfaceElevated;
 
   if (disabled && verdict) {
@@ -93,7 +94,6 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
           {
             backgroundColor: inputBgColor,
             borderColor: inputBorderColor,
-            borderWidth: isFocused || (disabled && verdict) ? 2 : 1.2,
           },
         ]}
       >
@@ -112,6 +112,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
           returnKeyType="done"
           submitBehavior={keepKeyboardOpen ? "submit" : "blurAndSubmit"}
           onSubmitEditing={handleCheck}
+          underlineColorAndroid="transparent"
           style={[styles.inputField, { color: theme.textPrimary }]}
         />
 
@@ -146,7 +147,9 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
             },
           ]}
         >
-          <Text style={[styles.checkBtnText, { color: canCheck ? "#FFFFFF" : theme.textMuted }]}>
+          <Text
+            style={[styles.checkBtnText, { color: canCheck ? theme.onPrimary : theme.textMuted }]}
+          >
             Controleer
           </Text>
         </Pressable>
@@ -182,7 +185,8 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 14,
+    borderRadius: RADII.inner,
+    borderWidth: 1.5,
     paddingHorizontal: 14,
     marginBottom: 8,
   },

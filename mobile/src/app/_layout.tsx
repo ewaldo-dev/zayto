@@ -12,9 +12,11 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { initializeDatabase } from "../db/client";
 import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
 import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
+import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { useSuryoyeTheme } from "../theme/colors";
@@ -49,6 +51,11 @@ function RootLayout() {
 
   useEffect(() => {
     let mounted = true;
+    try {
+      purgeOrphanedTempRecordings();
+    } catch {
+      // Non-blocking crash-recovery sweep for orphaned temp voice recordings.
+    }
     initializeDatabase()
       .then(() => {
         if (__DEV__) {
@@ -144,41 +151,43 @@ function RootLayout() {
   return (
     <RootErrorCatcher>
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.background }}>
-        <StatusBar style={theme.isDark ? "light" : "dark"} />
-        <FeedbackHost>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: theme.background },
-              animation: "fade_from_bottom",
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="onboarding"
-              options={{ headerShown: false, gestureEnabled: false }}
-            />
-            <Stack.Screen
-              name="exam/[key]"
-              options={{ headerShown: false, gestureEnabled: false }}
-            />
-            <Stack.Screen
-              name="settings/index"
-              options={{ headerShown: false, animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="settings/about"
-              options={{ headerShown: false, animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="settings/licenses"
-              options={{ headerShown: false, animation: "slide_from_right" }}
-            />
-          </Stack>
-          <AudioErrorBanner />
-          <XpGainToast />
-          <LevelUpModal />
-        </FeedbackHost>
+        <KeyboardProvider>
+          <StatusBar style={theme.isDark ? "light" : "dark"} />
+          <FeedbackHost>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: theme.background },
+                animation: "fade_from_bottom",
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="onboarding"
+                options={{ headerShown: false, gestureEnabled: false }}
+              />
+              <Stack.Screen
+                name="exam/[key]"
+                options={{ headerShown: false, gestureEnabled: false }}
+              />
+              <Stack.Screen
+                name="settings/index"
+                options={{ headerShown: false, animation: "slide_from_right" }}
+              />
+              <Stack.Screen
+                name="settings/about"
+                options={{ headerShown: false, animation: "slide_from_right" }}
+              />
+              <Stack.Screen
+                name="settings/licenses"
+                options={{ headerShown: false, animation: "slide_from_right" }}
+              />
+            </Stack>
+            <AudioErrorBanner />
+            <XpGainToast />
+            <LevelUpModal />
+          </FeedbackHost>
+        </KeyboardProvider>
       </GestureHandlerRootView>
     </RootErrorCatcher>
   );

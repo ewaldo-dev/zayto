@@ -9,10 +9,10 @@ import {
   ShieldAlert,
   XCircle,
 } from "lucide-react-native";
+import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText } from "../../../theme/typography";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
-import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 
 interface ExamReportViewProps {
   examTitle: string;
@@ -133,34 +133,26 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>
               AANDACHTSPUNTEN ({evaluation.missedQuestions.length})
             </Text>
-            {evaluation.missedQuestions.map((q) => (
-              <View key={q.id} style={[styles.missedRow, { borderBottomColor: theme.border }]}>
-                {isDialogueExamQuestion(q) ? (
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.missedNl, { color: theme.textPrimary }]}>
-                      {q.sentence.translationNl}
-                    </Text>
-                    <Text style={[styles.missedLat, { color: theme.textSecondary }]}>
-                      {cleanLatinDisplay(q.sentence.suraytLat)}
-                    </Text>
-                  </View>
-                ) : (
-                  <>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.missedNl, { color: theme.textPrimary }]}>
-                        {q.word.translationNl}
-                      </Text>
-                      <Text style={[styles.missedLat, { color: theme.textSecondary }]}>
-                        {cleanLatinDisplay(q.word.suraytLat)}
-                      </Text>
-                    </View>
-                    <Text style={[styles.missedSerto, { color: theme.textPrimary }]}>
-                      {padSertoText(cleanSertoDisplay(q.word.suraytSerto))}
-                    </Text>
-                  </>
-                )}
-              </View>
-            ))}
+            {evaluation.missedQuestions.map((q, idx) =>
+              isDialogueExamQuestion(q) ? (
+                <WordListRow
+                  key={q.id}
+                  primaryText={q.sentence.translationNl}
+                  secondaryText={cleanLatinDisplay(q.sentence.suraytLat)}
+                  showDivider={idx < evaluation.missedQuestions.length - 1}
+                />
+              ) : (
+                <WordListRow
+                  key={q.id}
+                  primaryText={q.word.translationNl}
+                  secondaryText={cleanLatinDisplay(q.word.suraytLat)}
+                  serto={q.word.suraytSerto}
+                  sertoPosition="trailing"
+                  sertoVariant="sm"
+                  showDivider={idx < evaluation.missedQuestions.length - 1}
+                />
+              )
+            )}
           </View>
         )}
 
@@ -170,8 +162,10 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               onPress={onNextAction}
               style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
             >
-              <Text style={styles.primaryBtnText}>{nextActionLabel}</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
+                {nextActionLabel}
+              </Text>
+              <ArrowRight size={18} color={theme.onOlive} />
             </Pressable>
           )}
 
@@ -180,8 +174,10 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               onPress={onStartRemediation}
               style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
             >
-              <Text style={styles.primaryBtnText}>Oefen mijn fouten (5 vragen)</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>
+                Oefen mijn fouten (5 vragen)
+              </Text>
+              <ArrowRight size={18} color={theme.onPrimary} />
             </Pressable>
           )}
 
@@ -200,7 +196,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <Text
               style={[
                 evaluation.passed && !onNextAction
-                  ? styles.primaryBtnText
+                  ? [styles.primaryBtnText, { color: theme.onOlive }]
                   : styles.secondaryBtnText,
                 !(evaluation.passed && !onNextAction) && { color: theme.textPrimary },
               ]}
@@ -284,25 +280,6 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 20,
   },
-  missedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 12,
-  },
-  missedNl: { fontFamily: "NotoSans-Bold", fontSize: 14 },
-  missedLat: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 2 },
-  missedSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
-    fontSize: 24,
-    lineHeight: 40,
-    writingDirection: "rtl",
-    includeFontPadding: true,
-    paddingHorizontal: 8,
-    flexShrink: 0,
-  },
   reportActions: { width: "100%", gap: 10 },
   primaryBtn: {
     width: "100%",
@@ -313,7 +290,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     borderRadius: 14,
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15, color: "#FFFFFF" },
+  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   secondaryBtn: {
     width: "100%",
     borderWidth: 1,

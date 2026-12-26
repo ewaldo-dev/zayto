@@ -1,10 +1,10 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Volume2 } from "lucide-react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../../components/suryoye-ui/ScreenTopBar";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { useSessionExitGuard } from "../../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { WritingTrainerHandle } from "../hooks/useWritingTrainer";
 import type { WritingTarget } from "../model/writingTypes";
@@ -49,6 +49,17 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
   bodyPaddingHorizontal = 14,
 }) => {
   const theme = useSuryoyeTheme();
+  const { ctrl } = trainer;
+  const exitGuard = useSessionExitGuard({
+    enabled:
+      hasTarget &&
+      target !== null &&
+      !trainer.isPartCompleted &&
+      (ctrl.completedStages.size > 0 || ctrl.hasInk),
+    title: "Schrijfoefening stoppen?",
+    message: "Je huidige schrijfstap is nog niet afgerond. Weet je zeker dat je wilt stoppen?",
+    onConfirmExit: onBack,
+  });
 
   if (!hasTarget || !target) {
     return (
@@ -58,8 +69,6 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
     );
   }
 
-  const { ctrl } = trainer;
-
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
@@ -68,24 +77,16 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
       <ScreenTopBar
         title={title}
         subtitle={subtitle}
-        onBack={onBack}
+        onBack={exitGuard.requestExit}
         right={
           audio ? (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                audio.onPress();
-              }}
+            <AudioIconButton
+              onPress={audio.onPress}
+              variant="elevated"
+              size="lg"
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel={audio.accessibilityLabel}
-              style={[
-                styles.audioBtn,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Volume2 size={18} color={theme.primaryText} />
-            </Pressable>
+            />
           ) : undefined
         }
       />
@@ -141,15 +142,6 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  audioBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
   },
   body: {
     paddingTop: 12,

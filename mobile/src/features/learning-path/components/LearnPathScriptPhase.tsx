@@ -1,7 +1,10 @@
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, Check, ChevronRight, ChevronUp, Lock } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { ActivePathCard } from "./ActivePathCard";
@@ -84,7 +87,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
   const handleTapPhaseExam = () => {
     if (!summary.isPhaseExamUnlocked) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      triggerNotificationHaptic("warning");
       Alert.alert(
         "Fasetoets 1 vergrendeld",
         `Rond eerst alle ${summary.totalCount} schriftlessen van Fase 1 af om Fasetoets 1 vrij te spelen.`
@@ -112,7 +115,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           {isAnchorByDefault && (
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 setManualExpanded(false);
               }}
               hitSlop={8}
@@ -129,7 +132,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         {isAnchorByDefault && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onOpenAlphabetReference();
             }}
             style={({ pressed }) => [
@@ -152,7 +155,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         {summary.isPlacementRelevant && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               onOpenPlacement();
             }}
             style={({ pressed }) => [
@@ -186,7 +189,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
         const handlePressRow = () => {
           if (isLocked) {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            triggerNotificationHaptic("warning");
             Alert.alert(
               "Les vergrendeld",
               "Rond eerst de vorige schriftles af om deze stap vrij te spelen."
@@ -194,7 +197,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             return;
           }
           if (isPassed) {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             onOpenCompletedLesson(item);
             return;
           }

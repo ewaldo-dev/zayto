@@ -15,12 +15,6 @@ jest.mock("lucide-react-native", () => ({
   Lock: () => null,
 }));
 
-jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-  notificationAsync: jest.fn(),
-  NotificationFeedbackType: { Warning: "warning" },
-}));
-
 describe("LearnPathScriptPhase", () => {
   test("renders long script lesson titles and metadata without numberOfLines clipping", async () => {
     const longTitle = "Je eerste 7 letters met een uitgebreide uitleg voor smalle schermen";

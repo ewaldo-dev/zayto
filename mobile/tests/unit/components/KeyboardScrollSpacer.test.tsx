@@ -1,0 +1,70 @@
+import React from "react";
+import { StyleSheet } from "react-native";
+import { render } from "@testing-library/react-native";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import {
+  computeKeyboardSpacerHeight,
+  KeyboardScrollSpacer,
+} from "../../../src/components/suryoye-ui/KeyboardScrollSpacer";
+
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 20, left: 0 }),
+}));
+
+const mockUseReanimatedKeyboardAnimation = useReanimatedKeyboardAnimation as jest.Mock;
+
+describe("computeKeyboardSpacerHeight", () => {
+  it("returns 0 when keyboard is closed", () => {
+    expect(computeKeyboardSpacerHeight(0, 86)).toBe(0);
+    expect(computeKeyboardSpacerHeight(0, 0)).toBe(0);
+  });
+
+  it("subtracts bottomOffset from negative or positive keyboard heights", () => {
+    expect(computeKeyboardSpacerHeight(-320, 86)).toBe(234);
+    expect(computeKeyboardSpacerHeight(320, 20)).toBe(300);
+  });
+
+  it("clamps to 0 when bottomOffset exceeds keyboard height", () => {
+    expect(computeKeyboardSpacerHeight(-60, 86)).toBe(0);
+  });
+});
+
+describe("KeyboardScrollSpacer", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseReanimatedKeyboardAnimation.mockReturnValue({
+      height: { value: 0 },
+      progress: { value: 0 },
+    });
+  });
+
+  it("renders 0 height when keyboard is closed", async () => {
+    const view = await render(<KeyboardScrollSpacer testID="kb-spacer" />);
+    const style = StyleSheet.flatten(view.getByTestId("kb-spacer").props.style);
+    expect(style.height).toBe(0);
+  });
+
+  it("subtracts only bottom safe-area inset when not inside tab bar", async () => {
+    mockUseReanimatedKeyboardAnimation.mockReturnValue({
+      height: { value: -300 },
+      progress: { value: 1 },
+    });
+
+    const view = await render(<KeyboardScrollSpacer testID="kb-spacer" />);
+    const style = StyleSheet.flatten(view.getByTestId("kb-spacer").props.style);
+    // 300 - 20 (insets.bottom) = 280
+    expect(style.height).toBe(280);
+  });
+
+  it("subtracts full tab bar height (66 + bottomInset) when insideTabBar is true", async () => {
+    mockUseReanimatedKeyboardAnimation.mockReturnValue({
+      height: { value: -300 },
+      progress: { value: 1 },
+    });
+
+    const view = await render(<KeyboardScrollSpacer testID="kb-spacer" insideTabBar />);
+    const style = StyleSheet.flatten(view.getByTestId("kb-spacer").props.style);
+    // 300 - (66 + 20) = 214
+    expect(style.height).toBe(214);
+  });
+});

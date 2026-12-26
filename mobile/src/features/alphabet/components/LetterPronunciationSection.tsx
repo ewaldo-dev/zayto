@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { AudioPlaybackSnapshot } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -140,7 +140,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
             </Text>
             <Pressable
               onPress={() => {
-                Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onOpenVowelsTab();
               }}
               accessibilityRole="button"

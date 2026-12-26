@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type {
   ExerciseQuestionStatus,
   ExerciseRowItem,
@@ -171,7 +171,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                 <Pressable
                   key={`${exercise.id}_term_${termKey}`}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     onOpenGrammarTerm(termKey);
                   }}
                   style={[
@@ -272,7 +272,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               <View style={styles.subActionRow}>
                 <Pressable
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     setRevealedKeys((prev) => ({ ...prev, [qKey]: !prev[qKey] }));
                   }}
                   style={[
@@ -301,7 +301,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                 {hasHint && (
                   <Pressable
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      triggerSelectionHaptic();
                       onOpenStoryParagraph(row.hintParagraphIndex as number);
                     }}
                     style={[

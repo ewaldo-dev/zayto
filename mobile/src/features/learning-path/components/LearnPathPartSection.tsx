@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronUp } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
 import { ChapterLockInfo } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -112,7 +112,7 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
         {isAnchorByDefault && (
           <Pressable
             onPress={() => {
-              Haptics.selectionAsync();
+              triggerSelectionHaptic();
               setManualExpanded(false);
             }}
             hitSlop={8}

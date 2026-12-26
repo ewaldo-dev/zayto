@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -38,13 +38,13 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
 
   const playMainAudio = () => {
     if (!hasMainAudio) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     suraytAudio.playPronunciation(card.id, card.audioUrl, 1.0, card.audioAltUrl);
   };
 
   const playExampleAudio = () => {
     if (!card.exampleWord?.audioUrl && !card.exampleWord?.audioAltUrl) return;
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     suraytAudio.playPronunciation(
       `${card.id}_ex`,
       card.exampleWord.audioUrl,

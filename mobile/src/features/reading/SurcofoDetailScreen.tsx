@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
+import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { GrammarSectionItem, studyContentRepository } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -42,13 +44,18 @@ export default function SurcofoDetailScreen() {
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const sectionOffsets = useRef<Record<string, number>>({});
+  const [prevId, setPrevId] = useState<string | undefined>(id);
   const [activeSubId, setActiveSubId] = useState<string | null>(null);
   const [selectedAbbr, setSelectedAbbr] = useState<string | null>(null);
 
-  useEffect(() => {
-    sectionOffsets.current = {};
+  if (id !== prevId) {
+    setPrevId(id);
     setActiveSubId(null);
     setSelectedAbbr(null);
+  }
+
+  useEffect(() => {
+    sectionOffsets.current = {};
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [id]);
 
@@ -72,19 +79,9 @@ export default function SurcofoDetailScreen() {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
-        edges={["top"]}
+        edges={["top", "bottom"]}
       >
-        <View style={styles.emptyWrap}>
-          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-            Grammaticasectie niet gevonden.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.backPill, { backgroundColor: theme.primary }]}
-          >
-            <Text style={[styles.backPillText, { color: theme.onPrimary }]}>Terug</Text>
-          </Pressable>
-        </View>
+        <EmptyStateView message="Grammaticasectie niet gevonden." onAction={() => router.back()} />
       </SafeAreaView>
     );
   }
@@ -113,7 +110,7 @@ export default function SurcofoDetailScreen() {
     .filter((ref): ref is string => Boolean(ref));
 
   const handleJumpTo = (subId: string) => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     setActiveSubId(subId);
     const y = sectionOffsets.current[subId];
     if (typeof y === "number") {
@@ -123,19 +120,12 @@ export default function SurcofoDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <View style={styles.topBarInner}>
-          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
-            <ArrowLeft size={22} color={theme.textPrimary} />
-          </Pressable>
-          <View style={styles.headerMeta}>
-            <Text style={[styles.kicker, { color: theme.primaryText }]}>GRAMMATICA (SURCOFO)</Text>
-            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {section.titleNl}
-            </Text>
-          </View>
-        </View>
-      </View>
+      <ScreenTopBar
+        centered
+        kicker="GRAMMATICA (SURCOFO)"
+        title={section.titleNl}
+        onBack={() => router.back()}
+      />
 
       {subSections.length > 1 && (
         <View style={[styles.jumpBarWrap, { borderBottomColor: theme.border }]}>
@@ -227,7 +217,7 @@ export default function SurcofoDetailScreen() {
                 <Pressable
                   key={item.code}
                   onPress={() => {
-                    Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     setSelectedAbbr(active ? null : item.code);
                   }}
                   style={[
@@ -305,7 +295,7 @@ export default function SurcofoDetailScreen() {
             {prevSection ? (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   router.replace(`/surcofo/${prevSection.id}` as any);
                 }}
                 style={[
@@ -328,7 +318,7 @@ export default function SurcofoDetailScreen() {
             {nextSection ? (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   router.replace(`/surcofo/${nextSection.id}` as any);
                 }}
                 style={[
@@ -357,28 +347,6 @@ export default function SurcofoDetailScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  topBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-  },
-  topBarInner: {
-    ...centeredContentStyle,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  headerMeta: { flex: 1 },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
-  },
-  headerTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 17,
-    marginTop: 1,
-  },
   jumpBarWrap: {
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -492,10 +460,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  sourceRefText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-  },
   paraWrap: {
     marginTop: 2,
   },
@@ -540,25 +504,5 @@ const styles = StyleSheet.create({
   },
   pagerSpacer: {
     flex: 1,
-  },
-  emptyWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    gap: 12,
-  },
-  emptyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 15,
-  },
-  backPill: {
-    borderRadius: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
-  backPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
 });

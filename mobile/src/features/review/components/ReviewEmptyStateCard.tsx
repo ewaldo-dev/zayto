@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   ArrowRight,
   BookOpen,
@@ -56,8 +56,8 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
 
   const ReviewTabIcon = TAB_ICONS.review;
 
-  const handleToggleHowItWorks = async () => {
-    await Haptics.selectionAsync();
+  const handleToggleHowItWorks = () => {
+    triggerSelectionHaptic();
     setShowHowItWorks((prev) => !prev);
   };
 
@@ -98,8 +98,8 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
           { backgroundColor: theme.primary, opacity: pressed ? 0.92 : 1 },
         ]}
       >
-        <Text style={styles.primaryBtnText}>{copy.ctaLabel}</Text>
-        <ArrowRight size={16} color="#FFFFFF" />
+        <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>{copy.ctaLabel}</Text>
+        <ArrowRight size={16} color={theme.onPrimary} />
       </Pressable>
 
       <Pressable
@@ -209,7 +209,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: "NotoSans-Bold",
     fontSize: 15,
-    color: "#FFFFFF",
   },
   howToggleBtn: {
     flexDirection: "row",

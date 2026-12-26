@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { AlertTriangle, ExternalLink, RotateCcw } from "lucide-react-native";
 import { LEGAL_URLS } from "../../core/config/legalUrls";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -32,11 +32,7 @@ export function AppErrorView({
   const [supportOpenFailed, setSupportOpenFailed] = useState(false);
 
   const handleRetry = () => {
-    try {
-      void Haptics.selectionAsync();
-    } catch {
-      // Haptics may be unavailable on web or older devices.
-    }
+    triggerSelectionHaptic();
     setSupportOpenFailed(false);
     onRetry();
   };

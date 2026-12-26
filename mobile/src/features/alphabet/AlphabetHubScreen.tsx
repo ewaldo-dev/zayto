@@ -1,7 +1,10 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, ArrowUpDown, Bookmark, Info, Play, Search, X } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
+import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
+import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { SearchField } from "../../components/suryoye-ui/SearchField";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -32,45 +35,33 @@ export default function AlphabetHubScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <Pressable
-          onPress={ctrl.goBack}
-          hitSlop={10}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Terug"
-        >
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-
-        <View style={styles.titleWrap}>
-          <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1}>
-            Alfabet
-          </Text>
-          <Text style={[styles.subtitle, { color: theme.textMuted }]} numberOfLines={1}>
-            Serto en klinkers
-          </Text>
-        </View>
-
-        <Pressable
-          onPress={ctrl.openPractice}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.practicePill,
-            { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-          ]}
-        >
-          <Play size={12} color="#FFFFFF" fill="#FFFFFF" />
-          <Text style={styles.practicePillText}>
-            {ctrl.activeTab === "vowels" ? "Oefen klinkers" : "Oefen letters"}
-          </Text>
-        </Pressable>
-      </View>
+      <ScreenTopBar
+        centered
+        title="Alfabet"
+        subtitle="Serto en klinkers"
+        onBack={ctrl.goBack}
+        right={
+          <Pressable
+            onPress={ctrl.openPractice}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.practicePill,
+              { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <Play size={12} color={theme.onPrimary} fill={theme.onPrimary} />
+            <Text style={[styles.practicePillText, { color: theme.onPrimary }]}>
+              {ctrl.activeTab === "vowels" ? "Oefen klinkers" : "Oefen letters"}
+            </Text>
+          </Pressable>
+        }
+      />
 
       <View style={styles.tabRow}>
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             ctrl.setActiveTab("letters");
           }}
           accessibilityRole="button"
@@ -86,7 +77,7 @@ export default function AlphabetHubScreen() {
           <Text
             style={[
               styles.tabLabel,
-              { color: ctrl.activeTab === "letters" ? "#FFFFFF" : theme.textSecondary },
+              { color: ctrl.activeTab === "letters" ? theme.onPrimary : theme.textSecondary },
             ]}
           >
             Letters ({ctrl.counts.base})
@@ -95,7 +86,7 @@ export default function AlphabetHubScreen() {
 
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             ctrl.setActiveTab("vowels");
           }}
           accessibilityRole="button"
@@ -111,7 +102,7 @@ export default function AlphabetHubScreen() {
           <Text
             style={[
               styles.tabLabel,
-              { color: ctrl.activeTab === "vowels" ? "#FFFFFF" : theme.textSecondary },
+              { color: ctrl.activeTab === "vowels" ? theme.onPrimary : theme.textSecondary },
             ]}
           >
             Klinkers ({ctrl.vowelSummary.suraytVowelCount})
@@ -127,33 +118,13 @@ export default function AlphabetHubScreen() {
         {ctrl.activeTab === "letters" ? (
           <>
             <View style={styles.searchSortRow}>
-              <View
-                style={[
-                  styles.searchBox,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Search size={16} color={theme.textMuted} />
-                <TextInput
-                  value={ctrl.searchQuery}
-                  onChangeText={ctrl.setSearchQuery}
-                  placeholder="Zoek letter of klank..."
-                  placeholderTextColor={theme.textMuted}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={[styles.searchInput, { color: theme.textPrimary }]}
-                />
-                {ctrl.searchQuery.length > 0 && (
-                  <Pressable
-                    onPress={() => ctrl.setSearchQuery("")}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel="Wis zoekopdracht"
-                  >
-                    <X size={16} color={theme.textMuted} />
-                  </Pressable>
-                )}
-              </View>
+              <SearchField
+                value={ctrl.searchQuery}
+                onChangeText={ctrl.setSearchQuery}
+                placeholder="Zoek letter of klank..."
+                size="sm"
+                style={styles.searchField}
+              />
 
               <Pressable
                 onPress={ctrl.toggleSortOrder}
@@ -180,7 +151,7 @@ export default function AlphabetHubScreen() {
 
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
+                  triggerSelectionHaptic();
                   ctrl.setShowJoiningInfo((prev) => !prev);
                 }}
                 accessibilityRole="button"
@@ -260,7 +231,7 @@ export default function AlphabetHubScreen() {
                   </Text>
                   <Pressable
                     onPress={() => {
-                      Haptics.selectionAsync();
+                      triggerSelectionHaptic();
                       ctrl.setShowJoiningInfo(false);
                     }}
                     hitSlop={8}
@@ -306,6 +277,7 @@ export default function AlphabetHubScreen() {
         ) : (
           <VowelTabView vowels={ctrl.allVowels} />
         )}
+        <KeyboardScrollSpacer />
       </ScrollView>
 
       <LetterDetailModal
@@ -324,22 +296,12 @@ export default function AlphabetHubScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    gap: 10,
-  },
-  backBtn: { padding: 4 },
-  titleWrap: { flex: 1 },
-  title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 18 },
-  subtitle: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11 },
   practicePill: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
+    minHeight: 36,
     paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 999,
@@ -347,7 +309,6 @@ const styles = StyleSheet.create({
   practicePillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
-    color: "#FFFFFF",
   },
   tabRow: {
     flexDirection: "row",
@@ -377,21 +338,9 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
   },
-  searchBox: {
+  searchField: {
     flex: 1,
-    height: 38,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: 11,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    paddingVertical: 0,
+    minWidth: 0,
   },
   sortBtn: {
     height: 38,

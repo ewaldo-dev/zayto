@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import Constants from "expo-constants";
 import { File, Directory, Paths } from "expo-file-system";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../core/utils/hapticsUtils";
 import { Platform } from "react-native";
 import { extractAudioFilename, resolveBundledAudioUri } from "./offlineAudioResolver";
 
@@ -606,14 +606,7 @@ export class SuraytAudioManager {
         return false;
       }
 
-      if (Platform.OS !== "web") {
-        try {
-          await Haptics.selectionAsync();
-        } catch {}
-        if (requestId !== this.activeRequestId) {
-          return false;
-        }
-      }
+      triggerSelectionHaptic();
 
       let sourceUri = await this.resolveSourceUri(itemId, remoteAudioUrl);
       if (requestId !== this.activeRequestId) {

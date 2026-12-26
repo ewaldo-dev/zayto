@@ -7,6 +7,7 @@ import {
   useAudioRecorder,
 } from "expo-audio";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { deleteTempRecordingFile } from "../../../core/utils/tempRecordingCleanup";
 import { suraytAudio } from "../../../engine/audio";
 import { useMicPermission } from "../../../hooks/useMicPermission";
 import {
@@ -49,6 +50,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const isPressingRef = useRef<boolean>(false);
   const isPreparingRef = useRef<boolean>(false);
   const activeRecordingRef = useRef<boolean>(false);
+  const recordedUriRef = useRef<string | null>(null);
   const playbackTokenRef = useRef<number>(0);
   const userPlayerRef = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
   const userSubRef = useRef<{ remove?: () => void } | null>(null);
@@ -56,6 +58,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const timer1Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer2Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevPromptIdRef = useRef<string>(prompt.id);
+  const promptGenerationRef = useRef<number>(0);
 
   const disposeUserPlayer = () => {
     const sub = userSubRef.current;
@@ -101,29 +104,96 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     disposeUserPlayer();
   };
 
+  const readRecorderUriSafely = (): string | null => {
+    try {
+      const raw = recorder.uri;
+      return typeof raw === "string" ? raw.trim() || null : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const restorePlaybackAudioMode = () =>
+    setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
+    }).catch(() => {});
+
+  const isGenerationActive = (gen: number) =>
+    isMountedRef.current && promptGenerationRef.current === gen;
+
+  const restorePlaybackAudioModeIfIdle = (gen: number) => {
+    // Do not clobber recording audio mode if a newer prompt generation already started recording.
+    if (
+      promptGenerationRef.current !== gen &&
+      (isPreparingRef.current || activeRecordingRef.current)
+    ) {
+      return Promise.resolve();
+    }
+    return restorePlaybackAudioMode();
+  };
+
+  const setTrackedRecordedUri = (nextUri: string | null) => {
+    recordedUriRef.current = nextUri;
+    if (isMountedRef.current) {
+      setRecordedUri(nextUri);
+    }
+  };
+
+  const discardTrackedRecording = (extraUri?: string | null) => {
+    clearTimers();
+    const tracked = recordedUriRef.current;
+    setTrackedRecordedUri(null);
+    if (tracked) {
+      deleteTempRecordingFile(tracked);
+    }
+    if (extraUri && extraUri !== tracked) {
+      deleteTempRecordingFile(extraUri);
+    }
+  };
+
+  const stopAndDiscardActiveRecording = () => {
+    if (!activeRecordingRef.current) return;
+    activeRecordingRef.current = false;
+    const activeUri = readRecorderUriSafely();
+    recorder
+      .stop()
+      .catch(() => {})
+      .finally(() => {
+        deleteTempRecordingFile(activeUri);
+        const postUri = readRecorderUriSafely();
+        if (postUri && postUri !== activeUri) {
+          deleteTempRecordingFile(postUri);
+        }
+      });
+    void restorePlaybackAudioMode();
+  };
+
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
       isPressingRef.current = false;
-      clearTimers();
-      if (activeRecordingRef.current) {
-        activeRecordingRef.current = false;
-        recorder.stop().catch(() => {});
-        setAudioModeAsync({
-          allowsRecording: false,
-          playsInSilentMode: true,
-        }).catch(() => {});
-      }
+      discardTrackedRecording();
+      stopAndDiscardActiveRecording();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
+    return () => {
+      promptGenerationRef.current += 1;
+    };
+  }, [prompt.id]);
+
+  useEffect(() => {
     if (prevPromptIdRef.current !== prompt.id) {
       prevPromptIdRef.current = prompt.id;
-      clearTimers();
-      setRecordedUri(null);
+      isPressingRef.current = false;
+      isPreparingRef.current = false;
+      stopAndDiscardActiveRecording();
+      discardTrackedRecording();
+      setIsRecording(false);
       setHasHeardOwnVoice(false);
       setPlaybackPhase("idle");
       setActiveNativeRate(null);
@@ -265,10 +335,12 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const handlePressIn = async () => {
     if (Platform.OS === "web") return;
     if (isPreparingRef.current || activeRecordingRef.current) return;
+    const gen = promptGenerationRef.current;
     isPressingRef.current = true;
     isPreparingRef.current = true;
+    let audioModeActivated = false;
     try {
-      clearTimers();
+      discardTrackedRecording();
       setActiveNativeRate(null);
       setPlaybackPhase("idle");
       setHintText(null);
@@ -280,7 +352,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
           return;
         }
         const granted = await requestPermission();
-        if (granted && isMountedRef.current) {
+        if (granted && isGenerationActive(gen)) {
           setHintText("Microfoon ingeschakeld. Houd opnieuw ingedrukt om in te spreken.");
         }
         return;
@@ -290,18 +362,24 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
         allowsRecording: true,
         playsInSilentMode: true,
       });
-      if (!isPressingRef.current || !isMountedRef.current) {
-        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(
-          () => {}
-        );
+      audioModeActivated = true;
+      if (!isPressingRef.current || !isGenerationActive(gen)) {
+        await restorePlaybackAudioModeIfIdle(gen);
         return;
       }
 
       await recorder.prepareToRecordAsync();
-      if (!isPressingRef.current || !isMountedRef.current) {
-        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(
-          () => {}
-        );
+      if (!isPressingRef.current || !isGenerationActive(gen)) {
+        const preparedUri = readRecorderUriSafely();
+        await recorder.stop().catch(() => {});
+        await restorePlaybackAudioModeIfIdle(gen);
+        if (preparedUri) {
+          deleteTempRecordingFile(preparedUri);
+        }
+        const postUri = readRecorderUriSafely();
+        if (postUri && postUri !== preparedUri) {
+          deleteTempRecordingFile(postUri);
+        }
         return;
       }
 
@@ -311,57 +389,97 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       triggerImpactHaptic("medium");
       setIsRecording(true);
     } catch {
-      activeRecordingRef.current = false;
-      isPressingRef.current = false;
-      if (isMountedRef.current) {
+      if (promptGenerationRef.current === gen) {
+        activeRecordingRef.current = false;
+        isPressingRef.current = false;
+      }
+      if (audioModeActivated) {
+        await restorePlaybackAudioModeIfIdle(gen);
+      }
+      if (isGenerationActive(gen)) {
         setIsRecording(false);
         setHintText("Kon microfoon niet starten. Probeer opnieuw of oefen stil verder.");
       }
     } finally {
-      isPreparingRef.current = false;
+      if (promptGenerationRef.current === gen) {
+        isPreparingRef.current = false;
+      }
     }
   };
 
   const handlePressOut = async () => {
     isPressingRef.current = false;
     if (!activeRecordingRef.current) return;
+    const gen = promptGenerationRef.current;
     activeRecordingRef.current = false;
     const elapsedMs = Date.now() - recordStartRef.current;
     const minMs = resolveMinRecordMs(prompt);
+    const activeUri = readRecorderUriSafely();
     if (isMountedRef.current) {
       setIsRecording(false);
     }
 
+    let audioModeRestored = false;
+    const ensureAudioModeRestored = async () => {
+      if (audioModeRestored) return;
+      audioModeRestored = true;
+      await restorePlaybackAudioModeIfIdle(gen);
+    };
+
     try {
       await recorder.stop();
-      await setAudioModeAsync({
-        allowsRecording: false,
-        playsInSilentMode: true,
-      });
-      if (!isMountedRef.current) return;
+      await ensureAudioModeRestored();
+      const uri = readRecorderUriSafely() ?? activeUri;
+
+      if (!isGenerationActive(gen)) {
+        if (uri) {
+          deleteTempRecordingFile(uri);
+        }
+        if (activeUri && activeUri !== uri) {
+          deleteTempRecordingFile(activeUri);
+        }
+        return;
+      }
 
       if (elapsedMs < minMs) {
+        if (uri) {
+          deleteTempRecordingFile(uri);
+        }
+        if (activeUri && activeUri !== uri) {
+          deleteTempRecordingFile(activeUri);
+        }
         setHintText("Houd de knop iets langer ingedrukt tijdens het spreken");
         return;
       }
 
-      const uri = recorder.uri;
       if (uri) {
+        const prevUri = recordedUriRef.current;
+        if (prevUri && prevUri !== uri) {
+          deleteTempRecordingFile(prevUri);
+        }
         setRecordedDurationMs(elapsedMs);
         setHasHeardOwnVoice(false);
-        setRecordedUri(uri);
+        setTrackedRecordedUri(uri);
         await playABComparison(uri, elapsedMs);
       }
     } catch {
-      if (isMountedRef.current) {
+      const fallbackUri = readRecorderUriSafely() ?? activeUri;
+      if (fallbackUri && fallbackUri !== recordedUriRef.current) {
+        deleteTempRecordingFile(fallbackUri);
+      }
+      if (activeUri && activeUri !== fallbackUri && activeUri !== recordedUriRef.current) {
+        deleteTempRecordingFile(activeUri);
+      }
+      if (isGenerationActive(gen)) {
         setHintText("Opname kon niet worden verwerkt. Probeer het nog eens.");
       }
+    } finally {
+      await ensureAudioModeRestored();
     }
   };
 
   const resetRecording = () => {
-    clearTimers();
-    setRecordedUri(null);
+    discardTrackedRecording();
     setActiveNativeRate(null);
     setPlaybackPhase("idle");
     setHasHeardOwnVoice(false);

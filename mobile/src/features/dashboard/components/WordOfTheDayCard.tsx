@@ -1,7 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
 import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
@@ -44,7 +43,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
 
         <Pressable
           onPress={() => {
-            triggerImpactHaptic(Haptics.ImpactFeedbackStyle.Light);
+            triggerImpactHaptic("light");
             suraytAudio.playPronunciation(word.id, word.audioUrl);
           }}
           style={({ pressed }) => [

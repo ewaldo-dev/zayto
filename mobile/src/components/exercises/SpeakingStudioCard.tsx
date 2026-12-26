@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp, Mic, Pin } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import {
   SpeakingItemKind,
   speakingProgressRepository,
@@ -10,6 +10,7 @@ import {
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
+import { Pill } from "../suryoye-ui/Pill";
 import { ShadowRecorderControl } from "./ShadowRecorderControl";
 
 export interface SpeakingStudioCardProps {
@@ -55,7 +56,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
   const [itemState, setItemState] = useState(() => speakingProgressRepository.getItemState(itemId));
 
   const handleTogglePin = () => {
-    Haptics.selectionAsync();
+    triggerSelectionHaptic();
     speakingProgressRepository.togglePinned(itemId, itemKind);
     setItemState(speakingProgressRepository.getItemState(itemId));
     onSpeakingStateChanged?.();
@@ -68,25 +69,19 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
     onSpeakingStateChanged?.();
   };
 
-  const statusBg =
+  const statusTone =
     itemState.status === "confident"
-      ? theme.oliveSoft
+      ? "olive"
       : itemState.status === "needs_practice"
-        ? theme.goldSoft
-        : theme.surfaceElevated;
-  const statusColor =
-    itemState.status === "confident"
-      ? theme.oliveText
-      : itemState.status === "needs_practice"
-        ? theme.saffronText
-        : theme.textSecondary;
+        ? "gold"
+        : "elevated";
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.topRow}>
         <Pressable
           onPress={() => {
-            Haptics.selectionAsync();
+            triggerSelectionHaptic();
             setExpanded((prev) => !prev);
           }}
           accessibilityRole="button"
@@ -109,11 +104,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
                 </Text>
               ) : (
                 <>
-                  <View style={[styles.statusPill, { backgroundColor: statusBg }]}>
-                    <Text style={[styles.statusText, { color: statusColor }]}>
-                      {STATUS_LABEL_NL[itemState.status]}
-                    </Text>
-                  </View>
+                  <Pill label={STATUS_LABEL_NL[itemState.status]} tone={statusTone} size="xs" />
                   {subtitleTagNl ? (
                     <Text style={[styles.zoneText, { color: theme.textMuted }]} numberOfLines={1}>
                       {subtitleTagNl}
@@ -216,8 +207,6 @@ const styles = StyleSheet.create({
   headerTextWrap: { flex: 1, gap: 3 },
   title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  statusPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  statusText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
   zoneText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11, flexShrink: 1 },
   pinBtn: {
     width: 44,
