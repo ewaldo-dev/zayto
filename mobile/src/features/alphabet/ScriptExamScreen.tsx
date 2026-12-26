@@ -14,6 +14,7 @@ import {
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { ExamTopBar } from "../exam/components/ExamTopBar";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
 import {
@@ -96,7 +97,7 @@ export default function ScriptExamScreen() {
             </Pressable>
           )}
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => navigateBackOrReplace(router, "/(tabs)/learn")}
             style={({ pressed }) => [
               styles.secondaryBtn,
               { borderColor: theme.border, opacity: pressed ? 0.8 : 1 },

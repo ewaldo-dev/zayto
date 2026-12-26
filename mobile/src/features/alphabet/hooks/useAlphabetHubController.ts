@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { navigateBackOrReplace } from "../../../engine/backNavigation";
 import {
   AlphabetLetterItem,
   alphabetRepository,
@@ -141,7 +142,7 @@ export function useAlphabetHubController() {
   );
 
   const goBack = useCallback(() => {
-    router.back();
+    navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
   return {

@@ -1,9 +1,10 @@
-import React, { useRef } from "react";
+import React, { useCallback, useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -27,6 +28,9 @@ export default function ChapterStoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const ctrl = useChapterStoryController(id, scrollRef);
+  const handleBack = useCallback(() => {
+    navigateBackOrReplace(router, "/(tabs)/learn");
+  }, [router]);
 
   if (!ctrl.story) {
     return (
@@ -34,7 +38,7 @@ export default function ChapterStoryScreen() {
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <EmptyStateView message="Hoofdstukverhaal niet gevonden." onAction={() => router.back()} />
+        <EmptyStateView message="Hoofdstukverhaal niet gevonden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
@@ -54,7 +58,7 @@ export default function ChapterStoryScreen() {
         centered
         kicker={`VERHAAL ${story.sourceSection}`}
         title={story.titleNl}
-        onBack={() => router.back()}
+        onBack={handleBack}
         right={
           <Text style={[styles.stepPillText, { color: theme.textMuted }]}>{stepBadgeLabel}</Text>
         }
@@ -77,7 +81,7 @@ export default function ChapterStoryScreen() {
           ctrl={ctrl}
           scrollRef={scrollRef}
           bottomInset={insets.bottom}
-          onExitToPath={() => router.back()}
+          onExitToPath={handleBack}
         />
       )}
 
@@ -94,7 +98,7 @@ export default function ChapterStoryScreen() {
             onSelectAnswer={ctrl.handleSelectAnswer}
             onAdvance={ctrl.handleAdvanceQuestion}
             onReturnToStory={ctrl.returnToStoryFromQuestions}
-            onFinishToPath={() => router.back()}
+            onFinishToPath={handleBack}
             onOpenPostReview={ctrl.handleOpenPostCompletionReview}
             onRestartStory={ctrl.handleRestartStory}
           />

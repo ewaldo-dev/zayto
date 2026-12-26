@@ -5,6 +5,7 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { wordRepository } from "../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
@@ -64,15 +65,22 @@ export default function WordWritingScreen() {
     setHintRevealed(false);
   }, []);
 
+  const handleBack = useCallback(() => {
+    navigateBackOrReplace(router, {
+      pathname: "/(tabs)/dictionary",
+      params: { section: "words" },
+    });
+  }, [router]);
+
   const handleCompletedPrimaryPress = useCallback(() => {
     if (hasNextPart) {
       triggerSelectionHaptic();
       setHintRevealed(false);
       setPartIndex((prev) => prev + 1);
     } else {
-      router.back();
+      handleBack();
     }
-  }, [hasNextPart, router]);
+  }, [handleBack, hasNextPart]);
 
   const trainer = useWritingTrainer({
     target,
@@ -183,7 +191,7 @@ export default function WordWritingScreen() {
     <WritingTrainerScreen
       hasTarget={Boolean(word && target)}
       emptyMessageNl="Woord kon niet worden geladen."
-      onBack={() => router.back()}
+      onBack={handleBack}
       title={`Schrijf: ${word ? (hideLatinHint ? word.translationNl : latinDisplay) : ""}`}
       subtitle={word && !hideLatinHint ? word.translationNl : undefined}
       audio={

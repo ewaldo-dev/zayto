@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { examRepository, lessonRepository } from "../../core/db/repositories";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../engine/learningProgress";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
@@ -48,6 +49,10 @@ export default function ExamScreen() {
     );
   }, [ctrl.evaluation?.passed]);
 
+  const handleBack = useCallback(() => {
+    navigateBackOrReplace(router, "/(tabs)/learn");
+  }, [router]);
+
   const openRemediation = () => {
     const target = ctrl.targetLessonId || ctrl.parsed?.targetId || "";
     router.replace({
@@ -74,7 +79,7 @@ export default function ExamScreen() {
           icon={<Lock size={44} color={theme.primaryText} />}
           title="Toets vergrendeld"
           message={ctrl.lockMessageNl}
-          onAction={() => router.back()}
+          onAction={handleBack}
         />
       </SafeAreaView>
     );
@@ -85,7 +90,7 @@ export default function ExamScreen() {
       <ExamGateView
         examTitle={ctrl.examTitle}
         onStartRemediation={openRemediation}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
     );
   }
@@ -138,7 +143,7 @@ export default function ExamScreen() {
         onStartRemediation={openRemediation}
         nextActionLabel={nextActionLabel}
         onNextAction={onNextAction}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
     );
   }
@@ -150,7 +155,7 @@ export default function ExamScreen() {
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <EmptyStateView message="Kon deze toets niet laden." onAction={() => router.back()} />
+        <EmptyStateView message="Kon deze toets niet laden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
