@@ -178,6 +178,7 @@ export default function LessonScreen() {
               label="Spreken uit"
               tone="elevated"
               bordered
+              haptic
               onPress={ctrl.handleUnmuteSpeakingSession}
               accessibilityLabel="Spreken weer aanzetten"
               leadingIcon={<MicOff size={14} color={theme.textMuted} />}

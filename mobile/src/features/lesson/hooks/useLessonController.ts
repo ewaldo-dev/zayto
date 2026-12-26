@@ -353,7 +353,6 @@ export function useLessonController(
   };
 
   const handleUnmuteSpeakingSession = () => {
-    triggerSelectionHaptic();
     setSessionSpeakingMuted(false);
     if (reviewSilentMode) {
       setReviewSilentMode(false);

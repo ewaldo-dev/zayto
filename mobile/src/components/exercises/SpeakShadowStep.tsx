@@ -1,17 +1,14 @@
-import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, CheckCircle2, Mic, VolumeX, XCircle } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import React, { useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { WordRow } from "../../db/schema";
 import { LessonOption } from "../../engine/lessonSession";
 import { extractWordPhoneticTipNl, SpeakingCompletionOutcome } from "../../engine/speakingEngine";
+import { DEFAULT_WORD_MIN_RECORD_MS, ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
-import { getAnswerOptionVisualState } from "../../features/quiz/model/answerOptionVisualState";
-import { DEFAULT_WORD_MIN_RECORD_MS, ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
-import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
 import { DualScriptText } from "../typography/DualScriptText";
-import { ShadowRecorderControl } from "./ShadowRecorderControl";
+import { ShadowHeaderContext } from "./ShadowRecorderControl";
+import { ShadowSpeakStage, ShadowSpeakStageSilentCheck } from "./ShadowSpeakStage";
 
 interface SpeakShadowStepProps {
   word: WordRow;
@@ -24,8 +21,8 @@ interface SpeakShadowStepProps {
 }
 
 /**
- * Vocabulary pronunciation shadowing step sharing the same warm FLSA-friendly
- * evaluation, phonetic tip bridge, and active silent-check pattern as alphabet speaking.
+ * Vocabulary pronunciation shadowing step backed by ShadowSpeakStage.
+ * Collapses into a compact stacked header after recording for 320dp safety.
  */
 export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   word,
@@ -37,24 +34,6 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   onUnmuteSpeakingSession,
 }) => {
   const theme = useSuryoyeTheme();
-  const [localMuted, setLocalMuted] = useState(false);
-  const [prevSilentMode, setPrevSilentMode] = useState(silentMode);
-  const [selectedOptId, setSelectedOptId] = useState<string | null>(null);
-
-  if (prevSilentMode !== silentMode) {
-    setPrevSilentMode(silentMode);
-    if (!silentMode && localMuted) {
-      setLocalMuted(false);
-    }
-  }
-
-  const quietFallback = silentMode || localMuted;
-
-  const handleCanSpeakAgain = () => {
-    setLocalMuted(false);
-    setSelectedOptId(null);
-    onUnmuteSpeakingSession?.();
-  };
 
   const prompt = useMemo<ShadowPrompt>(
     () => ({
@@ -68,187 +47,113 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 
   const phoneticTipNl = useMemo(() => extractWordPhoneticTipNl(word.suraytLat), [word.suraytLat]);
 
-  const hasSilentQuiz = silentOptions.length >= 2;
+  const silentCheck = useMemo<ShadowSpeakStageSilentCheck | undefined>(() => {
+    if (silentOptions.length < 2) return undefined;
+    return {
+      questionNl: "Stille check: wat betekent dit woord?",
+      options: silentOptions.map((opt) => ({
+        id: opt.wordId,
+        label: opt.labelPrimary,
+        isCorrect: opt.isCorrect,
+      })),
+    };
+  }, [silentOptions]);
 
-  return (
-    <View style={styles.wrapper}>
-      {spokenCountThisRun > 0 && (
-        <Text style={[styles.momentumText, { color: theme.textSecondary }]}>
-          {spokenCountThisRun} {spokenCountThisRun === 1 ? "woord" : "woorden"} hardop
-        </Text>
-      )}
-
-      {quietFallback ? (
+  const renderStimulusHeader = (ctx: ShadowHeaderContext) => {
+    if (ctx.hasRecording) {
+      return (
         <View
+          testID="speak-shadow-compact-header"
           style={[
-            styles.quietCard,
+            styles.compactWordCard,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <View style={styles.quietHeader}>
-            <View style={styles.quietWordWrap}>
-              <DualScriptText
-                serto={word.suraytSerto}
-                latin={word.suraytLat}
-                variant="xl"
-                align="left"
-                adaptiveScale
-                balanceWrap
-              />
-            </View>
-            <VolumeX size={18} color={theme.textMuted} />
-          </View>
-
-          {hasSilentQuiz ? (
-            <View style={styles.checkWrap}>
-              <Text style={[styles.checkQuestion, { color: theme.textPrimary }]}>
-                Stille check: wat betekent dit woord?
-              </Text>
-              <View style={styles.checkOptions}>
-                {silentOptions.map((opt) => {
-                  const isPicked = selectedOptId === opt.wordId;
-                  const showOutcome = selectedOptId !== null;
-                  const visual = getAnswerOptionVisualState(theme, {
-                    isAnswered: showOutcome,
-                    isSelected: isPicked,
-                    isCorrect: opt.isCorrect,
-                    neutralSurface: "surface",
-                    keepNeutralText: true,
-                  });
-                  return (
-                    <Pressable
-                      key={opt.wordId}
-                      disabled={showOutcome}
-                      onPress={() => {
-                        triggerSelectionHaptic();
-                        setSelectedOptId(opt.wordId);
-                      }}
-                      accessibilityRole="button"
-                      style={[
-                        styles.checkOpt,
-                        {
-                          backgroundColor: visual.backgroundColor,
-                          borderColor: visual.borderColor,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.checkOptText, { color: visual.textColor }]}>
-                        {opt.labelPrimary}
-                      </Text>
-                      {visual.kind === "correct" && visual.iconColor && (
-                        <CheckCircle2 size={16} color={visual.iconColor} />
-                      )}
-                      {visual.kind === "wrong" && visual.iconColor && (
-                        <XCircle size={16} color={visual.iconColor} />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ) : (
-            <Text
-              android_hyphenationFrequency="none"
-              textBreakStrategy="balanced"
-              lineBreakStrategyIOS="push-out"
-              style={[styles.translationNl, { color: theme.textSecondary }]}
-            >
-              {preventOrphanWrap(word.translationNl)}
-            </Text>
-          )}
-
-          <Text style={[styles.deferredNote, { color: theme.textMuted }]}>
-            Bewaard voor later om hardop te proberen (0 spreek-XP)
-          </Text>
-
-          <SuryoyeButton
-            label="Bewaar voor later"
-            variant="primary"
-            haptic="selection"
-            disabled={hasSilentQuiz && selectedOptId === null}
-            onPress={() => onComplete("deferred")}
-            icon={
-              <Check
-                size={17}
-                color={
-                  hasSilentQuiz && selectedOptId === null ? theme.disabledText : theme.onPrimary
-                }
-                strokeWidth={2.8}
-              />
-            }
-            labelStyle={styles.quietActionLabel}
+          <DualScriptText
+            serto={word.suraytSerto}
+            latin={word.suraytLat}
+            variant="lg"
+            align="center"
+            adaptiveScale
+            balanceWrap
           />
-
-          <SuryoyeButton
-            label="Ik kan weer spreken"
-            variant="secondary"
-            haptic="selection"
-            accessibilityLabel="Ik kan weer spreken, oefen hardop"
-            onPress={handleCanSpeakAgain}
-            icon={<Mic size={15} color={theme.primaryText} />}
-            labelStyle={[styles.quietActionLabel, { color: theme.primaryText }]}
-          />
-        </View>
-      ) : (
-        <>
-          <View
-            style={[
-              styles.wordCard,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
+          <Text
+            android_hyphenationFrequency="none"
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="push-out"
+            style={[styles.compactTranslationNl, { color: theme.textSecondary }]}
           >
-            <DualScriptText
-              serto={word.suraytSerto}
-              latin={word.suraytLat}
-              variant="hero"
-              align="center"
-              adaptiveScale
-              balanceWrap
-            />
+            {preventOrphanWrap(word.translationNl)}
+          </Text>
+        </View>
+      );
+    }
 
-            <Text
-              android_hyphenationFrequency="none"
-              textBreakStrategy="balanced"
-              lineBreakStrategyIOS="push-out"
-              style={[styles.translationNl, { color: theme.textSecondary }]}
-            >
-              {preventOrphanWrap(word.translationNl)}
-            </Text>
-          </View>
+    return (
+      <View
+        style={[
+          styles.wordCard,
+          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+        ]}
+      >
+        <DualScriptText
+          serto={word.suraytSerto}
+          latin={word.suraytLat}
+          variant="hero"
+          align="center"
+          adaptiveScale
+          balanceWrap
+        />
+        <Text
+          android_hyphenationFrequency="none"
+          textBreakStrategy="balanced"
+          lineBreakStrategyIOS="push-out"
+          style={[styles.translationNl, { color: theme.textSecondary }]}
+        >
+          {preventOrphanWrap(word.translationNl)}
+        </Text>
+      </View>
+    );
+  };
 
-          <ShadowRecorderControl
-            key={prompt.id}
-            prompt={prompt}
-            autoPlayNative
-            showSlowOption
-            showPrePermissionCard
-            kinestheticCheckNl={phoneticTipNl}
-            encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
-            doneLabelNl="Klinkt goed"
-            needsPracticeLabelNl="Bewaar voor later"
-            cantSpeakLabelNl="Kan nu niet spreken"
-            onNeedsPractice={() => onComplete("needs_practice")}
-            onComplete={() => onComplete("confident")}
-            onCantSpeakNow={() => {
-              setLocalMuted(true);
-              onMuteSpeakingSession?.();
-            }}
-          />
-        </>
+  return (
+    <ShadowSpeakStage
+      prompt={prompt}
+      silentMode={silentMode}
+      silentCheck={silentCheck}
+      spokenCountThisRun={spokenCountThisRun}
+      momentumUnitSingularNl="woord"
+      momentumUnitPluralNl="woorden"
+      kinestheticCheckNl={phoneticTipNl}
+      renderStimulusHeader={renderStimulusHeader}
+      renderQuietHeader={() => (
+        <DualScriptText
+          serto={word.suraytSerto}
+          latin={word.suraytLat}
+          variant="xl"
+          align="left"
+          adaptiveScale
+          balanceWrap
+        />
       )}
-    </View>
+      quietFallbackBody={
+        <Text
+          android_hyphenationFrequency="none"
+          textBreakStrategy="balanced"
+          lineBreakStrategyIOS="push-out"
+          style={[styles.translationNl, { color: theme.textSecondary }]}
+        >
+          {preventOrphanWrap(word.translationNl)}
+        </Text>
+      }
+      onComplete={onComplete}
+      onMuteSpeakingSession={onMuteSpeakingSession}
+      onUnmuteSpeakingSession={onUnmuteSpeakingSession}
+    />
   );
 };
 
 const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,
-    width: "100%",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 6,
-  },
-  momentumText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   wordCard: {
     width: "100%",
     borderRadius: 20,
@@ -256,6 +161,15 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     paddingHorizontal: 18,
     alignItems: "center",
+  },
+  compactWordCard: {
+    width: "100%",
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    gap: 4,
   },
   translationNl: {
     maxWidth: "100%",
@@ -265,33 +179,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: "center",
   },
-  quietCard: {
-    width: "100%",
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 18,
-    gap: 12,
+  compactTranslationNl: {
+    maxWidth: "100%",
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
   },
-  quietHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  quietWordWrap: { flex: 1 },
-  checkWrap: { gap: 8 },
-  checkQuestion: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  checkOptions: { gap: 8 },
-  checkOpt: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  checkOptText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  deferredNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, textAlign: "center" },
-  quietActionLabel: { fontSize: 14 },
 });
