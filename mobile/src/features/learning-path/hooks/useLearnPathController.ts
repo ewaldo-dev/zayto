@@ -136,7 +136,7 @@ export function useLearnPathController(
         animated: true,
       });
     }
-  }, [computeActiveAbsoluteRect]);
+  }, [computeActiveAbsoluteRect, scrollViewRef]);
 
   const handleMeasurePartLayout = useCallback(
     (partNumber: 1 | 2 | 3, y: number) => {
@@ -182,7 +182,7 @@ export function useLearnPathController(
       y: Math.max(0, rect.y - 110),
       animated: true,
     });
-  }, [computeActiveAbsoluteRect]);
+  }, [computeActiveAbsoluteRect, scrollViewRef]);
 
   const selectedChapterWords = useMemo(() => {
     if (!selectedChapter) return [];

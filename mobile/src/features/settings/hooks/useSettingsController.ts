@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
@@ -40,9 +40,9 @@ export function useSettingsController() {
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
 
-  const mic = useMicPermission({ enabled: !isWeb });
   const [speakingSheetOpen, setSpeakingSheetOpen] = useState(false);
-  const [pendingSpeakingMode, setPendingSpeakingMode] = useState<ScriptSpeakingMode | null>(null);
+  const speakingSheetOpenRef = useRef(false);
+  const pendingSpeakingModeRef = useRef<ScriptSpeakingMode | null>(null);
   const [micRequesting, setMicRequesting] = useState(false);
   const speakingRequestInFlightRef = useRef(false);
 
@@ -68,32 +68,35 @@ export function useSettingsController() {
     [setReviewSilentMode, setScriptSpeakingMode]
   );
 
-  // If the learner enabled microphone access in OS Settings and returned while the sheet
-  // is still open with a pending speaking mode, apply it automatically.
-  useEffect(() => {
-    if (!speakingSheetOpen || !pendingSpeakingMode || mic.state !== "granted") {
-      return;
-    }
-    const modeToApply = pendingSpeakingMode;
-    let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (cancelled) return;
-      persistSpeakingMode(modeToApply);
-      setPendingSpeakingMode(null);
-      setSpeakingSheetOpen(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [mic.state, pendingSpeakingMode, persistSpeakingMode, speakingSheetOpen]);
+  // When returning from OS Settings, apply a pending speaking mode if permission
+  // just transitioned to granted while the sheet is open; otherwise clear it.
+  const mic = useMicPermission({
+    enabled: !isWeb,
+    onForegroundCheck: ({ granted, becameGranted }) => {
+      const pending = pendingSpeakingModeRef.current;
+      if (!pending) return;
+      if (becameGranted && speakingSheetOpenRef.current) {
+        pendingSpeakingModeRef.current = null;
+        persistSpeakingMode(pending);
+        speakingSheetOpenRef.current = false;
+        setSpeakingSheetOpen(false);
+        return;
+      }
+      if (!granted) {
+        pendingSpeakingModeRef.current = null;
+      }
+    },
+  });
 
   const openSpeakingSheet = () => {
-    setPendingSpeakingMode(null);
+    pendingSpeakingModeRef.current = null;
+    speakingSheetOpenRef.current = true;
     setSpeakingSheetOpen(true);
   };
 
   const closeSpeakingSheet = () => {
-    setPendingSpeakingMode(null);
+    pendingSpeakingModeRef.current = null;
+    speakingSheetOpenRef.current = false;
     setSpeakingSheetOpen(false);
   };
 
@@ -101,14 +104,15 @@ export function useSettingsController() {
     if (speakingRequestInFlightRef.current) return;
 
     if (nextMode === "silent" || isWeb || mic.state === "granted") {
-      setPendingSpeakingMode(null);
+      pendingSpeakingModeRef.current = null;
       persistSpeakingMode(nextMode);
+      speakingSheetOpenRef.current = false;
       setSpeakingSheetOpen(false);
       return;
     }
 
     if (!mic.canAskAgain) {
-      setPendingSpeakingMode(nextMode);
+      pendingSpeakingModeRef.current = nextMode;
       return;
     }
 
@@ -117,15 +121,16 @@ export function useSettingsController() {
     try {
       const result = await mic.request();
       if (result.granted) {
-        setPendingSpeakingMode(null);
+        pendingSpeakingModeRef.current = null;
         persistSpeakingMode(nextMode);
+        speakingSheetOpenRef.current = false;
         setSpeakingSheetOpen(false);
       } else {
-        setPendingSpeakingMode(nextMode);
+        pendingSpeakingModeRef.current = nextMode;
       }
     } catch (err) {
       console.warn("Failed to request microphone permission:", err);
-      setPendingSpeakingMode(nextMode);
+      pendingSpeakingModeRef.current = nextMode;
     } finally {
       speakingRequestInFlightRef.current = false;
       setMicRequesting(false);

@@ -41,11 +41,9 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const pathname = usePathname() || "/";
   const legalAccepted = useAppStore((s) => s.legalAccepted);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
-  const manualRequestSeq = useAppStore((s) => s.feedbackModalRequestSeq);
 
   const captureRootRef = useRef<ComponentRef<typeof View>>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastHandledSeqRef = useRef(manualRequestSeq);
   const capturedUriRef = useRef<string | null>(null);
 
   const [bannerVisible, setBannerVisible] = useState(false);
@@ -137,14 +135,23 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
     openModalWithCapture("shake").catch(() => undefined);
   });
 
+  const openModalWithCaptureRef = useRef(openModalWithCapture);
+  useEffect(() => {
+    openModalWithCaptureRef.current = openModalWithCapture;
+  }, [openModalWithCapture]);
+
   // Trigger 3: Manual open request from StatsScreen or any other screen
   useEffect(() => {
-    if (manualRequestSeq !== lastHandledSeqRef.current) {
-      lastHandledSeqRef.current = manualRequestSeq;
-      if (!legalAccepted) return;
-      void openModalWithCapture("manual");
-    }
-  }, [legalAccepted, manualRequestSeq, openModalWithCapture]);
+    const unsubscribe = useAppStore.subscribe((state, prevState) => {
+      if (
+        state.feedbackModalRequestSeq !== prevState.feedbackModalRequestSeq &&
+        state.legalAccepted
+      ) {
+        void openModalWithCaptureRef.current("manual");
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     return () => clearBannerTimer();

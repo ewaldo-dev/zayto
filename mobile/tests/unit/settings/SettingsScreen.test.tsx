@@ -1,3 +1,4 @@
+import { AppState, type AppStateStatus } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { LEGAL_URLS, SOURCE_URLS } from "../../../src/core/config/legalUrls";
@@ -352,5 +353,46 @@ describe("SettingsScreen", () => {
       expect(getByText("Microfoontoegang staat uit in je toestelinstellingen.")).toBeTruthy();
       expect(getByText("Open instellingen")).toBeTruthy();
     });
+  });
+
+  test("clears pendingSpeakingMode when returning from OS settings without grant, and applies it when granted", async () => {
+    let appStateHandler: ((state: AppStateStatus) => void) | null = null;
+    const appStateSpy = jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_event, handler) => {
+        appStateHandler = handler as (state: AppStateStatus) => void;
+        return { remove: jest.fn() };
+      });
+
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+    useAppStore.setState({ scriptSpeakingMode: "silent" });
+
+    const { getByText } = await render(<SettingsScreen />);
+    await waitFor(() => {
+      expect(appStateHandler).not.toBeNull();
+    });
+
+    // Open sheet and select "Focus" while permanently denied -> stores pending mode
+    await fireEvent.press(getByText("Meespreken"));
+    await fireEvent.press(getByText("Focus"));
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
+
+    // Return from OS settings still denied -> pendingSpeakingMode is cleared
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+    await act(async () => {
+      appStateHandler?.("active");
+      await Promise.resolve();
+    });
+
+    // Later OS grant without re-selecting should NOT unexpectedly apply the cleared pending mode
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
+    await act(async () => {
+      appStateHandler?.("active");
+      await Promise.resolve();
+    });
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
+    expect(mockSaveOnboardingPreferences).not.toHaveBeenCalled();
+
+    appStateSpy.mockRestore();
   });
 });

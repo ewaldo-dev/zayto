@@ -44,13 +44,18 @@ export default function SurcofoDetailScreen() {
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const sectionOffsets = useRef<Record<string, number>>({});
+  const [prevId, setPrevId] = useState<string | undefined>(id);
   const [activeSubId, setActiveSubId] = useState<string | null>(null);
   const [selectedAbbr, setSelectedAbbr] = useState<string | null>(null);
 
-  useEffect(() => {
-    sectionOffsets.current = {};
+  if (id !== prevId) {
+    setPrevId(id);
     setActiveSubId(null);
     setSelectedAbbr(null);
+  }
+
+  useEffect(() => {
+    sectionOffsets.current = {};
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [id]);
 

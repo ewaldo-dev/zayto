@@ -22,13 +22,22 @@ function toSnapshot(perm: { granted: boolean; canAskAgain: boolean }): MicPermis
   return { state: "unknown", canAskAgain: true };
 }
 
+export interface UseMicPermissionOptions {
+  enabled?: boolean;
+  /**
+   * Called after an AppState foreground re-check completes (e.g. returning from OS settings).
+   * `becameGranted` is true only when transitioning from a non-granted state to `"granted"`.
+   */
+  onForegroundCheck?: (result: { granted: boolean; becameGranted: boolean }) => void;
+}
+
 /**
  * Single owner of microphone permission state: initial check, just-in-time request,
  * re-check after returning from OS settings, and opening those settings.
  * Web has no recording flow and always reports "denied" with no way to ask again.
  */
-export function useMicPermission(options: { enabled?: boolean } = {}) {
-  const { enabled = true } = options;
+export function useMicPermission(options: UseMicPermissionOptions = {}) {
+  const { enabled = true, onForegroundCheck } = options;
   const isWeb = Platform.OS === "web";
   const active = enabled && !isWeb;
   const [snapshot, setSnapshot] = useState<MicPermissionSnapshot>({
@@ -37,12 +46,17 @@ export function useMicPermission(options: { enabled?: boolean } = {}) {
   });
   const [hasChecked, setHasChecked] = useState(false);
   const snapshotRef = useRef(snapshot);
+  const onForegroundCheckRef = useRef(onForegroundCheck);
   const isMountedRef = useRef(true);
   const isRequestingRef = useRef(false);
 
   useEffect(() => {
     snapshotRef.current = snapshot;
   }, [snapshot]);
+
+  useEffect(() => {
+    onForegroundCheckRef.current = onForegroundCheck;
+  }, [onForegroundCheck]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -73,11 +87,20 @@ export function useMicPermission(options: { enabled?: boolean } = {}) {
       getRecordingPermissionsAsync()
         .then((perm) => {
           if (!isMountedRef.current) return;
-          setSnapshot((prev) => {
-            const next = toSnapshot(perm);
-            if (next.state === "granted") return next;
-            if (prev.state === "denied") return { ...prev, canAskAgain: perm.canAskAgain };
-            return next;
+          const prev = snapshotRef.current;
+          const next = toSnapshot(perm);
+          const resolved: MicPermissionSnapshot =
+            next.state === "granted"
+              ? next
+              : prev.state === "denied"
+                ? { ...prev, canAskAgain: perm.canAskAgain }
+                : next;
+          snapshotRef.current = resolved;
+          setSnapshot(resolved);
+          const becameGranted = prev.state !== "granted" && resolved.state === "granted";
+          onForegroundCheckRef.current?.({
+            granted: resolved.state === "granted",
+            becameGranted,
           });
         })
         .catch(() => {
