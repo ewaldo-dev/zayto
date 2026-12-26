@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPlaybackSnapshot, suraytAudio } from "../engine/audio";
+import { useAudioPlaybackState } from "../engine/useAudioPlaybackState";
 import {
   resolveSequenceToggleAction,
   resolveSingleItemToggleAction,
@@ -56,11 +57,7 @@ export function useAudioSequencePlayer(
 ): AudioSequencePlayer {
   const { items, resetKey, initialRate = 1 } = options;
 
-  const playbackSnapshot = useSyncExternalStore(
-    suraytAudio.subscribe,
-    suraytAudio.getPlaybackState,
-    suraytAudio.getPlaybackState
-  );
+  const playbackSnapshot = useAudioPlaybackState();
 
   const [activeIdx, setActiveIdxState] = useState<number | null>(null);
   const [pausedIdx, setPausedIdxState] = useState<number | null>(null);
