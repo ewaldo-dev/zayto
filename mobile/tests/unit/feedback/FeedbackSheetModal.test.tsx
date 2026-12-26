@@ -15,11 +15,13 @@ jest.mock("lucide-react-native", () => ({
 }));
 
 jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
 jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
   useKeyboardHeight: () => ({
+    isKeyboardVisible: false,
     keyboardHeightSv: { value: 0 },
     onContainerLayout: jest.fn(),
     containerRef: { current: null },
@@ -177,4 +179,38 @@ describe("FeedbackSheetModal", () => {
       expect(parentStyle?.padding).toBeUndefined();
     }
   );
+
+  test("uses BottomSheet with translucent Android bars, non-scrolling multiline TextInput, and blocks dismissal while submitting", async () => {
+    const onClose = jest.fn();
+    const { getByTestId, getByPlaceholderText, getAllByLabelText } = await render(
+      <FeedbackSheetModal {...baseProps} submitting onClose={onClose} />
+    );
+
+    const modal = getByTestId("feedback-sheet-modal");
+    expect(modal.props.statusBarTranslucent).toBe(true);
+    expect(modal.props.navigationBarTranslucent).toBe(true);
+
+    const input = getByPlaceholderText("Vertel kort wat er niet klopt of beter kan");
+    expect(input.props.scrollEnabled).toBe(false);
+
+    modal.props.onRequestClose();
+    for (const btn of getAllByLabelText("Sluit feedbackvenster")) {
+      await fireEvent.press(btn);
+    }
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test("renders FeedbackConfirmationView inside the scrollable BottomSheet modal", async () => {
+    const { getByTestId, getByText } = await render(
+      <FeedbackSheetModal {...baseProps} submitResult={{ id: "fb_ok", delivery: "sent" }} />
+    );
+
+    expect(getByText("Bedankt voor je feedback")).toBeTruthy();
+    const modal = getByTestId("feedback-sheet-modal");
+    const rootView = modal.children[0] as unknown as {
+      children: { children: { type: unknown }[] }[];
+    };
+    const scroll = rootView.children[1].children.find((child) => child.type === "RCTScrollView");
+    expect(scroll).toBeDefined();
+  });
 });

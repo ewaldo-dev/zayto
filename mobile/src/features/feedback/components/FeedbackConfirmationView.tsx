@@ -8,7 +8,6 @@ import { FeedbackSubmitResult } from "../model/feedbackTypes";
 
 interface FeedbackConfirmationViewProps {
   submitResult: FeedbackSubmitResult;
-  bottomSafePad: number;
   onClose: () => void;
   onRetry: () => void;
 }
@@ -18,7 +17,6 @@ interface FeedbackConfirmationViewProps {
  */
 export function FeedbackConfirmationView({
   submitResult,
-  bottomSafePad,
   onClose,
   onRetry,
 }: FeedbackConfirmationViewProps) {
@@ -49,7 +47,7 @@ export function FeedbackConfirmationView({
           : "Je melding staat veilig opgeslagen en wordt automatisch verstuurd zodra je internet hebt.";
 
   return (
-    <View style={[styles.confirmationBox, { paddingBottom: bottomSafePad }]}>
+    <View style={styles.confirmationBox}>
       <ResultHero
         icon={
           isSent ? (
@@ -80,7 +78,6 @@ const styles = StyleSheet.create({
   confirmationBox: {
     alignItems: "center",
     paddingVertical: 16,
-    paddingBottom: 28,
     gap: 18,
   },
   fullWidthBtn: {
