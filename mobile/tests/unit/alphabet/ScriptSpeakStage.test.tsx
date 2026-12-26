@@ -13,6 +13,12 @@ jest.mock("lucide-react-native", () => ({
   XCircle: () => null,
 }));
 
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerSelectionHaptic: jest.fn(),
+  triggerImpactHaptic: jest.fn(),
+  triggerNotificationHaptic: jest.fn(),
+}));
+
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { Pressable, Text, View } =
@@ -78,6 +84,10 @@ const WAW_SILENT_CHECK: SilentSoundCheck = {
 };
 
 describe("ScriptSpeakStage reversible speaking toggle", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test("switches to silent fallback on cant-speak and returns to recorder on can-speak-again", async () => {
     const onMuteSpeakingSession = jest.fn();
     const onUnmuteSpeakingSession = jest.fn();
@@ -181,5 +191,22 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
     expect(compactHeader).toBeTruthy();
     expect(compactHeader.props.accessibilityRole).toBeUndefined();
     expect(queryByLabelText("Speel voorbeeld uitspraak opnieuw af")).toBeNull();
+  });
+
+  test("triggers a single selection haptic on can-speak-again button press", async () => {
+    const { triggerSelectionHaptic } = jest.requireMock("../../../src/core/utils/hapticsUtils");
+    const { getByText } = await render(
+      <ScriptSpeakStage
+        prompt={WAW_PROMPT}
+        silentMode={true}
+        silentCheck={WAW_SILENT_CHECK}
+        onComplete={jest.fn()}
+        onMuteSpeakingSession={jest.fn()}
+        onUnmuteSpeakingSession={jest.fn()}
+      />
+    );
+
+    await fireEvent.press(getByText("Ik kan weer spreken"));
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
   });
 });

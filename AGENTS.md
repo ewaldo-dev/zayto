@@ -45,6 +45,7 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
 - **File Size Limits:**
   - `mobile/src/app/**` routes: `< 50 LOC` thin wrappers delegating to `mobile/src/features/` (`_layout.tsx` `< 150 LOC`).
   - Mobile screens, components, hooks, engines, repositories: target `150-350 LOC`; soft split `> 400 LOC` (`use*Controller.ts`, `*Model.ts`, `*Mappers.ts`, sub-components); review ceiling `500 LOC`; CI hard cap `< 1,000 LOC` (`check:arch`).
+  - Tests (`mobile/tests/**`, `scraper/tests/**`): soft ceiling `800 LOC`; hard cap `< 1,000 LOC` (split by concern with a shared domain harness; `check:arch` does not yet scan test dirs).
   - `scraper/` Python logic: target `150-400 LOC`; ceiling `< 600 LOC`.
   - Pure data files (`*Curriculum.ts`, `*Presets.ts`, `scraper/data/*.py`): exempt from `400 LOC` if free of JSX and non-trivial control flow; split large datasets by unit/range (e.g., `stories_1_to_3.py`).
 - **Line Width:** `<= 100` chars (Prettier/Ruff enforced). Keep Markdown concise (prefer tables/lists over prose).
@@ -59,21 +60,11 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
   - Python: `snake_case.py` modules, `PascalCase` classes, `UPPER_SNAKE_CASE` constants.
   - **No vague names:** Never create `utils.ts`, `helpers.ts`, `common.ts`, or `misc.py`; always prefix with domain (`arrayUtils.ts`, `dom_helpers.py`, `url_security.py`).
 
-## 6. Verification Gate (Scoped)
-Run only the checks matching the directories you modified, and ensure zero errors:
-- **If `mobile/` changed:**
-  ```bash
-  cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test
-  npx prettier --check <changed-files>
-
-```
-
-* **If `scraper/` changed:**
-```bash
-cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
-.\.venv\Scripts\ruff.exe check <changed-files> && .\.venv\Scripts\ruff.exe format --check <changed-files>
-
-```
+## 6. Verification Policy (CI-Owned)
+GitHub Actions (`ci.yml` + `autofix.yml`) owns lint, formatting, architecture checks, and full test suites on PRs to `main`. Keep local agent checks minimal:
+- **During work / per commit (agent):** Run only targeted tests for new or modified logic (e.g., `npx jest <spec-path> --watchAll=false` in `mobile/`, or `.\.venv\Scripts\python.exe -m pytest <test-path> -q --tb=short` in `scraper/`).
+- **Once at the end of a code task (agent):** Run `npm run typecheck` **once** after all commits are done (never after every commit; skip entirely on doc-only tasks).
+- **Never run by default (CI-owned via `ci.yml` + `autofix.yml`):** `npm run lint`, `npm run format:check` / `npx prettier --check`, `npm run check:arch`, `ruff check`, `ruff format --check`, and full `npm test` / `pytest` suites, unless the user explicitly asks to reproduce or fix a failing CI check.
 
 * **DB safety in tests:** Scraper tests must use `tmp_path` or `:memory:` SQLite fixtures and never mutate `mobile/assets/database/surayt.db`.
 * **Docs & ADRs:** Update `docs/decisions.md` only for significant architectural decisions.

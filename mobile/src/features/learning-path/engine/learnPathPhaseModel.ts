@@ -12,6 +12,8 @@ import {
   resolveChapterStoryStatus,
 } from "../../chapter-story/model/chapterStoryModel";
 
+import type { PathConnectorState } from "../components/PathRailNode";
+
 const CHAPTER_ROUND_BATCH_SIZE = 4;
 
 export interface ChapterNodeModel {
@@ -27,6 +29,36 @@ export interface ChapterNodeModel {
   anchoredStory: ChapterStoryDefinition | null;
   anchoredStoryState: ChapterStoryRailState | null;
   anchoredStoryProgress: ChapterStoryProgress | undefined;
+}
+
+export interface RailConnectorsInput {
+  isFirst: boolean;
+  isPassed: boolean;
+  isCurrentOrReady: boolean;
+  prevPassed?: boolean;
+}
+
+/**
+ * Resolves top and bottom timeline rail connector states for both Part 1 script
+ * lessons and Part 2+ chapters so every shared segment uses one uniform color.
+ */
+export function resolveRailConnectors({
+  isFirst,
+  isPassed,
+  isCurrentOrReady,
+  prevPassed = false,
+}: RailConnectorsInput): {
+  topConnector: PathConnectorState;
+  bottomConnector: PathConnectorState;
+} {
+  const topConnector: PathConnectorState = isFirst
+    ? "hidden"
+    : isPassed || isCurrentOrReady || prevPassed
+      ? "completed"
+      : "default";
+  const bottomConnector: PathConnectorState = isPassed ? "completed" : "default";
+
+  return { topConnector, bottomConnector };
 }
 
 export interface ChapterNodeModelInput {

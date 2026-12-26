@@ -164,3 +164,48 @@ describe("ChapterStoryPathRow", () => {
     expect(titleNode.parent).toBe(scoreNode.parent);
   });
 });
+
+describe("LearnPathPhaseSection (phase exam states)", () => {
+  test("wraps long phase exam title, exposes button role, and shows Fouten when remediation is needed", async () => {
+    const phase = LEARNING_PHASES[1];
+    const phaseSummary: PhaseProgressSummary = {
+      phase,
+      lessons: [5, 6].map(makePassedLesson),
+      passedChapters: 2,
+      totalChapters: 2,
+      allChaptersPassed: true,
+      phaseExamKey: `phase_${phase.id}`,
+      phaseExamPassed: false,
+      phaseExamNeedsRemediation: true,
+      phaseExamBestScore: 70,
+      isPhaseExamReady: true,
+      isPhaseUnlocked: true,
+      phaseLockMessageNl: null,
+      isPhaseExamUnlocked: true,
+      phaseExamLockMessageNl: null,
+    };
+
+    const { getByText, getAllByRole } = await render(
+      <LearnPathPhaseSection
+        phaseSummary={phaseSummary}
+        chapterLocks={{}}
+        activeLessonId="lesson_9"
+        activePhaseExamKey={null}
+        isScriptGateActive={false}
+        completedStories={{}}
+        onTapChapter={jest.fn()}
+        onTapChapterStory={jest.fn()}
+        onTapPhaseExam={jest.fn()}
+      />
+    );
+
+    const examTitle = getByText(`Fasetoets 3: ${phase.title}`);
+    expect(examTitle.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(examTitle.props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+    expect(getByText("Fouten")).toBeTruthy();
+    expect(getAllByRole("button").length).toBeGreaterThanOrEqual(3);
+  });
+});

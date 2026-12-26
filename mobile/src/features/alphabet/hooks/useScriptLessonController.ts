@@ -492,7 +492,6 @@ export function useScriptLessonController({
       finishLesson(firstPassCorrect, nextBonus);
       return;
     }
-    triggerSelectionHaptic();
     setStepIndex((prev) => prev + 1);
     setSelectedId(null);
   };
@@ -534,7 +533,6 @@ export function useScriptLessonController({
   };
 
   const handleUnmuteWritingSession = () => {
-    triggerSelectionHaptic();
     setWritingMutedForSession(false);
   };
 
@@ -543,7 +541,6 @@ export function useScriptLessonController({
   };
 
   const handleUnmuteSpeakingSession = () => {
-    triggerSelectionHaptic();
     setSessionSpeakingMuted(false);
     if (silentMode) {
       setSilentMode(false);

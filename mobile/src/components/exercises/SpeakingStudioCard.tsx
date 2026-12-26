@@ -34,7 +34,7 @@ const STATUS_LABEL_NL: Record<SpeakingStatus, string> = {
 
 /**
  * Reusable collapsible offline A/B pronunciation studio.
- * - "practice" mode (default, used by WordDetailModal): shows persisted speaking status and Pin.
+ * - "practice" mode (default): shows persisted speaking status and Pin (word detail now uses WordDetailPracticeBar).
  * - "reference" mode (used by Alphabet Reference): neutral, status-free A/B audio mirror without
  *   performance pressure or a separate speaking Pin button.
  */
@@ -97,7 +97,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
             </Text>
             <View style={styles.metaRow}>
               {isReferenceMode ? (
-                <Text style={[styles.zoneText, { color: theme.textMuted }]} numberOfLines={1}>
+                <Text style={[styles.zoneText, { color: theme.textMuted }]}>
                   {subtitleTagNl
                     ? `Vrijblijvend oefenen (${subtitleTagNl})`
                     : "Vrijblijvend oefenen"}
@@ -106,7 +106,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
                 <>
                   <Pill label={STATUS_LABEL_NL[itemState.status]} tone={statusTone} size="xs" />
                   {subtitleTagNl ? (
-                    <Text style={[styles.zoneText, { color: theme.textMuted }]} numberOfLines={1}>
+                    <Text style={[styles.zoneText, { color: theme.textMuted }]}>
                       {subtitleTagNl}
                     </Text>
                   ) : null}
@@ -144,7 +144,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
       </View>
 
       {expanded && (
-        <View style={styles.studioBody}>
+        <View style={[styles.studioBody, { borderTopColor: theme.border }]}>
           <Text style={[styles.promptLabel, { color: theme.textPrimary }]}>{promptLabelNl}</Text>
           {contrastTipNl ? (
             <Text style={[styles.contrastTip, { color: theme.textSecondary }]}>
@@ -161,7 +161,6 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
             kinestheticCheckNl={kinestheticCheckNl ?? null}
             doneLabelNl={isReferenceMode ? "Klaar" : "Zeker"}
             needsPracticeLabelNl={isReferenceMode ? undefined : "Bewaar"}
-            encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
             onNeedsPractice={
               isReferenceMode ? undefined : () => handleRecordOutcome("needs_practice")
             }
@@ -204,9 +203,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTextWrap: { flex: 1, gap: 3 },
+  headerTextWrap: { flex: 1, minWidth: 0, gap: 3 },
   title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   zoneText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11, flexShrink: 1 },
   pinBtn: {
     width: 44,
@@ -219,7 +218,6 @@ const styles = StyleSheet.create({
   studioBody: {
     paddingTop: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(0,0,0,0.08)",
     gap: 10,
   },
   promptLabel: {

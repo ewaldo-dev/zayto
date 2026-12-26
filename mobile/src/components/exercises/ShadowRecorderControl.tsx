@@ -27,6 +27,8 @@ export interface ShadowHeaderContext {
   playNativeNormal: () => void;
 }
 
+export const DEFAULT_ENCOURAGEMENT_HINT_NL = "Het hoeft niet perfect. Zachtjes proberen helpt ook.";
+
 export interface ShadowRecorderControlProps {
   prompt: ShadowPrompt;
   autoPlayNative?: boolean;
@@ -54,7 +56,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   showSlowOption = true,
   showPrePermissionCard = false,
   kinestheticCheckNl = null,
-  encouragementHintNl = null,
+  encouragementHintNl = DEFAULT_ENCOURAGEMENT_HINT_NL,
   doneLabelNl = "Klinkt goed",
   needsPracticeLabelNl = "Bewaar voor later",
   cantSpeakLabelNl = "Kan nu niet spreken",
@@ -338,6 +340,7 @@ const styles = StyleSheet.create({
   container: { width: "100%", alignItems: "center", gap: 16 },
   audioRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,

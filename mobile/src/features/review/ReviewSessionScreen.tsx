@@ -3,25 +3,28 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Eye, PenOff, Volume2, VolumeX, X } from "lucide-react-native";
+import { PenOff, VolumeX, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { suraytAudio } from "../../engine/audio";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
-import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
-import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
+import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
+import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
+import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
+import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
 import { isScriptReviewStep } from "./model/reviewBatchBuilder";
@@ -54,12 +57,10 @@ export default function ReviewSessionScreen() {
     ctrl.currentStep.type === "word_write"
       ? ctrl.currentStep.word
       : null;
-  const activeWriteTarget = useMemo(() => {
-    if (!activeWriteWord) return null;
-    const part =
-      extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
-    return buildWordTarget(part);
-  }, [activeWriteWord]);
+  const activeWriteTarget = useMemo(
+    () => buildPrimaryWordWriteTarget(activeWriteWord),
+    [activeWriteWord]
+  );
   const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
 
@@ -99,30 +100,20 @@ export default function ReviewSessionScreen() {
     );
   }
 
-  const progressPct = Math.round(
-    ((ctrl.currentIdx + (ctrl.isAnswered ? 1 : 0)) / Math.max(1, ctrl.steps.length)) * 100
+  const progressPct = computeQuizProgressPct(
+    ctrl.currentIdx,
+    ctrl.steps.length,
+    ctrl.isAnswered,
+    5
   );
   const reps = currentStep.repetitions ?? 0;
 
-  const getPromptLabel = () => {
-    if (isScriptReviewStep(currentStep)) return currentStep.promptTitleNl;
-    switch (currentStep.type) {
-      case "audio_only":
-        return "Luister goed en kies de vertaling";
-      case "serto_only_to_nl":
-        return currentStep.useUnvocalizedSerto
-          ? "Lees ongevocaliseerd Serto (gevorderd)"
-          : "Lees het Serto en kies de vertaling";
-      case "serto_tile_build":
-        return "Bouw het woord in Serto";
-      case "word_write":
-        return "Schrijf het woord in Serto";
-      case "nl_to_surayt_type":
-        return "Typ het Surayt-woord (fonetisch)";
-      default:
-        return "Kies de juiste vertaling";
-    }
-  };
+  const promptLabel = isScriptReviewStep(currentStep)
+    ? currentStep.promptTitleNl
+    : getWordQuizPromptLabel({
+        type: currentStep.type,
+        useUnvocalizedSerto: Boolean(currentStep.useUnvocalizedSerto),
+      });
 
   return (
     <SafeAreaView
@@ -140,13 +131,14 @@ export default function ReviewSessionScreen() {
             onPress={exitGuard.requestExit}
             hitSlop={10}
             style={styles.closeBtn}
+            accessibilityRole="button"
             accessibilityLabel="Sluiten"
           >
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
           <SmoothProgressBar
-            progressPct={Math.max(5, progressPct)}
+            progressPct={progressPct}
             trackColor={theme.surface}
             fillColor={theme.olive}
             height={8}
@@ -155,7 +147,10 @@ export default function ReviewSessionScreen() {
           <View style={styles.topRightMeta}>
             {ctrl.writingMutedForSession && (
               <Pressable
-                onPress={ctrl.handleUnmuteWritingSession}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  ctrl.handleUnmuteWritingSession();
+                }}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Schrijven weer aanzetten"
@@ -182,9 +177,7 @@ export default function ReviewSessionScreen() {
           {currentStep.isRetry && (
             <Pill label="Nog een keer proberen" tone="gold" size="sm" style={styles.retryBadge} />
           )}
-          <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>
-            {getPromptLabel()}
-          </Text>
+          <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>{promptLabel}</Text>
 
           {scriptStep && <ScriptReviewPromptCard step={scriptStep} silentMode={silentMode} />}
 
@@ -228,78 +221,31 @@ export default function ReviewSessionScreen() {
           {currentStep.options.length > 0 && (
             <View>
               {currentStep.type === "surayt_to_nl" && (
-                <View
-                  style={[
-                    styles.stimulusCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
-                    },
-                  ]}
-                >
-                  <DualScriptText
-                    serto={currentStep.word.suraytSerto}
-                    latin={
-                      reps <= 1 || ctrl.latinHintRevealed ? currentStep.word.suraytLat : undefined
-                    }
-                    forceMode={reps <= 1 || ctrl.latinHintRevealed ? "dual" : "serto_only"}
-                    variant="2xl"
-                    bold
-                    align="center"
-                  />
-                  {reps === 2 && !ctrl.latinHintRevealed && (
-                    <Pressable
-                      onPress={() => ctrl.setLatinHintRevealed(true)}
-                      style={[styles.pillBtn, { backgroundColor: theme.surface }]}
-                    >
-                      <Eye size={14} color={theme.textSecondary} />
-                      <Text style={[styles.pillText, { color: theme.textSecondary }]}>
-                        Uitspraak-hint
-                      </Text>
-                    </Pressable>
-                  )}
-                  {!silentMode && (
-                    <Pressable
-                      onPress={() =>
-                        suraytAudio.playPronunciation(
-                          currentStep.word.id,
-                          currentStep.word.audioUrl,
-                          1.0
-                        )
-                      }
-                      style={[styles.pillBtn, { backgroundColor: theme.primarySoft }]}
-                    >
-                      <Volume2 size={15} color={theme.primaryText} />
-                      <Text style={[styles.pillText, { color: theme.primaryText }]}>
-                        Opnieuw horen
-                      </Text>
-                    </Pressable>
-                  )}
-                </View>
+                <WordQuizStimulus
+                  mode="surayt_to_nl"
+                  word={currentStep.word}
+                  repetitions={reps}
+                  latinHintRevealed={ctrl.latinHintRevealed}
+                  onRevealLatinHint={() => ctrl.setLatinHintRevealed(true)}
+                  onPlayAudio={
+                    silentMode
+                      ? undefined
+                      : () =>
+                          suraytAudio.playPronunciation(
+                            currentStep.word.id,
+                            currentStep.word.audioUrl,
+                            1.0
+                          )
+                  }
+                />
               )}
 
               {currentStep.type === "serto_only_to_nl" && (
-                <View
-                  style={[
-                    styles.stimulusCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
-                    },
-                  ]}
-                >
-                  <DualScriptText
-                    serto={
-                      currentStep.useUnvocalizedSerto && currentStep.word.suraytSertoUnvocalized
-                        ? currentStep.word.suraytSertoUnvocalized
-                        : currentStep.word.suraytSerto
-                    }
-                    forceMode="serto_only"
-                    variant="hero"
-                    bold
-                    align="center"
-                  />
-                </View>
+                <WordQuizStimulus
+                  mode="serto_only_to_nl"
+                  word={currentStep.word}
+                  useUnvocalizedSerto={currentStep.useUnvocalizedSerto}
+                />
               )}
 
               {currentStep.type === "audio_only" && (
@@ -398,24 +344,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 16,
   },
-  stimulusCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  pillBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: 999,
-    marginTop: 12,
-  },
-  pillText: { fontFamily: "NotoSans-Bold", fontSize: 12 },
   bottomDock: {
     paddingHorizontal: 16,
     paddingTop: 12,

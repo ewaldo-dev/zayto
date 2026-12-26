@@ -16,7 +16,6 @@ import {
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
-import { WordRow } from "../../../db/schema";
 import {
   LearningProgressSnapshot,
   resolveLearningProgress,
@@ -73,7 +72,6 @@ export function useLearnPathController(
 
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
-  const [chapterWords, setChapterWords] = useState<WordRow[]>([]);
   const [completedStories, setCompletedStories] = useState<Record<string, ChapterStoryProgress>>(
     () => chapterStoryRepository.getCompletedStories()
   );
@@ -381,7 +379,6 @@ export function useLearnPathController(
   const closeModal = () => {
     setSelectedChapter(null);
     setWordListMode(false);
-    setChapterWords([]);
   };
 
   const handleOpenSelectedChapterStory = selectedChapterStory
@@ -411,7 +408,6 @@ export function useLearnPathController(
   const handleOpenChapterWordList = () => {
     if (!selectedChapter) return;
     triggerSelectionHaptic();
-    setChapterWords(selectedChapterWords);
     setWordListMode(true);
   };
 
@@ -423,7 +419,7 @@ export function useLearnPathController(
     progress,
     selectedChapter,
     wordListMode,
-    chapterWords,
+    chapterWords: wordListMode ? selectedChapterWords : [],
     completedStories,
     jumpDirection,
     curriculumParts,

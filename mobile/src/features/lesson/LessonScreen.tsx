@@ -12,7 +12,8 @@ import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
-import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
+import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
+import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
 import { LessonFooterBar } from "./components/LessonFooterBar";
@@ -53,12 +54,10 @@ export default function LessonScreen() {
     router.replace("/(tabs)/learn");
   }, [router]);
   const activeWriteWord = ctrl.currentStep?.type === "word_write" ? ctrl.currentStep.word : null;
-  const activeWriteTarget = useMemo(() => {
-    if (!activeWriteWord) return null;
-    const part =
-      extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
-    return buildWordTarget(part);
-  }, [activeWriteWord]);
+  const activeWriteTarget = useMemo(
+    () => buildPrimaryWordWriteTarget(activeWriteWord),
+    [activeWriteWord]
+  );
   const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
 
@@ -143,8 +142,11 @@ export default function LessonScreen() {
   const step = ctrl.currentStep;
   const isTypingStep = step?.type === "nl_to_surayt_type";
   const isSentenceBuildStep = step?.type === "sentence_build";
-  const progressPct = Math.round(
-    ((ctrl.currentIdx + (ctrl.isAnswered ? 1 : 0)) / ctrl.steps.length) * 100
+  const progressPct = computeQuizProgressPct(
+    ctrl.currentIdx,
+    ctrl.steps.length,
+    ctrl.isAnswered,
+    4
   );
 
   return (
@@ -169,13 +171,14 @@ export default function LessonScreen() {
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
-          <SmoothProgressBar progressPct={Math.max(4, progressPct)} trackColor={theme.surface} />
+          <SmoothProgressBar progressPct={progressPct} trackColor={theme.surface} />
 
           {ctrl.sessionSpeakingMuted && (
             <Pill
               label="Spreken uit"
               tone="elevated"
               bordered
+              haptic
               onPress={ctrl.handleUnmuteSpeakingSession}
               accessibilityLabel="Spreken weer aanzetten"
               leadingIcon={<MicOff size={14} color={theme.textMuted} />}
@@ -187,6 +190,7 @@ export default function LessonScreen() {
               label="Schrijven uit"
               tone="elevated"
               bordered
+              haptic
               onPress={ctrl.handleUnmuteWritingSession}
               accessibilityLabel="Schrijven weer aanzetten"
               leadingIcon={<PenOff size={14} color={theme.textMuted} />}

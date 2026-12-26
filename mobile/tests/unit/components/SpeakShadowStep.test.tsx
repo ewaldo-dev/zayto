@@ -18,22 +18,42 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerNotificationHaptic: jest.fn(),
 }));
 
+let mockHasRecording = false;
+
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
   const React = jest.requireActual<typeof import("react")>("react");
-  const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
+  const { Pressable, Text, View } =
+    jest.requireActual<typeof import("react-native")>("react-native");
   return {
     ShadowRecorderControl: ({
       cantSpeakLabelNl = "Kan nu niet spreken",
       onCantSpeakNow,
+      renderHeader,
     }: {
       cantSpeakLabelNl?: string;
       onCantSpeakNow?: () => void;
+      renderHeader?: (ctx: {
+        hasRecording: boolean;
+        isRecording: boolean;
+        playbackPhase: "idle" | "native" | "user";
+        playNativeNormal: () => void;
+      }) => React.ReactNode;
     }) =>
       React.createElement(
-        Pressable,
-        { onPress: onCantSpeakNow },
-        React.createElement(Text, null, "RECORDER_ACTIVE"),
-        React.createElement(Text, null, cantSpeakLabelNl)
+        View,
+        null,
+        renderHeader?.({
+          hasRecording: mockHasRecording,
+          isRecording: false,
+          playbackPhase: "idle",
+          playNativeNormal: jest.fn(),
+        }),
+        React.createElement(
+          Pressable,
+          { onPress: onCantSpeakNow },
+          React.createElement(Text, null, "RECORDER_ACTIVE"),
+          React.createElement(Text, null, cantSpeakLabelNl)
+        )
       ),
   };
 });
@@ -79,6 +99,7 @@ const PHRASE_WORD: WordRow = {
 
 describe("SpeakShadowStep reversible speaking toggle", () => {
   beforeEach(() => {
+    mockHasRecording = false;
     jest.clearAllMocks();
   });
 
@@ -210,5 +231,43 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
     const counterStyle = StyleSheet.flatten(counter.props.style);
     expect(counterStyle.backgroundColor).toBeUndefined();
     expect(counterStyle.borderRadius).toBeUndefined();
+  });
+
+  test("collapses into compact stacked header after recording with lg scale and orphan guard", async () => {
+    mockHasRecording = true;
+    const { getByTestId, getByText } = await render(
+      <SpeakShadowStep word={PHRASE_WORD} silentMode={false} onComplete={jest.fn()} />
+    );
+
+    expect(getByTestId("speak-shadow-compact-header")).toBeTruthy();
+    const compactSerto = getByText("\u2009ܗܰܬ݂ܶܐ ܐܝ ܐܰܬ݂ܬܰܝܕ݂ܝ\u00A0ܝܐ\u2009");
+    const compactSertoStyle = Array.isArray(compactSerto.props.style)
+      ? Object.assign({}, ...compactSerto.props.style)
+      : compactSerto.props.style;
+    expect(compactSertoStyle.fontSize).toBeLessThan(Math.round(27 * 1.45));
+    expect(compactSerto.props.android_hyphenationFrequency).toBe("none");
+
+    const compactNl = getByText("Dit is mijn\u00A0vrouw.");
+    expect(compactNl.props.android_hyphenationFrequency).toBe("none");
+    expect(compactNl.props.textBreakStrategy).toBe("balanced");
+    expect(StyleSheet.flatten(compactNl.props.style).fontSize).toBe(13);
+  });
+
+  test("hides word translation spoiler when silent check has 2 or more options", async () => {
+    const { getByText, queryByText } = await render(
+      <SpeakShadowStep
+        word={PHRASE_WORD}
+        silentOptions={[
+          { id: "opt_1", wordId: PHRASE_WORD.id, labelPrimary: "Keuze A", isCorrect: true },
+          { id: "opt_2", wordId: "word_other", labelPrimary: "Keuze B", isCorrect: false },
+        ]}
+        silentMode={true}
+        onComplete={jest.fn()}
+      />
+    );
+
+    expect(getByText("Stille check: wat betekent dit woord?")).toBeTruthy();
+    expect(queryByText("Dit is mijn vrouw.")).toBeNull();
+    expect(queryByText("Dit is mijn\u00A0vrouw.")).toBeNull();
   });
 });

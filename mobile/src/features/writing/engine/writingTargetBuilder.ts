@@ -420,3 +420,15 @@ export function buildWordTarget(sertoWord: string): WritingTarget | null {
     baselineY: 0,
   };
 }
+
+/**
+ * Builds the writing target for the primary writable word part of a word entry,
+ * falling back to the raw Serto string when no split parts are extracted.
+ */
+export function buildPrimaryWordWriteTarget(
+  word: { suraytSerto: string } | null | undefined
+): WritingTarget | null {
+  if (!word) return null;
+  const part = extractWritableWordParts(word.suraytSerto)[0] ?? word.suraytSerto;
+  return buildWordTarget(part);
+}

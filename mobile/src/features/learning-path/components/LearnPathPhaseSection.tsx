@@ -7,6 +7,7 @@ import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { ChapterLockInfo, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import { shouldCollapsePhaseByDefault } from "../engine/learnPathLayoutModel";
 import {
@@ -18,6 +19,8 @@ import {
 import { ActivePathCard } from "./ActivePathCard";
 import { buildPhaseExamActiveCardModel } from "./activePathCardModel";
 import { LearnPathChapterNode } from "./LearnPathChapterNode";
+import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
+import { PathExamLockedMeta, PathRow, PathRowTag } from "./PathRow";
 
 interface LearnPathPhaseSectionProps {
   phaseSummary: PhaseProgressSummary;
@@ -141,6 +144,62 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
     );
   }
 
+  const examTopConnector: PathRailNodeProps["topConnector"] = allChaptersPassed
+    ? "completed"
+    : "default";
+
+  const examRail: PathRailNodeProps = isPhaseExamActive
+    ? {
+        variant: "active",
+        tone: phaseExamNeedsRemediation ? "terracotta" : "saffron",
+        icon: phaseExamNeedsRemediation ? (
+          <Lock size={12} color={theme.onTerracotta} />
+        ) : (
+          <Award size={13} color={theme.onSaffron} />
+        ),
+        topConnector: examTopConnector,
+        bottomConnector: "hidden",
+      }
+    : phasePassed
+      ? {
+          variant: "done",
+          icon: <Award size={11} color={theme.onOlive} />,
+          topConnector: examTopConnector,
+          bottomConnector: "hidden",
+        }
+      : allChaptersPassed
+        ? {
+            variant: "examReady",
+            icon: <Award size={13} color={theme.onSaffron} />,
+            topConnector: examTopConnector,
+            bottomConnector: "hidden",
+          }
+        : {
+            variant: "idle",
+            icon: <Award size={13} color={theme.textMuted} />,
+            topConnector: examTopConnector,
+            bottomConnector: "hidden",
+          };
+
+  const handlePressPhaseExam = () =>
+    onTapPhaseExam(
+      phaseExamKey,
+      isPhaseExamUnlocked,
+      phaseExamLockMessageNl,
+      phaseExamNeedsRemediation,
+      lastPhaseLessonId
+    );
+
+  const examTrailing = phasePassed ? (
+    <PathRowTag label={`${phaseExamBestScore ?? 100}%`} tone="olive" compact />
+  ) : phaseExamNeedsRemediation ? (
+    <PathRowTag label="Fouten" tone="terracotta" />
+  ) : isPhaseExamUnlocked ? (
+    <PathRowTag label="Start" tone="primary" />
+  ) : (
+    <PathExamLockedMeta />
+  );
+
   return (
     <View
       style={styles.phaseSection}
@@ -151,12 +210,12 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           FASE {displayPhaseNum}: {phase.title.toUpperCase()}
         </Text>
         {isPhaseLockedForDisplay && (
-          <View style={[styles.phaseLockedBadge, { backgroundColor: theme.surface }]}>
-            <Lock size={10} color={theme.textMuted} />
-            <Text style={[styles.phaseLockedBadgeText, { color: theme.textMuted }]}>
-              Vergrendeld
-            </Text>
-          </View>
+          <Pill
+            label="Vergrendeld"
+            tone="neutral"
+            size="xs"
+            leadingIcon={<Lock size={10} color={theme.textMuted} />}
+          />
         )}
         {isCollapsedByDefault && (
           <Pressable
@@ -164,6 +223,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
               triggerSelectionHaptic();
               setManualExpanded(false);
             }}
+            accessibilityRole="button"
             hitSlop={8}
             style={styles.collapsePhaseBtn}
           >
@@ -192,8 +252,9 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
         />
       ))}
 
-      <View
-        style={styles.stopRow}
+      <PathStopRow
+        rail={examRail}
+        compact={phasePassed}
         onLayout={
           isPhaseExamActive
             ? (e) =>
@@ -201,120 +262,28 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
             : undefined
         }
       >
-        <View style={styles.railCol}>
-          <View
-            style={[
-              styles.railHalf,
-              {
-                backgroundColor: allChaptersPassed ? theme.olive : theme.border,
-                opacity: phasePassed ? 0.55 : 1,
-              },
-            ]}
+        {isPhaseExamActive ? (
+          <ActivePathCard
+            model={buildPhaseExamActiveCardModel({
+              displayPhaseNum,
+              phaseTitle: phase.title,
+              needsRemediation: phaseExamNeedsRemediation,
+            })}
+            onPress={handlePressPhaseExam}
           />
-          {isPhaseExamActive ? (
-            <View style={[styles.nodeActiveRing, { backgroundColor: theme.goldSoft }]}>
-              <View style={[styles.nodeActiveDot, { backgroundColor: theme.saffron }]}>
-                <Award size={13} color={theme.onSaffron} />
-              </View>
-            </View>
-          ) : (
-            <View
-              style={[
-                phasePassed ? styles.nodeCompactDone : styles.nodeSmall,
-                {
-                  backgroundColor: phasePassed
-                    ? theme.olive
-                    : allChaptersPassed
-                      ? theme.saffron
-                      : theme.background,
-                  borderColor: phasePassed
-                    ? theme.olive
-                    : allChaptersPassed
-                      ? theme.saffronIndicator
-                      : theme.border,
-                },
-              ]}
-            >
-              <Award
-                size={phasePassed ? 11 : 13}
-                color={
-                  phasePassed
-                    ? theme.onOlive
-                    : allChaptersPassed
-                      ? theme.onSaffron
-                      : theme.textMuted
-                }
-              />
-            </View>
-          )}
-          <View style={[styles.railHalf, { backgroundColor: "transparent" }]} />
-        </View>
-
-        <View style={[styles.contentCol, phasePassed && styles.contentColCompact]}>
-          {isPhaseExamActive ? (
-            <ActivePathCard
-              model={buildPhaseExamActiveCardModel({
-                displayPhaseNum,
-                phaseTitle: phase.title,
-                needsRemediation: phaseExamNeedsRemediation,
-              })}
-              onPress={() =>
-                onTapPhaseExam(
-                  phaseExamKey,
-                  isPhaseExamUnlocked,
-                  phaseExamLockMessageNl,
-                  phaseExamNeedsRemediation,
-                  lastPhaseLessonId
-                )
-              }
-            />
-          ) : (
-            <Pressable
-              onPress={() =>
-                onTapPhaseExam(
-                  phaseExamKey,
-                  isPhaseExamUnlocked,
-                  phaseExamLockMessageNl,
-                  phaseExamNeedsRemediation,
-                  lastPhaseLessonId
-                )
-              }
-              style={({ pressed }) => [
-                phasePassed ? styles.passedRow : styles.phaseExamRow,
-                { opacity: pressed ? 0.65 : isPhaseExamUnlocked ? 1 : 0.65 },
-              ]}
-            >
-              <Text
-                style={[
-                  phasePassed ? styles.passedTitle : styles.phaseExamTitle,
-                  {
-                    color: phasePassed
-                      ? theme.oliveText
-                      : allChaptersPassed && isPhaseUnlocked
-                        ? theme.textPrimary
-                        : theme.textMuted,
-                  },
-                ]}
-              >
-                Fasetoets {displayPhaseNum}: {phase.title}
-              </Text>
-
-              {phasePassed ? (
-                <Text style={[styles.tagCompact, { color: theme.oliveText }]}>
-                  {phaseExamBestScore ?? 100}%
-                </Text>
-              ) : isPhaseExamUnlocked ? (
-                <Text style={[styles.tag, { color: theme.primaryText }]}>Start</Text>
-              ) : (
-                <View style={styles.phaseLockedMeta}>
-                  <Lock size={11} color={theme.textMuted} />
-                  <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>20 vragen</Text>
-                </View>
-              )}
-            </Pressable>
-          )}
-        </View>
-      </View>
+        ) : (
+          <PathRow
+            title={`Fasetoets ${displayPhaseNum}: ${phase.title}`}
+            titleTone={
+              phasePassed ? "olive" : allChaptersPassed && isPhaseUnlocked ? "primary" : "muted"
+            }
+            density={phasePassed ? "compact" : "default"}
+            dimmed={!isPhaseExamUnlocked}
+            trailing={examTrailing}
+            onPress={handlePressPhaseExam}
+          />
+        )}
+      </PathStopRow>
     </View>
   );
 };
@@ -332,6 +301,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 9,
     gap: 9,
+  },
+  nodeCompactDone: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   collapsedPhaseTextWrap: {
     flex: 1,
@@ -367,19 +343,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
-  phaseLockedBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  phaseLockedBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.4,
-  },
   collapsePhaseBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -389,100 +352,5 @@ const styles = StyleSheet.create({
   collapsePhaseText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
-  },
-  stopRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  railCol: {
-    width: 34,
-    alignItems: "center",
-    marginRight: 12,
-  },
-  railHalf: {
-    width: 2,
-    flex: 1,
-  },
-  nodeCompactDone: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeSmall: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeActiveRing: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeActiveDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  contentCol: {
-    flex: 1,
-    justifyContent: "center",
-    paddingVertical: 5,
-  },
-  contentColCompact: {
-    paddingVertical: 2,
-  },
-  passedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 8,
-    paddingRight: 6,
-  },
-  passedTitle: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    flex: 1,
-  },
-  tag: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    marginLeft: 8,
-  },
-  tagCompact: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    marginLeft: 8,
-    opacity: 0.85,
-  },
-  phaseExamRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 11,
-    paddingRight: 6,
-  },
-  phaseExamTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    flex: 1,
-  },
-  phaseLockedMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginLeft: 8,
-  },
-  phaseMetaTag: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
   },
 });

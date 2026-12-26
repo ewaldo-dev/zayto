@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Award, BookOpen, Check, ChevronRight, ChevronUp, Lock } from "lucide-react-native";
+import { Award, BookOpen, ChevronRight, ChevronUp, Lock } from "lucide-react-native";
 import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
@@ -18,6 +18,9 @@ import {
   ScriptLessonStatusItem,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import { resolveRailConnectors } from "../engine/learnPathPhaseModel";
+import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
+import { PathExamLockedMeta, PathRow, PathRowTag } from "./PathRow";
 
 interface LearnPathScriptPhaseProps {
   summary: ScriptPhaseSummary;
@@ -37,7 +40,7 @@ interface LearnPathScriptPhaseProps {
 
 /**
  * Roadmap section for Part 1 (Het Schrift / Fase 1) on the Learning Path.
- * Mirrors Part 2+ structure: S1..S5 nodes with round metadata, locks, and closing Fasetoets 1.
+ * Mirrors Part 2+ structure: S1..S6 nodes with round metadata, locks, and closing Fasetoets 1.
  * Transitions to a permanent "Schrift-fundament" anchor card only after Fasetoets 1 is passed.
  */
 export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
@@ -101,6 +104,54 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
     onOpenPhaseExam();
   };
 
+  const examTopConnector: PathRailNodeProps["topConnector"] = summary.isCompleted
+    ? "completed"
+    : "default";
+
+  const examRail: PathRailNodeProps =
+    isPhaseExamActive && showActiveHighlight
+      ? {
+          variant: "active",
+          tone: summary.phaseExamNeedsRemediation ? "terracotta" : "saffron",
+          icon: summary.phaseExamNeedsRemediation ? (
+            <Lock size={12} color={theme.onTerracotta} />
+          ) : (
+            <Award size={13} color={theme.onSaffron} />
+          ),
+          topConnector: examTopConnector,
+          bottomConnector: "hidden",
+        }
+      : summary.phaseExamPassed
+        ? {
+            variant: "done",
+            icon: <Award size={11} color={theme.onOlive} />,
+            topConnector: examTopConnector,
+            bottomConnector: "hidden",
+          }
+        : summary.isPhaseExamUnlocked
+          ? {
+              variant: "examReady",
+              icon: <Award size={13} color={theme.onSaffron} />,
+              topConnector: examTopConnector,
+              bottomConnector: "hidden",
+            }
+          : {
+              variant: "idle",
+              icon: <Award size={13} color={theme.textMuted} />,
+              topConnector: examTopConnector,
+              bottomConnector: "hidden",
+            };
+
+  const examTrailing = summary.phaseExamPassed ? (
+    <PathRowTag label={`${summary.phaseExamBestScore ?? 100}%`} tone="olive" />
+  ) : summary.phaseExamNeedsRemediation ? (
+    <PathRowTag label="Fouten" tone="terracotta" />
+  ) : summary.isPhaseExamUnlocked ? (
+    <PathRowTag label="Start" tone="primary" />
+  ) : (
+    <PathExamLockedMeta />
+  );
+
   return (
     <View
       style={styles.sectionWrap}
@@ -118,6 +169,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 triggerSelectionHaptic();
                 setManualExpanded(false);
               }}
+              accessibilityRole="button"
               hitSlop={8}
               style={styles.collapseBtn}
             >
@@ -135,6 +187,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
               triggerSelectionHaptic();
               onOpenAlphabetReference();
             }}
+            accessibilityRole="button"
             style={({ pressed }) => [
               styles.placementStrip,
               {
@@ -158,6 +211,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
               triggerSelectionHaptic();
               onOpenPlacement();
             }}
+            accessibilityRole="button"
             style={({ pressed }) => [
               styles.placementStrip,
               {
@@ -180,12 +234,46 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
       {summary.lessons.map((item, idx) => {
         const isFirst = idx === 0;
+        const prevPassed = idx > 0 && summary.lessons[idx - 1].state === "completed";
         const isPassed = item.state === "completed";
         const isActive = showActiveHighlight && item.state === "active" && !isPhaseExamActive;
         const isLocked = item.isLocked;
 
-        const topLineColor = isFirst ? "transparent" : isPassed ? theme.oliveText : theme.border;
-        const bottomLineColor = isPassed ? theme.oliveText : theme.border;
+        const { topConnector, bottomConnector } = resolveRailConnectors({
+          isFirst,
+          isPassed,
+          isCurrentOrReady: isActive,
+          prevPassed,
+        });
+
+        const rail: PathRailNodeProps = isActive
+          ? {
+              variant: "active",
+              tone: "primary",
+              label: `S${item.lesson.order}`,
+              compactLabel: true,
+              topConnector,
+              bottomConnector,
+            }
+          : isPassed
+            ? {
+                variant: "done",
+                topConnector,
+                bottomConnector,
+              }
+            : isLocked
+              ? {
+                  variant: "locked",
+                  topConnector,
+                  bottomConnector,
+                }
+              : {
+                  variant: "idle",
+                  label: `S${item.lesson.order}`,
+                  compactLabel: true,
+                  topConnector,
+                  bottomConnector,
+                };
 
         const handlePressRow = () => {
           if (isLocked) {
@@ -204,10 +292,18 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           onOpenScriptLesson(item.lesson.id);
         };
 
+        const trailing = isPassed ? (
+          <PathRowTag label={`${item.bestScore ?? 100}%`} tone="olive" />
+        ) : !isLocked && item.bestScore !== null ? (
+          <PathRowTag label={`${item.bestScore}%`} tone="primary" />
+        ) : !isLocked ? (
+          <ChevronRight size={16} color={theme.textMuted} />
+        ) : undefined;
+
         return (
-          <View
+          <PathStopRow
             key={item.lesson.id}
-            style={styles.nodeRow}
+            rail={rail}
             onLayout={
               isActive
                 ? (e) =>
@@ -215,227 +311,61 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 : undefined
             }
           >
-            <View style={styles.railCol}>
-              <View style={[styles.railHalf, { backgroundColor: topLineColor }]} />
-              {isActive ? (
-                <View style={[styles.nodeActiveRing, { backgroundColor: theme.primarySoft }]}>
-                  <View style={[styles.nodeActiveDot, { backgroundColor: theme.primary }]}>
-                    <Text style={[styles.nodeActiveNum, { color: theme.onPrimary }]}>
-                      S{item.lesson.order}
-                    </Text>
-                  </View>
-                </View>
-              ) : isPassed ? (
-                <View style={[styles.nodeDone, { backgroundColor: theme.olive }]}>
-                  <Check size={13} color={theme.onOlive} strokeWidth={3} />
-                </View>
-              ) : (
-                <View
-                  style={[
-                    styles.nodeIdle,
-                    {
-                      backgroundColor: isLocked ? theme.surface : theme.background,
-                      borderColor: theme.border,
-                    },
-                  ]}
-                >
-                  {isLocked ? (
-                    <Lock size={11} color={theme.textMuted} />
-                  ) : (
-                    <Text style={[styles.nodeIdleNum, { color: theme.textMuted }]}>
-                      S{item.lesson.order}
-                    </Text>
-                  )}
-                </View>
-              )}
-              <View style={[styles.railHalf, { backgroundColor: bottomLineColor }]} />
-            </View>
-
-            <View style={styles.contentCol}>
-              {isActive ? (
-                <ActivePathCard
-                  model={buildScriptLessonActiveCardModel({
-                    order: item.lesson.order,
-                    dashboardTitleNl: item.lesson.dashboardTitleNl,
-                    roundMetaNl: item.lesson.roundMetaNl,
-                    sertoPreview: item.lesson.sertoPreview,
-                  })}
-                  onPress={handlePressRow}
-                />
-              ) : (
-                <Pressable
-                  onPress={handlePressRow}
-                  style={({ pressed }) => [
-                    styles.plainRow,
-                    { opacity: pressed ? 0.65 : isLocked ? 0.65 : 1 },
-                  ]}
-                >
-                  <View style={styles.plainTextWrap}>
-                    <Text
-                      style={[
-                        styles.plainTitle,
-                        {
-                          color: isLocked
-                            ? theme.textMuted
-                            : isPassed
-                              ? theme.textSecondary
-                              : theme.textPrimary,
-                        },
-                      ]}
-                    >
-                      {item.lesson.dashboardTitleNl}
-                    </Text>
-                    <Text style={[styles.plainSub, { color: theme.textMuted }]}>
-                      {item.lesson.roundMetaNl}
-                    </Text>
-                  </View>
-
-                  {isPassed ? (
-                    <Text style={[styles.tag, { color: theme.oliveText }]}>
-                      {item.bestScore ?? 100}%
-                    </Text>
-                  ) : !isLocked && item.bestScore !== null ? (
-                    <Text style={[styles.tag, { color: theme.primaryText }]}>
-                      {item.bestScore}%
-                    </Text>
-                  ) : !isLocked ? (
-                    <ChevronRight size={16} color={theme.textMuted} />
-                  ) : null}
-                </Pressable>
-              )}
-            </View>
-          </View>
+            {isActive ? (
+              <ActivePathCard
+                model={buildScriptLessonActiveCardModel({
+                  order: item.lesson.order,
+                  dashboardTitleNl: item.lesson.dashboardTitleNl,
+                  roundMetaNl: item.lesson.roundMetaNl,
+                  sertoPreview: item.lesson.sertoPreview,
+                })}
+                onPress={handlePressRow}
+              />
+            ) : (
+              <PathRow
+                title={item.lesson.dashboardTitleNl}
+                subtitle={item.lesson.roundMetaNl}
+                titleTone={isLocked ? "muted" : isPassed ? "secondary" : "primary"}
+                dimmed={isLocked}
+                trailing={trailing}
+                onPress={handlePressRow}
+              />
+            )}
+          </PathStopRow>
         );
       })}
 
       {/* Closing Phase 1 Exam Row (Fasetoets 1: Het schrift) matching Part 2+ Phase Exams */}
-      <View
-        style={styles.nodeRow}
+      <PathStopRow
+        rail={examRail}
         onLayout={
           isPhaseExamActive && showActiveHighlight
             ? (e) => onMeasureActiveInPart?.(1, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
             : undefined
         }
       >
-        <View style={styles.railCol}>
-          <View
-            style={[
-              styles.railHalf,
-              { backgroundColor: summary.isCompleted ? theme.olive : theme.border },
-            ]}
+        {isPhaseExamActive && showActiveHighlight ? (
+          <ActivePathCard
+            model={buildPhaseExamActiveCardModel({
+              displayPhaseNum: 1,
+              phaseTitle: "Het schrift",
+              needsRemediation: summary.phaseExamNeedsRemediation,
+              isScriptPhase: true,
+            })}
+            onPress={handleTapPhaseExam}
           />
-          {isPhaseExamActive && showActiveHighlight ? (
-            <View
-              style={[
-                styles.nodeActiveRing,
-                {
-                  backgroundColor: summary.phaseExamNeedsRemediation
-                    ? theme.terracottaSoft
-                    : theme.goldSoft,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.nodeActiveDot,
-                  {
-                    backgroundColor: summary.phaseExamNeedsRemediation
-                      ? theme.terracotta
-                      : theme.saffron,
-                  },
-                ]}
-              >
-                {summary.phaseExamNeedsRemediation ? (
-                  <Lock size={12} color={theme.onTerracotta} />
-                ) : (
-                  <Award size={13} color={theme.onSaffron} />
-                )}
-              </View>
-            </View>
-          ) : (
-            <View
-              style={[
-                styles.nodeIdle,
-                {
-                  backgroundColor: summary.phaseExamPassed
-                    ? theme.olive
-                    : summary.isPhaseExamUnlocked
-                      ? theme.saffron
-                      : theme.background,
-                  borderColor: summary.phaseExamPassed
-                    ? theme.olive
-                    : summary.isPhaseExamUnlocked
-                      ? theme.saffronIndicator
-                      : theme.border,
-                },
-              ]}
-            >
-              <Award
-                size={13}
-                color={
-                  summary.phaseExamPassed
-                    ? theme.onOlive
-                    : summary.isPhaseExamUnlocked
-                      ? theme.onSaffron
-                      : theme.textMuted
-                }
-              />
-            </View>
-          )}
-          <View style={[styles.railHalf, { backgroundColor: "transparent" }]} />
-        </View>
-
-        <View style={styles.contentCol}>
-          {isPhaseExamActive && showActiveHighlight ? (
-            <ActivePathCard
-              model={buildPhaseExamActiveCardModel({
-                displayPhaseNum: 1,
-                phaseTitle: "Het schrift",
-                needsRemediation: summary.phaseExamNeedsRemediation,
-                isScriptPhase: true,
-              })}
-              onPress={handleTapPhaseExam}
-            />
-          ) : (
-            <Pressable
-              onPress={handleTapPhaseExam}
-              style={({ pressed }) => [
-                styles.plainRow,
-                { opacity: pressed ? 0.65 : summary.isPhaseExamUnlocked ? 1 : 0.65 },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.plainTitle,
-                  {
-                    color: summary.phaseExamPassed
-                      ? theme.oliveText
-                      : summary.isPhaseExamUnlocked
-                        ? theme.textPrimary
-                        : theme.textMuted,
-                  },
-                ]}
-              >
-                Fasetoets 1: Het schrift
-              </Text>
-              {summary.phaseExamPassed ? (
-                <Text style={[styles.tag, { color: theme.oliveText }]}>
-                  {summary.phaseExamBestScore ?? 100}%
-                </Text>
-              ) : summary.phaseExamNeedsRemediation ? (
-                <Text style={[styles.tag, { color: theme.terracottaText }]}>Fouten</Text>
-              ) : summary.isPhaseExamUnlocked ? (
-                <Text style={[styles.tag, { color: theme.primaryText }]}>Start</Text>
-              ) : (
-                <View style={styles.phaseLockedMeta}>
-                  <Lock size={11} color={theme.textMuted} />
-                  <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>20 vragen</Text>
-                </View>
-              )}
-            </Pressable>
-          )}
-        </View>
-      </View>
+        ) : (
+          <PathRow
+            title="Fasetoets 1: Het schrift"
+            titleTone={
+              summary.phaseExamPassed ? "olive" : summary.isPhaseExamUnlocked ? "primary" : "muted"
+            }
+            dimmed={!summary.isPhaseExamUnlocked}
+            trailing={examTrailing}
+            onPress={handleTapPhaseExam}
+          />
+        )}
+      </PathStopRow>
     </View>
   );
 };
@@ -471,56 +401,12 @@ const styles = StyleSheet.create({
     marginTop: 6,
     gap: 8,
   },
-  placementStripText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, flex: 1 },
+  placementStripText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
   placementStripLink: { fontFamily: SURAYT_FONTS.latinBold },
-  nodeRow: { flexDirection: "row", alignItems: "stretch" },
-  railCol: { width: 34, alignItems: "center", marginRight: 12 },
-  railHalf: { flex: 1, width: 2 },
-  nodeDone: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeIdle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeIdleNum: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
-  nodeActiveRing: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeActiveDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeActiveNum: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10 },
-  contentCol: { flex: 1, justifyContent: "center", paddingVertical: 4 },
-  plainRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 48,
-    paddingVertical: 8,
-    paddingRight: 6,
-    gap: 8,
-  },
-  plainTextWrap: { flex: 1 },
-  plainTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  plainSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11, marginTop: 1 },
-  tag: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, marginLeft: 8 },
-  phaseLockedMeta: { flexDirection: "row", alignItems: "center", gap: 4 },
-  phaseMetaTag: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
 });
