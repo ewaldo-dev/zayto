@@ -12,7 +12,6 @@ export const SURYOYE_PALETTE = {
     borderStrong: "#D8CEBD",
     archStroke: "#C9B99B",
     inputBorder: "#DDD4C4",
-    inputFocusRing: "rgba(74, 93, 68, 0.14)",
     textPrimary: "#231E17",
     textSecondary: "#595146",
     textMuted: "#635A50",
@@ -70,7 +69,6 @@ export const SURYOYE_PALETTE = {
     borderStrong: "#4C4339",
     archStroke: "#4F463B",
     inputBorder: "#4A4137",
-    inputFocusRing: "rgba(150, 176, 154, 0.22)",
     textPrimary: "#F5EFE6",
     textSecondary: "#C4B7A6",
     textMuted: "#ADA192",
@@ -130,7 +128,6 @@ export interface SuryoyeTheme {
   borderStrong: string;
   archStroke: string;
   inputBorder: string;
-  inputFocusRing: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;

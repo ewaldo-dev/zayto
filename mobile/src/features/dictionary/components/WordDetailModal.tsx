@@ -294,23 +294,6 @@ const styles = StyleSheet.create({
   headerSpacing: {
     marginBottom: 10,
   },
-  statusBadge: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  statusBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-  },
-  audioBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   audioErrorBanner: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,

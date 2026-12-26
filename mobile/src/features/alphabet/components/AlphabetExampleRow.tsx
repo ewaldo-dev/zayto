@@ -129,13 +129,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  audioPill: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   noAudioTag: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,

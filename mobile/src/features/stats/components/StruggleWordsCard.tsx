@@ -137,14 +137,4 @@ const styles = StyleSheet.create({
   },
   wordTrans: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
   missPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexShrink: 0 },
-  missText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  audioBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
 });

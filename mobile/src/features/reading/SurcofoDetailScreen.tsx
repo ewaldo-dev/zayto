@@ -460,10 +460,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  sourceRefText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-  },
   paraWrap: {
     marginTop: 2,
   },

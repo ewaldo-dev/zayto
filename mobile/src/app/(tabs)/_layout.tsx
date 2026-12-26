@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { TAB_ICONS } from "../../theme/navigationIcons";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { getTabBarHeight, MIN_TAB_BAR_BOTTOM_INSET } from "../../theme/layout";
 import { RADII } from "../../theme/tokens";
 
 const {
@@ -55,7 +56,7 @@ function TabBarTopFade({ canvasColor }: { canvasColor: string }) {
 export default function TabsLayout() {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 10);
+  const bottomInset = Math.max(insets.bottom, MIN_TAB_BAR_BOTTOM_INSET);
 
   const renderTabBarBackground = useCallback(
     () => (
@@ -89,7 +90,7 @@ export default function TabsLayout() {
           backgroundColor: theme.surfaceElevated,
           borderTopColor: theme.border,
           borderTopWidth: 1,
-          height: 66 + bottomInset,
+          height: getTabBarHeight(insets.bottom),
           paddingTop: 6,
           paddingBottom: bottomInset,
         },

@@ -1,0 +1,52 @@
+import React from "react";
+import { StyleSheet } from "react-native";
+import { render } from "@testing-library/react-native";
+import {
+  clampProgressPct,
+  SmoothProgressBar,
+} from "../../../src/components/suryoye-ui/SmoothProgressBar";
+
+describe("SmoothProgressBar", () => {
+  test("clampProgressPct handles NaN, Infinity, negative, and > 100 inputs safely", () => {
+    expect(clampProgressPct(Number.NaN)).toBe(0);
+    expect(clampProgressPct(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(clampProgressPct(Number.NEGATIVE_INFINITY)).toBe(0);
+    expect(clampProgressPct(-25)).toBe(0);
+    expect(clampProgressPct(0)).toBe(0);
+    expect(clampProgressPct(42.5)).toBe(42.5);
+    expect(clampProgressPct(150)).toBe(100);
+  });
+
+  test("exposes clamped accessibilityValue and applies custom height, radius, and style", async () => {
+    const { toJSON, rerender } = await render(
+      <SmoothProgressBar
+        progressPct={Number.NaN}
+        height={6}
+        radius={3}
+        style={{ flex: 0, width: "100%" }}
+      />
+    );
+
+    const bar = toJSON();
+    if (!bar) throw new Error("Expected rendered progress bar");
+    expect(bar.props.accessibilityRole).toBe("progressbar");
+    expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 0 });
+    const flatStyle = StyleSheet.flatten(bar.props.style) as {
+      height?: number;
+      borderRadius?: number;
+      flex?: number;
+    };
+    expect(flatStyle.height).toBe(6);
+    expect(flatStyle.borderRadius).toBe(3);
+    expect(flatStyle.flex).toBe(0);
+
+    await rerender(<SmoothProgressBar progressPct={135} />);
+    const updatedBar = toJSON();
+    if (!updatedBar) throw new Error("Expected rendered progress bar");
+    expect(updatedBar.props.accessibilityValue).toEqual({
+      min: 0,
+      max: 100,
+      now: 100,
+    });
+  });
+});

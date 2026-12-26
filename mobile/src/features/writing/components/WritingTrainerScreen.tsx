@@ -143,15 +143,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  audioBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
   body: {
     paddingTop: 12,
     paddingBottom: 16,

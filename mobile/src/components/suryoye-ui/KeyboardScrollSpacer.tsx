@@ -2,9 +2,7 @@ import React from "react";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const TAB_BAR_BASE_HEIGHT = 66;
-const MIN_TAB_BAR_BOTTOM_INSET = 10;
+import { getTabBarHeight } from "../../theme/layout";
 
 export function computeKeyboardSpacerHeight(
   rawKeyboardHeight: number,
@@ -40,9 +38,7 @@ export function KeyboardScrollSpacer({
   const insets = useSafeAreaInsets();
   const { height } = useReanimatedKeyboardAnimation();
 
-  const tabBarOffset = insideTabBar
-    ? TAB_BAR_BASE_HEIGHT + Math.max(insets.bottom, MIN_TAB_BAR_BOTTOM_INSET)
-    : insets.bottom;
+  const tabBarOffset = insideTabBar ? getTabBarHeight(insets.bottom) : insets.bottom;
   const totalOffset = tabBarOffset + extraOffset;
 
   const animatedStyle = useAnimatedStyle(

@@ -375,13 +375,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  audioBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   toggleFooter: {
     flexDirection: "row",
     alignItems: "center",

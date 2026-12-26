@@ -94,7 +94,7 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
             <Text
               style={[
                 styles.langText,
-                { color: activeSortMode === "az_nl" ? "#FFFFFF" : theme.textSecondary },
+                { color: activeSortMode === "az_nl" ? theme.onPrimary : theme.textSecondary },
               ]}
             >
               Nederlands
@@ -114,7 +114,7 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
             <Text
               style={[
                 styles.langText,
-                { color: activeSortMode === "az_surayt" ? "#FFFFFF" : theme.textSecondary },
+                { color: activeSortMode === "az_surayt" ? theme.onPrimary : theme.textSecondary },
               ]}
             >
               Surayt

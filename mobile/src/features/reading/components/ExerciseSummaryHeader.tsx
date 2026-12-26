@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
+import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -84,14 +85,14 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
           </Text>
         </View>
 
-        <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
-          <View
-            style={[
-              styles.progressFill,
-              { backgroundColor: theme.olive, width: `${overall.progressPct}%` },
-            ]}
-          />
-        </View>
+        <SmoothProgressBar
+          progressPct={overall.progressPct}
+          trackColor={theme.surface}
+          fillColor={theme.olive}
+          height={6}
+          radius={3}
+          style={styles.summaryProgress}
+        />
 
         {canResume && (
           <Pressable
@@ -287,8 +288,7 @@ const styles = StyleSheet.create({
   summaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
   summarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
   summaryPct: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 3 },
+  summaryProgress: { flex: 0, width: "100%" },
   resumeBtn: {
     flexDirection: "row",
     alignItems: "center",

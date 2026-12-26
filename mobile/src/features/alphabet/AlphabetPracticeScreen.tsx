@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { suraytAudio } from "../../engine/audio";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -67,14 +68,7 @@ export default function AlphabetPracticeScreen() {
         <Pressable onPress={exitGuard.requestExit} hitSlop={10} accessibilityLabel="Terug">
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
-        <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
-          <View
-            style={[
-              styles.progressFill,
-              { backgroundColor: theme.primary, width: `${progressPct}%` },
-            ]}
-          />
-        </View>
+        <SmoothProgressBar progressPct={progressPct} height={7} radius={4} />
         <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
           {ctrl.currentIndex + 1}/{ctrl.questions.length}
         </Text>
@@ -314,16 +308,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     ...centeredContentStyle,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 7,
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 4,
   },
   stepCounter: {
     fontFamily: SURAYT_FONTS.latinBold,

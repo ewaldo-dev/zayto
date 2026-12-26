@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,22 +8,37 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSuryoyeTheme } from "../../theme/colors";
 
-interface SmoothProgressBarProps {
+export interface SmoothProgressBarProps {
   progressPct: number;
   trackColor?: string;
   fillColor?: string;
+  height?: number;
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
 /**
- * Calm, ease-out animated linear progress bar shared across script and vocabulary lessons.
+ * Clamps a progress percentage to [0, 100], returning 0 for non-finite inputs (e.g. NaN).
+ */
+export function clampProgressPct(progressPct: number): number {
+  if (!Number.isFinite(progressPct)) return 0;
+  return Math.max(0, Math.min(100, progressPct));
+}
+
+/**
+ * Calm, ease-out animated linear progress bar shared across script, review,
+ * vocabulary, and reading exercise flows.
  */
 export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   progressPct,
   trackColor,
   fillColor,
+  height = 7,
+  radius = 999,
+  style,
 }) => {
   const theme = useSuryoyeTheme();
-  const clamped = Math.max(0, Math.min(100, progressPct));
+  const clamped = clampProgressPct(progressPct);
   const animatedProgress = useSharedValue(clamped);
 
   useEffect(() => {
@@ -39,12 +54,20 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
 
   return (
     <View
-      style={[styles.track, { backgroundColor: trackColor ?? theme.border }]}
+      style={[
+        styles.track,
+        { backgroundColor: trackColor ?? theme.border, height, borderRadius: radius },
+        style,
+      ]}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: clamped }}
     >
       <Animated.View
-        style={[styles.fill, { backgroundColor: fillColor ?? theme.primary }, fillStyle]}
+        style={[
+          styles.fill,
+          { backgroundColor: fillColor ?? theme.primary, borderRadius: radius },
+          fillStyle,
+        ]}
       />
     </View>
   );
@@ -53,12 +76,9 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
 const styles = StyleSheet.create({
   track: {
     flex: 1,
-    height: 7,
-    borderRadius: 999,
     overflow: "hidden",
   },
   fill: {
     height: "100%",
-    borderRadius: 999,
   },
 });

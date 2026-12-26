@@ -403,11 +403,4 @@ const styles = StyleSheet.create({
   examplesWrap: {
     gap: 8,
   },
-  audioIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });

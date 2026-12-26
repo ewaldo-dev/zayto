@@ -114,6 +114,12 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       : ctrl.evaluation?.tier === "close"
         ? theme.terracotta
         : theme.error;
+  const scoreOnTone =
+    ctrl.evaluation?.tier === "pass"
+      ? theme.onSuccess
+      : ctrl.evaluation?.tier === "close"
+        ? theme.onTerracotta
+        : theme.onError;
 
   return (
     <View style={styles.container}>
@@ -208,7 +214,9 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           ]}
         >
           <View style={[styles.scorePill, { backgroundColor: scoreTone }]}>
-            <Text style={styles.scorePillText}>{ctrl.evaluation.totalScore}%</Text>
+            <Text style={[styles.scorePillText, { color: scoreOnTone }]}>
+              {ctrl.evaluation.totalScore}%
+            </Text>
           </View>
           <Text style={[styles.retryText, { color: theme.textPrimary }]}>
             {ctrl.evaluation.feedbackNl}
@@ -259,12 +267,19 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             style={({ pressed }) => [
               styles.primaryBtn,
               {
-                backgroundColor: ctrl.hasInk ? theme.primary : theme.archStroke,
+                backgroundColor: ctrl.hasInk ? theme.primary : theme.disabledSurface,
                 opacity: pressed ? 0.88 : 1,
               },
             ]}
           >
-            <Text style={styles.primaryBtnText}>Controleer</Text>
+            <Text
+              style={[
+                styles.primaryBtnText,
+                { color: ctrl.hasInk ? theme.onPrimary : theme.disabledText },
+              ]}
+            >
+              Controleer
+            </Text>
           </Pressable>
         </View>
       )}
@@ -379,7 +394,6 @@ const styles = StyleSheet.create({
   scorePillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
-    color: "#FFFFFF",
   },
   retryText: {
     flex: 1,
@@ -414,7 +428,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
-    color: "#FFFFFF",
   },
   skipLink: {
     flexDirection: "row",

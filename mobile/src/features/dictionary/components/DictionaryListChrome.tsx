@@ -122,8 +122,8 @@ export const DictionaryEmptyState: React.FC<DictionaryEmptyStateProps> = ({
         accessibilityRole="button"
         accessibilityLabel="Zoekopdracht wissen"
       >
-        <RotateCcw size={14} color="#FFFFFF" />
-        <Text style={styles.resetBtnText}>Opnieuw tonen</Text>
+        <RotateCcw size={14} color={theme.onPrimary} />
+        <Text style={[styles.resetBtnText, { color: theme.onPrimary }]}>Opnieuw tonen</Text>
       </Pressable>
     )}
   </View>
@@ -202,7 +202,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   resetBtnText: {
-    color: "#FFFFFF",
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },

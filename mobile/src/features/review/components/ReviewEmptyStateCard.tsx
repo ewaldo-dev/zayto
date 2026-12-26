@@ -98,8 +98,8 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
           { backgroundColor: theme.primary, opacity: pressed ? 0.92 : 1 },
         ]}
       >
-        <Text style={styles.primaryBtnText}>{copy.ctaLabel}</Text>
-        <ArrowRight size={16} color="#FFFFFF" />
+        <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>{copy.ctaLabel}</Text>
+        <ArrowRight size={16} color={theme.onPrimary} />
       </Pressable>
 
       <Pressable
@@ -209,7 +209,6 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: "NotoSans-Bold",
     fontSize: 15,
-    color: "#FFFFFF",
   },
   howToggleBtn: {
     flexDirection: "row",

@@ -10,6 +10,7 @@ import { suraytAudio } from "../../engine/audio";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
+import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -142,17 +143,12 @@ export default function ReviewSessionScreen() {
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
-          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${Math.max(5, progressPct)}%`,
-                  backgroundColor: theme.olive,
-                },
-              ]}
-            />
-          </View>
+          <SmoothProgressBar
+            progressPct={Math.max(5, progressPct)}
+            trackColor={theme.surface}
+            fillColor={theme.olive}
+            height={8}
+          />
 
           <View style={styles.topRightMeta}>
             {ctrl.writingMutedForSession && (
@@ -377,8 +373,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   closeBtn: { padding: 4 },
-  progressTrack: { flex: 1, height: 8, borderRadius: 999, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 999 },
   topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
   counter: { fontSize: 12, fontFamily: "NotoSans-Bold" },
   stageContent: {

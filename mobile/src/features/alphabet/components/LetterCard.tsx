@@ -61,7 +61,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
       ? theme.oliveSoft
       : theme.primarySoft;
   const audioIconColor = isPlaying
-    ? "#FFFFFF"
+    ? theme.onOlive
     : audioTarget?.isExampleWord
       ? theme.oliveText
       : theme.primaryText;

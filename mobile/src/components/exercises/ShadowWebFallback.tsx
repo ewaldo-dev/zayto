@@ -95,11 +95,11 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
         ]}
       >
         {webStep === 2 ? (
-          <Check size={17} color="#FFFFFF" strokeWidth={2.8} />
+          <Check size={17} color={theme.onOlive} strokeWidth={2.8} />
         ) : (
-          <Volume2 size={17} color="#FFFFFF" />
+          <Volume2 size={17} color={theme.onPrimary} />
         )}
-        <Text style={styles.doneText}>
+        <Text style={[styles.doneText, { color: webStep === 2 ? theme.onOlive : theme.onPrimary }]}>
           {webStep === 0
             ? "Luister en spreek hardop na"
             : webStep === 1
@@ -143,5 +143,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 14,
   },
-  doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
 });

@@ -166,8 +166,8 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
             { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
           ]}
         >
-          <Text style={styles.startBtnText}>Start les</Text>
-          <ArrowRight size={17} color="#FFFFFF" />
+          <Text style={[styles.startBtnText, { color: theme.onPrimary }]}>Start les</Text>
+          <ArrowRight size={17} color={theme.onPrimary} />
         </Pressable>
       </View>
 
@@ -311,5 +311,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     width: "100%",
   },
-  startBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, color: "#FFFFFF" },
+  startBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
 });

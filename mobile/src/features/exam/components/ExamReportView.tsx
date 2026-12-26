@@ -162,8 +162,10 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               onPress={onNextAction}
               style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
             >
-              <Text style={styles.primaryBtnText}>{nextActionLabel}</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
+                {nextActionLabel}
+              </Text>
+              <ArrowRight size={18} color={theme.onOlive} />
             </Pressable>
           )}
 
@@ -172,8 +174,10 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               onPress={onStartRemediation}
               style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
             >
-              <Text style={styles.primaryBtnText}>Oefen mijn fouten (5 vragen)</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>
+                Oefen mijn fouten (5 vragen)
+              </Text>
+              <ArrowRight size={18} color={theme.onPrimary} />
             </Pressable>
           )}
 
@@ -192,7 +196,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <Text
               style={[
                 evaluation.passed && !onNextAction
-                  ? styles.primaryBtnText
+                  ? [styles.primaryBtnText, { color: theme.onOlive }]
                   : styles.secondaryBtnText,
                 !(evaluation.passed && !onNextAction) && { color: theme.textPrimary },
               ]}
@@ -276,25 +280,6 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 20,
   },
-  missedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 12,
-  },
-  missedNl: { fontFamily: "NotoSans-Bold", fontSize: 14 },
-  missedLat: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 2 },
-  missedSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
-    fontSize: 24,
-    lineHeight: 40,
-    writingDirection: "rtl",
-    includeFontPadding: true,
-    paddingHorizontal: 8,
-    flexShrink: 0,
-  },
   reportActions: { width: "100%", gap: 10 },
   primaryBtn: {
     width: "100%",
@@ -305,7 +290,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     borderRadius: 14,
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15, color: "#FFFFFF" },
+  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   secondaryBtn: {
     width: "100%",
     borderWidth: 1,
