@@ -368,4 +368,79 @@ describe("BottomSheet family", () => {
     getByTestId("locked-sheet").props.onRequestClose();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  test("ownBottomPadding omits outer paddingBottom and injects bottomPadding via render prop", async () => {
+    mockInsets.bottom = 48;
+    let receivedBottom = -1;
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="own-pad-sheet"
+        visible
+        ownBottomPadding
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        {({ bottomPadding }) => {
+          receivedBottom = bottomPadding;
+          return <Text>Aangepaste lijst</Text>;
+        }}
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("own-pad-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: { props: { style: StyleProp<ViewStyle> } }[];
+    };
+    const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(0);
+    expect(receivedBottom).toBe(66);
+  });
+
+  test("ownBottomPadding with keyboardAware shifts outer shell by keyboardHeight and passes bottomInsetExtra", async () => {
+    mockInsets.bottom = 48;
+    mockKeyboardState.isKeyboardVisible = true;
+    mockKeyboardState.keyboardHeight = 300;
+    mockKeyboardState.keyboardHeightSv.value = 300;
+    let receivedMetrics = { bottomPadding: -1, isKeyboardVisible: false };
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="own-pad-kb-sheet"
+        visible
+        keyboardAware
+        ownBottomPadding
+        bottomInsetExtra={14}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        {(metrics) => {
+          receivedMetrics = metrics;
+          return <Text>Zoekwoorden</Text>;
+        }}
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("own-pad-kb-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: { props: { style: StyleProp<ViewStyle> } }[];
+    };
+    const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(300);
+    expect(sheetFlat.maxHeight).toBe("100%");
+    expect(receivedMetrics).toEqual({ bottomPadding: 14, isKeyboardVisible: true });
+  });
+
+  test("SheetHeader closeDisabled disables the close button and sets accessibilityState", async () => {
+    const onClose = jest.fn();
+    const { getByLabelText } = await render(
+      <SheetHeader title="Bezig" closeDisabled closeAccessibilityLabel="Sluit" onClose={onClose} />
+    );
+
+    const closeBtn = getByLabelText("Sluit");
+    expect(closeBtn.props.accessibilityState).toEqual({ disabled: true });
+    await fireEvent.press(closeBtn);
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

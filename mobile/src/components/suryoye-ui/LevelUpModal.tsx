@@ -316,7 +316,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 28,
   },
   centerContent: {
     width: "100%",

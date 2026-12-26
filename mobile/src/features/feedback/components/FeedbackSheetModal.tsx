@@ -9,8 +9,9 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { History, Send, X } from "lucide-react-native";
+import { History, Send } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII } from "../../../theme/tokens";
@@ -221,8 +222,6 @@ export function FeedbackSheetModal({
   onRetryError,
   onSubmit,
 }: FeedbackSheetModalProps) {
-  const theme = useSuryoyeTheme();
-
   const handleRequestClose = () => {
     if (submitting) return;
     onClose();
@@ -237,28 +236,16 @@ export function FeedbackSheetModal({
       keyboardAware
       scrollable
       tone="canvas"
-      animationType="slide"
       maxHeight="88%"
       maxWidth={600}
       backdropAccessibilityLabel="Sluit feedbackvenster"
       header={
-        <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>Feedback versturen</Text>
-          <Pressable
-            onPress={handleRequestClose}
-            disabled={submitting}
-            hitSlop={10}
-            style={[
-              styles.closeButton,
-              { backgroundColor: theme.surface, opacity: submitting ? 0.45 : 1 },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Sluit feedbackvenster"
-            accessibilityState={{ disabled: submitting }}
-          >
-            <X size={18} color={theme.textSecondary} />
-          </Pressable>
-        </View>
+        <SheetHeader
+          title="Feedback versturen"
+          closeDisabled={submitting}
+          closeAccessibilityLabel="Sluit feedbackvenster"
+          onClose={handleRequestClose}
+        />
       }
     >
       {submitResult ? (
@@ -281,23 +268,6 @@ export function FeedbackSheetModal({
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 14,
-  },
-  title: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 19,
-  },
-  closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   formContent: {
     gap: 12,
   },

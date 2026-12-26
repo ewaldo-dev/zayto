@@ -62,19 +62,31 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const audioState = useAudioPlaybackState();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const [viewportHeight, setViewportHeight] = useState(0);
-  const [contentHeight, setContentHeight] = useState(0);
-  const [scrollOffsetY, setScrollOffsetY] = useState(0);
+  const viewportHeightRef = useRef(0);
+  const contentHeightRef = useRef(0);
+  const scrollOffsetYRef = useRef(0);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
   const wordId = entry?.word.id ?? null;
   const [trackedWordId, setTrackedWordId] = useState<string | null>(wordId);
 
   if (wordId !== trackedWordId) {
     setTrackedWordId(wordId);
-    setScrollOffsetY(0);
+    setHasMoreBelow(false);
   }
 
+  const recomputeHasMoreBelow = useCallback(() => {
+    const viewport = viewportHeightRef.current;
+    const content = contentHeightRef.current;
+    const offset = scrollOffsetYRef.current;
+    const next = content > viewport + 16 && offset + viewport < content - 16;
+    setHasMoreBelow((prev) => (prev === next ? prev : next));
+  }, []);
+
   useEffect(() => {
+    viewportHeightRef.current = 0;
+    contentHeightRef.current = 0;
+    scrollOffsetYRef.current = 0;
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     suraytAudio.stop();
     return () => {
@@ -83,13 +95,37 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   }, [wordId]);
 
   const handleClose = useCallback(() => {
+    viewportHeightRef.current = 0;
+    contentHeightRef.current = 0;
+    scrollOffsetYRef.current = 0;
+    setHasMoreBelow(false);
     suraytAudio.stop();
     onClose();
   }, [onClose]);
 
-  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setScrollOffsetY(event.nativeEvent.contentOffset.y);
-  }, []);
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scrollOffsetYRef.current = event.nativeEvent.contentOffset.y;
+      recomputeHasMoreBelow();
+    },
+    [recomputeHasMoreBelow]
+  );
+
+  const handleViewportLayout = useCallback(
+    (height: number) => {
+      viewportHeightRef.current = height;
+      recomputeHasMoreBelow();
+    },
+    [recomputeHasMoreBelow]
+  );
+
+  const handleContentSizeChange = useCallback(
+    (_w: number, h: number) => {
+      contentHeightRef.current = h;
+      recomputeHasMoreBelow();
+    },
+    [recomputeHasMoreBelow]
+  );
 
   if (!entry) return null;
 
@@ -110,9 +146,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const isWordLoading = audioState.activeItemId === word.id && audioState.status === "loading";
   const isWordPlaying = audioState.activeItemId === word.id && audioState.status === "playing";
   const hasWordAudioError = audioState.errorItemId === word.id && audioState.status === "error";
-
-  const hasMoreBelow =
-    contentHeight > viewportHeight + 16 && scrollOffsetY + viewportHeight < contentHeight - 16;
 
   const headerLeading =
     previousEntry && onNavigateBack ? (
@@ -158,133 +191,156 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
     <BottomSheet
       visible
       onClose={handleClose}
+      ownBottomPadding
       maxHeight="86%"
       bottomInsetExtra={20}
       minBottomPadding={28}
       backdropAccessibilityLabel="Sluit woorddetails"
+      header={
+        <SheetHeader
+          leading={headerLeading}
+          trailing={headerTrailing}
+          closeVariant="plain"
+          onClose={handleClose}
+          style={styles.headerSpacing}
+        />
+      }
     >
-      <SheetHeader
-        leading={headerLeading}
-        trailing={headerTrailing}
-        closeVariant="plain"
-        onClose={handleClose}
-        style={styles.headerSpacing}
-      />
-
-      {hasWordAudioError && (
-        <Text style={[styles.audioErrorBanner, { color: theme.terracottaText }]}>
-          Audio niet beschikbaar
-        </Text>
-      )}
-
-      <ScrollView
-        ref={scrollViewRef}
-        style={styles.scrollView}
-        contentContainerStyle={styles.body}
-        showsVerticalScrollIndicator
-        nestedScrollEnabled
-        keyboardShouldPersistTaps="handled"
-        onLayout={(e) => setViewportHeight(e.nativeEvent.layout.height)}
-        onContentSizeChange={(_w, h) => setContentHeight(h)}
-        onScroll={handleScroll}
-        scrollEventThrottle={32}
-      >
-        <View style={styles.heroBlock}>
-          {sertoDisplay.length > 0 && (
-            <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
-              {sertoDisplay}
+      {({ bottomPadding }) => (
+        <>
+          {hasWordAudioError && (
+            <Text style={[styles.audioErrorBanner, { color: theme.terracottaText }]}>
+              Audio niet beschikbaar
             </Text>
           )}
-          <Text style={[styles.heroLatin, { color: theme.textSecondary }]}>{latinDisplay}</Text>
-          <Text style={[styles.heroNl, { color: theme.textPrimary }]}>{word.translationNl}</Text>
-        </View>
 
-        <WordDetailMetaStrip entry={entry} activeLessonOrder={activeLessonOrder} theme={theme} />
-
-        <WordDetailPracticeBar
-          key={`practice_${word.id}`}
-          word={word}
-          latinDisplay={latinDisplay}
-          hasSerto={sertoDisplay.length > 0}
-          theme={theme}
-          onOpenWrite={onOpenWrite}
-        />
-
-        {previousEntry && onNavigateBack && (
-          <View style={styles.inlineStatusRow}>
-            <Pill label={statusLabel} tone={statusTone} size="xs" />
-          </View>
-        )}
-
-        {hasConjugations && (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              suraytAudio.stop();
-              onOpenConjugations(word);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Bekijk vervoegingen"
-            style={({ pressed }) => [
-              styles.conjugationBtn,
-              {
-                backgroundColor: theme.oliveSoft,
-                borderColor: theme.olive,
-                opacity: pressed ? 0.85 : 1,
-              },
+          <ScrollView
+            ref={scrollViewRef}
+            testID="word-detail-scroll"
+            style={styles.scrollView}
+            contentContainerStyle={[
+              styles.body,
+              { paddingBottom: hasMoreBelow ? 18 : Math.max(18, bottomPadding) },
             ]}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            onLayout={(e) => handleViewportLayout(e.nativeEvent.layout.height)}
+            onContentSizeChange={handleContentSizeChange}
+            onScroll={handleScroll}
+            scrollEventThrottle={32}
           >
-            <BookText size={16} color={theme.oliveText} />
-            <Text style={[styles.conjugationBtnText, { color: theme.oliveText }]}>
-              Bekijk werkwoordvervoegingen
-            </Text>
-          </Pressable>
-        )}
+            <View style={styles.heroBlock}>
+              {sertoDisplay.length > 0 && (
+                <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
+                  {sertoDisplay}
+                </Text>
+              )}
+              <Text style={[styles.heroLatin, { color: theme.textSecondary }]}>{latinDisplay}</Text>
+              <Text style={[styles.heroNl, { color: theme.textPrimary }]}>
+                {word.translationNl}
+              </Text>
+            </View>
 
-        {context && (
-          <WordDetailChipSection
-            title="Opgebouwd uit"
-            icon={<Layers size={14} color={theme.primaryText} />}
-            entries={context.componentWords}
-            showStatusDot
-            theme={theme}
-            onSelectWord={onSelectRelatedWord}
-          />
-        )}
+            <WordDetailMetaStrip
+              entry={entry}
+              activeLessonOrder={activeLessonOrder}
+              theme={theme}
+            />
 
-        {context && (
-          <WordDetailExamplesCard
-            key={`examples_${word.id}`}
-            targetWord={word}
-            expressions={context.expressions}
-            sentences={context.exampleSentences}
-            theme={theme}
-            audioState={audioState}
-            onSelectExpression={onSelectRelatedWord}
-          />
-        )}
+            <WordDetailPracticeBar
+              key={`practice_${word.id}`}
+              word={word}
+              latinDisplay={latinDisplay}
+              hasSerto={sertoDisplay.length > 0}
+              theme={theme}
+              onOpenWrite={onOpenWrite}
+            />
 
-        {context && (
-          <WordDetailChipSection
-            title="Verwante woorden"
-            entries={context.relatedWords}
-            theme={theme}
-            onSelectWord={onSelectRelatedWord}
-          />
-        )}
-      </ScrollView>
+            {previousEntry && onNavigateBack && (
+              <View style={styles.inlineStatusRow}>
+                <Pill label={statusLabel} tone={statusTone} size="xs" />
+              </View>
+            )}
 
-      {hasMoreBelow && (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.scrollHintBar,
-            { borderTopColor: theme.border, backgroundColor: theme.surfaceElevated },
-          ]}
-        >
-          <ChevronDown size={14} color={theme.textMuted} />
-          <Text style={[styles.scrollHintText, { color: theme.textMuted }]}>Scroll voor meer</Text>
-        </View>
+            {hasConjugations && (
+              <Pressable
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  suraytAudio.stop();
+                  onOpenConjugations(word);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Bekijk vervoegingen"
+                style={({ pressed }) => [
+                  styles.conjugationBtn,
+                  {
+                    backgroundColor: theme.oliveSoft,
+                    borderColor: theme.olive,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <BookText size={16} color={theme.oliveText} />
+                <Text style={[styles.conjugationBtnText, { color: theme.oliveText }]}>
+                  Bekijk werkwoordvervoegingen
+                </Text>
+              </Pressable>
+            )}
+
+            {context && (
+              <WordDetailChipSection
+                title="Opgebouwd uit"
+                icon={<Layers size={14} color={theme.primaryText} />}
+                entries={context.componentWords}
+                showStatusDot
+                theme={theme}
+                onSelectWord={onSelectRelatedWord}
+              />
+            )}
+
+            {context && (
+              <WordDetailExamplesCard
+                key={`examples_${word.id}`}
+                targetWord={word}
+                expressions={context.expressions}
+                sentences={context.exampleSentences}
+                theme={theme}
+                audioState={audioState}
+                onSelectExpression={onSelectRelatedWord}
+              />
+            )}
+
+            {context && (
+              <WordDetailChipSection
+                title="Verwante woorden"
+                entries={context.relatedWords}
+                theme={theme}
+                onSelectWord={onSelectRelatedWord}
+              />
+            )}
+          </ScrollView>
+
+          {hasMoreBelow && (
+            <View
+              pointerEvents="none"
+              testID="word-detail-scroll-hint"
+              style={[
+                styles.scrollHintBar,
+                {
+                  borderTopColor: theme.border,
+                  backgroundColor: theme.surfaceElevated,
+                  paddingBottom: bottomPadding,
+                },
+              ]}
+            >
+              <ChevronDown size={14} color={theme.textMuted} />
+              <Text style={[styles.scrollHintText, { color: theme.textMuted }]}>
+                Scroll voor meer
+              </Text>
+            </View>
+          )}
+        </>
       )}
     </BottomSheet>
   );

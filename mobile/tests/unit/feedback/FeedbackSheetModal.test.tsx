@@ -189,6 +189,7 @@ describe("FeedbackSheetModal", () => {
     const modal = getByTestId("feedback-sheet-modal");
     expect(modal.props.statusBarTranslucent).toBe(true);
     expect(modal.props.navigationBarTranslucent).toBe(true);
+    expect(modal.props.animationType).toBe("fade");
 
     const input = getByPlaceholderText("Vertel kort wat er niet klopt of beter kan");
     expect(input.props.scrollEnabled).toBe(false);

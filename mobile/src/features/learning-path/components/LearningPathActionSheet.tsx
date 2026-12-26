@@ -102,55 +102,56 @@ export const LearningPathActionSheet: React.FC<LearningPathActionSheetProps> = (
       visible={visible}
       onClose={onClose}
       scrollable={!listMode}
+      ownBottomPadding={listMode}
       maxHeight="82%"
       contentPaddingHorizontal={20}
       minBottomPadding={28}
       header={
-        !listMode ? (
+        listMode ? (
+          <SheetHeader
+            title={list.title}
+            subtitle={list.subtitle}
+            onClose={onCloseList ?? onClose}
+          />
+        ) : (
           <SheetHeader
             title={header.title}
             subtitle={header.subtitle}
             pill={header.scoreLabel ? { label: header.scoreLabel, tone: "olive" } : undefined}
             onClose={onClose}
           />
-        ) : undefined
+        )
       }
     >
-      {!listMode ? (
-        <View style={styles.actionList}>
-          {actions.map((action) => (
-            <SheetActionRow
-              key={action.key}
-              icon={action.icon}
-              title={action.title}
-              subtitle={action.subtitle}
-              haptic={action.haptic}
-              onPress={action.onPress}
-            />
-          ))}
-        </View>
-      ) : (
-        <View style={styles.listContainer}>
-          <SheetHeader
-            title={list.title}
-            subtitle={list.subtitle}
-            onClose={onCloseList ?? onClose}
-          />
-
+      {({ bottomPadding }) =>
+        !listMode ? (
+          <View style={styles.actionList}>
+            {actions.map((action) => (
+              <SheetActionRow
+                key={action.key}
+                icon={action.icon}
+                title={action.title}
+                subtitle={action.subtitle}
+                haptic={action.haptic}
+                onPress={action.onPress}
+              />
+            ))}
+          </View>
+        ) : (
           <FlatList
             testID={list.testID}
             data={list.items}
             keyExtractor={(item) => item.id}
             style={styles.flatList}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={{ paddingBottom: Math.max(12, bottomPadding) }}
             showsVerticalScrollIndicator
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
             initialNumToRender={16}
             renderItem={renderListItem}
           />
-        </View>
-      )}
+        )
+      }
     </BottomSheet>
   );
 };
@@ -159,16 +160,9 @@ const styles = StyleSheet.create({
   actionList: {
     gap: 10,
   },
-  listContainer: {
-    flexShrink: 1,
-    minHeight: 0,
-  },
   flatList: {
     flexGrow: 0,
     flexShrink: 1,
     minHeight: 0,
-  },
-  listContent: {
-    paddingBottom: 12,
   },
 });
