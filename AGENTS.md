@@ -45,6 +45,7 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
 - **File Size Limits:**
   - `mobile/src/app/**` routes: `< 50 LOC` thin wrappers delegating to `mobile/src/features/` (`_layout.tsx` `< 150 LOC`).
   - Mobile screens, components, hooks, engines, repositories: target `150-350 LOC`; soft split `> 400 LOC` (`use*Controller.ts`, `*Model.ts`, `*Mappers.ts`, sub-components); review ceiling `500 LOC`; CI hard cap `< 1,000 LOC` (`check:arch`).
+  - Tests (`mobile/tests/**`, `scraper/tests/**`): soft ceiling `800 LOC`; hard cap `< 1,000 LOC` (split by concern with a shared domain harness; `check:arch` does not yet scan test dirs).
   - `scraper/` Python logic: target `150-400 LOC`; ceiling `< 600 LOC`.
   - Pure data files (`*Curriculum.ts`, `*Presets.ts`, `scraper/data/*.py`): exempt from `400 LOC` if free of JSX and non-trivial control flow; split large datasets by unit/range (e.g., `stories_1_to_3.py`).
 - **Line Width:** `<= 100` chars (Prettier/Ruff enforced). Keep Markdown concise (prefer tables/lists over prose).
