@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { AlertTriangle, Clock, Lock, ShieldAlert, X } from "lucide-react-native";
+import { AlertTriangle, Lock, ShieldAlert } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
@@ -18,15 +18,9 @@ import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { ExamGateView } from "./components/ExamGateView";
 import { ExamReportView } from "./components/ExamReportView";
+import { ExamTopBar } from "./components/ExamTopBar";
 import { useExamController } from "./hooks/useExamController";
 import { useExamProctoring } from "./hooks/useExamProctoring";
-
-function formatTime(sec: number): string {
-  const clamped = Math.max(0, Math.floor(sec));
-  const m = Math.floor(clamped / 60);
-  const s = clamped % 60;
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
-}
 
 export default function ExamScreen() {
   const theme = useSuryoyeTheme();
@@ -154,8 +148,6 @@ export default function ExamScreen() {
     );
   }
 
-  const progressPct = Math.round(((ctrl.currentIndex + 1) / ctrl.questions.length) * 100);
-
   const promptLabels: Record<typeof q.type, string> = {
     serto_only_to_nl: "Lees het Serto en kies de vertaling",
     audio_only: "Luister goed en kies de vertaling",
@@ -175,61 +167,13 @@ export default function ExamScreen() {
         style={[styles.container, keyboardLiftStyle]}
         onLayout={onContainerLayout}
       >
-        <View style={styles.topBar}>
-          <Pressable onPress={ctrl.confirmAbort} hitSlop={10} style={styles.closeBtn}>
-            <X size={22} color={theme.textSecondary} />
-          </Pressable>
-
-          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${Math.max(4, progressPct)}%`,
-                  backgroundColor: theme.primary,
-                },
-              ]}
-            />
-          </View>
-
-          <View
-            style={[
-              styles.timerPill,
-              {
-                backgroundColor: ctrl.remainingSec <= 30 ? theme.primarySoft : theme.surface,
-              },
-            ]}
-          >
-            <Clock
-              size={14}
-              color={ctrl.remainingSec <= 30 ? theme.errorText : theme.textSecondary}
-            />
-            <Text
-              selectable={false}
-              style={[
-                styles.timerText,
-                {
-                  color: ctrl.remainingSec <= 30 ? theme.errorText : theme.textSecondary,
-                },
-              ]}
-            >
-              {formatTime(ctrl.remainingSec)}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.metaRow}>
-          <Text
-            selectable={false}
-            style={[styles.metaTitle, { color: theme.textMuted }]}
-            numberOfLines={1}
-          >
-            {ctrl.examTitle}
-          </Text>
-          <Text selectable={false} style={[styles.metaCount, { color: theme.textMuted }]}>
-            {ctrl.currentIndex + 1} / {ctrl.questions.length}
-          </Text>
-        </View>
+        <ExamTopBar
+          title={ctrl.examTitle}
+          currentQuestion={ctrl.currentIndex + 1}
+          totalQuestions={ctrl.questions.length}
+          remainingSec={ctrl.remainingSec}
+          onAbort={ctrl.confirmAbort}
+        />
 
         {ctrl.warningBanner && (
           <View
@@ -341,35 +285,6 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   container: { flex: 1, ...centeredContentStyle },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 6,
-    gap: 12,
-  },
-  closeBtn: { padding: 4 },
-  progressTrack: { flex: 1, height: 8, borderRadius: 999, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 999 },
-  timerPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  timerText: { fontFamily: "NotoSans-Bold", fontSize: 13 },
-  metaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 8,
-  },
-  metaTitle: { fontFamily: "NotoSans-Bold", fontSize: 12, flex: 1, paddingRight: 10 },
-  metaCount: { fontFamily: "NotoSans-Bold", fontSize: 12 },
   warningBanner: {
     flexDirection: "row",
     alignItems: "center",
