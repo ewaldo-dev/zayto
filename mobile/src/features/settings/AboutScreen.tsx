@@ -217,9 +217,10 @@ export default function AboutScreen() {
         >
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Open source</Text>
           <Text style={[styles.body, { color: theme.textSecondary }]}>
-            De broncode van de Zayto-app is open source (GPL-3.0) en openbaar in te zien op GitHub.
-            Dit geldt alleen voor de app-software; het Šlomo Surayt-lesmateriaal en de audio-opnames
-            vallen onder de hierboven genoemde licentie en toestemming.
+            De broncode van de Zayto-app is open source (GPL-3.0 met App Store- en Google
+            Play-uitzondering) en openbaar in te zien op GitHub. Dit geldt alleen voor de
+            app-software; de naam en het logo van Zayto, het Šlomo Surayt-lesmateriaal en de
+            audio-opnames vallen buiten de open-source code-licentie.
           </Text>
           <View style={[styles.linksWrap, { borderTopColor: theme.border }]}>
             <AboutLinkRow

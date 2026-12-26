@@ -20,6 +20,11 @@ mobile/.env.local
 mobile/.env.*.local
 *.jks
 *.keystore
+*.pem
+*.p12
+*.p8
+*.mobileprovision
+*.cer
 
 # OS
 .DS_Store

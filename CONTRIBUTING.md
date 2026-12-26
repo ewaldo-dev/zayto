@@ -83,3 +83,9 @@ cd scraper && .\.venv\Scripts\ruff.exe check . && .\.venv\Scripts\ruff.exe forma
 
 - Keep documentation **diagram-first and zero-slop**: prefer Mermaid flowcharts, ER diagrams, class diagrams, and `stateDiagram-v2` over file-by-file prose summaries.
 - When making a significant architectural, UX, or pedagogical trade-off, add a short ADR (*Context -> Decision -> Consequences*) to [docs/decisions.md](docs/decisions.md).
+
+## 7. License & Contribution Terms
+
+By submitting a pull request or other contribution to Zayto, you agree that your code is licensed under the **GNU General Public License v3.0 (GPL-3.0)** together with the additional distribution exception in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md), allowing Zayto to be distributed via both the Google Play Store and the Apple App Store.
+
+Bug fixes, UI improvements, and technical pull requests are welcome. Changes to the language data (`surayt.db`, lessons, translations, and audio recordings) are only accepted when based on verified *Šlomo Surayt* sources.

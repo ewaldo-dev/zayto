@@ -86,7 +86,7 @@ describe("AboutScreen and LicensesScreen", () => {
 
     const openSourceTitle = "Open source";
     const openSourceBody =
-      "De broncode van de Zayto-app is open source (GPL-3.0) en openbaar in te zien op GitHub. Dit geldt alleen voor de app-software; het Šlomo Surayt-lesmateriaal en de audio-opnames vallen onder de hierboven genoemde licentie en toestemming.";
+      "De broncode van de Zayto-app is open source (GPL-3.0 met App Store- en Google Play-uitzondering) en openbaar in te zien op GitHub. Dit geldt alleen voor de app-software; de naam en het logo van Zayto, het Šlomo Surayt-lesmateriaal en de audio-opnames vallen buiten de open-source code-licentie.";
     const githubRowLabel = "github.com/ewaldo-dev/zayto";
     const githubRowSub = "Broncode van Zayto op GitHub";
 
