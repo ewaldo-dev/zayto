@@ -17,6 +17,7 @@ export const DEFAULT_WORD_MIN_RECORD_MS = 300;
 export const DEFAULT_LETTER_MIN_RECORD_MS = 160;
 export const DEFAULT_WORD_NATIVE_MS = 1350;
 export const DEFAULT_LETTER_NATIVE_MS = 1050;
+export const NATIVE_PLAYBACK_FALLBACK_MS = 15_000;
 
 /**
  * Resolves the minimum valid hold duration for a prompt.
@@ -45,4 +46,14 @@ export function resolveNativePlaybackMs(prompt: ShadowPrompt): number {
 export function computeUserPlaybackMs(recordedDurationMs: number): number {
   const safeDuration = Number.isFinite(recordedDurationMs) ? Math.max(0, recordedDurationMs) : 0;
   return Math.max(850, Math.min(2600, Math.round(safeDuration + 350)));
+}
+
+/**
+ * Computes a generous safety-net watchdog (ms) for the learner's recorded clip.
+ * Normal playback always finishes on the native `didJustFinish` event; this timeout
+ * only prevents deadlocks if an OS interruption swallows the completion event.
+ */
+export function computeUserPlaybackFallbackMs(recordedDurationMs: number): number {
+  const safeDuration = Number.isFinite(recordedDurationMs) ? Math.max(0, recordedDurationMs) : 0;
+  return Math.max(4000, Math.min(30_000, Math.round(safeDuration + 3000)));
 }

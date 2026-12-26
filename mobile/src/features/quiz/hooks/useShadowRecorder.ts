@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
+import type { EventSubscription } from "expo";
 import {
+  type AudioPlayer,
+  type AudioStatus,
   createAudioPlayer,
   RecordingPresets,
   setAudioModeAsync,
@@ -11,9 +14,9 @@ import { deleteTempRecordingFile } from "../../../core/utils/tempRecordingCleanu
 import { suraytAudio } from "../../../engine/audio";
 import { useMicPermission } from "../../../hooks/useMicPermission";
 import {
-  computeUserPlaybackMs,
+  computeUserPlaybackFallbackMs,
+  NATIVE_PLAYBACK_FALLBACK_MS,
   resolveMinRecordMs,
-  resolveNativePlaybackMs,
   ShadowPrompt,
 } from "../model/shadowPrompt";
 
@@ -52,8 +55,9 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const activeRecordingRef = useRef<boolean>(false);
   const recordedUriRef = useRef<string | null>(null);
   const playbackTokenRef = useRef<number>(0);
-  const userPlayerRef = useRef<ReturnType<typeof createAudioPlayer> | null>(null);
-  const userSubRef = useRef<{ remove?: () => void } | null>(null);
+  const nativeOwnerTokenRef = useRef<symbol | null>(null);
+  const userPlayerRef = useRef<AudioPlayer | null>(null);
+  const userSubRef = useRef<EventSubscription | null>(null);
   const recordStartRef = useRef<number>(0);
   const timer1Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer2Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -63,35 +67,23 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const disposeUserPlayer = () => {
     const sub = userSubRef.current;
     userSubRef.current = null;
-    if (sub && typeof sub.remove === "function") {
-      try {
-        sub.remove();
-      } catch {
-        // Ignore listener cleanup errors.
-      }
+    try {
+      sub?.remove();
+    } catch {
+      // Ignore listener cleanup errors.
     }
     const player = userPlayerRef.current;
     userPlayerRef.current = null;
     if (!player) return;
     try {
-      if (typeof player.pause === "function") {
-        player.pause();
-      }
-      const disposable = player as unknown as {
-        release?: () => void;
-        remove?: () => void;
-      };
-      if (typeof disposable.release === "function") {
-        disposable.release();
-      } else if (typeof disposable.remove === "function") {
-        disposable.remove();
-      }
+      player.pause();
+      player.remove();
     } catch {
       // Ignore cleanup errors on already-disposed native players.
     }
   };
 
-  const clearTimers = () => {
+  const clearPlayback = () => {
     playbackTokenRef.current += 1;
     if (timer1Ref.current) {
       clearTimeout(timer1Ref.current);
@@ -100,6 +92,11 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     if (timer2Ref.current) {
       clearTimeout(timer2Ref.current);
       timer2Ref.current = null;
+    }
+    const ownerToken = nativeOwnerTokenRef.current;
+    nativeOwnerTokenRef.current = null;
+    if (ownerToken) {
+      suraytAudio.stopOwned(ownerToken);
     }
     disposeUserPlayer();
   };
@@ -141,7 +138,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   };
 
   const discardTrackedRecording = (extraUri?: string | null) => {
-    clearTimers();
+    clearPlayback();
     const tracked = recordedUriRef.current;
     setTrackedRecordedUri(null);
     if (tracked) {
@@ -200,13 +197,38 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       setHintText(null);
     }
     if (autoPlayNative && (prompt.audioUrl || prompt.audioAltUrl)) {
-      suraytAudio.playPronunciation(prompt.id, prompt.audioUrl, 1.0, prompt.audioAltUrl);
+      const ownerToken = Symbol("shadow_autoplay");
+      nativeOwnerTokenRef.current = ownerToken;
+      void suraytAudio
+        .playPronunciation(prompt.id, prompt.audioUrl, 1.0, prompt.audioAltUrl, {
+          ownerToken,
+          onSettled: () => {
+            if (nativeOwnerTokenRef.current === ownerToken) {
+              nativeOwnerTokenRef.current = null;
+            }
+          },
+        })
+        .then((started) => {
+          if (!started && nativeOwnerTokenRef.current === ownerToken) {
+            nativeOwnerTokenRef.current = null;
+          }
+        })
+        .catch(() => {
+          if (nativeOwnerTokenRef.current === ownerToken) {
+            nativeOwnerTokenRef.current = null;
+          }
+        });
     }
-    return () => clearTimers();
+    return () => clearPlayback();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prompt.id, prompt.audioUrl, prompt.audioAltUrl, autoPlayNative]);
 
-  const startUserPlayback = (userUri: string, userMs: number, token: number) => {
+  const resetNativeUiToIdle = () => {
+    setActiveNativeRate(null);
+    setPlaybackPhase("idle");
+  };
+
+  const startUserPlayback = (userUri: string, fallbackMs: number, token: number) => {
     setActiveNativeRate(null);
     setPlaybackPhase("user");
     let settled = false;
@@ -227,91 +249,124 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       disposeUserPlayer();
       const player = createAudioPlayer(userUri);
       userPlayerRef.current = player;
-      const subscribable = player as unknown as {
-        addListener?: (
-          event: string,
-          listener: (status: { didJustFinish?: boolean }) => void
-        ) => { remove?: () => void };
-      };
-      if (typeof subscribable.addListener === "function") {
-        userSubRef.current = subscribable.addListener("playbackStatusUpdate", (status) => {
-          if (status?.didJustFinish) {
-            finishUserPlayback();
-          }
-        });
-      }
+      userSubRef.current = player.addListener("playbackStatusUpdate", (status: AudioStatus) => {
+        if (
+          status.didJustFinish ||
+          Boolean(status.error) ||
+          status.playbackState === "failed" ||
+          Boolean(status.mediaServicesDidReset)
+        ) {
+          finishUserPlayback();
+        }
+      });
       player.play();
     } catch {
       // Never deadlock the learner if transient local audio fails to play.
-      if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-      setHasHeardOwnVoice(true);
-      setPlaybackPhase("idle");
+      finishUserPlayback();
       return;
     }
 
-    timer2Ref.current = setTimeout(finishUserPlayback, userMs);
+    timer2Ref.current = setTimeout(finishUserPlayback, fallbackMs);
+  };
+
+  const startNativePlayback = async (
+    rate: 1.0 | 0.75,
+    onFinished: (token: number) => void,
+    onFallback: (token: number) => void
+  ) => {
+    clearPlayback();
+    const token = playbackTokenRef.current;
+    const ownerToken = Symbol("shadow_native");
+    nativeOwnerTokenRef.current = ownerToken;
+    setActiveNativeRate(rate);
+    setPlaybackPhase("native");
+
+    let settled = false;
+    const settle = (action: (activeToken: number) => void) => {
+      if (settled) return;
+      settled = true;
+      if (timer1Ref.current) {
+        clearTimeout(timer1Ref.current);
+        timer1Ref.current = null;
+      }
+      if (nativeOwnerTokenRef.current === ownerToken) {
+        nativeOwnerTokenRef.current = null;
+      }
+      if (!isMountedRef.current || playbackTokenRef.current !== token) return;
+      action(token);
+    };
+
+    timer1Ref.current = setTimeout(() => {
+      settle((activeToken) => {
+        suraytAudio.stopOwned(ownerToken);
+        onFallback(activeToken);
+      });
+    }, NATIVE_PLAYBACK_FALLBACK_MS);
+
+    try {
+      const started = await suraytAudio.playPronunciation(
+        prompt.id,
+        prompt.audioUrl,
+        rate,
+        prompt.audioAltUrl,
+        {
+          ownerToken,
+          onSettled: (reason) => {
+            if (reason === "finished") {
+              settle(onFinished);
+            } else if (reason === "error") {
+              settle(onFallback);
+            } else {
+              // "stopped" or "preempted": reset to idle without triggering user clip.
+              settle(resetNativeUiToIdle);
+            }
+          },
+        }
+      );
+      if (!started) {
+        settle(onFallback);
+      }
+    } catch {
+      settle(onFallback);
+    }
   };
 
   const playNativeNormal = async () => {
     if (!prompt.audioUrl && !prompt.audioAltUrl) return;
-    clearTimers();
-    const token = playbackTokenRef.current;
-    const nativeMs = resolveNativePlaybackMs(prompt);
-    setActiveNativeRate(1.0);
-    setPlaybackPhase("native");
-    await suraytAudio.playPronunciation(prompt.id, prompt.audioUrl, 1.0, prompt.audioAltUrl);
-    if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-    timer1Ref.current = setTimeout(() => {
-      if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-      setActiveNativeRate(null);
-      setPlaybackPhase("idle");
-    }, nativeMs);
+    await startNativePlayback(1.0, resetNativeUiToIdle, resetNativeUiToIdle);
   };
 
   const playNativeSlow = async () => {
     if (!prompt.audioUrl && !prompt.audioAltUrl) return;
-    clearTimers();
-    const token = playbackTokenRef.current;
-    const slowMs = Math.round(resolveNativePlaybackMs(prompt) * 1.35);
-    setActiveNativeRate(0.75);
-    setPlaybackPhase("native");
-    await suraytAudio.playPronunciation(prompt.id, prompt.audioUrl, 0.75, prompt.audioAltUrl);
-    if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-    timer1Ref.current = setTimeout(() => {
-      if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-      setActiveNativeRate(null);
-      setPlaybackPhase("idle");
-    }, slowMs);
+    await startNativePlayback(0.75, resetNativeUiToIdle, resetNativeUiToIdle);
   };
 
   const playUserRecording = (userUri: string, durationOverrideMs?: number) => {
-    clearTimers();
+    clearPlayback();
     const token = playbackTokenRef.current;
-    const userMs = computeUserPlaybackMs(durationOverrideMs ?? recordedDurationMs);
-    startUserPlayback(userUri, userMs, token);
+    const fallbackMs = computeUserPlaybackFallbackMs(durationOverrideMs ?? recordedDurationMs);
+    startUserPlayback(userUri, fallbackMs, token);
   };
 
   const playABComparison = async (userUri: string, durationOverrideMs?: number) => {
-    clearTimers();
-    const token = playbackTokenRef.current;
-    const userMs = computeUserPlaybackMs(durationOverrideMs ?? recordedDurationMs);
+    const fallbackMs = computeUserPlaybackFallbackMs(durationOverrideMs ?? recordedDurationMs);
 
     if (!prompt.audioUrl && !prompt.audioAltUrl) {
-      startUserPlayback(userUri, userMs, token);
+      clearPlayback();
+      startUserPlayback(userUri, fallbackMs, playbackTokenRef.current);
       return;
     }
 
-    const nativeMs = resolveNativePlaybackMs(prompt);
-    setActiveNativeRate(1.0);
-    setPlaybackPhase("native");
-    await suraytAudio.playPronunciation(prompt.id, prompt.audioUrl, 1.0, prompt.audioAltUrl);
-    if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-
-    timer1Ref.current = setTimeout(() => {
-      if (!isMountedRef.current || playbackTokenRef.current !== token) return;
-      triggerSelectionHaptic();
-      startUserPlayback(userUri, userMs, token);
-    }, nativeMs);
+    await startNativePlayback(
+      1.0,
+      (activeToken) => {
+        triggerSelectionHaptic();
+        startUserPlayback(userUri, fallbackMs, activeToken);
+      },
+      (activeToken) => {
+        startUserPlayback(userUri, fallbackMs, activeToken);
+      }
+    );
   };
 
   const requestPermission = async (): Promise<boolean> => {
