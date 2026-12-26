@@ -94,8 +94,8 @@ export function tryRestoreExamSession<
     return null;
   }
 
-  const questions = parsedQuestions as TQuestion[];
-  const answers = parsedAnswers as TAnswer[];
+  const questions = parsedQuestions as unknown as TQuestion[];
+  const answers = parsedAnswers as unknown as TAnswer[];
   const remainingSec = computeRemainingSec(
     activeSession.startedAt,
     activeSession.timeLimitSec,
