@@ -1,10 +1,9 @@
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../../components/suryoye-ui/ScreenTopBar";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSessionExitGuard } from "../../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { WritingTrainerHandle } from "../hooks/useWritingTrainer";
@@ -19,24 +18,6 @@ export interface WritingTrainerAudioAction {
   accessibilityLabel: string;
   onPress: () => void;
 }
-
-const TrainerAudioButton: React.FC<{ audio: WritingTrainerAudioAction }> = ({ audio }) => {
-  const audioState = useAudioPlaybackState();
-  const isPlaying = audioState.activeItemId === audio.itemId && audioState.status === "playing";
-  const isLoading = audioState.activeItemId === audio.itemId && audioState.status === "loading";
-
-  return (
-    <AudioIconButton
-      onPress={audio.onPress}
-      playing={isPlaying}
-      loading={isLoading}
-      variant="elevated"
-      size="lg"
-      hitSlop={8}
-      accessibilityLabel={isPlaying ? "Stop audio" : audio.accessibilityLabel}
-    />
-  );
-};
 
 export interface WritingTrainerScreenProps {
   hasTarget: boolean;
@@ -98,7 +79,18 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
         title={title}
         subtitle={subtitle}
         onBack={exitGuard.requestExit}
-        right={audio ? <TrainerAudioButton audio={audio} /> : undefined}
+        right={
+          audio ? (
+            <BoundAudioIconButton
+              itemId={audio.itemId}
+              onPress={audio.onPress}
+              variant="elevated"
+              size="lg"
+              hitSlop={8}
+              accessibilityLabel={audio.accessibilityLabel}
+            />
+          ) : undefined
+        }
       />
 
       <ScrollView

@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { useWritingController } from "../hooks/useWritingController";
@@ -44,36 +43,6 @@ const STAGE_BADGE_NL: Record<WritingStage, string> = {
   guided: "Overtekenen",
   copy: "Naschrijven",
   freehand: "Vrij",
-};
-
-interface ExerciseAudioButtonProps {
-  itemId: string;
-  audioUrl?: string | null;
-  audioAltUrl?: string | null;
-}
-
-const ExerciseAudioButton: React.FC<ExerciseAudioButtonProps> = ({
-  itemId,
-  audioUrl,
-  audioAltUrl,
-}) => {
-  const audioState = useAudioPlaybackState();
-  const isPlaying = audioState.activeItemId === itemId && audioState.status === "playing";
-  const isLoading = audioState.activeItemId === itemId && audioState.status === "loading";
-
-  return (
-    <AudioIconButton
-      onPress={() => {
-        suraytAudio.togglePronunciation(itemId, audioUrl ?? null, 1.0, audioAltUrl);
-      }}
-      playing={isPlaying}
-      loading={isLoading}
-      variant="surface"
-      size="lg"
-      hitSlop={8}
-      accessibilityLabel={isPlaying ? "Stop audio" : "Beluister uitspraak"}
-    />
-  );
 };
 
 /**
@@ -203,10 +172,15 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             </Text>
           )}
           {hasAudio && audioItemId && (
-            <ExerciseAudioButton
+            <BoundAudioIconButton
               itemId={audioItemId}
-              audioUrl={audioUrl}
-              audioAltUrl={audioAltUrl}
+              onPress={() => {
+                suraytAudio.togglePronunciation(audioItemId, audioUrl ?? null, 1.0, audioAltUrl);
+              }}
+              variant="surface"
+              size="lg"
+              hitSlop={8}
+              accessibilityLabel="Beluister uitspraak"
             />
           )}
         </View>

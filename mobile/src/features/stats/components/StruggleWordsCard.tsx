@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Play } from "lucide-react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { Pill } from "../../../components/suryoye-ui/Pill";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -9,7 +9,6 @@ import { CARD_SHADOW, RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { StruggleWordItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 
 interface StruggleWordsCardProps {
@@ -17,25 +16,6 @@ interface StruggleWordsCardProps {
   onPracticeStruggles: () => void;
   embedded?: boolean;
 }
-
-const StruggleWordAudioButton: React.FC<{ item: StruggleWordItem }> = ({ item }) => {
-  const audioState = useAudioPlaybackState();
-  const isPlaying = audioState.activeItemId === item.id && audioState.status === "playing";
-  const isLoading = audioState.activeItemId === item.id && audioState.status === "loading";
-
-  return (
-    <AudioIconButton
-      onPress={() => {
-        suraytAudio.togglePronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl);
-      }}
-      playing={isPlaying}
-      loading={isLoading}
-      variant="surface"
-      size="lg"
-      accessibilityLabel={isPlaying ? "Stop audio" : `Beluister uitspraak van ${item.suraytLat}`}
-    />
-  );
-};
 
 export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
   struggleWords,
@@ -102,7 +82,17 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
                 style={styles.missPill}
               />
 
-              {(item.audioUrl || item.audioAltUrl) && <StruggleWordAudioButton item={item} />}
+              {(item.audioUrl || item.audioAltUrl) && (
+                <BoundAudioIconButton
+                  itemId={item.id}
+                  onPress={() => {
+                    suraytAudio.togglePronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl);
+                  }}
+                  variant="surface"
+                  size="lg"
+                  accessibilityLabel={`Beluister uitspraak van ${item.suraytLat}`}
+                />
+              )}
             </View>
           ))}
         </View>
