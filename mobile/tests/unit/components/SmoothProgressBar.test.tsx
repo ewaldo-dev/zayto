@@ -49,4 +49,29 @@ describe("SmoothProgressBar", () => {
       now: 100,
     });
   });
+
+  test("supports fullWidth prop and allows caller style to override it", async () => {
+    const { toJSON, rerender } = await render(<SmoothProgressBar progressPct={50} />);
+    const defaultStyle = StyleSheet.flatten(toJSON()?.props.style) as {
+      flex?: number;
+      width?: string;
+    };
+    expect(defaultStyle.flex).toBe(1);
+    expect(defaultStyle.width).toBeUndefined();
+
+    await rerender(<SmoothProgressBar progressPct={50} fullWidth />);
+    const fullStyle = StyleSheet.flatten(toJSON()?.props.style) as {
+      flex?: number;
+      width?: string;
+    };
+    expect(fullStyle.flex).toBe(0);
+    expect(fullStyle.width).toBe("100%");
+
+    await rerender(<SmoothProgressBar progressPct={50} fullWidth style={{ width: "80%" }} />);
+    const overriddenStyle = StyleSheet.flatten(toJSON()?.props.style) as {
+      flex?: number;
+      width?: string;
+    };
+    expect(overriddenStyle.width).toBe("80%");
+  });
 });
