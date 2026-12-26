@@ -7,14 +7,7 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 export type PathConnectorState = "hidden" | "default" | "completed" | "completedMuted";
 
 export type PathNodeVariant =
-  | "done"
-  | "active"
-  | "idle"
-  | "locked"
-  | "ready"
-  | "remediation"
-  | "examReady"
-  | "storyAvailable";
+  "done" | "active" | "idle" | "locked" | "ready" | "remediation" | "examReady" | "storyAvailable";
 
 export type PathActiveTone = "primary" | "saffron" | "terracotta";
 

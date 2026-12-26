@@ -73,11 +73,7 @@ export const PathRow: React.FC<PathRowProps> = ({
         : theme.textMuted;
 
   const sizeStyle =
-    titleSize === "lg"
-      ? styles.titleLg
-      : titleSize === "sm"
-        ? styles.titleSm
-        : styles.titleMd;
+    titleSize === "lg" ? styles.titleLg : titleSize === "sm" ? styles.titleSm : styles.titleMd;
 
   const content = (
     <>
@@ -103,7 +99,9 @@ export const PathRow: React.FC<PathRowProps> = ({
         )}
       </View>
       {trailing !== undefined && trailing !== null && (
-        <View style={[styles.trailingWrap, isCompact ? styles.trailingCompact : styles.trailingDefault]}>
+        <View
+          style={[styles.trailingWrap, isCompact ? styles.trailingCompact : styles.trailingDefault]}
+        >
           {trailing}
         </View>
       )}
@@ -153,11 +151,7 @@ export const PathRowTag: React.FC<PathRowTagProps> = ({ label, tone, compact = f
         ? theme.terracottaText
         : theme.primaryText;
 
-  return (
-    <Text style={[compact ? styles.tagCompact : styles.tag, { color }]}>
-      {label}
-    </Text>
-  );
+  return <Text style={[compact ? styles.tagCompact : styles.tag, { color }]}>{label}</Text>;
 };
 
 /**
