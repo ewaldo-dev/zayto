@@ -165,6 +165,7 @@ export default function LetterWritingScreen() {
       audio={
         audioTarget
           ? {
+              itemId: audioTarget.itemKey,
               accessibilityLabel: audioTarget.accessibilityLabelNl,
               onPress: () =>
                 suraytAudio.togglePronunciation(

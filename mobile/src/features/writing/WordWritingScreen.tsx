@@ -189,6 +189,7 @@ export default function WordWritingScreen() {
       audio={
         word && hasAudio
           ? {
+              itemId: word.id,
               accessibilityLabel: "Beluister uitspraak",
               onPress: () =>
                 suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl),

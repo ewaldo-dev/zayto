@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Eye, PenOff, RotateCcw, Volume2 } from "lucide-react-native";
+import { Eye, PenOff, RotateCcw } from "lucide-react-native";
+import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
+import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { useWritingController } from "../hooks/useWritingController";
@@ -42,6 +44,36 @@ const STAGE_BADGE_NL: Record<WritingStage, string> = {
   guided: "Overtekenen",
   copy: "Naschrijven",
   freehand: "Vrij",
+};
+
+interface ExerciseAudioButtonProps {
+  itemId: string;
+  audioUrl?: string | null;
+  audioAltUrl?: string | null;
+}
+
+const ExerciseAudioButton: React.FC<ExerciseAudioButtonProps> = ({
+  itemId,
+  audioUrl,
+  audioAltUrl,
+}) => {
+  const audioState = useAudioPlaybackState();
+  const isPlaying = audioState.activeItemId === itemId && audioState.status === "playing";
+  const isLoading = audioState.activeItemId === itemId && audioState.status === "loading";
+
+  return (
+    <AudioIconButton
+      onPress={() => {
+        suraytAudio.togglePronunciation(itemId, audioUrl ?? null, 1.0, audioAltUrl);
+      }}
+      playing={isPlaying}
+      loading={isLoading}
+      variant="surface"
+      size="lg"
+      hitSlop={8}
+      accessibilityLabel={isPlaying ? "Stop audio" : "Beluister uitspraak"}
+    />
+  );
 };
 
 /**
@@ -171,21 +203,11 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             </Text>
           )}
           {hasAudio && audioItemId && (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                suraytAudio.togglePronunciation(audioItemId, audioUrl ?? null, 1.0, audioAltUrl);
-              }}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Beluister uitspraak"
-              style={[
-                styles.audioBtn,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Volume2 size={17} color={theme.primaryText} />
-            </Pressable>
+            <ExerciseAudioButton
+              itemId={audioItemId}
+              audioUrl={audioUrl}
+              audioAltUrl={audioAltUrl}
+            />
           )}
         </View>
       </View>
@@ -362,14 +384,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     includeFontPadding: true,
     writingDirection: "rtl",
-  },
-  audioBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   retryBanner: {
     borderRadius: 12,

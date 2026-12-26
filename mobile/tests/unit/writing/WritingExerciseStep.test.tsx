@@ -1,0 +1,152 @@
+import { fireEvent, render } from "@testing-library/react-native";
+import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
+import type { AudioPlaybackSnapshot } from "../../../src/engine/audio";
+import { WritingExerciseStep } from "../../../src/features/writing/components/WritingExerciseStep";
+import type { WritingTarget } from "../../../src/features/writing/model/writingTypes";
+
+const mockUseAudioPlaybackState = jest.fn<AudioPlaybackSnapshot, []>();
+const mockTogglePronunciation = jest.fn();
+
+jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
+  useAudioPlaybackState: () => mockUseAudioPlaybackState(),
+}));
+
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: {
+    togglePronunciation: (...args: unknown[]) => mockTogglePronunciation(...args),
+  },
+}));
+
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerSelectionHaptic: jest.fn(),
+}));
+
+jest.mock("../../../src/features/writing/components/WritingCanvas", () => ({
+  WritingCanvas: () => null,
+}));
+
+jest.mock("../../../src/features/writing/hooks/useWritingController", () => ({
+  useWritingController: () => ({
+    stage: "guided",
+    userStrokes: [],
+    activeStroke: null,
+    isActiveOnGlyph: false,
+    hasInk: false,
+    evaluation: null,
+    checkDrawing: jest.fn(() => null),
+    resetCanvas: jest.fn(),
+    handleStrokeStart: jest.fn(),
+    handleStrokeMove: jest.fn(),
+    handleStrokeEnd: jest.fn(),
+  }),
+}));
+
+jest.mock("lucide-react-native", () => ({
+  Eye: () => null,
+  PenOff: () => null,
+  RotateCcw: () => null,
+  Square: () => null,
+  Volume2: () => null,
+}));
+
+const MOCK_TARGET: WritingTarget = {
+  id: "word_slomo",
+  kind: "word",
+  displaySerto: "ܫܠܳܡܳܐ",
+  paths: [],
+  diacritics: [],
+  baselineY: 0.68,
+} as unknown as WritingTarget;
+
+describe("WritingExerciseStep audio button", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: null,
+      status: "idle",
+      errorItemId: null,
+    });
+  });
+
+  test("uses togglePronunciation without firing an extra selection haptic", async () => {
+    const { getByLabelText } = await render(
+      <WritingExerciseStep
+        target={MOCK_TARGET}
+        stage="guided"
+        promptTitleNl="Hallo"
+        audioItemId="w_slomo"
+        audioUrl="https://textbook.surayt.com/slomo.mp3"
+        audioAltUrl="https://textbook.surayt.com/slomo_alt.mp3"
+        onComplete={jest.fn()}
+      />
+    );
+
+    await fireEvent.press(getByLabelText("Beluister uitspraak"));
+
+    expect(mockTogglePronunciation).toHaveBeenCalledWith(
+      "w_slomo",
+      "https://textbook.surayt.com/slomo.mp3",
+      1.0,
+      "https://textbook.surayt.com/slomo_alt.mp3"
+    );
+    expect(triggerSelectionHaptic).not.toHaveBeenCalled();
+  });
+
+  test("shows busy and stop state only for the matching audioItemId", async () => {
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: "w_slomo",
+      status: "loading",
+      errorItemId: null,
+    });
+
+    const { getByLabelText, rerender } = await render(
+      <WritingExerciseStep
+        target={MOCK_TARGET}
+        stage="guided"
+        promptTitleNl="Hallo"
+        audioItemId="w_slomo"
+        audioUrl="https://textbook.surayt.com/slomo.mp3"
+        onComplete={jest.fn()}
+      />
+    );
+
+    const loadingBtn = getByLabelText("Beluister uitspraak");
+    expect(loadingBtn.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    await fireEvent.press(loadingBtn);
+    expect(mockTogglePronunciation).not.toHaveBeenCalled();
+
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: "w_slomo",
+      status: "playing",
+      errorItemId: null,
+    });
+    await rerender(
+      <WritingExerciseStep
+        target={MOCK_TARGET}
+        stage="guided"
+        promptTitleNl="Hallo"
+        audioItemId="w_slomo"
+        audioUrl="https://textbook.surayt.com/slomo.mp3"
+        onComplete={jest.fn()}
+      />
+    );
+    expect(getByLabelText("Stop audio")).toBeTruthy();
+
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: "other_word",
+      status: "playing",
+      errorItemId: null,
+    });
+    await rerender(
+      <WritingExerciseStep
+        target={MOCK_TARGET}
+        stage="guided"
+        promptTitleNl="Hallo"
+        audioItemId="w_slomo"
+        audioUrl="https://textbook.surayt.com/slomo.mp3"
+        onComplete={jest.fn()}
+      />
+    );
+    expect(getByLabelText("Beluister uitspraak")).toBeTruthy();
+  });
+});

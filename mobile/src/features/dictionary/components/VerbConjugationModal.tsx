@@ -5,6 +5,7 @@ import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
@@ -13,6 +14,23 @@ interface VerbConjugationModalProps {
   conjugations: VerbConjugationRow[];
   onClose: () => void;
 }
+
+const VerbAudioButton: React.FC<{ word: WordRow }> = ({ word }) => {
+  const audioState = useAudioPlaybackState();
+  const isPlaying = audioState.activeItemId === word.id && audioState.status === "playing";
+  const isLoading = audioState.activeItemId === word.id && audioState.status === "loading";
+
+  return (
+    <AudioIconButton
+      onPress={() => {
+        suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
+      }}
+      playing={isPlaying}
+      loading={isLoading}
+      accessibilityLabel={isPlaying ? "Stop audio" : "Beluister werkwoord"}
+    />
+  );
+};
 
 /**
  * Bottom-sheet modal displaying Surcofo verb conjugation tables grouped by tense.
@@ -52,16 +70,7 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
           subtitle={word.translationNl}
           closeVariant="plain"
           onClose={onClose}
-          trailing={
-            hasAudio ? (
-              <AudioIconButton
-                onPress={() =>
-                  suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl)
-                }
-                accessibilityLabel="Beluister werkwoord"
-              />
-            ) : undefined
-          }
+          trailing={hasAudio ? <VerbAudioButton word={word} /> : undefined}
         />
       }
     >
