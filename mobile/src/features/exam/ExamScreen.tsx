@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertTriangle, Lock, ShieldAlert } from "lucide-react-native";
@@ -36,11 +36,8 @@ export default function ExamScreen() {
     onConfirmAbort: ctrl.confirmAbort,
   });
 
-  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef } =
+  const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
-  const keyboardLiftStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardHeightSv.value,
-  }));
 
   const postPassProgress = useMemo(() => {
     if (!ctrl.evaluation?.passed) return null;
