@@ -33,13 +33,21 @@ export default function ReadingDetailScreen() {
 
   const ctrl = useReadingDetailController(id, scrollRef);
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace({ pathname: "/(tabs)/dictionary", params: { section: "readings" } });
+  };
+
   if (!ctrl.story) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top"]}
       >
-        <EmptyStateView message="Leestekst niet gevonden." onAction={() => router.back()} />
+        <EmptyStateView message="Leestekst niet gevonden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
@@ -81,7 +89,7 @@ export default function ReadingDetailScreen() {
         centered
         kicker={`QËRYONO ${story.sourceSection}`}
         title={isOnFirstPage ? undefined : storyTitle}
-        onBack={() => router.back()}
+        onBack={handleBack}
         right={
           story.glossary.length > 0 || story.exercises.length > 0 ? (
             <>

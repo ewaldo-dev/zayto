@@ -80,6 +80,30 @@ describe("ReferenceLibraryPane", () => {
     scrollToSpy.mockRestore();
   });
 
+  test("clears active searchQuery when switching mode and resets scroll once", async () => {
+    const scrollToSpy = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+
+    const { getByLabelText, queryByText, rerender } = await render(
+      <ReferenceLibraryPane mode="readings" />
+    );
+
+    const readingSearch = getByLabelText("Zoek een verhaal...");
+    await fireEvent.changeText(readingSearch, "rtyhgg");
+    expect(queryByText("Geen verhalen gevonden voor deze zoekterm.")).toBeTruthy();
+
+    scrollToSpy.mockClear();
+    await rerender(<ReferenceLibraryPane mode="surcofo" />);
+
+    const surcofoSearch = getByLabelText("Zoek op grammaticaonderwerp...");
+    expect(surcofoSearch.props.value).toBe("");
+    expect(queryByText("Lidwoorden")).toBeTruthy();
+    expect(queryByText("Geen grammaticaonderwerpen gevonden voor deze zoekterm.")).toBeNull();
+    expect(scrollToSpy).toHaveBeenCalledTimes(1);
+    expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: false });
+
+    scrollToSpy.mockRestore();
+  });
+
   test("clears pending scroll reset after 250ms when contentSizeChange does not fire", async () => {
     jest.useFakeTimers();
     const scrollToSpy = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});

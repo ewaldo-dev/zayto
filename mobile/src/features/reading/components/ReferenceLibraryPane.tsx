@@ -42,7 +42,12 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
   const theme = useSuryoyeTheme();
   const router = useRouter();
 
+  const [prevMode, setPrevMode] = useState<ReferencePaneMode>(mode);
   const [searchQuery, setSearchQuery] = useState("");
+  if (mode !== prevMode) {
+    setPrevMode(mode);
+    setSearchQuery("");
+  }
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     mode === "readings" ? studyContentRepository.getCompletedReadingIds() : new Set()
   );

@@ -143,13 +143,25 @@ export default function ReadingExercisesScreen() {
     setStorySheetOpen(true);
   };
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    if (story) {
+      router.replace({ pathname: "/reading/[id]", params: { id: story.id } });
+      return;
+    }
+    router.replace({ pathname: "/(tabs)/dictionary", params: { section: "readings" } });
+  };
+
   if (!story) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top"]}
       >
-        <EmptyStateView message="Oefeningen niet gevonden." onAction={() => router.back()} />
+        <EmptyStateView message="Oefeningen niet gevonden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
@@ -165,7 +177,7 @@ export default function ReadingExercisesScreen() {
         centered
         kicker={`OEFENINGEN (${story.sourceSection})`}
         title={story.titleNl || story.titleSuraytLat}
-        onBack={() => router.back()}
+        onBack={handleBack}
         right={
           <Pressable
             onPress={() => {

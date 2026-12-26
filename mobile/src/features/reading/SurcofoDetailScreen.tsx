@@ -75,13 +75,21 @@ export default function SurcofoDetailScreen() {
   const nextSection =
     currentIdx >= 0 && currentIdx < allSections.length - 1 ? allSections[currentIdx + 1] : null;
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace({ pathname: "/(tabs)/dictionary", params: { section: "surcofo" } });
+  };
+
   if (!section) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <EmptyStateView message="Grammaticasectie niet gevonden." onAction={() => router.back()} />
+        <EmptyStateView message="Grammaticasectie niet gevonden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
@@ -124,7 +132,7 @@ export default function SurcofoDetailScreen() {
         centered
         kicker="GRAMMATICA (SURCOFO)"
         title={section.titleNl}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
 
       {subSections.length > 1 && (
