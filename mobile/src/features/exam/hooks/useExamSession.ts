@@ -67,7 +67,7 @@ export function useExamSession<
   });
 
   const activeSessionKeyRef = useRef<string>(sessionKey);
-  const questionStartRef = useRef<number>(Date.now());
+  const questionStartRef = useRef<number>(0);
   const pendingTimerResetOnResumeRef = useRef<boolean>(false);
   const isFinishedRef = useRef<boolean>(state.initState.shouldFinalizeInitial);
   const lastSubmittedQuestionKeyRef = useRef<string | null>(null);

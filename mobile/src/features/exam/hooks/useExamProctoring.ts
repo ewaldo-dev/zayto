@@ -152,6 +152,15 @@ export function useExamProctoring({
 
   const [isPrivacyShielded, setIsPrivacyShielded] = useState(false);
   const [isSplitScreenBlocked, setIsSplitScreenBlocked] = useState(false);
+  const [prevActive, setPrevActive] = useState(active);
+
+  if (prevActive !== active) {
+    setPrevActive(active);
+    if (!active) {
+      setIsPrivacyShielded(false);
+      setIsSplitScreenBlocked(false);
+    }
+  }
 
   useEffect(() => {
     if (Platform.OS !== "ios" || typeof navigation?.setOptions !== "function") {
@@ -186,8 +195,6 @@ export function useExamProctoring({
       splitReplacedRef.current = false;
       splitBlockedRef.current = false;
       privacyShieldedRef.current = false;
-      setIsPrivacyShielded(false);
-      setIsSplitScreenBlocked(false);
       return;
     }
 

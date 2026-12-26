@@ -55,7 +55,7 @@ export default function ExamScreen() {
     useKeyboardHeight();
 
   const postPassProgress = useMemo(() => {
-    if (!ctrl.evaluation?.passed) return null;
+    if (!ctrl.evaluation?.passed || !ctrl.outcomePersisted) return null;
     return resolveLearningProgress(
       lessonRepository.getAllWithProgress(),
       examRepository.getAllResults(),
