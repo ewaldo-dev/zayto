@@ -82,4 +82,32 @@ describe("LetterCard", () => {
     expect(getByText("2 vormen")).toBeTruthy();
     expect(queryByText("Rechts")).toBeNull();
   });
+
+  test("renders multi-variant Gomal sound label without numberOfLines truncation and applies cardWidth", async () => {
+    const gomal = makeLetter({
+      id: "alpha_04_g",
+      orderSyriac: 4,
+      nameLat: "Gomal",
+      latinChar: "g",
+      sertoIsolated: "ܓ",
+      joiningType: "dual",
+    });
+    const { getByText, getByTestId } = await render(
+      <LetterCard
+        letter={gomal}
+        soundDisplay="g / ġ / ǧ"
+        audioTarget={null}
+        cardWidth={138}
+        onPress={jest.fn()}
+      />
+    );
+
+    const soundNode = getByText("g / ġ / ǧ");
+    expect(soundNode.props.numberOfLines).toBeUndefined();
+
+    const cardNode = getByTestId("letter-card-alpha_04_g");
+    expect(cardNode.props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ width: 138 })])
+    );
+  });
 });

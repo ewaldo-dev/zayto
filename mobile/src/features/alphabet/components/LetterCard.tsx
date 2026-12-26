@@ -13,6 +13,7 @@ interface LetterCardProps {
   letter: AlphabetLetterItem;
   soundDisplay: string;
   audioTarget: CardAudioTarget | null;
+  cardWidth?: number;
   isSaved?: boolean;
   onPress: (letter: AlphabetLetterItem) => void;
 }
@@ -27,6 +28,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
   letter,
   soundDisplay,
   audioTarget,
+  cardWidth,
   isSaved = false,
   onPress,
 }) => {
@@ -74,8 +76,10 @@ export const LetterCard: React.FC<LetterCardProps> = ({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}`}
+      testID={`letter-card-${letter.id}`}
       style={({ pressed }) => [
         styles.card,
+        cardWidth !== undefined && { width: cardWidth },
         {
           backgroundColor: theme.surfaceElevated,
           borderColor: isSaved ? theme.primary : theme.border,
@@ -84,9 +88,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[styles.latinChar, { color: theme.primaryText }]} numberOfLines={1}>
-          {soundDisplay}
-        </Text>
+        <Text style={[styles.latinChar, { color: theme.primaryText }]}>{soundDisplay}</Text>
 
         {audioTarget ? (
           <Pressable
@@ -164,7 +166,7 @@ const styles = StyleSheet.create({
   topRow: {
     width: "100%",
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 4,
     minHeight: 26,
@@ -172,7 +174,10 @@ const styles = StyleSheet.create({
   latinChar: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+    lineHeight: 17,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   audioBtn: {
     width: 26,
@@ -180,10 +185,12 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   audioSpacer: {
     width: 26,
     height: 26,
+    flexShrink: 0,
   },
   glyphBox: {
     minHeight: 56,

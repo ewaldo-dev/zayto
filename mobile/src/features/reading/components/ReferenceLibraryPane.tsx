@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { BookOpen, CheckCircle2, ChevronRight, Volume2 } from "lucide-react-native";
+import { BookOpen, CheckCircle2, ChevronRight, RotateCcw, Volume2 } from "lucide-react-native";
 import { KeyboardScrollSpacer } from "../../../components/suryoye-ui/KeyboardScrollSpacer";
 import { SearchField } from "../../../components/suryoye-ui/SearchField";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
@@ -75,6 +76,27 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
   );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const filterKey = `${mode}::${normalizedQuery}`;
+  const prevFilterKeyRef = useRef(filterKey);
+  const pendingScrollResetRef = useRef(false);
+
+  useEffect(() => {
+    if (prevFilterKeyRef.current === filterKey) return;
+    prevFilterKeyRef.current = filterKey;
+    pendingScrollResetRef.current = true;
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+  }, [filterKey]);
+
+  const handleContentSizeChange = useCallback(() => {
+    if (!pendingScrollResetRef.current) return;
+    pendingScrollResetRef.current = false;
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
+  const handleScrollBeginDrag = useCallback(() => {
+    pendingScrollResetRef.current = false;
+  }, []);
 
   const filteredReadings = useMemo(() => {
     if (!normalizedQuery) return readings;
@@ -121,6 +143,9 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
+        onContentSizeChange={handleContentSizeChange}
+        onScrollBeginDrag={handleScrollBeginDrag}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: insideTabBar ? 24 : Math.max(insets.bottom + 24, 38) },
@@ -130,14 +155,29 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
       >
         {mode === "readings" ? (
           <>
-            <Text style={[styles.introText, { color: theme.textSecondary }]}>
-              Verhalen (Qëryono): lees authentieke Surayt-verhalen in Serto en Latijns schrift, met
-              woordverklaringen (Fušoqe), optionele Nederlandse vertaalhulp en begripsoefeningen.
-            </Text>
-            {filteredReadings.length === 0 ? (
-              <Text style={[styles.emptyState, { color: theme.textMuted }]}>
-                Geen verhalen gevonden voor deze zoekterm.
+            {normalizedQuery.length === 0 && (
+              <Text style={[styles.introText, { color: theme.textSecondary }]}>
+                Verhalen (Qëryono): lees authentieke Surayt-verhalen in Serto en Latijns schrift,
+                met woordverklaringen (Fušoqe), optionele Nederlandse vertaalhulp en
+                begripsoefeningen.
               </Text>
+            )}
+            {filteredReadings.length === 0 ? (
+              <View style={styles.emptyStateWrap}>
+                <Text style={[styles.emptyState, { color: theme.textMuted }]}>
+                  Geen verhalen gevonden voor deze zoekterm.
+                </Text>
+                {normalizedQuery.length > 0 && (
+                  <SuryoyeButton
+                    label="Wis zoekopdracht"
+                    variant="primary"
+                    haptic="selection"
+                    icon={<RotateCcw size={15} color={theme.onPrimary} style={styles.resetIcon} />}
+                    onPress={() => setSearchQuery("")}
+                    style={styles.resetBtn}
+                  />
+                )}
+              </View>
             ) : (
               filteredReadings.map((story, idx) => {
                 const totalParas = story.paragraphs.length;
@@ -232,14 +272,28 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
           </>
         ) : (
           <>
-            <Text style={[styles.introText, { color: theme.textSecondary }]}>
-              Grammatica (Surcofo): overzicht van lidwoorden, voornaamwoorden, werkwoordstammen,
-              tijden, cijfers en kalender. Tik op een onderwerp voor de volledige pagina.
-            </Text>
-            {surcofoGroups.length === 0 ? (
-              <Text style={[styles.emptyState, { color: theme.textMuted }]}>
-                Geen grammaticaonderwerpen gevonden voor deze zoekterm.
+            {normalizedQuery.length === 0 && (
+              <Text style={[styles.introText, { color: theme.textSecondary }]}>
+                Grammatica (Surcofo): overzicht van lidwoorden, voornaamwoorden, werkwoordstammen,
+                tijden, cijfers en kalender. Tik op een onderwerp voor de volledige pagina.
               </Text>
+            )}
+            {surcofoGroups.length === 0 ? (
+              <View style={styles.emptyStateWrap}>
+                <Text style={[styles.emptyState, { color: theme.textMuted }]}>
+                  Geen grammaticaonderwerpen gevonden voor deze zoekterm.
+                </Text>
+                {normalizedQuery.length > 0 && (
+                  <SuryoyeButton
+                    label="Wis zoekopdracht"
+                    variant="primary"
+                    haptic="selection"
+                    icon={<RotateCcw size={15} color={theme.onPrimary} style={styles.resetIcon} />}
+                    onPress={() => setSearchQuery("")}
+                    style={styles.resetBtn}
+                  />
+                )}
+              </View>
             ) : (
               surcofoGroups.map((group) => (
                 <View key={group.key} style={styles.groupBlock}>
@@ -312,11 +366,21 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     marginBottom: 4,
   },
+  emptyStateWrap: {
+    alignItems: "center",
+    paddingVertical: 20,
+    gap: 12,
+  },
   emptyState: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     textAlign: "center",
-    paddingVertical: 28,
+  },
+  resetBtn: {
+    alignSelf: "center",
+  },
+  resetIcon: {
+    flexShrink: 0,
   },
   storyCard: {
     flexDirection: "row",
