@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { GrammarSectionItem, studyContentRepository } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -76,11 +77,10 @@ export default function SurcofoDetailScreen() {
     currentIdx >= 0 && currentIdx < allSections.length - 1 ? allSections[currentIdx + 1] : null;
 
   const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace({ pathname: "/(tabs)/dictionary", params: { section: "surcofo" } });
+    navigateBackOrReplace(router, {
+      pathname: "/(tabs)/dictionary",
+      params: { section: "surcofo" },
+    });
   };
 
   if (!section) {

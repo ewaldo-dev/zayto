@@ -6,6 +6,7 @@ import { BookOpen } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { triggerNotificationHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import {
   ExerciseQuestionStatus,
   ReadingScriptMode,
@@ -144,15 +145,12 @@ export default function ReadingExercisesScreen() {
   };
 
   const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    if (story) {
-      router.replace({ pathname: "/reading/[id]", params: { id: story.id } });
-      return;
-    }
-    router.replace({ pathname: "/(tabs)/dictionary", params: { section: "readings" } });
+    navigateBackOrReplace(
+      router,
+      story
+        ? { pathname: "/reading/[id]", params: { id: story.id } }
+        : { pathname: "/(tabs)/dictionary", params: { section: "readings" } }
+    );
   };
 
   if (!story) {

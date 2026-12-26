@@ -1,6 +1,7 @@
 import React from "react";
-import { Href, useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { ScreenTopBar } from "../../../components/suryoye-ui/ScreenTopBar";
+import { navigateBackOrReplace } from "../../../engine/backNavigation";
 
 interface SettingsTopBarProps {
   title: string;
@@ -27,11 +28,7 @@ export function SettingsTopBar({
       onBack();
       return;
     }
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace(fallbackHref);
+    navigateBackOrReplace(router, fallbackHref);
   };
 
   return <ScreenTopBar centered title={title} subtitle={subtitle} onBack={handleBack} />;

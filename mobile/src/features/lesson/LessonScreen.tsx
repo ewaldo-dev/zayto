@@ -11,6 +11,7 @@ import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
@@ -38,11 +39,7 @@ export default function LessonScreen() {
   }, [summarySessionKey]);
 
   const safeBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace("/(tabs)/learn");
+    navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
   const exitGuard = useSessionExitGuard({
