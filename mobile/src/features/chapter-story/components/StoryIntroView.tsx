@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, BookOpen, Clock, Volume2 } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -101,38 +102,27 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
       </ScrollView>
 
       <View style={styles.footerActions}>
-        <Pressable
-          onPress={onStart}
-          accessibilityRole="button"
+        <SuryoyeButton
+          label="Start verhaal"
+          variant="primary"
+          haptic="none"
+          trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
           accessibilityLabel="Start verhaal"
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-          ]}
-        >
-          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Start verhaal</Text>
-          <ArrowRight size={18} color={theme.onPrimary} />
-        </Pressable>
+          onPress={onStart}
+          style={styles.fullWidthBtn}
+        />
 
         {isPreviouslyCompleted && (
-          <Pressable
-            onPress={onOpenPostReview}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label="Teruglezen met vertaling"
+            variant="secondary"
+            haptic="none"
+            icon={<BookOpen size={15} color={theme.textSecondary} />}
             accessibilityLabel="Teruglezen met vertaling"
-            style={({ pressed }) => [
-              styles.secondaryBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <BookOpen size={15} color={theme.textSecondary} />
-            <Text style={[styles.secondaryBtnText, { color: theme.textSecondary }]}>
-              Teruglezen met vertaling
-            </Text>
-          </Pressable>
+            onPress={onOpenPostReview}
+            style={styles.fullWidthBtn}
+            labelStyle={{ color: theme.textSecondary }}
+          />
         )}
       </View>
     </View>
@@ -234,32 +224,7 @@ const styles = StyleSheet.create({
   footerActions: {
     gap: 10,
   },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 16,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    minHeight: 52,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 16,
-  },
-  secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-  },
-  secondaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13.5,
+  fullWidthBtn: {
+    width: "100%",
   },
 });

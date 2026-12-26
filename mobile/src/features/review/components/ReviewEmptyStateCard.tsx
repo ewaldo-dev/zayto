@@ -9,6 +9,7 @@ import {
   PenLine,
   Volume2,
 } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";
@@ -89,18 +90,15 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
 
       <Text style={[styles.unlockHint, { color: theme.textMuted }]}>{copy.unlockHint}</Text>
 
-      <Pressable
-        onPress={onGoToLearnPath}
-        accessibilityRole="button"
+      <SuryoyeButton
+        label={copy.ctaLabel}
+        variant="primary"
+        haptic="none"
+        trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
         accessibilityLabel={copy.ctaLabel}
-        style={({ pressed }) => [
-          styles.primaryBtn,
-          { backgroundColor: theme.primary, opacity: pressed ? 0.92 : 1 },
-        ]}
-      >
-        <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>{copy.ctaLabel}</Text>
-        <ArrowRight size={16} color={theme.onPrimary} />
-      </Pressable>
+        onPress={onGoToLearnPath}
+        style={styles.fullWidthBtn}
+      />
 
       <Pressable
         onPress={handleToggleHowItWorks}
@@ -196,19 +194,8 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     paddingHorizontal: 4,
   },
-  primaryBtn: {
+  fullWidthBtn: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 14,
-  },
-  primaryBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
   },
   howToggleBtn: {
     flexDirection: "row",

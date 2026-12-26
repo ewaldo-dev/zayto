@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw, Volume2 } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -260,27 +261,14 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             </Pressable>
           )}
 
-          <Pressable
-            onPress={handleCheck}
+          <SuryoyeButton
+            label="Controleer"
+            variant="primary"
+            haptic="none"
             disabled={!ctrl.hasInk}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              {
-                backgroundColor: ctrl.hasInk ? theme.primary : theme.disabledSurface,
-                opacity: pressed ? 0.88 : 1,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.primaryBtnText,
-                { color: ctrl.hasInk ? theme.onPrimary : theme.disabledText },
-              ]}
-            >
-              Controleer
-            </Text>
-          </Pressable>
+            onPress={handleCheck}
+            style={styles.primaryBtn}
+          />
         </View>
       )}
 
@@ -420,14 +408,6 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 13,
-    borderRadius: 12,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
   skipLink: {
     flexDirection: "row",

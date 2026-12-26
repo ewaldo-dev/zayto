@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import { QuizFeedbackDock } from "../../quiz/components/QuizFeedbackDock";
@@ -35,49 +36,25 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
       ]}
     >
       {step?.type === "intro" && (
-        <Pressable
+        <SuryoyeButton
+          label="Begrepen"
+          variant="primary"
+          haptic="none"
+          trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
           onPress={ctrl.handleContinue}
-          style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-        >
-          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Begrepen</Text>
-          <ArrowRight size={18} color={theme.onPrimary} />
-        </Pressable>
+          style={styles.fullWidthBtn}
+        />
       )}
 
       {step?.type === "sentence_build" && !ctrl.isAnswered && (
-        <Pressable
+        <SuryoyeButton
+          label="Controleer"
+          variant="primary"
+          haptic="none"
           disabled={ctrl.sentenceBuildPicked.length !== step.sentenceBuild.targetChunks.length}
           onPress={ctrl.handleCheckSentenceBuild}
-          style={[
-            styles.primaryBtn,
-            {
-              backgroundColor:
-                ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
-                  ? theme.primary
-                  : theme.surface,
-              borderColor:
-                ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
-                  ? theme.primary
-                  : theme.border,
-              borderWidth:
-                ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length ? 0 : 1,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.primaryBtnText,
-              {
-                color:
-                  ctrl.sentenceBuildPicked.length === step.sentenceBuild.targetChunks.length
-                    ? theme.onPrimary
-                    : theme.textMuted,
-              },
-            ]}
-          >
-            Controleer
-          </Text>
-        </Pressable>
+          style={styles.fullWidthBtn}
+        />
       )}
 
       {step && step.type !== "intro" && ctrl.isAnswered && (
@@ -104,14 +81,7 @@ const styles = StyleSheet.create({
     minHeight: 74,
     justifyContent: "center",
   },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    borderRadius: 14,
+  fullWidthBtn: {
+    width: "100%",
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 16 },
 });

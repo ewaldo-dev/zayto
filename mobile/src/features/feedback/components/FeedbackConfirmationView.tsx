@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { AlertTriangle, CheckCircle2, CloudUpload } from "lucide-react-native";
+import { ResultHero, ResultHeroTone } from "../../../components/suryoye-ui/ResultHero";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 import { FeedbackSubmitResult } from "../model/feedbackTypes";
 
 interface FeedbackConfirmationViewProps {
@@ -27,7 +28,7 @@ export function FeedbackConfirmationView({
   const isUnconfigured = submitResult.delivery === "queued_unconfigured";
   const isNoConsent = submitResult.delivery === "queued_no_consent";
 
-  const iconBg = isSent ? theme.oliveSoft : isError ? theme.primarySoft : theme.goldSoft;
+  const heroTone: ResultHeroTone = isSent ? "olive" : isError ? "primary" : "saffron";
   const title = isSent
     ? "Bedankt voor je feedback"
     : isError
@@ -49,34 +50,28 @@ export function FeedbackConfirmationView({
 
   return (
     <View style={[styles.confirmationBox, { paddingBottom: bottomSafePad }]}>
-      <View style={[styles.confirmIconCircle, { backgroundColor: iconBg }]}>
-        {isSent ? (
-          <CheckCircle2 size={32} color={theme.successText} />
-        ) : isError ? (
-          <AlertTriangle size={32} color={theme.errorText} />
-        ) : (
-          <CloudUpload size={32} color={theme.terracottaText} />
-        )}
-      </View>
-      <Text style={[styles.confirmTitle, { color: theme.textPrimary }]}>{title}</Text>
-      <Text style={[styles.confirmBody, { color: theme.textSecondary }]}>{body}</Text>
-      {isError ? (
-        <Pressable
-          onPress={onRetry}
-          style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Probeer opnieuw</Text>
-        </Pressable>
-      ) : (
-        <Pressable
-          onPress={onClose}
-          style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>Sluiten</Text>
-        </Pressable>
-      )}
+      <ResultHero
+        icon={
+          isSent ? (
+            <CheckCircle2 size={32} color={theme.successText} />
+          ) : isError ? (
+            <AlertTriangle size={32} color={theme.errorText} />
+          ) : (
+            <CloudUpload size={32} color={theme.terracottaText} />
+          )
+        }
+        title={title}
+        subtitle={body}
+        tone={heroTone}
+        size="sm"
+      />
+      <SuryoyeButton
+        label={isError ? "Probeer opnieuw" : "Sluiten"}
+        variant="primary"
+        haptic="none"
+        onPress={isError ? onRetry : onClose}
+        style={styles.fullWidthBtn}
+      />
     </View>
   );
 }
@@ -86,37 +81,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 16,
     paddingBottom: 28,
-    gap: 12,
+    gap: 18,
   },
-  confirmIconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  confirmTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 18,
-    textAlign: "center",
-  },
-  confirmBody: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
-    marginBottom: 6,
-  },
-  primaryBtn: {
+  fullWidthBtn: {
     width: "100%",
-    height: 48,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
   },
 });
