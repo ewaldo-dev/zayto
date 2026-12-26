@@ -1,5 +1,5 @@
 import React from "react";
-import { useAudioPlaybackState } from "../../engine/useAudioPlaybackState";
+import { useAudioItemPlaybackStatus } from "../../engine/useAudioPlaybackState";
 import { AudioIconButton, AudioIconButtonProps } from "../suryoye-ui/AudioIconButton";
 
 export interface BoundAudioIconButtonProps extends Omit<
@@ -11,9 +11,9 @@ export interface BoundAudioIconButtonProps extends Omit<
 }
 
 /**
- * Self-contained AudioIconButton that subscribes to `useAudioPlaybackState()`
- * for a single `itemId`, keeping parent screens and canvases from re-rendering
- * on playback state transitions.
+ * Self-contained AudioIconButton that subscribes selectively to playback status
+ * for a single `itemId`, keeping parent screens and sibling rows from re-rendering
+ * on unrelated playback transitions.
  */
 export const BoundAudioIconButton: React.FC<BoundAudioIconButtonProps> = ({
   itemId,
@@ -21,9 +21,9 @@ export const BoundAudioIconButton: React.FC<BoundAudioIconButtonProps> = ({
   accessibilityLabel,
   ...rest
 }) => {
-  const audioState = useAudioPlaybackState();
-  const isPlaying = audioState.activeItemId === itemId && audioState.status === "playing";
-  const isLoading = audioState.activeItemId === itemId && audioState.status === "loading";
+  const status = useAudioItemPlaybackStatus(itemId);
+  const isPlaying = status === "playing";
+  const isLoading = status === "loading";
 
   return (
     <AudioIconButton

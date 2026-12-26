@@ -1,12 +1,37 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import React from "react";
+import { View } from "react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { BoundAudioIconButton } from "../../../src/components/audio/BoundAudioIconButton";
-import type { AudioPlaybackSnapshot } from "../../../src/engine/audio";
+import type { AudioItemPlaybackStatus } from "../../../src/engine/useAudioPlaybackState";
+import { useAudioItemPlaybackStatus } from "../../../src/engine/useAudioPlaybackState";
 
-const mockUseAudioPlaybackState = jest.fn<AudioPlaybackSnapshot, []>();
+const mockListeners = new Set<() => void>();
+let mockActiveItemId: string | null = null;
+let mockStatus: "idle" | "loading" | "playing" | "error" = "idle";
 
-jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
-  useAudioPlaybackState: () => mockUseAudioPlaybackState(),
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: {
+    subscribe: (listener: () => void) => {
+      mockListeners.add(listener);
+      return () => {
+        mockListeners.delete(listener);
+      };
+    },
+    getPlaybackState: () => ({
+      activeItemId: mockStatus === "error" ? null : mockActiveItemId,
+      status: mockStatus,
+      errorItemId: mockStatus === "error" ? mockActiveItemId : null,
+    }),
+  },
 }));
+
+function emitAudioState(activeItemId: string | null, status: AudioItemPlaybackStatus): void {
+  mockActiveItemId = activeItemId;
+  mockStatus = status;
+  for (const listener of mockListeners) {
+    listener();
+  }
+}
 
 jest.mock("lucide-react-native", () => ({
   Square: () => null,
@@ -16,11 +41,9 @@ jest.mock("lucide-react-native", () => ({
 describe("BoundAudioIconButton", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseAudioPlaybackState.mockReturnValue({
-      activeItemId: null,
-      status: "idle",
-      errorItemId: null,
-    });
+    mockListeners.clear();
+    mockActiveItemId = null;
+    mockStatus = "idle";
   });
 
   test("renders idle label and invokes onPress", async () => {
@@ -41,11 +64,8 @@ describe("BoundAudioIconButton", () => {
 
   test("marks button busy and blocks taps while loading matching itemId", async () => {
     const onPress = jest.fn();
-    mockUseAudioPlaybackState.mockReturnValue({
-      activeItemId: "word_1",
-      status: "loading",
-      errorItemId: null,
-    });
+    mockActiveItemId = "word_1";
+    mockStatus = "loading";
 
     const { getByLabelText } = await render(
       <BoundAudioIconButton
@@ -62,11 +82,8 @@ describe("BoundAudioIconButton", () => {
   });
 
   test("switches to default and custom stopAccessibilityLabel while playing", async () => {
-    mockUseAudioPlaybackState.mockReturnValue({
-      activeItemId: "word_1",
-      status: "playing",
-      errorItemId: null,
-    });
+    mockActiveItemId = "word_1";
+    mockStatus = "playing";
 
     const { getByLabelText, rerender } = await render(
       <BoundAudioIconButton
@@ -90,11 +107,8 @@ describe("BoundAudioIconButton", () => {
 
   test("stays idle when a different itemId is playing or loading", async () => {
     const onPress = jest.fn();
-    mockUseAudioPlaybackState.mockReturnValue({
-      activeItemId: "word_other",
-      status: "playing",
-      errorItemId: null,
-    });
+    mockActiveItemId = "word_other";
+    mockStatus = "playing";
 
     const { getByLabelText } = await render(
       <BoundAudioIconButton
@@ -108,5 +122,49 @@ describe("BoundAudioIconButton", () => {
     expect(btn.props.accessibilityState).toMatchObject({ disabled: false, busy: false });
     await fireEvent.press(btn);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not re-render unaffected items when another item transitions state", async () => {
+    let rendersA = 0;
+    let rendersB = 0;
+
+    const Probe: React.FC<{ itemId: string; onRender: () => void }> = ({ itemId, onRender }) => {
+      useAudioItemPlaybackStatus(itemId);
+      onRender();
+      return <View />;
+    };
+
+    await render(
+      <View>
+        <Probe
+          itemId="item_a"
+          onRender={() => {
+            rendersA += 1;
+          }}
+        />
+        <Probe
+          itemId="item_b"
+          onRender={() => {
+            rendersB += 1;
+          }}
+        />
+      </View>
+    );
+
+    const initialA = rendersA;
+    const initialB = rendersB;
+
+    await act(async () => {
+      emitAudioState("item_a", "loading");
+    });
+    await act(async () => {
+      emitAudioState("item_a", "playing");
+    });
+    await act(async () => {
+      emitAudioState(null, "idle");
+    });
+
+    expect(rendersA).toBeGreaterThan(initialA);
+    expect(rendersB).toBe(initialB);
   });
 });

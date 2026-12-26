@@ -19,6 +19,13 @@ const mockUseAudioPlaybackState = jest.fn<AudioPlaybackSnapshot, []>();
 
 jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
   useAudioPlaybackState: () => mockUseAudioPlaybackState(),
+  useAudioItemPlaybackStatus: (itemId: string | null | undefined) => {
+    const state = mockUseAudioPlaybackState();
+    if (!itemId) return "idle";
+    if (state.status === "error" && state.errorItemId === itemId) return "error";
+    if (state.activeItemId !== itemId) return "idle";
+    return state.status === "playing" || state.status === "loading" ? state.status : "idle";
+  },
 }));
 
 jest.mock("lucide-react-native", () => ({

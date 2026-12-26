@@ -16,7 +16,6 @@ import { SearchField } from "../../components/suryoye-ui/SearchField";
 import { SegmentedControl } from "../../components/suryoye-ui/SegmentedControl";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
-import { useAudioPlaybackState } from "../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../theme/colors";
 import {
   centeredContentStyle,
@@ -48,7 +47,6 @@ const LETTER_GRID_GAP = 10;
 export default function AlphabetHubScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useAlphabetHubController();
-  const audioState = useAudioPlaybackState();
   const { width: windowWidth } = useWindowDimensions();
   const isCompactWidth = windowWidth < COMPACT_WIDTH_BREAKPOINT;
   const gridColumns = isCompactWidth ? 2 : 3;
@@ -69,7 +67,6 @@ export default function AlphabetHubScreen() {
   );
 
   const handlePlayCardAudio = useCallback((target: CardAudioTarget) => {
-    triggerSelectionHaptic();
     suraytAudio.togglePronunciation(target.itemKey, target.audioUrl, 1.0, target.audioAltUrl);
   }, []);
 
@@ -291,16 +288,6 @@ export default function AlphabetHubScreen() {
                     soundDisplay={soundDisplay}
                     audioTarget={audioTarget}
                     isSaved={ctrl.savedLetterIds.has(letter.id)}
-                    isAudioLoading={
-                      Boolean(audioTarget) &&
-                      audioState.activeItemId === audioTarget?.itemKey &&
-                      audioState.status === "loading"
-                    }
-                    isAudioPlaying={
-                      Boolean(audioTarget) &&
-                      audioState.activeItemId === audioTarget?.itemKey &&
-                      audioState.status === "playing"
-                    }
                     onPlayAudio={handlePlayCardAudio}
                     onPress={ctrl.setSelectedLetter}
                   />
