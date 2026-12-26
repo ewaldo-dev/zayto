@@ -23,9 +23,9 @@ import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS, padSertoText } from "../../theme/typography";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
+import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
-import { ScriptLessonQuizStage } from "./components/ScriptLessonQuizStage";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
 import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
 import { useScriptLessonController } from "./hooks/useScriptLessonController";
@@ -218,7 +218,7 @@ export default function ScriptLessonScreen() {
                 onSelectJoiningIndex={ctrl.handleSelectJoiningIndex}
               />
             ) : ctrl.activeStep?.kind === "quiz" ? (
-              <ScriptLessonQuizStage
+              <ScriptQuizStage
                 question={ctrl.activeStep.question}
                 isRetry={ctrl.activeStep.isRetry}
                 selectedId={ctrl.selectedId}
