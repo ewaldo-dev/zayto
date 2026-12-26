@@ -180,7 +180,7 @@
        - **Buttons:** Use `SuryoyeButton` (`variant`, `icon`, `disabled`, `loading`, `haptic`) for standard CTAs. Always use theme contrast tokens (`onPrimary`, `onOlive`, `onSaffron`, `onSuccess`, `onTerracotta`, `onError`), never hardcoded `#FFFFFF`.
        - **Progress bars:** Use `SmoothProgressBar` (`progressPct` with finite 0-100 clamping, `trackColor`, `fillColor`, `height`, `radius`, `style`) instead of inline `progressTrack`/`progressFill` views.
        - **Haptics:** Use `mobile/src/core/utils/hapticsUtils.ts` (`triggerSelectionHaptic`, `triggerImpactHaptic`, `triggerNotificationHaptic`); direct `expo-haptics` imports outside `hapticsUtils.ts` are blocked by `check-architecture.mjs`.
-       - **Bottom sheets, top bars, empty states & 2.10 primitives:** Use `BottomSheet` (with `keyboardAware` for modal sheets containing a `TextInput`), `SheetHeader`, `SheetOptionRow`/`SheetActionRow`, `ScreenTopBar`, `EmptyStateView`, `AudioIconButton`, `Pill`, `SearchField`, and `WordListRow`.
+       - **Bottom sheets, top bars, empty states & 2.10 primitives:** Use `BottomSheet` (with `keyboardAware` for modal sheets containing a `TextInput`), `SheetHeader`, `SheetOptionRow`/`SheetActionRow`, `ScreenTopBar`, `EmptyStateView`, `AudioIconButton`, `Pill`, `SearchField`, `SegmentedControl`, and `WordListRow`.
   4. **Native dev build & intentional keyboard architecture split:**
      - **Android dev build required (no Expo Go):** `react-native-keyboard-controller` and `expo-dev-client` are installed in `mobile/package.json` for native Android overlay-IME handling (`<KeyboardProvider>` in `mobile/src/app/_layout.tsx`). Any new native module requires an explicit native rebuild / dev build callout.
      - **Intentional split by window model:**

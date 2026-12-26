@@ -1,14 +1,30 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen, BookText } from "lucide-react-native";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "../../components/suryoye-ui/SegmentedControl";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { ReferenceLibraryPane, type ReferencePaneMode } from "./components/ReferenceLibraryPane";
+
+const REFERENCE_TAB_OPTIONS: readonly SegmentedControlOption<ReferencePaneMode>[] = [
+  {
+    value: "readings",
+    label: "Verhalen",
+    renderIcon: (color) => <BookOpen size={14} color={color} />,
+  },
+  {
+    value: "surcofo",
+    label: "Grammatica",
+    renderIcon: (color) => <BookText size={14} color={color} />,
+  },
+];
 
 /**
  * Standalone fallback route (/reading) wrapping ReferenceLibraryPane for deep links
@@ -38,60 +54,15 @@ export default function ReadingLibraryScreen() {
         onBack={() => router.back()}
       />
 
-      <View style={styles.tabRow}>
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            setActiveTab("readings");
-          }}
-          style={[
-            styles.tabBtn,
-            {
-              backgroundColor: activeTab === "readings" ? theme.primary : theme.surfaceElevated,
-              borderColor: activeTab === "readings" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <BookOpen
-            size={14}
-            color={activeTab === "readings" ? theme.onPrimary : theme.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: activeTab === "readings" ? theme.onPrimary : theme.textSecondary },
-            ]}
-          >
-            Verhalen
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            setActiveTab("surcofo");
-          }}
-          style={[
-            styles.tabBtn,
-            {
-              backgroundColor: activeTab === "surcofo" ? theme.primary : theme.surfaceElevated,
-              borderColor: activeTab === "surcofo" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <BookText
-            size={14}
-            color={activeTab === "surcofo" ? theme.onPrimary : theme.textSecondary}
-          />
-          <Text
-            style={[
-              styles.tabLabel,
-              { color: activeTab === "surcofo" ? theme.onPrimary : theme.textSecondary },
-            ]}
-          >
-            Grammatica
-          </Text>
-        </Pressable>
-      </View>
+      <SegmentedControl
+        variant="cards"
+        size="md"
+        haptic="selection"
+        options={REFERENCE_TAB_OPTIONS}
+        value={activeTab}
+        onChange={setActiveTab}
+        style={styles.tabRow}
+      />
 
       <ReferenceLibraryPane mode={activeTab} />
     </SafeAreaView>
@@ -109,22 +80,9 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   tabRow: {
-    flexDirection: "row",
-    gap: 10,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 6,
     ...centeredContentStyle,
   },
-  tabBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 9,
-  },
-  tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
 });

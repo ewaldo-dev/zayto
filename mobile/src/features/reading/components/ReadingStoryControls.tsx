@@ -1,6 +1,10 @@
 import type React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Languages, Layers, List } from "lucide-react-native";
+import {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "../../../components/suryoye-ui/SegmentedControl";
 import type { ReadingScriptMode, ReadingViewMode } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -17,10 +21,10 @@ interface ReadingStoryControlsProps {
   onToggleShowAllTranslations: () => void;
 }
 
-const MODE_OPTIONS: { key: ReadingScriptMode; label: string }[] = [
-  { key: "both", label: "Beide" },
-  { key: "serto", label: "Alleen Serto" },
-  { key: "latin", label: "Alleen Latijn" },
+const MODE_OPTIONS: readonly SegmentedControlOption<ReadingScriptMode>[] = [
+  { value: "both", label: "Beide" },
+  { value: "serto", label: "Alleen Serto" },
+  { value: "latin", label: "Alleen Latijn" },
 ];
 
 /**
@@ -40,36 +44,14 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
 
   return (
     <View style={styles.controlsWrap}>
-      <View style={styles.modeRow}>
-        {MODE_OPTIONS.map((opt) => {
-          const active = scriptMode === opt.key;
-          return (
-            <Pressable
-              key={opt.key}
-              onPress={() => {
-                triggerSelectionHaptic();
-                onChangeScriptMode(opt.key);
-              }}
-              style={[
-                styles.modeBtn,
-                {
-                  backgroundColor: active ? theme.primary : theme.surfaceElevated,
-                  borderColor: active ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.modeLabel,
-                  { color: active ? theme.onPrimary : theme.textSecondary },
-                ]}
-              >
-                {opt.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedControl
+        variant="cards"
+        size="sm"
+        haptic="selection"
+        options={MODE_OPTIONS}
+        value={scriptMode}
+        onChange={onChangeScriptMode}
+      />
 
       <View style={styles.subControlRow}>
         <Pressable
@@ -133,17 +115,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     gap: 8,
   },
-  modeRow: { flexDirection: "row", gap: 8 },
-  modeBtn: {
-    flex: 1,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modeLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, textAlign: "center" },
   subControlRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   subControlBtn: {
     flex: 1,

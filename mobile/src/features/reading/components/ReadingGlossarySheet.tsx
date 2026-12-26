@@ -3,6 +3,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { BookOpen, Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SearchField } from "../../../components/suryoye-ui/SearchField";
+import { SegmentedControl } from "../../../components/suryoye-ui/SegmentedControl";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
@@ -228,50 +229,16 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
             />
 
             {activeSet && activeSet.size > 0 && (
-              <View style={styles.filterRow}>
-                <Pressable
-                  onPress={() => setOnlyCurrentParagraph(false)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: !onlyCurrentParagraph }}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor: !onlyCurrentParagraph ? theme.primary : theme.surface,
-                      borderColor: !onlyCurrentParagraph ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.filterChipText,
-                      { color: !onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
-                    ]}
-                  >
-                    Hele verhaal ({glossary.length})
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setOnlyCurrentParagraph(true)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: onlyCurrentParagraph }}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor: onlyCurrentParagraph ? theme.primary : theme.surface,
-                      borderColor: onlyCurrentParagraph ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.filterChipText,
-                      { color: onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
-                    ]}
-                  >
-                    Deze alinea ({activeSet.size})
-                  </Text>
-                </Pressable>
-              </View>
+              <SegmentedControl
+                variant="track"
+                size="sm"
+                options={[
+                  { value: "all", label: `Hele verhaal (${glossary.length})` },
+                  { value: "paragraph", label: `Deze alinea (${activeSet.size})` },
+                ]}
+                value={onlyCurrentParagraph ? "paragraph" : "all"}
+                onChange={(next) => setOnlyCurrentParagraph(next === "paragraph")}
+              />
             )}
 
             <FlatList
@@ -347,14 +314,6 @@ const styles = StyleSheet.create({
   glossaryRowPad: {
     paddingHorizontal: 16,
   },
-  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  filterChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  filterChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   scrollList: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,
