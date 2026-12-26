@@ -237,11 +237,11 @@ describe("LearnPathScriptPhase", () => {
     );
 
     const tree = toJSON() as unknown as {
-      children: Array<{
-        children?: Array<{
-          children?: Array<{ props?: { style?: StyleProp<ViewStyle> } }>;
-        }>;
-      }>;
+      children: {
+        children?: {
+          children?: { props?: { style?: StyleProp<ViewStyle> } }[];
+        }[];
+      }[];
     };
     const completedStopRow = tree.children[1];
     const completedBottomConnector = completedStopRow.children?.[0]?.children?.[2];
