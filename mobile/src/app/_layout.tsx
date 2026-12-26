@@ -1,24 +1,10 @@
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  AppState,
-  I18nManager,
-  Image,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, I18nManager, Image, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { initializeDatabase } from "../db/client";
-import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
-import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
-import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
-import { syncUserStatsFromDb } from "../engine/tracker";
-import { useAppStore } from "../store/useAppStore";
+import { useRootAppBootstrap } from "../hooks/useRootAppBootstrap";
 import { useSuryoyeTheme } from "../theme/colors";
 import { AudioErrorBanner } from "../components/suryoye-ui/AudioErrorBanner";
 import { AppErrorView } from "../components/suryoye-ui/AppErrorView";
@@ -26,8 +12,6 @@ import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
 import { RootErrorCatcher } from "../components/suryoye-ui/RootErrorBoundary";
 import { XpGainToast } from "../components/suryoye-ui/XpGainToast";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
-import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
-import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
 
 export { RootErrorBoundary as ErrorBoundary } from "../components/suryoye-ui/RootErrorBoundary";
 
@@ -39,9 +23,7 @@ if (I18nManager.isRTL) {
 
 function RootLayout() {
   const theme = useSuryoyeTheme();
-  const [dbReady, setDbReady] = useState(false);
-  const [dbError, setDbError] = useState(false);
-  const [dbRetryToken, setDbRetryToken] = useState(0);
+  const { dbReady, dbError, retryInit } = useRootAppBootstrap();
 
   const [fontsLoaded] = useFonts({
     "NotoSansSyriacWestern-Regular": require("../../assets/fonts/NotoSansSyriacWestern-Regular.ttf"),
@@ -49,83 +31,12 @@ function RootLayout() {
     "NotoSans-Bold": require("../../assets/fonts/NotoSans-Bold.ttf"),
   });
 
-  useEffect(() => {
-    let mounted = true;
-    try {
-      purgeOrphanedTempRecordings();
-    } catch {
-      // Non-blocking crash-recovery sweep for orphaned temp voice recordings.
-    }
-    initializeDatabase()
-      .then(() => {
-        if (__DEV__) {
-          try {
-            applyDevExperienceOnStartup();
-          } catch (seedErr) {
-            console.warn("Failed to apply developer startup experience:", seedErr);
-          }
-        }
-        try {
-          syncUserStatsFromDb();
-          const prefs = studyContentRepository.getOnboardingPreferences();
-          const store = useAppStore.getState();
-          store.setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
-          store.setScriptSpeakingMode(prefs.scriptSpeakingMode);
-          const legalAccepted = Boolean(prefs.legalAcceptedAt);
-          const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
-          store.setLegalAccepted(legalAccepted);
-          store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
-          store.setCrashReportingEnabled(crashReportingEnabled);
-          syncSentryActivation(legalAccepted, crashReportingEnabled);
-          feedbackSyncService.setQueueStatusListener(({ pendingCount, failedCount }) => {
-            useAppStore.getState().setPendingFeedbackCount(pendingCount);
-            useAppStore.getState().setFailedFeedbackCount(failedCount);
-          });
-          feedbackSyncService.initializeStartup();
-          feedbackSyncService.startNetworkSync();
-          if (legalAccepted) {
-            void feedbackSyncService.flushPending();
-          }
-        } catch (syncErr) {
-          console.warn("Failed to sync user stats from SQLite:", syncErr);
-        }
-        if (mounted) setDbReady(true);
-      })
-      .catch((err) => {
-        console.error("Failed to initialize surayt.db:", err);
-        if (mounted) setDbError(true);
-      });
-    return () => {
-      mounted = false;
-      feedbackSyncService.stopNetworkSync();
-    };
-  }, [dbRetryToken]);
-
-  // Automatic midnight & foreground sync of todayXp, totalXp, and streak
-  useEffect(() => {
-    if (!dbReady) return;
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        try {
-          syncUserStatsFromDb();
-          if (useAppStore.getState().legalAccepted) {
-            void feedbackSyncService.flushPending();
-          }
-        } catch {}
-      }
-    });
-    return () => sub.remove();
-  }, [dbReady]);
-
   if (dbError) {
     return (
       <AppErrorView
         title="De database kon niet worden geladen"
         description="Zayto kon het lesmateriaal op dit toestel niet openen. Probeer het opnieuw. Blijft dit gebeuren, neem dan contact op via onze supportpagina."
-        onRetry={() => {
-          setDbError(false);
-          setDbRetryToken((n) => n + 1);
-        }}
+        onRetry={retryInit}
         showSupportLink
         fontsLoaded={fontsLoaded}
       />

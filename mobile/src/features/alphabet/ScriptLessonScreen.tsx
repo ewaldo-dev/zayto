@@ -1,30 +1,20 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  MicOff,
-  PenOff,
-  Volume2,
-  VolumeX,
-  XCircle,
-} from "lucide-react-native";
+import { ArrowLeft, MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
-import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { SURAYT_FONTS, padSertoText } from "../../theme/typography";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
+import { ScriptLessonBottomDock } from "./components/ScriptLessonBottomDock";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
 import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
@@ -254,109 +244,25 @@ export default function ScriptLessonScreen() {
           </ScrollView>
 
           {/* 3. Fixed Bottom Action Dock */}
-          {ctrl.activeStep?.kind !== "speak" && ctrl.activeStep?.kind !== "write" && (
-            <View style={[styles.bottomDock, { borderTopColor: theme.border }]}>
-              <View style={styles.bottomDockInner}>
-                {ctrl.activeStep?.kind === "intro" ? (
-                  <View style={styles.introDockRow}>
-                    {ctrl.canGoBackIntro && (
-                      <Pressable
-                        onPress={ctrl.handleStepBack}
-                        accessibilityRole="button"
-                        style={({ pressed }) => [
-                          styles.backStepBtn,
-                          {
-                            backgroundColor: theme.surfaceElevated,
-                            borderColor: theme.border,
-                            opacity: pressed ? 0.8 : 1,
-                          },
-                        ]}
-                      >
-                        <ArrowLeft size={16} color={theme.textPrimary} />
-                        <Text style={[styles.backStepText, { color: theme.textPrimary }]}>
-                          Vorige
-                        </Text>
-                      </Pressable>
-                    )}
-                    <SuryoyeButton
-                      label={ctrl.introCtaLabel}
-                      onPress={ctrl.handleAdvance}
-                      variant="primary"
-                      trailingIcon={
-                        !ctrl.introCtaIsJoiningStep ? (
-                          <ArrowRight size={17} color={theme.onPrimary} />
-                        ) : undefined
-                      }
-                      style={styles.dockPrimaryFlex}
-                    />
-                  </View>
-                ) : ctrl.activeStep?.kind === "quiz" && ctrl.selectedId !== null ? (
-                  (() => {
-                    const quizQuestion = ctrl.activeStep.question;
-                    const isCorrectAnswer = ctrl.selectedId === quizQuestion.correctOptionId;
-                    return (
-                      <View style={styles.feedbackDock}>
-                        <View
-                          style={[
-                            styles.feedbackBanner,
-                            {
-                              backgroundColor: isCorrectAnswer
-                                ? theme.oliveSoft
-                                : theme.primarySoft,
-                              borderColor: isCorrectAnswer ? theme.olive : theme.error,
-                            },
-                          ]}
-                        >
-                          {isCorrectAnswer ? (
-                            <CheckCircle2 size={18} color={theme.oliveText} />
-                          ) : (
-                            <XCircle size={18} color={theme.errorText} />
-                          )}
-                          <Text
-                            style={[styles.feedbackLine, { color: theme.textPrimary }]}
-                            numberOfLines={2}
-                          >
-                            {quizQuestion.explanationNl
-                              .split(/([\u0700-\u074F\u200D]+)/g)
-                              .map((part, idx) =>
-                                /[\u0700-\u074F]/.test(part) ? (
-                                  <Text key={idx} style={styles.inlineSerto}>
-                                    {padSertoText(part)}
-                                  </Text>
-                                ) : (
-                                  part
-                                )
-                              )}
-                          </Text>
-                        </View>
-                        <SuryoyeButton
-                          label={
-                            ctrl.stepIndex + 1 >= ctrl.queue.length
-                              ? "Bekijk resultaat"
-                              : "Volgende"
-                          }
-                          onPress={ctrl.handleAdvance}
-                          variant={isCorrectAnswer ? "growth" : "primary"}
-                          trailingIcon={
-                            <ArrowRight
-                              size={17}
-                              color={isCorrectAnswer ? theme.onOlive : theme.onPrimary}
-                            />
-                          }
-                          style={styles.dockPrimaryBtn}
-                        />
-                      </View>
-                    );
-                  })()
-                ) : (
-                  <View style={styles.dockHintWrap}>
-                    <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
-                      Kies het juiste antwoord
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </View>
+          {(ctrl.activeStep?.kind === "intro" || ctrl.activeStep?.kind === "quiz") && (
+            <ScriptLessonBottomDock
+              kind={ctrl.activeStep.kind}
+              canGoBackIntro={ctrl.canGoBackIntro}
+              introCtaLabel={ctrl.introCtaLabel}
+              introCtaIsJoiningStep={ctrl.introCtaIsJoiningStep}
+              selectedId={ctrl.selectedId}
+              correctOptionId={
+                ctrl.activeStep.kind === "quiz"
+                  ? ctrl.activeStep.question.correctOptionId
+                  : undefined
+              }
+              explanationNl={
+                ctrl.activeStep.kind === "quiz" ? ctrl.activeStep.question.explanationNl : undefined
+              }
+              isLastStep={ctrl.stepIndex + 1 >= ctrl.queue.length}
+              onStepBack={ctrl.handleStepBack}
+              onAdvance={ctrl.handleAdvance}
+            />
           )}
         </>
       )}
@@ -385,52 +291,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 18,
   },
-  bottomDock: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  bottomDockInner: {
-    ...centeredContentStyle,
-  },
-  introDockRow: { flexDirection: "row", gap: 10 },
-  backStepBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  backStepText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  dockPrimaryFlex: { flex: 1 },
-  dockPrimaryBtn: {
-    width: "100%",
-  },
-  feedbackDock: { gap: 10 },
-  feedbackBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  feedbackLine: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  inlineSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 19,
-    includeFontPadding: true,
-  },
-  dockHintWrap: { height: 48, alignItems: "center", justifyContent: "center" },
-  dockHintText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
 });
