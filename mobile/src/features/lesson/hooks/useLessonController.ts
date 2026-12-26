@@ -425,10 +425,30 @@ export function useLessonController(
     }
   };
 
+  const hasSessionProgress =
+    !isCompleted &&
+    Boolean(roundData) &&
+    steps.length > 0 &&
+    (currentIdx > 0 || isAnswered || spokenCountThisRun > 0);
+
+  const exitTitle =
+    isRemediationMode || isSpeakingCatchUpMode || isWriteTrainingMode
+      ? "Oefening stoppen?"
+      : "Les stoppen?";
+
+  const exitMessage = isRemediationMode
+    ? "Als je nu stopt, blijft het fouten oefenen voor de toets openstaan en begin je de volgende keer opnieuw."
+    : isSpeakingCatchUpMode
+      ? "Je ingesproken woorden blijven bewaard. Je kunt de rest later verder oefenen."
+      : "Als je nu stopt, begin je de volgende keer weer bij het begin van deze ronde. Je beantwoorde vragen blijven wel bewaard voor je voortgang.";
+
   return {
     isRemediationMode,
     isSpeakingCatchUpMode,
     isWriteTrainingMode,
+    hasSessionProgress,
+    exitTitle,
+    exitMessage,
     roundData,
     steps,
     currentIdx,

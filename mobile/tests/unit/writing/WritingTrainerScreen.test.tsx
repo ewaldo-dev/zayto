@@ -9,6 +9,11 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+jest.mock("expo-router", () => ({
+  useNavigation: () => ({ setOptions: jest.fn() }),
+  useFocusEffect: () => {},
+}));
+
 jest.mock("lucide-react-native", () => ({
   ArrowLeft: () => null,
   Check: () => null,

@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { BookOpen, Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SearchField } from "../../../components/suryoye-ui/SearchField";
@@ -9,10 +8,14 @@ import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
-import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { findOfflineAudioForGlossary, type OfflineWordAudioMatch } from "../model/readingTextModel";
+
+const GlossarySeparator: React.FC = () => {
+  const theme = useSuryoyeTheme();
+  return <View style={[styles.separator, { backgroundColor: theme.border }]} />;
+};
 
 interface EnrichedGlossaryItem {
   item: ReadingGlossaryItem;
@@ -45,10 +48,6 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const { keyboardHeightSv } = useKeyboardHeight({ insideModal: true });
-  const keyboardPaddingStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardHeightSv.value,
-  }));
   const [query, setQuery] = useState("");
   const [onlyCurrentParagraph, setOnlyCurrentParagraph] = useState(false);
   const [prevVisible, setPrevVisible] = useState(visible);
@@ -99,7 +98,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
   const selectedAudio = selectedItem ? findOfflineAudioForGlossary(selectedItem, audioIndex) : null;
 
   const renderGlossaryRow = useCallback(
-    ({ item: { item, matchAudio }, index }: { item: EnrichedGlossaryItem; index: number }) => (
+    ({ item: { item, matchAudio } }: { item: EnrichedGlossaryItem }) => (
       <WordListRow
         primaryText={item.suraytLat}
         secondaryText={item.translationNl}
@@ -107,7 +106,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
         cleanSerto={false}
         sertoPosition="inline-top"
         sertoVariant="sm"
-        showDivider={index < filteredItems.length - 1}
+        showDivider={false}
         audio={
           matchAudio
             ? {
@@ -128,13 +127,14 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
         style={styles.glossaryRowPad}
       />
     ),
-    [filteredItems.length, storyId]
+    [storyId]
   );
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
+      keyboardAware
       maxHeight="82%"
       contentPaddingHorizontal={0}
       bottomInsetExtra={14}
@@ -211,7 +211,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
           </Pressable>
         </ScrollView>
       ) : (
-        <Animated.View style={[styles.listWrap, keyboardPaddingStyle]}>
+        <View style={styles.listWrap}>
           <SearchField
             value={query}
             onChangeText={setQuery}
@@ -271,6 +271,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
             data={filteredItems}
             keyExtractor={(entry) => String(entry.item.num)}
             renderItem={renderGlossaryRow}
+            ItemSeparatorComponent={GlossarySeparator}
             style={styles.scrollList}
             contentContainerStyle={styles.scrollListContent}
             showsVerticalScrollIndicator
@@ -283,7 +284,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               </Text>
             }
           />
-        </Animated.View>
+        </View>
       )}
     </BottomSheet>
   );
@@ -354,35 +355,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 24,
   },
-  glossaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 10,
-  },
-  glossaryMain: { flex: 1, minWidth: 0, gap: 2 },
-  glossaryTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  rowLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, flexShrink: 1 },
-  rowSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 20,
-    lineHeight: 32,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  rowNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
-  rowAudioBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
+  separator: {
+    height: StyleSheet.hairlineWidth,
   },
 });

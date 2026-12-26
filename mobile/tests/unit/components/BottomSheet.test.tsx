@@ -122,4 +122,41 @@ describe("BottomSheet family", () => {
       expect.arrayContaining([expect.objectContaining({ paddingTop: 0, paddingHorizontal: 16 })])
     );
   });
+
+  test("keyboardAware attaches collapsable={false} refs, onLayout on root, and avoids double paddingBottom", async () => {
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="keyboard-aware-sheet"
+        visible
+        keyboardAware
+        bottomInsetExtra={14}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Zoeklijst</Text>
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("keyboard-aware-sheet");
+    const rootView = modal.children[0] as unknown as {
+      props: { collapsable?: boolean; onLayout?: unknown };
+      children: { props: { collapsable?: boolean; style: unknown } }[];
+    };
+    const sheetView = rootView.children[1];
+
+    expect(rootView.props.collapsable).toBe(false);
+    expect(typeof rootView.props.onLayout).toBe("function");
+    expect(sheetView.props.collapsable).toBe(false);
+
+    // Base paddingBottom (max(12 + 14, 24) = 26) is owned solely by animated style, never doubled.
+    const stylesList = Array.isArray(sheetView.props.style)
+      ? sheetView.props.style.flat(Infinity)
+      : [sheetView.props.style];
+    const paddingBottomEntries = stylesList.filter(
+      (entry): entry is { paddingBottom: number } =>
+        Boolean(entry) && typeof entry === "object" && "paddingBottom" in entry
+    );
+    expect(paddingBottomEntries).toHaveLength(1);
+    expect(paddingBottomEntries[0].paddingBottom).toBe(26);
+  });
 });

@@ -133,7 +133,6 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
                   item.audioUrl
                     ? {
                         size: "sm",
-                        haptic: true,
                         onPress: () => handlePlayWord(item),
                         accessibilityLabel: `Beluister ${cleanLatinDisplay(item.suraytLat)}`,
                       }
@@ -238,31 +237,6 @@ const styles = StyleSheet.create({
   audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
   singleNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, marginTop: 4 },
   posTag: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  wordRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  wordRowText: { flex: 1, minWidth: 0 },
-  rowNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  rowLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
-  rowSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 20,
-    lineHeight: 34,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  rowAudioBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   emptyWordsText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,

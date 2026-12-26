@@ -148,4 +148,28 @@ describe("SearchField", () => {
       expect(styleBlurred.borderColor).toBe(theme.inputBorder);
     }
   );
+
+  it("uses minHeight instead of fixed height and centers TextInput vertically for font scaling", async () => {
+    const { getByPlaceholderText, toJSON } = await render(
+      <SearchField value="" onChangeText={jest.fn()} placeholder="Zoek..." size="sm" />
+    );
+
+    const tree = toJSON();
+    if (!tree) throw new Error("Expected rendered root element");
+    const boxStyle = StyleSheet.flatten(tree.props.style) as {
+      height?: number;
+      minHeight?: number;
+      paddingVertical?: number;
+    };
+    const inputStyle = StyleSheet.flatten(getByPlaceholderText("Zoek...").props.style) as {
+      paddingVertical?: number;
+      textAlignVertical?: string;
+    };
+
+    expect(boxStyle.height).toBeUndefined();
+    expect(boxStyle.minHeight).toBe(40);
+    expect(boxStyle.paddingVertical).toBe(6);
+    expect(inputStyle.paddingVertical).toBe(0);
+    expect(inputStyle.textAlignVertical).toBe("center");
+  });
 });

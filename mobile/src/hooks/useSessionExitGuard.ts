@@ -94,8 +94,8 @@ export function useSessionExitGuard(options: UseSessionExitGuardOptions): Sessio
   );
 
   useEffect(() => {
-    if (Platform.OS !== "ios" || typeof navigation?.setOptions !== "function") return;
-    navigation.setOptions({ gestureEnabled: !enabled });
+    if (Platform.OS !== "ios" || !enabled || typeof navigation?.setOptions !== "function") return;
+    navigation.setOptions({ gestureEnabled: false });
     return () => {
       navigation.setOptions({ gestureEnabled: true });
     };

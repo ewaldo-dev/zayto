@@ -10,6 +10,7 @@ import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
@@ -43,6 +44,13 @@ export default function LessonScreen() {
     }
     router.replace("/(tabs)/learn" as any);
   }, [router]);
+
+  const exitGuard = useSessionExitGuard({
+    enabled: ctrl.hasSessionProgress,
+    title: ctrl.exitTitle,
+    message: ctrl.exitMessage,
+    onConfirmExit: safeBack,
+  });
 
   const goToLearnPath = useCallback(() => {
     router.replace("/(tabs)/learn" as any);
@@ -157,7 +165,13 @@ export default function LessonScreen() {
         onLayout={onContainerLayout}
       >
         <View style={styles.topBar}>
-          <Pressable onPress={safeBack} hitSlop={10} style={styles.closeBtn}>
+          <Pressable
+            onPress={exitGuard.requestExit}
+            hitSlop={10}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Sluiten"
+          >
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 

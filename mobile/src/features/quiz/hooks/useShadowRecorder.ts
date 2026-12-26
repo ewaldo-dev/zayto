@@ -58,6 +58,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const timer1Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer2Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevPromptIdRef = useRef<string>(prompt.id);
+  const promptGenerationRef = useRef<number>(0);
 
   const disposeUserPlayer = () => {
     const sub = userSubRef.current;
@@ -118,6 +119,20 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       playsInSilentMode: true,
     }).catch(() => {});
 
+  const isGenerationActive = (gen: number) =>
+    isMountedRef.current && promptGenerationRef.current === gen;
+
+  const restorePlaybackAudioModeIfIdle = (gen: number) => {
+    // Do not clobber recording audio mode if a newer prompt generation already started recording.
+    if (
+      promptGenerationRef.current !== gen &&
+      (isPreparingRef.current || activeRecordingRef.current)
+    ) {
+      return Promise.resolve();
+    }
+    return restorePlaybackAudioMode();
+  };
+
   const setTrackedRecordedUri = (nextUri: string | null) => {
     recordedUriRef.current = nextUri;
     if (isMountedRef.current) {
@@ -166,9 +181,16 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   }, []);
 
   useEffect(() => {
+    return () => {
+      promptGenerationRef.current += 1;
+    };
+  }, [prompt.id]);
+
+  useEffect(() => {
     if (prevPromptIdRef.current !== prompt.id) {
       prevPromptIdRef.current = prompt.id;
       isPressingRef.current = false;
+      isPreparingRef.current = false;
       stopAndDiscardActiveRecording();
       discardTrackedRecording();
       setIsRecording(false);
@@ -313,6 +335,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const handlePressIn = async () => {
     if (Platform.OS === "web") return;
     if (isPreparingRef.current || activeRecordingRef.current) return;
+    const gen = promptGenerationRef.current;
     isPressingRef.current = true;
     isPreparingRef.current = true;
     let audioModeActivated = false;
@@ -329,7 +352,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
           return;
         }
         const granted = await requestPermission();
-        if (granted && isMountedRef.current) {
+        if (granted && isGenerationActive(gen)) {
           setHintText("Microfoon ingeschakeld. Houd opnieuw ingedrukt om in te spreken.");
         }
         return;
@@ -340,17 +363,19 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
         playsInSilentMode: true,
       });
       audioModeActivated = true;
-      if (!isPressingRef.current || !isMountedRef.current) {
-        await restorePlaybackAudioMode();
+      if (!isPressingRef.current || !isGenerationActive(gen)) {
+        await restorePlaybackAudioModeIfIdle(gen);
         return;
       }
 
       await recorder.prepareToRecordAsync();
-      if (!isPressingRef.current || !isMountedRef.current) {
+      if (!isPressingRef.current || !isGenerationActive(gen)) {
         const preparedUri = readRecorderUriSafely();
         await recorder.stop().catch(() => {});
-        await restorePlaybackAudioMode();
-        deleteTempRecordingFile(preparedUri);
+        await restorePlaybackAudioModeIfIdle(gen);
+        if (preparedUri) {
+          deleteTempRecordingFile(preparedUri);
+        }
         const postUri = readRecorderUriSafely();
         if (postUri && postUri !== preparedUri) {
           deleteTempRecordingFile(postUri);
@@ -364,23 +389,28 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       triggerImpactHaptic("medium");
       setIsRecording(true);
     } catch {
-      activeRecordingRef.current = false;
-      isPressingRef.current = false;
-      if (audioModeActivated) {
-        await restorePlaybackAudioMode();
+      if (promptGenerationRef.current === gen) {
+        activeRecordingRef.current = false;
+        isPressingRef.current = false;
       }
-      if (isMountedRef.current) {
+      if (audioModeActivated) {
+        await restorePlaybackAudioModeIfIdle(gen);
+      }
+      if (isGenerationActive(gen)) {
         setIsRecording(false);
         setHintText("Kon microfoon niet starten. Probeer opnieuw of oefen stil verder.");
       }
     } finally {
-      isPreparingRef.current = false;
+      if (promptGenerationRef.current === gen) {
+        isPreparingRef.current = false;
+      }
     }
   };
 
   const handlePressOut = async () => {
     isPressingRef.current = false;
     if (!activeRecordingRef.current) return;
+    const gen = promptGenerationRef.current;
     activeRecordingRef.current = false;
     const elapsedMs = Date.now() - recordStartRef.current;
     const minMs = resolveMinRecordMs(prompt);
@@ -393,7 +423,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     const ensureAudioModeRestored = async () => {
       if (audioModeRestored) return;
       audioModeRestored = true;
-      await restorePlaybackAudioMode();
+      await restorePlaybackAudioModeIfIdle(gen);
     };
 
     try {
@@ -401,8 +431,10 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       await ensureAudioModeRestored();
       const uri = readRecorderUriSafely() ?? activeUri;
 
-      if (!isMountedRef.current) {
-        deleteTempRecordingFile(uri);
+      if (!isGenerationActive(gen)) {
+        if (uri) {
+          deleteTempRecordingFile(uri);
+        }
         if (activeUri && activeUri !== uri) {
           deleteTempRecordingFile(activeUri);
         }
@@ -410,7 +442,9 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       }
 
       if (elapsedMs < minMs) {
-        deleteTempRecordingFile(uri);
+        if (uri) {
+          deleteTempRecordingFile(uri);
+        }
         if (activeUri && activeUri !== uri) {
           deleteTempRecordingFile(activeUri);
         }
@@ -436,7 +470,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       if (activeUri && activeUri !== fallbackUri && activeUri !== recordedUriRef.current) {
         deleteTempRecordingFile(activeUri);
       }
-      if (isMountedRef.current) {
+      if (isGenerationActive(gen)) {
         setHintText("Opname kon niet worden verwerkt. Probeer het nog eens.");
       }
     } finally {

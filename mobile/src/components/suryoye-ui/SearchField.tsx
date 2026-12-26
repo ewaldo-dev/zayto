@@ -134,17 +134,20 @@ const styles = StyleSheet.create({
   },
   boxMd: {
     paddingHorizontal: 12,
-    height: 44,
+    paddingVertical: 8,
+    minHeight: 44,
   },
   boxSm: {
     paddingHorizontal: 11,
-    height: 40,
+    paddingVertical: 6,
+    minHeight: 40,
   },
   input: {
     flex: 1,
     minWidth: 0,
     fontFamily: SURAYT_FONTS.latinRegular,
     paddingVertical: 0,
+    textAlignVertical: "center",
   },
   inputMd: {
     fontSize: 14.5,

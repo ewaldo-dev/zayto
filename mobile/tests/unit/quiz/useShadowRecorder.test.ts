@@ -329,6 +329,110 @@ describe("useShadowRecorder", () => {
     nowSpy.mockRestore();
   });
 
+  test("discards stale clip when prompt changes while recorder.stop is in flight and preserves newer recording audio mode", async () => {
+    const nowSpy = jest.spyOn(Date, "now");
+    const stopDeferred = createDeferred<void>();
+    mockRecorder.uri = "file:///cache/Audio/recording-stale-prompt.m4a";
+
+    const { result, rerender } = await renderHook(
+      ({ prompt }: { prompt: ShadowPrompt }) =>
+        useShadowRecorder(prompt, { autoPlayNative: false }),
+      { initialProps: { prompt: BASE_PROMPT } }
+    );
+
+    nowSpy.mockReturnValue(1000);
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+
+    mockRecorder.stop.mockReturnValueOnce(stopDeferred.promise);
+    nowSpy.mockReturnValue(2500);
+    let pressOutPromise: Promise<void> | undefined;
+    await act(async () => {
+      pressOutPromise = result.current.handlePressOut();
+    });
+
+    // Switch prompt while stop() is still pending
+    await rerender({ prompt: { ...BASE_PROMPT, id: "speak_letter_next" } });
+
+    // Start a new recording on the new prompt before the stale stop() resolves
+    mockRecorder.uri = "file:///cache/Audio/recording-new-prompt.m4a";
+    mockSetAudioModeAsync.mockClear();
+    mockDeleteTempRecordingFile.mockClear();
+    nowSpy.mockReturnValue(3000);
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+
+    expect(mockSetAudioModeAsync).toHaveBeenCalledWith({
+      allowsRecording: true,
+      playsInSilentMode: true,
+    });
+
+    // Now resolve the stale stop() from prompt 1
+    await act(async () => {
+      stopDeferred.resolve();
+      await pressOutPromise;
+    });
+
+    // Stale clip is deleted, new prompt state is untouched, and audio mode was NOT reverted to false
+    expect(mockDeleteTempRecordingFile).toHaveBeenCalledWith(
+      "file:///cache/Audio/recording-stale-prompt.m4a"
+    );
+    expect(result.current.recordedUri).toBeNull();
+    expect(result.current.isRecording).toBe(true);
+    expect(mockSetAudioModeAsync).not.toHaveBeenCalledWith({
+      allowsRecording: false,
+      playsInSilentMode: true,
+    });
+
+    nowSpy.mockRestore();
+  });
+
+  test("restores playback audio mode when prompt changes during stop and no newer recording started", async () => {
+    const nowSpy = jest.spyOn(Date, "now");
+    const stopDeferred = createDeferred<void>();
+    mockRecorder.uri = "file:///cache/Audio/recording-stale-idle.m4a";
+
+    const { result, rerender } = await renderHook(
+      ({ prompt }: { prompt: ShadowPrompt }) =>
+        useShadowRecorder(prompt, { autoPlayNative: false }),
+      { initialProps: { prompt: BASE_PROMPT } }
+    );
+
+    nowSpy.mockReturnValue(1000);
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+
+    mockRecorder.stop.mockReturnValueOnce(stopDeferred.promise);
+    mockSetAudioModeAsync.mockClear();
+    mockDeleteTempRecordingFile.mockClear();
+    nowSpy.mockReturnValue(2500);
+    let pressOutPromise: Promise<void> | undefined;
+    await act(async () => {
+      pressOutPromise = result.current.handlePressOut();
+    });
+
+    await rerender({ prompt: { ...BASE_PROMPT, id: "speak_letter_idle_next" } });
+
+    await act(async () => {
+      stopDeferred.resolve();
+      await pressOutPromise;
+    });
+
+    expect(mockDeleteTempRecordingFile).toHaveBeenCalledWith(
+      "file:///cache/Audio/recording-stale-idle.m4a"
+    );
+    expect(result.current.recordedUri).toBeNull();
+    expect(mockSetAudioModeAsync).toHaveBeenLastCalledWith({
+      allowsRecording: false,
+      playsInSilentMode: true,
+    });
+
+    nowSpy.mockRestore();
+  });
+
   test("captures recorder.uri synchronously on unmount even if reading after stop throws", async () => {
     const stopDeferred = createDeferred<void>();
     mockRecorder.stop.mockReturnValueOnce(stopDeferred.promise);

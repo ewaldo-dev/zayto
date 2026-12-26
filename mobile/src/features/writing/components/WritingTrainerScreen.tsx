@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../../components/suryoye-ui/ScreenTopBar";
+import { useSessionExitGuard } from "../../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { WritingTrainerHandle } from "../hooks/useWritingTrainer";
 import type { WritingTarget } from "../model/writingTypes";
@@ -48,6 +49,17 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
   bodyPaddingHorizontal = 14,
 }) => {
   const theme = useSuryoyeTheme();
+  const { ctrl } = trainer;
+  const exitGuard = useSessionExitGuard({
+    enabled:
+      hasTarget &&
+      target !== null &&
+      !trainer.isPartCompleted &&
+      (ctrl.completedStages.size > 0 || ctrl.hasInk),
+    title: "Schrijfoefening stoppen?",
+    message: "Je huidige schrijfstap is nog niet afgerond. Weet je zeker dat je wilt stoppen?",
+    onConfirmExit: onBack,
+  });
 
   if (!hasTarget || !target) {
     return (
@@ -57,8 +69,6 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
     );
   }
 
-  const { ctrl } = trainer;
-
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
@@ -67,7 +77,7 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
       <ScreenTopBar
         title={title}
         subtitle={subtitle}
-        onBack={onBack}
+        onBack={exitGuard.requestExit}
         right={
           audio ? (
             <AudioIconButton

@@ -138,4 +138,21 @@ describe("useSessionExitGuard", () => {
     await unmount();
     expect(mockSetOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
   });
+
+  test("does not touch iOS gestureEnabled when enabled stays false", async () => {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+    const { unmount } = await render(
+      <GuardHarness
+        enabled={false}
+        title="Les stoppen?"
+        message="Bericht"
+        onConfirmExit={jest.fn()}
+      />
+    );
+
+    expect(mockSetOptions).not.toHaveBeenCalled();
+
+    await unmount();
+    expect(mockSetOptions).not.toHaveBeenCalled();
+  });
 });

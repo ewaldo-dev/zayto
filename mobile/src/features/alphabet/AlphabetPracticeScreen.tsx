@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { suraytAudio } from "../../engine/audio";
+import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
@@ -19,6 +20,15 @@ export default function AlphabetPracticeScreen() {
   const router = useRouter();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const ctrl = useAlphabetPracticeController(focus);
+  const exitGuard = useSessionExitGuard({
+    enabled:
+      ctrl.questions.length > 0 &&
+      !ctrl.isFinished &&
+      (ctrl.currentIndex > 0 || ctrl.selectedId !== null),
+    title: "Oefening stoppen?",
+    message: "Als je nu stopt, sluit deze oefenronde af. Je beantwoorde tekens blijven bewaard.",
+    onConfirmExit: () => router.back(),
+  });
 
   if (ctrl.questions.length === 0) {
     return (
@@ -54,7 +64,7 @@ export default function AlphabetPracticeScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Terug">
+        <Pressable onPress={exitGuard.requestExit} hitSlop={10} accessibilityLabel="Terug">
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
         <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
