@@ -32,18 +32,24 @@ describe("PathRailNode and PathStopRow", () => {
       />
     );
 
-    const root = toJSON() as {
-      children: Array<{ props: { style: unknown } }>;
+    const root = toJSON() as unknown as {
+      children: Array<{ props: Record<string, unknown> }>;
     };
-    const topLine = StyleSheet.flatten(root.children[0].props.style);
-    const doneCircle = StyleSheet.flatten(root.children[1].props.style);
-    const bottomLine = StyleSheet.flatten(root.children[2].props.style);
+    const topLine = StyleSheet.flatten(
+      root.children[0].props.style as Parameters<typeof StyleSheet.flatten>[0]
+    );
+    const doneCircle = StyleSheet.flatten(
+      root.children[1].props.style as Parameters<typeof StyleSheet.flatten>[0]
+    );
+    const bottomLine = StyleSheet.flatten(
+      root.children[2].props.style as Parameters<typeof StyleSheet.flatten>[0]
+    );
 
     expect(topLine).toMatchObject({
       backgroundColor: SURYOYE_PALETTE.dark.olive,
       opacity: 1,
     });
-    expect(topLine.backgroundColor).not.toBe(SURYOYE_PALETTE.dark.oliveText);
+    expect(topLine?.backgroundColor).not.toBe(SURYOYE_PALETTE.dark.oliveText);
     expect(doneCircle).toMatchObject({
       width: 20,
       height: 20,
@@ -169,9 +175,11 @@ describe("PathRailNode and PathStopRow", () => {
     );
 
     expect(getByText("Inhoud")).toBeTruthy();
-    const root = toJSON() as { props: { onLayout?: unknown; style: unknown } };
+    const root = toJSON() as unknown as { props: Record<string, unknown> };
     expect(root.props.onLayout).toBe(onLayout);
-    expect(StyleSheet.flatten(root.props.style)).toMatchObject({
+    expect(
+      StyleSheet.flatten(root.props.style as Parameters<typeof StyleSheet.flatten>[0])
+    ).toMatchObject({
       flexDirection: "row",
       alignItems: "stretch",
     });
