@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Eye, PenOff, RotateCcw, Volume2 } from "lucide-react-native";
+import { Eye, PenOff, RotateCcw } from "lucide-react-native";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -133,11 +135,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       >
         <View style={styles.promptTextCol}>
           <View style={styles.badgeRow}>
-            <View style={[styles.stagePill, { backgroundColor: theme.primarySoft }]}>
-              <Text style={[styles.stagePillText, { color: theme.primaryText }]}>
-                {STAGE_BADGE_NL[stage]}
-              </Text>
-            </View>
+            <Pill label={STAGE_BADGE_NL[stage]} tone="primary" size="xs" />
           </View>
           <Text style={[styles.promptTitle, { color: theme.textPrimary }]} numberOfLines={2}>
             {promptTitleNl}
@@ -158,7 +156,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
                 <Text style={[styles.hintToggleText, { color: theme.textMuted }]}>Toon klank</Text>
               </Pressable>
             ) : (
-              <Text style={[styles.promptSub, { color: theme.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.promptSub, { color: theme.textSecondary }]}>
                 {promptSubtitleNl}
               </Text>
             ))}
@@ -171,21 +169,16 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             </Text>
           )}
           {hasAudio && audioItemId && (
-            <Pressable
+            <BoundAudioIconButton
+              itemId={audioItemId}
               onPress={() => {
-                triggerSelectionHaptic();
                 suraytAudio.togglePronunciation(audioItemId, audioUrl ?? null, 1.0, audioAltUrl);
               }}
+              variant="surface"
+              size="lg"
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel="Beluister uitspraak"
-              style={[
-                styles.audioBtn,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Volume2 size={17} color={theme.primaryText} />
-            </Pressable>
+            />
           )}
         </View>
       </View>
@@ -228,44 +221,27 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       {/* Action row: Wis + Controleer (and optional Doorgaan after failed attempt) */}
       {!isLocked && (
         <View style={styles.actionRow}>
-          <Pressable
-            onPress={ctrl.resetCanvas}
+          <SuryoyeButton
+            label="Wis"
+            variant="secondary"
             disabled={!ctrl.hasInk}
-            accessibilityRole="button"
+            onPress={ctrl.resetCanvas}
             accessibilityLabel="Wissen"
-            accessibilityState={{ disabled: !ctrl.hasInk }}
-            style={[
-              styles.secondaryBtn,
-              {
-                backgroundColor: ctrl.hasInk ? theme.surfaceElevated : theme.disabledSurface,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <RotateCcw size={16} color={ctrl.hasInk ? theme.textPrimary : theme.disabledText} />
-            <Text
-              style={[
-                styles.secondaryBtnText,
-                { color: ctrl.hasInk ? theme.textPrimary : theme.disabledText },
-              ]}
-            >
-              Wis
-            </Text>
-          </Pressable>
+            icon={
+              <RotateCcw size={16} color={ctrl.hasInk ? theme.textPrimary : theme.disabledText} />
+            }
+            style={styles.compactSecondaryBtn}
+            labelStyle={styles.compactBtnLabel}
+          />
 
           {attempts >= 1 && ctrl.evaluation && ctrl.evaluation.tier !== "pass" && (
-            <Pressable
+            <SuryoyeButton
+              label="Overslaan"
+              variant="secondary"
               onPress={handleGiveUp}
-              accessibilityRole="button"
-              style={[
-                styles.secondaryBtn,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.secondaryBtnText, { color: theme.textSecondary }]}>
-                Overslaan
-              </Text>
-            </Pressable>
+              style={styles.compactSecondaryBtn}
+              labelStyle={styles.compactBtnLabel}
+            />
           )}
 
           <SuryoyeButton
@@ -274,6 +250,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             disabled={!ctrl.hasInk}
             onPress={handleCheck}
             style={styles.primaryBtn}
+            labelStyle={styles.compactBtnLabel}
           />
         </View>
       )}
@@ -322,15 +299,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     marginBottom: 2,
   },
-  stagePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  stagePillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-  },
   promptTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 17,
@@ -363,14 +331,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  audioBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   retryBanner: {
     borderRadius: 12,
     borderWidth: 1,
@@ -396,24 +356,22 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
   },
-  secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+  compactSecondaryBtn: {
     paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    paddingVertical: 10,
   },
-  secondaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
+  compactBtnLabel: {
     fontSize: 13,
   },
   primaryBtn: {
     flex: 1,
+    minWidth: 116,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   skipLink: {
     flexDirection: "row",

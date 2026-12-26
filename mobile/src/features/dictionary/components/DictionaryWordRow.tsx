@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronRight, Volume2 } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, SURAYT_FONTS } from "../../../theme/typography";
@@ -90,24 +91,14 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
 
         <View style={styles.actionsCol}>
           {Boolean(word.audioUrl || word.audioAltUrl) && (
-            <Pressable
-              onPress={(e) => {
-                e.stopPropagation();
-                onPressAudio(entry);
-              }}
-              hitSlop={6}
-              accessibilityRole="button"
+            <BoundAudioIconButton
+              itemId={word.id}
+              onPress={() => onPressAudio(entry)}
+              stopPropagation
+              size="md"
               accessibilityLabel={`Beluister ${displayLatin}`}
-              style={({ pressed }) => [
-                styles.audioBtn,
-                {
-                  backgroundColor: theme.primarySoft,
-                  opacity: pressed ? 0.75 : 1,
-                },
-              ]}
-            >
-              <Volume2 size={16} color={theme.primaryText} />
-            </Pressable>
+              stopAccessibilityLabel={`Stop ${displayLatin}`}
+            />
           )}
           <ChevronRight size={15} color={theme.textMuted} />
         </View>
@@ -189,12 +180,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-  },
-  audioBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

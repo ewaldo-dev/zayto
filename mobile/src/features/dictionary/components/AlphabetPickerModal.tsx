@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SegmentedControl } from "../../../components/suryoye-ui/SegmentedControl";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -51,53 +52,18 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
     >
       {({ bottomPadding }) => (
         <>
-          <View
-            style={[
-              styles.langToggleRow,
-              { backgroundColor: theme.surface, borderColor: theme.border },
+          <SegmentedControl
+            variant="track"
+            size="sm"
+            haptic="selection"
+            options={[
+              { value: "az_nl", label: "Nederlands" },
+              { value: "az_surayt", label: "Surayt" },
             ]}
-          >
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                onChangeSortMode("az_nl");
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: sortMode === "az_nl" }}
-              style={[styles.langBtn, sortMode === "az_nl" && { backgroundColor: theme.primary }]}
-            >
-              <Text
-                style={[
-                  styles.langBtnText,
-                  { color: sortMode === "az_nl" ? theme.onPrimary : theme.textSecondary },
-                ]}
-              >
-                Nederlands
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                onChangeSortMode("az_surayt");
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: sortMode === "az_surayt" }}
-              style={[
-                styles.langBtn,
-                sortMode === "az_surayt" && { backgroundColor: theme.primary },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.langBtnText,
-                  { color: sortMode === "az_surayt" ? theme.onPrimary : theme.textSecondary },
-                ]}
-              >
-                Surayt
-              </Text>
-            </Pressable>
-          </View>
+            value={sortMode}
+            onChange={onChangeSortMode}
+            style={styles.langToggleRow}
+          />
 
           <ScrollView
             style={styles.gridScroll}
@@ -158,26 +124,7 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
 
 const styles = StyleSheet.create({
   langToggleRow: {
-    flexDirection: "row",
-    padding: 3,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 4,
     marginBottom: 12,
-  },
-  langBtn: {
-    flex: 1,
-    flexDirection: "row",
-    minHeight: 38,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingHorizontal: 10,
-  },
-  langBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
   gridScroll: {
     flexGrow: 0,

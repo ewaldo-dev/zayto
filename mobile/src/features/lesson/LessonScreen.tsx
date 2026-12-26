@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MicOff, PenOff, X } from "lucide-react-native";
@@ -11,6 +11,7 @@ import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { buildWordTarget, extractWritableWordParts } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
@@ -38,11 +39,7 @@ export default function LessonScreen() {
   }, [summarySessionKey]);
 
   const safeBack = useCallback(() => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace("/(tabs)/learn" as any);
+    navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
   const exitGuard = useSessionExitGuard({
@@ -53,7 +50,7 @@ export default function LessonScreen() {
   });
 
   const goToLearnPath = useCallback(() => {
-    router.replace("/(tabs)/learn" as any);
+    router.replace("/(tabs)/learn");
   }, [router]);
   const activeWriteWord = ctrl.currentStep?.type === "word_write" ? ctrl.currentStep.word : null;
   const activeWriteTarget = useMemo(() => {
@@ -62,11 +59,8 @@ export default function LessonScreen() {
       extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
     return buildWordTarget(part);
   }, [activeWriteWord]);
-  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef } =
+  const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
-  const keyboardLiftStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardHeightSv.value,
-  }));
 
   if (ctrl.isCompleted && ctrl.completionResolution) {
     const resolution = ctrl.completionResolution;
@@ -99,7 +93,7 @@ export default function LessonScreen() {
         return;
       }
       if (targetRoute) {
-        router.replace(targetRoute as any);
+        router.replace(targetRoute);
         return;
       }
       goToLearnPath();
@@ -112,7 +106,7 @@ export default function LessonScreen() {
 
       const { kind, targetRoute } = resolution.secondaryAction;
       if (kind === "start_refresh" && targetRoute) {
-        router.replace(targetRoute as any);
+        router.replace(targetRoute);
         return;
       }
       if (kind === "go_to_learn_path") {

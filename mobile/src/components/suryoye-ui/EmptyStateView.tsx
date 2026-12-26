@@ -11,7 +11,8 @@ export interface EmptyStateViewProps {
   actionLabel?: string;
   actionVariant?: SuryoyeButtonVariant;
   actionHaptic?: SuryoyeButtonHaptic;
-  onAction: () => void;
+  actionIcon?: React.ReactNode;
+  onAction?: () => void;
   icon?: React.ReactNode;
 }
 
@@ -25,6 +26,7 @@ export const EmptyStateView: React.FC<EmptyStateViewProps> = ({
   actionLabel = "Terug",
   actionVariant = "primary",
   actionHaptic = "impact",
+  actionIcon,
   onAction,
   icon,
 }) => {
@@ -35,13 +37,16 @@ export const EmptyStateView: React.FC<EmptyStateViewProps> = ({
       {icon}
       {Boolean(title) && <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>}
       <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
-      <SuryoyeButton
-        label={actionLabel}
-        variant={actionVariant}
-        haptic={actionHaptic}
-        onPress={onAction}
-        style={styles.button}
-      />
+      {onAction && actionLabel ? (
+        <SuryoyeButton
+          label={actionLabel}
+          variant={actionVariant}
+          haptic={actionHaptic}
+          icon={actionIcon}
+          onPress={onAction}
+          style={styles.button}
+        />
+      ) : null}
     </View>
   );
 };

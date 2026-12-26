@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AlertTriangle, Lock, ShieldAlert } from "lucide-react-native";
@@ -12,6 +12,7 @@ import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { examRepository, lessonRepository } from "../../core/db/repositories";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../engine/learningProgress";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
@@ -36,11 +37,8 @@ export default function ExamScreen() {
     onConfirmAbort: ctrl.confirmAbort,
   });
 
-  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef } =
+  const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
-  const keyboardLiftStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardHeightSv.value,
-  }));
 
   const postPassProgress = useMemo(() => {
     if (!ctrl.evaluation?.passed) return null;
@@ -51,11 +49,16 @@ export default function ExamScreen() {
     );
   }, [ctrl.evaluation?.passed]);
 
+  const handleBack = useCallback(() => {
+    navigateBackOrReplace(router, "/(tabs)/learn");
+  }, [router]);
+
   const openRemediation = () => {
     const target = ctrl.targetLessonId || ctrl.parsed?.targetId || "";
-    router.replace(
-      `/lesson/${encodeURIComponent(target)}?mode=remediation&examKey=${encodeURIComponent(examKey)}` as any
-    );
+    router.replace({
+      pathname: "/lesson/[id]",
+      params: { id: target, mode: "remediation", examKey },
+    });
   };
 
   if (ctrl.loading) {
@@ -76,7 +79,7 @@ export default function ExamScreen() {
           icon={<Lock size={44} color={theme.primaryText} />}
           title="Toets vergrendeld"
           message={ctrl.lockMessageNl}
-          onAction={() => router.back()}
+          onAction={handleBack}
         />
       </SafeAreaView>
     );
@@ -87,7 +90,7 @@ export default function ExamScreen() {
       <ExamGateView
         examTitle={ctrl.examTitle}
         onStartRemediation={openRemediation}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
     );
   }
@@ -105,21 +108,30 @@ export default function ExamScreen() {
           : `Start fasetoets ${displayPhaseNum}`;
         onNextAction = () =>
           router.replace(
-            (next.needsRemediation
-              ? `/lesson/${next.remediationTargetLessonId}?mode=remediation&examKey=${encodeURIComponent(next.examKey)}`
-              : `/exam/${next.examKey}`) as any
+            next.needsRemediation
+              ? {
+                  pathname: "/lesson/[id]",
+                  params: {
+                    id: next.remediationTargetLessonId,
+                    mode: "remediation",
+                    examKey: next.examKey,
+                  },
+                }
+              : { pathname: "/exam/[key]", params: { key: next.examKey } }
           );
       } else if (next?.kind === "chapter_exam") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
         nextActionLabel = `Hoofdstuktoets → ${shortTitle}`;
-        onNextAction = () => router.replace(`/exam/${next.examKey}` as any);
+        onNextAction = () =>
+          router.replace({ pathname: "/exam/[key]", params: { key: next.examKey } });
       } else if (next?.kind === "lesson") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
         nextActionLabel = `Volgende les → ${shortTitle}`;
-        onNextAction = () => router.replace(`/lesson/${next.lesson.id}` as any);
+        onNextAction = () =>
+          router.replace({ pathname: "/lesson/[id]", params: { id: next.lesson.id } });
       } else if (next?.kind === "completed") {
         nextActionLabel = "Oefen flashcards";
-        onNextAction = () => router.replace("/(tabs)/review" as any);
+        onNextAction = () => router.replace("/(tabs)/review");
       }
     }
 
@@ -131,7 +143,7 @@ export default function ExamScreen() {
         onStartRemediation={openRemediation}
         nextActionLabel={nextActionLabel}
         onNextAction={onNextAction}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
     );
   }
@@ -143,7 +155,7 @@ export default function ExamScreen() {
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <EmptyStateView message="Kon deze toets niet laden." onAction={() => router.back()} />
+        <EmptyStateView message="Kon deze toets niet laden." onAction={handleBack} />
       </SafeAreaView>
     );
   }

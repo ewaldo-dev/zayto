@@ -1,8 +1,23 @@
-import { computeKeyboardLift, updateModalBaseline } from "../../../src/hooks/useKeyboardHeight";
+import { renderHook } from "@testing-library/react-native";
+import {
+  computeKeyboardLift,
+  updateModalBaseline,
+  useKeyboardHeight,
+} from "../../../src/hooks/useKeyboardHeight";
 
 jest.mock("react-native-reanimated", () => ({
   Easing: { out: () => () => 0, cubic: () => 0 },
-  useSharedValue: () => ({ value: 0 }),
+  useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
+  useSharedValue: (initial: number) => {
+    const sv = {
+      value: initial,
+      get: () => sv.value,
+      set: (next: number) => {
+        sv.value = next;
+      },
+    };
+    return sv;
+  },
   withTiming: (v: number) => v,
 }));
 
@@ -93,5 +108,14 @@ describe("updateModalBaseline & adjustResize race", () => {
 
   it("leaves baseline null when mounted with an already open keyboard", () => {
     expect(updateModalBaseline(null, 412, 540, true)).toBeNull();
+  });
+});
+
+describe("useKeyboardHeight", () => {
+  it("returns keyboardLiftStyle derived from keyboardHeightSv", async () => {
+    const { result, unmount } = await renderHook(() => useKeyboardHeight());
+    expect(result.current.keyboardLiftStyle).toEqual({ paddingBottom: 0 });
+    expect(result.current.isKeyboardVisible).toBe(false);
+    await unmount();
   });
 });

@@ -4,6 +4,7 @@ import { Bookmark, Volume2 } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
+import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { CardAudioTarget, getLetterFormCountLabelNl } from "../model/alphabetHubModel";
@@ -32,8 +33,8 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
   audioTarget,
   cardWidth,
   isSaved = false,
-  isAudioLoading = false,
-  isAudioPlaying = false,
+  isAudioLoading,
+  isAudioPlaying,
   onPlayAudio,
   onPress,
 }) => {
@@ -41,8 +42,16 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
   const isRightOnly = letter.joiningType === "right_only";
   const formCountLabel = getLetterFormCountLabelNl(letter);
 
-  const isLoading = Boolean(audioTarget) && isAudioLoading;
-  const isPlaying = Boolean(audioTarget) && isAudioPlaying;
+  const hasExplicitAudioProps = isAudioLoading !== undefined || isAudioPlaying !== undefined;
+  const itemStatus = useAudioItemPlaybackStatus(
+    hasExplicitAudioProps ? null : (audioTarget?.itemKey ?? null)
+  );
+  const isLoading =
+    Boolean(audioTarget) &&
+    (isAudioLoading !== undefined ? isAudioLoading : itemStatus === "loading");
+  const isPlaying =
+    Boolean(audioTarget) &&
+    (isAudioPlaying !== undefined ? isAudioPlaying : itemStatus === "playing");
 
   const handlePlayAudio = () => {
     if (!audioTarget) return;
@@ -50,7 +59,6 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
       onPlayAudio(audioTarget);
       return;
     }
-    triggerSelectionHaptic();
     suraytAudio.togglePronunciation(
       audioTarget.itemKey,
       audioTarget.audioUrl,

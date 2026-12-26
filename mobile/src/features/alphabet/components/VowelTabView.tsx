@@ -5,11 +5,103 @@ import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton"
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetVowelItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
+import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { buildVowelHubModel } from "../model/vowelHubModel";
 import { AlphabetExampleRow } from "./AlphabetExampleRow";
+
+interface VowelSymbolItem {
+  id: string;
+  displayCarrierSerto: string;
+  plainSoundNl: string;
+  nameLat: string;
+  audioExample?: {
+    audioUrl: string | null;
+    audioAltUrl?: string | null;
+    suraytLat: string;
+    translationNl: string;
+  } | null;
+}
+
+const VowelSymbolCard: React.FC<{
+  item: VowelSymbolItem;
+  ownerToken: symbol;
+}> = ({ item, ownerToken }) => {
+  const theme = useSuryoyeTheme();
+  const itemKey = `${item.id}_sample`;
+  const hasAudio = Boolean(item.audioExample?.audioUrl || item.audioExample?.audioAltUrl);
+  const status = useAudioItemPlaybackStatus(hasAudio ? itemKey : null);
+  const isLoading = hasAudio && status === "loading";
+  const isPlaying = hasAudio && status === "playing";
+  const hasError = hasAudio && status === "error";
+
+  return (
+    <Pressable
+      disabled={!hasAudio}
+      onPress={() => {
+        if (!item.audioExample) return;
+        suraytAudio.togglePronunciation(
+          itemKey,
+          item.audioExample.audioUrl,
+          1.0,
+          item.audioExample.audioAltUrl,
+          { ownerToken }
+        );
+      }}
+      accessibilityRole={hasAudio ? "button" : "text"}
+      accessibilityLabel={
+        hasAudio
+          ? `Beluister klinker ${item.plainSoundNl}, ${item.nameLat}`
+          : `${item.plainSoundNl}, ${item.nameLat}`
+      }
+      accessibilityState={hasAudio ? { busy: isLoading } : undefined}
+      style={({ pressed }) => [
+        styles.symbolCard,
+        {
+          backgroundColor: theme.surfaceElevated,
+          borderColor: isPlaying ? theme.primary : theme.border,
+          opacity: pressed && hasAudio ? 0.82 : 1,
+        },
+      ]}
+    >
+      <View style={styles.cardHeader}>
+        <View
+          style={[
+            styles.glyphContainer,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.sertoCarrier, { color: theme.textPrimary }]}>
+            {padSertoText(item.displayCarrierSerto)}
+          </Text>
+        </View>
+
+        {hasAudio && (
+          <AudioIconButton playing={isPlaying} loading={isLoading} playingIcon="volume" size="sm" />
+        )}
+      </View>
+
+      <Text style={[styles.soundLabel, { color: theme.primaryText }]} numberOfLines={2}>
+        {item.plainSoundNl}
+      </Text>
+      <Text style={[styles.vowelName, { color: theme.textSecondary }]}>{item.nameLat}</Text>
+      {item.audioExample && (
+        <Text style={[styles.sampleHint, { color: theme.textMuted }]} numberOfLines={1}>
+          Bijv. {item.audioExample.suraytLat} ({item.audioExample.translationNl})
+        </Text>
+      )}
+      {hasError && (
+        <Text
+          style={[styles.audioErrorInline, { color: theme.errorText }]}
+          accessibilityLiveRegion="polite"
+        >
+          Audio niet beschikbaar
+        </Text>
+      )}
+    </Pressable>
+  );
+};
 
 interface VowelTabViewProps {
   vowels: AlphabetVowelItem[];
@@ -22,16 +114,16 @@ interface VowelTabViewProps {
  */
 export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
   const theme = useSuryoyeTheme();
-  const audioState = useAudioPlaybackState();
   const [showClassical, setShowClassical] = useState(false);
+  const [ownerToken] = useState<symbol>(() => Symbol("vowel_tab_view"));
 
   const model = useMemo(() => buildVowelHubModel(vowels), [vowels]);
 
   useEffect(() => {
     return () => {
-      suraytAudio.stop();
+      suraytAudio.stopOwned(ownerToken);
     };
-  }, []);
+  }, [ownerToken]);
 
   return (
     <View style={styles.container}>
@@ -43,92 +135,9 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
           </Text>
 
           <View style={styles.symbolGrid}>
-            {group.items.map((item) => {
-              const itemKey = `${item.id}_sample`;
-              const hasAudio = Boolean(
-                item.audioExample?.audioUrl || item.audioExample?.audioAltUrl
-              );
-              const isLoading =
-                hasAudio && audioState.activeItemId === itemKey && audioState.status === "loading";
-              const isPlaying =
-                hasAudio && audioState.activeItemId === itemKey && audioState.status === "playing";
-              const hasError =
-                hasAudio && audioState.errorItemId === itemKey && audioState.status === "error";
-
-              return (
-                <Pressable
-                  key={item.id}
-                  disabled={!hasAudio}
-                  onPress={() => {
-                    if (!item.audioExample) return;
-                    triggerSelectionHaptic();
-                    suraytAudio.togglePronunciation(
-                      itemKey,
-                      item.audioExample.audioUrl,
-                      1.0,
-                      item.audioExample.audioAltUrl
-                    );
-                  }}
-                  accessibilityRole={hasAudio ? "button" : "text"}
-                  accessibilityLabel={
-                    hasAudio
-                      ? `Beluister klinker ${item.plainSoundNl}, ${item.nameLat}`
-                      : `${item.plainSoundNl}, ${item.nameLat}`
-                  }
-                  accessibilityState={hasAudio ? { busy: isLoading } : undefined}
-                  style={({ pressed }) => [
-                    styles.symbolCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: isPlaying ? theme.primary : theme.border,
-                      opacity: pressed && hasAudio ? 0.82 : 1,
-                    },
-                  ]}
-                >
-                  <View style={styles.cardHeader}>
-                    <View
-                      style={[
-                        styles.glyphContainer,
-                        { backgroundColor: theme.surface, borderColor: theme.border },
-                      ]}
-                    >
-                      <Text style={[styles.sertoCarrier, { color: theme.textPrimary }]}>
-                        {padSertoText(item.displayCarrierSerto)}
-                      </Text>
-                    </View>
-
-                    {hasAudio && (
-                      <AudioIconButton
-                        playing={isPlaying}
-                        loading={isLoading}
-                        playingIcon="volume"
-                        size="sm"
-                      />
-                    )}
-                  </View>
-
-                  <Text style={[styles.soundLabel, { color: theme.primaryText }]} numberOfLines={2}>
-                    {item.plainSoundNl}
-                  </Text>
-                  <Text style={[styles.vowelName, { color: theme.textSecondary }]}>
-                    {item.nameLat}
-                  </Text>
-                  {item.audioExample && (
-                    <Text style={[styles.sampleHint, { color: theme.textMuted }]} numberOfLines={1}>
-                      Bijv. {item.audioExample.suraytLat} ({item.audioExample.translationNl})
-                    </Text>
-                  )}
-                  {hasError && (
-                    <Text
-                      style={[styles.audioErrorInline, { color: theme.errorText }]}
-                      accessibilityLiveRegion="polite"
-                    >
-                      Audio niet beschikbaar
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {group.items.map((item) => (
+              <VowelSymbolCard key={item.id} item={item} ownerToken={ownerToken} />
+            ))}
           </View>
         </View>
       ))}
@@ -230,14 +239,8 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                         key={key}
                         itemKey={key}
                         example={ex}
+                        ownerToken={ownerToken}
                         showNoAudioTag={false}
-                        isLoading={
-                          audioState.activeItemId === key && audioState.status === "loading"
-                        }
-                        isPlaying={
-                          audioState.activeItemId === key && audioState.status === "playing"
-                        }
-                        hasError={audioState.errorItemId === key && audioState.status === "error"}
                       />
                     );
                   })}

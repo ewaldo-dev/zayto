@@ -8,6 +8,7 @@ import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
@@ -33,13 +34,20 @@ export default function ReadingDetailScreen() {
 
   const ctrl = useReadingDetailController(id, scrollRef);
 
+  const handleBack = () => {
+    navigateBackOrReplace(router, {
+      pathname: "/(tabs)/dictionary",
+      params: { section: "readings" },
+    });
+  };
+
   if (!ctrl.story) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top"]}
       >
-        <EmptyStateView message="Leestekst niet gevonden." onAction={() => router.back()} />
+        <EmptyStateView message="Leestekst niet gevonden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
@@ -69,7 +77,7 @@ export default function ReadingDetailScreen() {
   const openExercises = () => {
     triggerSelectionHaptic();
     ctrl.stopAudio();
-    router.push(`/reading/exercises/${story.id}` as any);
+    router.push({ pathname: "/reading/exercises/[id]", params: { id: story.id } });
   };
 
   const storyTitle = story.titleNl || story.titleSuraytLat;
@@ -81,7 +89,7 @@ export default function ReadingDetailScreen() {
         centered
         kicker={`QËRYONO ${story.sourceSection}`}
         title={isOnFirstPage ? undefined : storyTitle}
-        onBack={() => router.back()}
+        onBack={handleBack}
         right={
           story.glossary.length > 0 || story.exercises.length > 0 ? (
             <>

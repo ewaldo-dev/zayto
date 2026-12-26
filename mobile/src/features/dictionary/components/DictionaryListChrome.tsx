@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { Href } from "expo-router";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, Languages, RotateCcw } from "lucide-react-native";
 import type { SuryoyeTheme } from "../../../theme/colors";
@@ -8,7 +9,7 @@ import { DICT_LAYOUT_HEIGHTS } from "../dictionaryFormatters";
 
 interface DictionaryQuickLinksBarProps {
   theme: SuryoyeTheme;
-  onNavigate: (path: string) => void;
+  onNavigate: (path: Href) => void;
 }
 
 export const DictionaryQuickLinksBar: React.FC<DictionaryQuickLinksBarProps> = ({

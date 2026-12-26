@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Eye, PenOff, Volume2, VolumeX, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { suraytAudio } from "../../engine/audio";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
@@ -35,12 +36,16 @@ export default function ReviewSessionScreen() {
     params.mode === "struggle" ? "struggle" : params.mode === "early" ? "early" : "due";
   const silentMode = params.silent === "1";
 
+  const handleBack = useCallback(() => {
+    navigateBackOrReplace(router, "/(tabs)/review");
+  }, [router]);
+
   const ctrl = useReviewSessionController(mode, silentMode);
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: "Oefening stoppen?",
     message: ctrl.exitMessage,
-    onConfirmExit: () => router.back(),
+    onConfirmExit: handleBack,
   });
   const [isDrawing, setIsDrawing] = useState(false);
   const activeWriteWord =
@@ -55,11 +60,8 @@ export default function ReviewSessionScreen() {
       extractWritableWordParts(activeWriteWord.suraytSerto)[0] ?? activeWriteWord.suraytSerto;
     return buildWordTarget(part);
   }, [activeWriteWord]);
-  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef } =
+  const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
-  const keyboardLiftStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardHeightSv.value,
-  }));
 
   if (ctrl.isCompleted) {
     return (
@@ -73,7 +75,7 @@ export default function ReviewSessionScreen() {
         remainingWordDueCount={ctrl.remainingWordDueCount}
         remainingScriptDueCount={ctrl.remainingScriptDueCount}
         onNextRound={ctrl.startNewRound}
-        onFinish={() => router.back()}
+        onFinish={handleBack}
       />
     );
   }
@@ -91,7 +93,7 @@ export default function ReviewSessionScreen() {
         <EmptyStateView
           message="Geen woorden klaar om te oefenen."
           actionVariant="growth"
-          onAction={() => router.back()}
+          onAction={handleBack}
         />
       </SafeAreaView>
     );

@@ -17,6 +17,7 @@ import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS, padSertoText } from "../../theme/typography";
@@ -67,11 +68,7 @@ export default function ScriptLessonScreen() {
     : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
 
   const handleExit = () => {
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
-    router.replace("/(tabs)" as any);
+    navigateBackOrReplace(router, "/(tabs)");
   };
 
   const exitTitle =
@@ -118,8 +115,12 @@ export default function ScriptLessonScreen() {
           isWeakMode={ctrl.isWeakMode}
           isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
           nextScriptLesson={ctrl.nextScriptLesson}
-          onStartPhaseExam={() => router.replace("/alphabet/exam?mode=phase" as any)}
-          onOpenNextLesson={(nextId) => router.replace(`/alphabet/lesson/${nextId}` as any)}
+          onStartPhaseExam={() =>
+            router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
+          }
+          onOpenNextLesson={(nextId) =>
+            router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextId } })
+          }
           onRestart={ctrl.handleRestart}
           onBack={handleExit}
         />

@@ -1,6 +1,7 @@
 import React from "react";
 import { Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
+import type { AudioPlaybackSnapshot } from "../../../src/engine/audio";
 import { WritingTrainerScreen } from "../../../src/features/writing/components/WritingTrainerScreen";
 import { useWritingTrainer } from "../../../src/features/writing/hooks/useWritingTrainer";
 import type { WritingTarget } from "../../../src/features/writing/model/writingTypes";
@@ -14,10 +15,24 @@ jest.mock("expo-router", () => ({
   useFocusEffect: () => {},
 }));
 
+const mockUseAudioPlaybackState = jest.fn<AudioPlaybackSnapshot, []>();
+
+jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
+  useAudioPlaybackState: () => mockUseAudioPlaybackState(),
+  useAudioItemPlaybackStatus: (itemId: string | null | undefined) => {
+    const state = mockUseAudioPlaybackState();
+    if (!itemId) return "idle";
+    if (state.status === "error" && state.errorItemId === itemId) return "error";
+    if (state.activeItemId !== itemId) return "idle";
+    return state.status === "playing" || state.status === "loading" ? state.status : "idle";
+  },
+}));
+
 jest.mock("lucide-react-native", () => ({
   ArrowLeft: () => null,
   Check: () => null,
   RotateCcw: () => null,
+  Square: () => null,
   Volume2: () => null,
 }));
 
@@ -91,7 +106,11 @@ function Harness({
       onBack={onBack}
       title="Schrijf: Olaf"
       subtitle="Klank: a"
-      audio={onAudio ? { accessibilityLabel: "Beluister", onPress: onAudio } : null}
+      audio={
+        onAudio
+          ? { itemId: "letter_olaf", accessibilityLabel: "Beluister", onPress: onAudio }
+          : null
+      }
       promptSlot={<Text>Prompt</Text>}
       trainer={trainer}
       target={target}
@@ -100,6 +119,14 @@ function Harness({
 }
 
 describe("WritingTrainerScreen", () => {
+  beforeEach(() => {
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: null,
+      status: "idle",
+      errorItemId: null,
+    });
+  });
+
   test("renders EmptyStateView when target is missing and triggers onBack", async () => {
     const onBack = jest.fn();
     const { getByText } = await render(<Harness target={null} onBack={onBack} />);
@@ -126,5 +153,43 @@ describe("WritingTrainerScreen", () => {
 
     await fireEvent.press(getByLabelText("Terug"));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test("reflects loading and playing playback state only for the matching itemId", async () => {
+    const onAudio = jest.fn();
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: "letter_olaf",
+      status: "loading",
+      errorItemId: null,
+    });
+
+    const { getByLabelText, rerender } = await render(
+      <Harness target={MOCK_TARGET} onBack={jest.fn()} onAudio={onAudio} />
+    );
+
+    const loadingBtn = getByLabelText("Beluister");
+    expect(loadingBtn.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    await fireEvent.press(loadingBtn);
+    expect(onAudio).not.toHaveBeenCalled();
+
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: "letter_olaf",
+      status: "playing",
+      errorItemId: null,
+    });
+    await rerender(<Harness target={MOCK_TARGET} onBack={jest.fn()} onAudio={onAudio} />);
+
+    const playingBtn = getByLabelText("Stop audio");
+    expect(playingBtn.props.accessibilityState).toMatchObject({ disabled: false, busy: false });
+    await fireEvent.press(playingBtn);
+    expect(onAudio).toHaveBeenCalledTimes(1);
+
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: "other_item",
+      status: "playing",
+      errorItemId: null,
+    });
+    await rerender(<Harness target={MOCK_TARGET} onBack={jest.fn()} onAudio={onAudio} />);
+    expect(getByLabelText("Beluister")).toBeTruthy();
   });
 });

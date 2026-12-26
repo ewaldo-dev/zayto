@@ -1,5 +1,13 @@
 import React from "react";
-import { ActivityIndicator, StyleProp, StyleSheet, Text, TextStyle, ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextStyle,
+  View,
+  ViewStyle,
+} from "react-native";
 import {
   triggerImpactHaptic,
   triggerNotificationHaptic,
@@ -93,6 +101,9 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
             : theme.onPrimary;
 
   const showPressTint = variant === "secondary" || variant === "ghost";
+  const flattenedLabel = StyleSheet.flatten(labelStyle);
+  const resolvedLineHeight =
+    flattenedLabel?.lineHeight ?? Math.round((flattenedLabel?.fontSize ?? 15) * 1.33);
 
   return (
     <PressableScale
@@ -128,9 +139,27 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
         <ActivityIndicator size="small" color={textColor} />
       ) : (
         <>
-          {icon}
-          <Text style={[styles.label, { color: textColor }, labelStyle]}>{label}</Text>
-          {trailingIcon}
+          {icon ? (
+            <View testID="button-icon-wrap" style={styles.iconWrap}>
+              {icon}
+            </View>
+          ) : null}
+          <Text
+            textBreakStrategy="simple"
+            style={[
+              styles.label,
+              { color: textColor },
+              labelStyle,
+              { lineHeight: resolvedLineHeight },
+            ]}
+          >
+            {label}
+          </Text>
+          {trailingIcon ? (
+            <View testID="button-trailing-icon-wrap" style={styles.iconWrap}>
+              {trailingIcon}
+            </View>
+          ) : null}
         </>
       )}
     </PressableScale>
@@ -148,10 +177,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
+  iconWrap: {
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   label: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     flexShrink: 1,
     textAlign: "center",
+    includeFontPadding: false,
+    textAlignVertical: "center",
   },
 });

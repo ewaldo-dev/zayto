@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, Keyboard, KeyboardEvent, Platform, View } from "react-native";
-import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
+import { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 /** Minimal view surface needed to measure the container inside its window. */
 export interface KeyboardMeasurableView {
@@ -95,6 +95,9 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const keyboardHeightSv = useSharedValue(0);
+  const keyboardLiftStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardHeightSv.value,
+  }));
 
   const containerRef = useRef<MeasurableHost | null>(null);
   const rootRef = useRef<MeasurableHost | null>(null);
@@ -154,10 +157,12 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
   }, [measureAndApply]);
 
   useEffect(() => {
-    keyboardHeightSv.value = withTiming(keyboardHeight, {
-      duration: animDurationRef.current,
-      easing: Easing.out(Easing.cubic),
-    });
+    keyboardHeightSv.set(
+      withTiming(keyboardHeight, {
+        duration: animDurationRef.current,
+        easing: Easing.out(Easing.cubic),
+      })
+    );
   }, [keyboardHeight, keyboardHeightSv]);
 
   useEffect(() => {
@@ -196,6 +201,7 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
     keyboardHeight,
     isKeyboardVisible,
     keyboardHeightSv,
+    keyboardLiftStyle,
     containerRef,
     rootRef,
     onContainerLayout,

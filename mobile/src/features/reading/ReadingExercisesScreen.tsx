@@ -6,6 +6,7 @@ import { BookOpen } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { triggerNotificationHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import {
   ExerciseQuestionStatus,
   ReadingScriptMode,
@@ -143,13 +144,22 @@ export default function ReadingExercisesScreen() {
     setStorySheetOpen(true);
   };
 
+  const handleBack = () => {
+    navigateBackOrReplace(
+      router,
+      story
+        ? { pathname: "/reading/[id]", params: { id: story.id } }
+        : { pathname: "/(tabs)/dictionary", params: { section: "readings" } }
+    );
+  };
+
   if (!story) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top"]}
       >
-        <EmptyStateView message="Oefeningen niet gevonden." onAction={() => router.back()} />
+        <EmptyStateView message="Oefeningen niet gevonden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
@@ -165,7 +175,7 @@ export default function ReadingExercisesScreen() {
         centered
         kicker={`OEFENINGEN (${story.sourceSection})`}
         title={story.titleNl || story.titleSuraytLat}
-        onBack={() => router.back()}
+        onBack={handleBack}
         right={
           <Pressable
             onPress={() => {

@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../../components/suryoye-ui/ScreenTopBar";
 import { useSessionExitGuard } from "../../../hooks/useSessionExitGuard";
@@ -14,6 +14,7 @@ import { WritingFeedbackStrip } from "./WritingFeedbackStrip";
 import { WritingStageStepper } from "./WritingStageStepper";
 
 export interface WritingTrainerAudioAction {
+  itemId: string;
   accessibilityLabel: string;
   onPress: () => void;
 }
@@ -80,7 +81,8 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
         onBack={exitGuard.requestExit}
         right={
           audio ? (
-            <AudioIconButton
+            <BoundAudioIconButton
+              itemId={audio.itemId}
               onPress={audio.onPress}
               variant="elevated"
               size="lg"

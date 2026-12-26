@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPlaybackSnapshot, suraytAudio } from "../engine/audio";
+import { useAudioPlaybackState } from "../engine/useAudioPlaybackState";
 import {
   resolveSequenceToggleAction,
   resolveSingleItemToggleAction,
@@ -56,11 +57,7 @@ export function useAudioSequencePlayer(
 ): AudioSequencePlayer {
   const { items, resetKey, initialRate = 1 } = options;
 
-  const playbackSnapshot = useSyncExternalStore(
-    suraytAudio.subscribe,
-    suraytAudio.getPlaybackState,
-    suraytAudio.getPlaybackState
-  );
+  const playbackSnapshot = useAudioPlaybackState();
 
   const [activeIdx, setActiveIdxState] = useState<number | null>(null);
   const [pausedIdx, setPausedIdxState] = useState<number | null>(null);
@@ -77,6 +74,7 @@ export function useAudioSequencePlayer(
   const finishedRef = useRef<ItemFinishedFn | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const playGenRef = useRef(0);
+  const ownerTokenRef = useRef<symbol>(Symbol("audio_sequence_player"));
 
   // Keep refs fresh without touching them during render.
   useEffect(() => {
@@ -167,15 +165,12 @@ export function useAudioSequencePlayer(
       optionsRef.current.onItemStart?.(index, "fresh", autoAdvance);
 
       void suraytAudio
-        .playPronunciation(
-          item.itemId,
-          item.audioUrl,
-          rateRef.current,
-          item.audioAltUrl ?? null,
-          () => {
+        .playPronunciation(item.itemId, item.audioUrl, rateRef.current, item.audioAltUrl ?? null, {
+          ownerToken: ownerTokenRef.current,
+          onFinished: () => {
             finishedRef.current?.(index);
-          }
-        )
+          },
+        })
         .then((started) => {
           const state = suraytAudio.getPlaybackState();
           if (
@@ -377,15 +372,15 @@ export function useAudioSequencePlayer(
     stopRef.current?.();
   }, [resetKey]);
 
-  useEffect(
-    () => () => {
-      suraytAudio.stop();
+  useEffect(() => {
+    const ownerToken = ownerTokenRef.current;
+    return () => {
+      suraytAudio.stopOwned(ownerToken);
       isAutoPlayingRef.current = false;
       activeIdxRef.current = null;
       pausedIdxRef.current = null;
-    },
-    []
-  );
+    };
+  }, []);
 
   return {
     playbackSnapshot,

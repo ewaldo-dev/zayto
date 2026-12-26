@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, ChevronRight, RotateCcw, Volume2 } from "lucide-react-native";
+import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
 import { KeyboardScrollSpacer } from "../../../components/suryoye-ui/KeyboardScrollSpacer";
 import { SearchField } from "../../../components/suryoye-ui/SearchField";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
@@ -33,23 +32,22 @@ function classifySurcofoGroup(sourceSection: string): "basis" | "verbs" | "calen
 
 interface ReferenceLibraryPaneProps {
   mode: ReferencePaneMode;
-  /** Set when rendered inside the bottom-tab navigator (DictionaryScreen). */
-  insideTabBar?: boolean;
 }
 
 /**
  * Reusable in-place reference list for Qëryono stories (Verhalen) and Surcofo
  * grammar topics (Grammatica). Every item opens a dedicated full-width detail page.
  */
-export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
-  mode,
-  insideTabBar = false,
-}) => {
+export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode }) => {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
+  const [prevMode, setPrevMode] = useState<ReferencePaneMode>(mode);
   const [searchQuery, setSearchQuery] = useState("");
+  if (mode !== prevMode) {
+    setPrevMode(mode);
+    setSearchQuery("");
+  }
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     mode === "readings" ? studyContentRepository.getCompletedReadingIds() : new Set()
   );
@@ -164,10 +162,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
         testID="reference-library-scroll"
         onContentSizeChange={handleContentSizeChange}
         onScrollBeginDrag={handleScrollBeginDrag}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: insideTabBar ? 24 : Math.max(insets.bottom + 24, 38) },
-        ]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -181,21 +176,14 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
               </Text>
             )}
             {filteredReadings.length === 0 ? (
-              <View style={styles.emptyStateWrap}>
-                <Text style={[styles.emptyState, { color: theme.textMuted }]}>
-                  Geen verhalen gevonden voor deze zoekterm.
-                </Text>
-                {normalizedQuery.length > 0 && (
-                  <SuryoyeButton
-                    label="Wis zoekopdracht"
-                    variant="primary"
-                    haptic="selection"
-                    icon={<RotateCcw size={15} color={theme.onPrimary} style={styles.resetIcon} />}
-                    onPress={() => setSearchQuery("")}
-                    style={styles.resetBtn}
-                  />
-                )}
-              </View>
+              <EmptyStateView
+                message="Geen verhalen gevonden voor deze zoekterm."
+                actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
+                actionVariant="primary"
+                actionHaptic="selection"
+                actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
+                onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
+              />
             ) : (
               filteredReadings.map((story, idx) => {
                 const totalParas = story.paragraphs.length;
@@ -211,9 +199,10 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
                 return (
                   <Pressable
                     key={story.id}
+                    accessibilityRole="button"
                     onPress={() => {
                       triggerSelectionHaptic();
-                      router.push(`/reading/${story.id}` as any);
+                      router.push({ pathname: "/reading/[id]", params: { id: story.id } });
                     }}
                     style={({ pressed }) => [
                       styles.storyCard,
@@ -297,21 +286,14 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
               </Text>
             )}
             {surcofoGroups.length === 0 ? (
-              <View style={styles.emptyStateWrap}>
-                <Text style={[styles.emptyState, { color: theme.textMuted }]}>
-                  Geen grammaticaonderwerpen gevonden voor deze zoekterm.
-                </Text>
-                {normalizedQuery.length > 0 && (
-                  <SuryoyeButton
-                    label="Wis zoekopdracht"
-                    variant="primary"
-                    haptic="selection"
-                    icon={<RotateCcw size={15} color={theme.onPrimary} style={styles.resetIcon} />}
-                    onPress={() => setSearchQuery("")}
-                    style={styles.resetBtn}
-                  />
-                )}
-              </View>
+              <EmptyStateView
+                message="Geen grammaticaonderwerpen gevonden voor deze zoekterm."
+                actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
+                actionVariant="primary"
+                actionHaptic="selection"
+                actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
+                onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
+              />
             ) : (
               surcofoGroups.map((group) => (
                 <View key={group.key} style={styles.groupBlock}>
@@ -328,9 +310,10 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
                       return (
                         <Pressable
                           key={sec.id}
+                          accessibilityRole="button"
                           onPress={() => {
                             triggerSelectionHaptic();
-                            router.push(`/surcofo/${sec.id}` as any);
+                            router.push({ pathname: "/surcofo/[id]", params: { id: sec.id } });
                           }}
                           style={({ pressed }) => [
                             styles.surcofoRowCard,
@@ -359,7 +342,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
             )}
           </>
         )}
-        <KeyboardScrollSpacer insideTabBar={insideTabBar} />
+        <KeyboardScrollSpacer insideTabBar />
       </ScrollView>
     </View>
   );

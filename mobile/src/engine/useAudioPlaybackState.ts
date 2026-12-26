@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { AudioPlaybackSnapshot, suraytAudio } from "./audio";
 
+export type AudioItemPlaybackStatus = "idle" | "loading" | "playing" | "error";
+
 /**
  * Subscribes a React component to live pronunciation playback state
  * (active item ID, loading/playing/error status) from SuraytAudioManager.
@@ -10,5 +12,26 @@ export function useAudioPlaybackState(): AudioPlaybackSnapshot {
     suraytAudio.subscribe,
     suraytAudio.getPlaybackState,
     suraytAudio.getPlaybackState
+  );
+}
+
+/**
+ * Subscribes a React component to the playback status of a single `itemId`.
+ * Returns a primitive string so `Object.is` prevents re-renders on unaffected rows/cards.
+ */
+export function useAudioItemPlaybackStatus(
+  itemId: string | null | undefined
+): AudioItemPlaybackStatus {
+  return useSyncExternalStore(
+    suraytAudio.subscribe,
+    () => {
+      if (!itemId) return "idle";
+      const state = suraytAudio.getPlaybackState();
+      if (state.status === "error" && state.errorItemId === itemId) return "error";
+      if (state.activeItemId !== itemId) return "idle";
+      if (state.status === "playing" || state.status === "loading") return state.status;
+      return "idle";
+    },
+    () => "idle"
   );
 }

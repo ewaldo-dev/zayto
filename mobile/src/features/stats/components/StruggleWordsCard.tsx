@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Play } from "lucide-react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { Pill } from "../../../components/suryoye-ui/Pill";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -83,9 +83,10 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
               />
 
               {(item.audioUrl || item.audioAltUrl) && (
-                <AudioIconButton
+                <BoundAudioIconButton
+                  itemId={item.id}
                   onPress={() => {
-                    suraytAudio.playPronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl);
+                    suraytAudio.togglePronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl);
                   }}
                   variant="surface"
                   size="lg"

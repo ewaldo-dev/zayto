@@ -5,6 +5,7 @@ import { EyeOff } from "lucide-react-native";
 import { alphabetRepository } from "../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { SertoContextualForm } from "../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
@@ -72,7 +73,7 @@ export default function LetterWritingScreen() {
   const soundSummary = letter ? getLetterSoundSummaryNl(letter) : "";
 
   const handleBack = useCallback(() => {
-    router.back();
+    navigateBackOrReplace(router, "/alphabet");
   }, [router]);
 
   const trainer = useWritingTrainer({
@@ -165,6 +166,7 @@ export default function LetterWritingScreen() {
       audio={
         audioTarget
           ? {
+              itemId: audioTarget.itemKey,
               accessibilityLabel: audioTarget.accessibilityLabelNl,
               onPress: () =>
                 suraytAudio.togglePronunciation(

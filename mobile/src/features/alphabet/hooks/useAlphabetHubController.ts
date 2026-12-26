@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { navigateBackOrReplace } from "../../../engine/backNavigation";
 import {
   AlphabetLetterItem,
   alphabetRepository,
@@ -122,7 +123,7 @@ export function useAlphabetHubController() {
   const openPractice = useCallback(() => {
     triggerImpactHaptic("light");
     const focusParam = activeTab === "vowels" ? "vowels" : "letters";
-    router.push(`/alphabet/practice?focus=${focusParam}` as any);
+    router.push({ pathname: "/alphabet/practice", params: { focus: focusParam } });
   }, [activeTab, router]);
 
   const openVowelsTab = useCallback(() => {
@@ -135,13 +136,13 @@ export function useAlphabetHubController() {
     (letter: AlphabetLetterItem) => {
       triggerImpactHaptic("light");
       setSelectedLetter(null);
-      router.push({ pathname: "/alphabet/write", params: { letterId: letter.id } } as any);
+      router.push({ pathname: "/alphabet/write", params: { letterId: letter.id } });
     },
     [router]
   );
 
   const goBack = useCallback(() => {
-    router.back();
+    navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
   return {

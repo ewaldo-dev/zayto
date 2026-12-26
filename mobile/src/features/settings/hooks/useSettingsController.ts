@@ -187,11 +187,11 @@ export function useSettingsController() {
   };
 
   const openAbout = () => {
-    router.push("/settings/about" as any);
+    router.push("/settings/about");
   };
 
   const openLicenses = () => {
-    router.push("/settings/licenses" as any);
+    router.push("/settings/licenses");
   };
 
   return {

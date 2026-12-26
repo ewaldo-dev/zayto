@@ -1,0 +1,194 @@
+import mockReact from "react";
+import { Text as mockText } from "react-native";
+import { fireEvent, render } from "@testing-library/react-native";
+import DictionaryScreen from "../../../src/features/dictionary/DictionaryScreen";
+
+const mockSetParams = jest.fn();
+const mockPush = jest.fn();
+const mockUseLocalSearchParams = jest.fn();
+
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush, setParams: mockSetParams }),
+  useLocalSearchParams: () => mockUseLocalSearchParams(),
+}));
+
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: ({ children }: { children?: mockReact.ReactNode }) => children,
+}));
+
+jest.mock("lucide-react-native", () => ({
+  BookOpen: () => null,
+  BookText: () => null,
+  Search: () => null,
+}));
+
+jest.mock("../../../src/components/suryoye-ui/KeyboardScrollSpacer", () => ({
+  KeyboardScrollSpacer: () => null,
+}));
+
+jest.mock("../../../src/features/reading/components/ReferenceLibraryPane", () => ({
+  ReferenceLibraryPane: ({ mode }: { mode: string }) =>
+    mockReact.createElement(mockText, { testID: "ref-pane" }, mode),
+}));
+
+jest.mock("../../../src/features/dictionary/components/AlphabetIndexRail", () => ({
+  AlphabetIndexRail: () => null,
+}));
+jest.mock("../../../src/features/dictionary/components/AlphabetModeBar", () => ({
+  AlphabetModeBar: () => null,
+}));
+jest.mock("../../../src/features/dictionary/components/AlphabetPickerModal", () => ({
+  AlphabetPickerModal: () => null,
+}));
+jest.mock("../../../src/features/dictionary/components/DictionaryHeader", () => ({
+  DictionaryHeader: () => mockReact.createElement(mockText, { testID: "dict-header" }, "words"),
+}));
+jest.mock("../../../src/features/dictionary/components/DictionaryListChrome", () => ({
+  DictionaryEmptyState: () => null,
+  DictionaryQuickLinksBar: () => null,
+  DictionarySectionHeader: () => null,
+}));
+jest.mock("../../../src/features/dictionary/components/DictionaryOptionsSheet", () => ({
+  DictionaryOptionsSheet: () => null,
+}));
+jest.mock("../../../src/features/dictionary/components/DictionaryWordRow", () => ({
+  DictionaryWordRow: () => null,
+}));
+jest.mock("../../../src/features/dictionary/components/VerbConjugationModal", () => ({
+  VerbConjugationModal: () => null,
+}));
+jest.mock("../../../src/features/dictionary/components/WordDetailModal", () => ({
+  WordDetailModal: () => null,
+}));
+
+jest.mock("../../../src/features/dictionary/useDictionaryController", () => ({
+  useDictionaryController: () => ({
+    query: "",
+    filteredEntries: [],
+    counts: { learned: 0 },
+    effectiveFilter: "all",
+    visualSortMode: "curriculum",
+    sortMode: "curriculum",
+    recentSearches: [],
+    isSearching: false,
+    isAlphaMode: false,
+    effectiveActiveLetter: "",
+    alphabetIndex: [],
+    flatResult: { items: [], stickyHeaderIndices: [] },
+    listAnimatedStyle: {},
+    handleViewableItemsChanged: { current: jest.fn() },
+    viewabilityConfigRef: { current: {} },
+    getItemLayout: undefined,
+    handleScrollToIndexFailed: jest.fn(),
+    handleChangeQuery: jest.fn(),
+    recordRecentSearch: jest.fn(),
+    handleSelectSuggestion: jest.fn(),
+    handleChangeFilter: jest.fn(),
+    handleChangeSortMode: jest.fn(),
+    handleResetFilters: jest.fn(),
+    handleJumpToEntry: jest.fn(),
+    handleOpenDetail: jest.fn(),
+    handleCloseDetail: jest.fn(),
+    handleNavigateBackDetail: jest.fn(),
+    handleOpenConjugations: jest.fn(),
+    handleSelectRelatedWord: jest.fn(),
+    handlePlayAudio: jest.fn(),
+    setOptionsVisible: jest.fn(),
+    setAlphabetPickerVisible: jest.fn(),
+    setSelectedVerb: jest.fn(),
+    optionsVisible: false,
+    alphabetPickerVisible: false,
+    selectedEntry: null,
+    selectedContext: null,
+    detailHistory: [],
+    activeLessonOrder: 1,
+    selectedVerb: null,
+    selectedConjugations: [],
+    primaryRowLanguage: "surayt",
+  }),
+}));
+
+describe("DictionaryScreen section param synchronization", () => {
+  beforeEach(() => {
+    mockSetParams.mockClear();
+    mockPush.mockClear();
+    mockUseLocalSearchParams.mockReset();
+  });
+
+  it("syncs taps without 1-frame bounce and accepts repeated deep links", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    const { getByTestId, queryByTestId, rerender } = await render(<DictionaryScreen />);
+
+    expect(getByTestId("ref-pane").props.children).toBe("surcofo");
+
+    // User taps Woordenboek while URL param is still asynchronously "surcofo".
+    await fireEvent.press(getByTestId("naslag-tab-words"));
+    expect(mockSetParams).toHaveBeenCalledWith({ section: "words" });
+    expect(getByTestId("dict-header")).toBeTruthy();
+    expect(queryByTestId("ref-pane")).toBeNull();
+
+    // Re-render before URL param updates: must NOT bounce back to surcofo.
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("dict-header")).toBeTruthy();
+    expect(queryByTestId("ref-pane")).toBeNull();
+
+    // URL param catches up to "words".
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("dict-header")).toBeTruthy();
+
+    // Repeated external deep link to "surcofo" activates surcofo again.
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("surcofo");
+  });
+
+  it("does not stick pending state when tapping the already active tab", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    const { getByTestId, rerender } = await render(<DictionaryScreen />);
+
+    expect(getByTestId("dict-header")).toBeTruthy();
+
+    // Tap the already active Woordenboek tab.
+    await fireEvent.press(getByTestId("naslag-tab-words"));
+    expect(mockSetParams).not.toHaveBeenCalled();
+
+    // Subsequent external deep link to surcofo must still switch immediately.
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("surcofo");
+  });
+
+  it("ignores lagging local setParams on rapid double tab tap (surcofo -> words -> readings)", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    const { getByTestId, rerender } = await render(<DictionaryScreen />);
+
+    await fireEvent.press(getByTestId("naslag-tab-words"));
+    await fireEvent.press(getByTestId("naslag-tab-readings"));
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+
+    // Lagging "words" param arrives while UI is already on "readings".
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+
+    // Final "readings" param catches up.
+    mockUseLocalSearchParams.mockReturnValue({ section: "readings" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+  });
+
+  it("applies external deep link even when a local setParams to another section is in flight", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "readings" });
+    const { getByTestId, rerender } = await render(<DictionaryScreen />);
+
+    // Local tap requests "words" (still in flight).
+    await fireEvent.press(getByTestId("naslag-tab-words"));
+    expect(getByTestId("dict-header")).toBeTruthy();
+
+    // External deep link arrives for "surcofo" (not in pendingSections).
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("surcofo");
+  });
+});

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { GrammarSectionItem, studyContentRepository } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -75,13 +76,20 @@ export default function SurcofoDetailScreen() {
   const nextSection =
     currentIdx >= 0 && currentIdx < allSections.length - 1 ? allSections[currentIdx + 1] : null;
 
+  const handleBack = () => {
+    navigateBackOrReplace(router, {
+      pathname: "/(tabs)/dictionary",
+      params: { section: "surcofo" },
+    });
+  };
+
   if (!section) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <EmptyStateView message="Grammaticasectie niet gevonden." onAction={() => router.back()} />
+        <EmptyStateView message="Grammaticasectie niet gevonden." onAction={handleBack} />
       </SafeAreaView>
     );
   }
@@ -124,7 +132,7 @@ export default function SurcofoDetailScreen() {
         centered
         kicker="GRAMMATICA (SURCOFO)"
         title={section.titleNl}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
 
       {subSections.length > 1 && (
@@ -296,7 +304,7 @@ export default function SurcofoDetailScreen() {
               <Pressable
                 onPress={() => {
                   triggerSelectionHaptic();
-                  router.replace(`/surcofo/${prevSection.id}` as any);
+                  router.replace({ pathname: "/surcofo/[id]", params: { id: prevSection.id } });
                 }}
                 style={[
                   styles.pagerBtn,
@@ -319,7 +327,7 @@ export default function SurcofoDetailScreen() {
               <Pressable
                 onPress={() => {
                   triggerSelectionHaptic();
-                  router.replace(`/surcofo/${nextSection.id}` as any);
+                  router.replace({ pathname: "/surcofo/[id]", params: { id: nextSection.id } });
                 }}
                 style={[
                   styles.pagerBtn,

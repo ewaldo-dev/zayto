@@ -10,12 +10,7 @@ import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import {
-  DEFAULT_LETTER_MIN_RECORD_MS,
-  DEFAULT_LETTER_NATIVE_MS,
-  DEFAULT_WORD_NATIVE_MS,
-  ShadowPrompt,
-} from "../../quiz/model/shadowPrompt";
+import { DEFAULT_LETTER_MIN_RECORD_MS, ShadowPrompt } from "../../quiz/model/shadowPrompt";
 import { ScriptSpeakPrompt } from "../engine/scriptPronunciationMeta";
 import { SilentSoundCheck } from "../engine/scriptSpeakingSelector";
 
@@ -69,12 +64,8 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
       audioUrl: prompt.audioUrl,
       audioAltUrl: prompt.audioAltUrl,
       minRecordMs: DEFAULT_LETTER_MIN_RECORD_MS,
-      nativePlaybackMs:
-        prompt.audioSourceKind === "letter_name"
-          ? DEFAULT_LETTER_NATIVE_MS
-          : DEFAULT_WORD_NATIVE_MS,
     }),
-    [prompt.id, prompt.audioUrl, prompt.audioAltUrl, prompt.audioSourceKind]
+    [prompt.id, prompt.audioUrl, prompt.audioAltUrl]
   );
 
   const handleCantSpeakNow = () => {

@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
@@ -54,10 +54,11 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
           onClose={onClose}
           trailing={
             hasAudio ? (
-              <AudioIconButton
-                onPress={() =>
-                  suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl)
-                }
+              <BoundAudioIconButton
+                itemId={word.id}
+                onPress={() => {
+                  suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
+                }}
                 accessibilityLabel="Beluister werkwoord"
               />
             ) : undefined

@@ -9,7 +9,7 @@ import { suraytAudio } from "../../../engine/audio";
 import { extractWordPhoneticTipNl } from "../../../engine/speakingEngine";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { DEFAULT_WORD_MIN_RECORD_MS, DEFAULT_WORD_NATIVE_MS } from "../../quiz/model/shadowPrompt";
+import { DEFAULT_WORD_MIN_RECORD_MS } from "../../quiz/model/shadowPrompt";
 
 interface WordDetailPracticeBarProps {
   word: WordRow;
@@ -168,7 +168,6 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
               audioUrl: word.audioUrl,
               audioAltUrl: word.audioAltUrl,
               minRecordMs: DEFAULT_WORD_MIN_RECORD_MS,
-              nativePlaybackMs: DEFAULT_WORD_NATIVE_MS,
             }}
             autoPlayNative={false}
             showSlowOption

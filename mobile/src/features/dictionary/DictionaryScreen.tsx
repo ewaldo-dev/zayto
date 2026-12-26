@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -34,29 +34,62 @@ const keyExtractor = (item: DictionaryListItem): string => item.key;
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { section } = useLocalSearchParams<{ section?: string }>();
+  const { section } = useLocalSearchParams<{ section?: string | string[] }>();
   const flatListRef = useRef<FlatList<DictionaryListItem>>(null);
   const ctrl = useDictionaryController(flatListRef);
 
+  const rawSectionParam = Array.isArray(section) ? section[0] : section;
   const normalizedSectionParam: NaslagSection | null =
-    section === "readings" || section === "surcofo" || section === "words" ? section : null;
+    rawSectionParam === "readings" || rawSectionParam === "surcofo" || rawSectionParam === "words"
+      ? rawSectionParam
+      : null;
   const [prevSectionParam, setPrevSectionParam] = useState<NaslagSection | null>(
     normalizedSectionParam
   );
   const [activeSection, setActiveSection] = useState<NaslagSection>(
     normalizedSectionParam ?? "words"
   );
+  const [pendingSections, setPendingSections] = useState<NaslagSection[]>([]);
 
   if (normalizedSectionParam !== prevSectionParam) {
     setPrevSectionParam(normalizedSectionParam);
-    if (normalizedSectionParam !== null) {
-      setActiveSection(normalizedSectionParam);
+    if (normalizedSectionParam === null) {
+      if (pendingSections.length > 0) {
+        setPendingSections([]);
+      }
+    } else {
+      const pendingIdx = pendingSections.indexOf(normalizedSectionParam);
+      if (pendingIdx >= 0) {
+        // Consume this in-flight local setParams update (and any earlier superseded ones)
+        // without bouncing activeSection back.
+        setPendingSections(pendingSections.slice(pendingIdx + 1));
+      } else {
+        // External deep link that was not triggered locally: apply immediately.
+        if (pendingSections.length > 0) {
+          setPendingSections([]);
+        }
+        setActiveSection(normalizedSectionParam);
+      }
     }
   }
 
+  const handleSelectSection = useCallback(
+    (next: NaslagSection) => {
+      if (next === activeSection) {
+        return;
+      }
+      setActiveSection(next);
+      if (next !== normalizedSectionParam) {
+        setPendingSections((prev) => [...prev, next]);
+      }
+      router.setParams({ section: next });
+    },
+    [activeSection, normalizedSectionParam, router]
+  );
+
   const handleNavigate = useCallback(
-    (path: string) => {
-      router.push(path as any);
+    (path: Href) => {
+      router.push(path);
     },
     [router]
   );
@@ -68,7 +101,7 @@ export default function DictionaryScreen() {
   const handleOpenWriteWord = useCallback(
     (word: { id: string }) => {
       ctrl.handleCloseDetail();
-      router.push({ pathname: "/dictionary/write", params: { wordId: word.id } } as any);
+      router.push({ pathname: "/dictionary/write", params: { wordId: word.id } });
     },
     [ctrl, router]
   );
@@ -133,12 +166,12 @@ export default function DictionaryScreen() {
       <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
         <View style={styles.naslagBarInner}>
           <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
-          <NaslagSectionTabs activeSection={activeSection} onSelectSection={setActiveSection} />
+          <NaslagSectionTabs activeSection={activeSection} onSelectSection={handleSelectSection} />
         </View>
       </View>
 
       {activeSection !== "words" ? (
-        <ReferenceLibraryPane mode={activeSection} insideTabBar />
+        <ReferenceLibraryPane mode={activeSection} />
       ) : (
         <>
           <DictionaryHeader

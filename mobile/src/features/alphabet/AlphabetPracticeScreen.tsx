@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -5,6 +6,7 @@ import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "luci
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
 import { suraytAudio } from "../../engine/audio";
+import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -21,6 +23,9 @@ export default function AlphabetPracticeScreen() {
   const router = useRouter();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const ctrl = useAlphabetPracticeController(focus);
+  const handleBack = useCallback(() => {
+    navigateBackOrReplace(router, "/alphabet");
+  }, [router]);
   const exitGuard = useSessionExitGuard({
     enabled:
       ctrl.questions.length > 0 &&
@@ -28,7 +33,7 @@ export default function AlphabetPracticeScreen() {
       (ctrl.currentIndex > 0 || ctrl.selectedId !== null),
     title: "Oefening stoppen?",
     message: "Als je nu stopt, sluit deze oefenronde af. Je beantwoorde tekens blijven bewaard.",
-    onConfirmExit: () => router.back(),
+    onConfirmExit: handleBack,
   });
 
   if (ctrl.questions.length === 0) {
@@ -39,7 +44,7 @@ export default function AlphabetPracticeScreen() {
       >
         <EmptyStateView
           message="Geen alfabetgegevens beschikbaar om te oefenen."
-          onAction={() => router.back()}
+          onAction={handleBack}
         />
       </SafeAreaView>
     );
@@ -51,7 +56,7 @@ export default function AlphabetPracticeScreen() {
         correctCount={ctrl.correctCount}
         totalCount={ctrl.questions.length}
         onRestart={ctrl.handleRestart}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
     );
   }

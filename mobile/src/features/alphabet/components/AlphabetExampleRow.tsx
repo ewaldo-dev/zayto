@@ -1,18 +1,19 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetExampleItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
+import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 interface AlphabetExampleRowProps {
   example: AlphabetExampleItem;
   itemKey: string;
-  isLoading: boolean;
-  isPlaying: boolean;
-  hasError: boolean;
+  isLoading?: boolean;
+  isPlaying?: boolean;
+  hasError?: boolean;
+  ownerToken?: symbol;
   showNoAudioTag?: boolean;
 }
 
@@ -23,21 +24,35 @@ interface AlphabetExampleRowProps {
 export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
   example,
   itemKey,
-  isLoading,
-  isPlaying,
-  hasError,
+  isLoading: isLoadingProp,
+  isPlaying: isPlayingProp,
+  hasError: hasErrorProp,
+  ownerToken,
   showNoAudioTag = true,
 }) => {
   const theme = useSuryoyeTheme();
   const hasAudio = Boolean(example.audioUrl || example.audioAltUrl);
+  const hasExplicitAudioProps =
+    isLoadingProp !== undefined || isPlayingProp !== undefined || hasErrorProp !== undefined;
+  const itemStatus = useAudioItemPlaybackStatus(
+    hasExplicitAudioProps || !hasAudio ? null : itemKey
+  );
+  const isLoading = isLoadingProp !== undefined ? isLoadingProp : itemStatus === "loading";
+  const isPlaying = isPlayingProp !== undefined ? isPlayingProp : itemStatus === "playing";
+  const hasError = hasErrorProp !== undefined ? hasErrorProp : itemStatus === "error";
 
   return (
     <Pressable
       disabled={!hasAudio}
       onPress={() => {
         if (hasAudio) {
-          triggerSelectionHaptic();
-          suraytAudio.togglePronunciation(itemKey, example.audioUrl, 1.0, example.audioAltUrl);
+          suraytAudio.togglePronunciation(
+            itemKey,
+            example.audioUrl,
+            1.0,
+            example.audioAltUrl,
+            ownerToken ? { ownerToken } : undefined
+          );
         }
       }}
       accessibilityRole={hasAudio ? "button" : "text"}

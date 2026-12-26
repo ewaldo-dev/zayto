@@ -31,6 +31,7 @@ jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
     errorItemId: null,
     status: "idle",
   }),
+  useAudioItemPlaybackStatus: () => "idle",
 }));
 
 const mockLetters = [

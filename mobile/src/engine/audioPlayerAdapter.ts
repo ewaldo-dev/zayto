@@ -1,0 +1,114 @@
+import type { EventSubscription } from "expo";
+import { type AudioPlayer, type AudioStatus, createAudioPlayer } from "expo-audio";
+import { Platform } from "react-native";
+
+export type ManagedAudioPlayer =
+  { kind: "native"; player: AudioPlayer } | { kind: "web"; audio: HTMLAudioElement };
+
+export interface ManagedPlayerCallbacks {
+  isCurrent: () => boolean;
+  onFinished: () => void;
+  onError: () => void;
+}
+
+export interface CreatedManagedPlayer {
+  managed: ManagedAudioPlayer;
+  subscription: EventSubscription | null;
+}
+
+export function isFailedAudioStatus(status: AudioStatus): boolean {
+  return (
+    Boolean(status.error) ||
+    status.playbackState === "failed" ||
+    Boolean(status.mediaServicesDidReset)
+  );
+}
+
+export function removeAudioSubscription(sub: EventSubscription | null): void {
+  if (!sub) return;
+  try {
+    sub.remove();
+  } catch {
+    // Ignore listener cleanup errors.
+  }
+}
+
+export function disposeManagedAudioPlayer(managed: ManagedAudioPlayer): void {
+  try {
+    if (managed.kind === "native") {
+      managed.player.pause();
+      managed.player.remove();
+    } else {
+      managed.audio.onended = null;
+      managed.audio.onerror = null;
+      managed.audio.pause();
+    }
+  } catch {
+    // Ignore cleanup errors on already-disposed players.
+  }
+}
+
+export function releaseWebAudioElement(audio: HTMLAudioElement): void {
+  try {
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+  } catch {}
+}
+
+export async function createAndStartManagedPlayer(
+  sourceUri: string,
+  playbackRate: number,
+  callbacks: ManagedPlayerCallbacks
+): Promise<CreatedManagedPlayer | null> {
+  if (Platform.OS === "web") {
+    if (typeof window === "undefined" || !window.Audio) {
+      return null;
+    }
+    const webAudio = new window.Audio();
+    webAudio.src = sourceUri;
+    webAudio.playbackRate = playbackRate;
+    webAudio.onended = () => {
+      if (callbacks.isCurrent()) {
+        callbacks.onFinished();
+      }
+    };
+    webAudio.onerror = () => {
+      if (callbacks.isCurrent()) {
+        callbacks.onError();
+      }
+    };
+    await webAudio.play();
+    if (!callbacks.isCurrent()) {
+      releaseWebAudioElement(webAudio);
+      return null;
+    }
+    return { managed: { kind: "web", audio: webAudio }, subscription: null };
+  }
+
+  const player = createAudioPlayer(sourceUri);
+  if (!callbacks.isCurrent()) {
+    try {
+      player.remove();
+    } catch {}
+    return null;
+  }
+
+  const subscription = player.addListener("playbackStatusUpdate", (status: AudioStatus) => {
+    if (!callbacks.isCurrent()) return;
+    if (isFailedAudioStatus(status)) {
+      callbacks.onError();
+      return;
+    }
+    if (status.didJustFinish) {
+      callbacks.onFinished();
+    }
+  });
+
+  if (playbackRate !== 1.0) {
+    player.setPlaybackRate(playbackRate);
+  }
+  player.play();
+
+  return { managed: { kind: "native", player }, subscription };
+}

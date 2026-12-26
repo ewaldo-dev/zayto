@@ -28,6 +28,7 @@ import {
   ScriptLessonStatusItem,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import { getChapterStoryAfterLesson } from "../../chapter-story/model/chapterStoryModel";
@@ -224,15 +225,21 @@ export function useLearnPathController(
     }, [])
   );
 
-  const openLesson = (lessonId: string, query?: string) => {
+  const openLesson = (lessonId: string, params?: LessonRouteParams) => {
     triggerImpactHaptic("light");
-    const suffix = query ? `?${query}` : "";
-    router.push(`/lesson/${lessonId}${suffix}` as any);
+    router.push({
+      pathname: "/lesson/[id]",
+      params: {
+        id: lessonId,
+        ...(params?.mode ? { mode: params.mode } : {}),
+        ...(params?.examKey ? { examKey: params.examKey } : {}),
+      },
+    });
   };
 
   const openExam = (examKey: string) => {
     triggerImpactHaptic("medium");
-    router.push(`/exam/${examKey}` as any);
+    router.push({ pathname: "/exam/[key]", params: { key: examKey } });
   };
 
   const handleTapChapterStory = (
@@ -249,33 +256,38 @@ export function useLearnPathController(
       return;
     }
     triggerImpactHaptic("light");
-    router.push(`/chapter-story/${story.id}` as any);
+    router.push({ pathname: "/chapter-story/[id]", params: { id: story.id } });
   };
 
   const handleOpenScriptLesson = (lessonId: ScriptLessonId) => {
     triggerImpactHaptic("light");
-    router.push(`/alphabet/lesson/${lessonId}` as any);
+    router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
   };
 
   const handleOpenPlacement = () => {
     triggerImpactHaptic("light");
-    router.push("/alphabet/exam?mode=placement" as any);
+    router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } });
   };
 
   const handleOpenScriptPhaseExam = () => {
     triggerImpactHaptic("medium");
-    router.push("/alphabet/exam?mode=phase" as any);
+    router.push({ pathname: "/alphabet/exam", params: { mode: "phase" } });
   };
 
   const handleOpenScriptRemediation = () => {
     triggerImpactHaptic("light");
-    router.push(
-      `/alphabet/lesson/script_01_letters_a?mode=remediation&examKey=${SCRIPT_PHASE_EXAM_KEY}` as any
-    );
+    router.push({
+      pathname: "/alphabet/lesson/[id]",
+      params: {
+        id: "script_01_letters_a",
+        mode: "remediation",
+        examKey: SCRIPT_PHASE_EXAM_KEY,
+      },
+    });
   };
 
   const handleOpenAlphabetReference = () => {
-    router.push("/alphabet?tab=letters" as any);
+    router.push({ pathname: "/alphabet", params: { tab: "letters" } });
   };
 
   const handleTapChapter = (lesson: LessonWithProgress) => {
@@ -311,7 +323,8 @@ export function useLearnPathController(
               ? [
                   {
                     text: "Plaatsingstoets",
-                    onPress: () => router.push("/alphabet/exam?mode=placement" as any),
+                    onPress: () =>
+                      router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } }),
                   },
                 ]
               : []),
@@ -333,10 +346,7 @@ export function useLearnPathController(
       return;
     }
     if (lesson.chapterState === "needs_remediation") {
-      openLesson(
-        lesson.id,
-        `mode=remediation&examKey=${encodeURIComponent(`chapter_${lesson.id}`)}`
-      );
+      openLesson(lesson.id, { mode: "remediation", examKey: `chapter_${lesson.id}` });
       return;
     }
     if (lesson.chapterState === "ready_for_exam") {
@@ -362,7 +372,7 @@ export function useLearnPathController(
       return;
     }
     if (needsRemediation && lastPhaseLessonId) {
-      openLesson(lastPhaseLessonId, `mode=remediation&examKey=${encodeURIComponent(phaseExamKey)}`);
+      openLesson(lastPhaseLessonId, { mode: "remediation", examKey: phaseExamKey });
       return;
     }
     openExam(phaseExamKey);
@@ -379,18 +389,18 @@ export function useLearnPathController(
         const storyId = selectedChapterStory.id;
         closeModal();
         triggerSelectionHaptic();
-        router.push(`/chapter-story/${storyId}` as any);
+        router.push({ pathname: "/chapter-story/[id]", params: { id: storyId } });
       }
     : undefined;
 
   const handleRefreshChapter = (id: string) => {
     closeModal();
-    router.push(`/lesson/${id}?mode=refresh` as any);
+    router.push({ pathname: "/lesson/[id]", params: { id, mode: "refresh" } });
   };
 
   const handleStartChapterWriting = (id: string) => {
     closeModal();
-    router.push(`/lesson/${id}?mode=write` as any);
+    router.push({ pathname: "/lesson/[id]", params: { id, mode: "write" } });
   };
 
   const handleRetakeChapterExam = (id: string) => {

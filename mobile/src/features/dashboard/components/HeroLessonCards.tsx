@@ -214,7 +214,7 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
 
       {action.refreshLesson && refreshTitle && (
         <Pressable
-          onPress={() => onOpenLesson(action.refreshLesson!.id, "mode=refresh")}
+          onPress={() => onOpenLesson(action.refreshLesson!.id, { mode: "refresh" })}
           hitSlop={6}
           style={({ pressed }) => [
             styles.secondaryEscapeRow,

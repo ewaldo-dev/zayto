@@ -1,22 +1,12 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
-import { ExamTopBar, formatExamClock } from "../../../src/features/exam/components/ExamTopBar";
+import { ExamTopBar } from "../../../src/features/exam/components/ExamTopBar";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
   Clock: () => null,
   X: () => null,
 }));
-
-describe("formatExamClock", () => {
-  test("formats minutes and padded seconds and clamps negative/non-finite values", () => {
-    expect(formatExamClock(263)).toBe("4:23");
-    expect(formatExamClock(65)).toBe("1:05");
-    expect(formatExamClock(0)).toBe("0:00");
-    expect(formatExamClock(-12)).toBe("0:00");
-    expect(formatExamClock(Number.NaN)).toBe("0:00");
-  });
-});
 
 describe("ExamTopBar", () => {
   test("renders full untruncated exam titles without numberOfLines", async () => {

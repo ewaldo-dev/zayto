@@ -41,11 +41,21 @@ describe("SuryoyeButton", () => {
       backgroundColor?: string;
       minHeight?: number;
     };
-    const labelStyle = StyleSheet.flatten(getByText("Actie").props.style) as { color?: string };
+    const labelText = getByText("Actie");
+    const labelStyle = StyleSheet.flatten(labelText.props.style) as {
+      color?: string;
+      lineHeight?: number;
+      includeFontPadding?: boolean;
+      textAlignVertical?: string;
+    };
 
     expect(buttonStyle.backgroundColor).toBe(expectedBg);
     expect(buttonStyle.minHeight).toBe(48);
     expect(labelStyle.color).toBe(expectedInk);
+    expect(labelStyle.lineHeight).toBe(20);
+    expect(labelStyle.includeFontPadding).toBe(false);
+    expect(labelStyle.textAlignVertical).toBe("center");
+    expect(labelText.props.textBreakStrategy).toBe("simple");
   });
 
   test("supports custom style override, icon, and trailingIcon", async () => {
@@ -64,6 +74,55 @@ describe("SuryoyeButton", () => {
     expect(buttonStyle.flex).toBe(1);
     expect(getByTestId("leading-icon")).toBeTruthy();
     expect(getByTestId("trailing-icon")).toBeTruthy();
+    const iconWrapStyle = StyleSheet.flatten(getByTestId("button-icon-wrap").props.style) as {
+      flexShrink?: number;
+      alignItems?: string;
+      justifyContent?: string;
+    };
+    const trailingWrapStyle = StyleSheet.flatten(
+      getByTestId("button-trailing-icon-wrap").props.style
+    ) as {
+      flexShrink?: number;
+      alignItems?: string;
+      justifyContent?: string;
+    };
+    expect(iconWrapStyle).toMatchObject({
+      flexShrink: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    });
+    expect(trailingWrapStyle).toMatchObject({
+      flexShrink: 0,
+      alignItems: "center",
+      justifyContent: "center",
+    });
+  });
+
+  test("scales lineHeight from custom labelStyle fontSize while preserving explicit lineHeight", async () => {
+    const { getByText, rerender } = await render(
+      <SuryoyeButton label="Klein" labelStyle={{ fontSize: 13 }} onPress={jest.fn()} />
+    );
+    expect(
+      (StyleSheet.flatten(getByText("Klein").props.style) as { lineHeight?: number }).lineHeight
+    ).toBe(17);
+
+    await rerender(
+      <SuryoyeButton label="Groot" labelStyle={{ fontSize: 16 }} onPress={jest.fn()} />
+    );
+    expect(
+      (StyleSheet.flatten(getByText("Groot").props.style) as { lineHeight?: number }).lineHeight
+    ).toBe(21);
+
+    await rerender(
+      <SuryoyeButton
+        label="Aangepast"
+        labelStyle={{ fontSize: 16, lineHeight: 26 }}
+        onPress={jest.fn()}
+      />
+    );
+    expect(
+      (StyleSheet.flatten(getByText("Aangepast").props.style) as { lineHeight?: number }).lineHeight
+    ).toBe(26);
   });
 
   test("blocks presses and exposes disabled/busy accessibility states", async () => {
