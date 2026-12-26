@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
@@ -17,6 +25,7 @@ import { DevOnboardingMicMode } from "../../dev/devProfileTypes";
 import { DEV_STARTUP_CONFIG } from "../../dev/devStartupConfig";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { syncSentryActivation } from "../feedback/engine/sentrySetup";
 import { MicPermissionState, useMicPermission } from "../../hooks/useMicPermission";
@@ -57,6 +66,8 @@ function resolveOnboardingMicStatus(
 export default function OnboardingScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const { height: windowHeight } = useWindowDimensions();
+  const isCompactHeight = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
   const setScriptAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
   const setScriptSpeakingMode = useAppStore((s) => s.setScriptSpeakingMode);
 
@@ -219,7 +230,10 @@ export default function OnboardingScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={styles.topRow}>
+      <View
+        style={[styles.topRow, isCompactHeight && styles.topRowCompact]}
+        testID="onboarding-top-row"
+      >
         <View style={styles.topSideLeft}>
           {stepIndex > 0 && (
             <Pressable onPress={handleBack} hitSlop={10} accessibilityLabel="Vorige stap">
@@ -256,10 +270,17 @@ export default function OnboardingScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          isCompactHeight && styles.scrollContentCompact,
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         {currentStep === "welcome" && (
           <OnboardingWelcomeStep
             theme={theme}
+            compact={isCompactHeight}
             legalAccepted={legalAccepted}
             onToggleLegal={() => {
               triggerSelectionHaptic();
@@ -296,7 +317,17 @@ export default function OnboardingScreen() {
         )}
       </ScrollView>
 
-      <View style={styles.bottomDock}>
+      <View
+        testID="onboarding-bottom-dock"
+        style={[
+          styles.bottomDock,
+          isCompactHeight && styles.bottomDockCompact,
+          {
+            backgroundColor: theme.background,
+            borderTopColor: theme.border,
+          },
+        ]}
+      >
         <SuryoyeButton
           label={ctaLabel}
           onPress={handlePrimaryAction}
@@ -344,6 +375,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     position: "relative",
   },
+  topRowCompact: {
+    paddingVertical: 8,
+  },
   topSideLeft: { minWidth: 64, alignItems: "flex-start" },
   topSideRight: { minWidth: 64, alignItems: "flex-end" },
   dotsCenterOverlay: {
@@ -367,13 +401,23 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: "center",
   },
+  scrollContentCompact: {
+    justifyContent: "flex-start",
+    paddingTop: 4,
+    paddingBottom: 14,
+  },
   bottomDock: {
     paddingHorizontal: 22,
     paddingTop: 10,
     paddingBottom: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
+  },
+  bottomDockCompact: {
+    paddingTop: 8,
+    paddingBottom: 10,
   },
   primaryBtn: {
     width: "100%",
