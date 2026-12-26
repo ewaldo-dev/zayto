@@ -106,7 +106,7 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
         />
       )}
 
-      {showAudioPill && (
+      {showAudioPill && onPlayAudio && (
         <Pill
           label="Opnieuw horen"
           tone="primary"

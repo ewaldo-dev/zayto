@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { StyleProp, StyleSheet, ViewStyle } from "react-native";
 import {
   SCRIPT_LESSONS,
   ScriptPhaseSummary,
@@ -238,7 +238,7 @@ describe("LearnPathScriptPhase", () => {
     const tree = toJSON() as unknown as {
       children: Array<{
         children?: Array<{
-          children?: Array<{ props?: { style?: unknown } }>;
+          children?: Array<{ props?: { style?: StyleProp<ViewStyle> } }>;
         }>;
       }>;
     };
