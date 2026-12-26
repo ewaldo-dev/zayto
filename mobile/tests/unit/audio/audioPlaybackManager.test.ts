@@ -1,7 +1,7 @@
 import { createAudioPlayer } from "expo-audio";
 import Constants from "expo-constants";
 import { File } from "expo-file-system";
-import { SuraytAudioManager } from "../../../src/engine/audio";
+import { AudioSettlementReason, SuraytAudioManager } from "../../../src/engine/audio";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -74,7 +74,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const mockPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       setPlaybackRate: jest.fn(),
       addListener: jest.fn((_event: string, cb: (status: { didJustFinish?: boolean }) => void) => {
         capture.cb = cb;
@@ -115,7 +115,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const mockPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       addListener: jest.fn(() => ({ remove: jest.fn() })),
     };
     (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
@@ -141,13 +141,13 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const firstPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       addListener: jest.fn(() => ({ remove: jest.fn() })),
     };
     const secondPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       addListener: jest.fn(() => ({ remove: jest.fn() })),
     };
     (createAudioPlayer as jest.Mock)
@@ -212,7 +212,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const mockPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       setPlaybackRate: jest.fn(),
       addListener: jest.fn((_event: string, cb: (status: { didJustFinish?: boolean }) => void) => {
         capture.cb = cb;
@@ -231,10 +231,10 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     );
     expect(mockPlayer.play).toHaveBeenCalledTimes(1);
 
-    // Pause keeps the player alive without calling release()
+    // Pause keeps the player alive without calling remove()
     expect(manager.pause()).toBe(true);
     expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
-    expect(mockPlayer.release).not.toHaveBeenCalled();
+    expect(mockPlayer.remove).not.toHaveBeenCalled();
     expect(manager.getPlaybackState()).toEqual({
       activeItemId: "story_sent_5",
       status: "paused",
@@ -257,7 +257,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const mockPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       setPlaybackRate: jest.fn(),
       addListener: jest.fn(() => ({ remove: jest.fn() })),
     };
@@ -283,14 +283,14 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const pausedPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       setPlaybackRate: jest.fn(),
       addListener: jest.fn(() => ({ remove: jest.fn() })),
     };
     const glossPlayer = {
       play: jest.fn(),
       pause: jest.fn(),
-      release: jest.fn(),
+      remove: jest.fn(),
       setPlaybackRate: jest.fn(),
       addListener: jest.fn(() => ({ remove: jest.fn() })),
     };
@@ -301,15 +301,222 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const manager = new SuraytAudioManager();
     await manager.playPronunciation("story_sent_5", "https://textbook.surayt.com/ok5.mp3");
     manager.pause();
-    expect(pausedPlayer.release).not.toHaveBeenCalled();
+    expect(pausedPlayer.remove).not.toHaveBeenCalled();
 
     await manager.playPronunciation("story_gloss_w1", "https://textbook.surayt.com/ok1.mp3");
-    expect(pausedPlayer.release).toHaveBeenCalledTimes(1);
+    expect(pausedPlayer.remove).toHaveBeenCalledTimes(1);
     expect(glossPlayer.play).toHaveBeenCalledTimes(1);
     expect(manager.getPlaybackState()).toEqual({
       activeItemId: "story_gloss_w1",
       status: "playing",
       errorItemId: null,
+    });
+  });
+
+  describe("settlement lifecycle and ownership-scoped stop", () => {
+    test("settles finished once on duplicate didJustFinish events and invokes legacy onFinished", async () => {
+      const capture: {
+        cb:
+          | ((status: {
+              didJustFinish?: boolean;
+              error?: string | null;
+              playbackState?: string;
+              mediaServicesDidReset?: boolean;
+            }) => void)
+          | null;
+      } = { cb: null };
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn((_event: string, cb: NonNullable<typeof capture.cb>) => {
+          capture.cb = cb;
+          return { remove: jest.fn() };
+        }),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      const onFinished = jest.fn();
+      const onSettled = jest.fn<void, [AudioSettlementReason]>();
+      const manager = new SuraytAudioManager();
+
+      await manager.playPronunciation("w_dup", "https://textbook.surayt.com/ok1.mp3", 1.0, null, {
+        onFinished,
+        onSettled,
+      });
+
+      capture.cb?.({ didJustFinish: true });
+      capture.cb?.({ didJustFinish: true });
+
+      expect(onFinished).toHaveBeenCalledTimes(1);
+      expect(onSettled).toHaveBeenCalledTimes(1);
+      expect(onSettled).toHaveBeenCalledWith("finished");
+      expect(mockPlayer.remove).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([
+      { name: "status.error", status: { error: "codec error" } },
+      { name: "playbackState failed", status: { playbackState: "failed" } },
+      { name: "mediaServicesDidReset", status: { mediaServicesDidReset: true } },
+    ])("settles error on mid-playback $name", async ({ status }) => {
+      const capture: { cb: ((s: typeof status) => void) | null } = { cb: null };
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn((_event: string, cb: (s: typeof status) => void) => {
+          capture.cb = cb;
+          return { remove: jest.fn() };
+        }),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      const onSettled = jest.fn<void, [AudioSettlementReason]>();
+      const manager = new SuraytAudioManager();
+      await manager.playPronunciation("w_err", "https://textbook.surayt.com/ok1.mp3", 1.0, null, {
+        onSettled,
+      });
+
+      capture.cb?.(status);
+
+      expect(onSettled).toHaveBeenCalledTimes(1);
+      expect(onSettled).toHaveBeenCalledWith("error");
+      expect(manager.getPlaybackState()).toEqual({
+        activeItemId: null,
+        status: "error",
+        errorItemId: "w_err",
+      });
+    });
+
+    test("settles error when no audio source is available", async () => {
+      const onSettled = jest.fn<void, [AudioSettlementReason]>();
+      const manager = new SuraytAudioManager();
+
+      const ok = await manager.playPronunciation("w_none", null, 1.0, null, { onSettled });
+      expect(ok).toBe(false);
+      expect(onSettled).toHaveBeenCalledTimes(1);
+      expect(onSettled).toHaveBeenCalledWith("error");
+    });
+
+    test("settles stopped on stop() and preempted when a new request starts", async () => {
+      const firstPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      const secondPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock)
+        .mockReturnValueOnce(firstPlayer)
+        .mockReturnValueOnce(secondPlayer);
+
+      const firstSettled = jest.fn<void, [AudioSettlementReason]>();
+      const secondSettled = jest.fn<void, [AudioSettlementReason]>();
+      const manager = new SuraytAudioManager();
+
+      await manager.playPronunciation("w_1", "https://textbook.surayt.com/ok1.mp3", 1.0, null, {
+        onSettled: firstSettled,
+      });
+      await manager.playPronunciation("w_2", "https://textbook.surayt.com/ok2.mp3", 1.0, null, {
+        onSettled: secondSettled,
+      });
+
+      expect(firstSettled).toHaveBeenCalledTimes(1);
+      expect(firstSettled).toHaveBeenCalledWith("preempted");
+      expect(secondSettled).not.toHaveBeenCalled();
+
+      manager.stop();
+      expect(secondSettled).toHaveBeenCalledTimes(1);
+      expect(secondSettled).toHaveBeenCalledWith("stopped");
+    });
+
+    test("stopOwned stops matching owner (including while loading) and ignores foreign owner", async () => {
+      const mockPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
+
+      const ownerA = Symbol("ownerA");
+      const ownerB = Symbol("ownerB");
+      const settledA = jest.fn<void, [AudioSettlementReason]>();
+      const manager = new SuraytAudioManager();
+
+      // Call stopOwned synchronously while loading (before awaiting playPronunciation)
+      const pending = manager.playPronunciation(
+        "w_owned",
+        "https://textbook.surayt.com/ok1.mp3",
+        1.0,
+        null,
+        { ownerToken: ownerA, onSettled: settledA }
+      );
+      expect(manager.stopOwned(ownerB)).toBe(false);
+      expect(manager.stopOwned(ownerA)).toBe(true);
+      expect(await pending).toBe(false);
+      expect(settledA).toHaveBeenCalledTimes(1);
+      expect(settledA).toHaveBeenCalledWith("stopped");
+      expect(createAudioPlayer).not.toHaveBeenCalled();
+    });
+
+    test("stale request throwing during playback does not clobber newer request", async () => {
+      const manager = new SuraytAudioManager();
+      const firstSettled = jest.fn<void, [AudioSettlementReason]>();
+      const secondSettled = jest.fn<void, [AudioSettlementReason]>();
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+      const goodPlayer = {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      const firstPlayer = {
+        play: jest.fn(() => {
+          // Simulate preemption happening right before play() throws.
+          void manager.playPronunciation("w_ok", "https://textbook.surayt.com/ok2.mp3", 1.0, null, {
+            onSettled: secondSettled,
+          });
+          throw new Error("boom");
+        }),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      (createAudioPlayer as jest.Mock)
+        .mockReturnValueOnce(firstPlayer)
+        .mockReturnValueOnce(goodPlayer);
+
+      const r1 = await manager.playPronunciation(
+        "w_bad",
+        "https://textbook.surayt.com/ok1.mp3",
+        1.0,
+        null,
+        { onSettled: firstSettled }
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(r1).toBe(false);
+      expect(firstSettled).toHaveBeenCalledTimes(1);
+      expect(firstSettled).toHaveBeenCalledWith("preempted");
+      expect(secondSettled).not.toHaveBeenCalled();
+      expect(manager.getPlaybackState().activeItemId).toBe("w_ok");
+      expect(manager.getPlaybackState().status).not.toBe("error");
+      warnSpy.mockRestore();
     });
   });
 
@@ -342,7 +549,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       const mockPlayer = {
         play: jest.fn(),
         pause: jest.fn(),
-        release: jest.fn(),
+        remove: jest.fn(),
         addListener: jest.fn(() => ({ remove: jest.fn() })),
       };
       (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
@@ -373,7 +580,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       const mockPlayer = {
         play: jest.fn(),
         pause: jest.fn(),
-        release: jest.fn(),
+        remove: jest.fn(),
         addListener: jest.fn(() => ({ remove: jest.fn() })),
       };
       (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
@@ -423,7 +630,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       const mockPlayer = {
         play: jest.fn(),
         pause: jest.fn(),
-        release: jest.fn(),
+        remove: jest.fn(),
         addListener: jest.fn(() => ({ remove: jest.fn() })),
       };
       (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);
@@ -451,7 +658,7 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       const mockPlayer = {
         play: jest.fn(),
         pause: jest.fn(),
-        release: jest.fn(),
+        remove: jest.fn(),
         addListener: jest.fn(() => ({ remove: jest.fn() })),
       };
       (createAudioPlayer as jest.Mock).mockReturnValueOnce(mockPlayer);

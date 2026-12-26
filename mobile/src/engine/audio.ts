@@ -1,4 +1,10 @@
-import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
+import type { EventSubscription } from "expo";
+import {
+  type AudioPlayer,
+  type AudioStatus,
+  createAudioPlayer,
+  setAudioModeAsync,
+} from "expo-audio";
 import Constants from "expo-constants";
 import { File, Directory, Paths } from "expo-file-system";
 import { triggerSelectionHaptic } from "../core/utils/hapticsUtils";
@@ -109,11 +115,22 @@ export function resolveAudioCacheKey(
 
 export type AudioPlaybackStatus = "idle" | "loading" | "playing" | "paused" | "error";
 
+export type AudioSettlementReason = "finished" | "error" | "stopped" | "preempted";
+
+export interface PlayPronunciationOptions {
+  onFinished?: () => void;
+  onSettled?: (reason: AudioSettlementReason) => void;
+  ownerToken?: symbol;
+}
+
 export interface AudioPlaybackSnapshot {
   activeItemId: string | null;
   status: AudioPlaybackStatus;
   errorItemId: string | null;
 }
+
+type ManagedAudioPlayer =
+  { kind: "native"; player: AudioPlayer } | { kind: "web"; audio: HTMLAudioElement };
 
 type AudioStateListener = () => void;
 
@@ -124,14 +141,16 @@ const IDLE_SNAPSHOT: AudioPlaybackSnapshot = {
 };
 
 export class SuraytAudioManager {
-  private currentPlayer: any = null;
-  private playerSubscription: { remove?: () => void } | null = null;
-  private previewPlayer: any = null;
-  private previewSubscription: { remove?: () => void } | null = null;
+  private currentPlayer: ManagedAudioPlayer | null = null;
+  private playerSubscription: EventSubscription | null = null;
+  private previewPlayer: ManagedAudioPlayer | null = null;
+  private previewSubscription: EventSubscription | null = null;
   private isConfigured = false;
   private cacheDir: Directory | null = null;
   private activeRequestId = 0;
   private previewRequestId = 0;
+  private activeOwnerToken: symbol | null = null;
+  private activeSettlementCallback: ((reason: AudioSettlementReason) => void) | null = null;
   private currentPlaybackRate = 1.0;
   private appliedPlaybackRate = 1.0;
   private state: AudioPlaybackSnapshot = IDLE_SNAPSHOT;
@@ -162,49 +181,61 @@ export class SuraytAudioManager {
     }
   }
 
+  private settleActiveRequest(reason: AudioSettlementReason): void {
+    const callback = this.activeSettlementCallback;
+    this.activeSettlementCallback = null;
+    this.activeOwnerToken = null;
+    callback?.(reason);
+  }
+
+  private disposeManagedPlayer(managed: ManagedAudioPlayer): void {
+    try {
+      if (managed.kind === "native") {
+        managed.player.pause();
+        managed.player.remove();
+      } else {
+        managed.audio.onended = null;
+        managed.audio.onerror = null;
+        managed.audio.pause();
+      }
+    } catch {
+      // Ignore cleanup errors on already-disposed players.
+    }
+  }
+
   private disposeCurrentPlayer(): void {
     if (this.playerSubscription) {
-      try {
-        this.playerSubscription.remove?.();
-      } catch {}
+      const sub = this.playerSubscription;
       this.playerSubscription = null;
+      try {
+        sub.remove();
+      } catch {
+        // Ignore listener cleanup errors.
+      }
     }
 
     if (this.currentPlayer) {
-      try {
-        if (typeof this.currentPlayer.pause === "function") {
-          this.currentPlayer.pause();
-        }
-        if (typeof this.currentPlayer.release === "function") {
-          this.currentPlayer.release();
-        } else if (typeof this.currentPlayer.remove === "function") {
-          this.currentPlayer.remove();
-        }
-      } catch {}
+      const managed = this.currentPlayer;
       this.currentPlayer = null;
+      this.disposeManagedPlayer(managed);
     }
   }
 
   private disposePreviewPlayer(): void {
     if (this.previewSubscription) {
-      try {
-        this.previewSubscription.remove?.();
-      } catch {}
+      const sub = this.previewSubscription;
       this.previewSubscription = null;
+      try {
+        sub.remove();
+      } catch {
+        // Ignore listener cleanup errors.
+      }
     }
 
     if (this.previewPlayer) {
-      try {
-        if (typeof this.previewPlayer.pause === "function") {
-          this.previewPlayer.pause();
-        }
-        if (typeof this.previewPlayer.release === "function") {
-          this.previewPlayer.release();
-        } else if (typeof this.previewPlayer.remove === "function") {
-          this.previewPlayer.remove();
-        }
-      } catch {}
+      const managed = this.previewPlayer;
       this.previewPlayer = null;
+      this.disposeManagedPlayer(managed);
     }
   }
 
@@ -258,11 +289,13 @@ export class SuraytAudioManager {
           await webAudio.play();
           if (requestId !== this.previewRequestId) {
             try {
+              webAudio.onended = null;
+              webAudio.onerror = null;
               webAudio.pause();
             } catch {}
             return false;
           }
-          this.previewPlayer = webAudio;
+          this.previewPlayer = { kind: "web", audio: webAudio };
           return true;
         }
         return false;
@@ -271,23 +304,29 @@ export class SuraytAudioManager {
       const player = createAudioPlayer(sourceUri);
       if (requestId !== this.previewRequestId) {
         try {
-          player.release?.();
+          player.remove();
         } catch {}
         return false;
       }
-      if (typeof player.addListener === "function") {
-        this.previewSubscription = player.addListener("playbackStatusUpdate", (status: any) => {
+      this.previewSubscription = player.addListener(
+        "playbackStatusUpdate",
+        (status: AudioStatus) => {
           if (requestId !== this.previewRequestId) return;
-          if (status?.didJustFinish || status?.error || status?.playbackState === "failed") {
+          if (
+            status.didJustFinish ||
+            Boolean(status.error) ||
+            status.playbackState === "failed" ||
+            Boolean(status.mediaServicesDidReset)
+          ) {
             this.disposePreviewPlayer();
           }
-        });
-      }
-      if (typeof player.setPlaybackRate === "function" && playbackRate !== 1.0) {
+        }
+      );
+      if (playbackRate !== 1.0) {
         player.setPlaybackRate(playbackRate);
       }
       player.play();
-      this.previewPlayer = player;
+      this.previewPlayer = { kind: "native", player };
       return true;
     } catch {
       if (requestId === this.previewRequestId) {
@@ -305,6 +344,19 @@ export class SuraytAudioManager {
     this.stopPreview();
     this.disposeCurrentPlayer();
     this.setState(IDLE_SNAPSHOT);
+    this.settleActiveRequest("stopped");
+  }
+
+  /**
+   * Stops playback only if the currently active request matches `ownerToken`.
+   * Prevents one component from interrupting audio started by another component.
+   */
+  public stopOwned(ownerToken: symbol): boolean {
+    if (this.activeOwnerToken !== ownerToken) {
+      return false;
+    }
+    this.stop();
+    return true;
   }
 
   /**
@@ -320,8 +372,10 @@ export class SuraytAudioManager {
       return false;
     }
     try {
-      if (typeof this.currentPlayer.pause === "function") {
-        this.currentPlayer.pause();
+      if (this.currentPlayer.kind === "native") {
+        this.currentPlayer.player.pause();
+      } else {
+        this.currentPlayer.audio.pause();
       }
       this.setState({
         activeItemId: this.state.activeItemId,
@@ -347,14 +401,11 @@ export class SuraytAudioManager {
       return;
     }
     try {
-      if (Platform.OS === "web") {
-        this.currentPlayer.playbackRate = rate;
+      if (this.currentPlayer.kind === "web") {
+        this.currentPlayer.audio.playbackRate = rate;
         this.appliedPlaybackRate = rate;
-      } else if (
-        typeof this.currentPlayer.setPlaybackRate === "function" &&
-        rate !== this.appliedPlaybackRate
-      ) {
-        this.currentPlayer.setPlaybackRate(rate);
+      } else if (rate !== this.appliedPlaybackRate) {
+        this.currentPlayer.player.setPlaybackRate(rate);
         this.appliedPlaybackRate = rate;
       }
     } catch (error) {
@@ -371,31 +422,30 @@ export class SuraytAudioManager {
     if (!this.currentPlayer || this.state.status !== "paused" || !this.state.activeItemId) {
       return false;
     }
-    const player = this.currentPlayer;
+    const managed = this.currentPlayer;
     const itemId = this.state.activeItemId;
     const requestId = this.activeRequestId;
     const targetRate = rateOverride ?? this.currentPlaybackRate;
     this.currentPlaybackRate = targetRate;
 
     try {
-      if (Platform.OS === "web") {
-        player.playbackRate = targetRate;
-        await player.play();
-        if (requestId !== this.activeRequestId || this.currentPlayer !== player) {
+      if (managed.kind === "web") {
+        managed.audio.playbackRate = targetRate;
+        await managed.audio.play();
+        if (requestId !== this.activeRequestId || this.currentPlayer !== managed) {
           try {
-            player.pause?.();
+            managed.audio.onended = null;
+            managed.audio.onerror = null;
+            managed.audio.pause();
           } catch {}
           return false;
         }
       } else {
-        if (
-          typeof player.setPlaybackRate === "function" &&
-          targetRate !== this.appliedPlaybackRate
-        ) {
-          player.setPlaybackRate(targetRate);
+        if (targetRate !== this.appliedPlaybackRate) {
+          managed.player.setPlaybackRate(targetRate);
           this.appliedPlaybackRate = targetRate;
         }
-        player.play();
+        managed.player.play();
       }
       this.setState({ activeItemId: itemId, status: "playing", errorItemId: null });
       return true;
@@ -404,6 +454,7 @@ export class SuraytAudioManager {
       if (requestId === this.activeRequestId) {
         this.disposeCurrentPlayer();
         this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+        this.settleActiveRequest("error");
       }
       return false;
     }
@@ -591,9 +642,27 @@ export class SuraytAudioManager {
     remoteAudioUrl?: string | null,
     playbackRate = 1.0,
     fallbackAudioUrl?: string | null,
-    onFinished?: () => void
+    onFinishedOrOptions?: (() => void) | PlayPronunciationOptions
   ): Promise<boolean> {
+    const opts =
+      typeof onFinishedOrOptions === "function"
+        ? { onFinished: onFinishedOrOptions }
+        : (onFinishedOrOptions ?? {});
+    const settlementCallback =
+      opts.onFinished || opts.onSettled
+        ? (reason: AudioSettlementReason) => {
+            if (reason === "finished") {
+              opts.onFinished?.();
+            }
+            opts.onSettled?.(reason);
+          }
+        : null;
+
+    // Settle any previous active request as preempted before registering the new owner.
+    this.settleActiveRequest("preempted");
     const requestId = ++this.activeRequestId;
+    this.activeOwnerToken = opts.ownerToken ?? null;
+    this.activeSettlementCallback = settlementCallback;
     this.stopPreview();
     this.currentPlaybackRate = playbackRate;
     this.appliedPlaybackRate = 1.0;
@@ -622,6 +691,7 @@ export class SuraytAudioManager {
 
       if (!sourceUri) {
         this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+        this.settleActiveRequest("error");
         return false;
       }
 
@@ -634,35 +704,41 @@ export class SuraytAudioManager {
             webAudio.playbackRate = playbackRate;
             webAudio.onended = () => {
               if (requestId === this.activeRequestId) {
-                this.currentPlayer = null;
+                this.disposeCurrentPlayer();
                 this.setState(IDLE_SNAPSHOT);
-                onFinished?.();
+                this.settleActiveRequest("finished");
               }
             };
             webAudio.onerror = () => {
               if (requestId === this.activeRequestId) {
-                this.currentPlayer = null;
+                this.disposeCurrentPlayer();
                 this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+                this.settleActiveRequest("error");
               }
             };
             await webAudio.play();
             if (requestId !== this.activeRequestId) {
               try {
+                webAudio.onended = null;
+                webAudio.onerror = null;
                 webAudio.pause();
               } catch {}
               return false;
             }
-            this.currentPlayer = webAudio;
+            this.currentPlayer = { kind: "web", audio: webAudio };
             this.setState({ activeItemId: itemId, status: "playing", errorItemId: null });
             return true;
           } catch {
             if (requestId === this.activeRequestId) {
+              this.disposeCurrentPlayer();
               this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+              this.settleActiveRequest("error");
             }
             return false;
           }
         }
         this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+        this.settleActiveRequest("error");
         return false;
       }
 
@@ -670,42 +746,50 @@ export class SuraytAudioManager {
       const player = createAudioPlayer(sourceUri);
       if (requestId !== this.activeRequestId) {
         try {
-          player.release?.();
+          player.remove();
         } catch {}
         return false;
       }
 
-      if (typeof player.addListener === "function") {
-        this.playerSubscription = player.addListener("playbackStatusUpdate", (status: any) => {
+      this.playerSubscription = player.addListener(
+        "playbackStatusUpdate",
+        (status: AudioStatus) => {
           if (requestId !== this.activeRequestId) return;
-          if (status?.error || status?.playbackState === "failed") {
+          if (
+            Boolean(status.error) ||
+            status.playbackState === "failed" ||
+            Boolean(status.mediaServicesDidReset)
+          ) {
             this.disposeCurrentPlayer();
             this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+            this.settleActiveRequest("error");
             return;
           }
-          if (status?.didJustFinish) {
+          if (status.didJustFinish) {
             this.disposeCurrentPlayer();
             this.setState(IDLE_SNAPSHOT);
-            onFinished?.();
+            this.settleActiveRequest("finished");
           }
-        });
-      }
+        }
+      );
 
-      if (typeof player.setPlaybackRate === "function" && playbackRate !== 1.0) {
+      if (playbackRate !== 1.0) {
         player.setPlaybackRate(playbackRate);
         this.appliedPlaybackRate = playbackRate;
       }
       player.play();
-      this.currentPlayer = player;
+      this.currentPlayer = { kind: "native", player };
       this.setState({ activeItemId: itemId, status: "playing", errorItemId: null });
 
       return true;
     } catch (error) {
       console.warn(`Failed to play audio for '${itemId}':`, error);
-      if (requestId === this.activeRequestId) {
-        this.disposeCurrentPlayer();
-        this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+      if (requestId !== this.activeRequestId) {
+        return false;
       }
+      this.disposeCurrentPlayer();
+      this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+      this.settleActiveRequest("error");
       return false;
     }
   }
