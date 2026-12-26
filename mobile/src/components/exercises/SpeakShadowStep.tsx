@@ -7,11 +7,7 @@ import { LessonOption } from "../../engine/lessonSession";
 import { extractWordPhoneticTipNl, SpeakingCompletionOutcome } from "../../engine/speakingEngine";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
-import {
-  DEFAULT_WORD_MIN_RECORD_MS,
-  DEFAULT_WORD_NATIVE_MS,
-  ShadowPrompt,
-} from "../../features/quiz/model/shadowPrompt";
+import { DEFAULT_WORD_MIN_RECORD_MS, ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
 import { DualScriptText } from "../typography/DualScriptText";
 import { ShadowRecorderControl } from "./ShadowRecorderControl";
@@ -65,7 +61,6 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
       audioUrl: word.audioUrl,
       audioAltUrl: word.audioAltUrl,
       minRecordMs: DEFAULT_WORD_MIN_RECORD_MS,
-      nativePlaybackMs: DEFAULT_WORD_NATIVE_MS,
     }),
     [word.id, word.audioUrl, word.audioAltUrl]
   );

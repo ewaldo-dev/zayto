@@ -107,7 +107,6 @@ const BASE_PROMPT: ShadowPrompt = {
   id: "speak_letter_1",
   audioUrl: "https://textbook.surayt.com/audio/olaf.mp3",
   minRecordMs: 160,
-  nativePlaybackMs: 500,
 };
 
 function createDeferred<T = void>() {

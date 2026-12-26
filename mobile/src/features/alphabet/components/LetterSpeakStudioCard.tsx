@@ -7,12 +7,7 @@ import { WordRow } from "../../../db/schema";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { SpeakingStudioCard } from "../../../components/exercises/SpeakingStudioCard";
-import {
-  DEFAULT_LETTER_MIN_RECORD_MS,
-  DEFAULT_LETTER_NATIVE_MS,
-  DEFAULT_WORD_NATIVE_MS,
-  ShadowPrompt,
-} from "../../quiz/model/shadowPrompt";
+import { DEFAULT_LETTER_MIN_RECORD_MS, ShadowPrompt } from "../../quiz/model/shadowPrompt";
 import { ContrastTwinHint } from "../engine/scriptLetterMeta";
 import {
   ALL_SPEAK_ANCHOR_WORD_IDS,
@@ -60,10 +55,6 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
       audioUrl: speakPrompt.audioUrl,
       audioAltUrl: speakPrompt.audioAltUrl,
       minRecordMs: DEFAULT_LETTER_MIN_RECORD_MS,
-      nativePlaybackMs:
-        speakPrompt.audioSourceKind === "letter_name"
-          ? DEFAULT_LETTER_NATIVE_MS
-          : DEFAULT_WORD_NATIVE_MS,
     };
   }, [speakPrompt]);
 

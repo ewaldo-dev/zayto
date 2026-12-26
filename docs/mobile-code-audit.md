@@ -325,7 +325,9 @@ The patterns below recur with nearly identical styling, structure, and states (`
 
 Below are replacements using only already-installed React, React Native, or Expo features (no new packages).
 
-### 3.1 `useShadowRecorder`: Replace Timer Estimates with Real Audio Events
+### 3.1 `useShadowRecorder`: Replace Timer Estimates with Real Audio Events (Done)
+
+> **Status:** Complete. `useShadowRecorder.ts` drives native playback via `suraytAudio.playPronunciation` settlement callbacks (`finished`/`error`/`stopped`/`preempted`) and ownership-scoped `stopOwned()`, and drives user recording playback via typed SDK 58 `AudioPlayer`/`AudioStatus`/`EventSubscription` (`didJustFinish`, `error`, `playbackState === "failed"`, `mediaServicesDidReset`). Generous deadlock safety watchdogs (`15,000 ms` native, `4,000-30,000 ms` user) prevent stuck UI without truncating longer clips, and obsolete `nativePlaybackMs` / `resolveNativePlaybackMs` / `computeUserPlaybackMs` exports were removed from `shadowPrompt.ts` and its 4 callers. Covered by `useShadowRecorder.test.ts` and `shadowPrompt.test.ts`.
 
 **File:** `mobile/src/features/quiz/hooks/useShadowRecorder.ts`
 **Current custom code:** `playNativeNormal`, `playNativeSlow`, and `playABComparison` use `setTimeout` with estimated durations (`resolveNativePlaybackMs(prompt)`, `Math.round(... * 1.35)`, and `computeUserPlaybackMs(...)`) to reset `playbackPhase`. `disposeUserPlayer` detects `release`/`remove` via duck-typed `any`.
@@ -343,7 +345,9 @@ Below are replacements using only already-installed React, React Native, or Expo
 
 Additionally, `expo-audio` ~58.0.12 provides `AudioPlaylist` (`createAudioPlaylist`, `useAudioPlaylist`, `useAudioPlaylistStatus`), with `play`, `pause`, `next`, `skipTo`, `trackChanged`, and `didJustFinish`. That functionally covers part of the custom auto-advance, pause/resume bookkeeping, and rate switching in `useAudioSequencePlayer`. **However:** in SDK 58 type definitions, `AudioPlaylist` exposes a `playbackRate` property but no `setPlaybackRate` method like `AudioPlayer`, and the current hook also manages 0.75x slow toggling, offline-first `resolveBundledAudioUri`/cache fallback, `audioAltUrl`, global `AudioErrorBanner` state, and one-shot previews alongside the main player. Only switch if rate changes and error/fallback semantics are proven equivalent across iOS, Android, and web; otherwise keep the existing manager and only clean up the duplicate `useSyncExternalStore` and any redundant state bookkeeping.
 
-### 3.3 `engine/audio.ts`: Typed `expo-audio` API Instead of `any` and Duck-Typing
+### 3.3 `engine/audio.ts`: Typed `expo-audio` API Instead of `any` and Duck-Typing (Done)
+
+> **Status:** Complete. Replaced all `any` types and `release?.()`/`remove?.()` duck-typing in `mobile/src/engine/audio.ts` with SDK 58 `AudioPlayer`, `AudioStatus`, and `EventSubscription` types plus a discriminated native/web player union (`ManagedAudioPlayer`). Fixed stale-player `release?.()` leaks to call `player.remove()`, added `mediaServicesDidReset` handling, and introduced backward-compatible `PlayPronunciationOptions` (`onFinished`, `onSettled`, `ownerToken`) and `stopOwned(ownerToken)`. Covered by `audioPlaybackManager.test.ts`.
 
 **File:** `mobile/src/engine/audio.ts` (721 LOC)
 **Current custom code:** `private currentPlayer: any`, `private previewPlayer: any`, listeners typed `(status: any)`, `player.release?.()`/`player.remove?.()`, and checks on `status?.error || status?.playbackState === "failed"`.
@@ -399,9 +403,9 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 | Inline JSX: `SearchField`, `AudioIconButton`, `WordListRow`, `Pill` (2.10) | High | Low to medium | Low | Done (`SearchField`, `AudioIconButton`, `WordListRow`, `Pill` + tests; `ExamScreen`/`ScriptExamScreen` `timerPill` deferred to 2.5) |
 | `SegmentedControl` and `WordListRow` (2.10) | Medium | Medium | Low to medium | Done (`WordListRow` completed in prior 2.10 batch; `SegmentedControl` + tests + 7 callers migrated; `ExerciseSummaryHeader` excluded) |
 | Extend haptics via `hapticsUtils` (3.4, 2.10) | Low to medium | Low | Low | Done (0 direct imports outside `hapticsUtils.ts`; 90 files migrated; enforced by `check:arch`) |
-| `useShadowRecorder` on audio events (3.1) | Medium | Low to medium | Low to medium | Pending |
+| `useShadowRecorder` on audio events (3.1) | Medium | Low to medium | Low to medium | Done (`useShadowRecorder.ts`, `shadowPrompt.ts`, 4 callers cleaned up, `useShadowRecorder.test.ts`, `shadowPrompt.test.ts`) |
 | `useAudioSequencePlayer`: reuse `useAudioPlaybackState()` (3.2) | Low | Low | Low | Pending |
-| Type `engine/audio.ts` with `AudioPlayer`/`AudioStatus` (3.3) | Low | Low | Low to medium | Pending |
+| Type `engine/audio.ts` with `AudioPlayer`/`AudioStatus` (3.3) | Low | Low | Low to medium | Done (`audio.ts` SDK 58 types + `stopOwned`/settlement API, `jest.setup.ts`, `audioPlaybackManager.test.ts`) |
 | `AudioPlaylist` replacing `useAudioSequencePlayer` (3.2) | Medium to high | High | High (rate/fallback unconfirmed) | Pending |
 | `useKeyboardHeight` lift style/container (3.5) | Low | Low | Low | Pending |
 | mm:ss formatter and typed route casts (3.6) | Low | Low | Low | Pending |
