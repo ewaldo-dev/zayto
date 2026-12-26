@@ -1,4 +1,5 @@
 import { PersistedExamSession } from "../../../core/db/repositories";
+import { computeRemainingSec } from "./examSessionModel";
 
 export interface RestoredExamSession<
   TQuestion extends { id: string },
@@ -19,10 +20,24 @@ export interface RestoredExamSession<
 
 const TIMEOUT_ABORT_REASON_NL = "De tijd voor deze toets is verlopen.";
 
-function isValidQuestionItem(item: unknown): item is { id: string } {
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isValidQuestionItem(item: unknown): item is { id: string; type: string; pillar: string } {
   if (typeof item !== "object" || item === null) return false;
-  const candidate = item as { id?: unknown };
-  return typeof candidate.id === "string" && candidate.id.trim().length > 0;
+  const candidate = item as { id?: unknown; type?: unknown; pillar?: unknown };
+  return (
+    isNonEmptyString(candidate.id) &&
+    isNonEmptyString(candidate.type) &&
+    isNonEmptyString(candidate.pillar)
+  );
+}
+
+function isValidAnswerItem(item: unknown): item is { questionId: string; isCorrect: boolean } {
+  if (typeof item !== "object" || item === null) return false;
+  const candidate = item as { questionId?: unknown; isCorrect?: unknown };
+  return isNonEmptyString(candidate.questionId) && typeof candidate.isCorrect === "boolean";
 }
 
 /**
@@ -66,7 +81,7 @@ export function tryRestoreExamSession<
   if (!parsedQuestions.every(isValidQuestionItem)) {
     return null;
   }
-  if (!Array.isArray(parsedAnswers)) {
+  if (!Array.isArray(parsedAnswers) || !parsedAnswers.every(isValidAnswerItem)) {
     return null;
   }
   if (parsedAnswers.length > parsedQuestions.length) {
@@ -81,10 +96,14 @@ export function tryRestoreExamSession<
 
   const questions = parsedQuestions as TQuestion[];
   const answers = parsedAnswers as TAnswer[];
-  const elapsed = Math.max(0, Math.floor((now - activeSession.startedAt) / 1000));
-  const remainingSec = Math.max(0, activeSession.timeLimitSec - elapsed);
-  const expired = remainingSec <= 0 || activeSession.currentIndex >= questions.length;
-  const forcedFailReason = remainingSec <= 0 ? TIMEOUT_ABORT_REASON_NL : null;
+  const remainingSec = computeRemainingSec(
+    activeSession.startedAt,
+    activeSession.timeLimitSec,
+    now
+  );
+  const allAnswered = activeSession.currentIndex >= questions.length;
+  const expired = remainingSec <= 0 || allAnswered;
+  const forcedFailReason = remainingSec <= 0 && !allAnswered ? TIMEOUT_ABORT_REASON_NL : null;
 
   let evaluation: TEvaluation | null = null;
   if (expired) {

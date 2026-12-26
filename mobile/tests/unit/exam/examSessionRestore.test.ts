@@ -3,6 +3,8 @@ import { tryRestoreExamSession } from "../../../src/features/exam/model/examSess
 
 interface DummyQ {
   id: string;
+  type: string;
+  pillar: string;
 }
 interface DummyA {
   questionId: string;
@@ -18,11 +20,13 @@ const evaluateDummy = (qs: DummyQ[], ans: DummyA[]): DummyEval => {
   return { totalCorrect, passed: qs.length > 0 && totalCorrect / qs.length >= 0.8 };
 };
 
+const q = (id: string): DummyQ => ({ id, type: "audio_only", pillar: "listening" });
+
 function makeSession(overrides: Partial<PersistedExamSession> = {}): PersistedExamSession {
   return {
     examKey: "chapter_lesson_1",
     examType: "chapter",
-    questionsJson: JSON.stringify([{ id: "q1" }, { id: "q2" }]),
+    questionsJson: JSON.stringify([q("q1"), q("q2")]),
     answersJson: JSON.stringify([{ questionId: "q1", isCorrect: true }]),
     currentIndex: 1,
     leaveWarnings: 0,
@@ -55,7 +59,7 @@ describe("tryRestoreExamSession", () => {
   it("forces passed=false and sets timeout reason when elapsed >= timeLimitSec", () => {
     const res = tryRestoreExamSession(
       makeSession({
-        questionsJson: JSON.stringify([{ id: "q1" }]),
+        questionsJson: JSON.stringify([q("q1")]),
         answersJson: JSON.stringify([{ questionId: "q1", isCorrect: true }]),
         currentIndex: 0,
       }),
@@ -73,7 +77,7 @@ describe("tryRestoreExamSession", () => {
   it("finalizes an already-completed session with true passed status when time remains", () => {
     const res = tryRestoreExamSession(
       makeSession({
-        questionsJson: JSON.stringify([{ id: "q1" }, { id: "q2" }]),
+        questionsJson: JSON.stringify([q("q1"), q("q2")]),
         answersJson: JSON.stringify([
           { questionId: "q1", isCorrect: true },
           { questionId: "q2", isCorrect: true },
@@ -82,6 +86,26 @@ describe("tryRestoreExamSession", () => {
       }),
       evaluateDummy,
       1_000_000 + 30_000
+    );
+
+    expect(res).not.toBeNull();
+    expect(res?.shouldFinalizeInitial).toBe(true);
+    expect(res?.abortReason).toBeNull();
+    expect(res?.evaluation?.passed).toBe(true);
+  });
+
+  it("preserves passed=true for an already-completed session even if elapsed >= timeLimitSec", () => {
+    const res = tryRestoreExamSession(
+      makeSession({
+        questionsJson: JSON.stringify([q("q1"), q("q2")]),
+        answersJson: JSON.stringify([
+          { questionId: "q1", isCorrect: true },
+          { questionId: "q2", isCorrect: true },
+        ]),
+        currentIndex: 2,
+      }),
+      evaluateDummy,
+      1_000_000 + 300_000
     );
 
     expect(res).not.toBeNull();
@@ -106,13 +130,27 @@ describe("tryRestoreExamSession", () => {
     ["corrupt answersJson", { answersJson: "[bad" }],
     ["empty questions array", { questionsJson: "[]", answersJson: "[]", currentIndex: 0 }],
     ["non-array questions", { questionsJson: "{}", answersJson: "[]", currentIndex: 0 }],
-    ["question missing id", { questionsJson: JSON.stringify([{ id: "" }]), currentIndex: 0 }],
+    [
+      "question missing id",
+      { questionsJson: JSON.stringify([{ id: "", type: "audio_only", pillar: "listening" }]), currentIndex: 0 },
+    ],
+    [
+      "question missing type",
+      { questionsJson: JSON.stringify([{ id: "q1", pillar: "listening" }]), currentIndex: 0 },
+    ],
+    [
+      "question missing pillar",
+      { questionsJson: JSON.stringify([{ id: "q1", type: "audio_only" }]), currentIndex: 0 },
+    ],
     ["non-object question", { questionsJson: JSON.stringify(["q1"]), currentIndex: 0 }],
     ["non-array answers", { answersJson: "{}" }],
+    ["corrupt null answer item", { answersJson: JSON.stringify([null]) }],
+    ["answer missing questionId", { answersJson: JSON.stringify([{ isCorrect: true }]) }],
+    ["answer with non-boolean isCorrect", { answersJson: JSON.stringify([{ questionId: "q1", isCorrect: "yes" }]) }],
     [
       "answers longer than questions",
       {
-        questionsJson: JSON.stringify([{ id: "q1" }]),
+        questionsJson: JSON.stringify([q("q1")]),
         answersJson: JSON.stringify([
           { questionId: "q1", isCorrect: true },
           { questionId: "q2", isCorrect: true },

@@ -341,12 +341,143 @@ describe("useExamSession", () => {
     expect(result.current.evaluation?.passed).toBe(false);
     expect(persistB).toHaveBeenCalledTimes(1);
 
-    // Switch to a fresh active session: must allow answering
+    // Switch to a fresh active session: must allow answering and reset outcomePersisted
     await rerender({ sessionKey: "exam_c", expired: false });
     expect(result.current.isActive).toBe(true);
+    expect(result.current.outcomePersisted).toBe(false);
     await act(async () => {
       result.current.submitAnswer(true);
     });
     expect(result.current.answers).toHaveLength(1);
+  });
+
+  it("replaces current question and persists strike even during a render transition", async () => {
+    const { result } = await renderHook(() =>
+      useExamSession(
+        makeConfig({
+          initSession: () => makeInit({ questions: [{ id: "q1" }, { id: "q2" }, { id: "q3" }] }),
+        })
+      )
+    );
+
+    mockSaveActiveSession.mockClear();
+    await act(async () => {
+      result.current.submitAnswer(true);
+      result.current.handleBackgroundStrike();
+    });
+
+    expect(result.current.leaveWarnings).toBe(1);
+    expect(result.current.currentQuestion?.id).toBe("q2_rep");
+    expect(result.current.warningBanner).toContain("waarschuwing 1/2");
+    expect(mockSaveActiveSession).toHaveBeenCalledTimes(2);
+  });
+
+  it("invokes onForceFail on abort/timeout/Strike 2 and sets outcomePersisted after persistence", async () => {
+    const onForceFail = jest.fn((ev: TestEval) => ({ ...ev, passed: false, correct: 0 }));
+    const persistOutcome = jest.fn().mockResolvedValue(undefined);
+    const { result } = await renderHook(() =>
+      useExamSession(
+        makeConfig({
+          onForceFail,
+          persistOutcome,
+          initSession: () => makeInit({ questions: [{ id: "q1" }, { id: "q2" }] }),
+        })
+      )
+    );
+
+    await act(async () => {
+      result.current.submitAnswer(true);
+      result.current.handleBackgroundStrike();
+      result.current.handleBackgroundStrike();
+    });
+
+    expect(onForceFail).toHaveBeenCalledTimes(1);
+    expect(result.current.evaluation).toEqual({ passed: false, correct: 0 });
+    expect(persistOutcome).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+      passed: false,
+      correct: 0,
+    });
+    expect(result.current.outcomePersisted).toBe(true);
+  });
+
+  it("skips 30s timeout after Strike 1 until handleShieldDismissed while total timer still expires", async () => {
+    const { result } = await renderHook(() =>
+      useExamSession(
+        makeConfig({
+          initSession: () => makeInit({ timeLimitSec: 120, remainingSec: 120 }),
+        })
+      )
+    );
+
+    await act(async () => {
+      result.current.handleBackgroundStrike();
+      jest.advanceTimersByTime(35_000);
+    });
+
+    expect(result.current.answers).toHaveLength(0);
+    expect(result.current.evaluation).toBeNull();
+
+    await act(async () => {
+      result.current.handleShieldDismissed();
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(result.current.answers).toHaveLength(0);
+
+    await act(async () => {
+      jest.advanceTimersByTime(11_000);
+    });
+    expect(result.current.answers).toHaveLength(1);
+    expect(result.current.answers[0]).toMatchObject({ timedOut: true, isCorrect: false });
+  });
+
+  it("pauses question 0 timeout on markPendingTimerReset until handleShieldDismissed", async () => {
+    const { result } = await renderHook(() =>
+      useExamSession(
+        makeConfig({
+          initSession: () => makeInit({ timeLimitSec: 90, remainingSec: 90 }),
+        })
+      )
+    );
+
+    await act(async () => {
+      result.current.markPendingTimerReset();
+      jest.advanceTimersByTime(45_000);
+    });
+    expect(result.current.answers).toHaveLength(0);
+    expect(result.current.evaluation).toBeNull();
+
+    await act(async () => {
+      jest.advanceTimersByTime(46_000);
+    });
+    expect(result.current.evaluation?.passed).toBe(false);
+    expect(result.current.abortReason).toBe("De tijd voor deze toets is verlopen.");
+  });
+
+  it("does not reset the 30s question clock on handleShieldDismissed without prior replacement", async () => {
+    const { result } = await renderHook(() => useExamSession(makeConfig()));
+
+    await act(async () => {
+      jest.advanceTimersByTime(20_000);
+      result.current.handleShieldDismissed();
+      jest.advanceTimersByTime(11_000);
+    });
+
+    expect(result.current.answers).toHaveLength(1);
+    expect(result.current.answers[0]).toMatchObject({ timedOut: true, isCorrect: false });
+  });
+
+  it("triggers zero React re-renders per second while counting down", async () => {
+    let renders = 0;
+    await renderHook(() => {
+      renders += 1;
+      return useExamSession(makeConfig({ initSession: () => makeInit({ timeLimitSec: 60 }) }));
+    });
+    const rendersAfterMount = renders;
+
+    await act(async () => {
+      jest.advanceTimersByTime(10_000);
+    });
+
+    expect(renders).toBe(rendersAfterMount);
   });
 });
