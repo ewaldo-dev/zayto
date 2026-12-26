@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Check, Volume2 } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
 
 interface ShadowWebFallbackProps {
   kinestheticCheckNl?: string | null;
@@ -28,7 +28,6 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
   const [webStep, setWebStep] = useState<0 | 1 | 2>(0);
 
   const handleAdvance = async () => {
-    triggerSelectionHaptic();
     if (webStep === 0) {
       await onPlayNative();
       setWebStep(1);
@@ -86,27 +85,27 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
         <Text style={[styles.tipLine, { color: theme.textSecondary }]}>{kinestheticCheckNl}</Text>
       )}
 
-      <Pressable
-        onPress={handleAdvance}
-        accessibilityRole="button"
-        style={[
-          styles.webActionBtn,
-          { backgroundColor: webStep === 2 ? theme.olive : theme.primary },
-        ]}
-      >
-        {webStep === 2 ? (
-          <Check size={17} color={theme.onOlive} strokeWidth={2.8} />
-        ) : (
-          <Volume2 size={17} color={theme.onPrimary} />
-        )}
-        <Text style={[styles.doneText, { color: webStep === 2 ? theme.onOlive : theme.onPrimary }]}>
-          {webStep === 0
+      <SuryoyeButton
+        label={
+          webStep === 0
             ? "Luister en spreek hardop na"
             : webStep === 1
               ? "Luister opnieuw en vergelijk"
-              : doneLabelNl}
-        </Text>
-      </Pressable>
+              : doneLabelNl
+        }
+        variant={webStep === 2 ? "growth" : "primary"}
+        haptic="selection"
+        onPress={handleAdvance}
+        icon={
+          webStep === 2 ? (
+            <Check size={17} color={theme.onOlive} strokeWidth={2.8} />
+          ) : (
+            <Volume2 size={17} color={theme.onPrimary} />
+          )
+        }
+        style={styles.webActionBtn}
+        labelStyle={styles.doneText}
+      />
     </View>
   );
 };
@@ -135,13 +134,6 @@ const styles = StyleSheet.create({
   },
   webActionBtn: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 14,
   },
-  doneText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
+  doneText: { fontSize: 14 },
 });
