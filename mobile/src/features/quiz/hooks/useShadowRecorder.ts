@@ -53,6 +53,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const isPressingRef = useRef<boolean>(false);
   const isPreparingRef = useRef<boolean>(false);
   const activeRecordingRef = useRef<boolean>(false);
+  const recorderStopPromiseRef = useRef<Promise<void> | null>(null);
   const recordedUriRef = useRef<string | null>(null);
   const playbackTokenRef = useRef<number>(0);
   const nativeOwnerTokenRef = useRef<symbol | null>(null);
@@ -149,12 +150,30 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     }
   };
 
+  const trackRecorderStop = (): Promise<void> => {
+    const existing = recorderStopPromiseRef.current;
+    if (existing) {
+      return existing;
+    }
+    const rawPromise = Promise.resolve().then(() => recorder.stop());
+    const trackedPromise = rawPromise.then(
+      () => undefined,
+      () => undefined
+    );
+    recorderStopPromiseRef.current = trackedPromise;
+    void trackedPromise.finally(() => {
+      if (recorderStopPromiseRef.current === trackedPromise) {
+        recorderStopPromiseRef.current = null;
+      }
+    });
+    return rawPromise;
+  };
+
   const stopAndDiscardActiveRecording = () => {
     if (!activeRecordingRef.current) return;
     activeRecordingRef.current = false;
     const activeUri = readRecorderUriSafely();
-    recorder
-      .stop()
+    void trackRecorderStop()
       .catch(() => {})
       .finally(() => {
         deleteTempRecordingFile(activeUri);
@@ -187,7 +206,6 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     if (prevPromptIdRef.current !== prompt.id) {
       prevPromptIdRef.current = prompt.id;
       isPressingRef.current = false;
-      isPreparingRef.current = false;
       stopAndDiscardActiveRecording();
       discardTrackedRecording();
       setIsRecording(false);
@@ -389,7 +407,9 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
 
   const handlePressIn = async () => {
     if (Platform.OS === "web") return;
-    if (isPreparingRef.current || activeRecordingRef.current) return;
+    if (isPreparingRef.current || activeRecordingRef.current) {
+      return;
+    }
     const gen = promptGenerationRef.current;
     isPressingRef.current = true;
     isPreparingRef.current = true;
@@ -426,7 +446,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       await recorder.prepareToRecordAsync();
       if (!isPressingRef.current || !isGenerationActive(gen)) {
         const preparedUri = readRecorderUriSafely();
-        await recorder.stop().catch(() => {});
+        await trackRecorderStop().catch(() => {});
         await restorePlaybackAudioModeIfIdle(gen);
         if (preparedUri) {
           deleteTempRecordingFile(preparedUri);
@@ -456,9 +476,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
         setHintText("Kon microfoon niet starten. Probeer opnieuw of oefen stil verder.");
       }
     } finally {
-      if (promptGenerationRef.current === gen) {
-        isPreparingRef.current = false;
-      }
+      isPreparingRef.current = false;
     }
   };
 
@@ -482,7 +500,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     };
 
     try {
-      await recorder.stop();
+      await trackRecorderStop();
       await ensureAudioModeRestored();
       const uri = readRecorderUriSafely() ?? activeUri;
 

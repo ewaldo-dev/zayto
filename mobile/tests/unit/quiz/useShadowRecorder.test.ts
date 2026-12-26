@@ -1001,4 +1001,85 @@ describe("useShadowRecorder", () => {
     expect(result.current.activeNativeRate).toBeNull();
     expect(mockStopOwned).toHaveBeenCalledTimes(1);
   });
+
+  test("blocks overlapping prepareToRecordAsync when prompt switches mid-prepare until cleanup finishes", async () => {
+    let resolvePrepare!: () => void;
+    mockRecorder.prepareToRecordAsync.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvePrepare = resolve;
+        })
+    );
+
+    const { result, rerender } = await renderHook(
+      ({ prompt }: { prompt: ShadowPrompt }) =>
+        useShadowRecorder(prompt, { autoPlayNative: false }),
+      { initialProps: { prompt: BASE_PROMPT } }
+    );
+
+    let firstPress!: Promise<void>;
+    await act(async () => {
+      firstPress = result.current.handlePressIn();
+    });
+
+    // Switch prompt while the first prepareToRecordAsync is still in flight.
+    await act(async () => {
+      await rerender({ prompt: { ...BASE_PROMPT, id: "prompt_2" } });
+    });
+
+    // Pressing on the new prompt must NOT start a second overlapping prepare.
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+    expect(mockRecorder.prepareToRecordAsync).toHaveBeenCalledTimes(1);
+
+    // Finish the first prepare; it aborts and cleans up via trackRecorderStop().
+    await act(async () => {
+      resolvePrepare();
+      await firstPress;
+    });
+    expect(mockRecorder.stop).toHaveBeenCalledTimes(1);
+    expect(mockRecorder.record).not.toHaveBeenCalled();
+
+    // Now the new prompt can prepare and record cleanly.
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+    expect(mockRecorder.prepareToRecordAsync).toHaveBeenCalledTimes(2);
+    expect(mockRecorder.record).toHaveBeenCalledTimes(1);
+  });
+
+  test("reuses in-flight recorder.stop() promise instead of firing parallel stops", async () => {
+    const stopDeferred = createDeferred<void>();
+    mockRecorder.stop.mockReturnValueOnce(stopDeferred.promise);
+
+    const { result, rerender } = await renderHook(
+      ({ prompt }: { prompt: ShadowPrompt }) =>
+        useShadowRecorder(prompt, { autoPlayNative: false }),
+      { initialProps: { prompt: BASE_PROMPT } }
+    );
+
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+    expect(mockRecorder.record).toHaveBeenCalledTimes(1);
+
+    let pressOutPromise: Promise<void> | undefined;
+    await act(async () => {
+      pressOutPromise = result.current.handlePressOut();
+    });
+    expect(mockRecorder.stop).toHaveBeenCalledTimes(1);
+
+    // Switching prompt while handlePressOut's stop is in flight must not invoke a second parallel stop.
+    await act(async () => {
+      await rerender({ prompt: { ...BASE_PROMPT, id: "prompt_3" } });
+    });
+    expect(mockRecorder.stop).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      stopDeferred.resolve();
+      await pressOutPromise;
+    });
+    expect(mockRecorder.stop).toHaveBeenCalledTimes(1);
+  });
 });
