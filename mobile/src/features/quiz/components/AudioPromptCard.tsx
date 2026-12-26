@@ -42,7 +42,7 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
           },
         ]}
       >
-        <Volume2 size={34} color={disabled ? theme.textMuted : "#FFFFFF"} />
+        <Volume2 size={34} color={disabled ? theme.textMuted : theme.onPrimary} />
       </Pressable>
 
       {examMode ? (

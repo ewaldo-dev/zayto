@@ -8,6 +8,7 @@ export type OnboardingMicStatus = "idle" | "requesting" | "granted" | "denied";
 
 interface OnboardingMicStepProps {
   theme: SuryoyeTheme;
+  compact?: boolean;
   micStatus: OnboardingMicStatus;
   canAskAgain?: boolean;
   onOpenSettings?: () => void;
@@ -15,6 +16,7 @@ interface OnboardingMicStepProps {
 
 export function OnboardingMicStep({
   theme,
+  compact = false,
   micStatus,
   canAskAgain = true,
   onOpenSettings,
@@ -23,31 +25,36 @@ export function OnboardingMicStep({
   const isDenied = micStatus === "denied";
 
   return (
-    <View style={styles.stepWrap}>
+    <View style={styles.stepWrap} testID="onboarding-mic-step">
       <View
         style={[
           styles.iconBadge,
+          compact && styles.iconBadgeCompact,
           { backgroundColor: isGranted ? theme.oliveSoft : theme.primarySoft },
         ]}
       >
         {isGranted ? (
-          <CheckCircle2 size={30} color={theme.successText} />
+          <CheckCircle2 size={compact ? 24 : 30} color={theme.successText} />
         ) : (
-          <Mic size={30} color={theme.primaryText} />
+          <Mic size={compact ? 24 : 30} color={theme.primaryText} />
         )}
       </View>
 
       <Text style={[styles.kicker, { color: theme.primaryText }]}>UITSPRAAK OEFENEN</Text>
-      <Text style={[styles.title, { color: theme.textPrimary }]}>
+      <Text style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}>
         Oefen je uitspraak met de microfoon
       </Text>
-      <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+      <Text
+        style={[styles.subtitle, compact && styles.subtitleCompact, { color: theme.textSecondary }]}
+      >
         Spreek Surayt-woorden hardop in en vergelijk je uitspraak direct met de voorbeeldstem.
       </Text>
 
       <View
+        testID="onboarding-mic-privacy-box"
         style={[
           styles.privacyBox,
+          compact && styles.privacyBoxCompact,
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
@@ -98,6 +105,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
+  iconBadgeCompact: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginBottom: 10,
+  },
   kicker: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
@@ -111,12 +124,21 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 10,
   },
+  titleCompact: {
+    fontSize: 20,
+    lineHeight: 26,
+    marginBottom: 6,
+  },
   subtitle: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 15,
     lineHeight: 22,
     textAlign: "center",
     maxWidth: 320,
+  },
+  subtitleCompact: {
+    fontSize: 13,
+    lineHeight: 19,
   },
   privacyBox: {
     width: "100%",
@@ -127,6 +149,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 14,
     marginTop: 20,
+  },
+  privacyBoxCompact: {
+    padding: 12,
+    marginTop: 12,
   },
   privacyText: {
     fontFamily: SURAYT_FONTS.latinRegular,

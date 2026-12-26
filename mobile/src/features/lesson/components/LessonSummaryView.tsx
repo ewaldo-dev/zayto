@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, Award, ClipboardCheck, RotateCcw, Sparkles } from "lucide-react-native";
 import { ResultHero, ResultHeroTone } from "../../../components/suryoye-ui/ResultHero";
@@ -70,7 +70,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={styles.completeWrapper}>
+      <ScrollView contentContainerStyle={styles.completeWrapper}>
         <ResultHero
           icon={renderBadgeIcon()}
           title={resolution.titleNl}
@@ -112,7 +112,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
             />
           )}
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -120,11 +120,12 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   completeWrapper: {
-    flex: 1,
+    flexGrow: 1,
     ...centeredContentStyle,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
+    paddingVertical: 20,
   },
   hero: {
     marginBottom: 24,

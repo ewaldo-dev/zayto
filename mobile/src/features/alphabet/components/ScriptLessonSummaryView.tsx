@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
 import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
@@ -67,7 +67,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           : `Behaal minimaal ${SCRIPT_PASS_THRESHOLD_PCT}% om deze schriftles af te ronden.`;
 
   return (
-    <View style={styles.summaryWrap}>
+    <ScrollView contentContainerStyle={styles.summaryWrap}>
       <ResultHero
         icon={<Award size={36} color={passedThisRun ? theme.oliveText : theme.saffronText} />}
         title={title}
@@ -78,19 +78,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
 
       <View style={styles.statsRow}>
         {!isSpeakingCatchUpMode && (
-          <SummaryStatTile
-            value={`${summaryMeta.accuracyPct}%`}
-            label="Score"
-            tone="neutral"
-            style={styles.statTile}
-          />
+          <SummaryStatTile value={`${summaryMeta.accuracyPct}%`} label="Score" tone="neutral" />
         )}
-        <SummaryStatTile
-          value={`+${summaryMeta.earnedXp}`}
-          label="XP"
-          tone="olive"
-          style={styles.statTile}
-        />
+        <SummaryStatTile value={`+${summaryMeta.earnedXp}`} label="XP" tone="olive" />
       </View>
 
       {showScriptProgress && (
@@ -190,23 +180,24 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           style={styles.actionBtn}
         />
       )}
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   summaryWrap: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
     gap: 12,
   },
-  statsRow: { flexDirection: "row", gap: 12, marginVertical: 4 },
-  statTile: {
-    flex: 0,
-    minWidth: 110,
-    paddingHorizontal: 18,
+  statsRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginVertical: 4,
+    width: "100%",
+    maxWidth: 320,
   },
   progressCard: {
     width: "100%",

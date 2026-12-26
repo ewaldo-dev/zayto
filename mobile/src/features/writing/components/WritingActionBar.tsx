@@ -35,17 +35,24 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
           disabled={!hasInk}
           accessibilityRole="button"
           accessibilityLabel="Wissen"
+          accessibilityState={{ disabled: !hasInk }}
           style={[
             styles.secondaryBtn,
             {
-              backgroundColor: theme.surfaceElevated,
+              backgroundColor: hasInk ? theme.surfaceElevated : theme.disabledSurface,
               borderColor: theme.border,
-              opacity: hasInk ? 1 : 0.45,
             },
           ]}
         >
-          <RotateCcw size={18} color={theme.textPrimary} />
-          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
+          <RotateCcw size={18} color={hasInk ? theme.textPrimary : theme.disabledText} />
+          <Text
+            style={[
+              styles.secondaryBtnText,
+              { color: hasInk ? theme.textPrimary : theme.disabledText },
+            ]}
+          >
+            Wis
+          </Text>
         </Pressable>
 
         <SuryoyeButton

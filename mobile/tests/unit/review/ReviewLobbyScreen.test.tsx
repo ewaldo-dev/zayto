@@ -71,11 +71,14 @@ describe("ReviewLobbyScreen responsive layout", () => {
       fontScale: 1,
     });
 
-    const { getByTestId } = await render(<ReviewLobbyScreen />);
+    const { getByTestId, getByText } = await render(<ReviewLobbyScreen />);
     const cardStyle = StyleSheet.flatten(getByTestId("review-caught-up-card").props.style);
-    const btnTextStyle = StyleSheet.flatten(getByTestId("review-early-btn-text").props.style);
+    const btnStyle = StyleSheet.flatten(getByTestId("review-early-btn").props.style);
+    const btnTextStyle = StyleSheet.flatten(getByText("Vroeg herhalen (10 woorden)").props.style);
 
     expect(cardStyle.padding).toBe(16);
+    expect(btnStyle.minHeight).toBe(44);
+    expect(btnStyle.paddingVertical).toBe(10);
     expect(btnTextStyle.flexShrink).toBe(1);
     expect(btnTextStyle.textAlign).toBe("center");
     dimsSpy.mockRestore();

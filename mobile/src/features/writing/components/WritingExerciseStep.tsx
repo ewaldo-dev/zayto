@@ -233,17 +233,24 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             disabled={!ctrl.hasInk}
             accessibilityRole="button"
             accessibilityLabel="Wissen"
+            accessibilityState={{ disabled: !ctrl.hasInk }}
             style={[
               styles.secondaryBtn,
               {
-                backgroundColor: theme.surfaceElevated,
+                backgroundColor: ctrl.hasInk ? theme.surfaceElevated : theme.disabledSurface,
                 borderColor: theme.border,
-                opacity: ctrl.hasInk ? 1 : 0.45,
               },
             ]}
           >
-            <RotateCcw size={16} color={theme.textPrimary} />
-            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
+            <RotateCcw size={16} color={ctrl.hasInk ? theme.textPrimary : theme.disabledText} />
+            <Text
+              style={[
+                styles.secondaryBtnText,
+                { color: ctrl.hasInk ? theme.textPrimary : theme.disabledText },
+              ]}
+            >
+              Wis
+            </Text>
           </Pressable>
 
           {attempts >= 1 && ctrl.evaluation && ctrl.evaluation.tier !== "pass" && (

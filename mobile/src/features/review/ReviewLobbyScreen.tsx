@@ -24,6 +24,7 @@ import {
   VocabularyBreakdown,
 } from "../../core/db/repositories";
 import { Pill } from "../../components/suryoye-ui/Pill";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
@@ -256,39 +257,28 @@ export default function ReviewLobbyScreen() {
             </Text>
 
             {learnedCount > 0 ? (
-              <Pressable
+              <SuryoyeButton
+                testID="review-early-btn"
+                label={`Vroeg herhalen (${earlyRoundSize} ${earlyRoundSize === 1 ? "woord" : "woorden"})`}
+                variant="growth"
+                haptic="none"
+                icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
                 onPress={() => startSession("early")}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  isCompactHeight && styles.btnCompact,
-                  { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
-                ]}
-              >
-                <RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />
-                <Text
-                  testID="review-early-btn-text"
-                  style={[styles.primaryBtnText, { color: theme.onOlive }]}
-                >
-                  Vroeg herhalen ({earlyRoundSize} {earlyRoundSize === 1 ? "woord" : "woorden"})
-                </Text>
-              </Pressable>
+                style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
+              />
             ) : (
-              <Pressable
+              <SuryoyeButton
+                testID="review-alphabet-btn"
+                label="Alfabet oefenen"
+                variant="growth"
+                haptic="none"
+                icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
                 onPress={() => {
                   triggerImpactHaptic("light");
                   router.push("/alphabet/practice" as any);
                 }}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  isCompactHeight && styles.btnCompact,
-                  { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
-                ]}
-              >
-                <RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />
-                <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
-                  Alfabet oefenen
-                </Text>
-              </Pressable>
+                style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
+              />
             )}
           </View>
         ) : (
@@ -485,28 +475,16 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     marginBottom: 14,
   },
-  primaryBtn: {
+  fullWidthBtn: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 14,
   },
   btnCompact: {
-    paddingVertical: 12,
+    minHeight: 44,
+    paddingVertical: 10,
     paddingHorizontal: 14,
   },
   btnIcon: {
     flexShrink: 0,
-  },
-  primaryBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
-    flexShrink: 1,
-    textAlign: "center",
   },
   struggleCard: {
     flexDirection: "row",

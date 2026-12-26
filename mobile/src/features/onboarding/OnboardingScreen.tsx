@@ -294,6 +294,7 @@ export default function OnboardingScreen() {
         {currentStep === "microphone" && (
           <OnboardingMicStep
             theme={theme}
+            compact={isCompactHeight}
             micStatus={micStatus}
             canAskAgain={mic.canAskAgain}
             onOpenSettings={mic.openSettings}
@@ -303,6 +304,7 @@ export default function OnboardingScreen() {
         {currentStep === "profile" && (
           <OnboardingProfileStep
             theme={theme}
+            compact={isCompactHeight}
             profile={profile}
             autoPlay={autoPlay}
             onSelectProfile={(nextProfile) => {

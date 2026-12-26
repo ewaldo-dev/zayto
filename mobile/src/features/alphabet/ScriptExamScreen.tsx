@@ -84,8 +84,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.terracotta, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Fouten oefenen (5 vragen)</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onTerracotta }]}>
+                Fouten oefenen (5 vragen)
+              </Text>
+              <ArrowRight size={17} color={theme.onTerracotta} />
             </Pressable>
           )}
           <Pressable
@@ -199,8 +201,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.olive, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Naar Deel 2: Basiscursus</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
+                Naar Deel 2: Basiscursus
+              </Text>
+              <ArrowRight size={17} color={theme.onOlive} />
             </Pressable>
           ) : !isPlacement ? (
             <Pressable
@@ -214,8 +218,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.terracotta, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Fouten oefenen voor herkansing</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onTerracotta }]}>
+                Fouten oefenen voor herkansing
+              </Text>
+              <ArrowRight size={17} color={theme.onTerracotta} />
             </Pressable>
           ) : (
             <Pressable
@@ -225,8 +231,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Verder met Deel 1: Het schrift</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>
+                Verder met Deel 1: Het schrift
+              </Text>
+              <ArrowRight size={17} color={theme.onPrimary} />
             </Pressable>
           )}
 
@@ -278,7 +286,7 @@ export default function ScriptExamScreen() {
         </View>
       )}
 
-      <View style={styles.stage}>
+      <ScrollView style={styles.stageScroll} contentContainerStyle={styles.stage}>
         {q && (
           <View style={styles.quizStage}>
             <View style={styles.promptWrap}>
@@ -341,7 +349,7 @@ export default function ScriptExamScreen() {
             </View>
           </View>
         )}
-      </View>
+      </ScrollView>
 
       {(isPrivacyShielded || isSplitScreenBlocked) && (
         <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
@@ -413,7 +421,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 340,
   },
-  primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, color: "#FFFFFF" },
+  primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
   secondaryBtn: {
     borderRadius: 14,
     borderWidth: 1,
@@ -435,12 +443,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   warningText: { flex: 1, fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
+  stageScroll: {
+    flex: 1,
+    width: "100%",
+  },
   stage: {
     ...centeredContentStyle,
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 18,
+    paddingVertical: 12,
   },
   quizStage: { width: "100%", alignItems: "center", gap: 18 },
   promptWrap: { alignItems: "center", gap: 8 },

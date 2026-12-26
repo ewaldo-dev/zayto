@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Award, RotateCcw } from "lucide-react-native";
 import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
@@ -26,8 +26,11 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
   const earnedXp = Math.max(5, correctCount * 2);
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <View style={styles.summaryWrap}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.background }]}
+      edges={["top", "bottom"]}
+    >
+      <ScrollView contentContainerStyle={styles.summaryWrap}>
         <ResultHero
           icon={<Award size={36} color={theme.oliveText} />}
           title="Alfabetronde voltooid"
@@ -66,7 +69,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
             style={styles.fullWidthBtn}
           />
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -74,10 +77,11 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   summaryWrap: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
+    paddingVertical: 20,
     ...centeredContentStyle,
   },
   hero: {

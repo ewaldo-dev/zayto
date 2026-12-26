@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
 import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
@@ -65,7 +65,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={styles.wrapper}>
+      <ScrollView contentContainerStyle={styles.wrapper}>
         <ResultHero
           icon={
             allDueFinished ? (
@@ -163,7 +163,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
             </>
           )}
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -171,11 +171,12 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   wrapper: {
-    flex: 1,
+    flexGrow: 1,
     ...centeredContentStyle,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
+    paddingVertical: 20,
   },
   hero: {
     marginBottom: 22,

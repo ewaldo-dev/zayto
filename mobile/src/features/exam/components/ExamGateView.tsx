@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, Lock } from "lucide-react-native";
 import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
@@ -24,7 +24,7 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={styles.gateWrapper}>
+      <ScrollView contentContainerStyle={styles.gateWrapper}>
         <ResultHero
           icon={<Lock size={32} color={theme.primaryText} />}
           title="Eerst even je fouten oefenen"
@@ -52,7 +52,7 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
             style={styles.fullWidthBtn}
           />
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -60,10 +60,11 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   gateWrapper: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 26,
+    paddingVertical: 20,
     maxWidth: 480,
     alignSelf: "center",
     width: "100%",
