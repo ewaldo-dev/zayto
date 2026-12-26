@@ -27,6 +27,7 @@ jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
     stop: jest.fn(),
     play: jest.fn(),
+    playPronunciation: jest.fn(),
   },
 }));
 
@@ -127,5 +128,15 @@ describe("useExamController fallback phase exam titles", () => {
     await rerender({ key: "chapter_lesson_1" });
     expect(result.current.examTitle).toBe("Hoofdstuktoets");
     expect(result.current.needsRemediationGate).toBe(true);
+  });
+
+  test("keeps isActive false and skips session persistence when exam is locked", async () => {
+    mockGetResult.mockReturnValue(null);
+    mockGetActiveSession.mockReturnValue(null);
+
+    const { result } = await renderHook(() => useExamController("phase_1"));
+    expect(result.current.isActive).toBe(false);
+    expect(result.current.lockMessageNl).toBeTruthy();
+    expect(mockSaveActiveSession).not.toHaveBeenCalled();
   });
 });

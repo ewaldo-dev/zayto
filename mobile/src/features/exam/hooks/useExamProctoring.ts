@@ -97,6 +97,7 @@ interface UseExamProctoringParams {
   onReplaceCurrentQuestion: (reasonBanner: string) => void;
   onBackgroundStrike: () => void;
   onConfirmAbort: () => void;
+  onShieldActivated?: () => void;
 }
 
 /**
@@ -105,18 +106,36 @@ interface UseExamProctoringParams {
  * - Split-screen detection with 350ms grace window & RN 0.88 Keyboard.metrics()
  * - Legitimate 90-degree rotation allowance for tablets and foldables
  * - Android BackHandler lock
+ * - Stable callback refs so native listeners only bind/unbind when `active` changes
  */
 export function useExamProctoring({
   active,
   onReplaceCurrentQuestion,
   onBackgroundStrike,
   onConfirmAbort,
+  onShieldActivated,
 }: UseExamProctoringParams) {
   const initialDimsRef = useRef<WindowDims | null>(null);
   const keyboardVisibleRef = useRef(false);
   const splitGraceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const splitReplacedRef = useRef(false);
   const splitBlockedRef = useRef(false);
+
+  const callbacksRef = useRef({
+    onReplaceCurrentQuestion,
+    onBackgroundStrike,
+    onConfirmAbort,
+    onShieldActivated,
+  });
+
+  useEffect(() => {
+    callbacksRef.current = {
+      onReplaceCurrentQuestion,
+      onBackgroundStrike,
+      onConfirmAbort,
+      onShieldActivated,
+    };
+  });
 
   const [isPrivacyShielded, setIsPrivacyShielded] = useState(false);
   const [isSplitScreenBlocked, setIsSplitScreenBlocked] = useState(false);
@@ -143,6 +162,8 @@ export function useExamProctoring({
       initialDimsRef.current = null;
       splitReplacedRef.current = false;
       splitBlockedRef.current = false;
+      setIsPrivacyShielded(false);
+      setIsSplitScreenBlocked(false);
       return;
     }
 
@@ -158,9 +179,12 @@ export function useExamProctoring({
 
     const triggerSplitBlock = () => {
       setSplitBlocked(true);
+      callbacksRef.current.onShieldActivated?.();
       if (!splitReplacedRef.current) {
         splitReplacedRef.current = true;
-        onReplaceCurrentQuestion("Split-screen gedetecteerd. De huidige vraag is vervangen.");
+        callbacksRef.current.onReplaceCurrentQuestion(
+          "Split-screen gedetecteerd. De huidige vraag is vervangen."
+        );
       }
     };
 
@@ -215,32 +239,34 @@ export function useExamProctoring({
         splitGraceTimerRef.current = null;
       }
     };
-  }, [active, onReplaceCurrentQuestion]);
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
     const handleAppStateChange = (nextState: AppStateStatus) => {
       if (nextState === "inactive") {
         setIsPrivacyShielded(true);
+        callbacksRef.current.onShieldActivated?.();
       } else if (nextState === "background") {
         setIsPrivacyShielded(true);
-        onBackgroundStrike();
+        callbacksRef.current.onShieldActivated?.();
+        callbacksRef.current.onBackgroundStrike();
       } else if (nextState === "active") {
         setIsPrivacyShielded(false);
       }
     };
     const sub = AppState.addEventListener("change", handleAppStateChange);
     return () => sub.remove();
-  }, [active, onBackgroundStrike]);
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      onConfirmAbort();
+      callbacksRef.current.onConfirmAbort();
       return true;
     });
     return () => sub.remove();
-  }, [active, onConfirmAbort]);
+  }, [active]);
 
   return {
     isPrivacyShielded: active && isPrivacyShielded,

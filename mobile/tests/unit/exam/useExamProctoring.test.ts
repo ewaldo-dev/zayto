@@ -214,4 +214,59 @@ describe("useExamProctoring hook", () => {
     expect(result.current.isSplitScreenBlocked).toBe(true);
     expect(onReplace).toHaveBeenCalledTimes(1);
   });
+
+  it("resets sticky shield states across active true -> false -> true and invokes onShieldActivated", async () => {
+    const onShieldActivated = jest.fn();
+    const { result, rerender } = await renderHook(
+      ({ active }: { active: boolean }) =>
+        useExamProctoring({
+          active,
+          onReplaceCurrentQuestion: jest.fn(),
+          onBackgroundStrike: jest.fn(),
+          onConfirmAbort: jest.fn(),
+          onShieldActivated,
+        }),
+      { initialProps: { active: true } }
+    );
+
+    await act(async () => {
+      appStateListener?.("inactive");
+    });
+    expect(result.current.isPrivacyShielded).toBe(true);
+    expect(onShieldActivated).toHaveBeenCalledTimes(1);
+
+    await rerender({ active: false });
+    expect(result.current.isPrivacyShielded).toBe(false);
+
+    // Re-activating must start clean without inheriting previous shield state
+    await rerender({ active: true });
+    expect(result.current.isPrivacyShielded).toBe(false);
+    expect(result.current.isSplitScreenBlocked).toBe(false);
+  });
+
+  it("does not re-register native listeners when callback references change", async () => {
+    const dimSpy = Dimensions.addEventListener as jest.Mock;
+    const appSpy = AppState.addEventListener as jest.Mock;
+
+    const { rerender } = await renderHook(
+      ({ tick }: { tick: number }) =>
+        useExamProctoring({
+          active: true,
+          onReplaceCurrentQuestion: () => void tick,
+          onBackgroundStrike: () => void tick,
+          onConfirmAbort: () => void tick,
+          onShieldActivated: () => void tick,
+        }),
+      { initialProps: { tick: 0 } }
+    );
+
+    const initialDimCalls = dimSpy.mock.calls.length;
+    const initialAppCalls = appSpy.mock.calls.length;
+
+    await rerender({ tick: 1 });
+    await rerender({ tick: 2 });
+
+    expect(dimSpy.mock.calls.length).toBe(initialDimCalls);
+    expect(appSpy.mock.calls.length).toBe(initialAppCalls);
+  });
 });
