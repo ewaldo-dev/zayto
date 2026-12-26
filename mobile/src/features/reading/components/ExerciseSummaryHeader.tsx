@@ -134,7 +134,9 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
               >
                 {tab.shortLabelNl}
               </Text>
-              <Text style={[styles.tabMeta, { color: isDone ? theme.oliveText : theme.textSecondary }]}>
+              <Text
+                style={[styles.tabMeta, { color: isDone ? theme.oliveText : theme.textSecondary }]}
+              >
                 {tab.understoodCount}/{tab.totalCount} ({tab.levelLabelNl})
               </Text>
               {tab.estimatedMinutes > 0 && (
@@ -203,7 +205,9 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         />
 
         <Pill
-          label={filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"}
+          label={
+            filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"
+          }
           size="sm"
           tone={filterMode === "practice" ? "primary" : "elevated"}
           bordered

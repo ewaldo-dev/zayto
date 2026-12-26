@@ -41,9 +41,8 @@ const tabs = [
 function renderHeader(scriptMode: ReadingScriptMode, onResume = jest.fn()) {
   return render(
     <ExerciseSummaryHeader
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       overall={overall as any}
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
       tabs={tabs as any}
       activeTab="A"
       onSelectTab={jest.fn()}

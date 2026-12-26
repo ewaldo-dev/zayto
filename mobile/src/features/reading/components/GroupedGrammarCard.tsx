@@ -127,12 +127,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
     >
       <View style={styles.headerBlock}>
         <View style={styles.badgeRow}>
-          <Pill
-            label={exercise.taskLabelNl || "Grammatica"}
-            size="xs"
-            tone="primary"
-            uppercase
-          />
+          <Pill label={exercise.taskLabelNl || "Grammatica"} size="xs" tone="primary" uppercase />
           <Text style={[styles.countText, { color: theme.textMuted }]}>
             {visibleRows.length} {visibleRows.length === 1 ? "onderdeel" : "onderdelen"}
           </Text>
