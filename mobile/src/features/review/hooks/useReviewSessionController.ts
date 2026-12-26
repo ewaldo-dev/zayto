@@ -5,18 +5,12 @@ import {
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
-import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
-import { ReviewRating } from "../../../engine/srs";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
-import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
-import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
+import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQuizStepState";
 import {
   clearActiveStudyContext,
   setActiveStudyContext,
@@ -96,8 +90,7 @@ function buildInitialBatch(
 }
 
 export function useReviewSessionController(mode: ReviewSessionMode, silentMode: boolean) {
-  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
-  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
+  const initialWritingMuted = useAppStore.getState().writingMutedForSession;
 
   const [batchMeta, setBatchMeta] = useState<{
     steps: ReviewStep[];
@@ -105,7 +98,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     initialWordCount: number;
     initialScriptCount: number;
   }>(() => {
-    const initial = buildInitialBatch(mode, silentMode, writingMutedForSession);
+    const initial = buildInitialBatch(mode, silentMode, initialWritingMuted);
     return {
       steps: initial.steps,
       initialCardCount: initial.steps.length,
@@ -118,26 +111,107 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     setBatchMeta((prev) => ({ ...prev, steps: updater(prev.steps) }));
   }, []);
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [isAnswered, setIsAnswered] = useState(false);
-  const [isLastCorrect, setIsLastCorrect] = useState<boolean | null>(null);
-  const [feedbackNote, setFeedbackNote] = useState<string | null>(null);
-  const [lastEarnedXp, setLastEarnedXp] = useState(0);
-  const [latinHintRevealed, setLatinHintRevealed] = useState(false);
 
   const [isCompleted, setIsCompleted] = useState(false);
   const [firstTryTotal, setFirstTryTotal] = useState(0);
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
-  const [sessionXp, setSessionXp] = useState(0);
   const [remainingWordDueCount, setRemainingWordDueCount] = useState(0);
   const [remainingScriptDueCount, setRemainingScriptDueCount] = useState(0);
 
-  const stepStartRef = useRef<number>(0);
   const retriedItemIdsRef = useRef<Set<string>>(new Set());
   const isFinishingRef = useRef(false);
 
   const currentStep = steps[currentIdx] ?? null;
   const currentWordStep = currentStep && !isScriptReviewStep(currentStep) ? currentStep : null;
+
+  const handleAnswerFinalized = useCallback(
+    (ctx: FinalizeAnswerContext) => {
+      if (!currentStep) return;
+      const isRetry = Boolean(currentStep.isRetry);
+
+      if (!isRetry) {
+        setFirstTryTotal((n) => n + 1);
+        if (ctx.isCorrect) {
+          setFirstTryCorrect((n) => n + 1);
+        }
+      }
+
+      if (!ctx.isCorrect) {
+        // Queue max 1 in-session retry at the end of the round
+        const itemId = getReviewStepItemId(currentStep);
+        if (!isRetry && !retriedItemIdsRef.current.has(itemId)) {
+          retriedItemIdsRef.current.add(itemId);
+          setSteps((prev) => [
+            ...prev,
+            {
+              ...currentStep,
+              stepKey: `${currentStep.stepKey}_retry`,
+              isRetry: true,
+            } as ReviewStep,
+          ]);
+        }
+      }
+
+      if (!silentMode) {
+        if (isScriptReviewStep(currentStep)) {
+          if (currentStep.audioUrl || currentStep.audioAltUrl) {
+            suraytAudio.playPronunciation(
+              currentStep.itemId,
+              currentStep.audioUrl,
+              1.0,
+              currentStep.audioAltUrl
+            );
+          }
+        } else {
+          suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+        }
+      }
+    },
+    [currentStep, silentMode, setSteps]
+  );
+
+  const persistAnswer = useCallback(
+    async (ctx: FinalizeAnswerContext) => {
+      if (!currentStep) return 0;
+      const isRetry = Boolean(currentStep.isRetry);
+      const res = isScriptReviewStep(currentStep)
+        ? await recordExerciseAttempt({
+            itemId: currentStep.itemId,
+            itemType: currentStep.itemType,
+            skillPillar: currentStep.skillPillar,
+            isCorrect: ctx.isCorrect,
+            responseTimeMs: ctx.responseTimeMs,
+            explicitRating: ctx.explicitRating,
+            isRetry,
+            immediateLevelUpModal: false,
+          })
+        : await recordExerciseAttempt({
+            itemId: currentStep.word.id,
+            skillPillar: currentStep.skillPillar,
+            isCorrect: ctx.isCorrect,
+            responseTimeMs: ctx.responseTimeMs,
+            explicitRating: ctx.explicitRating,
+            isRetry,
+            immediateLevelUpModal: false,
+          });
+      return res.xpEarned;
+    },
+    [currentStep]
+  );
+
+  const quizState = useQuizStepState({
+    hasActiveStep: Boolean(currentStep),
+    minResponseTimeMs: 300,
+    onAnswerFinalized: handleAnswerFinalized,
+    persistAnswer,
+  });
+  const {
+    writingMutedForSession,
+    setWritingMutedForSession,
+    resetSessionAnswerState,
+    resetStepAnswerState,
+    markStepStarted,
+  } = quizState;
 
   useEffect(() => {
     if (isCompleted || !currentWordStep) {
@@ -161,13 +235,13 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
 
   useEffect(() => {
     if (!currentStep || isCompleted) return;
-    stepStartRef.current = Date.now();
+    markStepStarted();
     if (!silentMode && currentWordStep) {
       if (currentWordStep.type === "audio_only" || currentWordStep.type === "surayt_to_nl") {
         suraytAudio.playPronunciation(currentWordStep.word.id, currentWordStep.word.audioUrl, 1.0);
       }
     }
-  }, [currentStep, currentWordStep, isCompleted, silentMode]);
+  }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted]);
 
   const startNewRound = useCallback(() => {
     const next = buildInitialBatch(mode, silentMode, writingMutedForSession);
@@ -180,127 +254,13 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
       initialScriptCount: next.scriptCount,
     });
     setCurrentIdx(0);
-    setSelectedOptionId(null);
-    setIsAnswered(false);
-    setIsLastCorrect(null);
-    setFeedbackNote(null);
-    setLastEarnedXp(0);
-    setLatinHintRevealed(false);
     setIsCompleted(false);
     setFirstTryTotal(0);
     setFirstTryCorrect(0);
-    setSessionXp(0);
     setRemainingWordDueCount(0);
     setRemainingScriptDueCount(0);
-    stepStartRef.current = Date.now();
-  }, [mode, silentMode, writingMutedForSession]);
-
-  const finalizeAnswer = async (
-    isCorrect: boolean,
-    customNote?: string | null,
-    explicitRating?: ReviewRating
-  ) => {
-    if (!currentStep || isAnswered) return;
-    const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
-    const isRetry = Boolean(currentStep.isRetry);
-
-    setIsAnswered(true);
-    setIsLastCorrect(isCorrect);
-    setFeedbackNote(customNote ?? null);
-
-    if (!isRetry) {
-      setFirstTryTotal((n) => n + 1);
-      if (isCorrect) {
-        setFirstTryCorrect((n) => n + 1);
-      }
-    }
-
-    if (isCorrect) {
-      triggerNotificationHaptic("success");
-    } else {
-      triggerNotificationHaptic("error");
-      // Queue max 1 in-session retry at the end of the round
-      const itemId = getReviewStepItemId(currentStep);
-      if (!isRetry && !retriedItemIdsRef.current.has(itemId)) {
-        retriedItemIdsRef.current.add(itemId);
-        setSteps((prev) => [
-          ...prev,
-          {
-            ...currentStep,
-            stepKey: `${currentStep.stepKey}_retry`,
-            isRetry: true,
-          } as ReviewStep,
-        ]);
-      }
-    }
-
-    if (!silentMode) {
-      if (isScriptReviewStep(currentStep)) {
-        if (currentStep.audioUrl || currentStep.audioAltUrl) {
-          suraytAudio.playPronunciation(
-            currentStep.itemId,
-            currentStep.audioUrl,
-            1.0,
-            currentStep.audioAltUrl
-          );
-        }
-      } else {
-        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
-      }
-    }
-
-    try {
-      const res = isScriptReviewStep(currentStep)
-        ? await recordExerciseAttempt({
-            itemId: currentStep.itemId,
-            itemType: currentStep.itemType,
-            skillPillar: currentStep.skillPillar,
-            isCorrect,
-            responseTimeMs,
-            explicitRating,
-            isRetry,
-            immediateLevelUpModal: false,
-          })
-        : await recordExerciseAttempt({
-            itemId: currentStep.word.id,
-            skillPillar: currentStep.skillPillar,
-            isCorrect,
-            responseTimeMs,
-            explicitRating,
-            isRetry,
-            immediateLevelUpModal: false,
-          });
-      setLastEarnedXp(res.xpEarned);
-      setSessionXp((xp) => xp + res.xpEarned);
-    } catch {
-      setLastEarnedXp(0);
-    }
-  };
-
-  const handleSelectOption = async (opt: QuizOptionItem) => {
-    if (isAnswered) return;
-    setSelectedOptionId(opt.id);
-    await finalizeAnswer(opt.isCorrect);
-  };
-
-  const handleTypingSubmit = async (res: PhoneticTypingResult) => {
-    if (isAnswered) return;
-    const note =
-      res.verdict === "almost" ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}` : null;
-    await finalizeAnswer(res.isCorrect, note);
-  };
-
-  const handleTileSubmit = async (ok: boolean) => {
-    if (isAnswered) return;
-    await finalizeAnswer(ok);
-  };
-
-  const handleWritingComplete = async (outcome: WritingExerciseOutcome) => {
-    if (isAnswered) return;
-    const explicitRating: ReviewRating | undefined =
-      outcome.passed && outcome.usedHint ? 2 : undefined;
-    await finalizeAnswer(outcome.passed, outcome.feedbackNl, explicitRating);
-  };
+    resetSessionAnswerState();
+  }, [mode, silentMode, writingMutedForSession, resetSessionAnswerState]);
 
   const handleSkipWritingSession = () => {
     setWritingMutedForSession(true);
@@ -314,31 +274,23 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     );
   };
 
-  const handleUnmuteWritingSession = () => {
-    triggerSelectionHaptic();
-    setWritingMutedForSession(false);
-  };
-
   const handleNext = async () => {
     triggerSelectionHaptic();
     if (currentIdx + 1 < steps.length) {
       setCurrentIdx((n) => n + 1);
-      setSelectedOptionId(null);
-      setIsAnswered(false);
-      setIsLastCorrect(null);
-      setFeedbackNote(null);
-      setLastEarnedXp(0);
-      setLatinHintRevealed(false);
+      resetStepAnswerState();
       return;
     }
 
     if (isFinishingRef.current) return;
     isFinishingRef.current = true;
 
+    await quizState.waitForInFlightAnswer();
+
     // Complete round cleanly with bonus XP and summary view (never infinite loop)
     try {
       await recordLessonCompletion(ROUND_COMPLETION_BONUS_XP);
-      setSessionXp((xp) => xp + ROUND_COMPLETION_BONUS_XP);
+      quizState.addSessionXp(ROUND_COMPLETION_BONUS_XP);
       useAppStore.getState().triggerPendingLevelUp();
     } catch {
       // Ignore transient XP bonus errors
@@ -369,25 +321,25 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     initialScriptCount,
     currentIdx,
     currentStep,
-    selectedOptionId,
-    isAnswered,
-    isLastCorrect,
-    feedbackNote,
-    lastEarnedXp,
-    latinHintRevealed,
-    setLatinHintRevealed,
+    selectedOptionId: quizState.selectedOptionId,
+    isAnswered: quizState.isAnswered,
+    isLastCorrect: quizState.isLastCorrect,
+    feedbackNote: quizState.feedbackNote,
+    lastEarnedXp: quizState.lastEarnedXp,
+    latinHintRevealed: quizState.latinHintRevealed,
+    setLatinHintRevealed: quizState.setLatinHintRevealed,
     writingMutedForSession,
     isCompleted,
     accuracy,
-    sessionXp,
+    sessionXp: quizState.sessionXp,
     remainingWordDueCount,
     remainingScriptDueCount,
-    handleSelectOption,
-    handleTypingSubmit,
-    handleTileSubmit,
-    handleWritingComplete,
+    handleSelectOption: quizState.handleSelectOption,
+    handleTypingSubmit: quizState.handleTypingSubmit,
+    handleTileSubmit: quizState.handleTileSubmit,
+    handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
-    handleUnmuteWritingSession,
+    handleUnmuteWritingSession: quizState.handleUnmuteWritingSession,
     handleNext,
     startNewRound,
     hasSessionProgress,
