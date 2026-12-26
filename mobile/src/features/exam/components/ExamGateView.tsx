@@ -1,7 +1,9 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, Lock } from "lucide-react-native";
+import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
 interface ExamGateViewProps {
@@ -23,34 +25,33 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
       edges={["top", "bottom"]}
     >
       <View style={styles.gateWrapper}>
-        <View style={[styles.gateIcon, { backgroundColor: theme.primarySoft }]}>
-          <Lock size={32} color={theme.primaryText} />
+        <ResultHero
+          icon={<Lock size={32} color={theme.primaryText} />}
+          title="Eerst even je fouten oefenen"
+          subtitle={`Je vorige poging voor ${examTitle} was nog niet gehaald. Rond eerst een korte gerichte oefensessie van 5 vragen af om de toets weer vrij te spelen.`}
+          tone="primary"
+          size="md"
+          style={styles.hero}
+        />
+
+        <View style={styles.actions}>
+          <SuryoyeButton
+            label="Oefen mijn fouten (5 vragen)"
+            variant="primary"
+            haptic="none"
+            trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
+            onPress={onStartRemediation}
+            style={styles.fullWidthBtn}
+          />
+
+          <SuryoyeButton
+            label="Terug"
+            variant="secondary"
+            haptic="none"
+            onPress={onBack}
+            style={styles.fullWidthBtn}
+          />
         </View>
-        <Text style={[styles.gateTitle, { color: theme.textPrimary }]}>
-          Eerst even je fouten oefenen
-        </Text>
-        <Text style={[styles.gateBody, { color: theme.textSecondary }]}>
-          Je vorige poging voor {examTitle} was nog niet gehaald. Rond eerst een korte gerichte
-          oefensessie van 5 vragen af om de toets weer vrij te spelen.
-        </Text>
-
-        <Pressable
-          onPress={onStartRemediation}
-          style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-        >
-          <Text style={styles.primaryBtnText}>Oefen mijn fouten (5 vragen)</Text>
-          <ArrowRight size={18} color="#FFFFFF" />
-        </Pressable>
-
-        <Pressable
-          onPress={onBack}
-          style={[
-            styles.secondaryBtn,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Terug</Text>
-        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -67,52 +68,14 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     width: "100%",
   },
-  gateIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 18,
-  },
-  gateTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 22,
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  gateBody: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 15,
-    textAlign: "center",
-    lineHeight: 22,
+  hero: {
     marginBottom: 26,
   },
-  primaryBtn: {
+  actions: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 15,
-    borderRadius: 14,
+    gap: 10,
   },
-  primaryBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
-    color: "#FFFFFF",
-  },
-  secondaryBtn: {
+  fullWidthBtn: {
     width: "100%",
-    borderWidth: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 10,
-  },
-  secondaryBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
   },
 });

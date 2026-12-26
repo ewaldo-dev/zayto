@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AlertTriangle,
@@ -9,6 +9,9 @@ import {
   ShieldAlert,
   XCircle,
 } from "lucide-react-native";
+import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
+import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
@@ -41,28 +44,20 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
       edges={["top", "bottom"]}
     >
       <ScrollView contentContainerStyle={styles.reportScroll} showsVerticalScrollIndicator={false}>
-        <View
-          style={[
-            styles.reportIconWrap,
-            {
-              backgroundColor: evaluation.passed ? theme.oliveSoft : theme.primarySoft,
-            },
-          ]}
-        >
-          {evaluation.passed ? (
-            <Award size={40} color={theme.oliveText} />
-          ) : (
-            <ShieldAlert size={40} color={theme.primaryText} />
-          )}
-        </View>
-
-        <Text style={[styles.reportTitle, { color: theme.textPrimary }]}>
-          {evaluation.passed ? "Toets gehaald!" : "Nog niet gehaald"}
-        </Text>
-        <Text style={[styles.reportSub, { color: theme.textSecondary }]}>
-          {examTitle}: {evaluation.totalCorrect}/{evaluation.totalQuestions} goed (
-          {evaluation.totalPct}%)
-        </Text>
+        <ResultHero
+          icon={
+            evaluation.passed ? (
+              <Award size={40} color={theme.oliveText} />
+            ) : (
+              <ShieldAlert size={40} color={theme.primaryText} />
+            )
+          }
+          title={evaluation.passed ? "Toets gehaald!" : "Nog niet gehaald"}
+          subtitle={`${examTitle}: ${evaluation.totalCorrect}/${evaluation.totalQuestions} goed (${evaluation.totalPct}%)`}
+          tone={evaluation.passed ? "olive" : "primary"}
+          size="lg"
+          style={styles.hero}
+        />
 
         {abortReason && (
           <View
@@ -96,7 +91,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                       { color: p.passed ? theme.oliveText : theme.errorText },
                     ]}
                   >
-                    {p.total > 0 ? `${p.pct}% (${p.correct}/${p.total})` : "—"}
+                    {p.total > 0 ? `${p.pct}% (${p.correct}/${p.total})` : "-"}
                   </Text>
                   {p.passed ? (
                     <CheckCircle2 size={16} color={theme.oliveText} />
@@ -105,17 +100,13 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                   )}
                 </View>
               </View>
-              <View style={[styles.pillarTrack, { backgroundColor: theme.surface }]}>
-                <View
-                  style={[
-                    styles.pillarFill,
-                    {
-                      width: `${Math.max(4, p.pct)}%`,
-                      backgroundColor: p.passed ? theme.olive : theme.error,
-                    },
-                  ]}
-                />
-              </View>
+              <SmoothProgressBar
+                fullWidth
+                progressPct={Math.max(4, p.pct)}
+                trackColor={theme.surface}
+                fillColor={p.passed ? theme.olive : theme.error}
+                height={6}
+              />
             </View>
           ))}
         </View>
@@ -158,52 +149,34 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
 
         <View style={styles.reportActions}>
           {evaluation.passed && nextActionLabel && onNextAction && (
-            <Pressable
+            <SuryoyeButton
+              label={nextActionLabel}
+              variant="growth"
+              haptic="none"
+              trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
               onPress={onNextAction}
-              style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
-            >
-              <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
-                {nextActionLabel}
-              </Text>
-              <ArrowRight size={18} color={theme.onOlive} />
-            </Pressable>
+              style={styles.fullWidthBtn}
+            />
           )}
 
           {!evaluation.passed && (
-            <Pressable
+            <SuryoyeButton
+              label="Oefen mijn fouten (5 vragen)"
+              variant="primary"
+              haptic="none"
+              trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
               onPress={onStartRemediation}
-              style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-            >
-              <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>
-                Oefen mijn fouten (5 vragen)
-              </Text>
-              <ArrowRight size={18} color={theme.onPrimary} />
-            </Pressable>
+              style={styles.fullWidthBtn}
+            />
           )}
 
-          <Pressable
+          <SuryoyeButton
+            label="Terug"
+            variant={evaluation.passed && !onNextAction ? "growth" : "secondary"}
+            haptic="none"
             onPress={onBack}
-            style={[
-              evaluation.passed && !onNextAction ? styles.primaryBtn : styles.secondaryBtn,
-              evaluation.passed && !onNextAction
-                ? { backgroundColor: theme.olive }
-                : {
-                    backgroundColor: theme.surfaceElevated,
-                    borderColor: theme.border,
-                  },
-            ]}
-          >
-            <Text
-              style={[
-                evaluation.passed && !onNextAction
-                  ? [styles.primaryBtnText, { color: theme.onOlive }]
-                  : styles.secondaryBtnText,
-                !(evaluation.passed && !onNextAction) && { color: theme.textPrimary },
-              ]}
-            >
-              Terug
-            </Text>
-          </Pressable>
+            style={styles.fullWidthBtn}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -221,21 +194,8 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     alignItems: "center",
   },
-  reportIconWrap: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  reportTitle: { fontFamily: "NotoSans-Bold", fontSize: 24, textAlign: "center" },
-  reportSub: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 14,
-    marginTop: 4,
+  hero: {
     marginBottom: 18,
-    textAlign: "center",
   },
   reasonBox: {
     width: "100%",
@@ -271,8 +231,6 @@ const styles = StyleSheet.create({
   pillarName: { fontFamily: "NotoSans-Bold", fontSize: 14 },
   pillarRight: { flexDirection: "row", alignItems: "center", gap: 6 },
   pillarPct: { fontFamily: "NotoSans-Bold", fontSize: 13 },
-  pillarTrack: { height: 6, borderRadius: 999, overflow: "hidden" },
-  pillarFill: { height: "100%", borderRadius: 999 },
   missedCard: {
     width: "100%",
     borderRadius: 18,
@@ -281,24 +239,5 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   reportActions: { width: "100%", gap: 10 },
-  primaryBtn: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 15,
-    borderRadius: 14,
-  },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
-  secondaryBtn: {
-    width: "100%",
-    borderWidth: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 10,
-  },
-  secondaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
+  fullWidthBtn: { width: "100%" },
 });
