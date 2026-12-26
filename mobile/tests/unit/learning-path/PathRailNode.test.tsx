@@ -25,15 +25,11 @@ describe("PathRailNode and PathStopRow", () => {
     useAppStore.setState({ themeMode: "dark" });
 
     const { toJSON, unmount } = await render(
-      <PathRailNode
-        variant="done"
-        topConnector="completed"
-        bottomConnector="completedMuted"
-      />
+      <PathRailNode variant="done" topConnector="completed" bottomConnector="completedMuted" />
     );
 
     const root = toJSON() as unknown as {
-      children: Array<{ props: Record<string, unknown> }>;
+      children: { props: Record<string, unknown> }[];
     };
     const topLine = StyleSheet.flatten(
       root.children[0].props.style as Parameters<typeof StyleSheet.flatten>[0]
@@ -106,12 +102,7 @@ describe("PathRailNode and PathStopRow", () => {
 
   test("renders ready, remediation, idle, locked, examReady, and storyAvailable variants", async () => {
     const { getByText, rerender } = await render(
-      <PathRailNode
-        variant="ready"
-        label="4"
-        topConnector="default"
-        bottomConnector="default"
-      />
+      <PathRailNode variant="ready" label="4" topConnector="default" bottomConnector="default" />
     );
     expect(StyleSheet.flatten(getByText("4").props.style)).toMatchObject({
       color: SURYOYE_PALETTE.light.primaryText,

@@ -276,11 +276,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           <PathRow
             title={`Fasetoets ${displayPhaseNum}: ${phase.title}`}
             titleTone={
-              phasePassed
-                ? "olive"
-                : allChaptersPassed && isPhaseUnlocked
-                  ? "primary"
-                  : "muted"
+              phasePassed ? "olive" : allChaptersPassed && isPhaseUnlocked ? "primary" : "muted"
             }
             density={phasePassed ? "compact" : "default"}
             dimmed={!isPhaseExamUnlocked}

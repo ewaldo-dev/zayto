@@ -40,11 +40,7 @@ describe("PathRow", () => {
 
   test("does not render a button role when onPress is omitted", async () => {
     const { queryByRole, getByText } = await render(
-      <PathRow
-        title="Vergrendeld hoofdstuk"
-        dimmed
-        trailing={<PathExamLockedMeta />}
-      />
+      <PathRow title="Vergrendeld hoofdstuk" dimmed trailing={<PathExamLockedMeta />} />
     );
 
     expect(queryByRole("button")).toBeNull();

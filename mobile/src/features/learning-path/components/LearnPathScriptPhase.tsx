@@ -358,11 +358,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           <PathRow
             title="Fasetoets 1: Het schrift"
             titleTone={
-              summary.phaseExamPassed
-                ? "olive"
-                : summary.isPhaseExamUnlocked
-                  ? "primary"
-                  : "muted"
+              summary.phaseExamPassed ? "olive" : summary.isPhaseExamUnlocked ? "primary" : "muted"
             }
             dimmed={!summary.isPhaseExamUnlocked}
             trailing={examTrailing}
