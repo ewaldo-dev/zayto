@@ -14,11 +14,9 @@ import { DEFAULT_LETTER_MIN_RECORD_MS, ShadowPrompt } from "../../quiz/model/sha
 import { ScriptSpeakPrompt } from "../engine/scriptPronunciationMeta";
 import { SilentSoundCheck } from "../engine/scriptSpeakingSelector";
 
-export type SpeakStepOutcome = SpeakingCompletionOutcome;
-
 export interface SpeakStepResult {
   itemId: string;
-  outcome: SpeakStepOutcome;
+  outcome: SpeakingCompletionOutcome;
 }
 
 interface ScriptSpeakStageProps {

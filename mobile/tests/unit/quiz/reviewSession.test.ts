@@ -46,15 +46,11 @@ describe("ReviewQuizSession (modality & silent mode)", () => {
     }
   });
 
-  test("exposes totalSteps and getProgressPercent matching computeQuizProgressPct", () => {
-    const cards = [makeDueCard(0), makeDueCard(1), makeDueCard(2), makeDueCard(3)];
-    const session = new ReviewQuizSession(cards, SAMPLE_WORDS, true);
-
-    expect(session.totalSteps).toBe(4);
-    expect(session.getProgressPercent(0, false)).toBe(0);
-    expect(session.getProgressPercent(0, false, 5)).toBe(5);
-    expect(session.getProgressPercent(0, true)).toBe(25);
-    expect(session.getProgressPercent(3, true)).toBe(100);
+  test("computes clamped session progress percentage with computeQuizProgressPct", () => {
+    expect(computeQuizProgressPct(0, 4, false)).toBe(0);
+    expect(computeQuizProgressPct(0, 4, false, 5)).toBe(5);
+    expect(computeQuizProgressPct(0, 4, true)).toBe(25);
+    expect(computeQuizProgressPct(3, 4, true)).toBe(100);
     expect(computeQuizProgressPct(0, 0, false, 5)).toBe(0);
     expect(computeQuizProgressPct(5, 4, true)).toBe(100);
   });

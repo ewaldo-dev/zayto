@@ -44,14 +44,6 @@ export abstract class BaseQuizSession<TStep = LessonStep> {
   getSteps(): TStep[] {
     return this.steps;
   }
-
-  get totalSteps(): number {
-    return this.steps.length;
-  }
-
-  getProgressPercent(currentIndex: number, isAnswered: boolean, minPct = 0): number {
-    return computeQuizProgressPct(currentIndex, this.steps.length, isAnswered, minPct);
-  }
 }
 
 function buildQuizOnlySteps(

@@ -17,6 +17,7 @@ import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { ExamTopBar } from "../exam/components/ExamTopBar";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
+import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
 import {
   SCRIPT_EXAM_PILLAR_PASS_PCT,
   SCRIPT_PHASE_EXAM_KEY,
@@ -328,36 +329,12 @@ export default function ScriptExamScreen() {
               )}
             </View>
 
-            <View style={styles.optionsGrid}>
-              {q.options.map((opt) => (
-                <Pressable
-                  key={opt.id}
-                  onPress={() => ctrl.submitAnswer(opt.id)}
-                  style={({ pressed }) => [
-                    styles.optionCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      opt.isSerto ? styles.optionSerto : styles.optionLatin,
-                      { color: theme.textPrimary },
-                    ]}
-                  >
-                    {opt.isSerto ? padSertoText(opt.label) : opt.label}
-                  </Text>
-                  {opt.sublabel && (
-                    <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                      {opt.sublabel}
-                    </Text>
-                  )}
-                </Pressable>
-              ))}
-            </View>
+            <ScriptOptionGrid
+              options={q.options}
+              selectedId={null}
+              examMode
+              onSelect={ctrl.submitAnswer}
+            />
           </View>
         )}
       </ScrollView>
@@ -487,38 +464,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   audioBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  optionsGrid: {
-    width: "100%",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 10,
-  },
-  optionCard: {
-    width: "48.5%",
-    borderRadius: 16,
-    borderWidth: 1.5,
-    paddingVertical: 14,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 82,
-  },
-  optionSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 38,
-    lineHeight: 56,
-    paddingHorizontal: 8,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  optionLatin: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, textAlign: "center" },
-  optionSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 2,
-    textAlign: "center",
-  },
   shieldOverlay: {
     position: "absolute",
     top: 0,

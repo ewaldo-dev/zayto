@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   optionSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 38,
-    lineHeight: 56,
+    lineHeight: 59,
     paddingHorizontal: 8,
     includeFontPadding: true,
     writingDirection: "rtl",
