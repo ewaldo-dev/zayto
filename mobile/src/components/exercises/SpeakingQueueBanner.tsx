@@ -4,7 +4,18 @@ import { ArrowRight, Mic } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { SpeakingSummary } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { CARD_SHADOW, RADII, SPACING } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
+
+const SINGULAR_UNIT_MAP: Record<string, string> = {
+  woorden: "woord",
+  klanken: "klank",
+};
+
+function formatUnit(count: number, unitLabelNl: "klanken" | "woorden"): string {
+  if (count === 1) return SINGULAR_UNIT_MAP[unitLabelNl] ?? unitLabelNl;
+  return unitLabelNl;
+}
 
 interface SpeakingQueueBannerProps {
   summary: SpeakingSummary;
@@ -32,19 +43,22 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
     return null;
   }
 
+  const unspokenCount = summary.unspokenIds.length;
   const headlineNl =
-    deferredCount > 0
-      ? `Uitspraak bijwerken: ${deferredCount} bewaarde ${unitLabelNl} klaar`
-      : pinnedCount > 0
-        ? `Uitspraak focus: ${pinnedCount} gepinde ${unitLabelNl} oefenen`
-        : summary.needsPracticeCount > 0
-          ? `Uitspraak herhalen: ${summary.needsPracticeCount} ${unitLabelNl}`
-          : `Nog ${summary.unspokenIds.length} ${unitLabelNl} om hardop te proberen`;
+    deferredCount > 0 || pinnedCount > 0
+      ? "Uitspraak oefenen"
+      : summary.needsPracticeCount > 0
+        ? "Uitspraak herhalen"
+        : "Hardop oefenen";
 
   const subtitleNl =
-    summary.totalCount > 0 && showWhenOnlyUnspoken
-      ? `Gesproken: ${summary.spokenCount}/${summary.totalCount} ${unitLabelNl} (korte ronde)`
-      : "Korte spreekronde om je stem bij te werken";
+    deferredCount > 0
+      ? `${deferredCount} ${formatUnit(deferredCount, unitLabelNl)} klaar (korte ronde)`
+      : pinnedCount > 0
+        ? `${pinnedCount} gepinde ${formatUnit(pinnedCount, unitLabelNl)} (korte ronde)`
+        : summary.needsPracticeCount > 0
+          ? `${summary.needsPracticeCount} ${formatUnit(summary.needsPracticeCount, unitLabelNl)} (korte ronde)`
+          : `${unspokenCount} ${formatUnit(unspokenCount, unitLabelNl)} over (${summary.spokenCount}/${summary.totalCount} gesproken)`;
 
   return (
     <Pressable
@@ -80,14 +94,15 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
 
 const styles = StyleSheet.create({
   banner: {
+    ...CARD_SHADOW,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    borderRadius: 14,
+    borderRadius: RADII.card,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    marginTop: 12,
+    marginTop: SPACING.cardGap,
   },
   iconWrap: {
     width: 34,
@@ -95,8 +110,14 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
-  copy: { flex: 1, gap: 2 },
-  title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  sub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11 },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
+  sub: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
+    flexShrink: 1,
+  },
 });

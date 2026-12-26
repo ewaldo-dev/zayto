@@ -1,7 +1,10 @@
 import React from "react";
 import { Dimensions, StyleSheet } from "react-native";
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import ReviewLobbyScreen from "../../../src/features/review/ReviewLobbyScreen";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { preventOrphanWrap } from "../../../src/theme/typography";
 
 jest.mock("lucide-react-native", () => ({
   AlertCircle: () => null,
@@ -38,17 +41,20 @@ jest.mock("../../../src/engine/tracker", () => ({
   syncUserStatsFromDb: jest.fn(),
 }));
 
+const mockBreakdown = {
+  dueNowCount: 0,
+  learningCount: 10,
+  reviewCount: 0,
+  masteredCount: 0,
+};
+let mockScriptLearnedCount = 0;
+
 jest.mock("../../../src/core/db/repositories", () => ({
   analyticsRepository: {
-    getVocabularyBreakdown: () => ({
-      dueNowCount: 0,
-      learningCount: 10,
-      reviewCount: 0,
-      masteredCount: 0,
-    }),
+    getVocabularyBreakdown: () => mockBreakdown,
     getStruggleWords: () => [],
     getDueScriptReviewCount: () => 0,
-    getScriptLearnedCount: () => 0,
+    getScriptLearnedCount: () => mockScriptLearnedCount,
   },
   examRepository: {
     getResult: () => null,
@@ -63,6 +69,17 @@ jest.mock("../../../src/core/db/repositories", () => ({
 }));
 
 describe("ReviewLobbyScreen responsive layout", () => {
+  const theme = buildSuryoyeTheme("light");
+
+  beforeEach(() => {
+    mockBreakdown.dueNowCount = 0;
+    mockBreakdown.learningCount = 10;
+    mockBreakdown.reviewCount = 0;
+    mockBreakdown.masteredCount = 0;
+    mockScriptLearnedCount = 0;
+    useAppStore.setState({ reviewSilentMode: false });
+  });
+
   test("applies compact spacing and flexShrink on button text at 320x533 viewport", async () => {
     const dimsSpy = jest.spyOn(Dimensions, "get").mockReturnValue({
       width: 320,
@@ -74,13 +91,19 @@ describe("ReviewLobbyScreen responsive layout", () => {
     const { getByTestId, getByText } = await render(<ReviewLobbyScreen />);
     const cardStyle = StyleSheet.flatten(getByTestId("review-caught-up-card").props.style);
     const btnStyle = StyleSheet.flatten(getByTestId("review-early-btn").props.style);
-    const btnTextStyle = StyleSheet.flatten(getByText("Vroeg herhalen (10 woorden)").props.style);
+    const btnTextStyle = StyleSheet.flatten(getByText("Vroeg herhalen").props.style);
 
     expect(cardStyle.padding).toBe(16);
     expect(btnStyle.minHeight).toBe(44);
     expect(btnStyle.paddingVertical).toBe(10);
     expect(btnTextStyle.flexShrink).toBe(1);
     expect(btnTextStyle.textAlign).toBe("center");
+    expect(getByTestId("review-early-meta").props.children).toEqual([
+      "Korte ronde van ",
+      10,
+      " ",
+      "woorden",
+    ]);
     dimsSpy.mockRestore();
   });
 
@@ -97,5 +120,55 @@ describe("ReviewLobbyScreen responsive layout", () => {
 
     expect(cardStyle.padding).toBe(22);
     dimsSpy.mockRestore();
+  });
+
+  test("uses singular and combined grammar for caught-up body and meta copy", async () => {
+    mockBreakdown.learningCount = 1;
+    const singular = await render(<ReviewLobbyScreen />);
+    expect(
+      singular.getByText(preventOrphanWrap("Je geleerde woord zit fris in je geheugen."))
+    ).toBeTruthy();
+    expect(singular.getByTestId("review-early-meta").props.children).toEqual([
+      "Korte ronde van ",
+      1,
+      " ",
+      "woord",
+    ]);
+    await singular.unmount();
+
+    mockBreakdown.learningCount = 1;
+    mockScriptLearnedCount = 1;
+    const combinedOne = await render(<ReviewLobbyScreen />);
+    expect(
+      combinedOne.getByText(
+        preventOrphanWrap("1 geleerd woord en 1 teken zitten fris in je geheugen.")
+      )
+    ).toBeTruthy();
+    await combinedOne.unmount();
+
+    mockBreakdown.learningCount = 462;
+    mockScriptLearnedCount = 38;
+    const combinedMany = await render(<ReviewLobbyScreen />);
+    expect(
+      combinedMany.getByText(
+        preventOrphanWrap("462 geleerde woorden en 38 tekens zitten fris in je geheugen.")
+      )
+    ).toBeTruthy();
+    await combinedMany.unmount();
+  });
+
+  test("switches sound pill from elevated (Geluid aan) to primary (Stil oefenen)", async () => {
+    const { getByTestId, getByText } = await render(<ReviewLobbyScreen />);
+    const pill = getByTestId("review-sound-pill");
+
+    expect(getByText("Geluid aan")).toBeTruthy();
+    expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(theme.surfaceElevated);
+
+    await fireEvent.press(pill);
+
+    expect(getByText("Stil oefenen")).toBeTruthy();
+    expect(StyleSheet.flatten(getByTestId("review-sound-pill").props.style).backgroundColor).toBe(
+      theme.primarySoft
+    );
   });
 });

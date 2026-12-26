@@ -13,6 +13,8 @@ import {
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
+import { CARD_SHADOW, LETTER_SPACING, RADII, SPACING } from "../../theme/tokens";
+import { preventOrphanWrap } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useAppStore } from "../../store/useAppStore";
 import {
@@ -108,19 +110,19 @@ export default function ReviewLobbyScreen() {
     scriptDueCount,
     scriptLearnedCount: state.scriptLearnedCount,
   });
-  const wordPhrase = learnedCount === 1 ? "1 geleerd woord" : `${learnedCount} geleerde woorden`;
-  const scriptPhrase =
-    state.scriptLearnedCount === 1
-      ? "1 geoefend teken"
-      : `${state.scriptLearnedCount} geoefende tekens`;
-  const caughtUpBody =
+  const wordUnit = learnedCount === 1 ? "geleerd woord" : "geleerde woorden";
+  const scriptUnit = state.scriptLearnedCount === 1 ? "teken" : "tekens";
+  const caughtUpBody = preventOrphanWrap(
     learnedCount > 0 && state.scriptLearnedCount > 0
-      ? `Al je ${wordPhrase} en ${scriptPhrase} zitten fris in je geheugen.`
-      : learnedCount > 0
-        ? `Al je ${wordPhrase} zitten fris in je geheugen. Wil je toch een kort rondje extra oefenen?`
-        : state.scriptLearnedCount === 1
-          ? "Je geoefende teken zit fris in je geheugen."
-          : `Je ${scriptPhrase} zitten fris in je geheugen.`;
+      ? `${learnedCount} ${wordUnit} en ${state.scriptLearnedCount} ${scriptUnit} zitten fris in je geheugen.`
+      : learnedCount === 1
+        ? "Je geleerde woord zit fris in je geheugen."
+        : learnedCount > 0
+          ? `Al je ${learnedCount} geleerde woorden zitten fris in je geheugen.`
+          : state.scriptLearnedCount === 1
+            ? "Je geoefende teken zit fris in je geheugen."
+            : `Al je ${state.scriptLearnedCount} geoefende tekens zitten fris in je geheugen.`
+  );
   const heroBody =
     planned.wordCount > 0 && planned.scriptCount > 0
       ? "Korte ronde uit je geleerde woorden en geoefende tekens. Je kunt op elk moment veilig stoppen."
@@ -152,32 +154,33 @@ export default function ReviewLobbyScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.headerRow, isCompactHeight && styles.headerRowCompact]}>
-          <View style={styles.headerTitleWrap}>
+        <View style={[styles.headerBlock, isCompactHeight && styles.headerBlockCompact]}>
+          <View style={styles.headerRow}>
             <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Oefenen</Text>
-            <Text style={[styles.screenSubtitle, { color: theme.textSecondary }]}>
-              {vm.headerSubtitle}
-            </Text>
-          </View>
 
-          {vm.showSoundToggle && (
-            <Pill
-              label={reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
-              tone={reviewSilentMode ? "neutral" : "primary"}
-              size="md"
-              bordered
-              onPress={toggleSilentMode}
-              accessibilityRole="switch"
-              checked={!reviewSilentMode}
-              leadingIcon={
-                reviewSilentMode ? (
-                  <VolumeX size={15} color={theme.textSecondary} />
-                ) : (
-                  <Volume2 size={15} color={theme.primaryText} />
-                )
-              }
-            />
-          )}
+            {vm.showSoundToggle && (
+              <Pill
+                testID="review-sound-pill"
+                label={reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
+                tone={reviewSilentMode ? "primary" : "elevated"}
+                size="md"
+                bordered
+                onPress={toggleSilentMode}
+                accessibilityRole="switch"
+                checked={!reviewSilentMode}
+                leadingIcon={
+                  reviewSilentMode ? (
+                    <VolumeX size={15} color={theme.primaryText} />
+                  ) : (
+                    <Volume2 size={15} color={theme.textSecondary} />
+                  )
+                }
+              />
+            )}
+          </View>
+          <Text style={[styles.screenSubtitle, { color: theme.textSecondary }]}>
+            {vm.headerSubtitle}
+          </Text>
         </View>
 
         {totalDueCount > 0 ? (
@@ -260,14 +263,22 @@ export default function ReviewLobbyScreen() {
             </Text>
 
             {learnedCount > 0 ? (
-              <SuryoyeButton
-                testID="review-early-btn"
-                label={`Vroeg herhalen (${earlyRoundSize} ${earlyRoundSize === 1 ? "woord" : "woorden"})`}
-                variant="growth"
-                icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
-                onPress={() => startSession("early")}
-                style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
-              />
+              <View style={styles.earlyActionWrap}>
+                <SuryoyeButton
+                  testID="review-early-btn"
+                  label="Vroeg herhalen"
+                  variant="growth"
+                  icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
+                  onPress={() => startSession("early")}
+                  style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
+                />
+                <Text
+                  testID="review-early-meta"
+                  style={[styles.btnMeta, { color: theme.textMuted }]}
+                >
+                  Korte ronde van {earlyRoundSize} {earlyRoundSize === 1 ? "woord" : "woorden"}
+                </Text>
+              </View>
             ) : (
               <SuryoyeButton
                 testID="review-alphabet-btn"
@@ -352,27 +363,29 @@ const styles = StyleSheet.create({
   scrollContentEmpty: {
     flexGrow: 1,
   },
+  headerBlock: {
+    marginBottom: 18,
+  },
+  headerBlockCompact: {
+    marginBottom: 12,
+  },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 18,
+    alignItems: "center",
     gap: 10,
   },
-  headerRowCompact: {
-    marginBottom: 12,
-  },
-  headerTitleWrap: {
-    flex: 1,
+  screenTitle: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 24,
+    letterSpacing: LETTER_SPACING.screenTitle,
     flexShrink: 1,
-    minWidth: 0,
   },
-  screenTitle: { fontFamily: "NotoSans-Bold", fontSize: 24 },
   screenSubtitle: {
     fontFamily: "NotoSans-Regular",
     fontSize: 13,
     lineHeight: 18,
-    marginTop: 2,
+    marginTop: 4,
   },
   emptyCenterWrap: {
     flex: 1,
@@ -383,9 +396,9 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   heroCard: {
-    borderRadius: 22,
+    borderRadius: RADII.card,
     padding: 20,
-    marginBottom: 14,
+    marginBottom: SPACING.cardGap,
     elevation: 4,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
@@ -436,11 +449,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   card: {
-    borderRadius: 20,
+    ...CARD_SHADOW,
+    borderRadius: RADII.card,
     borderWidth: 1,
     padding: 22,
     alignItems: "center",
-    marginBottom: 14,
+    marginBottom: SPACING.cardGap,
   },
   cardCompact: {
     padding: 16,
@@ -481,8 +495,19 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     marginBottom: 14,
   },
+  earlyActionWrap: {
+    width: "100%",
+    alignItems: "center",
+  },
   fullWidthBtn: {
     width: "100%",
+  },
+  btnMeta: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: "center",
+    marginTop: 8,
   },
   btnCompact: {
     minHeight: 44,
@@ -493,9 +518,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   struggleCard: {
+    ...CARD_SHADOW,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 18,
+    borderRadius: RADII.card,
     borderWidth: 1,
     padding: 15,
     gap: 12,
