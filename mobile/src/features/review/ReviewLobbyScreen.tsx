@@ -212,6 +212,7 @@ export default function ReviewLobbyScreen() {
             <Text style={[styles.heroBody, { color: theme.onSolidMuted }]}>{heroBody}</Text>
 
             <Pressable
+              accessibilityRole="button"
               onPress={() => startSession("due")}
               style={({ pressed }) => [
                 styles.heroCtaBtn,
@@ -284,11 +285,9 @@ export default function ReviewLobbyScreen() {
                 testID="review-alphabet-btn"
                 label="Alfabet oefenen"
                 variant="growth"
+                haptic="impact"
                 icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
-                onPress={() => {
-                  triggerImpactHaptic("light");
-                  router.push("/alphabet/practice");
-                }}
+                onPress={() => router.push("/alphabet/practice")}
                 style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
               />
             )}
@@ -308,6 +307,7 @@ export default function ReviewLobbyScreen() {
 
         {state.struggleCount > 0 && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => startSession("struggle")}
             style={({ pressed }) => [
               styles.struggleCard,

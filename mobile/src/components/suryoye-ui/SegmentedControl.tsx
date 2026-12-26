@@ -187,7 +187,13 @@ export function SegmentedControl<T extends string>({
           ]}
         >
           {option.renderIcon ? option.renderIcon(foregroundColor) : null}
-          <Text style={[styles.label, { color: foregroundColor, fontSize: labelFontSize }]}>
+          <Text
+            style={[
+              styles.label,
+              !isScrollable && styles.labelShrink,
+              { color: foregroundColor, fontSize: labelFontSize },
+            ]}
+          >
             {option.label}
           </Text>
         </Pressable>
@@ -343,5 +349,8 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: SURAYT_FONTS.latinBold,
     textAlign: "center",
+  },
+  labelShrink: {
+    flexShrink: 1,
   },
 });

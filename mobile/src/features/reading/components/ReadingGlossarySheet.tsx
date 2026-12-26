@@ -1,13 +1,13 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
 import { SearchField } from "../../../components/suryoye-ui/SearchField";
 import { SegmentedControl } from "../../../components/suryoye-ui/SegmentedControl";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -178,9 +178,12 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
             </Text>
 
             {selectedAudio && (
-              <Pressable
+              <SuryoyeButton
+                label="Beluister woorduitspraak (woordenboek)"
+                variant="secondary"
+                haptic="selection"
+                icon={<Volume2 size={15} color={theme.primaryText} />}
                 onPress={() => {
-                  triggerSelectionHaptic();
                   suraytAudio.playPreview(
                     `${storyId}_gloss_${selectedItem.num}`,
                     selectedAudio.audioUrl,
@@ -188,35 +191,19 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                     selectedAudio.audioAltUrl
                   );
                 }}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.audioBtn,
-                  {
-                    backgroundColor: theme.primarySoft,
-                    borderColor: theme.primary,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Volume2 size={15} color={theme.primaryText} />
-                <Text style={[styles.audioBtnText, { color: theme.primaryText }]}>
-                  Beluister woorduitspraak (woordenboek)
-                </Text>
-              </Pressable>
+                style={styles.audioBtn}
+                labelStyle={styles.audioBtnText}
+              />
             )}
 
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                onSelectItem(null);
-              }}
-              accessibilityRole="button"
-              style={[styles.allLinkBtn, { borderColor: theme.border }]}
-            >
-              <Text style={[styles.allLinkText, { color: theme.textSecondary }]}>
-                Bekijk volledige woordenlijst ({glossary.length})
-              </Text>
-            </Pressable>
+            <SuryoyeButton
+              label={`Bekijk volledige woordenlijst (${glossary.length})`}
+              variant="secondary"
+              haptic="selection"
+              onPress={() => onSelectItem(null)}
+              style={styles.allLinkBtn}
+              labelStyle={styles.allLinkText}
+            />
           </ScrollView>
         ) : (
           <View style={styles.listWrap}>
@@ -232,6 +219,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               <SegmentedControl
                 variant="track"
                 size="sm"
+                haptic="selection"
                 options={[
                   { value: "all", label: `Hele verhaal (${glossary.length})` },
                   { value: "paragraph", label: `Deze alinea (${activeSet.size})` },
@@ -280,30 +268,17 @@ const styles = StyleSheet.create({
   singleLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 18 },
   singleNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15, lineHeight: 22 },
   audioBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
     marginTop: 4,
   },
   audioBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-    flexShrink: 1,
-    textAlign: "center",
   },
   allLinkBtn: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 10,
-    alignItems: "center",
     marginTop: 6,
   },
-  allLinkText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  allLinkText: {
+    fontSize: 13,
+  },
   listWrap: {
     paddingHorizontal: 16,
     paddingTop: 12,

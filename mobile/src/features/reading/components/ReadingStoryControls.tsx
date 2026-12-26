@@ -55,6 +55,7 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
 
       <View style={styles.subControlRow}>
         <Pressable
+          accessibilityRole="button"
           onPress={() => {
             triggerSelectionHaptic();
             onToggleViewMode();
@@ -76,6 +77,8 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
 
         {hasAnyNlTranslation && (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: showAllTranslations }}
             onPress={() => {
               triggerSelectionHaptic();
               onToggleShowAllTranslations();
