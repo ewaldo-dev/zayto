@@ -5,8 +5,10 @@ import {
   BackHandler,
   Dimensions,
   Keyboard,
+  Platform,
   ScaledSize,
 } from "react-native";
+import { useNavigation } from "expo-router";
 
 export interface WindowDims {
   width: number;
@@ -98,12 +100,15 @@ interface UseExamProctoringParams {
   onBackgroundStrike: () => void;
   onConfirmAbort: () => void;
   onShieldActivated?: () => void;
+  onShieldDismissed?: () => void;
+  onInitialSplitBlocked?: () => void;
 }
 
 /**
  * Manages all anti-cheat proctoring guards during an active exam:
+ * - iOS swipe-back gesture lock while active (paired with safe route defaults)
  * - AppState privacy blur-shield + background switch detection
- * - Split-screen detection with 350ms grace window & RN 0.88 Keyboard.metrics()
+ * - Initial and live split-screen detection with 350ms grace window & Keyboard.metrics()
  * - Legitimate 90-degree rotation allowance for tablets and foldables
  * - Android BackHandler lock
  * - Stable callback refs so native listeners only bind/unbind when `active` changes
@@ -114,18 +119,24 @@ export function useExamProctoring({
   onBackgroundStrike,
   onConfirmAbort,
   onShieldActivated,
+  onShieldDismissed,
+  onInitialSplitBlocked,
 }: UseExamProctoringParams) {
+  const navigation = useNavigation();
   const initialDimsRef = useRef<WindowDims | null>(null);
   const keyboardVisibleRef = useRef(false);
   const splitGraceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const splitReplacedRef = useRef(false);
   const splitBlockedRef = useRef(false);
+  const privacyShieldedRef = useRef(false);
 
   const callbacksRef = useRef({
     onReplaceCurrentQuestion,
     onBackgroundStrike,
     onConfirmAbort,
     onShieldActivated,
+    onShieldDismissed,
+    onInitialSplitBlocked,
   });
 
   useEffect(() => {
@@ -134,11 +145,23 @@ export function useExamProctoring({
       onBackgroundStrike,
       onConfirmAbort,
       onShieldActivated,
+      onShieldDismissed,
+      onInitialSplitBlocked,
     };
   });
 
   const [isPrivacyShielded, setIsPrivacyShielded] = useState(false);
   const [isSplitScreenBlocked, setIsSplitScreenBlocked] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios" || typeof navigation?.setOptions !== "function") {
+      return;
+    }
+    navigation.setOptions({ gestureEnabled: !active });
+    return () => {
+      navigation.setOptions({ gestureEnabled: true });
+    };
+  }, [active, navigation]);
 
   useEffect(() => {
     const showSub = Keyboard.addListener("keyboardDidShow", () => {
@@ -162,19 +185,23 @@ export function useExamProctoring({
       initialDimsRef.current = null;
       splitReplacedRef.current = false;
       splitBlockedRef.current = false;
+      privacyShieldedRef.current = false;
       setIsPrivacyShielded(false);
       setIsSplitScreenBlocked(false);
       return;
     }
 
     const currentWin = Dimensions.get("window");
-    if (!initialDimsRef.current) {
-      initialDimsRef.current = { width: currentWin.width, height: currentWin.height };
-    }
+    const currentScreen = Dimensions.get("screen");
+    const hasInitialScreen = currentScreen.width > 0 && currentScreen.height > 0;
 
     const setSplitBlocked = (blocked: boolean) => {
+      const wasBlocked = splitBlockedRef.current;
       splitBlockedRef.current = blocked;
       setIsSplitScreenBlocked(blocked);
+      if (wasBlocked && !blocked && !privacyShieldedRef.current) {
+        callbacksRef.current.onShieldDismissed?.();
+      }
     };
 
     const triggerSplitBlock = () => {
@@ -182,11 +209,41 @@ export function useExamProctoring({
       callbacksRef.current.onShieldActivated?.();
       if (!splitReplacedRef.current) {
         splitReplacedRef.current = true;
+        callbacksRef.current.onInitialSplitBlocked?.();
         callbacksRef.current.onReplaceCurrentQuestion(
           "Split-screen gedetecteerd. De huidige vraag is vervangen."
         );
       }
     };
+
+    if (!initialDimsRef.current) {
+      if (hasInitialScreen) {
+        const kbOpen = keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
+        const initKind = classifyWindowResize(currentScreen, currentWin, kbOpen, currentScreen);
+        if (initKind === "split_immediate") {
+          initialDimsRef.current = { width: currentScreen.width, height: currentScreen.height };
+          splitBlockedRef.current = true;
+          setIsSplitScreenBlocked(true);
+          callbacksRef.current.onShieldActivated?.();
+          callbacksRef.current.onInitialSplitBlocked?.();
+        } else if (initKind === "split_grace" && !kbOpen) {
+          initialDimsRef.current = { width: currentScreen.width, height: currentScreen.height };
+          splitGraceTimerRef.current = setTimeout(() => {
+            const kbNow = keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
+            if (!kbNow) {
+              splitBlockedRef.current = true;
+              setIsSplitScreenBlocked(true);
+              callbacksRef.current.onShieldActivated?.();
+              callbacksRef.current.onInitialSplitBlocked?.();
+            }
+          }, 350);
+        } else {
+          initialDimsRef.current = { width: currentWin.width, height: currentWin.height };
+        }
+      } else {
+        initialDimsRef.current = { width: currentWin.width, height: currentWin.height };
+      }
+    }
 
     const sub = Dimensions.addEventListener(
       "change",
@@ -245,14 +302,21 @@ export function useExamProctoring({
     if (!active) return;
     const handleAppStateChange = (nextState: AppStateStatus) => {
       if (nextState === "inactive") {
+        privacyShieldedRef.current = true;
         setIsPrivacyShielded(true);
         callbacksRef.current.onShieldActivated?.();
       } else if (nextState === "background") {
+        privacyShieldedRef.current = true;
         setIsPrivacyShielded(true);
         callbacksRef.current.onShieldActivated?.();
         callbacksRef.current.onBackgroundStrike();
       } else if (nextState === "active") {
+        const wasShielded = privacyShieldedRef.current;
+        privacyShieldedRef.current = false;
         setIsPrivacyShielded(false);
+        if (wasShielded && !splitBlockedRef.current) {
+          callbacksRef.current.onShieldDismissed?.();
+        }
       }
     };
     const sub = AppState.addEventListener("change", handleAppStateChange);

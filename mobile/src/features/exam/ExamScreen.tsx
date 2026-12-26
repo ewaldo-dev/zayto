@@ -25,7 +25,6 @@ import { ExamShieldOverlay } from "./components/ExamShieldOverlay";
 import { ExamTopBar } from "./components/ExamTopBar";
 import { ExamWarningBanner } from "./components/ExamWarningBanner";
 import { useExamController } from "./hooks/useExamController";
-import { useExamGestureLock } from "./hooks/useExamGestureLock";
 import { useExamProctoring } from "./hooks/useExamProctoring";
 
 export default function ExamScreen() {
@@ -35,7 +34,6 @@ export default function ExamScreen() {
   const examKey = typeof key === "string" ? key : "";
 
   const ctrl = useExamController(examKey);
-  useExamGestureLock(ctrl.isActive);
 
   const handleShieldActivated = useCallback(() => {
     Keyboard.dismiss();

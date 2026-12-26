@@ -16,7 +16,6 @@ import { ExamShieldOverlay } from "../exam/components/ExamShieldOverlay";
 import { ExamTopBar } from "../exam/components/ExamTopBar";
 import { ExamWarningBanner } from "../exam/components/ExamWarningBanner";
 import { PillarScoreCard } from "../exam/components/PillarScoreCard";
-import { useExamGestureLock } from "../exam/hooks/useExamGestureLock";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
 import {
@@ -34,7 +33,6 @@ export default function ScriptExamScreen() {
   const mode: ScriptExamMode = params.mode === "placement" ? "placement" : "phase";
 
   const ctrl = useScriptExamController(mode);
-  useExamGestureLock(ctrl.isRunning);
 
   const handleShieldActivated = useCallback(() => {
     Keyboard.dismiss();

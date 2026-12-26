@@ -58,4 +58,32 @@ describe("redirectSystemPath (+native-intent) reading and scheme handling", () =
       })
     ).toBe("/(tabs)/learn");
   });
+
+  it("blocks uppercase, doubly encoded, percent-encoded query params, and universal https exam links", () => {
+    expect(redirectSystemPath({ path: "/Exam/phase_1", initial: true })).toBe("/(tabs)/learn");
+    expect(redirectSystemPath({ path: "zayto://%2565xam/phase_1", initial: true })).toBe(
+      "/(tabs)/learn"
+    );
+    expect(redirectSystemPath({ path: "https://zayto.app/exam/phase_1", initial: true })).toBe(
+      "/(tabs)/learn"
+    );
+    expect(
+      redirectSystemPath({
+        path: "https://zayto.app/alphabet/exam?mode=phase",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
+    expect(
+      redirectSystemPath({
+        path: "zayto://lesson/lesson_1?%6d%6f%64%65=REMEDIATION",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
+    expect(
+      redirectSystemPath({
+        path: "zayto://lesson/lesson_1?%65xam%4bey=phase_1",
+        initial: true,
+      })
+    ).toBe("/(tabs)/learn");
+  });
 });
