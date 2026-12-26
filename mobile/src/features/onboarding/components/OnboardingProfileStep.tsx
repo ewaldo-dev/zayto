@@ -30,6 +30,7 @@ const PROFILE_OPTIONS: ProfileOption[] = [
 
 interface OnboardingProfileStepProps {
   theme: SuryoyeTheme;
+  compact?: boolean;
   profile: LearnerProfile;
   autoPlay: boolean;
   onSelectProfile: (profile: LearnerProfile) => void;
@@ -38,22 +39,29 @@ interface OnboardingProfileStepProps {
 
 export function OnboardingProfileStep({
   theme,
+  compact = false,
   profile,
   autoPlay,
   onSelectProfile,
   onToggleAutoPlay,
 }: OnboardingProfileStepProps) {
   return (
-    <View style={styles.stepWrap}>
-      <View style={[styles.iconBadge, { backgroundColor: theme.goldSoft }]}>
-        <GraduationCap size={26} color={theme.saffronText} />
+    <View style={styles.stepWrap} testID="onboarding-profile-step">
+      <View
+        style={[
+          styles.iconBadge,
+          compact && styles.iconBadgeCompact,
+          { backgroundColor: theme.goldSoft },
+        ]}
+      >
+        <GraduationCap size={compact ? 22 : 26} color={theme.saffronText} />
       </View>
       <Text style={[styles.kicker, { color: theme.primaryText }]}>JOUW STARTPUNT</Text>
-      <Text style={[styles.title, { color: theme.textPrimary }]}>
+      <Text style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}>
         Hoe bekend ben je met Surayt?
       </Text>
 
-      <View style={styles.cardList}>
+      <View style={[styles.cardList, compact && styles.cardListCompact]}>
         {PROFILE_OPTIONS.map((opt) => {
           const selected = profile === opt.id;
           return (
@@ -64,6 +72,7 @@ export function OnboardingProfileStep({
               accessibilityState={{ selected }}
               style={[
                 styles.choiceCard,
+                compact && styles.choiceCardCompact,
                 {
                   backgroundColor: selected ? theme.primarySoft : theme.surfaceElevated,
                   borderColor: selected ? theme.primary : theme.border,
@@ -93,11 +102,13 @@ export function OnboardingProfileStep({
       </View>
 
       <Pressable
+        testID="onboarding-audio-toggle"
         onPress={onToggleAutoPlay}
         accessibilityRole="switch"
         accessibilityState={{ checked: autoPlay }}
         style={[
           styles.audioToggleRow,
+          compact && styles.audioToggleRowCompact,
           { backgroundColor: theme.surface, borderColor: theme.border },
         ]}
       >
@@ -129,6 +140,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 12,
   },
+  iconBadgeCompact: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginBottom: 8,
+  },
   kicker: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
@@ -142,7 +159,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 10,
   },
+  titleCompact: {
+    fontSize: 20,
+    lineHeight: 26,
+    marginBottom: 6,
+  },
   cardList: { width: "100%", gap: 10, marginTop: 8 },
+  cardListCompact: { gap: 8, marginTop: 4 },
   choiceCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -150,6 +173,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1.5,
     padding: 14,
+  },
+  choiceCardCompact: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
   choiceTextWrap: { flex: 1 },
   infoTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, marginBottom: 2 },
@@ -172,6 +199,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
     marginTop: 14,
+  },
+  audioToggleRowCompact: {
+    paddingVertical: 9,
+    marginTop: 10,
   },
   audioIconCircle: {
     width: 34,

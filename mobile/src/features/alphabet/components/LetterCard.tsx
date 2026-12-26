@@ -4,7 +4,6 @@ import { Bookmark, Volume2 } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { CardAudioTarget, getLetterFormCountLabelNl } from "../model/alphabetHubModel";
@@ -13,7 +12,11 @@ interface LetterCardProps {
   letter: AlphabetLetterItem;
   soundDisplay: string;
   audioTarget: CardAudioTarget | null;
+  cardWidth?: number;
   isSaved?: boolean;
+  isAudioLoading?: boolean;
+  isAudioPlaying?: boolean;
+  onPlayAudio?: (target: CardAudioTarget) => void;
   onPress: (letter: AlphabetLetterItem) => void;
 }
 
@@ -23,29 +26,30 @@ interface LetterCardProps {
  * 2. Center: fixed Serto glyph box with Android-safe padding.
  * 3. Bottom: letter name + symmetric form-count indicator ('2 vormen' or '4 vormen').
  */
-export const LetterCard: React.FC<LetterCardProps> = ({
+const LetterCardComponent: React.FC<LetterCardProps> = ({
   letter,
   soundDisplay,
   audioTarget,
+  cardWidth,
   isSaved = false,
+  isAudioLoading = false,
+  isAudioPlaying = false,
+  onPlayAudio,
   onPress,
 }) => {
   const theme = useSuryoyeTheme();
-  const audioState = useAudioPlaybackState();
   const isRightOnly = letter.joiningType === "right_only";
   const formCountLabel = getLetterFormCountLabelNl(letter);
 
-  const isLoading =
-    Boolean(audioTarget) &&
-    audioState.activeItemId === audioTarget?.itemKey &&
-    audioState.status === "loading";
-  const isPlaying =
-    Boolean(audioTarget) &&
-    audioState.activeItemId === audioTarget?.itemKey &&
-    audioState.status === "playing";
+  const isLoading = Boolean(audioTarget) && isAudioLoading;
+  const isPlaying = Boolean(audioTarget) && isAudioPlaying;
 
   const handlePlayAudio = () => {
     if (!audioTarget) return;
+    if (onPlayAudio) {
+      onPlayAudio(audioTarget);
+      return;
+    }
     triggerSelectionHaptic();
     suraytAudio.togglePronunciation(
       audioTarget.itemKey,
@@ -74,8 +78,10 @@ export const LetterCard: React.FC<LetterCardProps> = ({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}`}
+      testID={`letter-card-${letter.id}`}
       style={({ pressed }) => [
         styles.card,
+        cardWidth !== undefined && { width: cardWidth },
         {
           backgroundColor: theme.surfaceElevated,
           borderColor: isSaved ? theme.primary : theme.border,
@@ -84,9 +90,7 @@ export const LetterCard: React.FC<LetterCardProps> = ({
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[styles.latinChar, { color: theme.primaryText }]} numberOfLines={1}>
-          {soundDisplay}
-        </Text>
+        <Text style={[styles.latinChar, { color: theme.primaryText }]}>{soundDisplay}</Text>
 
         {audioTarget ? (
           <Pressable
@@ -151,6 +155,8 @@ export const LetterCard: React.FC<LetterCardProps> = ({
   );
 };
 
+export const LetterCard = React.memo(LetterCardComponent);
+
 const styles = StyleSheet.create({
   card: {
     width: "31.2%",
@@ -164,7 +170,7 @@ const styles = StyleSheet.create({
   topRow: {
     width: "100%",
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 4,
     minHeight: 26,
@@ -172,7 +178,10 @@ const styles = StyleSheet.create({
   latinChar: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+    lineHeight: 17,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
   },
   audioBtn: {
     width: 26,
@@ -180,10 +189,12 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   audioSpacer: {
     width: 26,
     height: 26,
+    flexShrink: 0,
   },
   glyphBox: {
     minHeight: 56,

@@ -5,6 +5,7 @@ import type { ScriptLessonStatusItem } from "../../../src/features/alphabet/engi
 import { suraytAudio } from "../../../src/engine/audio";
 
 jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 

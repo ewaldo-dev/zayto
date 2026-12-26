@@ -14,6 +14,7 @@ export interface SmoothProgressBarProps {
   fillColor?: string;
   height?: number;
   radius?: number;
+  fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -35,6 +36,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   fillColor,
   height = 7,
   radius = 999,
+  fullWidth = false,
   style,
 }) => {
   const theme = useSuryoyeTheme();
@@ -57,6 +59,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
       style={[
         styles.track,
         { backgroundColor: trackColor ?? theme.border, height, borderRadius: radius },
+        fullWidth && styles.fullWidth,
         style,
       ]}
       accessibilityRole="progressbar"
@@ -77,6 +80,10 @@ const styles = StyleSheet.create({
   track: {
     flex: 1,
     overflow: "hidden",
+  },
+  fullWidth: {
+    flex: 0,
+    width: "100%",
   },
   fill: {
     height: "100%",

@@ -18,6 +18,7 @@ jest.mock("expo-status-bar", () => ({
 }));
 
 jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 44, bottom: 34, left: 0, right: 0 }),
 }));
 

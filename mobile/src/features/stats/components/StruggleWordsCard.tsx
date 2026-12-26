@@ -51,6 +51,7 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
           <SuryoyeButton
             label="Oefen deze woorden"
             accessibilityLabel="Oefen moeilijke woorden"
+            haptic="impact"
             onPress={onPracticeStruggles}
             icon={<Play size={14} color={theme.onPrimary} fill={theme.onPrimary} />}
             style={styles.practiceBtn}

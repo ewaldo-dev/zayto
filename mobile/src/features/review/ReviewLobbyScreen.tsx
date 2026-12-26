@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
@@ -12,7 +12,7 @@ import {
   VolumeX,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { centeredContentStyle } from "../../theme/layout";
+import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useAppStore } from "../../store/useAppStore";
 import {
@@ -24,6 +24,7 @@ import {
   VocabularyBreakdown,
 } from "../../core/db/repositories";
 import { Pill } from "../../components/suryoye-ui/Pill";
+import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
@@ -69,6 +70,8 @@ function readReviewLobbyState(): ReviewLobbyState {
 export default function ReviewLobbyScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const { height: windowHeight } = useWindowDimensions();
+  const isCompactHeight = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
   const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
@@ -139,10 +142,14 @@ export default function ReviewLobbyScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, vm.isEmptyState && styles.scrollContentEmpty]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isCompactHeight && styles.scrollContentCompact,
+          vm.isEmptyState && styles.scrollContentEmpty,
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.headerRow}>
+        <View style={[styles.headerRow, isCompactHeight && styles.headerRowCompact]}>
           <View style={styles.headerTitleWrap}>
             <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Oefenen</Text>
             <Text style={[styles.screenSubtitle, { color: theme.textSecondary }]}>
@@ -172,7 +179,12 @@ export default function ReviewLobbyScreen() {
 
         {totalDueCount > 0 ? (
           <View
-            style={[styles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}
+            testID="review-hero-card"
+            style={[
+              styles.heroCard,
+              isCompactHeight && styles.heroCardCompact,
+              { backgroundColor: theme.olive, shadowColor: theme.olive },
+            ]}
           >
             <View style={styles.heroTopRow}>
               <View style={styles.kickerRow}>
@@ -197,65 +209,81 @@ export default function ReviewLobbyScreen() {
               onPress={() => startSession("due")}
               style={({ pressed }) => [
                 styles.heroCtaBtn,
+                isCompactHeight && styles.btnCompact,
                 { backgroundColor: theme.onSolid, opacity: pressed ? 0.92 : 1 },
               ]}
             >
               {/* contrast-allow: white-pill */}
               <Text style={[styles.heroCtaText, { color: theme.olive }]}>Start oefening</Text>
               {/* contrast-allow: white-pill */}
-              <ArrowRight size={16} color={theme.olive} />
+              <ArrowRight size={16} color={theme.olive} style={styles.btnIcon} />
             </Pressable>
           </View>
         ) : vm.isCaughtUp ? (
           <View
+            testID="review-caught-up-card"
             style={[
               styles.card,
+              isCompactHeight && styles.cardCompact,
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <View style={[styles.iconCircle, { backgroundColor: theme.oliveSoft }]}>
-              <CheckCircle2 size={30} color={theme.oliveText} />
+            <View
+              style={[
+                styles.iconCircle,
+                isCompactHeight && styles.iconCircleCompact,
+                { backgroundColor: theme.oliveSoft },
+              ]}
+            >
+              <CheckCircle2 size={isCompactHeight ? 26 : 30} color={theme.oliveText} />
             </View>
-            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+            <Text
+              style={[
+                styles.cardTitle,
+                isCompactHeight && styles.cardTitleCompact,
+                { color: theme.textPrimary },
+              ]}
+            >
               Helemaal bijgewerkt voor vandaag
             </Text>
-            <Text style={[styles.cardBody, { color: theme.textSecondary }]}>{caughtUpBody}</Text>
+            <Text
+              style={[
+                styles.cardBody,
+                isCompactHeight && styles.cardBodyCompact,
+                { color: theme.textSecondary },
+              ]}
+            >
+              {caughtUpBody}
+            </Text>
 
             {learnedCount > 0 ? (
-              <Pressable
+              <SuryoyeButton
+                testID="review-early-btn"
+                label={`Vroeg herhalen (${earlyRoundSize} ${earlyRoundSize === 1 ? "woord" : "woorden"})`}
+                variant="growth"
+                icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
                 onPress={() => startSession("early")}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
-                ]}
-              >
-                <RotateCcw size={16} color={theme.onOlive} />
-                <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
-                  Vroeg herhalen ({earlyRoundSize} {earlyRoundSize === 1 ? "woord" : "woorden"})
-                </Text>
-              </Pressable>
+                style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
+              />
             ) : (
-              <Pressable
+              <SuryoyeButton
+                testID="review-alphabet-btn"
+                label="Alfabet oefenen"
+                variant="growth"
+                icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
                 onPress={() => {
                   triggerImpactHaptic("light");
                   router.push("/alphabet/practice" as any);
                 }}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  { backgroundColor: theme.olive, opacity: pressed ? 0.92 : 1 },
-                ]}
-              >
-                <RotateCcw size={16} color={theme.onOlive} />
-                <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
-                  Alfabet oefenen
-                </Text>
-              </Pressable>
+                style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
+              />
             )}
           </View>
         ) : (
-          <View style={styles.emptyCenterWrap}>
+          <View style={[styles.emptyCenterWrap, isCompactHeight && styles.emptyCenterWrapCompact]}>
             <ReviewEmptyStateCard
               copy={vm.emptyCopy}
+              compact={isCompactHeight}
               onGoToLearnPath={() => {
                 triggerImpactHaptic("light");
                 router.push("/(tabs)/learn" as any);
@@ -310,6 +338,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 32,
   },
+  scrollContentCompact: {
+    paddingTop: 8,
+  },
   scrollContentEmpty: {
     flexGrow: 1,
   },
@@ -319,6 +350,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     marginBottom: 18,
     gap: 10,
+  },
+  headerRowCompact: {
+    marginBottom: 12,
   },
   headerTitleWrap: {
     flex: 1,
@@ -337,6 +371,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingBottom: 48,
   },
+  emptyCenterWrapCompact: {
+    paddingBottom: 16,
+  },
   heroCard: {
     borderRadius: 22,
     padding: 20,
@@ -345,6 +382,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
+  },
+  heroCardCompact: {
+    padding: 16,
   },
   heroTopRow: {
     flexDirection: "row",
@@ -381,13 +421,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     gap: 8,
   },
-  heroCtaText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
+  heroCtaText: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 15,
+    flexShrink: 1,
+    textAlign: "center",
+  },
   card: {
     borderRadius: 20,
     borderWidth: 1,
     padding: 22,
     alignItems: "center",
     marginBottom: 14,
+  },
+  cardCompact: {
+    padding: 16,
   },
   iconCircle: {
     width: 64,
@@ -397,11 +445,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 14,
   },
+  iconCircleCompact: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginBottom: 10,
+  },
   cardTitle: {
     fontFamily: "NotoSans-Bold",
     fontSize: 19,
     textAlign: "center",
     marginBottom: 8,
+  },
+  cardTitleCompact: {
+    fontSize: 18,
+    marginBottom: 6,
   },
   cardBody: {
     fontFamily: "NotoSans-Regular",
@@ -410,17 +468,22 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 20,
   },
-  primaryBtn: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 14,
+  cardBodyCompact: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 14,
   },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
+  fullWidthBtn: {
+    width: "100%",
+  },
+  btnCompact: {
+    minHeight: 44,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  btnIcon: {
+    flexShrink: 0,
+  },
   struggleCard: {
     flexDirection: "row",
     alignItems: "center",

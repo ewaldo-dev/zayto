@@ -1,7 +1,11 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
+import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
+import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
+import { SummaryStatTile } from "../../../components/suryoye-ui/SummaryStatTile";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
@@ -61,56 +65,32 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={styles.wrapper}>
-        <View style={[styles.badge, { backgroundColor: theme.oliveSoft }]}>
-          {allDueFinished ? (
-            <CheckCircle2 size={38} color={theme.oliveText} />
-          ) : (
-            <Sparkles size={38} color={theme.oliveText} />
-          )}
-        </View>
-
-        <Text style={[styles.title, { color: theme.textPrimary }]}>
-          {allDueFinished ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
-        </Text>
-        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          {canContinueDue
-            ? `Nog ${remainingLabel} klaar voor vandaag`
-            : mode === "struggle"
-              ? "Je moeilijke woorden zijn weer versterkt."
-              : "Je geheugen is weer aangescherpt voor vandaag."}
-        </Text>
+      <ScrollView contentContainerStyle={styles.wrapper}>
+        <ResultHero
+          icon={
+            allDueFinished ? (
+              <CheckCircle2 size={38} color={theme.oliveText} />
+            ) : (
+              <Sparkles size={38} color={theme.oliveText} />
+            )
+          }
+          title={allDueFinished ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
+          subtitle={
+            canContinueDue
+              ? `Nog ${remainingLabel} klaar voor vandaag`
+              : mode === "struggle"
+                ? "Je moeilijke woorden zijn weer versterkt."
+                : "Je geheugen is weer aangescherpt voor vandaag."
+          }
+          tone="olive"
+          size="lg"
+          style={styles.hero}
+        />
 
         <View style={styles.kpiRow}>
-          <View
-            style={[
-              styles.kpiBox,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Text style={[styles.kpiNum, { color: theme.oliveText }]}>{cardCount}</Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>{mixLabel}</Text>
-          </View>
-
-          <View
-            style={[
-              styles.kpiBox,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Text style={[styles.kpiNum, { color: theme.primaryText }]}>{accuracy}%</Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Goed</Text>
-          </View>
-
-          <View
-            style={[
-              styles.kpiBox,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Text style={[styles.kpiNum, { color: theme.saffronText }]}>+{sessionXp}</Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>XP</Text>
-          </View>
+          <SummaryStatTile value={cardCount} label={mixLabel} tone="olive" />
+          <SummaryStatTile value={`${accuracy}%`} label="Goed" tone="primary" />
+          <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
         </View>
 
         <View
@@ -134,66 +114,52 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               {todayXp} / {dailyGoalXp} XP
             </Text>
           </View>
-          <View style={[styles.goalTrack, { backgroundColor: theme.surface }]}>
-            <View
-              style={[
-                styles.goalFill,
-                {
-                  width: `${Math.max(dailyPct, todayXp > 0 ? 5 : 0)}%`,
-                  backgroundColor: dailyGoalReached ? theme.olive : theme.saffronIndicator,
-                },
-              ]}
-            />
-          </View>
+          <SmoothProgressBar
+            fullWidth
+            progressPct={Math.max(dailyPct, todayXp > 0 ? 5 : 0)}
+            trackColor={theme.surface}
+            fillColor={dailyGoalReached ? theme.olive : theme.saffronIndicator}
+            height={7}
+          />
         </View>
 
         <View style={styles.actions}>
           {canContinueDue ? (
             <>
-              <Pressable
+              <SuryoyeButton
+                label={`Nog een ronde (${nextRoundSize})`}
+                variant="growth"
+                trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
                 onPress={onNextRound}
-                style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
-              >
-                <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
-                  Nog een ronde ({nextRoundSize})
-                </Text>
-                <ArrowRight size={18} color={theme.onOlive} />
-              </Pressable>
-              <Pressable
+                style={styles.fullWidthBtn}
+              />
+              <SuryoyeButton
+                label="Klaar"
+                variant="secondary"
                 onPress={onFinish}
-                style={[
-                  styles.secondaryBtn,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Klaar</Text>
-              </Pressable>
+                style={styles.fullWidthBtn}
+              />
             </>
           ) : (
             <>
-              <Pressable
+              <SuryoyeButton
+                label="Klaar"
+                variant="growth"
                 onPress={onFinish}
-                style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
-              >
-                <Text style={styles.primaryBtnText}>Klaar</Text>
-              </Pressable>
+                style={styles.fullWidthBtn}
+              />
               {mode === "early" && (
-                <Pressable
+                <SuryoyeButton
+                  label="Nog een rondje"
+                  variant="secondary"
                   onPress={onNextRound}
-                  style={[
-                    styles.secondaryBtn,
-                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-                    Nog een rondje
-                  </Text>
-                </Pressable>
+                  style={styles.fullWidthBtn}
+                />
               )}
             </>
           )}
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -201,38 +167,17 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   wrapper: {
-    flex: 1,
+    flexGrow: 1,
     ...centeredContentStyle,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
+    paddingVertical: 20,
   },
-  badge: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  title: { fontFamily: "NotoSans-Bold", fontSize: 25, textAlign: "center" },
-  subtitle: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 14,
-    textAlign: "center",
-    marginTop: 6,
+  hero: {
     marginBottom: 22,
   },
   kpiRow: { flexDirection: "row", gap: 10, width: "100%", marginBottom: 14 },
-  kpiBox: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 15,
-    alignItems: "center",
-  },
-  kpiNum: { fontFamily: "NotoSans-Bold", fontSize: 22 },
-  kpiLabel: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2 },
   goalCard: {
     width: "100%",
     borderRadius: 16,
@@ -249,25 +194,6 @@ const styles = StyleSheet.create({
   goalLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
   goalTitle: { fontFamily: "NotoSans-Bold", fontSize: 13 },
   goalMeta: { fontFamily: "NotoSans-Bold", fontSize: 12 },
-  goalTrack: { height: 7, borderRadius: 999, overflow: "hidden" },
-  goalFill: { height: "100%", borderRadius: 999 },
   actions: { width: "100%", gap: 10 },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-  },
-  primaryBtnText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 16 },
-  secondaryBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  secondaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
+  fullWidthBtn: { width: "100%" },
 });

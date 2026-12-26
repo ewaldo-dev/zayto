@@ -6,16 +6,15 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
-  Clock,
   Lock,
   ShieldAlert,
   Volume2,
-  X,
   XCircle,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { ExamTopBar } from "../exam/components/ExamTopBar";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
 import {
   SCRIPT_EXAM_PILLAR_PASS_PCT,
@@ -24,13 +23,6 @@ import {
   ScriptExamMode,
 } from "./engine/scriptExamEngine";
 import { useScriptExamController } from "./hooks/useScriptExamController";
-
-function formatClock(sec: number): string {
-  const clamped = Math.max(0, Math.floor(sec));
-  const m = Math.floor(clamped / 60);
-  const s = clamped % 60;
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
-}
 
 export default function ScriptExamScreen() {
   const theme = useSuryoyeTheme();
@@ -92,8 +84,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.terracotta, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Fouten oefenen (5 vragen)</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onTerracotta }]}>
+                Fouten oefenen (5 vragen)
+              </Text>
+              <ArrowRight size={17} color={theme.onTerracotta} />
             </Pressable>
           )}
           <Pressable
@@ -207,8 +201,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.olive, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Naar Deel 2: Basiscursus</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onOlive }]}>
+                Naar Deel 2: Basiscursus
+              </Text>
+              <ArrowRight size={17} color={theme.onOlive} />
             </Pressable>
           ) : !isPlacement ? (
             <Pressable
@@ -222,8 +218,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.terracotta, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Fouten oefenen voor herkansing</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onTerracotta }]}>
+                Fouten oefenen voor herkansing
+              </Text>
+              <ArrowRight size={17} color={theme.onTerracotta} />
             </Pressable>
           ) : (
             <Pressable
@@ -233,8 +231,10 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Verder met Deel 1: Het schrift</Text>
-              <ArrowRight size={17} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>
+                Verder met Deel 1: Het schrift
+              </Text>
+              <ArrowRight size={17} color={theme.onPrimary} />
             </Pressable>
           )}
 
@@ -255,61 +255,22 @@ export default function ScriptExamScreen() {
   }
 
   const q = ctrl.currentQuestion;
-  const totalQ = Math.max(1, ctrl.questions.length);
-  const progressPct = Math.round(((ctrl.currentIndex + 1) / totalQ) * 100);
+  const totalQ = ctrl.questions.length;
 
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
-        <View style={styles.topBarInner}>
-          <Pressable onPress={ctrl.confirmAbort} hitSlop={10} accessibilityLabel="Toets afbreken">
-            <X size={22} color={theme.textPrimary} />
-          </Pressable>
-          <View style={styles.progressWrap}>
-            <View style={styles.topTitleRow}>
-              <Text style={[styles.topTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                {ctrl.examTitle}
-              </Text>
-              <Text style={[styles.topCounter, { color: theme.textSecondary }]}>
-                {ctrl.currentIndex + 1}/{totalQ}
-              </Text>
-            </View>
-            <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
-              <View
-                style={[
-                  styles.progressFill,
-                  { backgroundColor: theme.saffronIndicator, width: `${progressPct}%` },
-                ]}
-              />
-            </View>
-          </View>
-          <View
-            style={[
-              styles.timerPill,
-              {
-                backgroundColor: ctrl.remainingSec <= 45 ? theme.primarySoft : theme.surface,
-                borderColor: ctrl.remainingSec <= 45 ? theme.error : theme.border,
-              },
-            ]}
-          >
-            <Clock
-              size={13}
-              color={ctrl.remainingSec <= 45 ? theme.errorText : theme.textSecondary}
-            />
-            <Text
-              style={[
-                styles.timerText,
-                { color: ctrl.remainingSec <= 45 ? theme.errorText : theme.textPrimary },
-              ]}
-            >
-              {formatClock(ctrl.remainingSec)}
-            </Text>
-          </View>
-        </View>
-      </View>
+      <ExamTopBar
+        title={ctrl.examTitle}
+        currentQuestion={ctrl.currentIndex + 1}
+        totalQuestions={totalQ}
+        remainingSec={ctrl.remainingSec}
+        lowTimeThresholdSec={45}
+        progressFillColor={theme.saffronIndicator}
+        onAbort={ctrl.confirmAbort}
+      />
 
       {ctrl.warningBanner && (
         <View
@@ -325,7 +286,7 @@ export default function ScriptExamScreen() {
         </View>
       )}
 
-      <View style={styles.stage}>
+      <ScrollView style={styles.stageScroll} contentContainerStyle={styles.stage}>
         {q && (
           <View style={styles.quizStage}>
             <View style={styles.promptWrap}>
@@ -388,7 +349,7 @@ export default function ScriptExamScreen() {
             </View>
           </View>
         )}
-      </View>
+      </ScrollView>
 
       {(isPrivacyShielded || isSplitScreenBlocked) && (
         <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
@@ -460,7 +421,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 340,
   },
-  primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, color: "#FFFFFF" },
+  primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
   secondaryBtn: {
     borderRadius: 14,
     borderWidth: 1,
@@ -471,38 +432,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   secondaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  topBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  topBarInner: {
-    ...centeredContentStyle,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  progressWrap: { flex: 1, gap: 5 },
-  topTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  topTitle: { flex: 1, fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  topCounter: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 3 },
-  timerPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  timerText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   warningBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -514,12 +443,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   warningText: { flex: 1, fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
+  stageScroll: {
+    flex: 1,
+    width: "100%",
+  },
   stage: {
     ...centeredContentStyle,
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 18,
+    paddingVertical: 12,
   },
   quizStage: { width: "100%", alignItems: "center", gap: 18 },
   promptWrap: { alignItems: "center", gap: 8 },

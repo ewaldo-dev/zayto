@@ -135,163 +135,171 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
       visible={visible}
       onClose={onClose}
       keyboardAware
+      ownBottomPadding
       maxHeight="82%"
       contentPaddingHorizontal={0}
       bottomInsetExtra={14}
       minBottomPadding={24}
       backdropAccessibilityLabel="Sluit woordverklaring"
+      header={
+        <SheetHeader
+          title={selectedItem ? "Woordverklaring (Fušoqe)" : `Woordenlijst (${glossary.length})`}
+          icon={<BookOpen size={16} color={theme.primaryText} />}
+          closeVariant="plain"
+          bordered
+          onClose={onClose}
+        />
+      }
     >
-      <SheetHeader
-        title={selectedItem ? "Woordverklaring (Fušoqe)" : `Woordenlijst (${glossary.length})`}
-        icon={<BookOpen size={16} color={theme.primaryText} />}
-        closeVariant="plain"
-        bordered
-        onClose={onClose}
-      />
-
-      {selectedItem ? (
-        <ScrollView
-          style={styles.singleScroll}
-          contentContainerStyle={styles.singleBody}
-          showsVerticalScrollIndicator
-          nestedScrollEnabled
-          bounces={false}
-        >
-          {Boolean(selectedItem.suraytSerto) && (
-            <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
-              {padSertoText(selectedItem.suraytSerto)}
-            </Text>
-          )}
-          <Text style={[styles.singleLat, { color: theme.primaryText }]}>
-            {selectedItem.suraytLat}
-          </Text>
-          <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
-            {selectedItem.translationNl}
-          </Text>
-
-          {selectedAudio && (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                suraytAudio.playPreview(
-                  `${storyId}_gloss_${selectedItem.num}`,
-                  selectedAudio.audioUrl,
-                  1.0,
-                  selectedAudio.audioAltUrl
-                );
-              }}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.audioBtn,
-                {
-                  backgroundColor: theme.primarySoft,
-                  borderColor: theme.primary,
-                  opacity: pressed ? 0.8 : 1,
-                },
-              ]}
-            >
-              <Volume2 size={15} color={theme.primaryText} />
-              <Text style={[styles.audioBtnText, { color: theme.primaryText }]}>
-                Beluister woorduitspraak (woordenboek)
-              </Text>
-            </Pressable>
-          )}
-
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onSelectItem(null);
-            }}
-            accessibilityRole="button"
-            style={[styles.allLinkBtn, { borderColor: theme.border }]}
-          >
-            <Text style={[styles.allLinkText, { color: theme.textSecondary }]}>
-              Bekijk volledige woordenlijst ({glossary.length})
-            </Text>
-          </Pressable>
-        </ScrollView>
-      ) : (
-        <View style={styles.listWrap}>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Zoek woord of betekenis..."
-            surface="surface"
-            size="sm"
-          />
-
-          {activeSet && activeSet.size > 0 && (
-            <View style={styles.filterRow}>
-              <Pressable
-                onPress={() => setOnlyCurrentParagraph(false)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: !onlyCurrentParagraph }}
-                style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: !onlyCurrentParagraph ? theme.primary : theme.surface,
-                    borderColor: !onlyCurrentParagraph ? theme.primary : theme.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    { color: !onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
-                  ]}
-                >
-                  Hele verhaal ({glossary.length})
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setOnlyCurrentParagraph(true)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: onlyCurrentParagraph }}
-                style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: onlyCurrentParagraph ? theme.primary : theme.surface,
-                    borderColor: onlyCurrentParagraph ? theme.primary : theme.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    { color: onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
-                  ]}
-                >
-                  Deze alinea ({activeSet.size})
-                </Text>
-              </Pressable>
-            </View>
-          )}
-
-          <FlatList
-            data={filteredItems}
-            keyExtractor={(entry) => String(entry.item.num)}
-            renderItem={renderGlossaryRow}
-            ItemSeparatorComponent={GlossarySeparator}
-            style={styles.scrollList}
-            contentContainerStyle={styles.scrollListContent}
+      {({ bottomPadding }) =>
+        selectedItem ? (
+          <ScrollView
+            style={styles.singleScroll}
+            contentContainerStyle={[
+              styles.singleBody,
+              { paddingBottom: Math.max(20, bottomPadding) },
+            ]}
             showsVerticalScrollIndicator
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
-            initialNumToRender={16}
-            ListEmptyComponent={
-              <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                Geen woordverklaringen gevonden.
+            bounces={false}
+          >
+            {Boolean(selectedItem.suraytSerto) && (
+              <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
+                {padSertoText(selectedItem.suraytSerto)}
               </Text>
-            }
-          />
-        </View>
-      )}
+            )}
+            <Text style={[styles.singleLat, { color: theme.primaryText }]}>
+              {selectedItem.suraytLat}
+            </Text>
+            <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
+              {selectedItem.translationNl}
+            </Text>
+
+            {selectedAudio && (
+              <Pressable
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  suraytAudio.playPreview(
+                    `${storyId}_gloss_${selectedItem.num}`,
+                    selectedAudio.audioUrl,
+                    1.0,
+                    selectedAudio.audioAltUrl
+                  );
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.audioBtn,
+                  {
+                    backgroundColor: theme.primarySoft,
+                    borderColor: theme.primary,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Volume2 size={15} color={theme.primaryText} />
+                <Text style={[styles.audioBtnText, { color: theme.primaryText }]}>
+                  Beluister woorduitspraak (woordenboek)
+                </Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              onPress={() => {
+                triggerSelectionHaptic();
+                onSelectItem(null);
+              }}
+              accessibilityRole="button"
+              style={[styles.allLinkBtn, { borderColor: theme.border }]}
+            >
+              <Text style={[styles.allLinkText, { color: theme.textSecondary }]}>
+                Bekijk volledige woordenlijst ({glossary.length})
+              </Text>
+            </Pressable>
+          </ScrollView>
+        ) : (
+          <View style={styles.listWrap}>
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Zoek woord of betekenis..."
+              surface="surface"
+              size="sm"
+            />
+
+            {activeSet && activeSet.size > 0 && (
+              <View style={styles.filterRow}>
+                <Pressable
+                  onPress={() => setOnlyCurrentParagraph(false)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: !onlyCurrentParagraph }}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: !onlyCurrentParagraph ? theme.primary : theme.surface,
+                      borderColor: !onlyCurrentParagraph ? theme.primary : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      { color: !onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
+                    ]}
+                  >
+                    Hele verhaal ({glossary.length})
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setOnlyCurrentParagraph(true)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: onlyCurrentParagraph }}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: onlyCurrentParagraph ? theme.primary : theme.surface,
+                      borderColor: onlyCurrentParagraph ? theme.primary : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      { color: onlyCurrentParagraph ? theme.onPrimary : theme.textSecondary },
+                    ]}
+                  >
+                    Deze alinea ({activeSet.size})
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+
+            <FlatList
+              data={filteredItems}
+              keyExtractor={(entry) => String(entry.item.num)}
+              renderItem={renderGlossaryRow}
+              ItemSeparatorComponent={GlossarySeparator}
+              style={styles.scrollList}
+              contentContainerStyle={{ paddingBottom: Math.max(12, bottomPadding) }}
+              showsVerticalScrollIndicator
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              initialNumToRender={16}
+              ListEmptyComponent={
+                <Text style={[styles.emptyText, { color: theme.textMuted }]}>
+                  Geen woordverklaringen gevonden.
+                </Text>
+              }
+            />
+          </View>
+        )
+      }
     </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  singleScroll: { flexGrow: 0 },
+  singleScroll: { flexGrow: 0, flexShrink: 1 },
   singleBody: { padding: 20, gap: 10 },
   singleSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
@@ -347,8 +355,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   filterChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  scrollList: { maxHeight: 420, flexGrow: 0, flexShrink: 1, minHeight: 0 },
-  scrollListContent: { paddingBottom: 12 },
+  scrollList: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,

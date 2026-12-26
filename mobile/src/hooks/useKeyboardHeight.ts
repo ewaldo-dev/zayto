@@ -46,11 +46,40 @@ export function computeKeyboardLift(
   return Math.max(0, Math.min(safeKeyboardHeight, overlap));
 }
 
+export interface ModalBaseline {
+  width: number;
+  bottom: number;
+}
+
+const MODAL_BASELINE_WIDTH_TOLERANCE_DP = 20;
+
+/**
+ * Tracks the pre-keyboard modal root bottom edge keyed by width so Android
+ * `adjustResize` (where `onLayout` with the shrunk height can fire 1-2 frames
+ * before `keyboardDidShow`) never overwrites the baseline with a smaller height.
+ */
+export function updateModalBaseline(
+  prev: ModalBaseline | null,
+  nextWidth: number,
+  nextBottom: number,
+  keyboardOpen: boolean
+): ModalBaseline | null {
+  if (nextWidth <= 0 || nextBottom <= 0) return prev;
+  if (!prev) {
+    return keyboardOpen ? null : { width: nextWidth, bottom: nextBottom };
+  }
+  const widthChanged = Math.abs(nextWidth - prev.width) > MODAL_BASELINE_WIDTH_TOLERANCE_DP;
+  if (widthChanged) {
+    return keyboardOpen ? prev : { width: nextWidth, bottom: nextBottom };
+  }
+  return { width: prev.width, bottom: Math.max(prev.bottom, nextBottom) };
+}
+
 export interface UseKeyboardHeightOptions {
   /**
    * Set when the measured container lives inside a `<Modal>`: the modal has its own
-   * window, so the modal root (attach `rootRef`) is measured as the window bottom
-   * instead of the app window height.
+   * window, so the modal root (attach `rootRef`) is tracked as a width-keyed
+   * pre-keyboard baseline instead of the app window height.
    */
   insideModal?: boolean;
 }
@@ -71,13 +100,16 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
   const rootRef = useRef<MeasurableHost | null>(null);
   const containerBottomRef = useRef<number | null>(null);
   const rootBottomRef = useRef<number | null>(null);
+  const modalBaselineRef = useRef<ModalBaseline | null>(null);
   const rawKeyboardHeightRef = useRef(0);
   const animDurationRef = useRef(0);
 
   const applyLift = useCallback(
     (durationMs?: number) => {
       const raw = rawKeyboardHeightRef.current;
-      const windowBottom = insideModal ? rootBottomRef.current : Dimensions.get("window").height;
+      const windowBottom = insideModal
+        ? (modalBaselineRef.current?.bottom ?? rootBottomRef.current)
+        : Dimensions.get("window").height;
       const lift = computeKeyboardLift(Platform.OS, raw, containerBottomRef.current, windowBottom);
       animDurationRef.current = durationMs ?? (Platform.OS === "ios" ? 220 : 0);
       setIsKeyboardVisible(raw > 0);
@@ -98,8 +130,15 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
         containerBottomRef.current = y + height;
         const root = rootRef.current as KeyboardMeasurableView | null;
         if (insideModal && root && typeof root.measureInWindow === "function") {
-          root.measureInWindow((_rootX, rootY, _rootWidth, rootHeight) => {
-            rootBottomRef.current = rootY + rootHeight;
+          root.measureInWindow((_rootX, rootY, rootWidth, rootHeight) => {
+            const rootBottom = rootY + rootHeight;
+            rootBottomRef.current = rootBottom;
+            modalBaselineRef.current = updateModalBaseline(
+              modalBaselineRef.current,
+              rootWidth,
+              rootBottom,
+              rawKeyboardHeightRef.current > 0
+            );
             applyLift(durationMs);
           });
           return;

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw, Volume2 } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -232,17 +233,24 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             disabled={!ctrl.hasInk}
             accessibilityRole="button"
             accessibilityLabel="Wissen"
+            accessibilityState={{ disabled: !ctrl.hasInk }}
             style={[
               styles.secondaryBtn,
               {
-                backgroundColor: theme.surfaceElevated,
+                backgroundColor: ctrl.hasInk ? theme.surfaceElevated : theme.disabledSurface,
                 borderColor: theme.border,
-                opacity: ctrl.hasInk ? 1 : 0.45,
               },
             ]}
           >
-            <RotateCcw size={16} color={theme.textPrimary} />
-            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
+            <RotateCcw size={16} color={ctrl.hasInk ? theme.textPrimary : theme.disabledText} />
+            <Text
+              style={[
+                styles.secondaryBtnText,
+                { color: ctrl.hasInk ? theme.textPrimary : theme.disabledText },
+              ]}
+            >
+              Wis
+            </Text>
           </Pressable>
 
           {attempts >= 1 && ctrl.evaluation && ctrl.evaluation.tier !== "pass" && (
@@ -260,27 +268,13 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             </Pressable>
           )}
 
-          <Pressable
-            onPress={handleCheck}
+          <SuryoyeButton
+            label="Controleer"
+            variant="primary"
             disabled={!ctrl.hasInk}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              {
-                backgroundColor: ctrl.hasInk ? theme.primary : theme.disabledSurface,
-                opacity: pressed ? 0.88 : 1,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.primaryBtnText,
-                { color: ctrl.hasInk ? theme.onPrimary : theme.disabledText },
-              ]}
-            >
-              Controleer
-            </Text>
-          </Pressable>
+            onPress={handleCheck}
+            style={styles.primaryBtn}
+          />
         </View>
       )}
 
@@ -420,14 +414,6 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 13,
-    borderRadius: 12,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
   skipLink: {
     flexDirection: "row",

@@ -1,4 +1,4 @@
-import { Linking } from "react-native";
+import { Dimensions, Linking, StyleSheet } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../../src/core/config/legalUrls";
@@ -345,5 +345,64 @@ describe("OnboardingScreen", () => {
       expect(mockRequestRecordingPermissionsAsync).toHaveBeenCalledTimes(1);
       expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
     });
+  });
+
+  test("applies compact height layout and hairline dock divider on 320x533 viewport", async () => {
+    const dimsSpy = jest.spyOn(Dimensions, "get").mockReturnValue({
+      width: 320,
+      height: 533,
+      scale: 1.5,
+      fontScale: 1,
+    });
+
+    const { getByTestId } = await render(<OnboardingScreen />);
+    const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
+    const trustCardStyle = StyleSheet.flatten(getByTestId("onboarding-trust-card").props.style);
+    const bottomDockStyle = StyleSheet.flatten(getByTestId("onboarding-bottom-dock").props.style);
+
+    expect(topRowStyle.paddingVertical).toBe(8);
+    expect(trustCardStyle.marginTop).toBe(12);
+    expect(bottomDockStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth);
+    dimsSpy.mockRestore();
+  });
+
+  test("keeps normal spacing on 390x844 viewport", async () => {
+    const dimsSpy = jest.spyOn(Dimensions, "get").mockReturnValue({
+      width: 390,
+      height: 844,
+      scale: 3,
+      fontScale: 1,
+    });
+
+    const { getByTestId } = await render(<OnboardingScreen />);
+    const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
+    const trustCardStyle = StyleSheet.flatten(getByTestId("onboarding-trust-card").props.style);
+
+    expect(topRowStyle.paddingVertical).toBe(14);
+    expect(trustCardStyle.marginTop).toBe(18);
+    dimsSpy.mockRestore();
+  });
+
+  test("applies compact height spacing on steps 2 and 3 at 320x533 viewport", async () => {
+    const dimsSpy = jest.spyOn(Dimensions, "get").mockReturnValue({
+      width: 320,
+      height: 533,
+      scale: 1.5,
+      fontScale: 1,
+    });
+
+    const { getByLabelText, getByTestId, getByText } = await render(<OnboardingScreen />);
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    const privacyStyle = StyleSheet.flatten(getByTestId("onboarding-mic-privacy-box").props.style);
+    expect(privacyStyle.marginTop).toBe(12);
+    expect(privacyStyle.padding).toBe(12);
+
+    await fireEvent.press(getByText("Niet nu, stil oefenen"));
+    const audioToggleStyle = StyleSheet.flatten(getByTestId("onboarding-audio-toggle").props.style);
+    expect(audioToggleStyle.marginTop).toBe(10);
+    expect(audioToggleStyle.paddingVertical).toBe(9);
+    dimsSpy.mockRestore();
   });
 });

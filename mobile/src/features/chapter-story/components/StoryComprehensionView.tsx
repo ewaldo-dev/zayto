@@ -2,6 +2,8 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { Pill } from "../../../components/suryoye-ui/Pill";
+import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -56,32 +58,24 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           contentContainerStyle={styles.completeBody}
           showsVerticalScrollIndicator={false}
         >
-          <View
-            style={[
-              styles.completeIcon,
-              {
-                backgroundColor: allRight ? theme.oliveSoft : theme.primarySoft,
-                borderColor: allRight ? theme.olive : theme.primary,
-              },
-            ]}
+          <ResultHero
+            icon={<CheckCircle2 size={34} color={allRight ? theme.oliveText : theme.primaryText} />}
+            kicker="VERHAAL AFGEROND"
+            title={storyTitleNl}
+            subtitle={`${correctCount} van ${total} begripsvragen goed`}
+            tone={allRight ? "olive" : "primary"}
+            size="md"
+            bordered
           >
-            <CheckCircle2 size={34} color={allRight ? theme.oliveText : theme.primaryText} />
-          </View>
-
-          <Text style={[styles.completeKicker, { color: theme.oliveText }]}>VERHAAL AFGEROND</Text>
-          <Text style={[styles.completeTitle, { color: theme.textPrimary }]}>{storyTitleNl}</Text>
-          <Text style={[styles.completeScore, { color: theme.textSecondary }]}>
-            {correctCount} van {total} begripsvragen goed
-          </Text>
-
-          {awardedXp > 0 && (
-            <Pill
-              label={`+${awardedXp} XP voor eerste afronding`}
-              tone="olive"
-              size="md"
-              style={styles.xpPill}
-            />
-          )}
+            {awardedXp > 0 && (
+              <Pill
+                label={`+${awardedXp} XP voor eerste afronding`}
+                tone="olive"
+                size="md"
+                style={styles.xpPill}
+              />
+            )}
+          </ResultHero>
 
           <Text style={[styles.completeNote, { color: theme.textSecondary }]}>
             {allRight
@@ -91,51 +85,33 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
         </ScrollView>
 
         <View style={styles.completeActions}>
-          <Pressable
-            onPress={onFinishToPath}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label="Terug naar leerpad"
+            variant="primary"
+            trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
             accessibilityLabel="Terug naar leerpad"
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-            ]}
-          >
-            <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>
-              Terug naar leerpad
-            </Text>
-            <ArrowRight size={18} color={theme.onPrimary} />
-          </Pressable>
+            onPress={onFinishToPath}
+            style={styles.fullWidthBtn}
+          />
 
-          <Pressable
-            onPress={onOpenPostReview}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label="Teruglezen met vertaling"
+            variant="secondary"
+            icon={<BookOpen size={16} color={theme.textPrimary} />}
             accessibilityLabel="Teruglezen met vertaling"
-            style={({ pressed }) => [
-              styles.secondaryBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <BookOpen size={16} color={theme.textPrimary} />
-            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-              Teruglezen met vertaling
-            </Text>
-          </Pressable>
+            onPress={onOpenPostReview}
+            style={styles.fullWidthBtn}
+          />
 
-          <Pressable
-            onPress={onRestartStory}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label="Verhaal opnieuw oefenen"
+            variant="ghost"
+            icon={<RotateCcw size={15} color={theme.textSecondary} />}
             accessibilityLabel="Verhaal opnieuw oefenen"
-            style={({ pressed }) => [styles.tertiaryBtn, { opacity: pressed ? 0.65 : 1 }]}
-          >
-            <RotateCcw size={15} color={theme.textSecondary} />
-            <Text style={[styles.tertiaryBtnText, { color: theme.textSecondary }]}>
-              Verhaal opnieuw oefenen
-            </Text>
-          </Pressable>
+            onPress={onRestartStory}
+            style={styles.fullWidthBtn}
+            labelStyle={{ color: theme.textSecondary }}
+          />
         </View>
       </View>
     );
@@ -248,20 +224,14 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
 
       {isAnswered && (
         <View style={[styles.footerDock, { borderTopColor: theme.border }]}>
-          <Pressable
-            onPress={onAdvance}
-            accessibilityRole="button"
+          <SuryoyeButton
+            label={isLast ? "Afronden" : "Volgende vraag"}
+            variant="primary"
+            trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
             accessibilityLabel={isLast ? "Afronden" : "Volgende vraag"}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-            ]}
-          >
-            <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>
-              {isLast ? "Afronden" : "Volgende vraag"}
-            </Text>
-            <ArrowRight size={18} color={theme.onPrimary} />
-          </Pressable>
+            onPress={onAdvance}
+            style={styles.fullWidthBtn}
+          />
         </View>
       )}
     </View>
@@ -342,32 +312,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  completeIcon: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
-  },
-  completeKicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 1.1,
-  },
-  completeTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 21,
-    textAlign: "center",
-  },
-  completeScore: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-  },
   xpPill: {
     alignSelf: "center",
-    marginTop: 2,
+    marginTop: 10,
   },
   completeNote: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -378,35 +325,5 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   completeActions: { gap: 10 },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 16,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    minHeight: 52,
-  },
-  primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16 },
-  secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 13,
-    paddingHorizontal: 18,
-  },
-  secondaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  tertiaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  tertiaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
+  fullWidthBtn: { width: "100%" },
 });

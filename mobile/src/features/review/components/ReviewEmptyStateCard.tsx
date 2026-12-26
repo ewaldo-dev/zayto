@@ -9,12 +9,14 @@ import {
   PenLine,
   Volume2,
 } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";
 
 interface ReviewEmptyStateCardProps {
   copy: ReviewEmptyCopy;
+  compact?: boolean;
   onGoToLearnPath: () => void;
 }
 
@@ -50,7 +52,11 @@ const HOW_IT_WORKS_ITEMS = [
  * Explains how review works, previews the three skill pillars, and directs
  * the learner to the Learning Path without cluttering the screen.
  */
-export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyStateCardProps) {
+export function ReviewEmptyStateCard({
+  copy,
+  compact = false,
+  onGoToLearnPath,
+}: ReviewEmptyStateCardProps) {
   const theme = useSuryoyeTheme();
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
@@ -63,16 +69,35 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
 
   return (
     <View
-      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
+      testID="review-empty-card"
+      style={[
+        styles.card,
+        compact && styles.cardCompact,
+        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+      ]}
     >
-      <View style={[styles.iconCircle, { backgroundColor: theme.primarySoft }]}>
-        <ReviewTabIcon size={30} color={theme.primaryText} />
+      <View
+        style={[
+          styles.iconCircle,
+          compact && styles.iconCircleCompact,
+          { backgroundColor: theme.primarySoft },
+        ]}
+      >
+        <ReviewTabIcon size={compact ? 26 : 30} color={theme.primaryText} />
       </View>
 
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{copy.title}</Text>
-      <Text style={[styles.cardBody, { color: theme.textSecondary }]}>{copy.body}</Text>
+      <Text
+        style={[styles.cardTitle, compact && styles.cardTitleCompact, { color: theme.textPrimary }]}
+      >
+        {copy.title}
+      </Text>
+      <Text
+        style={[styles.cardBody, compact && styles.cardBodyCompact, { color: theme.textSecondary }]}
+      >
+        {copy.body}
+      </Text>
 
-      <View style={styles.pillarRow}>
+      <View style={[styles.pillarRow, compact && styles.pillarRowCompact]}>
         {PRACTICE_PILLARS.map(({ key, label, Icon }) => (
           <View
             key={key}
@@ -87,20 +112,20 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
         ))}
       </View>
 
-      <Text style={[styles.unlockHint, { color: theme.textMuted }]}>{copy.unlockHint}</Text>
-
-      <Pressable
-        onPress={onGoToLearnPath}
-        accessibilityRole="button"
-        accessibilityLabel={copy.ctaLabel}
-        style={({ pressed }) => [
-          styles.primaryBtn,
-          { backgroundColor: theme.primary, opacity: pressed ? 0.92 : 1 },
-        ]}
+      <Text
+        style={[styles.unlockHint, compact && styles.unlockHintCompact, { color: theme.textMuted }]}
       >
-        <Text style={[styles.primaryBtnText, { color: theme.onPrimary }]}>{copy.ctaLabel}</Text>
-        <ArrowRight size={16} color={theme.onPrimary} />
-      </Pressable>
+        {copy.unlockHint}
+      </Text>
+
+      <SuryoyeButton
+        label={copy.ctaLabel}
+        variant="primary"
+        trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+        accessibilityLabel={copy.ctaLabel}
+        onPress={onGoToLearnPath}
+        style={styles.fullWidthBtn}
+      />
 
       <Pressable
         onPress={handleToggleHowItWorks}
@@ -147,6 +172,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 14,
   },
+  cardCompact: {
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 16,
+  },
   iconCircle: {
     width: 68,
     height: 68,
@@ -155,11 +185,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
+  iconCircleCompact: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginBottom: 10,
+  },
   cardTitle: {
     fontFamily: "NotoSans-Bold",
     fontSize: 20,
     textAlign: "center",
     marginBottom: 8,
+  },
+  cardTitleCompact: {
+    fontSize: 18,
+    marginBottom: 6,
   },
   cardBody: {
     fontFamily: "NotoSans-Regular",
@@ -168,12 +208,20 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 16,
   },
+  cardBodyCompact: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 12,
+  },
   pillarRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
     gap: 8,
     marginBottom: 16,
+  },
+  pillarRowCompact: {
+    marginBottom: 12,
   },
   pillarChip: {
     flexDirection: "row",
@@ -196,19 +244,11 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     paddingHorizontal: 4,
   },
-  primaryBtn: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 14,
+  unlockHintCompact: {
+    marginBottom: 12,
   },
-  primaryBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
+  fullWidthBtn: {
+    width: "100%",
   },
   howToggleBtn: {
     flexDirection: "row",

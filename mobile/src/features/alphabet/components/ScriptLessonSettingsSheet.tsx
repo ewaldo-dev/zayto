@@ -47,12 +47,12 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
     <BottomSheet
       visible={visible}
       onClose={onClose}
+      scrollable
       maxWidth={540}
       contentPaddingHorizontal={20}
       minBottomPadding={28}
+      header={<SheetHeader title="Lesinstellingen" closeVariant="plain" onClose={onClose} />}
     >
-      <SheetHeader title="Lesinstellingen" closeVariant="plain" onClose={onClose} />
-
       <View style={styles.content}>
         <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>GELUID</Text>

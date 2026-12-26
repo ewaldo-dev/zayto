@@ -5,7 +5,7 @@ import {
   BackHandler,
   Dimensions,
   Keyboard,
-  useWindowDimensions,
+  ScaledSize,
 } from "react-native";
 
 export interface WindowDims {
@@ -112,11 +112,11 @@ export function useExamProctoring({
   onBackgroundStrike,
   onConfirmAbort,
 }: UseExamProctoringParams) {
-  const { width: winWidth, height: winHeight } = useWindowDimensions();
   const initialDimsRef = useRef<WindowDims | null>(null);
   const keyboardVisibleRef = useRef(false);
   const splitGraceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const splitReplacedRef = useRef(false);
+  const splitBlockedRef = useRef(false);
 
   const [isPrivacyShielded, setIsPrivacyShielded] = useState(false);
   const [isSplitScreenBlocked, setIsSplitScreenBlocked] = useState(false);
@@ -139,66 +139,83 @@ export function useExamProctoring({
   }, []);
 
   useEffect(() => {
-    if (!active) return;
-    if (!initialDimsRef.current) {
-      initialDimsRef.current = { width: winWidth, height: winHeight };
+    if (!active) {
+      initialDimsRef.current = null;
+      splitReplacedRef.current = false;
+      splitBlockedRef.current = false;
       return;
     }
 
+    const currentWin = Dimensions.get("window");
+    if (!initialDimsRef.current) {
+      initialDimsRef.current = { width: currentWin.width, height: currentWin.height };
+    }
+
+    const setSplitBlocked = (blocked: boolean) => {
+      splitBlockedRef.current = blocked;
+      setIsSplitScreenBlocked(blocked);
+    };
+
     const triggerSplitBlock = () => {
-      setIsSplitScreenBlocked(true);
+      setSplitBlocked(true);
       if (!splitReplacedRef.current) {
         splitReplacedRef.current = true;
         onReplaceCurrentQuestion("Split-screen gedetecteerd. De huidige vraag is vervangen.");
       }
     };
 
-    const syncKbHeight = Keyboard.metrics?.()?.height ?? 0;
-    const kbOpen = keyboardVisibleRef.current || syncKbHeight > 0;
-    const screenDims = Dimensions.get("screen");
-    const resizeKind = classifyWindowResize(
-      initialDimsRef.current,
-      { width: winWidth, height: winHeight },
-      kbOpen,
-      screenDims
+    const sub = Dimensions.addEventListener(
+      "change",
+      ({ window, screen }: { window: ScaledSize; screen: ScaledSize }) => {
+        const init = initialDimsRef.current;
+        if (!init) {
+          initialDimsRef.current = { width: window.width, height: window.height };
+          return;
+        }
+
+        const syncKbHeight = Keyboard.metrics?.()?.height ?? 0;
+        const kbOpen = keyboardVisibleRef.current || syncKbHeight > 0;
+        const resizeKind = classifyWindowResize(init, window, kbOpen, screen);
+
+        if (splitGraceTimerRef.current) {
+          clearTimeout(splitGraceTimerRef.current);
+          splitGraceTimerRef.current = null;
+        }
+
+        if (resizeKind === "rotation") {
+          const nextRefHeight =
+            kbOpen && screen.width > 0 && Math.abs(window.width - screen.width) <= 100
+              ? screen.height
+              : window.height;
+          initialDimsRef.current = { width: window.width, height: nextRefHeight };
+          if (splitBlockedRef.current) {
+            setSplitBlocked(false);
+            splitReplacedRef.current = false;
+          }
+        } else if (resizeKind === "split_immediate") {
+          triggerSplitBlock();
+        } else if (resizeKind === "split_grace") {
+          splitGraceTimerRef.current = setTimeout(() => {
+            const kbNow = keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
+            if (!kbNow) {
+              triggerSplitBlock();
+            }
+          }, 350);
+        } else if (splitBlockedRef.current) {
+          setSplitBlocked(false);
+          splitReplacedRef.current = false;
+        }
+      }
     );
 
-    if (splitGraceTimerRef.current) {
-      clearTimeout(splitGraceTimerRef.current);
-      splitGraceTimerRef.current = null;
-    }
-
-    if (resizeKind === "rotation") {
-      const nextRefHeight =
-        kbOpen && screenDims.width > 0 && Math.abs(winWidth - screenDims.width) <= 100
-          ? screenDims.height
-          : winHeight;
-      initialDimsRef.current = { width: winWidth, height: nextRefHeight };
-      if (isSplitScreenBlocked) {
-        setIsSplitScreenBlocked(false);
-        splitReplacedRef.current = false;
-      }
-    } else if (resizeKind === "split_immediate") {
-      triggerSplitBlock();
-    } else if (resizeKind === "split_grace") {
-      splitGraceTimerRef.current = setTimeout(() => {
-        const kbNow = keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
-        if (!kbNow) {
-          triggerSplitBlock();
-        }
-      }, 350);
-    } else if (isSplitScreenBlocked) {
-      setIsSplitScreenBlocked(false);
-      splitReplacedRef.current = false;
-    }
-
     return () => {
+      sub.remove();
       if (splitGraceTimerRef.current) {
         clearTimeout(splitGraceTimerRef.current);
         splitGraceTimerRef.current = null;
       }
     };
-  }, [active, winWidth, winHeight, isSplitScreenBlocked, onReplaceCurrentQuestion]);
+  }, [active, onReplaceCurrentQuestion]);
 
   useEffect(() => {
     if (!active) return;
@@ -226,7 +243,7 @@ export function useExamProctoring({
   }, [active, onConfirmAbort]);
 
   return {
-    isPrivacyShielded,
-    isSplitScreenBlocked,
+    isPrivacyShielded: active && isPrivacyShielded,
+    isSplitScreenBlocked: active && isSplitScreenBlocked,
   };
 }

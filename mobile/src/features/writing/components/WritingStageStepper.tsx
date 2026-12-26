@@ -79,10 +79,13 @@ export const WritingStageStepper: React.FC<WritingStageStepperProps> = ({
                   ]}
                 >
                   {isDone ? (
-                    <Check size={14} color="#FFFFFF" strokeWidth={2.75} />
+                    <Check size={14} color={theme.onSuccess} strokeWidth={2.75} />
                   ) : (
                     <Text
-                      style={[styles.stepNumber, { color: isActive ? "#FFFFFF" : theme.textMuted }]}
+                      style={[
+                        styles.stepNumber,
+                        { color: isActive ? theme.onPrimary : theme.textMuted },
+                      ]}
                     >
                       {item.stepNumber}
                     </Text>

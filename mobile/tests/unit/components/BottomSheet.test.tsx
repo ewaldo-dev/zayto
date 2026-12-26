@@ -1,12 +1,29 @@
 import React from "react";
-import { FlatList, Pressable, Text } from "react-native";
+import { FlatList, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { BottomSheet } from "../../../src/components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../src/components/suryoye-ui/SheetHeader";
 import { SheetOptionRow } from "../../../src/components/suryoye-ui/SheetRows";
 
+const mockInsets = { top: 0, bottom: 12, left: 0, right: 0 };
+const mockSafeAreaProvider = jest.fn(({ children }: { children?: React.ReactNode }) => children);
+
 jest.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 12, left: 0, right: 0 }),
+  SafeAreaProvider: (props: { children?: React.ReactNode }) => mockSafeAreaProvider(props),
+  useSafeAreaInsets: () => mockInsets,
+}));
+
+const mockKeyboardState = {
+  keyboardHeight: 0,
+  isKeyboardVisible: false,
+  keyboardHeightSv: { value: 0 },
+  onContainerLayout: jest.fn(),
+  containerRef: { current: null },
+  rootRef: { current: null },
+};
+
+jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
+  useKeyboardHeight: () => mockKeyboardState,
 }));
 
 jest.mock("lucide-react-native", () => ({
@@ -19,6 +36,17 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
 }));
 
 describe("BottomSheet family", () => {
+  beforeEach(() => {
+    mockSafeAreaProvider.mockClear();
+    mockInsets.top = 0;
+    mockInsets.bottom = 12;
+    mockInsets.left = 0;
+    mockInsets.right = 0;
+    mockKeyboardState.keyboardHeight = 0;
+    mockKeyboardState.isKeyboardVisible = false;
+    mockKeyboardState.keyboardHeightSv.value = 0;
+  });
+
   test("renders Modal with translucent Android bars and keeps children outside Pressable ancestors", async () => {
     const onClose = jest.fn();
 
@@ -42,6 +70,7 @@ describe("BottomSheet family", () => {
     const modal = getByTestId("test-sheet-modal");
     expect(modal.props.statusBarTranslucent).toBe(true);
     expect(modal.props.navigationBarTranslucent).toBe(true);
+    expect(mockSafeAreaProvider).toHaveBeenCalledTimes(1);
 
     const list = getByTestId("inner-list");
     let ancestor = list.parent;
@@ -123,6 +152,38 @@ describe("BottomSheet family", () => {
     );
   });
 
+  test("applies 4-sided modal-local safe-area insets including landscape left and right", async () => {
+    mockInsets.top = 28;
+    mockInsets.bottom = 48;
+    mockInsets.left = 48;
+    mockInsets.right = 16;
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="landscape-sheet"
+        visible
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Landschap</Text>
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("landscape-sheet");
+    const rootView = modal.children[0] as unknown as {
+      props: { style: StyleProp<ViewStyle> };
+      children: { props: { style: StyleProp<ViewStyle> } }[];
+    };
+    const rootFlat = StyleSheet.flatten(rootView.props.style) as ViewStyle;
+    expect(rootFlat.paddingTop).toBe(40);
+    expect(rootFlat.paddingLeft).toBe(48);
+    expect(rootFlat.paddingRight).toBe(16);
+
+    const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(66);
+  });
+
   test("keyboardAware attaches collapsable={false} refs, onLayout on root, and avoids double paddingBottom", async () => {
     const { getByTestId } = await render(
       <BottomSheet
@@ -158,5 +219,228 @@ describe("BottomSheet family", () => {
     );
     expect(paddingBottomEntries).toHaveLength(1);
     expect(paddingBottomEntries[0].paddingBottom).toBe(26);
+  });
+
+  test("keyboardAware non-scrollable sheet does not double-count 3-button insets.bottom when keyboard is open", async () => {
+    mockInsets.bottom = 48;
+    mockKeyboardState.isKeyboardVisible = true;
+    mockKeyboardState.keyboardHeight = 300;
+    mockKeyboardState.keyboardHeightSv.value = 300;
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="kb-open-flatlist-sheet"
+        visible
+        keyboardAware
+        maxHeight="82%"
+        bottomInsetExtra={14}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Zoeklijst</Text>
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("kb-open-flatlist-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: { props: { style: StyleProp<ViewStyle> } }[];
+    };
+    const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(314);
+    expect(sheetFlat.maxHeight).toBe("100%");
+  });
+
+  test("keyboardAware scrollable sheet puts keyboard lift on shell and safe bottom padding on ScrollView without 48dp gap", async () => {
+    mockInsets.bottom = 48;
+    mockKeyboardState.isKeyboardVisible = true;
+    mockKeyboardState.keyboardHeight = 300;
+    mockKeyboardState.keyboardHeightSv.value = 300;
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="kb-open-scroll-sheet"
+        visible
+        keyboardAware
+        scrollable
+        maxHeight="88%"
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        scrollContentContainerStyle={{ paddingBottom: 0, gap: 12 }}
+        onClose={jest.fn()}
+      >
+        <Text>Formulier</Text>
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("kb-open-scroll-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: {
+        props: { style: StyleProp<ViewStyle> };
+        children: {
+          type: unknown;
+          props: {
+            style?: StyleProp<ViewStyle>;
+            contentContainerStyle?: StyleProp<ViewStyle>;
+          };
+        }[];
+      }[];
+    };
+    const sheetView = rootView.children[1];
+    const sheetFlat = StyleSheet.flatten(sheetView.props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(300);
+    expect(sheetFlat.maxHeight).toBe("100%");
+
+    const scroll = sheetView.children.find((child) => child.type === "RCTScrollView");
+    expect(scroll).toBeDefined();
+    const contentFlat = StyleSheet.flatten(scroll!.props.contentContainerStyle) as ViewStyle;
+    expect(contentFlat.gap).toBe(12);
+    expect(contentFlat.paddingBottom).toBe(18);
+  });
+
+  test("scrollable renders sticky header outside ScrollView and enforces trailing safe-area paddingBottom", async () => {
+    mockInsets.bottom = 48;
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="scrollable-sheet"
+        visible
+        scrollable
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        header={<SheetHeader title="Lijstopties" onClose={jest.fn()} />}
+        scrollContentContainerStyle={{ paddingBottom: 4, gap: 10 }}
+        onClose={jest.fn()}
+      >
+        <Text>Optie 1</Text>
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("scrollable-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: {
+        props: { style: StyleProp<ViewStyle> };
+        children: {
+          type: unknown;
+          props: {
+            style?: StyleProp<ViewStyle>;
+            contentContainerStyle?: StyleProp<ViewStyle>;
+            nestedScrollEnabled?: boolean;
+            showsVerticalScrollIndicator?: boolean;
+            keyboardShouldPersistTaps?: string;
+            keyboardDismissMode?: string;
+          };
+        }[];
+      }[];
+    };
+    const sheetView = rootView.children[1];
+    const sheetFlat = StyleSheet.flatten(sheetView.props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(0);
+
+    const scroll = sheetView.children.find((child) => child.type === "RCTScrollView");
+    expect(scroll).toBeDefined();
+    expect(scroll!.props.nestedScrollEnabled).toBe(true);
+    expect(scroll!.props.showsVerticalScrollIndicator).toBe(true);
+    expect(scroll!.props.keyboardShouldPersistTaps).toBe("handled");
+    expect(scroll!.props.keyboardDismissMode).toBe("on-drag");
+    expect(StyleSheet.flatten(scroll!.props.style)).toMatchObject({ flexGrow: 0, flexShrink: 1 });
+    expect(StyleSheet.flatten(scroll!.props.contentContainerStyle)).toMatchObject({
+      gap: 10,
+      paddingBottom: 66,
+    });
+  });
+
+  test("dismissDisabled blocks both backdrop press and onRequestClose", async () => {
+    const onClose = jest.fn();
+
+    const { getByTestId, getByLabelText } = await render(
+      <BottomSheet
+        testID="locked-sheet"
+        visible
+        dismissDisabled
+        backdropAccessibilityLabel="Sluit vergrendeld"
+        onClose={onClose}
+      >
+        <Text>Bezig...</Text>
+      </BottomSheet>
+    );
+
+    await fireEvent.press(getByLabelText("Sluit vergrendeld"));
+    getByTestId("locked-sheet").props.onRequestClose();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test("ownBottomPadding omits outer paddingBottom and injects bottomPadding via render prop", async () => {
+    mockInsets.bottom = 48;
+    let receivedBottom = -1;
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="own-pad-sheet"
+        visible
+        ownBottomPadding
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        {({ bottomPadding }) => {
+          receivedBottom = bottomPadding;
+          return <Text>Aangepaste lijst</Text>;
+        }}
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("own-pad-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: { props: { style: StyleProp<ViewStyle> } }[];
+    };
+    const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(0);
+    expect(receivedBottom).toBe(66);
+  });
+
+  test("ownBottomPadding with keyboardAware shifts outer shell by keyboardHeight and passes bottomInsetExtra", async () => {
+    mockInsets.bottom = 48;
+    mockKeyboardState.isKeyboardVisible = true;
+    mockKeyboardState.keyboardHeight = 300;
+    mockKeyboardState.keyboardHeightSv.value = 300;
+    let receivedMetrics = { bottomPadding: -1, isKeyboardVisible: false };
+
+    const { getByTestId } = await render(
+      <BottomSheet
+        testID="own-pad-kb-sheet"
+        visible
+        keyboardAware
+        ownBottomPadding
+        bottomInsetExtra={14}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        {(metrics) => {
+          receivedMetrics = metrics;
+          return <Text>Zoekwoorden</Text>;
+        }}
+      </BottomSheet>
+    );
+
+    const modal = getByTestId("own-pad-kb-sheet");
+    const rootView = modal.children[0] as unknown as {
+      children: { props: { style: StyleProp<ViewStyle> } }[];
+    };
+    const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
+    expect(sheetFlat.paddingBottom).toBe(300);
+    expect(sheetFlat.maxHeight).toBe("100%");
+    expect(receivedMetrics).toEqual({ bottomPadding: 14, isKeyboardVisible: true });
+  });
+
+  test("SheetHeader closeDisabled disables the close button and sets accessibilityState", async () => {
+    const onClose = jest.fn();
+    const { getByLabelText } = await render(
+      <SheetHeader title="Bezig" closeDisabled closeAccessibilityLabel="Sluit" onClose={onClose} />
+    );
+
+    const closeBtn = getByLabelText("Sluit");
+    expect(closeBtn.props.accessibilityState).toEqual({ disabled: true });
+    await fireEvent.press(closeBtn);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

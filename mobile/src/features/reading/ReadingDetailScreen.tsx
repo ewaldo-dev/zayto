@@ -235,7 +235,6 @@ export default function ReadingDetailScreen() {
                 : "Markeer verhaal als gelezen"
             }
             variant="secondary"
-            haptic="none"
             onPress={ctrl.handleToggleCompleted}
             icon={
               ctrl.isCompleted ? (

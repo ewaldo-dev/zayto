@@ -5,6 +5,7 @@ import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 interface OnboardingWelcomeStepProps {
   theme: SuryoyeTheme;
+  compact?: boolean;
   legalAccepted: boolean;
   onToggleLegal: () => void;
   onOpenPrivacy: () => void;
@@ -19,32 +20,48 @@ const TRUST_POINTS = [
 
 export function OnboardingWelcomeStep({
   theme,
+  compact = false,
   legalAccepted,
   onToggleLegal,
   onOpenPrivacy,
   onOpenTerms,
 }: OnboardingWelcomeStepProps) {
   return (
-    <View style={styles.stepWrap}>
+    <View style={styles.stepWrap} testID="onboarding-welcome-step">
       <Image
         source={require("../../../../assets/images/splash-icon.png")}
-        style={styles.logo}
+        style={[styles.logo, compact && styles.logoCompact]}
         resizeMode="contain"
         accessibilityLabel="Zayto logo"
       />
 
-      <Text style={[styles.heroSerto, { color: theme.textPrimary }]}>{padSertoText("ܫܠܳܡܐ")}</Text>
-      <Text style={[styles.heroLatin, { color: theme.primaryText }]}>Šlomo (Hallo)</Text>
+      <Text
+        style={[styles.heroSerto, compact && styles.heroSertoCompact, { color: theme.textPrimary }]}
+      >
+        {padSertoText("ܫܠܳܡܐ")}
+      </Text>
+      <Text
+        style={[styles.heroLatin, compact && styles.heroLatinCompact, { color: theme.primaryText }]}
+      >
+        Šlomo (Hallo)
+      </Text>
 
-      <Text style={[styles.title, { color: theme.textPrimary }]}>
+      <Text style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}>
         Leer stap voor stap Surayt lezen
       </Text>
-      <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+      <Text
+        style={[styles.subtitle, compact && styles.subtitleCompact, { color: theme.textSecondary }]}
+      >
         Je begint met kleine rondes van 2 tot 3 letters, helemaal op jouw eigen tempo.
       </Text>
 
       <View
-        style={[styles.trustCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        testID="onboarding-trust-card"
+        style={[
+          styles.trustCard,
+          compact && styles.trustCardCompact,
+          { backgroundColor: theme.surface, borderColor: theme.border },
+        ]}
       >
         {TRUST_POINTS.map((item) => {
           const IconComponent = item.icon;
@@ -60,6 +77,7 @@ export function OnboardingWelcomeStep({
       <View
         style={[
           styles.consentCard,
+          compact && styles.consentCardCompact,
           {
             backgroundColor: legalAccepted ? theme.primarySoft : theme.surfaceElevated,
             borderColor: legalAccepted ? theme.primary : theme.border,
@@ -123,6 +141,11 @@ const styles = StyleSheet.create({
     height: 72,
     marginBottom: 8,
   },
+  logoCompact: {
+    width: 48,
+    height: 48,
+    marginBottom: 4,
+  },
   heroSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 44,
@@ -132,11 +155,18 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "center",
   },
+  heroSertoCompact: {
+    fontSize: 34,
+    lineHeight: 53,
+  },
   heroLatin: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     marginTop: -2,
     marginBottom: 14,
+  },
+  heroLatinCompact: {
+    marginBottom: 8,
   },
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -145,12 +175,21 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 8,
   },
+  titleCompact: {
+    fontSize: 20,
+    lineHeight: 26,
+    marginBottom: 6,
+  },
   subtitle: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
     maxWidth: 320,
+  },
+  subtitleCompact: {
+    fontSize: 13,
+    lineHeight: 19,
   },
   trustCard: {
     width: "100%",
@@ -160,6 +199,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 8,
     marginTop: 18,
+  },
+  trustCardCompact: {
+    marginTop: 12,
+    paddingVertical: 10,
+    gap: 6,
   },
   trustRow: {
     flexDirection: "row",
@@ -180,6 +224,11 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     marginTop: 14,
     gap: 10,
+  },
+  consentCardCompact: {
+    marginTop: 10,
+    paddingVertical: 10,
+    gap: 8,
   },
   consentCheckRow: {
     flexDirection: "row",

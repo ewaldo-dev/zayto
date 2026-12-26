@@ -2,20 +2,17 @@ import React, { useState } from "react";
 import {
   Image,
   Keyboard,
-  Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { History, Send, X } from "lucide-react-native";
+import { History, Send } from "lucide-react-native";
+import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
-import { useKeyboardHeight } from "../../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -49,7 +46,6 @@ interface FeedbackFormContentProps {
   screenshotUri: string | null;
   routeLabel: string;
   submitting: boolean;
-  bottomSafePad: number;
   onSubmit: (payload: FeedbackFormPayload) => void;
 }
 
@@ -57,7 +53,6 @@ function FeedbackFormContent({
   screenshotUri,
   routeLabel,
   submitting,
-  bottomSafePad,
   onSubmit,
 }: FeedbackFormContentProps) {
   const theme = useSuryoyeTheme();
@@ -81,11 +76,7 @@ function FeedbackFormContent({
   };
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.formContent, { paddingBottom: bottomSafePad }]}
-    >
+    <View style={styles.formContent}>
       <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Waar gaat het over?</Text>
       <View style={styles.chipRow}>
         {FEEDBACK_CATEGORY_OPTIONS.map((opt) => {
@@ -131,6 +122,7 @@ function FeedbackFormContent({
           placeholderTextColor={theme.textMuted}
           accessibilityHint="Deel geen persoonsgegevens."
           multiline
+          scrollEnabled={false}
           maxLength={1000}
           textAlignVertical="top"
           underlineColorAndroid="transparent"
@@ -205,19 +197,20 @@ function FeedbackFormContent({
 
       <SuryoyeButton
         label="Verstuur feedback"
+        haptic="impact"
         onPress={handleSubmit}
         disabled={!canSubmit && !submitting}
         loading={submitting}
         icon={<Send size={16} color={canSubmit ? theme.onPrimary : theme.disabledText} />}
         style={styles.submitBtn}
       />
-    </ScrollView>
+    </View>
   );
 }
 
 /**
- * Dutch in-app feedback modal with category chips, screenshot preview toggle,
- * keyboard-safe layout, and immediate offline/online confirmation state.
+ * Dutch in-app feedback modal built on BottomSheet with category chips,
+ * screenshot preview toggle, keyboard-safe scrolling, and immediate confirmation state.
  */
 export function FeedbackSheetModal({
   visible,
@@ -230,142 +223,53 @@ export function FeedbackSheetModal({
   onRetryError,
   onSubmit,
 }: FeedbackSheetModalProps) {
-  const theme = useSuryoyeTheme();
-  const insets = useSafeAreaInsets();
-  const { keyboardHeightSv, onContainerLayout, containerRef, rootRef } = useKeyboardHeight({
-    insideModal: true,
-  });
-  const bottomSafePad = Math.max(insets.bottom, 16) + 12;
-
-  const animatedBottomStyle = useAnimatedStyle(() => ({
-    paddingBottom: keyboardHeightSv.value,
-  }));
-
   const handleRequestClose = () => {
     if (submitting) return;
     onClose();
   };
 
   return (
-    <Modal
+    <BottomSheet
+      testID="feedback-sheet-modal"
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={handleRequestClose}
-      statusBarTranslucent
-    >
-      <View
-        ref={rootRef}
-        collapsable={false}
-        style={[styles.backdrop, { backgroundColor: theme.sheetBackdrop }]}
-        onLayout={onContainerLayout}
-      >
-        <Pressable
-          style={styles.backdropDismiss}
-          onPress={handleRequestClose}
-          disabled={submitting}
+      onClose={handleRequestClose}
+      dismissDisabled={submitting}
+      keyboardAware
+      scrollable
+      tone="canvas"
+      maxHeight="88%"
+      maxWidth={600}
+      backdropAccessibilityLabel="Sluit feedbackvenster"
+      header={
+        <SheetHeader
+          title="Feedback versturen"
+          closeDisabled={submitting}
+          closeAccessibilityLabel="Sluit feedbackvenster"
+          onClose={handleRequestClose}
         />
-        <Animated.View
-          ref={containerRef}
-          collapsable={false}
-          style={[
-            styles.sheetContainer,
-            {
-              backgroundColor: theme.background,
-              borderColor: theme.border,
-              marginTop: Math.max(insets.top, 24),
-            },
-            animatedBottomStyle,
-          ]}
-        >
-          <View style={[styles.dragHandle, { backgroundColor: theme.sheetHandle }]} />
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>Feedback versturen</Text>
-            <Pressable
-              onPress={handleRequestClose}
-              disabled={submitting}
-              hitSlop={10}
-              style={[
-                styles.closeButton,
-                { backgroundColor: theme.surface, opacity: submitting ? 0.45 : 1 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Sluit feedbackvenster"
-              accessibilityState={{ disabled: submitting }}
-            >
-              <X size={18} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-
-          {submitResult ? (
-            <FeedbackConfirmationView
-              submitResult={submitResult}
-              bottomSafePad={bottomSafePad}
-              onClose={onClose}
-              onRetry={onRetryError}
-            />
-          ) : (
-            <FeedbackFormContent
-              key={sessionKey}
-              screenshotUri={screenshotUri}
-              routeLabel={routeLabel}
-              submitting={submitting}
-              bottomSafePad={bottomSafePad}
-              onSubmit={onSubmit}
-            />
-          )}
-        </Animated.View>
-      </View>
-    </Modal>
+      }
+    >
+      {submitResult ? (
+        <FeedbackConfirmationView
+          submitResult={submitResult}
+          onClose={onClose}
+          onRetry={onRetryError}
+        />
+      ) : (
+        <FeedbackFormContent
+          key={sessionKey}
+          screenshotUri={screenshotUri}
+          routeLabel={routeLabel}
+          submitting={submitting}
+          onSubmit={onSubmit}
+        />
+      )}
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  backdropDismiss: {
-    flex: 1,
-  },
-  sheetContainer: {
-    width: "100%",
-    maxWidth: 600,
-    alignSelf: "center",
-    borderTopLeftRadius: RADII.sheetTop,
-    borderTopRightRadius: RADII.sheetTop,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    paddingTop: 10,
-    paddingHorizontal: 18,
-    maxHeight: "88%",
-  },
-  dragHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: RADII.pill,
-    alignSelf: "center",
-    marginBottom: 10,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 14,
-  },
-  title: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 19,
-  },
-  closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   formContent: {
-    paddingBottom: 24,
     gap: 12,
   },
   sectionLabel: {
@@ -392,7 +296,6 @@ const styles = StyleSheet.create({
   },
   textArea: {
     minHeight: 96,
-    maxHeight: 160,
     borderWidth: 1.5,
     borderRadius: RADII.inner,
     paddingHorizontal: 12,

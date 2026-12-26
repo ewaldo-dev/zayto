@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RotateCcw } from "lucide-react-native";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -25,7 +26,6 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
   onPrimaryPress,
 }) => {
   const theme = useSuryoyeTheme();
-  const activeBg = primaryTone === "success" ? theme.success : theme.primary;
 
   return (
     <View style={[styles.outerBorder, { borderTopColor: theme.border }]}>
@@ -35,33 +35,33 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
           disabled={!hasInk}
           accessibilityRole="button"
           accessibilityLabel="Wissen"
+          accessibilityState={{ disabled: !hasInk }}
           style={[
             styles.secondaryBtn,
             {
-              backgroundColor: theme.surfaceElevated,
+              backgroundColor: hasInk ? theme.surfaceElevated : theme.disabledSurface,
               borderColor: theme.border,
-              opacity: hasInk ? 1 : 0.45,
             },
           ]}
         >
-          <RotateCcw size={18} color={theme.textPrimary} />
-          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Wis</Text>
+          <RotateCcw size={18} color={hasInk ? theme.textPrimary : theme.disabledText} />
+          <Text
+            style={[
+              styles.secondaryBtnText,
+              { color: hasInk ? theme.textPrimary : theme.disabledText },
+            ]}
+          >
+            Wis
+          </Text>
         </Pressable>
 
-        <Pressable
-          onPress={onPrimaryPress}
+        <SuryoyeButton
+          label={primaryLabel}
+          variant={primaryTone === "success" ? "growth" : "primary"}
           disabled={primaryDisabled}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            {
-              backgroundColor: primaryDisabled ? theme.archStroke : activeBg,
-              opacity: pressed ? 0.88 : 1,
-            },
-          ]}
-        >
-          <Text style={styles.primaryBtnText}>{primaryLabel}</Text>
-        </Pressable>
+          onPress={onPrimaryPress}
+          style={styles.primaryBtn}
+        />
       </View>
     </View>
   );
@@ -96,14 +96,5 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  primaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    color: "#FFFFFF",
   },
 });

@@ -39,9 +39,13 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} minBottomPadding={28}>
-      <SheetHeader title="Lijstopties" closeVariant="plain" onClose={onClose} />
-
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      scrollable
+      minBottomPadding={28}
+      header={<SheetHeader title="Lijstopties" closeVariant="plain" onClose={onClose} />}
+    >
       <View style={styles.content}>
         <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>VOLGORDE</Text>

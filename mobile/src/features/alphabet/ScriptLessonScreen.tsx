@@ -279,7 +279,6 @@ export default function ScriptLessonScreen() {
                       label={ctrl.introCtaLabel}
                       onPress={ctrl.handleAdvance}
                       variant="primary"
-                      haptic="none"
                       trailingIcon={
                         !ctrl.introCtaIsJoiningStep ? (
                           <ArrowRight size={17} color={theme.onPrimary} />
@@ -335,7 +334,6 @@ export default function ScriptLessonScreen() {
                           }
                           onPress={ctrl.handleAdvance}
                           variant={isCorrectAnswer ? "growth" : "primary"}
-                          haptic="none"
                           trailingIcon={
                             <ArrowRight
                               size={17}

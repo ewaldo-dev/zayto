@@ -101,19 +101,30 @@ export const LearningPathActionSheet: React.FC<LearningPathActionSheetProps> = (
     <BottomSheet
       visible={visible}
       onClose={onClose}
+      scrollable={!listMode}
+      ownBottomPadding={listMode}
       maxHeight="82%"
       contentPaddingHorizontal={20}
       minBottomPadding={28}
-    >
-      {!listMode ? (
-        <>
+      header={
+        listMode ? (
+          <SheetHeader
+            title={list.title}
+            subtitle={list.subtitle}
+            onClose={onCloseList ?? onClose}
+          />
+        ) : (
           <SheetHeader
             title={header.title}
             subtitle={header.subtitle}
             pill={header.scoreLabel ? { label: header.scoreLabel, tone: "olive" } : undefined}
             onClose={onClose}
           />
-
+        )
+      }
+    >
+      {({ bottomPadding }) =>
+        !listMode ? (
           <View style={styles.actionList}>
             {actions.map((action) => (
               <SheetActionRow
@@ -126,28 +137,21 @@ export const LearningPathActionSheet: React.FC<LearningPathActionSheetProps> = (
               />
             ))}
           </View>
-        </>
-      ) : (
-        <View style={styles.listContainer}>
-          <SheetHeader
-            title={list.title}
-            subtitle={list.subtitle}
-            onClose={onCloseList ?? onClose}
-          />
-
+        ) : (
           <FlatList
             testID={list.testID}
             data={list.items}
             keyExtractor={(item) => item.id}
             style={styles.flatList}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={{ paddingBottom: Math.max(12, bottomPadding) }}
             showsVerticalScrollIndicator
             nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
             initialNumToRender={16}
             renderItem={renderListItem}
           />
-        </View>
-      )}
+        )
+      }
     </BottomSheet>
   );
 };
@@ -156,14 +160,9 @@ const styles = StyleSheet.create({
   actionList: {
     gap: 10,
   },
-  listContainer: {
-    flexShrink: 1,
-  },
   flatList: {
     flexGrow: 0,
     flexShrink: 1,
-  },
-  listContent: {
-    paddingBottom: 12,
+    minHeight: 0,
   },
 });

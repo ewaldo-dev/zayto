@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -135,7 +135,7 @@ interface LevelUpModalContentProps {
   dismissLevelUp: () => void;
 }
 
-const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
+const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
   toLevel,
   tier,
   dismissLevelUp,
@@ -199,104 +199,110 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = ({
   }));
 
   return (
-    <Modal
-      testID="level-up-modal"
-      visible
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={dismissLevelUp}
+    <View
+      testID="level-up-backdrop"
+      style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }]}
     >
-      <StatusBar style="light" animated />
-      <View
-        testID="level-up-backdrop"
-        style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }]}
+      {/* Falling confetti particles kept outside ScrollView */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {confettiSeeds.map((seed) => (
+          <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} />
+        ))}
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top + 24, 32),
+            paddingBottom: Math.max(insets.bottom + 24, 32),
+            paddingLeft: Math.max(insets.left + 16, 28),
+            paddingRight: Math.max(insets.right + 16, 28),
+          },
+        ]}
       >
-        {/* Falling confetti particles kept outside ScrollView */}
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {confettiSeeds.map((seed) => (
-            <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} />
-          ))}
-        </View>
+        <View style={styles.centerContent}>
+          {/* Rotating golden sunrays + emblem */}
+          <View style={styles.emblemStage}>
+            <Animated.View pointerEvents="none" style={[styles.raysWrap, raysAnimStyle]}>
+              <Svg width={260} height={260} viewBox="0 0 260 260">
+                {Array.from({ length: 12 }).map((_, idx) => {
+                  const angle = (idx * 30 * Math.PI) / 180;
+                  const a1 = angle - 0.08;
+                  const a2 = angle + 0.08;
+                  const x1 = 130 + Math.cos(a1) * 126;
+                  const y1 = 130 + Math.sin(a1) * 126;
+                  const x2 = 130 + Math.cos(a2) * 126;
+                  const y2 = 130 + Math.sin(a2) * 126;
+                  return (
+                    <Polygon
+                      key={idx}
+                      points={`130,130 ${x1},${y1} ${x2},${y2}`}
+                      fill={tier.secondaryColor}
+                      opacity={0.18}
+                    />
+                  );
+                })}
+              </Svg>
+            </Animated.View>
 
-        <ScrollView
-          style={styles.scroll}
-          bounces={false}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.scrollContent,
-            {
-              paddingTop: Math.max(insets.top + 24, 32),
-              paddingBottom: Math.max(insets.bottom + 24, 32),
-            },
-          ]}
-        >
-          <View style={styles.centerContent}>
-            {/* Rotating golden sunrays + emblem */}
-            <View style={styles.emblemStage}>
-              <Animated.View pointerEvents="none" style={[styles.raysWrap, raysAnimStyle]}>
-                <Svg width={260} height={260} viewBox="0 0 260 260">
-                  {Array.from({ length: 12 }).map((_, idx) => {
-                    const angle = (idx * 30 * Math.PI) / 180;
-                    const a1 = angle - 0.08;
-                    const a2 = angle + 0.08;
-                    const x1 = 130 + Math.cos(a1) * 126;
-                    const y1 = 130 + Math.sin(a1) * 126;
-                    const x2 = 130 + Math.cos(a2) * 126;
-                    const y2 = 130 + Math.sin(a2) * 126;
-                    return (
-                      <Polygon
-                        key={idx}
-                        points={`130,130 ${x1},${y1} ${x2},${y2}`}
-                        fill={tier.secondaryColor}
-                        opacity={0.18}
-                      />
-                    );
-                  })}
-                </Svg>
-              </Animated.View>
-
-              <Animated.View style={badgeAnimStyle}>
-                <LevelBadge tier={tier} size={132} />
-              </Animated.View>
-            </View>
-
-            <Animated.View style={[styles.textBlock, textAnimStyle]}>
-              <Text style={[styles.kicker, { color: tier.secondaryColor }]}>
-                Nieuw level behaald
-              </Text>
-              <Text style={[styles.levelHeading, { color: theme.onSolid }]}>Level {toLevel}</Text>
-
-              <Text style={[styles.sertoTitle, { color: theme.onSolid }]}>
-                {padSertoText(tier.titleSuraytSerto)}
-              </Text>
-              <Text style={[styles.rankSub, { color: theme.onSolidMuted }]}>
-                {tier.titleSuraytLat}
-              </Text>
-              <Text style={[styles.rankNl, { color: theme.onSolidMuted }]}>{tier.titleNl}</Text>
-
-              <SuryoyeButton
-                testID="level-up-continue-btn"
-                label="Doorgaan"
-                onPress={dismissLevelUp}
-                haptic="selection"
-                style={[
-                  styles.continueBtn,
-                  {
-                    backgroundColor: tier.secondaryColor,
-                    borderColor: tier.secondaryColor,
-                  },
-                ]}
-                labelStyle={[styles.continueText, { color: theme.onGold }]}
-              />
+            <Animated.View style={badgeAnimStyle}>
+              <LevelBadge tier={tier} size={132} />
             </Animated.View>
           </View>
-        </ScrollView>
-      </View>
-    </Modal>
+
+          <Animated.View style={[styles.textBlock, textAnimStyle]}>
+            <Text style={[styles.kicker, { color: tier.secondaryColor }]}>Nieuw level behaald</Text>
+            <Text style={[styles.levelHeading, { color: theme.onSolid }]}>Level {toLevel}</Text>
+
+            <Text style={[styles.sertoTitle, { color: theme.onSolid }]}>
+              {padSertoText(tier.titleSuraytSerto)}
+            </Text>
+            <Text style={[styles.rankSub, { color: theme.onSolidMuted }]}>
+              {tier.titleSuraytLat}
+            </Text>
+            <Text style={[styles.rankNl, { color: theme.onSolidMuted }]}>{tier.titleNl}</Text>
+
+            <SuryoyeButton
+              testID="level-up-continue-btn"
+              label="Doorgaan"
+              onPress={dismissLevelUp}
+              haptic="selection"
+              style={[
+                styles.continueBtn,
+                {
+                  backgroundColor: tier.secondaryColor,
+                  borderColor: tier.secondaryColor,
+                },
+              ]}
+              labelStyle={[styles.continueText, { color: theme.onGold }]}
+            />
+          </Animated.View>
+        </View>
+      </ScrollView>
+    </View>
   );
 };
+
+const LevelUpModalContent: React.FC<LevelUpModalContentProps> = (props) => (
+  <Modal
+    testID="level-up-modal"
+    visible
+    transparent
+    animationType="fade"
+    statusBarTranslucent
+    navigationBarTranslucent
+    onRequestClose={props.dismissLevelUp}
+  >
+    <StatusBar style="light" animated />
+    <SafeAreaProvider>
+      <LevelUpModalBody {...props} />
+    </SafeAreaProvider>
+  </Modal>
+);
 
 const styles = StyleSheet.create({
   backdrop: {
@@ -310,7 +316,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 28,
   },
   centerContent: {
     width: "100%",

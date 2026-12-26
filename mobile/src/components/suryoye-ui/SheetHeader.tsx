@@ -18,6 +18,7 @@ export interface SheetHeaderProps {
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onClose: () => void;
+  closeDisabled?: boolean;
   closeAccessibilityLabel?: string;
   closeVariant?: "circle" | "plain";
   bordered?: boolean;
@@ -38,6 +39,7 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
   leading,
   trailing,
   onClose,
+  closeDisabled = false,
   closeAccessibilityLabel = "Sluiten",
   closeVariant = "circle",
   bordered = false,
@@ -95,15 +97,18 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
           {trailing}
           <Pressable
             onPress={onClose}
+            disabled={closeDisabled}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={closeAccessibilityLabel}
+            accessibilityState={{ disabled: closeDisabled }}
             style={[
               styles.closeBtnBase,
               closeVariant === "circle" && [
                 styles.closeBtnCircle,
                 { backgroundColor: theme.surface },
               ],
+              closeDisabled && styles.closeBtnDisabled,
             ]}
           >
             <X size={closeVariant === "circle" ? 18 : 20} color={theme.textSecondary} />
@@ -183,5 +188,8 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
+  },
+  closeBtnDisabled: {
+    opacity: 0.45,
   },
 });

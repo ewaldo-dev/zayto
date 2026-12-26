@@ -26,21 +26,23 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
     <BottomSheet
       visible
       onClose={onClose}
+      scrollable
       tone="canvas"
       showHandle={false}
       contentPaddingHorizontal={0}
       contentPaddingTop={0}
       minBottomPadding={26}
       backdropAccessibilityLabel="Sluit uitleg"
+      header={
+        <SheetHeader
+          title={`${def.labelNl} (${def.suraytLat})`}
+          icon={<BookMarked size={16} color={theme.primaryText} />}
+          closeVariant="plain"
+          bordered
+          onClose={onClose}
+        />
+      }
     >
-      <SheetHeader
-        title={`${def.labelNl} (${def.suraytLat})`}
-        icon={<BookMarked size={16} color={theme.primaryText} />}
-        closeVariant="plain"
-        bordered
-        onClose={onClose}
-      />
-
       <View style={styles.body}>
         <Text style={[styles.sertoTerm, { color: theme.primaryText }]}>
           {padSertoText(def.suraytSerto)}

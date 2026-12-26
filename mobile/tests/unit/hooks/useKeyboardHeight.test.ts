@@ -1,4 +1,4 @@
-import { computeKeyboardLift } from "../../../src/hooks/useKeyboardHeight";
+import { computeKeyboardLift, updateModalBaseline } from "../../../src/hooks/useKeyboardHeight";
 
 jest.mock("react-native-reanimated", () => ({
   Easing: { out: () => () => 0, cubic: () => 0 },
@@ -58,5 +58,40 @@ describe("computeKeyboardLift", () => {
   it("returns 0 when keyboard is hidden", () => {
     expect(computeKeyboardLift("android", 0, 792, 792)).toBe(0);
     expect(computeKeyboardLift("ios", 0)).toBe(0);
+  });
+});
+
+describe("updateModalBaseline & adjustResize race", () => {
+  it("keeps the pre-keyboard baseline when adjustResize fires onLayout before keyboardDidShow", () => {
+    // 1. Modal opens with keyboard closed (412x840)
+    let baseline = updateModalBaseline(null, 412, 840, false);
+    expect(baseline).toEqual({ width: 412, bottom: 840 });
+
+    // 2. Android adjustResize shrinks modal to 540dp BEFORE keyboardDidShow (kbOpen still false)
+    baseline = updateModalBaseline(baseline, 412, 540, false);
+    expect(baseline).toEqual({ width: 412, bottom: 840 });
+
+    // 3. keyboardDidShow arrives with 300dp keyboard -> lift is 0 (no double lift)
+    expect(computeKeyboardLift("android", 300, 540, baseline!.bottom)).toBe(0);
+  });
+
+  it("lifts full keyboard height when modal stays full-screen under edge-to-edge overlay", () => {
+    const baseline = updateModalBaseline(null, 412, 840, false);
+    expect(computeKeyboardLift("android", 300, 840, baseline!.bottom)).toBe(300);
+  });
+
+  it("does not record a shrunk baseline when width changes while keyboard is open, then resets when closed", () => {
+    const portrait = updateModalBaseline(null, 412, 840, false);
+    // Rotate to landscape while keyboard is still open
+    const duringKb = updateModalBaseline(portrait, 840, 212, true);
+    expect(duringKb).toEqual(portrait);
+
+    // Keyboard closes in landscape -> baseline resets cleanly
+    const afterKb = updateModalBaseline(duringKb, 840, 412, false);
+    expect(afterKb).toEqual({ width: 840, bottom: 412 });
+  });
+
+  it("leaves baseline null when mounted with an already open keyboard", () => {
+    expect(updateModalBaseline(null, 412, 540, true)).toBeNull();
   });
 });

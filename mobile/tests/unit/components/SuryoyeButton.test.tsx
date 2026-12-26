@@ -1,0 +1,119 @@
+import React from "react";
+import { StyleSheet, View } from "react-native";
+import { fireEvent, render } from "@testing-library/react-native";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../src/core/utils/hapticsUtils";
+import {
+  SuryoyeButton,
+  SuryoyeButtonVariant,
+} from "../../../src/components/suryoye-ui/SuryoyeButton";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerImpactHaptic: jest.fn(),
+  triggerSelectionHaptic: jest.fn(),
+  triggerNotificationHaptic: jest.fn(),
+}));
+
+describe("SuryoyeButton", () => {
+  const theme = buildSuryoyeTheme("light");
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test.each<[SuryoyeButtonVariant, string, string]>([
+    ["primary", theme.primary, theme.onPrimary],
+    ["secondary", theme.surfaceElevated, theme.textPrimary],
+    ["growth", theme.olive, theme.onOlive],
+    ["saffron", theme.saffron, theme.onSaffron],
+    ["ghost", "transparent", theme.textPrimary],
+  ])("renders %s variant with WCAG tokens", async (variant, expectedBg, expectedInk) => {
+    const { getByRole, getByText } = await render(
+      <SuryoyeButton label="Actie" variant={variant} onPress={jest.fn()} />
+    );
+
+    const button = getByRole("button");
+    const buttonStyle = StyleSheet.flatten(button.props.style) as {
+      backgroundColor?: string;
+      minHeight?: number;
+    };
+    const labelStyle = StyleSheet.flatten(getByText("Actie").props.style) as { color?: string };
+
+    expect(buttonStyle.backgroundColor).toBe(expectedBg);
+    expect(buttonStyle.minHeight).toBe(48);
+    expect(labelStyle.color).toBe(expectedInk);
+  });
+
+  test("supports custom style override, icon, and trailingIcon", async () => {
+    const { getByRole, getByTestId } = await render(
+      <SuryoyeButton
+        label="Verder"
+        variant="saffron"
+        style={{ flex: 1 }}
+        icon={<View testID="leading-icon" />}
+        trailingIcon={<View testID="trailing-icon" />}
+        onPress={jest.fn()}
+      />
+    );
+
+    const buttonStyle = StyleSheet.flatten(getByRole("button").props.style) as { flex?: number };
+    expect(buttonStyle.flex).toBe(1);
+    expect(getByTestId("leading-icon")).toBeTruthy();
+    expect(getByTestId("trailing-icon")).toBeTruthy();
+  });
+
+  test("blocks presses and exposes disabled/busy accessibility states", async () => {
+    const onPress = jest.fn();
+    const { getByRole, rerender } = await render(
+      <SuryoyeButton
+        label="Verstuur"
+        disabled
+        accessibilityHint="Nog niet beschikbaar"
+        onPress={onPress}
+      />
+    );
+
+    const disabledBtn = getByRole("button");
+    expect(disabledBtn.props.accessibilityState).toEqual({ disabled: true, busy: false });
+    expect(disabledBtn.props.accessibilityHint).toBe("Nog niet beschikbaar");
+    await fireEvent.press(disabledBtn);
+    expect(onPress).not.toHaveBeenCalled();
+
+    await rerender(<SuryoyeButton label="Verstuur" loading onPress={onPress} />);
+    const loadingBtn = getByRole("button");
+    expect(loadingBtn.props.accessibilityState).toEqual({ disabled: true, busy: true });
+    await fireEvent.press(loadingBtn);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  test("does not trigger haptics by default and triggers configured haptic mode only", async () => {
+    const onPress = jest.fn();
+    const { getByRole, rerender } = await render(<SuryoyeButton label="Test" onPress={onPress} />);
+
+    await fireEvent.press(getByRole("button"));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(triggerImpactHaptic).not.toHaveBeenCalled();
+    expect(triggerSelectionHaptic).not.toHaveBeenCalled();
+    expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+
+    await rerender(<SuryoyeButton label="Test" haptic="none" onPress={onPress} />);
+    await fireEvent.press(getByRole("button"));
+    expect(triggerImpactHaptic).not.toHaveBeenCalled();
+
+    await rerender(<SuryoyeButton label="Test" haptic="impact" onPress={onPress} />);
+    await fireEvent.press(getByRole("button"));
+    expect(triggerImpactHaptic).toHaveBeenCalledTimes(1);
+
+    await rerender(<SuryoyeButton label="Test" haptic="selection" onPress={onPress} />);
+    await fireEvent.press(getByRole("button"));
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+
+    await rerender(<SuryoyeButton label="Test" haptic="success" onPress={onPress} />);
+    await fireEvent.press(getByRole("button"));
+    expect(triggerNotificationHaptic).toHaveBeenCalledWith("success");
+  });
+});

@@ -1,18 +1,35 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
 import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { SearchField } from "../../components/suryoye-ui/SearchField";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { suraytAudio } from "../../engine/audio";
+import { useAudioPlaybackState } from "../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { centeredContentStyle } from "../../theme/layout";
+import {
+  centeredContentStyle,
+  COMPACT_WIDTH_BREAKPOINT,
+  computeGridCardWidth,
+  CONTENT_MAX_WIDTH,
+} from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { LetterCard } from "./components/LetterCard";
 import { LetterDetailModal } from "./components/LetterDetailModal";
 import { VowelTabView } from "./components/VowelTabView";
 import { useAlphabetHubController } from "./hooks/useAlphabetHubController";
 import {
+  CardAudioTarget,
   getCardAudioTarget,
   getLetterCardSoundDisplay,
   JOINING_CONCEPT_EXPLANATION_NL,
@@ -25,10 +42,42 @@ import {
  * - Separates passive reference from active speaking practice ('Oefen letters' entry point).
  * - Supports bookmarking letters via the 'Bewaard' filter without cluttering grid tiles.
  */
+const LETTER_GRID_GAP = 10;
+
 export default function AlphabetHubScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useAlphabetHubController();
+  const audioState = useAudioPlaybackState();
+  const { width: windowWidth } = useWindowDimensions();
+  const isCompactWidth = windowWidth < COMPACT_WIDTH_BREAKPOINT;
+  const gridColumns = isCompactWidth ? 2 : 3;
+  const fallbackGridWidth = Math.max(0, Math.min(windowWidth, CONTENT_MAX_WIDTH) - 32);
+  const [measuredGridWidth, setMeasuredGridWidth] = useState(0);
+  const effectiveGridWidth = measuredGridWidth > 0 ? measuredGridWidth : fallbackGridWidth;
+  const letterCardWidth = computeGridCardWidth(effectiveGridWidth, gridColumns, LETTER_GRID_GAP);
   const isBaseBrowse = ctrl.activeFilter === "base" && ctrl.searchQuery.trim().length === 0;
+
+  const letterCardItems = useMemo(
+    () =>
+      ctrl.visibleLetters.map((letter) => ({
+        letter,
+        soundDisplay: getLetterCardSoundDisplay(letter, ctrl.allLetters, isBaseBrowse),
+        audioTarget: getCardAudioTarget(letter),
+      })),
+    [ctrl.visibleLetters, ctrl.allLetters, isBaseBrowse]
+  );
+
+  const handlePlayCardAudio = useCallback((target: CardAudioTarget) => {
+    triggerSelectionHaptic();
+    suraytAudio.togglePronunciation(target.itemKey, target.audioUrl, 1.0, target.audioAltUrl);
+  }, []);
+
+  const handleGridLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    if (nextWidth > 0) {
+      setMeasuredGridWidth((prev) => (Math.abs(nextWidth - prev) > 0.5 ? nextWidth : prev));
+    }
+  };
 
   return (
     <SafeAreaView
@@ -117,62 +166,69 @@ export default function AlphabetHubScreen() {
       >
         {ctrl.activeTab === "letters" ? (
           <>
-            <View style={styles.searchSortRow}>
+            <View
+              style={[styles.searchSortRow, isCompactWidth && styles.searchSortRowCompact]}
+              testID="alphabet-search-sort-row"
+            >
               <SearchField
                 value={ctrl.searchQuery}
                 onChangeText={ctrl.setSearchQuery}
                 placeholder="Zoek letter of klank..."
                 size="sm"
-                style={styles.searchField}
+                style={[styles.searchField, isCompactWidth && styles.searchFieldCompact]}
               />
 
-              <Pressable
-                onPress={ctrl.toggleSortOrder}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  ctrl.sortOrder === "syriac"
-                    ? "Sorteervolgorde: Olaf naar Taw"
-                    : "Sorteervolgorde: A naar Z"
-                }
-                style={({ pressed }) => [
-                  styles.sortBtn,
-                  {
-                    backgroundColor: theme.surfaceElevated,
-                    borderColor: theme.border,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
+              <View
+                style={[styles.searchActionsRow, isCompactWidth && styles.searchActionsRowCompact]}
               >
-                <ArrowUpDown size={13} color={theme.primaryText} />
-                <Text style={[styles.sortLabel, { color: theme.textPrimary }]} numberOfLines={1}>
-                  {ctrl.sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
-                </Text>
-              </Pressable>
+                <Pressable
+                  onPress={ctrl.toggleSortOrder}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    ctrl.sortOrder === "syriac"
+                      ? "Sorteervolgorde: Olaf naar Taw"
+                      : "Sorteervolgorde: A naar Z"
+                  }
+                  style={({ pressed }) => [
+                    styles.sortBtn,
+                    {
+                      backgroundColor: theme.surfaceElevated,
+                      borderColor: theme.border,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <ArrowUpDown size={13} color={theme.primaryText} />
+                  <Text style={[styles.sortLabel, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {ctrl.sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
+                  </Text>
+                </Pressable>
 
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  ctrl.setShowJoiningInfo((prev) => !prev);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: ctrl.showJoiningInfo }}
-                accessibilityLabel="Uitleg over 2 en 4 vormen in Serto"
-                style={({ pressed }) => [
-                  styles.infoIconBtn,
-                  {
-                    backgroundColor: ctrl.showJoiningInfo
-                      ? theme.primarySoft
-                      : theme.surfaceElevated,
-                    borderColor: ctrl.showJoiningInfo ? theme.primary : theme.border,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Info
-                  size={16}
-                  color={ctrl.showJoiningInfo ? theme.primaryText : theme.textSecondary}
-                />
-              </Pressable>
+                <Pressable
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    ctrl.setShowJoiningInfo((prev) => !prev);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: ctrl.showJoiningInfo }}
+                  accessibilityLabel="Uitleg over 2 en 4 vormen in Serto"
+                  style={({ pressed }) => [
+                    styles.infoIconBtn,
+                    {
+                      backgroundColor: ctrl.showJoiningInfo
+                        ? theme.primarySoft
+                        : theme.surfaceElevated,
+                      borderColor: ctrl.showJoiningInfo ? theme.primary : theme.border,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <Info
+                    size={16}
+                    color={ctrl.showJoiningInfo ? theme.primaryText : theme.textSecondary}
+                  />
+                </Pressable>
+              </View>
             </View>
 
             <ScrollView
@@ -260,14 +316,30 @@ export default function AlphabetHubScreen() {
                 </Text>
               </View>
             ) : (
-              <View style={styles.letterGrid}>
-                {ctrl.visibleLetters.map((letter) => (
+              <View
+                style={styles.letterGrid}
+                onLayout={handleGridLayout}
+                testID="alphabet-letter-grid"
+              >
+                {letterCardItems.map(({ letter, soundDisplay, audioTarget }) => (
                   <LetterCard
                     key={letter.id}
                     letter={letter}
-                    soundDisplay={getLetterCardSoundDisplay(letter, ctrl.allLetters, isBaseBrowse)}
-                    audioTarget={getCardAudioTarget(letter)}
+                    cardWidth={letterCardWidth}
+                    soundDisplay={soundDisplay}
+                    audioTarget={audioTarget}
                     isSaved={ctrl.savedLetterIds.has(letter.id)}
+                    isAudioLoading={
+                      Boolean(audioTarget) &&
+                      audioState.activeItemId === audioTarget?.itemKey &&
+                      audioState.status === "loading"
+                    }
+                    isAudioPlaying={
+                      Boolean(audioTarget) &&
+                      audioState.activeItemId === audioTarget?.itemKey &&
+                      audioState.status === "playing"
+                    }
+                    onPlayAudio={handlePlayCardAudio}
                     onPress={ctrl.setSelectedLetter}
                   />
                 ))}
@@ -338,9 +410,26 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
   },
+  searchSortRowCompact: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
   searchField: {
     flex: 1,
     minWidth: 0,
+  },
+  searchFieldCompact: {
+    flex: 0,
+    width: "100%",
+  },
+  searchActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 0,
+  },
+  searchActionsRowCompact: {
+    justifyContent: "flex-start",
   },
   sortBtn: {
     height: 38,
@@ -408,7 +497,8 @@ const styles = StyleSheet.create({
   letterGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    alignItems: "stretch",
+    gap: LETTER_GRID_GAP,
   },
   emptyBox: {
     borderRadius: 16,
