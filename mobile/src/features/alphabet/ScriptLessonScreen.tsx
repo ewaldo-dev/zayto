@@ -71,7 +71,7 @@ export default function ScriptLessonScreen() {
       router.back();
       return;
     }
-    router.replace("/(tabs)" as any);
+    router.replace("/(tabs)");
   };
 
   const exitTitle =
@@ -118,8 +118,12 @@ export default function ScriptLessonScreen() {
           isWeakMode={ctrl.isWeakMode}
           isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
           nextScriptLesson={ctrl.nextScriptLesson}
-          onStartPhaseExam={() => router.replace("/alphabet/exam?mode=phase" as any)}
-          onOpenNextLesson={(nextId) => router.replace(`/alphabet/lesson/${nextId}` as any)}
+          onStartPhaseExam={() =>
+            router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
+          }
+          onOpenNextLesson={(nextId) =>
+            router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextId } })
+          }
           onRestart={ctrl.handleRestart}
           onBack={handleExit}
         />

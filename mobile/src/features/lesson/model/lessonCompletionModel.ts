@@ -1,3 +1,5 @@
+import type { Href } from "expo-router";
+
 export type LessonSessionMode = "normal" | "refresh" | "remediation" | "speaking" | "write";
 
 export type LessonCompletionActionKind =
@@ -43,6 +45,11 @@ export interface LessonCompletionParams {
   isEntryShortcut?: boolean;
 }
 
+export interface LessonRouteParams {
+  mode?: "refresh" | "remediation" | "write" | "speaking";
+  examKey?: string;
+}
+
 export interface LessonCompletionResolution {
   titleNl: string;
   subtitleNl: string;
@@ -50,17 +57,17 @@ export interface LessonCompletionResolution {
   primaryAction: {
     kind: LessonCompletionActionKind;
     labelNl: string;
-    targetRoute?: string;
+    targetRoute?: Href;
     tone: LessonCompletionTone;
   };
   secondaryAction: {
     kind: LessonCompletionSecondaryKind;
     labelNl: string;
-    targetRoute?: string;
+    targetRoute?: Href;
   } | null;
 }
 
-const LEARN_PATH_ROUTE = "/(tabs)/learn";
+const LEARN_PATH_ROUTE: Href = "/(tabs)/learn";
 
 export function resolveLessonSessionMode(
   mode: string | undefined,
@@ -73,19 +80,22 @@ export function resolveLessonSessionMode(
   return "normal";
 }
 
-export function buildLessonExamRoute(examKey: string): string {
-  return `/exam/${encodeURIComponent(examKey)}`;
+export function buildLessonExamRoute(examKey: string): Href {
+  return { pathname: "/exam/[key]", params: { key: examKey } };
 }
 
-export function buildLessonRemediationRoute(lessonId: string, examKey: string): string {
-  return (
-    `/lesson/${encodeURIComponent(lessonId)}` +
-    `?mode=remediation&examKey=${encodeURIComponent(examKey)}`
-  );
+export function buildLessonRemediationRoute(lessonId: string, examKey: string): Href {
+  return {
+    pathname: "/lesson/[id]",
+    params: { id: lessonId, mode: "remediation", examKey },
+  };
 }
 
-export function buildLessonRefreshRoute(lessonId: string): string {
-  return `/lesson/${encodeURIComponent(lessonId)}?mode=refresh`;
+export function buildLessonRefreshRoute(lessonId: string): Href {
+  return {
+    pathname: "/lesson/[id]",
+    params: { id: lessonId, mode: "refresh" },
+  };
 }
 
 function buildLearnPathExit(

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -55,8 +55,8 @@ export default function DictionaryScreen() {
   }
 
   const handleNavigate = useCallback(
-    (path: string) => {
-      router.push(path as any);
+    (path: Href) => {
+      router.push(path);
     },
     [router]
   );
@@ -68,7 +68,7 @@ export default function DictionaryScreen() {
   const handleOpenWriteWord = useCallback(
     (word: { id: string }) => {
       ctrl.handleCloseDetail();
-      router.push({ pathname: "/dictionary/write", params: { wordId: word.id } } as any);
+      router.push({ pathname: "/dictionary/write", params: { wordId: word.id } });
     },
     [ctrl, router]
   );

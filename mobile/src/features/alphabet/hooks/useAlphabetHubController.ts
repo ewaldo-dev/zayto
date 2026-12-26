@@ -122,7 +122,7 @@ export function useAlphabetHubController() {
   const openPractice = useCallback(() => {
     triggerImpactHaptic("light");
     const focusParam = activeTab === "vowels" ? "vowels" : "letters";
-    router.push(`/alphabet/practice?focus=${focusParam}` as any);
+    router.push({ pathname: "/alphabet/practice", params: { focus: focusParam } });
   }, [activeTab, router]);
 
   const openVowelsTab = useCallback(() => {
@@ -135,7 +135,7 @@ export function useAlphabetHubController() {
     (letter: AlphabetLetterItem) => {
       triggerImpactHaptic("light");
       setSelectedLetter(null);
-      router.push({ pathname: "/alphabet/write", params: { letterId: letter.id } } as any);
+      router.push({ pathname: "/alphabet/write", params: { letterId: letter.id } });
     },
     [router]
   );

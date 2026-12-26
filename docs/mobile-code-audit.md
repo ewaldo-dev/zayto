@@ -360,14 +360,18 @@ Additionally, `expo-audio` ~58.0.12 provides `AudioPlaylist` (`createAudioPlayli
 
 > **Status:** Complete. All 90 haptic-using source files route through `mobile/src/core/utils/hapticsUtils.ts`, 0 files outside `hapticsUtils.ts` import `expo-haptics` directly, and `mobile/scripts/check-architecture.mjs` enforces the boundary in CI (`npm run check:arch`). `hapticsUtils.ts` includes a `Platform.OS === "web"` early return, semantic string-literal APIs (`ImpactHapticKind`, `NotificationHapticKind`), and dedicated unit tests in `mobile/tests/unit/core/hapticsUtils.test.ts`. Blocking `await Haptics.*` calls before navigation/toggles were replaced with fire-and-forget helpers.
 
-### 3.5 `useKeyboardHeight`: Return the Lift Style Directly
+### 3.5 `useKeyboardHeight`: Return the Lift Style Directly (Done)
+
+> **Status:** Complete. `useKeyboardHeight()` now returns `keyboardLiftStyle` directly (via `useAnimatedStyle`, switching `keyboardHeightSv` updates to `.set(...)` for React Compiler immutability), removing the repeated inline blocks from `LessonScreen.tsx`, `ReviewSessionScreen.tsx`, and `ExamScreen.tsx`. `BottomSheet.tsx` (`KeyboardAwareSheetShell`) keeps its custom `delegateBottomPadding` / `bottomInsetExtra` style, and `PhoneticTypeInput.tsx` remains unchanged. Covered by `useKeyboardHeight.test.ts`.
 
 **Files:** `mobile/src/hooks/useKeyboardHeight.ts` (164 LOC), used in `LessonScreen.tsx`, `ReviewSessionScreen.tsx`, `ExamScreen.tsx`, `FeedbackSheetModal.tsx`, `PhoneticTypeInput.tsx`.
 **Current custom code:** three screens repeat the same `useAnimatedStyle(() => ({ paddingBottom: keyboardHeightSv.value }))` and `edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}` toggle; `FeedbackSheetModal` repeats the animated style with `insideModal: true`.
 **Replacement:** return `keyboardLiftStyle` directly from `useKeyboardHeight` (via `useAnimatedStyle`) or add a `KeyboardLiftContainer` wrapper bundling `containerRef`, `onLayout`, and animated padding. Underlying measurement logic (iOS `keyboardWillShow`/`keyboardWillHide`, Android `keyboardDidShow`/`keyboardDidHide`, `measureInWindow`, `Keyboard.metrics()`) stays intact; it is intentionally different from `KeyboardAvoidingView` (AGENTS.md: "Never rely on Android KeyboardAvoidingView").
 **Risks:** `FeedbackSheetModal` uses `insideModal` and two refs (`rootRef` and `containerRef`); keep that variant separate. `useKeyboardHeight.test.ts` tests the pure `computeKeyboardLift` function; it stays as is.
 
-### 3.6 Small Shared Formatting and Typed Routes
+### 3.6 Small Shared Formatting and Typed Routes (Done)
+
+> **Status:** Complete. Extracted `formatClockDuration(sec)` into `mobile/src/engine/timeFormat.ts` (replacing `ExamTopBar.formatExamClock` and `HeroCardParts.formatHeroRemaining`, preserving `Math.floor` clamping and adding the `Number.isFinite` guard everywhere; covered by `timeFormat.test.ts`). Eliminated all 67 `as any` route casts across 15 files using typed Expo Router `Href` literals and `{ pathname, params }` objects, and tightened the string-typed route boundaries (`lessonCompletionModel.ts` with exported `LessonRouteParams`, Hero cards, `DictionaryListChrome.tsx`/`DictionaryScreen.tsx`, and `useLearnPathController.ts`). Verified 0 `\bas any\b` matches in `mobile/src/`.
 
 - **mm:ss formatter:** `formatTime` in `ExamScreen.tsx`, `formatClock` in `ScriptExamScreen.tsx`, and `formatHeroRemaining` in `HeroCardParts.tsx` are identical. Replace with one helper in a domain file (e.g. `mobile/src/engine/timeFormat.ts`) and import it in all three places. No new package.
 - **Typed routes:** `mobile/app.json` enables `expo-router` typed routes, but dozens of calls cast `as any` (e.g. `DashboardScreen.tsx` lines 88-134, `useLearnPathController.ts` lines 226-389, `ExamScreen.tsx`, `ScriptLessonScreen.tsx`, `OnboardingScreen.tsx`). Use `Href` objects (`{ pathname: "...", params: {...} }`) or generated route types so `typedRoutes` type safety is not bypassed. This is a types-only cleanup with no runtime impact, and it helps keep route references safe during refactors.
@@ -409,7 +413,7 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 | `useAudioSequencePlayer`: reuse `useAudioPlaybackState()` (3.2) | Low | Low | Low | Done (`975d8d5`; live button feedback follow-up completed for `WritingTrainerScreen`, `WritingExerciseStep`, `VerbConjugationModal`, `StruggleWordsCard`) |
 | Type `engine/audio.ts` with `AudioPlayer`/`AudioStatus` (3.3) | Low | Low | Low to medium | Done (`audio.ts` SDK 58 types + `stopOwned`/settlement API, `jest.setup.ts`, `audioPlaybackManager.test.ts`) |
 | `AudioPlaylist` replacing `useAudioSequencePlayer` (3.2) | Medium to high | High | High (rate/fallback unconfirmed) | Pending |
-| `useKeyboardHeight` lift style/container (3.5) | Low | Low | Low | Pending |
-| mm:ss formatter and typed route casts (3.6) | Low | Low | Low | Pending |
+| `useKeyboardHeight` lift style/container (3.5) | Low | Low | Low | Done (`keyboardLiftStyle` returned from `useKeyboardHeight`; adopted in `LessonScreen`, `ReviewSessionScreen`, `ExamScreen`; `useKeyboardHeight.test.ts`) |
+| mm:ss formatter and typed route casts (3.6) | Low | Low | Low | Done (`engine/timeFormat.ts` + `timeFormat.test.ts`; all 67 `as any` route casts removed across 15 files; 0 `\bas any\b` in `mobile/src/`) |
 
 Recommended next order: finish adopting `ScreenTopBar` and `EmptyStateView` on the remaining detail screens (2.10), then tackle the remaining low-risk inline primitives (`SearchField`, `AudioIconButton`, `WordListRow`, `Pill`, `SuryoyeButton`/summary primitives in 2.7) and `hapticsUtils` cleanup (3.4); only after that move to 2.4, 2.5, and 2.6. Keep `cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test` and Prettier green at every step, and for modal and exam changes explicitly verify Android (edge-to-edge, hardware back, split-screen) and iOS (keyboard events and safe areas).

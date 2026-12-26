@@ -213,7 +213,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
                     key={story.id}
                     onPress={() => {
                       triggerSelectionHaptic();
-                      router.push(`/reading/${story.id}` as any);
+                      router.push({ pathname: "/reading/[id]", params: { id: story.id } });
                     }}
                     style={({ pressed }) => [
                       styles.storyCard,
@@ -330,7 +330,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
                           key={sec.id}
                           onPress={() => {
                             triggerSelectionHaptic();
-                            router.push(`/surcofo/${sec.id}` as any);
+                            router.push({ pathname: "/surcofo/[id]", params: { id: sec.id } });
                           }}
                           style={({ pressed }) => [
                             styles.surcofoRowCard,

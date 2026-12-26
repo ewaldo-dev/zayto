@@ -34,12 +34,19 @@ describe("lessonCompletionModel", () => {
     expect(resolveLessonSessionMode("remediation", undefined)).toBe("normal");
   });
 
-  test("URL-encodes dynamic lesson and exam route segments", () => {
-    expect(buildLessonExamRoute("chapter_a b/c")).toBe("/exam/chapter_a%20b%2Fc");
-    expect(buildLessonRemediationRoute("lesson 1", "chapter_lesson 1")).toBe(
-      "/lesson/lesson%201?mode=remediation&examKey=chapter_lesson%201"
-    );
-    expect(buildLessonRefreshRoute("lesson/1")).toBe("/lesson/lesson%2F1?mode=refresh");
+  test("builds typed Href objects for dynamic lesson and exam routes without manual encoding", () => {
+    expect(buildLessonExamRoute("chapter_a b/c")).toEqual({
+      pathname: "/exam/[key]",
+      params: { key: "chapter_a b/c" },
+    });
+    expect(buildLessonRemediationRoute("lesson 1", "chapter_lesson 1")).toEqual({
+      pathname: "/lesson/[id]",
+      params: { id: "lesson 1", mode: "remediation", examKey: "chapter_lesson 1" },
+    });
+    expect(buildLessonRefreshRoute("lesson/1")).toEqual({
+      pathname: "/lesson/[id]",
+      params: { id: "lesson/1", mode: "refresh" },
+    });
   });
 
   test("returns next_round when unlearned words remain in normal mode", () => {
@@ -81,7 +88,7 @@ describe("lessonCompletionModel", () => {
     expect(res.primaryAction).toEqual({
       kind: "start_exam",
       labelNl: "Start hoofdstuktoets",
-      targetRoute: "/exam/chapter_lesson_03_slomo",
+      targetRoute: { pathname: "/exam/[key]", params: { key: "chapter_lesson_03_slomo" } },
       tone: "olive",
     });
     expect(res.secondaryAction?.kind).toBe("go_to_learn_path");
@@ -136,7 +143,14 @@ describe("lessonCompletionModel", () => {
     expect(res.primaryAction).toEqual({
       kind: "start_remediation",
       labelNl: "Oefen mijn fouten",
-      targetRoute: "/lesson/lesson_03_slomo?mode=remediation&examKey=chapter_lesson_03_slomo",
+      targetRoute: {
+        pathname: "/lesson/[id]",
+        params: {
+          id: "lesson_03_slomo",
+          mode: "remediation",
+          examKey: "chapter_lesson_03_slomo",
+        },
+      },
       tone: "primary",
     });
     expect(res.secondaryAction?.kind).toBe("go_to_learn_path");
@@ -177,7 +191,7 @@ describe("lessonCompletionModel", () => {
     expect(live.primaryAction).toEqual({
       kind: "resume_exam",
       labelNl: "Hervat hoofdstuktoets",
-      targetRoute: "/exam/chapter_lesson_03_slomo",
+      targetRoute: { pathname: "/exam/[key]", params: { key: "chapter_lesson_03_slomo" } },
       tone: "saffron",
     });
 
@@ -191,7 +205,7 @@ describe("lessonCompletionModel", () => {
     expect(expired.primaryAction).toEqual({
       kind: "view_expired_exam",
       labelNl: "Bekijk toetsuitslag",
-      targetRoute: "/exam/chapter_lesson_03_slomo",
+      targetRoute: { pathname: "/exam/[key]", params: { key: "chapter_lesson_03_slomo" } },
       tone: "primary",
     });
   });
@@ -236,7 +250,7 @@ describe("lessonCompletionModel", () => {
     expect(ready.secondaryAction).toEqual({
       kind: "start_refresh",
       labelNl: "Snel opfrissen",
-      targetRoute: "/lesson/lesson_03_slomo?mode=refresh",
+      targetRoute: { pathname: "/lesson/[id]", params: { id: "lesson_03_slomo", mode: "refresh" } },
     });
 
     const passed = resolveLessonCompletionState({
@@ -269,7 +283,10 @@ describe("lessonCompletionModel", () => {
       examKey: "chapter_lesson_03_slomo",
     });
     expect(remediation.primaryAction.labelNl).toBe("Terug naar toets");
-    expect(remediation.primaryAction.targetRoute).toBe("/exam/chapter_lesson_03_slomo");
+    expect(remediation.primaryAction.targetRoute).toEqual({
+      pathname: "/exam/[key]",
+      params: { key: "chapter_lesson_03_slomo" },
+    });
 
     const refresh = resolveLessonCompletionState({
       mode: "refresh",

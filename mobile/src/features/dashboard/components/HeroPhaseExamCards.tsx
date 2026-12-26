@@ -91,10 +91,10 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
   const displayPhaseNum = getDisplayPhaseNumber(action.phase.id);
   const targetRoute = action.needsRemediation
     ? () =>
-        onOpenLesson(
-          action.remediationTargetLessonId,
-          `mode=remediation&examKey=${encodeURIComponent(action.examKey)}`
-        )
+        onOpenLesson(action.remediationTargetLessonId, {
+          mode: "remediation",
+          examKey: action.examKey,
+        })
     : () => onOpenExam(action.examKey);
 
   return (

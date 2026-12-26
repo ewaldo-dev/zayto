@@ -175,7 +175,10 @@ describe("OnboardingScreen", () => {
       scriptSpeakingMode: "all",
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
-    expect(mockReplace).toHaveBeenCalledWith("/alphabet/lesson/script_01_letters_a?skipBriefing=1");
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: "/alphabet/lesson/[id]",
+      params: { id: "script_01_letters_a", skipBriefing: "1" },
+    });
   });
 
   test("allows continuing without microphone when denied, persists silent speaking mode, and routes readers to placement", async () => {
@@ -204,7 +207,10 @@ describe("OnboardingScreen", () => {
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(useAppStore.getState().scriptSpeakingEnabled).toBe(false);
-    expect(mockReplace).toHaveBeenCalledWith("/alphabet/exam?mode=placement");
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: "/alphabet/exam",
+      params: { mode: "placement" },
+    });
   });
 
   test("persists silent speaking mode immediately on Step 2 opt-out and keeps it through Lesson 1 start", async () => {
@@ -229,7 +235,10 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
     });
-    expect(mockReplace).toHaveBeenCalledWith("/alphabet/lesson/script_01_letters_a?skipBriefing=1");
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: "/alphabet/lesson/[id]",
+      params: { id: "script_01_letters_a", skipBriefing: "1" },
+    });
   });
 
   test("restores speaking mode to all if user goes back from Step 3 and grants microphone", async () => {

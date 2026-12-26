@@ -296,7 +296,7 @@ export default function SurcofoDetailScreen() {
               <Pressable
                 onPress={() => {
                   triggerSelectionHaptic();
-                  router.replace(`/surcofo/${prevSection.id}` as any);
+                  router.replace({ pathname: "/surcofo/[id]", params: { id: prevSection.id } });
                 }}
                 style={[
                   styles.pagerBtn,
@@ -319,7 +319,7 @@ export default function SurcofoDetailScreen() {
               <Pressable
                 onPress={() => {
                   triggerSelectionHaptic();
-                  router.replace(`/surcofo/${nextSection.id}` as any);
+                  router.replace({ pathname: "/surcofo/[id]", params: { id: nextSection.id } });
                 }}
                 style={[
                   styles.pagerBtn,

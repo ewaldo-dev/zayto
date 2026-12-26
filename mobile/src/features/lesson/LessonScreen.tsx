@@ -42,7 +42,7 @@ export default function LessonScreen() {
       router.back();
       return;
     }
-    router.replace("/(tabs)/learn" as any);
+    router.replace("/(tabs)/learn");
   }, [router]);
 
   const exitGuard = useSessionExitGuard({
@@ -53,7 +53,7 @@ export default function LessonScreen() {
   });
 
   const goToLearnPath = useCallback(() => {
-    router.replace("/(tabs)/learn" as any);
+    router.replace("/(tabs)/learn");
   }, [router]);
   const activeWriteWord = ctrl.currentStep?.type === "word_write" ? ctrl.currentStep.word : null;
   const activeWriteTarget = useMemo(() => {
@@ -96,7 +96,7 @@ export default function LessonScreen() {
         return;
       }
       if (targetRoute) {
-        router.replace(targetRoute as any);
+        router.replace(targetRoute);
         return;
       }
       goToLearnPath();
@@ -109,7 +109,7 @@ export default function LessonScreen() {
 
       const { kind, targetRoute } = resolution.secondaryAction;
       if (kind === "start_refresh" && targetRoute) {
-        router.replace(targetRoute as any);
+        router.replace(targetRoute);
         return;
       }
       if (kind === "go_to_learn_path") {

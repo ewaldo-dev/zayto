@@ -8,10 +8,11 @@ import {
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
+import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 export interface DashboardHeroActionHandlers {
-  onOpenLesson: (lessonId: string, query?: string) => void;
+  onOpenLesson: (lessonId: string, params?: LessonRouteParams) => void;
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
@@ -26,7 +27,7 @@ interface HeroSecondaryLessonLinkProps {
   lesson: LessonWithProgress | null;
   darkInk?: boolean;
   lockNoteNl?: string | null;
-  onOpenLesson: (lessonId: string, query?: string) => void;
+  onOpenLesson: (lessonId: string, params?: LessonRouteParams) => void;
 }
 
 export const HeroSecondaryLessonLink: React.FC<HeroSecondaryLessonLinkProps> = ({

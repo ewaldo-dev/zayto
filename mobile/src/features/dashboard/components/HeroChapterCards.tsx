@@ -35,9 +35,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
       ]}
     >
       <Pressable
-        onPress={() =>
-          onOpenLesson(lesson.id, `mode=remediation&examKey=${encodeURIComponent(examKey)}`)
-        }
+        onPress={() => onOpenLesson(lesson.id, { mode: "remediation", examKey })}
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
         <View style={styles.heroTopRow}>

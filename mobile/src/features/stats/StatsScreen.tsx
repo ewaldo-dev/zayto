@@ -27,7 +27,7 @@ export default function StatsScreen() {
           <PressableScale
             onPress={() => {
               triggerSelectionHaptic();
-              router.push("/settings" as any);
+              router.push("/settings");
             }}
             activeScale={0.94}
             accessibilityRole="button"
@@ -50,7 +50,7 @@ export default function StatsScreen() {
         <OliveBranchWeekCard
           cells={ctrl.weekCells}
           summary={ctrl.weekSummary}
-          onStartLesson={() => router.push("/(tabs)/learn" as any)}
+          onStartLesson={() => router.push("/(tabs)/learn")}
         />
 
         <View style={styles.passportHeader}>
@@ -75,16 +75,24 @@ export default function StatsScreen() {
               breakdown={ctrl.breakdown}
               dictionaryWordCount={ctrl.dictionaryWordCount}
               struggleWords={ctrl.struggleWords}
-              onPracticeWeakAll={() => router.push("/alphabet/lesson/weak?mode=weak" as any)}
-              onPracticeSingleWeak={(itemId) =>
-                router.push(
-                  `/alphabet/lesson/weak?mode=weak&itemId=${encodeURIComponent(itemId)}` as any
-                )
+              onPracticeWeakAll={() =>
+                router.push({
+                  pathname: "/alphabet/lesson/[id]",
+                  params: { id: "weak", mode: "weak" },
+                })
               }
-              onOpenAlphabet={() => router.push("/alphabet" as any)}
-              onOpenAlphabetPractice={() => router.push("/alphabet/practice" as any)}
-              onPracticeStruggles={() => router.push("/review-session?mode=struggle" as any)}
-              onOpenLearnPath={() => router.push("/(tabs)/learn" as any)}
+              onPracticeSingleWeak={(itemId) =>
+                router.push({
+                  pathname: "/alphabet/lesson/[id]",
+                  params: { id: "weak", mode: "weak", ...(itemId ? { itemId } : {}) },
+                })
+              }
+              onOpenAlphabet={() => router.push("/alphabet")}
+              onOpenAlphabetPractice={() => router.push("/alphabet/practice")}
+              onPracticeStruggles={() =>
+                router.push({ pathname: "/review-session", params: { mode: "struggle" } })
+              }
+              onOpenLearnPath={() => router.push("/(tabs)/learn")}
             />
           );
         })}

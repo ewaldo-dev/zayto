@@ -50,9 +50,10 @@ export default function ExamScreen() {
 
   const openRemediation = () => {
     const target = ctrl.targetLessonId || ctrl.parsed?.targetId || "";
-    router.replace(
-      `/lesson/${encodeURIComponent(target)}?mode=remediation&examKey=${encodeURIComponent(examKey)}` as any
-    );
+    router.replace({
+      pathname: "/lesson/[id]",
+      params: { id: target, mode: "remediation", examKey },
+    });
   };
 
   if (ctrl.loading) {
@@ -102,21 +103,30 @@ export default function ExamScreen() {
           : `Start fasetoets ${displayPhaseNum}`;
         onNextAction = () =>
           router.replace(
-            (next.needsRemediation
-              ? `/lesson/${next.remediationTargetLessonId}?mode=remediation&examKey=${encodeURIComponent(next.examKey)}`
-              : `/exam/${next.examKey}`) as any
+            next.needsRemediation
+              ? {
+                  pathname: "/lesson/[id]",
+                  params: {
+                    id: next.remediationTargetLessonId,
+                    mode: "remediation",
+                    examKey: next.examKey,
+                  },
+                }
+              : { pathname: "/exam/[key]", params: { key: next.examKey } }
           );
       } else if (next?.kind === "chapter_exam") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
         nextActionLabel = `Hoofdstuktoets → ${shortTitle}`;
-        onNextAction = () => router.replace(`/exam/${next.examKey}` as any);
+        onNextAction = () =>
+          router.replace({ pathname: "/exam/[key]", params: { key: next.examKey } });
       } else if (next?.kind === "lesson") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
         nextActionLabel = `Volgende les → ${shortTitle}`;
-        onNextAction = () => router.replace(`/lesson/${next.lesson.id}` as any);
+        onNextAction = () =>
+          router.replace({ pathname: "/lesson/[id]", params: { id: next.lesson.id } });
       } else if (next?.kind === "completed") {
         nextActionLabel = "Oefen flashcards";
-        onNextAction = () => router.replace("/(tabs)/review" as any);
+        onNextAction = () => router.replace("/(tabs)/review");
       }
     }
 

@@ -132,14 +132,17 @@ export default function OnboardingScreen() {
     setScriptSpeakingMode(scriptSpeakingMode);
 
     if (destination === "placement") {
-      router.replace("/alphabet/exam?mode=placement" as any);
+      router.replace({ pathname: "/alphabet/exam", params: { mode: "placement" } });
       return;
     }
     if (destination === "lesson") {
-      router.replace("/alphabet/lesson/script_01_letters_a?skipBriefing=1" as any);
+      router.replace({
+        pathname: "/alphabet/lesson/[id]",
+        params: { id: "script_01_letters_a", skipBriefing: "1" },
+      });
       return;
     }
-    router.replace("/(tabs)" as any);
+    router.replace("/(tabs)");
   };
 
   const advanceStep = () => {
@@ -178,7 +181,7 @@ export default function OnboardingScreen() {
       triggerSelectionHaptic();
       persistLegalConsent();
       if (isLegalOnlyUpgrade) {
-        router.replace("/(tabs)" as any);
+        router.replace("/(tabs)");
         return;
       }
       advanceStep();

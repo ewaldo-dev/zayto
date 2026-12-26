@@ -131,7 +131,10 @@ export default function ReviewLobbyScreen() {
   const startSession = (mode: "due" | "early" | "struggle") => {
     triggerImpactHaptic("light");
     const silentParam = reviewSilentMode ? "1" : "0";
-    router.push(`/review-session?mode=${mode}&silent=${silentParam}` as any);
+    router.push({
+      pathname: "/review-session",
+      params: { mode, silent: silentParam },
+    });
   };
 
   const toggleSilentMode = () => {
@@ -273,7 +276,7 @@ export default function ReviewLobbyScreen() {
                 icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
                 onPress={() => {
                   triggerImpactHaptic("light");
-                  router.push("/alphabet/practice" as any);
+                  router.push("/alphabet/practice");
                 }}
                 style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
               />
@@ -286,7 +289,7 @@ export default function ReviewLobbyScreen() {
               compact={isCompactHeight}
               onGoToLearnPath={() => {
                 triggerImpactHaptic("light");
-                router.push("/(tabs)/learn" as any);
+                router.push("/(tabs)/learn");
               }}
             />
           </View>
@@ -323,7 +326,12 @@ export default function ReviewLobbyScreen() {
           summary={state.wordSpeakingSummary}
           unitLabelNl="woorden"
           showWhenOnlyUnspoken={false}
-          onStartCatchUp={() => router.push("/lesson/catchup?mode=speaking" as any)}
+          onStartCatchUp={() =>
+            router.push({
+              pathname: "/lesson/[id]",
+              params: { id: "catchup", mode: "speaking" },
+            })
+          }
         />
       </ScrollView>
     </SafeAreaView>

@@ -69,7 +69,7 @@ export default function ReadingDetailScreen() {
   const openExercises = () => {
     triggerSelectionHaptic();
     ctrl.stopAudio();
-    router.push(`/reading/exercises/${story.id}` as any);
+    router.push({ pathname: "/reading/exercises/[id]", params: { id: story.id } });
   };
 
   const storyTitle = story.titleNl || story.titleSuraytLat;

@@ -11,6 +11,7 @@ import { getLevelProgress } from "../../engine/levels";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
+import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
 import { formatDueCountsNl } from "../review/model/reviewDueModel";
@@ -85,53 +86,59 @@ export default function DashboardScreen() {
     const needsLegalConsent = !onboardingPrefs.legalAcceptedAt;
     const needsInitialOnboarding = isBrandNewScriptLearner && !onboardingPrefs.completed;
     if (needsLegalConsent || needsInitialOnboarding) {
-      router.replace("/onboarding" as any);
+      router.replace("/onboarding");
     }
   }, [isBrandNewScriptLearner, onboardingPrefs.completed, onboardingPrefs.legalAcceptedAt, router]);
 
   const openAlphabetOverview = () => {
     triggerImpactHaptic("light");
-    router.push("/alphabet" as any);
+    router.push("/alphabet");
   };
 
-  const openLesson = (lessonId: string, query?: string) => {
+  const openLesson = (lessonId: string, params?: LessonRouteParams) => {
     triggerImpactHaptic("light");
-    const suffix = query ? `?${query}` : "";
-    router.push(`/lesson/${lessonId}${suffix}` as any);
+    router.push({
+      pathname: "/lesson/[id]",
+      params: {
+        id: lessonId,
+        ...(params?.mode ? { mode: params.mode } : {}),
+        ...(params?.examKey ? { examKey: params.examKey } : {}),
+      },
+    });
   };
 
   const openScriptLesson = (lessonId: ScriptLessonId) => {
     triggerImpactHaptic("light");
-    router.push(`/alphabet/lesson/${lessonId}` as any);
+    router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
   };
 
   const openScriptPlacement = () => {
     triggerImpactHaptic("light");
-    router.push("/alphabet/exam?mode=placement" as any);
+    router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } });
   };
 
   const openExam = (examKey: string) => {
     triggerImpactHaptic("medium");
     if (examKey === "phase_script") {
-      router.push("/alphabet/exam?mode=phase" as any);
+      router.push({ pathname: "/alphabet/exam", params: { mode: "phase" } });
       return;
     }
-    router.push(`/exam/${examKey}` as any);
+    router.push({ pathname: "/exam/[key]", params: { key: examKey } });
   };
 
   const openLearnPath = () => {
     triggerImpactHaptic("light");
-    router.push("/(tabs)/learn" as any);
+    router.push("/(tabs)/learn");
   };
 
   const openReview = () => {
     triggerImpactHaptic("light");
-    router.push("/(tabs)/review" as any);
+    router.push("/(tabs)/review");
   };
 
   const openSettings = () => {
     triggerSelectionHaptic();
-    router.push("/settings" as any);
+    router.push("/settings");
   };
 
   return (
@@ -317,7 +324,7 @@ export default function DashboardScreen() {
             <Pressable
               onPress={() => {
                 triggerImpactHaptic("light");
-                router.push("/(tabs)/dictionary" as any);
+                router.push("/(tabs)/dictionary");
               }}
               style={({ pressed }) => [
                 styles.bentoTile,

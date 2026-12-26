@@ -75,9 +75,14 @@ export default function ScriptExamScreen() {
           {isRem && (
             <Pressable
               onPress={() =>
-                router.replace(
-                  `/alphabet/lesson/script_01_letters_a?mode=remediation&examKey=${SCRIPT_PHASE_EXAM_KEY}` as any
-                )
+                router.replace({
+                  pathname: "/alphabet/lesson/[id]",
+                  params: {
+                    id: "script_01_letters_a",
+                    mode: "remediation",
+                    examKey: SCRIPT_PHASE_EXAM_KEY,
+                  },
+                })
               }
               style={({ pressed }) => [
                 styles.primaryBtn,
@@ -195,7 +200,7 @@ export default function ScriptExamScreen() {
 
           {ev.passed ? (
             <Pressable
-              onPress={() => router.replace("/(tabs)/learn" as any)}
+              onPress={() => router.replace("/(tabs)/learn")}
               style={({ pressed }) => [
                 styles.primaryBtn,
                 { backgroundColor: theme.olive, opacity: pressed ? 0.85 : 1 },
@@ -209,9 +214,14 @@ export default function ScriptExamScreen() {
           ) : !isPlacement ? (
             <Pressable
               onPress={() =>
-                router.replace(
-                  `/alphabet/lesson/script_01_letters_a?mode=remediation&examKey=${SCRIPT_PHASE_EXAM_KEY}` as any
-                )
+                router.replace({
+                  pathname: "/alphabet/lesson/[id]",
+                  params: {
+                    id: "script_01_letters_a",
+                    mode: "remediation",
+                    examKey: SCRIPT_PHASE_EXAM_KEY,
+                  },
+                })
               }
               style={({ pressed }) => [
                 styles.primaryBtn,
@@ -225,7 +235,7 @@ export default function ScriptExamScreen() {
             </Pressable>
           ) : (
             <Pressable
-              onPress={() => router.replace("/(tabs)/learn" as any)}
+              onPress={() => router.replace("/(tabs)/learn")}
               style={({ pressed }) => [
                 styles.primaryBtn,
                 { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
@@ -239,7 +249,7 @@ export default function ScriptExamScreen() {
           )}
 
           <Pressable
-            onPress={() => router.replace("/(tabs)/learn" as any)}
+            onPress={() => router.replace("/(tabs)/learn")}
             style={({ pressed }) => [
               styles.secondaryBtn,
               { borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
