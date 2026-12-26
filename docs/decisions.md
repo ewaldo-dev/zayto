@@ -22,6 +22,7 @@
 | ADR-017 | Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate | Accepted |
 | ADR-018 | Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order | Accepted |
 | ADR-019 | Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives | Accepted |
+| ADR-020 | Uniform Shared UI Primitives & Anti-Snowflake Philosophy | Accepted |
 
 ---
 
@@ -191,3 +192,29 @@
   - `LevelUpModal` (full-screen animated celebration) remains outside the generic `BottomSheet` shell while using the same modal-local `<SafeAreaProvider>` and 4-sided safe-area rule. `FeedbackSheetModal` uses `BottomSheet` (`keyboardAware`, `scrollable`, `dismissDisabled`).
   - Existing repository invariants remain unchanged: Serto typography (`NotoSansSyriacWestern-Regular`, `padSertoText`, `DualScriptText`, `MixedScriptText`), `useKeyboardHeight`, `useMicPermission`, offline web audio fallback, and exam/anti-cheat proctoring rules.
 - **Consequences:** New features stop adding duplication immediately with zero big-bang refactor risk, shared primitives are consolidated across the codebase, and Android dev-build and modal-window keyboard boundaries are documented explicitly.
+
+---
+
+## ADR-020: Uniform Shared UI Primitives & Anti-Snowflake Philosophy
+- **Context:** ADR-019 established Expo/RN-first reuse, incremental cleanup, and the shared `suryoye-ui` primitives. Later screens across Naslag, Exam, Les, Alfabet, Review, Woordenboek, and Instellingen still defended small visual exceptions (1-2px font, padding, or radius differences, subtle tint variants, and local `Pressable` buttons, chips, cards, or audio controls). Those exceptions cause style drift, duplicate maintenance, inconsistent accessibility and contrast fixes, and noisy diffs from AI coding agents that imitate nearby hand-rolled examples. The second shared UI audit ([docs/mobile-code-audit-2.md](mobile-code-audit-2.md), 2026-12-26) found roughly 30 hand-rolled chips, solid score badges, circular audio buttons, inline empty states, and repeated card, section, and notice shells that map to a small set of shared primitives.
+- **Decision:**
+  1. **No "special" screens (anti-snowflake):** All features (Naslag, Exam, Les, Alfabet, Review, Woordenboek, Instellingen) use the same shared UI building blocks from `mobile/src/components/suryoye-ui/` or documented feature-shared components. Light visual unification is explicitly desired when it removes custom code and increases maintainability; a 1-2px font, padding, or radius difference or a subtle tint variant is not a reason to keep local UI.
+  2. **Remove exceptions instead of adding prop soup:** If a screen does not fit a shared primitive because of a small visual detail, the screen design moves toward the primitive, never the reverse. Do not add one-off booleans, variants, or `style`/`textStyle` escape hatches to reproduce legacy customization 1:1. Keep component APIs tight (guideline: `<= 6` props, limited fixed variants from the theme).
+  3. **Mandatory decision tree for every UI change:**
+     1. Reuse an existing primitive from `mobile/src/components/suryoye-ui/` or a shared feature component.
+     2. If it is not a 1:1 fit, adapt the screen design to the existing primitive first.
+     3. If a recurring UI pattern remains without a primitive, introduce or extend one shared primitive with a minimal, tight API (Rule of Three or heavy 2-place duplication, see [docs/mobile-code-audit-2.md](mobile-code-audit-2.md)).
+     4. Local custom UI is allowed only for a real functional, accessibility, or domain reason, never a purely aesthetic preference.
+  4. **Hard boundaries that stay separate:**
+     - **Layer purity:** `mobile/src/components/suryoye-ui/` stays 100% pure UI: no imports from `engine/`, stores, or repositories.
+     - **Domain and risk logic stays separate:** Complex session, proctoring, or domain containers (for example `ExamTopBar` vs `SessionTopBar`) remain separate components, but internally use the same shared UI primitives (`Pill`, `SuryoyeButton`, `AudioIconButton`, etc.).
+     - **Quality gates are non-negotiable:** WCAG AA contrast in light and dark mode, `>= 44x44pt` effective touch targets (with vertical-only `hitSlop` in tight rows to prevent overlapping tap zones), 320dp wrap safety without truncation, and single-owner haptics.
+- **Exceptions:**
+  - The ADR-019 high-risk boundary still applies: do not opportunistically refactor exam/proctoring logic, Serto render primitives (`DualScriptText`, `MixedScriptText`, `padSertoText`), or learning-path phase sections.
+  - Genuine functional or domain variations stay local: proctoring timers and strike UI in `ExamTopBar`, Serto typography and line-height invariants, reading/exam domain content inside sheets and detail modals, and transport controls whose icon semantics differ (`ReadingAudioBar` play/pause vs the speaker `AudioIconButton`).
+- **Consequences:**
+  - Accessibility, contrast, and interaction bugs are fixed once in shared primitives instead of per screen.
+  - Learners see predictable, consistent UI across features, reducing cognitive load.
+  - Diffs from coding agents become smaller and easier to review because changes touch shared primitives instead of copying local variants.
+  - Deliberate trade-off: less pixel-specific customization per screen in exchange for faster delivery and lower maintenance cost.
+  - [docs/mobile-code-audit-2.md](mobile-code-audit-2.md) provides the executable migration batches (Pill, AudioIconButton, SurfaceCard, SectionHeader, NoticeBox, ResultSummaryLayout, SessionTopBar, and others) that apply this ADR.

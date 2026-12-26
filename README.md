@@ -98,7 +98,7 @@ Technical specifications, diagrams, and Architecture Decision Records live in `d
 - [Feature Guardrails](docs/feature-guardrails.md): Evidence-based list of excluded gamification anti-patterns and calm UX principles.
 - [DevOps & Releases](docs/devops-and-releases.md): Branch protection, CI workflows, Android signing, and iOS release process.
 - [Multi-Device Testing](docs/multi-device-testing.md): Local Android and iOS emulator/simulator visual verification guide.
-- [Architecture Decision Records](docs/decisions.md): Key technical decisions and trade-offs (ADR-001 to ADR-017).
+- [Architecture Decision Records](docs/decisions.md): Key technical decisions and trade-offs (ADR-001 to ADR-020).
 - [Contributing Guide](CONTRIBUTING.md) & [Agent Rules](AGENTS.md): Workflow, coding standards, Serto invariants, and verification gates.
 
 ## Attribution

@@ -84,10 +84,14 @@ GitHub Actions (`ci.yml` + `autofix.yml`) owns lint, formatting, architecture ch
   - **Milestones (Peak-End Rule):** End key flows (onboarding, reviews, passed exams) with a clear, rewarding confirmation state using `lucide-react-native` icons or `LevelBadge`, never a bare `"OK"` dialog.
   - **Wrapping & Anti-Truncation (320px + font scaling):** Never put `numberOfLines={1}` on variable titles, prompts, or KPI labels competing with inline badges, icons, or actions. Give flex text columns `minWidth: 0` and `<Text>` elements beside icons explicit `flexShrink: 1`; add `flexWrap: "wrap"` on metadata/header/footer rows, align multi-line rows with `alignItems: "flex-start"`, and move wide badges onto a dedicated metadata line instead of squeezing the title column.
 
-### Mobile Reuse & Platform-First Rules (ADR-019)
-Read `ADR-019` in `docs/decisions.md` before adding UI primitives, native dependencies, or keyboard handling.
+### Mobile Reuse & Platform-First Rules (ADR-019, ADR-020)
+Read `ADR-019` and `ADR-020` in `docs/decisions.md` before adding UI primitives, native dependencies, or keyboard handling.
 - **Expo & RN first:** Reuse installed APIs/modules before adding packages; flag native rebuild requirements.
 - **Reuse before duplicating:** Prefer existing `mobile/src/components/suryoye-ui/` primitives and `mobile/src/core/utils/hapticsUtils.ts` (direct `expo-haptics` blocked by `check:arch`), and avoid touching high-risk areas (exam/proctoring, Serto text primitives, learning-path phase sections).
+- **No hand-rolled UI copies (ADR-020):** Never copy existing hand-rolled `Pressable` buttons, chips, cards, notices, or audio controls from older screens as a template; compose from the shared primitives and follow the ADR-020 decision tree (reuse -> adapt the screen -> extend one primitive -> local only for a real functional, accessibility, or domain reason).
+- **No escape hatches:** Do not add one-off props, booleans, custom variants, or `style`/`textStyle` overrides to preserve a 1-2px visual difference; move the screen to the shared component and drop the exception instead. Keep new shared APIs tight (guideline `<= 6` props, theme-backed variants).
+- **Keep layers and risk boundaries:** `mobile/src/components/suryoye-ui/` stays pure UI (no imports from `engine/`, stores, or repositories); domain containers such as `ExamTopBar` vs `SessionTopBar` stay separate but use the shared primitives internally.
+- **Non-negotiable quality gates:** WCAG AA contrast in light and dark mode, `>= 44x44pt` effective touch targets (vertical-only `hitSlop` in tight chip rows), 320dp wrap safety without truncation, and single-owner haptics.
 
 # 8. Performance & Optimization Protocol
 
