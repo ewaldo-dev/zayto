@@ -7,6 +7,7 @@ import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { getAnswerOptionVisualState } from "../../quiz/model/answerOptionVisualState";
 import type { ShuffledStoryQuestion } from "../model/chapterStoryModel";
 
 interface StoryComprehensionViewProps {
@@ -159,22 +160,11 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           {current.optionsNl.map((option) => {
             const isSelected = selectedOption === option;
             const isOptionCorrect = option === current.correctOptionNl;
-
-            let bg = theme.surfaceElevated;
-            let border = theme.border;
-            let textColor = theme.textPrimary;
-
-            if (isAnswered) {
-              if (isOptionCorrect) {
-                bg = theme.oliveSoft;
-                border = theme.olive;
-                textColor = theme.oliveText;
-              } else if (isSelected) {
-                bg = theme.terracottaSoft;
-                border = theme.error;
-                textColor = theme.errorText;
-              }
-            }
+            const visual = getAnswerOptionVisualState(theme, {
+              isAnswered,
+              isSelected,
+              isCorrect: isOptionCorrect,
+            });
 
             return (
               <Pressable
@@ -185,13 +175,13 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
                 style={({ pressed }) => [
                   styles.optionCard,
                   {
-                    backgroundColor: bg,
-                    borderColor: border,
+                    backgroundColor: visual.backgroundColor,
+                    borderColor: visual.borderColor,
                     opacity: !isAnswered && pressed ? 0.8 : 1,
                   },
                 ]}
               >
-                <Text style={[styles.optionText, { color: textColor }]}>{option}</Text>
+                <Text style={[styles.optionText, { color: visual.textColor }]}>{option}</Text>
               </Pressable>
             );
           })}

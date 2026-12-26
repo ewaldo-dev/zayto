@@ -5,6 +5,7 @@ import { Pill } from "../../../components/suryoye-ui/Pill";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { ScriptOptionGrid } from "../../quiz/components/ScriptOptionGrid";
 import { AlphabetQuizQuestion } from "../engine/alphabetQuiz";
 
 interface ScriptLessonQuizStageProps {
@@ -25,7 +26,6 @@ export const ScriptLessonQuizStage: React.FC<ScriptLessonQuizStageProps> = ({
   onSelectOption,
 }) => {
   const theme = useSuryoyeTheme();
-  const showResult = selectedId !== null;
 
   return (
     <View style={styles.quizStage}>
@@ -71,52 +71,12 @@ export const ScriptLessonQuizStage: React.FC<ScriptLessonQuizStageProps> = ({
         )}
       </View>
 
-      <View style={styles.optionsGrid}>
-        {question.options.map((opt) => {
-          const isSelected = selectedId === opt.id;
-          const isCorrect = opt.id === question.correctOptionId;
-
-          let borderColor = theme.border;
-          let bg = theme.surfaceElevated;
-          if (showResult && isCorrect) {
-            borderColor = theme.olive;
-            bg = theme.oliveSoft;
-          } else if (showResult && isSelected && !isCorrect) {
-            borderColor = theme.error;
-            bg = theme.primarySoft;
-          }
-
-          return (
-            <Pressable
-              key={opt.id}
-              onPress={() => onSelectOption(opt.id)}
-              disabled={showResult}
-              style={({ pressed }) => [
-                styles.optionCard,
-                {
-                  backgroundColor: bg,
-                  borderColor,
-                  opacity: pressed && !showResult ? 0.82 : 1,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  opt.isSerto ? styles.optionSerto : styles.optionLatin,
-                  { color: theme.textPrimary },
-                ]}
-              >
-                {opt.isSerto ? padSertoText(opt.label) : opt.label}
-              </Text>
-              {opt.sublabel && (
-                <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                  {opt.sublabel}
-                </Text>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
+      <ScriptOptionGrid
+        options={question.options}
+        selectedId={selectedId}
+        correctOptionId={question.correctOptionId}
+        onSelect={onSelectOption}
+      />
     </View>
   );
 };
@@ -158,36 +118,4 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   audioTriggerText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  optionsGrid: {
-    width: "100%",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 10,
-  },
-  optionCard: {
-    width: "48.5%",
-    borderRadius: 16,
-    borderWidth: 1.5,
-    paddingVertical: 14,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 82,
-  },
-  optionSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 38,
-    lineHeight: 56,
-    paddingHorizontal: 8,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  optionLatin: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, textAlign: "center" },
-  optionSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 2,
-    textAlign: "center",
-  },
 });

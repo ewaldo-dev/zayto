@@ -11,6 +11,8 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
+import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { AlphabetPracticeSummary } from "./components/AlphabetPracticeSummary";
 import { useAlphabetPracticeController } from "./hooks/useAlphabetPracticeController";
@@ -62,9 +64,8 @@ export default function AlphabetPracticeScreen() {
   }
 
   const current = ctrl.current;
-  const progressPct =
-    ((ctrl.currentIndex + (ctrl.selectedId ? 1 : 0)) / ctrl.questions.length) * 100;
   const isAnswered = ctrl.selectedId !== null;
+  const progressPct = computeQuizProgressPct(ctrl.currentIndex, ctrl.questions.length, isAnswered);
   const isCorrect = ctrl.selectedId === current?.correctOptionId;
 
   return (
@@ -190,52 +191,12 @@ export default function AlphabetPracticeScreen() {
                 )}
               </View>
 
-              <View style={styles.optionsGrid}>
-                {current.options.map((opt) => {
-                  const isSelected = ctrl.selectedId === opt.id;
-                  const isOptCorrect = opt.id === current.correctOptionId;
-
-                  let borderColor = theme.border;
-                  let bgColor = theme.surfaceElevated;
-                  if (isAnswered && isOptCorrect) {
-                    borderColor = theme.success;
-                    bgColor = theme.oliveSoft;
-                  } else if (isAnswered && isSelected && !isOptCorrect) {
-                    borderColor = theme.error;
-                    bgColor = theme.primarySoft;
-                  }
-
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      disabled={isAnswered}
-                      onPress={() => ctrl.handleSelect(opt.id)}
-                      style={({ pressed }) => [
-                        styles.optionCard,
-                        {
-                          backgroundColor: bgColor,
-                          borderColor,
-                          opacity: pressed && !isAnswered ? 0.8 : 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          opt.isSerto ? styles.optionSerto : styles.optionLatin,
-                          { color: theme.textPrimary },
-                        ]}
-                      >
-                        {opt.isSerto ? padSertoText(opt.label) : opt.label}
-                      </Text>
-                      {Boolean(opt.sublabel) && (
-                        <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                          {opt.sublabel}
-                        </Text>
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <ScriptOptionGrid
+                options={current.options}
+                selectedId={ctrl.selectedId}
+                correctOptionId={current.correctOptionId}
+                onSelect={ctrl.handleSelect}
+              />
 
               {isAnswered && (
                 <View
@@ -379,38 +340,6 @@ const styles = StyleSheet.create({
   audioSlowText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-  },
-  optionsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  optionCard: {
-    width: "48%",
-    borderRadius: 16,
-    borderWidth: 1.5,
-    paddingVertical: 18,
-    paddingHorizontal: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 88,
-  },
-  optionSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 38,
-    lineHeight: 56,
-    paddingHorizontal: 8,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  optionLatin: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 18,
-  },
-  optionSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 3,
   },
   feedbackCard: {
     marginTop: 18,

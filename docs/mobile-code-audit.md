@@ -138,7 +138,9 @@ Do not fold into the same component: `LevelUpModal` (full-screen celebration wit
 - The script version resolves audio via `audioAltUrl`; the card row must pass both URLs to `suraytAudio.playPronunciation`.
 - `ChapterActionModal` uses `maxHeight: "82%"`; the script version does not set `maxHeight`. Pick one consistent value and test long lists at 320 px.
 
-### 2.4 Share Quiz Stage and Answer State Across Lesson, Review, and Exam
+### 2.4 Share Quiz Stage and Answer State Across Lesson, Review, and Exam (Done)
+
+> **Status:** Complete. Added `answerOptionVisualState.ts` (including neutral `examMode` selected highlight without leaking correctness), `quizPromptLabels.ts` (with `examMode`, `useUnvocalizedSerto`, `overrideWithRetryLabel`, and proper-noun-safe `isRefresher`), `WordQuizStimulus.tsx`, `ScriptOptionGrid.tsx`, concurrency-hardened `useQuizStepState.ts` (synchronous `isAnsweredRef`, step/session token guards, promise-set `waitForInFlightAnswer()`), `computeQuizProgressPct()` / `totalSteps` / `getProgressPercent()` in `BaseQuizSession.ts`, and `buildPrimaryWordWriteTarget()` in `writingTargetBuilder.ts`. Migrated `QuizOptionList`, `LessonStageView`, `useLessonController`, `LessonScreen`, `ExamScreen` (presentation-only), `ReviewSessionScreen`, `useReviewSessionController`, `ScriptLessonQuizStage`, `AlphabetPracticeScreen`, `StoryComprehensionView`, `SpeakShadowStep`, and `ScriptSpeakStage`. Covered by `answerOptionVisualState.test.ts`, `quizPromptLabels.test.ts`, `WordQuizStimulus.test.tsx`, `ScriptOptionGrid.test.tsx`, `useQuizStepState.test.ts`, `useReviewSessionController.test.ts`, and `reviewSession.test.ts`.
 
 **Files involved**
 - `mobile/src/features/lesson/components/LessonStageView.tsx` (284 LOC)
@@ -401,7 +403,7 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 | Shared `BottomSheet` + `SheetHeader` + `SheetOptionRow`/`SheetActionRow` (2.1) | High | Medium | Medium | Done (`6644f1c`) |
 | `WritingTrainerScreen` for `WordWritingScreen` + `LetterWritingScreen` (2.2) | High | Medium | Low to medium | Done (`6644f1c`) |
 | `LearningPathActionSheet` for `ChapterActionModal` + `ScriptLessonActionModal` (2.3) | Medium | Low | Low | Done (`6644f1c`) |
-| Share quiz stimulus and answer state (2.4) | High | Medium to high | Medium | Pending |
+| Share quiz stimulus and answer state (2.4) | High | Medium to high | Medium | Done (`WordQuizStimulus`, `ScriptOptionGrid`, `answerOptionVisualState`, `quizPromptLabels`, `useQuizStepState`, `BaseQuizSession` progress, `buildPrimaryWordWriteTarget`; migrated Lesson, Exam presentation-only, Review, Alphabet, StoryComprehensionView, SpeakShadowStep/ScriptSpeakStage; unit & final-card regression tests) |
 | Share exam session and exam chrome (2.5) | High | High | High (anti-cheat) | Pending |
 | Speaking stages: `SilentCheckOptions`/`ShadowSpeakStage` (2.6) | Medium | Medium | Medium | Pending |
 | Summary primitives: `SuryoyeButton`, `SummaryStatTile`, `ResultHero`, `SmoothProgressBar` (2.7) | High | Medium | Low to medium | Done (`SuryoyeButton` + `saffron`, `SmoothProgressBar` + `fullWidth`, `ResultHero`, `SummaryStatTile`, 7 summary/report/gate views + 6 safe CTA views migrated; `ScriptExamScreen` deferred to 2.5, hero CTAs excluded per Section 4) |

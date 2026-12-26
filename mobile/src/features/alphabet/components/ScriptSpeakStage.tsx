@@ -10,6 +10,7 @@ import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { getAnswerOptionVisualState } from "../../quiz/model/answerOptionVisualState";
 import { DEFAULT_LETTER_MIN_RECORD_MS, ShadowPrompt } from "../../quiz/model/shadowPrompt";
 import { ScriptSpeakPrompt } from "../engine/scriptPronunciationMeta";
 import { SilentSoundCheck } from "../engine/scriptSpeakingSelector";
@@ -234,8 +235,13 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
                 {silentCheck.options.map((opt) => {
                   const isPicked = selectedCheckId === opt.id;
                   const showOutcome = selectedCheckId !== null;
-                  const isRightHighlight = showOutcome && opt.isCorrect;
-                  const isWrongHighlight = showOutcome && isPicked && !opt.isCorrect;
+                  const visual = getAnswerOptionVisualState(theme, {
+                    isAnswered: showOutcome,
+                    isSelected: isPicked,
+                    isCorrect: opt.isCorrect,
+                    neutralSurface: "surface",
+                    keepNeutralText: true,
+                  });
                   return (
                     <Pressable
                       key={opt.id}
@@ -248,24 +254,20 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
                       style={[
                         styles.checkOpt,
                         {
-                          backgroundColor: isRightHighlight
-                            ? theme.oliveSoft
-                            : isWrongHighlight
-                              ? theme.primarySoft
-                              : theme.surface,
-                          borderColor: isRightHighlight
-                            ? theme.olive
-                            : isWrongHighlight
-                              ? theme.error
-                              : theme.border,
+                          backgroundColor: visual.backgroundColor,
+                          borderColor: visual.borderColor,
                         },
                       ]}
                     >
-                      <Text style={[styles.checkOptText, { color: theme.textPrimary }]}>
+                      <Text style={[styles.checkOptText, { color: visual.textColor }]}>
                         {opt.labelNl}
                       </Text>
-                      {isRightHighlight && <CheckCircle2 size={16} color={theme.oliveText} />}
-                      {isWrongHighlight && <XCircle size={16} color={theme.errorText} />}
+                      {visual.kind === "correct" && visual.iconColor && (
+                        <CheckCircle2 size={16} color={visual.iconColor} />
+                      )}
+                      {visual.kind === "wrong" && visual.iconColor && (
+                        <XCircle size={16} color={visual.iconColor} />
+                      )}
                     </Pressable>
                   );
                 })}
