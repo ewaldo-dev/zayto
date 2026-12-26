@@ -12,6 +12,8 @@ import {
   resolveChapterStoryStatus,
 } from "../../chapter-story/model/chapterStoryModel";
 
+import type { PathConnectorState } from "../components/PathRailNode";
+
 const CHAPTER_ROUND_BATCH_SIZE = 4;
 
 export interface ChapterNodeModel {
@@ -28,8 +30,6 @@ export interface ChapterNodeModel {
   anchoredStoryState: ChapterStoryRailState | null;
   anchoredStoryProgress: ChapterStoryProgress | undefined;
 }
-
-import type { PathConnectorState } from "../components/PathRailNode";
 
 export interface RailConnectorsInput {
   isFirst: boolean;
