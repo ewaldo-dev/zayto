@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Eye, EyeOff, HelpCircle, Pause, Play, Volume2 } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode, StoryWordGloss } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -215,80 +216,60 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
         {showActionRow && (
           <View style={styles.actionRow}>
             {sentenceGlosses.length > 0 && (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl);
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
+              <Pill
+                label={`Woorden (${sentenceGlosses.length})`}
+                size="sm"
+                tone="primary"
+                bordered
+                haptic
+                hitSlop={PILL_ROW_HIT_SLOP}
                 accessibilityLabel={`Bekijk ${sentenceGlosses.length} woorden uit zin ${index + 1}`}
-                style={[
-                  styles.wordsPill,
-                  { backgroundColor: theme.primarySoft, borderColor: theme.border },
-                ]}
-              >
-                <BookOpen size={12} color={theme.primaryText} />
-                <Text style={[styles.wordsPillText, { color: theme.primaryText }]}>
-                  Woorden ({sentenceGlosses.length})
-                </Text>
-              </Pressable>
+                onPress={() =>
+                  onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl)
+                }
+                leadingIcon={<BookOpen size={12} color={theme.primaryText} />}
+              />
             )}
 
             {showHelpPill && (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl);
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
+              <Pill
+                label="Hulp"
+                size="sm"
+                tone="neutral"
+                bordered
+                haptic
+                hitSlop={PILL_ROW_HIT_SLOP}
                 accessibilityLabel={`Zinshulp voor zin ${index + 1}`}
-                style={[
-                  styles.wordsPill,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}
-              >
-                <HelpCircle size={12} color={theme.textSecondary} />
-                <Text style={[styles.wordsPillText, { color: theme.textSecondary }]}>Hulp</Text>
-              </Pressable>
+                onPress={() =>
+                  onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl)
+                }
+                leadingIcon={<HelpCircle size={12} color={theme.textSecondary} />}
+              />
             )}
 
             {canToggleNl && (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  onToggleNl(sentence.id);
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
+              <Pill
+                label={isSentenceNlVisible ? "Verberg NL" : "Toon NL"}
+                size="sm"
+                tone="neutral"
+                bordered
+                selected={isSentenceNlVisible}
+                haptic
+                hitSlop={PILL_ROW_HIT_SLOP}
                 accessibilityLabel={
                   isSentenceNlVisible
                     ? "Verberg Nederlandse vertaling"
                     : "Toon Nederlandse vertaling"
                 }
-                style={[
-                  styles.nlGhostBtn,
-                  {
-                    backgroundColor: isSentenceNlVisible ? theme.surface : "transparent",
-                    borderColor: isSentenceNlVisible ? theme.border : "transparent",
-                  },
-                ]}
-              >
-                {isSentenceNlVisible ? (
-                  <EyeOff size={12} color={theme.textSecondary} />
-                ) : (
-                  <Eye size={12} color={theme.textMuted} />
-                )}
-                <Text
-                  style={[
-                    styles.nlGhostText,
-                    { color: isSentenceNlVisible ? theme.textSecondary : theme.textMuted },
-                  ]}
-                >
-                  {isSentenceNlVisible ? "Verberg NL" : "Toon NL"}
-                </Text>
-              </Pressable>
+                onPress={() => onToggleNl(sentence.id)}
+                leadingIcon={
+                  isSentenceNlVisible ? (
+                    <EyeOff size={12} color={theme.textSecondary} />
+                  ) : (
+                    <Eye size={12} color={theme.textSecondary} />
+                  )
+                }
+              />
             )}
           </View>
         )}
@@ -372,32 +353,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     marginTop: 2,
-  },
-  wordsPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  wordsPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11.5,
-  },
-  nlGhostBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-  },
-  nlGhostText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11.5,
   },
   nlBox: {
     borderRadius: 10,

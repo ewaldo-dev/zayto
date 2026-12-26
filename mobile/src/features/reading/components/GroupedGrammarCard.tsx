@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import type {
   ExerciseQuestionStatus,
   ExerciseRowItem,
@@ -168,22 +168,18 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               const def = getGrammarTermDefinition(termKey);
               if (!def) return null;
               return (
-                <Pressable
+                <Pill
                   key={`${exercise.id}_term_${termKey}`}
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    onOpenGrammarTerm(termKey);
-                  }}
-                  style={[
-                    styles.termChip,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                  ]}
-                >
-                  <HelpCircle size={11} color={theme.primaryText} />
-                  <Text style={[styles.termChipText, { color: theme.textPrimary }]}>
-                    {def.suraytLat} ({def.labelNl})
-                  </Text>
-                </Pressable>
+                  label={`${def.suraytLat} (${def.labelNl})`}
+                  size="sm"
+                  tone="neutral"
+                  bordered
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  onPress={() => onOpenGrammarTerm(termKey)}
+                  leadingIcon={<HelpCircle size={11} color={theme.primaryText} />}
+                  style={styles.termChip}
+                />
               );
             })}
           </View>
@@ -270,50 +266,35 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               </View>
 
               <View style={styles.subActionRow}>
-                <Pressable
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    setRevealedKeys((prev) => ({ ...prev, [qKey]: !prev[qKey] }));
-                  }}
-                  style={[
-                    styles.actionChip,
-                    {
-                      backgroundColor: isRevealed ? theme.primarySoft : theme.surfaceElevated,
-                      borderColor: isRevealed ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  {isRevealed ? (
-                    <EyeOff size={12} color={theme.primaryText} />
-                  ) : (
-                    <Eye size={12} color={theme.textSecondary} />
-                  )}
-                  <Text
-                    style={[
-                      styles.actionChipText,
-                      { color: isRevealed ? theme.primaryText : theme.textSecondary },
-                    ]}
-                  >
-                    {isRevealed ? "Verberg antwoord" : "Toon antwoord"}
-                  </Text>
-                </Pressable>
+                <Pill
+                  label={isRevealed ? "Verberg antwoord" : "Toon antwoord"}
+                  size="sm"
+                  tone={isRevealed ? "primary" : "elevated"}
+                  bordered
+                  selected={isRevealed}
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  onPress={() => setRevealedKeys((prev) => ({ ...prev, [qKey]: !prev[qKey] }))}
+                  leadingIcon={
+                    isRevealed ? (
+                      <EyeOff size={12} color={theme.primaryText} />
+                    ) : (
+                      <Eye size={12} color={theme.textSecondary} />
+                    )
+                  }
+                />
 
                 {hasHint && (
-                  <Pressable
-                    onPress={() => {
-                      triggerSelectionHaptic();
-                      onOpenStoryParagraph(row.hintParagraphIndex as number);
-                    }}
-                    style={[
-                      styles.actionChip,
-                      { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                    ]}
-                  >
-                    <BookOpen size={12} color={theme.primaryText} />
-                    <Text style={[styles.actionChipText, { color: theme.primaryText }]}>
-                      Deel {(row.hintParagraphIndex ?? 0) + 1}
-                    </Text>
-                  </Pressable>
+                  <Pill
+                    label={`Deel ${(row.hintParagraphIndex ?? 0) + 1}`}
+                    size="sm"
+                    tone="elevated"
+                    bordered
+                    haptic
+                    hitSlop={PILL_ROW_HIT_SLOP}
+                    onPress={() => onOpenStoryParagraph(row.hintParagraphIndex as number)}
+                    leadingIcon={<BookOpen size={12} color={theme.primaryText} />}
+                  />
                 )}
               </View>
 
@@ -417,16 +398,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   termRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
-  termChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  termChipText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11 },
+  termChip: { maxWidth: "100%" },
   exampleBox: {
     borderRadius: 12,
     borderWidth: 1,
@@ -465,16 +437,6 @@ const styles = StyleSheet.create({
   },
   itemNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5, lineHeight: 18 },
   subActionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  actionChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  actionChipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
   answerBox: {
     borderRadius: 10,
     borderWidth: 1,

@@ -2,6 +2,7 @@ import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
@@ -70,31 +71,17 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
         </View>
 
         <View style={styles.controlsRow}>
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onToggleSpeed();
-            }}
-            hitSlop={6}
-            style={[
-              styles.speedBtn,
-              {
-                backgroundColor: playbackRate === 0.75 ? theme.primarySoft : theme.surface,
-                borderColor: playbackRate === 0.75 ? theme.primary : theme.border,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Wissel afspeelsnelheid"
-          >
-            <Text
-              style={[
-                styles.speedText,
-                { color: playbackRate === 0.75 ? theme.primaryText : theme.textSecondary },
-              ]}
-            >
-              {playbackRate === 0.75 ? "0.75x" : "1.0x"}
-            </Text>
-          </Pressable>
+          <Pill
+            label={playbackRate === 0.75 ? "0.75x" : "1.0x"}
+            size="sm"
+            tone={playbackRate === 0.75 ? "primary" : "neutral"}
+            bordered
+            selected={playbackRate === 0.75}
+            haptic
+            hitSlop={PILL_ROW_HIT_SLOP}
+            onPress={onToggleSpeed}
+            accessibilityLabel={`Afspeelsnelheid ${playbackRate === 0.75 ? "0.75x" : "1.0x"}, tik om te wisselen`}
+          />
 
           <Pressable
             onPress={() => {
@@ -188,13 +175,6 @@ const styles = StyleSheet.create({
     gap: 8,
     flexShrink: 0,
   },
-  speedBtn: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-  },
-  speedText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   stepBtn: {
     width: 32,
     height: 32,

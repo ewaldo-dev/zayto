@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
@@ -159,112 +160,71 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.controlsRow}
       >
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            onToggleDisplayMode();
-          }}
-          style={[
-            styles.controlChip,
-            {
-              backgroundColor: displayMode === "focus" ? theme.primarySoft : theme.surfaceElevated,
-              borderColor: displayMode === "focus" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          {displayMode === "focus" ? (
-            <Layers size={13} color={theme.primaryText} />
-          ) : (
-            <List size={13} color={theme.textSecondary} />
-          )}
-          <Text
-            style={[
-              styles.controlText,
-              { color: displayMode === "focus" ? theme.primaryText : theme.textSecondary },
-            ]}
-          >
-            {displayMode === "focus" ? "Focus (1 per keer)" : "Lijstweergave"}
-          </Text>
-        </Pressable>
+        <Pill
+          label={displayMode === "focus" ? "Focus (1 per keer)" : "Lijstweergave"}
+          size="sm"
+          tone={displayMode === "focus" ? "primary" : "elevated"}
+          bordered
+          selected={displayMode === "focus"}
+          haptic
+          hitSlop={PILL_ROW_HIT_SLOP}
+          onPress={onToggleDisplayMode}
+          leadingIcon={
+            displayMode === "focus" ? (
+              <Layers size={13} color={theme.primaryText} />
+            ) : (
+              <List size={13} color={theme.textSecondary} />
+            )
+          }
+        />
 
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            onCycleScriptMode();
-          }}
-          style={[
-            styles.controlChip,
-            {
-              backgroundColor: scriptMode === "serto" ? theme.primarySoft : theme.surfaceElevated,
-              borderColor: scriptMode === "serto" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Type
-            size={13}
-            color={scriptMode === "serto" ? theme.primaryText : theme.textSecondary}
-          />
-          <Text
-            style={[
-              styles.controlText,
-              { color: scriptMode === "serto" ? theme.primaryText : theme.textSecondary },
-            ]}
-          >
-            {SCRIPT_LABELS[scriptMode]}
-          </Text>
-        </Pressable>
+        <Pill
+          label={SCRIPT_LABELS[scriptMode]}
+          size="sm"
+          tone={scriptMode === "serto" ? "primary" : "elevated"}
+          bordered
+          selected={scriptMode === "serto"}
+          haptic
+          hitSlop={PILL_ROW_HIT_SLOP}
+          onPress={onCycleScriptMode}
+          leadingIcon={
+            <Type
+              size={13}
+              color={scriptMode === "serto" ? theme.primaryText : theme.textSecondary}
+            />
+          }
+        />
 
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            onToggleShowNl();
-          }}
-          style={[
-            styles.controlChip,
-            {
-              backgroundColor: showNl ? theme.primarySoft : theme.surfaceElevated,
-              borderColor: showNl ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Languages size={13} color={showNl ? theme.primaryText : theme.textSecondary} />
-          <Text
-            style={[
-              styles.controlText,
-              { color: showNl ? theme.primaryText : theme.textSecondary },
-            ]}
-          >
-            {showNl ? "NL aan" : "NL uit"}
-          </Text>
-        </Pressable>
+        <Pill
+          label={showNl ? "NL aan" : "NL uit"}
+          size="sm"
+          tone={showNl ? "primary" : "elevated"}
+          bordered
+          selected={showNl}
+          haptic
+          hitSlop={PILL_ROW_HIT_SLOP}
+          onPress={onToggleShowNl}
+          leadingIcon={
+            <Languages size={13} color={showNl ? theme.primaryText : theme.textSecondary} />
+          }
+        />
 
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            onToggleFilter();
-          }}
-          style={[
-            styles.controlChip,
-            {
-              backgroundColor:
-                filterMode === "practice" ? theme.primarySoft : theme.surfaceElevated,
-              borderColor: filterMode === "practice" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <Filter
-            size={13}
-            color={filterMode === "practice" ? theme.primaryText : theme.textSecondary}
-          />
-          <Text
-            style={[
-              styles.controlText,
-              { color: filterMode === "practice" ? theme.primaryText : theme.textSecondary },
-            ]}
-          >
-            {filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"}
-          </Text>
-        </Pressable>
+        <Pill
+          label={filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"}
+          size="sm"
+          tone={filterMode === "practice" ? "primary" : "elevated"}
+          bordered
+          selected={filterMode === "practice"}
+          haptic
+          hitSlop={PILL_ROW_HIT_SLOP}
+          onPress={onToggleFilter}
+          leadingIcon={
+            <Filter
+              size={13}
+              color={filterMode === "practice" ? theme.primaryText : theme.textSecondary}
+            />
+          }
+        />
       </ScrollView>
     </View>
   );
@@ -323,14 +283,4 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 2,
   },
-  controlChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-  },
-  controlText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
 });

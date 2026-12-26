@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Eye, EyeOff, Languages } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingGlossaryItem, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -121,61 +122,42 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
       {(hasSentenceNl || showLatinPeekBtn) && (
         <View style={styles.actionRow}>
           {hasSentenceNl && (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                onToggleNl();
-              }}
-              hitSlop={6}
-              style={[
-                styles.actionPill,
-                {
-                  backgroundColor: isNlRevealed ? theme.primarySoft : theme.surface,
-                  borderColor: isNlRevealed ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              {isNlRevealed ? (
-                <EyeOff size={12} color={theme.primaryText} />
-              ) : (
-                <Eye size={12} color={theme.textMuted} />
-              )}
-              <Text
-                style={[
-                  styles.actionText,
-                  { color: isNlRevealed ? theme.primaryText : theme.textMuted },
-                ]}
-              >
-                {isNlRevealed ? "Verberg NL" : "Vertaling"}
-              </Text>
-            </Pressable>
+            <Pill
+              label={isNlRevealed ? "Verberg NL" : "Vertaling"}
+              size="sm"
+              tone={isNlRevealed ? "primary" : "neutral"}
+              bordered
+              selected={isNlRevealed}
+              haptic
+              hitSlop={PILL_ROW_HIT_SLOP}
+              onPress={onToggleNl}
+              leadingIcon={
+                isNlRevealed ? (
+                  <EyeOff size={12} color={theme.primaryText} />
+                ) : (
+                  <Eye size={12} color={theme.textSecondary} />
+                )
+              }
+            />
           )}
 
           {showLatinPeekBtn && (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                onToggleLatinPeek();
-              }}
-              hitSlop={6}
-              style={[
-                styles.actionPill,
-                {
-                  backgroundColor: isLatinPeeked ? theme.primarySoft : theme.surface,
-                  borderColor: isLatinPeeked ? theme.primary : theme.border,
-                },
-              ]}
-            >
-              <Languages size={12} color={isLatinPeeked ? theme.primaryText : theme.textMuted} />
-              <Text
-                style={[
-                  styles.actionText,
-                  { color: isLatinPeeked ? theme.primaryText : theme.textMuted },
-                ]}
-              >
-                {isLatinPeeked ? "Verberg Latijn" : "Latijn"}
-              </Text>
-            </Pressable>
+            <Pill
+              label={isLatinPeeked ? "Verberg Latijn" : "Latijn"}
+              size="sm"
+              tone={isLatinPeeked ? "primary" : "neutral"}
+              bordered
+              selected={isLatinPeeked}
+              haptic
+              hitSlop={PILL_ROW_HIT_SLOP}
+              onPress={onToggleLatinPeek}
+              leadingIcon={
+                <Languages
+                  size={12}
+                  color={isLatinPeeked ? theme.primaryText : theme.textSecondary}
+                />
+              }
+            />
           )}
         </View>
       )}
@@ -223,19 +205,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     marginTop: 2,
-  },
-  actionPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  actionText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   nlBox: {
     borderRadius: 10,

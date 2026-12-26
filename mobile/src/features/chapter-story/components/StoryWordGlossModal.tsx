@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
 import type { StoryWordGloss } from "../../../core/db/repositories";
@@ -85,15 +86,15 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
               </Text>
             </View>
             {selected.audioUrl && (
-              <Pressable
+              <Pill
+                label="Beluister"
+                size="md"
+                tone="primary"
+                bordered
                 onPress={() => handlePlayWord(selected)}
-                accessibilityRole="button"
                 accessibilityLabel={`Beluister ${cleanLatinDisplay(selected.suraytLat)}`}
-                style={[styles.audioPill, { backgroundColor: theme.primarySoft }]}
-              >
-                <Volume2 size={16} color={theme.primaryText} />
-                <Text style={[styles.audioPillText, { color: theme.primaryText }]}>Beluister</Text>
-              </Pressable>
+                leadingIcon={<Volume2 size={16} color={theme.primaryText} />}
+              />
             )}
           </View>
 
@@ -209,15 +210,6 @@ const styles = StyleSheet.create({
     textAlign: "left",
   },
   singleLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
-  audioPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
   singleNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, marginTop: 4 },
   posTag: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   emptyWordsText: {

@@ -136,22 +136,15 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           <Text style={[styles.qCounter, { color: theme.primaryText }]}>
             Vraag {questionIndex + 1} van {questions.length}
           </Text>
-          <Pressable
+          <Pill
+            label="Terug naar verhaal"
+            size="sm"
+            tone="elevated"
+            bordered
             onPress={onReturnToStory}
-            hitSlop={8}
-            accessibilityRole="button"
             accessibilityLabel="Terug naar verhaal"
-            style={[
-              styles.backToStoryBtn,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <ArrowLeft size={13} color={theme.textSecondary} />
-            <BookOpen size={13} color={theme.textSecondary} />
-            <Text style={[styles.backToStoryText, { color: theme.textSecondary }]}>
-              Terug naar verhaal
-            </Text>
-          </Pressable>
+            leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
+          />
         </View>
 
         <Text style={[styles.promptText, { color: theme.textPrimary }]}>{current.promptNl}</Text>
@@ -246,19 +239,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
     letterSpacing: 0.5,
-  },
-  backToStoryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  backToStoryText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11.5,
   },
   promptText: {
     fontFamily: SURAYT_FONTS.latinBold,

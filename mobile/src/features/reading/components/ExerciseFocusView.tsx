@@ -9,6 +9,7 @@ import {
   EyeOff,
   RotateCcw,
 } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ExerciseQuestionStatus, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -163,18 +164,15 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         )}
 
         {hasHint && (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onOpenStoryParagraph(row.hintParagraphIndex as number);
-            }}
-            style={[styles.hintBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <BookOpen size={13} color={theme.primaryText} />
-            <Text style={[styles.hintBtnText, { color: theme.primaryText }]}>
-              Bekijk in verhaal (deel {(row.hintParagraphIndex ?? 0) + 1})
-            </Text>
-          </Pressable>
+          <Pill
+            label={`Bekijk in verhaal (deel ${(row.hintParagraphIndex ?? 0) + 1})`}
+            size="sm"
+            tone="primary"
+            bordered
+            haptic
+            onPress={() => onOpenStoryParagraph(row.hintParagraphIndex as number)}
+            leadingIcon={<BookOpen size={13} color={theme.primaryText} />}
+          />
         )}
 
         {revealed && (
@@ -429,17 +427,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   noteText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5, lineHeight: 19 },
-  hintBtn: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-  },
-  hintBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   answerBox: {
     borderRadius: 12,
     borderWidth: 1,

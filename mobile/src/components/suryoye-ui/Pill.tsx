@@ -82,6 +82,9 @@ const DEFAULT_HIT_SLOP: Record<Exclude<PillSize, "xs">, Insets> = {
   md: { top: 8, bottom: 8, left: 8, right: 8 },
 };
 
+/** Vertical-only hitSlop for pills placed in horizontal rows with gap < 16. */
+export const PILL_ROW_HIT_SLOP: Insets = { top: 10, bottom: 10, left: 0, right: 0 };
+
 /**
  * Shared WCAG-compliant status badge and interactive chip/switch pill.
  * Renders a plain View when static, or a Pressable with a >= 44px effective

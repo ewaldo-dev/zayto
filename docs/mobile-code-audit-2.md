@@ -87,7 +87,14 @@ new props.
 - Normalize on `src` sizes: `sm` (padding 10/4, font 11.5) for compact chips, `md` (padding 12/6,
   font 12.5) for filter/action chips. Padding 5/7 and font 11/12/12.5 variants are accidental drift.
 
-#### 2.1a Reading & Story (interactive chips)
+#### 2.1a Reading & Story (interactive chips) [COMPLETED]
+
+Completed using shared `PILL_ROW_HIT_SLOP` (`{ top: 10, bottom: 10, left: 0, right: 0 }`) exported
+from `Pill.tsx` for horizontal rows with `gap < 16`. Two additional call sites found during
+migration were included: `ReadingSentenceBlock.tsx` (`Vertaling / Verberg NL` sibling) and
+`ReadingAudioBar.tsx` (`0.75x / 1.0x` `speedBtn`). `ReadingParagraphCard.tsx` uses
+`tone="solidPrimary"` with `theme.onPrimary` icon color while playing. `StorySentenceCard.tsx`
+`Toon / Verberg NL` was unified to `Pill tone="neutral" bordered`.
 
 | File (LOC) | Lines (styles) | Current chip group | Target |
 |---|---|---|---|
@@ -1051,7 +1058,7 @@ to these files.
 
 | Item | Impact | Effort | Risk | Notes |
 |---|---|---|---|---|
-| `Pill` batches 2.1a Reading & Story | High | Low | Low | Vertical-only hitSlop guardrail; ~25 call sites |
+| `Pill` batches 2.1a Reading & Story [COMPLETED] | High | Low | Low | Done via `PILL_ROW_HIT_SLOP`; 29 call sites across 13 files (incl. `ReadingSentenceBlock` `Vertaling` & `ReadingAudioBar` `speedBtn`) |
 | `Pill` batch 2.1b Dictionary, Surcofo, Alphabet & Writing (+ Settings/Feedback) | High | Low | Low | ~11 files; `FeedbackSheetModal` chips included |
 | `Pill` batch 2.1c static badges + solid score tones | Medium | Low | Low | Add `solidSuccess`, `solidTerracotta`, `solidError` tones; remove `missPill` radius override |
 | `AudioIconButton` fixed scale + circular audio migrations (2.3) | High | Low to medium | Low to medium | xl/hero/solid/paused; 9 call sites; visual normalization |

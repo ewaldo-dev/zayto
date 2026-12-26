@@ -1,9 +1,10 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { triggerNotificationHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -177,20 +178,15 @@ export default function ReadingExercisesScreen() {
         title={story.titleNl || story.titleSuraytLat}
         onBack={handleBack}
         right={
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              handleOpenStoryParagraph(null);
-            }}
-            accessibilityRole="button"
-            style={[
-              styles.storyBtn,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <BookOpen size={13} color={theme.primaryText} />
-            <Text style={[styles.storyBtnText, { color: theme.textPrimary }]}>Verhaal</Text>
-          </Pressable>
+          <Pill
+            label="Verhaal"
+            size="sm"
+            tone="elevated"
+            bordered
+            haptic
+            onPress={() => handleOpenStoryParagraph(null)}
+            leadingIcon={<BookOpen size={13} color={theme.primaryText} />}
+          />
         }
       />
 
@@ -324,16 +320,6 @@ export default function ReadingExercisesScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  storyBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  storyBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   scrollContent: {
     ...centeredContentStyle,
     padding: 16,
