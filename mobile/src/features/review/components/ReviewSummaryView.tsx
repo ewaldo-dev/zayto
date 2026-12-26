@@ -129,7 +129,6 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               <SuryoyeButton
                 label={`Nog een ronde (${nextRoundSize})`}
                 variant="growth"
-                haptic="none"
                 trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
                 onPress={onNextRound}
                 style={styles.fullWidthBtn}
@@ -137,7 +136,6 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               <SuryoyeButton
                 label="Klaar"
                 variant="secondary"
-                haptic="none"
                 onPress={onFinish}
                 style={styles.fullWidthBtn}
               />
@@ -147,7 +145,6 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               <SuryoyeButton
                 label="Klaar"
                 variant="growth"
-                haptic="none"
                 onPress={onFinish}
                 style={styles.fullWidthBtn}
               />
@@ -155,7 +152,6 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
                 <SuryoyeButton
                   label="Nog een rondje"
                   variant="secondary"
-                  haptic="none"
                   onPress={onNextRound}
                   style={styles.fullWidthBtn}
                 />

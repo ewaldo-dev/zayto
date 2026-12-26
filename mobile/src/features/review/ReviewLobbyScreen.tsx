@@ -261,7 +261,6 @@ export default function ReviewLobbyScreen() {
                 testID="review-early-btn"
                 label={`Vroeg herhalen (${earlyRoundSize} ${earlyRoundSize === 1 ? "woord" : "woorden"})`}
                 variant="growth"
-                haptic="none"
                 icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
                 onPress={() => startSession("early")}
                 style={[styles.fullWidthBtn, isCompactHeight && styles.btnCompact]}
@@ -271,7 +270,6 @@ export default function ReviewLobbyScreen() {
                 testID="review-alphabet-btn"
                 label="Alfabet oefenen"
                 variant="growth"
-                haptic="none"
                 icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
                 onPress={() => {
                   triggerImpactHaptic("light");

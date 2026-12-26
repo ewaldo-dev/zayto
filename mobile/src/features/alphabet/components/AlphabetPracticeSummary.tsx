@@ -55,7 +55,6 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
           <SuryoyeButton
             label="Nog een ronde"
             variant="primary"
-            haptic="none"
             icon={<RotateCcw size={16} color={theme.onPrimary} />}
             onPress={onRestart}
             style={styles.fullWidthBtn}
@@ -64,7 +63,6 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
           <SuryoyeButton
             label="Terug naar alfabet"
             variant="secondary"
-            haptic="none"
             onPress={onBack}
             style={styles.fullWidthBtn}
           />

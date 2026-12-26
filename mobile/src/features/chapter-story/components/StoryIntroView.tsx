@@ -105,7 +105,6 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
         <SuryoyeButton
           label="Start verhaal"
           variant="primary"
-          haptic="none"
           trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
           accessibilityLabel="Start verhaal"
           onPress={onStart}
@@ -116,7 +115,6 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
           <SuryoyeButton
             label="Teruglezen met vertaling"
             variant="secondary"
-            haptic="none"
             icon={<BookOpen size={15} color={theme.textSecondary} />}
             accessibilityLabel="Teruglezen met vertaling"
             onPress={onOpenPostReview}

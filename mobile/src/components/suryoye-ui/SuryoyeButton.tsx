@@ -38,7 +38,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   label,
   onPress,
   variant = "primary",
-  haptic = "impact",
+  haptic = "none",
   disabled = false,
   loading = false,
   icon,

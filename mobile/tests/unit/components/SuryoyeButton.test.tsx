@@ -90,17 +90,19 @@ describe("SuryoyeButton", () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  test("triggers configured haptic mode only", async () => {
+  test("does not trigger haptics by default and triggers configured haptic mode only", async () => {
     const onPress = jest.fn();
-    const { getByRole, rerender } = await render(
-      <SuryoyeButton label="Test" haptic="none" onPress={onPress} />
-    );
+    const { getByRole, rerender } = await render(<SuryoyeButton label="Test" onPress={onPress} />);
 
     await fireEvent.press(getByRole("button"));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(triggerImpactHaptic).not.toHaveBeenCalled();
     expect(triggerSelectionHaptic).not.toHaveBeenCalled();
     expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+
+    await rerender(<SuryoyeButton label="Test" haptic="none" onPress={onPress} />);
+    await fireEvent.press(getByRole("button"));
+    expect(triggerImpactHaptic).not.toHaveBeenCalled();
 
     await rerender(<SuryoyeButton label="Test" haptic="impact" onPress={onPress} />);
     await fireEvent.press(getByRole("button"));

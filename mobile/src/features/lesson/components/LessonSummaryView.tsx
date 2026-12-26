@@ -92,7 +92,6 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           <SuryoyeButton
             label={primaryAction.labelNl}
             variant={primaryVariant}
-            haptic="none"
             disabled={isTransitioning}
             trailingIcon={<ArrowRight size={18} color={primaryInk} />}
             accessibilityLabel={primaryAction.labelNl}
@@ -104,7 +103,6 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
             <SuryoyeButton
               label={secondaryAction.labelNl}
               variant="secondary"
-              haptic="none"
               disabled={isTransitioning}
               accessibilityLabel={secondaryAction.labelNl}
               onPress={onSecondaryAction}

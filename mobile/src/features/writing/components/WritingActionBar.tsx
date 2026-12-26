@@ -58,7 +58,6 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
         <SuryoyeButton
           label={primaryLabel}
           variant={primaryTone === "success" ? "growth" : "primary"}
-          haptic="none"
           disabled={primaryDisabled}
           onPress={onPrimaryPress}
           style={styles.primaryBtn}

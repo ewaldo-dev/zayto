@@ -334,7 +334,6 @@ export default function OnboardingScreen() {
           label={ctaLabel}
           onPress={handlePrimaryAction}
           variant="primary"
-          haptic="none"
           disabled={isPrimaryDisabled}
           icon={
             currentStep === "microphone" && micStatus === "idle" ? (

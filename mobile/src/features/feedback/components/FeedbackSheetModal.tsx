@@ -197,6 +197,7 @@ function FeedbackFormContent({
 
       <SuryoyeButton
         label="Verstuur feedback"
+        haptic="impact"
         onPress={handleSubmit}
         disabled={!canSubmit && !submitting}
         loading={submitting}

@@ -39,7 +39,6 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
         <SuryoyeButton
           label="Begrepen"
           variant="primary"
-          haptic="none"
           trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
           onPress={ctrl.handleContinue}
           style={styles.fullWidthBtn}
@@ -50,7 +49,6 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
         <SuryoyeButton
           label="Controleer"
           variant="primary"
-          haptic="none"
           disabled={ctrl.sentenceBuildPicked.length !== step.sentenceBuild.targetChunks.length}
           onPress={ctrl.handleCheckSentenceBuild}
           style={styles.fullWidthBtn}

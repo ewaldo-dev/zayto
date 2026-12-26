@@ -152,7 +152,6 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <SuryoyeButton
               label={nextActionLabel}
               variant="growth"
-              haptic="none"
               trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
               onPress={onNextAction}
               style={styles.fullWidthBtn}
@@ -163,7 +162,6 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <SuryoyeButton
               label="Oefen mijn fouten (5 vragen)"
               variant="primary"
-              haptic="none"
               trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
               onPress={onStartRemediation}
               style={styles.fullWidthBtn}
@@ -173,7 +171,6 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           <SuryoyeButton
             label="Terug"
             variant={evaluation.passed && !onNextAction ? "growth" : "secondary"}
-            haptic="none"
             onPress={onBack}
             style={styles.fullWidthBtn}
           />

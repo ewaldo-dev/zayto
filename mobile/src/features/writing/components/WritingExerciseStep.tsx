@@ -271,7 +271,6 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           <SuryoyeButton
             label="Controleer"
             variant="primary"
-            haptic="none"
             disabled={!ctrl.hasInk}
             onPress={handleCheck}
             style={styles.primaryBtn}

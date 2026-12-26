@@ -88,7 +88,6 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           <SuryoyeButton
             label="Terug naar leerpad"
             variant="primary"
-            haptic="none"
             trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
             accessibilityLabel="Terug naar leerpad"
             onPress={onFinishToPath}
@@ -98,7 +97,6 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           <SuryoyeButton
             label="Teruglezen met vertaling"
             variant="secondary"
-            haptic="none"
             icon={<BookOpen size={16} color={theme.textPrimary} />}
             accessibilityLabel="Teruglezen met vertaling"
             onPress={onOpenPostReview}
@@ -108,7 +106,6 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           <SuryoyeButton
             label="Verhaal opnieuw oefenen"
             variant="ghost"
-            haptic="none"
             icon={<RotateCcw size={15} color={theme.textSecondary} />}
             accessibilityLabel="Verhaal opnieuw oefenen"
             onPress={onRestartStory}
@@ -230,7 +227,6 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           <SuryoyeButton
             label={isLast ? "Afronden" : "Volgende vraag"}
             variant="primary"
-            haptic="none"
             trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
             accessibilityLabel={isLast ? "Afronden" : "Volgende vraag"}
             onPress={onAdvance}

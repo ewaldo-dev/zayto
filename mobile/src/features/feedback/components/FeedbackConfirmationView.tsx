@@ -66,7 +66,6 @@ export function FeedbackConfirmationView({
       <SuryoyeButton
         label={isError ? "Probeer opnieuw" : "Sluiten"}
         variant="primary"
-        haptic="none"
         onPress={isError ? onRetry : onClose}
         style={styles.fullWidthBtn}
       />
