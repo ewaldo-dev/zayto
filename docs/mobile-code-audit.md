@@ -257,7 +257,9 @@ Do not fold into the same component: `LevelUpModal` (full-screen celebration wit
 - WCAG: `mobile/tests/unit/theme/colors.contrast.test.ts` guards the tokens. Use `theme.onPrimary`/`onOlive`/`onSaffron` instead of `#FFFFFF`; keep the contrast test green.
 - Avoid turning summary views into one component full of `mode` flags; the proposals here are primitives, not a merged screen.
 
-### 2.8 Learning-Path Rail: Shared `PathRailNode` and `PathRow` for `LearnPathPhaseSection`, `LearnPathScriptPhase`, and `LearnPathChapterNode`
+### 2.8 Learning-Path Rail: Shared `PathRailNode` and `PathRow` for `LearnPathPhaseSection`, `LearnPathScriptPhase`, and `LearnPathChapterNode` (Done)
+
+> **Status:** Complete. Added `PathRailNode.tsx` (`PathRailNode` + `PathStopRow`, unified compact 20px completed nodes, `onLayout` attached directly on `stopRow`) and `PathRow.tsx` (`PathRow`, `PathRowTag`, `PathExamLockedMeta`, haptic-free with 320dp anti-truncation wrapping and first-line trailing alignment). Migrated `LearnPathChapterNode.tsx`, `ChapterStoryPathRow.tsx`, `LearnPathPhaseSection.tsx` (including terracotta `Lock` / `"Fouten"` remediation parity and `accessibilityRole="button"`), and `LearnPathScriptPhase.tsx` (including dark-mode `theme.olive` connector fix, 320dp wrapping on `placementStripText` and `Fasetoets 1`, and `accessibilityRole="button"`). Covered by `PathRailNode.test.tsx`, `PathRow.test.tsx`, `LearnPathPhaseSection.test.tsx`, and `LearnPathScriptPhase.test.tsx`.
 
 **Files involved**
 - `mobile/src/features/learning-path/components/LearnPathPhaseSection.tsx` (488 LOC)
@@ -409,7 +411,7 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 | Share exam session and exam chrome (2.5) | High | High | High (anti-cheat) | Pending |
 | Speaking stages: `SilentCheckOptions`/`ShadowSpeakStage` (2.6) | Medium | Medium | Medium | Done (`SilentCheckOptions`, `ShadowSpeakStage`, Option 2 compact header in `SpeakShadowStep`, `ScriptSpeakStage` migration, single-haptic unmute fix, `ShadowWebFallback` `SuryoyeButton`, `ShadowRecorderControl` default hint + wrap, `SpeakingStudioCard` dark-mode divider + wrap; `SilentCheckOptions.test.tsx`, `ShadowWebFallback.test.tsx`, `ShadowSpeakStage.test.tsx`, updated `SpeakShadowStep.test.tsx` & `ScriptSpeakStage.test.tsx`) |
 | Summary primitives: `SuryoyeButton`, `SummaryStatTile`, `ResultHero`, `SmoothProgressBar` (2.7) | High | Medium | Low to medium | Done (`SuryoyeButton` + `saffron`, `SmoothProgressBar` + `fullWidth`, `ResultHero`, `SummaryStatTile`, 7 summary/report/gate views + 6 safe CTA views migrated; `ScriptExamScreen` deferred to 2.5, hero CTAs excluded per Section 4) |
-| Learning-path rail `PathRailNode`/`PathRow` (2.8) | Medium | Medium | Medium | Pending |
+| Learning-path rail `PathRailNode`/`PathRow` (2.8) | Medium | Medium | Medium | Done (`PathRailNode`, `PathStopRow`, `PathRow`; migrated `LearnPathChapterNode`, `ChapterStoryPathRow`, `LearnPathPhaseSection`, `LearnPathScriptPhase`; dark-mode `theme.olive` & remediation parity fixes; `PathRailNode.test.tsx`, `PathRow.test.tsx`) |
 | `ReadingLibraryScreen` redirect/reuse `NaslagSectionTabs` (2.9) | Low | Low | Low to medium (deep links/back stack) | Done (`19610b5` + Commit 2 hardening: `/reading` `<Redirect>`, `+native-intent.tsx`, `DictionaryScreen` param sync, `insideTabBar` cleanup, `searchQuery` reset, `canGoBack()` fallbacks) |
 | Inline JSX: `ScreenTopBar`, `EmptyStateView` (2.10) | High | Low | Low | Done (all detail top bars and empty/fallback states migrated; `ScriptExamScreen` intentionally kept under 2.5 high-risk) |
 | Inline JSX: `SearchField`, `AudioIconButton`, `WordListRow`, `Pill` (2.10) | High | Low to medium | Low | Done (`SearchField`, `AudioIconButton`, `WordListRow`, `Pill` + tests; `ExamScreen`/`ScriptExamScreen` `timerPill` deferred to 2.5) |

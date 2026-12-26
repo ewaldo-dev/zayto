@@ -1,9 +1,12 @@
 import { render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import {
   SCRIPT_LESSONS,
   ScriptPhaseSummary,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { LearnPathScriptPhase } from "../../../src/features/learning-path/components/LearnPathScriptPhase";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
   Award: () => null,
@@ -137,5 +140,60 @@ describe("LearnPathScriptPhase", () => {
 
     expect(getByText("Fasetoets 1: 95%, 38/38 tekens geleerd")).toBeTruthy();
     expect(queryByText(/tekens beheerst/)).toBeNull();
+  });
+
+  test("wraps Fasetoets 1 row, exposes button role, and uses theme.olive connector in dark mode", async () => {
+    useAppStore.setState({ themeMode: "dark" });
+
+    const summary: ScriptPhaseSummary = {
+      lessons: [
+        { lesson: SCRIPT_LESSONS[0], state: "completed", bestScore: 100, isLocked: false },
+        { lesson: SCRIPT_LESSONS[1], state: "completed", bestScore: 90, isLocked: false },
+      ],
+      completedCount: 2,
+      totalCount: 2,
+      isCompleted: true,
+      isSkipped: false,
+      activeLesson: null,
+      phaseExamKey: "phase_script",
+      phaseExamPassed: false,
+      phaseExamBestScore: null,
+      phaseExamNeedsRemediation: false,
+      isPhaseExamUnlocked: false,
+      isPhaseExamReady: false,
+      isPhaseFullyPassed: false,
+      isPlacementRelevant: false,
+    };
+
+    const { getByText, getAllByRole, toJSON, unmount } = await render(
+      <LearnPathScriptPhase
+        summary={summary}
+        showActiveHighlight={false}
+        isPhaseExamActive={false}
+        scriptLearnedCount={14}
+        scriptTotalCount={38}
+        onOpenScriptLesson={jest.fn()}
+        onOpenCompletedLesson={jest.fn()}
+        onOpenPhaseExam={jest.fn()}
+        onOpenRemediation={jest.fn()}
+        onOpenPlacement={jest.fn()}
+        onOpenAlphabetReference={jest.fn()}
+      />
+    );
+
+    const examTitle = getByText("Fasetoets 1: Het schrift");
+    expect(examTitle.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(examTitle.props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+    expect(getAllByRole("button")).toHaveLength(3);
+
+    const jsonString = JSON.stringify(toJSON());
+    expect(jsonString).toContain(SURYOYE_PALETTE.dark.olive);
+    expect(jsonString).not.toContain(`"backgroundColor":"${SURYOYE_PALETTE.dark.oliveText}"`);
+
+    await unmount();
+    useAppStore.setState({ themeMode: "light" });
   });
 });
