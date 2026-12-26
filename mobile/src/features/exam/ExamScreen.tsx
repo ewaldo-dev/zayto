@@ -1,11 +1,12 @@
 import { useCallback, useMemo } from "react";
-import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text } from "react-native";
+import { Keyboard, ScrollView, StyleSheet, Text } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { SURAYT_FONTS } from "../../theme/typography";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -46,6 +47,8 @@ export default function ExamScreen() {
     onBackgroundStrike: ctrl.handleBackgroundStrike,
     onConfirmAbort: ctrl.confirmAbort,
     onShieldActivated: handleShieldActivated,
+    onShieldDismissed: ctrl.handleShieldDismissed,
+    onInitialSplitBlocked: ctrl.markPendingTimerReset,
   });
 
   const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
@@ -58,7 +61,7 @@ export default function ExamScreen() {
       examRepository.getAllResults(),
       examRepository.getActiveSessionSummaries()
     );
-  }, [ctrl.evaluation?.passed]);
+  }, [ctrl.evaluation?.passed, ctrl.outcomePersisted]);
 
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, "/(tabs)/learn");
@@ -71,14 +74,6 @@ export default function ExamScreen() {
       params: { id: target, mode: "remediation", examKey },
     });
   };
-
-  if (ctrl.loading) {
-    return (
-      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primaryText} />
-      </SafeAreaView>
-    );
-  }
 
   if (ctrl.lockMessageNl) {
     return (
@@ -188,7 +183,9 @@ export default function ExamScreen() {
           title={ctrl.examTitle}
           currentQuestion={ctrl.currentIndex + 1}
           totalQuestions={ctrl.questions.length}
-          remainingSec={ctrl.remainingSec}
+          startedAt={ctrl.startedAt}
+          timeLimitSec={ctrl.timeLimitSec}
+          active={ctrl.isActive}
           leaveWarnings={ctrl.leaveWarnings}
           onAbort={ctrl.confirmAbort}
         />
@@ -256,12 +253,6 @@ export default function ExamScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  centerScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
   container: { flex: 1, ...centeredContentStyle },
   warningBanner: {
     marginHorizontal: 18,
@@ -270,7 +261,7 @@ const styles = StyleSheet.create({
   },
   stageContent: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 32 },
   promptLabel: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
     textAlign: "center",
     marginBottom: 18,

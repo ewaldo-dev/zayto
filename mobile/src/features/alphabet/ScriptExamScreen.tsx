@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowRight, Award, Lock, XCircle } from "lucide-react-native";
@@ -45,6 +45,8 @@ export default function ScriptExamScreen() {
     onBackgroundStrike: ctrl.handleBackgroundStrike,
     onConfirmAbort: ctrl.confirmAbort,
     onShieldActivated: handleShieldActivated,
+    onShieldDismissed: ctrl.handleShieldDismissed,
+    onInitialSplitBlocked: ctrl.markPendingTimerReset,
   });
 
   const handleBackToLearn = useCallback(() => {
@@ -61,16 +63,6 @@ export default function ScriptExamScreen() {
       },
     });
   }, [router]);
-
-  if (ctrl.loading) {
-    return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <View style={styles.centerWrap}>
-          <ActivityIndicator size="large" color={theme.primaryText} />
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   if (ctrl.needsRemediationGate) {
     return (
@@ -220,7 +212,9 @@ export default function ScriptExamScreen() {
         title={ctrl.examTitle}
         currentQuestion={ctrl.currentIndex + 1}
         totalQuestions={ctrl.questions.length}
-        remainingSec={ctrl.remainingSec}
+        startedAt={ctrl.startedAt}
+        timeLimitSec={ctrl.timeLimitSec}
+        active={ctrl.isRunning}
         leaveWarnings={ctrl.leaveWarnings}
         lowTimeThresholdSec={45}
         progressFillColor={theme.saffronIndicator}
@@ -255,7 +249,6 @@ export default function ScriptExamScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  centerWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
   fullWidthBtn: { width: "100%" },
   warningBanner: {
     marginHorizontal: 16,

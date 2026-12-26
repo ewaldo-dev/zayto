@@ -272,7 +272,6 @@ describe("useExamSession", () => {
       jest.advanceTimersByTime(16_000);
     });
 
-    expect(result.current.remainingSec).toBe(0);
     expect(result.current.evaluation?.passed).toBe(false);
     expect(result.current.abortReason).toBe("De tijd voor deze toets is verlopen.");
     expect(persistOutcome).toHaveBeenCalledTimes(1);

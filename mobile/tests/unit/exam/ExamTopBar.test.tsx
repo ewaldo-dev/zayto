@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { ExamTopBar } from "../../../src/features/exam/components/ExamTopBar";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
@@ -11,6 +11,15 @@ jest.mock("lucide-react-native", () => ({
 }));
 
 describe("ExamTopBar", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-12-26T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   test("renders full untruncated exam titles without numberOfLines and >= 44pt abort target", async () => {
     const longTitle = "Fasetoets 1: Het schrift (hervat) en eerste gesprekken";
     const onAbort = jest.fn();
@@ -20,7 +29,8 @@ describe("ExamTopBar", () => {
         title={longTitle}
         currentQuestion={5}
         totalQuestions={20}
-        remainingSec={263}
+        startedAt={Date.now() - 37_000}
+        timeLimitSec={300}
         lowTimeThresholdSec={45}
         onAbort={onAbort}
       />
@@ -45,24 +55,35 @@ describe("ExamTopBar", () => {
     expect(onAbort).toHaveBeenCalledTimes(1);
   });
 
-  test("highlights timer Pill using errorText and renders persistent Strike pill when leaveWarnings > 0", async () => {
+  test("ticks down synchronously and switches timer Pill to errorText at lowTimeThresholdSec", async () => {
     const theme = buildSuryoyeTheme("light");
     const { getByText, getByTestId } = await render(
       <ExamTopBar
         title="Hoofdstuktoets: les 12"
         currentQuestion={10}
         totalQuestions={10}
-        remainingSec={30}
+        startedAt={Date.now()}
+        timeLimitSec={32}
         leaveWarnings={1}
         lowTimeThresholdSec={30}
         onAbort={jest.fn()}
       />
     );
 
-    const timerText = getByText("0:30");
-    const flattened = StyleSheet.flatten(timerText.props.style) as { color?: string };
-    expect(flattened.color).toBe(theme.errorText);
-    expect(timerText.props.selectable).toBe(false);
+    const initialTimer = getByText("0:32");
+    expect((StyleSheet.flatten(initialTimer.props.style) as { color?: string }).color).toBe(
+      theme.textPrimary
+    );
+
+    await act(async () => {
+      jest.advanceTimersByTime(2_000);
+    });
+
+    const lowTimer = getByText("0:30");
+    expect((StyleSheet.flatten(lowTimer.props.style) as { color?: string }).color).toBe(
+      theme.errorText
+    );
+    expect(lowTimer.props.selectable).toBe(false);
 
     const strikePill = getByTestId("exam-strike-pill");
     expect(strikePill.props.accessibilityLabel).toBe("Waarschuwing 1 van 2");
@@ -75,7 +96,8 @@ describe("ExamTopBar", () => {
         title="Fasetoets 1: Het schrift"
         currentQuestion={1}
         totalQuestions={0}
-        remainingSec={120}
+        startedAt={Date.now()}
+        timeLimitSec={120}
         onAbort={jest.fn()}
       />
     );

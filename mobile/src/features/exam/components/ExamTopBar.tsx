@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertTriangle, Clock, X } from "lucide-react-native";
 import { Pill } from "../../../components/suryoye-ui/Pill";
@@ -7,50 +7,98 @@ import { formatClockDuration } from "../../../engine/timeFormat";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { computeRemainingSec } from "../model/examSessionModel";
+
+interface ExamTimerPillProps {
+  startedAt: number;
+  timeLimitSec: number;
+  lowTimeThresholdSec: number;
+  active: boolean;
+}
+
+const ExamTimerPill: React.FC<ExamTimerPillProps> = ({
+  startedAt,
+  timeLimitSec,
+  lowTimeThresholdSec,
+  active,
+}) => {
+  const theme = useSuryoyeTheme();
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const interval = setInterval(() => {
+      setTick((n) => n + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [active]);
+
+  const remainingSec = computeRemainingSec(startedAt, timeLimitSec);
+  const isLowTime = remainingSec <= lowTimeThresholdSec;
+
+  return (
+    <Pill
+      testID="exam-timer-pill"
+      label={formatClockDuration(remainingSec)}
+      tone={isLowTime ? "error" : "neutral"}
+      bordered
+      size="sm"
+      selectable={false}
+      leadingIcon={
+        <Clock size={13} color={isLowTime ? theme.errorText : theme.textSecondary} />
+      }
+      style={styles.fixedPill}
+      textStyle={[
+        styles.tabularText,
+        { color: isLowTime ? theme.errorText : theme.textPrimary },
+      ]}
+    />
+  );
+};
 
 export interface ExamTopBarProps {
   title: string;
   currentQuestion: number;
   totalQuestions: number;
-  remainingSec: number;
+  startedAt: number;
+  timeLimitSec: number;
+  active?: boolean;
   leaveWarnings?: number;
   lowTimeThresholdSec?: number;
   progressFillColor?: string;
   onAbort: () => void;
   abortAccessibilityLabel?: string;
-  bordered?: boolean;
 }
 
 /**
  * Two-tier top bar shared by script, chapter, and phase exams.
- * Keeps the 44x44pt close button, SmoothProgressBar, optional Strike 1 pill,
- * and timer Pill on row 1, and gives the exam title full wrapping width beside
- * the counter on row 2 so titles never truncate at 320px or large font sizes.
+ * Isolates the 1s countdown inside `ExamTimerPill` so the surrounding screen
+ * never re-renders every second, and gives the exam title full wrapping width.
  */
 export const ExamTopBar: React.FC<ExamTopBarProps> = ({
   title,
   currentQuestion,
   totalQuestions,
-  remainingSec,
+  startedAt,
+  timeLimitSec,
+  active = true,
   leaveWarnings = 0,
   lowTimeThresholdSec = 30,
   progressFillColor,
   onAbort,
   abortAccessibilityLabel = "Toets afbreken",
-  bordered = true,
 }) => {
   const theme = useSuryoyeTheme();
   const safeTotal = totalQuestions > 0 ? totalQuestions : 0;
   const safeCurrent = safeTotal > 0 ? Math.max(1, Math.min(currentQuestion, safeTotal)) : 0;
   const progressPct = safeTotal > 0 ? Math.round((safeCurrent / safeTotal) * 100) : 0;
-  const isLowTime = remainingSec <= lowTimeThresholdSec;
   const clampedWarnings = Math.min(Math.max(0, leaveWarnings), 2);
 
   return (
     <View
       style={[
         styles.topBar,
-        bordered && {
+        {
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: theme.border,
         },
@@ -88,21 +136,11 @@ export const ExamTopBar: React.FC<ExamTopBarProps> = ({
             />
           )}
 
-          <Pill
-            testID="exam-timer-pill"
-            label={formatClockDuration(remainingSec)}
-            tone={isLowTime ? "error" : "neutral"}
-            bordered
-            size="sm"
-            selectable={false}
-            leadingIcon={
-              <Clock size={13} color={isLowTime ? theme.errorText : theme.textSecondary} />
-            }
-            style={styles.fixedPill}
-            textStyle={[
-              styles.tabularText,
-              { color: isLowTime ? theme.errorText : theme.textPrimary },
-            ]}
+          <ExamTimerPill
+            startedAt={startedAt}
+            timeLimitSec={timeLimitSec}
+            lowTimeThresholdSec={lowTimeThresholdSec}
+            active={active}
           />
         </View>
 

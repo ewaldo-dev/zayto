@@ -255,7 +255,6 @@ export function useScriptExamController(mode: ScriptExamMode) {
   }, [currentQuestion]);
 
   return {
-    loading: session.loading,
     needsRemediationGate: session.needsRemediationGate,
     lockMessageNl: session.lockMessageNl,
     examTitle: session.examTitle,
@@ -265,7 +264,6 @@ export function useScriptExamController(mode: ScriptExamMode) {
     leaveWarnings: session.leaveWarnings,
     startedAt: session.startedAt,
     timeLimitSec: session.timeLimitSec,
-    remainingSec: session.remainingSec,
     warningBanner: session.warningBanner,
     evaluation: session.evaluation,
     abortReason: session.abortReason,

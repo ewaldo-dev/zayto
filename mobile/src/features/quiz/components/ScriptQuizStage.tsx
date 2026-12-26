@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { Pill } from "../../../components/suryoye-ui/Pill";
 import { suraytAudio } from "../../../engine/audio";
@@ -83,23 +83,19 @@ export const ScriptQuizStage: React.FC<ScriptQuizStageProps> = ({
         )}
 
         {hasAudio && (
-          <Pressable
-            onPress={handlePlayAudio}
-            accessibilityRole="button"
+          <Pill
+            label={examMode ? "Opnieuw afspelen" : "Speel af"}
+            tone="primary"
+            size="md"
+            haptic={false}
+            hitSlop={8}
+            selectable={examMode ? false : undefined}
+            leadingIcon={<Volume2 size={examMode ? 20 : 22} color={theme.primaryText} />}
             accessibilityLabel={examMode ? "Opnieuw afspelen" : "Speel af"}
-            style={({ pressed }) => [
-              styles.audioTrigger,
-              { backgroundColor: theme.primarySoft, opacity: pressed ? 0.8 : 1 },
-            ]}
-          >
-            <Volume2 size={examMode ? 22 : 24} color={theme.primaryText} />
-            <Text
-              selectable={examMode ? false : undefined}
-              style={[styles.audioTriggerText, { color: theme.primaryText }]}
-            >
-              {examMode ? "Opnieuw afspelen" : "Speel af"}
-            </Text>
-          </Pressable>
+            onPress={handlePlayAudio}
+            style={styles.audioTrigger}
+            textStyle={styles.audioTriggerText}
+          />
         )}
       </View>
 
@@ -142,17 +138,14 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   audioTrigger: {
+    alignSelf: "center",
     minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
     paddingHorizontal: 22,
-    paddingVertical: 11,
-    borderRadius: 999,
+    paddingVertical: 10,
     marginTop: 4,
+    gap: 8,
   },
   audioTriggerText: {
-    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
   },
 });

@@ -437,7 +437,6 @@ export function useExamSession<
   const currentQuestion = state.questions[state.currentIndex] ?? null;
 
   return {
-    loading: false,
     isActive,
     initState: state.initState,
     needsRemediationGate: state.initState.needsRemediationGate,
@@ -450,7 +449,6 @@ export function useExamSession<
     leaveWarnings: state.leaveWarnings,
     startedAt: state.startedAt,
     timeLimitSec: state.timeLimitSec,
-    remainingSec: computeRemainingSec(state.startedAt, state.timeLimitSec),
     warningBanner: state.warningBanner,
     evaluation: state.evaluation,
     abortReason: state.abortReason,

@@ -75,9 +75,8 @@ describe("useExamController fallback phase exam titles", () => {
       const { result } = await renderHook(() => useExamController(examKey));
 
       await waitFor(() => {
-        expect(result.current.loading).toBe(false);
+        expect(result.current.needsRemediationGate).toBe(true);
       });
-      expect(result.current.needsRemediationGate).toBe(true);
       expect(result.current.examTitle).toBe(expectedTitle);
     }
   );
@@ -95,9 +94,8 @@ describe("useExamController fallback phase exam titles", () => {
       const { result } = await renderHook(() => useExamController(examKey));
 
       await waitFor(() => {
-        expect(result.current.loading).toBe(false);
+        expect(result.current.examTitle).toBe(expectedTitle);
       });
-      expect(result.current.examTitle).toBe(expectedTitle);
       expect(mockSaveActiveSession).not.toHaveBeenCalled();
     }
   );
@@ -112,7 +110,6 @@ describe("useExamController fallback phase exam titles", () => {
 
     const { result } = await renderHook(() => useExamController("chapter_lesson_1"));
 
-    expect(result.current.loading).toBe(false);
     expect(result.current.evaluation).not.toBeNull();
     expect(result.current.evaluation?.passed).toBe(false);
     expect(result.current.abortReason).toBe("De tijd voor deze toets is verlopen.");

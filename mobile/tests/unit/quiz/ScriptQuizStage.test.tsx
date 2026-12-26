@@ -68,7 +68,7 @@ describe("ScriptQuizStage", () => {
   it("enforces anti-cheat invariants in examMode (selectable=false, no retry badge, no correctness leak)", async () => {
     const onSelectOption = jest.fn();
     const onPlayAudio = jest.fn();
-    const { getByText, queryByText, getByLabelText } = await render(
+    const { getByText, getAllByText, queryByText, getByLabelText } = await render(
       <ScriptQuizStage
         question={sampleAudioQuestion}
         isRetry
@@ -82,8 +82,14 @@ describe("ScriptQuizStage", () => {
     expect(queryByText("HERKANSING")).toBeNull();
     expect(getByText("Luister en kies de juiste letter").props.selectable).toBe(false);
     expect(getByText("Opnieuw afspelen").props.selectable).toBe(false);
+    for (const node of getAllByText("\u2009ܐ\u2009")) {
+      expect(node.props.selectable).toBe(false);
+    }
+    expect(getByText("\u2009ܒ\u2009").props.selectable).toBe(false);
 
-    await fireEvent.press(getByLabelText("Opnieuw afspelen"));
+    const audioBtn = getByLabelText("Opnieuw afspelen");
+    expect(audioBtn.props.hitSlop).toBe(8);
+    await fireEvent.press(audioBtn);
     expect(onPlayAudio).toHaveBeenCalledTimes(1);
     expect(mockPlayPronunciation).not.toHaveBeenCalled();
     expect(mockSelectionHaptic).not.toHaveBeenCalled();

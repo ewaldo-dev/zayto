@@ -52,7 +52,6 @@ jest.mock("lucide-react-native", () => ({
 
 function makeCtrl(overrides: Record<string, unknown> = {}) {
   return {
-    loading: false,
     needsRemediationGate: false,
     lockMessageNl: null,
     examTitle: "Fasetoets 1: Het schrift",
@@ -90,7 +89,8 @@ function makeCtrl(overrides: Record<string, unknown> = {}) {
     },
     currentIndex: 0,
     leaveWarnings: 0,
-    remainingSec: 290,
+    startedAt: Date.now() - 10_000,
+    timeLimitSec: 300,
     warningBanner: null,
     evaluation: null,
     abortReason: null,
@@ -98,6 +98,8 @@ function makeCtrl(overrides: Record<string, unknown> = {}) {
     submitAnswer: jest.fn(),
     replaceCurrentQuestion: jest.fn(),
     handleBackgroundStrike: jest.fn(),
+    handleShieldDismissed: jest.fn(),
+    markPendingTimerReset: jest.fn(),
     confirmAbort: jest.fn(),
     playQuestionAudio: jest.fn(),
     ...overrides,

@@ -284,7 +284,6 @@ export function useExamController(examKey: string) {
 
   return {
     parsed,
-    loading: session.loading,
     isActive: session.isActive,
     needsRemediationGate: session.needsRemediationGate,
     lockMessageNl: session.lockMessageNl,
@@ -296,7 +295,6 @@ export function useExamController(examKey: string) {
     leaveWarnings: session.leaveWarnings,
     startedAt: session.startedAt,
     timeLimitSec: session.timeLimitSec,
-    remainingSec: session.remainingSec,
     warningBanner: session.warningBanner,
     evaluation: session.evaluation,
     abortReason: session.abortReason,
