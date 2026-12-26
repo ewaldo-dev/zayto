@@ -1,4 +1,9 @@
-import { classifyWindowResize } from "../../../src/features/exam/hooks/useExamProctoring";
+import { AppState, Dimensions, Keyboard } from "react-native";
+import { act, renderHook } from "@testing-library/react-native";
+import {
+  classifyWindowResize,
+  useExamProctoring,
+} from "../../../src/features/exam/hooks/useExamProctoring";
 
 describe("classifyWindowResize", () => {
   it("allows 90-degree tablet rotation from portrait to landscape", () => {
@@ -95,5 +100,118 @@ describe("classifyWindowResize", () => {
         height: 1280,
       })
     ).toBe("normal");
+  });
+});
+
+describe("useExamProctoring hook", () => {
+  let dimListener:
+    | ((ev: {
+        window: { width: number; height: number; scale: number; fontScale: number };
+        screen: { width: number; height: number; scale: number; fontScale: number };
+      }) => void)
+    | null = null;
+  let appStateListener: ((state: string) => void) | null = null;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    dimListener = null;
+    appStateListener = null;
+
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      width: 800,
+      height: 1280,
+      scale: 2,
+      fontScale: 1,
+    });
+    jest.spyOn(Dimensions, "addEventListener").mockImplementation((_type, handler) => {
+      dimListener = handler as typeof dimListener;
+      return { remove: jest.fn() };
+    });
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      appStateListener = handler as typeof appStateListener;
+      return { remove: jest.fn() };
+    });
+    jest.spyOn(Keyboard, "metrics").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("blocks split_immediate on Dimensions change, unblocks on rotation, and derives false when inactive", async () => {
+    const onReplace = jest.fn();
+    const onStrike = jest.fn();
+    const onAbort = jest.fn();
+
+    const { result, rerender } = await renderHook(
+      ({ active }: { active: boolean }) =>
+        useExamProctoring({
+          active,
+          onReplaceCurrentQuestion: onReplace,
+          onBackgroundStrike: onStrike,
+          onConfirmAbort: onAbort,
+        }),
+      { initialProps: { active: true } }
+    );
+
+    expect(result.current.isSplitScreenBlocked).toBe(false);
+
+    await act(async () => {
+      dimListener?.({
+        window: { width: 400, height: 1280, scale: 2, fontScale: 1 },
+        screen: { width: 800, height: 1280, scale: 2, fontScale: 1 },
+      });
+    });
+
+    expect(result.current.isSplitScreenBlocked).toBe(true);
+    expect(onReplace).toHaveBeenCalledTimes(1);
+
+    // Rotate to fullscreen landscape -> unblocks cleanly
+    await act(async () => {
+      dimListener?.({
+        window: { width: 1280, height: 800, scale: 2, fontScale: 1 },
+        screen: { width: 1280, height: 800, scale: 2, fontScale: 1 },
+      });
+    });
+    expect(result.current.isSplitScreenBlocked).toBe(false);
+
+    // Background strike triggers privacy shield and callback
+    await act(async () => {
+      appStateListener?.("background");
+    });
+    expect(result.current.isPrivacyShielded).toBe(true);
+    expect(onStrike).toHaveBeenCalledTimes(1);
+
+    // Flipping active -> false immediately clears derived shield/block flags
+    await rerender({ active: false });
+    expect(result.current.isPrivacyShielded).toBe(false);
+    expect(result.current.isSplitScreenBlocked).toBe(false);
+  });
+
+  it("blocks after 350ms split_grace timer when keyboard is closed", async () => {
+    const onReplace = jest.fn();
+    const { result } = await renderHook(() =>
+      useExamProctoring({
+        active: true,
+        onReplaceCurrentQuestion: onReplace,
+        onBackgroundStrike: jest.fn(),
+        onConfirmAbort: jest.fn(),
+      })
+    );
+
+    await act(async () => {
+      dimListener?.({
+        window: { width: 800, height: 600, scale: 2, fontScale: 1 },
+        screen: { width: 800, height: 1280, scale: 2, fontScale: 1 },
+      });
+    });
+    expect(result.current.isSplitScreenBlocked).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(360);
+    });
+    expect(result.current.isSplitScreenBlocked).toBe(true);
+    expect(onReplace).toHaveBeenCalledTimes(1);
   });
 });

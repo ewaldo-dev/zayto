@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import {
   triggerNotificationHaptic,
@@ -35,29 +35,182 @@ function resolveTargetLessonId(examType: ExamType, targetId: string): string {
   return phase ? lessonRepository.getLatestLessonIdForPhase(phase.minOrder, phase.maxOrder) : "";
 }
 
+interface InitialExamState {
+  sessionId: string;
+  needsRemediationGate: boolean;
+  lockMessageNl: string | null;
+  examTitle: string;
+  targetLessonId: string;
+  questions: ExamQuestion[];
+  answers: ExamAnswer[];
+  currentIndex: number;
+  leaveWarnings: number;
+  startedAt: number;
+  timeLimitSec: number;
+  remainingSec: number;
+  evaluation: ExamEvaluation | null;
+  abortReason: string | null;
+  shouldPersistInitial: boolean;
+  shouldFinalizeInitial: boolean;
+}
+
+function initExamSessionState(
+  examKey: string,
+  parsed: ReturnType<typeof parseStrictExamKey>
+): InitialExamState {
+  const now = Date.now();
+  const empty: InitialExamState = {
+    sessionId: `${examKey}::${now}`,
+    needsRemediationGate: false,
+    lockMessageNl: null,
+    examTitle: "Toets",
+    targetLessonId: "",
+    questions: [],
+    answers: [],
+    currentIndex: 0,
+    leaveWarnings: 0,
+    startedAt: now,
+    timeLimitSec: 240,
+    remainingSec: 240,
+    evaluation: null,
+    abortReason: null,
+    shouldPersistInitial: false,
+    shouldFinalizeInitial: false,
+  };
+
+  if (!parsed) return empty;
+
+  const existingResult = examRepository.getResult(examKey);
+  const activeSession = examRepository.getActiveSession(examKey);
+  const targetLessonId = resolveTargetLessonId(parsed.examType, parsed.targetId);
+
+  if (existingResult?.needsRemediation && !activeSession) {
+    return {
+      ...empty,
+      needsRemediationGate: true,
+      targetLessonId,
+      examTitle:
+        parsed.examType === "chapter"
+          ? "Hoofdstuktoets"
+          : `Fasetoets ${getDisplayPhaseNumber(Number(parsed.targetId))}`,
+    };
+  }
+
+  if (activeSession) {
+    try {
+      const restoredQ: ExamQuestion[] = JSON.parse(activeSession.questionsJson);
+      const restoredA: ExamAnswer[] = JSON.parse(activeSession.answersJson);
+      const elapsed = Math.floor((now - activeSession.startedAt) / 1000);
+      const rem = Math.max(0, activeSession.timeLimitSec - elapsed);
+      const expired = rem <= 0 || activeSession.currentIndex >= restoredQ.length;
+      const forcedFailReason = rem <= 0 ? "De tijd voor deze toets is verlopen." : undefined;
+      const initialEval = expired
+        ? {
+            ...evaluateExam(restoredQ, restoredA),
+            passed: forcedFailReason ? false : evaluateExam(restoredQ, restoredA).passed,
+          }
+        : null;
+
+      return {
+        ...empty,
+        sessionId: `${examKey}::resumed::${activeSession.startedAt}`,
+        targetLessonId,
+        examTitle:
+          parsed.examType === "chapter"
+            ? "Hoofdstuktoets (hervat)"
+            : `Fasetoets ${getDisplayPhaseNumber(Number(parsed.targetId))} (hervat)`,
+        questions: restoredQ,
+        answers: restoredA,
+        currentIndex: activeSession.currentIndex,
+        leaveWarnings: activeSession.leaveWarnings,
+        startedAt: activeSession.startedAt,
+        timeLimitSec: activeSession.timeLimitSec,
+        remainingSec: rem,
+        evaluation: initialEval,
+        abortReason: forcedFailReason ?? null,
+        shouldPersistInitial: false,
+        shouldFinalizeInitial: expired,
+      };
+    } catch {
+      // Fall through to generate a fresh exam session if stored JSON is unreadable.
+    }
+  }
+
+  const progress = resolveLearningProgress(
+    lessonRepository.getAllWithProgress(),
+    examRepository.getAllResults(),
+    examRepository.getActiveSessionSummaries()
+  );
+  const access = checkExamAccess(parsed, progress);
+  if (!access.allowed) {
+    return {
+      ...empty,
+      targetLessonId,
+      lockMessageNl: access.lockMessageNl ?? "Deze toets is nog vergrendeld.",
+    };
+  }
+
+  const generated =
+    parsed.examType === "chapter"
+      ? generateChapterExam(parsed.targetId, existingResult?.attempts ?? 0)
+      : generatePhaseExam(Number(parsed.targetId), existingResult?.attempts ?? 0);
+
+  if (!generated || generated.questions.length === 0) {
+    return { ...empty, targetLessonId };
+  }
+
+  return {
+    ...empty,
+    sessionId: `${examKey}::new::${now}`,
+    examTitle: generated.title,
+    targetLessonId: generated.targetLessonId,
+    questions: generated.questions,
+    startedAt: now,
+    timeLimitSec: generated.timeLimitSec,
+    remainingSec: generated.timeLimitSec,
+    shouldPersistInitial: true,
+  };
+}
+
 export function useExamController(examKey: string) {
   const parsed = useMemo(() => parseStrictExamKey(examKey), [examKey]);
 
-  const [loading, setLoading] = useState(true);
-  const [needsRemediationGate, setNeedsRemediationGate] = useState(false);
-  const [lockMessageNl, setLockMessageNl] = useState<string | null>(null);
-  const [examTitle, setExamTitle] = useState("Toets");
-  const [targetLessonId, setTargetLessonId] = useState("");
-
-  const [questions, setQuestions] = useState<ExamQuestion[]>([]);
-  const [answers, setAnswers] = useState<ExamAnswer[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [leaveWarnings, setLeaveWarnings] = useState(0);
-  const [startedAt, setStartedAt] = useState<number>(() => Date.now());
-  const [timeLimitSec, setTimeLimitSec] = useState<number>(240);
-  const [remainingSec, setRemainingSec] = useState<number>(240);
+  const [trackedKey, setTrackedKey] = useState(examKey);
+  const [initState, setInitState] = useState<InitialExamState>(() =>
+    initExamSessionState(examKey, parsed)
+  );
+  const [questions, setQuestions] = useState<ExamQuestion[]>(initState.questions);
+  const [answers, setAnswers] = useState<ExamAnswer[]>(initState.answers);
+  const [currentIndex, setCurrentIndex] = useState(initState.currentIndex);
+  const [leaveWarnings, setLeaveWarnings] = useState(initState.leaveWarnings);
+  const [startedAt, setStartedAt] = useState<number>(initState.startedAt);
+  const [timeLimitSec, setTimeLimitSec] = useState<number>(initState.timeLimitSec);
+  const [remainingSec, setRemainingSec] = useState<number>(initState.remainingSec);
 
   const [warningBanner, setWarningBanner] = useState<string | null>(null);
-  const [evaluation, setEvaluation] = useState<ExamEvaluation | null>(null);
-  const [abortReason, setAbortReason] = useState<string | null>(null);
+  const [evaluation, setEvaluation] = useState<ExamEvaluation | null>(initState.evaluation);
+  const [abortReason, setAbortReason] = useState<string | null>(initState.abortReason);
+
+  if (examKey !== trackedKey) {
+    const nextInit = initExamSessionState(examKey, parsed);
+    setTrackedKey(examKey);
+    setInitState(nextInit);
+    setQuestions(nextInit.questions);
+    setAnswers(nextInit.answers);
+    setCurrentIndex(nextInit.currentIndex);
+    setLeaveWarnings(nextInit.leaveWarnings);
+    setStartedAt(nextInit.startedAt);
+    setTimeLimitSec(nextInit.timeLimitSec);
+    setRemainingSec(nextInit.remainingSec);
+    setWarningBanner(null);
+    setEvaluation(nextInit.evaluation);
+    setAbortReason(nextInit.abortReason);
+  }
 
   const questionStartRef = useRef<number>(0);
-  const isFinishedRef = useRef(false);
+  const isFinishedRef = useRef(initState.shouldFinalizeInitial);
+  const persistedSessionIdRef = useRef<string | null>(null);
+  const finalizedSessionIdRef = useRef<string | null>(null);
   const stateRef = useRef({
     questions,
     answers,
@@ -67,14 +220,16 @@ export function useExamController(examKey: string) {
     timeLimitSec,
   });
 
-  stateRef.current = {
-    questions,
-    answers,
-    currentIndex,
-    leaveWarnings,
-    startedAt,
-    timeLimitSec,
-  };
+  useLayoutEffect(() => {
+    stateRef.current = {
+      questions,
+      answers,
+      currentIndex,
+      leaveWarnings,
+      startedAt,
+      timeLimitSec,
+    };
+  });
 
   const persistProgress = useCallback(
     (
@@ -101,26 +256,17 @@ export function useExamController(examKey: string) {
     [examKey, parsed]
   );
 
-  const finalizeExam = useCallback(
+  const persistExamOutcome = useCallback(
     async (
       finalQuestions: ExamQuestion[],
       finalAnswers: ExamAnswer[],
-      forcedFailReason?: string
+      finalEval: ExamEvaluation
     ) => {
-      if (isFinishedRef.current || !parsed) return;
-      isFinishedRef.current = true;
-
-      const evalResult = evaluateExam(finalQuestions, finalAnswers);
-      const passed = forcedFailReason ? false : evalResult.passed;
-      const finalEval: ExamEvaluation = { ...evalResult, passed };
-
-      setAbortReason(forcedFailReason ?? null);
-      setEvaluation(finalEval);
-
+      if (!parsed) return;
       examRepository.recordOutcome({
         examKey,
         examType: parsed.examType,
-        passed,
+        passed: finalEval.passed,
         scorePct: finalEval.totalPct,
         missedWordIds:
           finalEval.missedWordIds.length > 0
@@ -163,7 +309,7 @@ export function useExamController(examKey: string) {
         } catch {}
       }
 
-      if (passed) {
+      if (finalEval.passed) {
         triggerNotificationHaptic("success");
         try {
           await recordLessonCompletion(40);
@@ -176,97 +322,48 @@ export function useExamController(examKey: string) {
     [examKey, parsed]
   );
 
+  const finalizeExam = useCallback(
+    async (
+      finalQuestions: ExamQuestion[],
+      finalAnswers: ExamAnswer[],
+      forcedFailReason?: string
+    ) => {
+      if (isFinishedRef.current || !parsed) return;
+      isFinishedRef.current = true;
+
+      const evalResult = evaluateExam(finalQuestions, finalAnswers);
+      const passed = forcedFailReason ? false : evalResult.passed;
+      const finalEval: ExamEvaluation = { ...evalResult, passed };
+
+      setAbortReason(forcedFailReason ?? null);
+      setEvaluation(finalEval);
+      await persistExamOutcome(finalQuestions, finalAnswers, finalEval);
+    },
+    [parsed, persistExamOutcome]
+  );
+
   useEffect(() => {
-    if (!parsed) {
-      setLoading(false);
-      return;
+    isFinishedRef.current = initState.shouldFinalizeInitial;
+    questionStartRef.current = Date.now();
+
+    if (
+      initState.shouldPersistInitial &&
+      initState.questions.length > 0 &&
+      persistedSessionIdRef.current !== initState.sessionId
+    ) {
+      persistedSessionIdRef.current = initState.sessionId;
+      persistProgress(initState.questions, [], 0, 0, initState.startedAt, initState.timeLimitSec);
     }
 
-    const existingResult = examRepository.getResult(examKey);
-    const activeSession = examRepository.getActiveSession(examKey);
-    setTargetLessonId(resolveTargetLessonId(parsed.examType, parsed.targetId));
-
-    if (existingResult?.needsRemediation && !activeSession) {
-      setNeedsRemediationGate(true);
-      setExamTitle(
-        parsed.examType === "chapter"
-          ? "Hoofdstuktoets"
-          : `Fasetoets ${getDisplayPhaseNumber(Number(parsed.targetId))}`
-      );
-      setLoading(false);
-      return;
+    if (
+      initState.shouldFinalizeInitial &&
+      initState.evaluation &&
+      finalizedSessionIdRef.current !== initState.sessionId
+    ) {
+      finalizedSessionIdRef.current = initState.sessionId;
+      void persistExamOutcome(initState.questions, initState.answers, initState.evaluation);
     }
-
-    if (activeSession) {
-      try {
-        const restoredQ: ExamQuestion[] = JSON.parse(activeSession.questionsJson);
-        const restoredA: ExamAnswer[] = JSON.parse(activeSession.answersJson);
-        const elapsed = Math.floor((Date.now() - activeSession.startedAt) / 1000);
-        const rem = Math.max(0, activeSession.timeLimitSec - elapsed);
-
-        setExamTitle(
-          parsed.examType === "chapter"
-            ? "Hoofdstuktoets (hervat)"
-            : `Fasetoets ${getDisplayPhaseNumber(Number(parsed.targetId))} (hervat)`
-        );
-        setQuestions(restoredQ);
-        setAnswers(restoredA);
-        setCurrentIndex(activeSession.currentIndex);
-        setLeaveWarnings(activeSession.leaveWarnings);
-        setStartedAt(activeSession.startedAt);
-        setTimeLimitSec(activeSession.timeLimitSec);
-        setRemainingSec(rem);
-        questionStartRef.current = Date.now();
-        setLoading(false);
-
-        if (rem <= 0 || activeSession.currentIndex >= restoredQ.length) {
-          finalizeExam(
-            restoredQ,
-            restoredA,
-            rem <= 0 ? "De tijd voor deze toets is verlopen." : undefined
-          );
-        }
-        return;
-      } catch {}
-    }
-
-    const progress = resolveLearningProgress(
-      lessonRepository.getAllWithProgress(),
-      examRepository.getAllResults(),
-      examRepository.getActiveSessionSummaries()
-    );
-    const access = checkExamAccess(parsed, progress);
-    if (!access.allowed) {
-      setLockMessageNl(access.lockMessageNl ?? "Deze toets is nog vergrendeld.");
-      setLoading(false);
-      return;
-    }
-
-    const generated =
-      parsed.examType === "chapter"
-        ? generateChapterExam(parsed.targetId, existingResult?.attempts ?? 0)
-        : generatePhaseExam(Number(parsed.targetId), existingResult?.attempts ?? 0);
-
-    if (!generated || generated.questions.length === 0) {
-      setLoading(false);
-      return;
-    }
-
-    const now = Date.now();
-    setExamTitle(generated.title);
-    setTargetLessonId(generated.targetLessonId);
-    setQuestions(generated.questions);
-    setAnswers([]);
-    setCurrentIndex(0);
-    setLeaveWarnings(0);
-    setStartedAt(now);
-    setTimeLimitSec(generated.timeLimitSec);
-    setRemainingSec(generated.timeLimitSec);
-    questionStartRef.current = now;
-
-    persistProgress(generated.questions, [], 0, 0, now, generated.timeLimitSec);
-    setLoading(false);
-  }, [examKey, parsed, persistProgress, finalizeExam]);
+  }, [initState, persistProgress, persistExamOutcome]);
 
   const submitAnswer = useCallback(
     (isCorrect: boolean, timedOut = false) => {
@@ -379,7 +476,8 @@ export function useExamController(examKey: string) {
     );
   }, [finalizeExam]);
 
-  const isActive = !loading && !needsRemediationGate && !evaluation && questions.length > 0;
+  const loading = false;
+  const isActive = !initState.needsRemediationGate && !evaluation && questions.length > 0;
   const currentQuestion = questions[currentIndex] ?? null;
 
   useEffect(() => {
@@ -432,10 +530,10 @@ export function useExamController(examKey: string) {
     parsed,
     loading,
     isActive,
-    needsRemediationGate,
-    lockMessageNl,
-    examTitle,
-    targetLessonId,
+    needsRemediationGate: initState.needsRemediationGate,
+    lockMessageNl: initState.lockMessageNl,
+    examTitle: initState.examTitle,
+    targetLessonId: initState.targetLessonId,
     questions,
     currentIndex,
     currentQuestion,

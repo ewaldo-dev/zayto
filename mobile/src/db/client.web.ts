@@ -1,4 +1,5 @@
 import initSqlJs, { Database } from "sql.js";
+import sqlWasmAsset from "sql.js/dist/sql-wasm.wasm";
 import { drizzle, SQLJsDatabase } from "drizzle-orm/sql-js";
 import { Asset } from "expo-asset";
 import * as schema from "./schema";
@@ -59,7 +60,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
 
   // 1. Resolve local bundled surayt.db and sql-wasm.wasm assets
   const dbAsset = Asset.fromModule(require("../../assets/database/surayt.db"));
-  const wasmAsset = Asset.fromModule(require("sql.js/dist/sql-wasm.wasm"));
+  const wasmAsset = Asset.fromModule(sqlWasmAsset);
   await Promise.all([dbAsset.downloadAsync(), wasmAsset.downloadAsync()]);
   const dbUri = dbAsset.localUri || dbAsset.uri;
   const wasmUri = wasmAsset.localUri || wasmAsset.uri;
