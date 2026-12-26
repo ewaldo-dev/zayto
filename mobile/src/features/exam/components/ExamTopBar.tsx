@@ -44,14 +44,9 @@ const ExamTimerPill: React.FC<ExamTimerPillProps> = ({
       bordered
       size="sm"
       selectable={false}
-      leadingIcon={
-        <Clock size={13} color={isLowTime ? theme.errorText : theme.textSecondary} />
-      }
+      leadingIcon={<Clock size={13} color={isLowTime ? theme.errorText : theme.textSecondary} />}
       style={styles.fixedPill}
-      textStyle={[
-        styles.tabularText,
-        { color: isLowTime ? theme.errorText : theme.textPrimary },
-      ]}
+      textStyle={[styles.tabularText, { color: isLowTime ? theme.errorText : theme.textPrimary }]}
     />
   );
 };
