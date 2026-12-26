@@ -8,7 +8,6 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
   - Read `docs/perf-protocol.md` only when asked to optimize performance or latency.
 
 ## 1. Language & Style Policy
-
 - **English only:** All code, comments, JSDoc, Python docstrings, developer logs (`console.*`, `logger.*`), error messages, test descriptions, `README.md`, and `docs/`.
 - **Dutch only:** All learner-facing UI strings (buttons, headings, prompts, alerts, exam banners, pillar labels) and Dutch translations in `surayt.db`.
 - **Dutch sentence case only (no Title Case):** In Dutch UI strings, capitalize only the first word and true proper nouns (names, places, countries, languages, holidays, Roman numerals, abbreviations: `Surayt`, `Serto`, `Latijn`, `Tur Abdin`, `Berlijn`, `Kerstmis`, `II`, `A1`, `SRS`). Write `"Over je familie vertellen"` and `"Start les"`, never `"Over je Familie Vertellen"` or `"Start Les"`.
@@ -16,10 +15,9 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
 - **No middle dots (`·`, U+00B7) or em dashes (`—`, U+2014)** in code or app UI strings. Use colons (`:`), parentheses `(...)`, arrows (`→`), natural Dutch punctuation (`,`, `;`, `in`, `met`), or layout separation (pills, icons, contrast, stacked lines, flex alignment).
 
 ## 2. Architecture, ORM & Dependencies
-
 - **100% Drizzle ORM + OOP Repositories:** Route all app queries through `BaseRepository` subclasses in `mobile/src/core/db/repositories/`. Never call `getRawSqlite()` or write raw SQLite in screens, hooks, or engines; `getRawSqlite()` is restricted to `mobile/src/db/client.ts` and `client.web.ts` bootstrap/DDL.
 - **Offline-First SQLite Source of Truth:** Persist all user state (XP, streaks, SRS cards, review logs, exam results, active exam sessions) in SQLite. Never reintroduce `react-native-mmkv`. Keep `useAppStore` (Zustand) strictly for transient UI state and SQLite-hydrated stats.
-- **Android Dev Build (No Expo Go):** `mobile/` includes native modules (`react-native-keyboard-controller`, `expo-dev-client`) and requires an Android development build rather than Expo Go. Flag any additional native dependency that requires a rebuild.
+- **Android Dev Build (No Expo Go):** Required by native modules; flag any new native dependency (see `ADR-019`).
 - **Non-Destructive DB Upgrades:** Sync bundled `surayt.db` updates via JS `withTransactionSync` UPSERTs (`content_version`), never `ATTACH DATABASE`.
 - **Styling:** No NativeWind or Tailwind CSS. Use `StyleSheet.create` and `SuryoyePalette` (`mobile/src/theme/colors.ts`) exclusively.
 - **WCAG 2.1 AA Contrast Tokens:** Never use raw fill accents (`theme.saffron`, `theme.gold`, `theme.warning`) as text/icon `color`, or hardcoded `#FFFFFF`/`#231F1C`/low-alpha inks on solid fills. Use `*Text` (`>= 4.5:1`) for text and informative icons on neutral/soft surfaces, `goldBorder`/`saffronIndicator` (`>= 3.0:1`) for graphical indicators and borders, and `on*`/`on*Muted` inks on solid fills (enforced by `mobile/tests/unit/theme/colors.contrast.test.ts`).
@@ -27,28 +25,22 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
 - **Archive Legacy Python Scripts:** Never permanently delete unused `scraper/` scripts without explicit user approval; move them to gitignored `scraper/archive/`.
 
 ## 3. Western Syriac (Serto) Typography & Keyboard Invariants
-
 - **Font & Scale:** Always use `NotoSansSyriacWestern-Regular`, never `-Bold` (collapses Serto curves and Zow'e vowel marks). Keep `SERTO_FONT_SCALE = 1.45` and `SERTO_LINE_HEIGHT_SCALE = 1.55`.
 - **Prevent Android Clipping & Estrangelo Fallback:**
   - Wrap displayed Serto text with `padSertoText()` (`\u2009`) and keep `paddingHorizontal` + `includeFontPadding: true` on `<Text>`.
   - Never interpolate Serto inside a Latin `NotoSans` `<Text>` (triggers system Estrangelo fallback). Use `DualScriptText` or a nested `<Text>` with `fontFamily: "NotoSansSyriacWestern-Regular"`.
   - Strip Syriac parenthetical annotations like `(ܐܬܹ)` via `cleanSertoDisplay()`.
   - Use `buildSertoTileChunks()` (2-3 letter ZWJ chunks respecting `SYRIAC_RIGHT_JOIN_ONLY`) for words with `>= 5` graphemes.
-- **Cross-Platform Keyboard UX:** Never rely on Android `KeyboardAvoidingView` (`behavior={undefined}`). Respect the intentional keyboard split:
-  - Root & bottom-tab search screens: `<KeyboardProvider>` (`react-native-keyboard-controller`) + UI-thread `KeyboardScrollSpacer` sharing tab-bar height constants from `mobile/src/theme/layout.ts`.
-  - Android `<Modal>` sheets (`BottomSheet keyboardAware`, `FeedbackSheetModal`): `useKeyboardHeight({ insideModal: true })` with `collapsable={false}` on `rootRef`/`containerRef` and `onLayout` on `rootRef` (Android `<Modal>` opens outside root `<KeyboardProvider>`).
-  - Stack exercise & exam screens: `useKeyboardHeight()` (`Animated.View` `paddingBottom`), `Keyboard.metrics()` in exam proctoring, top-anchored typing layouts, short non-truncating placeholders, explicit single-border focus states, WCAG AA disabled button contrast, and `Keyboard.dismiss()` on submit (unless `keepKeyboardOpen` is true for consecutive exam typing questions).
+- **Cross-Platform Keyboard UX:** Never rely on Android `KeyboardAvoidingView` (`behavior={undefined}`). Follow the window-model split in `ADR-019` (`KeyboardProvider` + `KeyboardScrollSpacer` on tabs vs. `useKeyboardHeight` for `<Modal>`/stack screens), with single-border focus states, WCAG AA disabled buttons, and `Keyboard.dismiss()` on submit (except `keepKeyboardOpen` in exams).
 
 ## 4. Curriculum, Progression, Exams & Anti-Cheat Invariants
-
-- **Script Gate & Family-First Part 2:** Part 1 (_Het Schrift_: S1-S6 + Fasetoets 1, skippable via the 24-question placement exam) is mandatory (`isScriptGateActive = true` without prior Part 2 progress). Part 2 (_Eerste gesprekken_) begins directly with everyday family Surayt (`lesson_03_slomo` -> `lesson_04_iqartho` -> `lesson_10_muklo` -> `lesson_06_bayto`); active Part 2 chapters span `order_index` 1-34 (full path 1-45), while Alphabet I/II phonetic chapters are parked off the main path at `order_index` 98-99 (`priority_tier = 3`).
+- **Script Gate & Family-First Part 2:** Part 1 (*Het Schrift*: S1-S6 + Fasetoets 1, skippable via the 24-question placement exam) is mandatory (`isScriptGateActive = true` without prior Part 2 progress). Part 2 (*Eerste gesprekken*) begins directly with everyday family Surayt (`lesson_03_slomo` -> `lesson_04_iqartho` -> `lesson_10_muklo` -> `lesson_06_bayto`); active Part 2 chapters span `order_index` 1-34 (full path 1-45), while Alphabet I/II phonetic chapters are parked off the main path at `order_index` 98-99 (`priority_tier = 3`).
 - **Round & SRS Ordering:** Never sort lesson rounds alphabetically by `word.id`. Order words and `D X.2` chunks by `words.priority_tier` (`1` = core spoken/family, `2` = standard chapter vocab, `3` = alphabet phonetic examples) and `lesson_words.order_index`. Prioritize `priority_tier = 1` in SRS due/practice queues (`AnalyticsRepository`).
 - **Honest Progression:** Learned requires `repetitions >= 1` (and `meaningQualified` for words). Mastered requires `intervalDays >= 21`, `correctStreak >= 4`, and passed `SkillPillar` channels: 3 for words, 2 for base script letters, 1 for script variants and vowels (`getPassedPillarsForItem`). A chapter is `passed` only after passing its Chapter Exam.
 - **Conjunctive Exam Scoring:** Passing requires `totalPct >= 80%` AND `>= 60%` on every tested pillar (`serto_reading`, `listening`, `production`).
 - **Proctoring & Retry:** Persist active sessions per question in `exam_sessions`. Preserve `AppState` blur-shield, 2-strike background termination with live question replacement, 350ms split-screen grace window + `Keyboard.metrics()`, 2 extra distractor tiles in `SertoTileBuilder`, and mandatory 5-question remediation (`needsRemediation`) on failure.
 
 ## 5. Module Sizing, Formatting & Naming
-
 - **Cohesive Modules:** Target **150-400 LOC** per logic/UI file. Separate pure data/seed files from logic and UI. Avoid monolithic files (`> 500 LOC`), micro-files (`< 40 LOC`), and `index.ts` barrels in `features/` (keep `core/db/repositories/index.ts` as the sole singleton barrel).
 - **File Size Limits:**
   - `mobile/src/app/**` routes: `< 50 LOC` thin wrappers delegating to `mobile/src/features/` (`_layout.tsx` `< 150 LOC`).
@@ -68,35 +60,31 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
   - **No vague names:** Never create `utils.ts`, `helpers.ts`, `common.ts`, or `misc.py`; always prefix with domain (`arrayUtils.ts`, `dom_helpers.py`, `url_security.py`).
 
 ## 6. Verification Gate (Scoped)
-
 Run only the checks matching the directories you modified, and ensure zero errors:
-
 - **If `mobile/` changed:**
   ```bash
   cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test
   npx prettier --check <changed-files>
-  ```
 
-````
+```
 
 * **If `scraper/` changed:**
 ```bash
 cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
 .\.venv\Scripts\ruff.exe check <changed-files> && .\.venv\Scripts\ruff.exe format --check <changed-files>
 
-````
+```
 
-- **DB safety in tests:** Scraper tests must use `tmp_path` or `:memory:` SQLite fixtures and never mutate `mobile/assets/database/surayt.db`.
-- **Docs & ADRs:** Update `docs/decisions.md` only for significant architectural decisions.
-- **GitHub Pages & Legal Parity (`site/`):** Bilingual `site/` (NL/EN overview, support FAQ, privacy policy, terms of use) must match actual app behavior 1-to-1.
-  - **Legal/privacy changes (update immediately):** If you add, change, or remove permissions, data storage, privacy/telemetry controls, or third-party services, update the matching NL/EN privacy policy and terms of use in `site/` in the same change.
-  - **Other feature/UI changes (flag only):** Do not edit `site/` overview/FAQ during routine feature work unless requested; list the required `site/` updates at the end of your reply.
-  - Keep internal follow-up TODOs in `docs/`, never in public HTML comments.
-- **Open-source licenses (`licensesData.ts`):** Whenever you add, upgrade, or remove a runtime dependency in `mobile/package.json` `dependencies` or a bundled font/asset in `mobile/assets/`, update `mobile/src/features/settings/model/licensesData.ts` in the same change. Verify the actual license, copyright line(s), and any `NOTICE` file in `node_modules/` (or font metadata) instead of assuming MIT, omit version numbers, avoid hard 80-char line wraps inside paragraphs, and keep `mobile/tests/unit/settings/AboutAndLicenses.test.tsx` passing.
-- **Visual Device Verification (Opt-in Only):** Run `cd mobile && npm run verify:devices -- --headless` (or `npm run verify:android`) and inspect `.verify/latest/` PNGs/`report.json` **only when explicitly requested by the user or during a pre-release visual audit**.
+* **DB safety in tests:** Scraper tests must use `tmp_path` or `:memory:` SQLite fixtures and never mutate `mobile/assets/database/surayt.db`.
+* **Docs & ADRs:** Update `docs/decisions.md` only for significant architectural decisions.
+* **GitHub Pages & Legal Parity (`site/`):** Bilingual `site/` (NL/EN overview, support FAQ, privacy policy, terms of use) must match actual app behavior 1-to-1.
+  * **Legal/privacy changes (update immediately):** If you add, change, or remove permissions, data storage, privacy/telemetry controls, or third-party services, update the matching NL/EN privacy policy and terms of use in `site/` in the same change.
+  * **Other feature/UI changes (flag only):** Do not edit `site/` overview/FAQ during routine feature work unless requested; list the required `site/` updates at the end of your reply.
+  * Keep internal follow-up TODOs in `docs/`, never in public HTML comments.
+* **Open-source licenses (`licensesData.ts`):** Whenever you add, upgrade, or remove a runtime dependency in `mobile/package.json` `dependencies` or a bundled font/asset in `mobile/assets/`, update `mobile/src/features/settings/model/licensesData.ts` in the same change. Verify the actual license, copyright line(s), and any `NOTICE` file in `node_modules/` (or font metadata) instead of assuming MIT, omit version numbers, avoid hard 80-char line wraps inside paragraphs, and keep `mobile/tests/unit/settings/AboutAndLicenses.test.tsx` passing.
+* **Visual Device Verification (Opt-in Only):** Run `cd mobile && npm run verify:devices -- --headless` (or `npm run verify:android`) and inspect `.verify/latest/` PNGs/`report.json` **only when explicitly requested by the user or during a pre-release visual audit**.
 
 ## 7. Simplicity & UI Rules
-
 - **Minimal, clear code:** Write the smallest readable solution. Replace/delete dead code instead of bolting on layers (archive unused `scraper/` scripts per Section 2). No speculative wrappers or config flags.
 - **Zayto UI principles (apply when building or modifying screens/flows):**
   - **Navigation & CTA (Jakob's, Hick's & Fitts's Laws):** Use standard platform navigation patterns; one clear primary CTA per screen with generous tap targets in the bottom thumb zone (or near focus on web).
@@ -106,21 +94,13 @@ cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
   - **Wrapping & Anti-Truncation (320px + font scaling):** Never put `numberOfLines={1}` on variable titles, prompts, or KPI labels competing with inline badges, icons, or actions. Give flex text columns `minWidth: 0` and `<Text>` elements beside icons explicit `flexShrink: 1`; add `flexWrap: "wrap"` on metadata/header/footer rows, align multi-line rows with `alignItems: "flex-start"`, and move wide badges onto a dedicated metadata line instead of squeezing the title column.
 
 ### Mobile Reuse & Platform-First Rules (ADR-019)
-
-See `ADR-019` in `docs/decisions.md` (grounded in `docs/mobile-code-audit.md`).
-
-- **Expo & RN first:** For new code, check standard React patterns, RN APIs, and installed Expo SDK modules in `mobile/package.json` before writing custom wrappers or adding packages; flag any module that requires a native rebuild/dev build. Keep intentional exceptions (`useKeyboardHeight` for `<Modal>` windows and stack exercises, `useMicPermission`, web `window.Audio` branch).
-- **Reuse before duplicating:** Check `mobile/src/components/suryoye-ui/` and existing features before creating UI. Reuse or extend components when role matches and risk/impact is low to medium (Rule of Three). Avoid over-abstraction and do not opportunistically touch high-risk areas (exam/proctoring, Serto text primitives, learning-path phase sections).
-- **Shared primitives (active now):**
-  - **Buttons:** Use/extend `SuryoyeButton` (`variant`, `icon`, `haptic`) instead of inline `Pressable` + `primaryBtn`; use contrast tokens (`onPrimary`, `onOlive`, `onSaffron`, `onSuccess`, `onTerracotta`, `onError`), never `#FFFFFF`.
-  - **Progress bars:** Use/extend `SmoothProgressBar` (`style`, `height`, `radius`) instead of new `progressTrack`/`progressFill` views.
-  - **Haptics:** Use `mobile/src/core/utils/hapticsUtils.ts`; direct `expo-haptics` imports outside `hapticsUtils.ts` are blocked by `check:arch`.
-  - **Sheets, top bars, empty states & list primitives:** Use `BottomSheet` (with `keyboardAware` for modal inputs), `SheetHeader`, `SheetRows`, `ScreenTopBar`, `EmptyStateView`, `AudioIconButton`, `Pill`, `SearchField`, and `WordListRow`.
+Read `ADR-019` in `docs/decisions.md` before adding UI primitives, native dependencies, or keyboard handling.
+- **Expo & RN first:** Reuse installed APIs/modules before adding packages; flag native rebuild requirements.
+- **Reuse before duplicating:** Prefer existing `mobile/src/components/suryoye-ui/` primitives and `mobile/src/core/utils/hapticsUtils.ts` (direct `expo-haptics` blocked by `check:arch`), and avoid touching high-risk areas (exam/proctoring, Serto text primitives, learning-path phase sections).
 
 # 8. Performance & Optimization Protocol
 
 Apply these rules whenever asked to optimize code, reduce latency, or hit a performance target:
-
 - **Benchmark first, benchmark after:** Measure baseline execution time (and memory if relevant) on a realistic workload before editing. Re-run the exact benchmark after every change and report the before/after speedup factor.
 - **Never touch the tests:** Do not modify, weaken, mock out, or skip existing tests to pass optimizations.
 - **Prove the lower bound before giving up:** Never claim a target (e.g., 10x-100x speedup) is impossible from intuition. Calculate or empirically prove the theoretical floor (I/O, SQLite query floor, memory bandwidth, minimum bytes read).

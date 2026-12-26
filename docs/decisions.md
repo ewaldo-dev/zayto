@@ -1,74 +1,66 @@
 # Architecture Decision Records (ADRs)
 
-| ID       | Decision                                                                                                   | Status   |
-| -------- | ---------------------------------------------------------------------------------------------------------- | -------- |
-| ADR-001  | Offline-First SQLite (`expo-sqlite` Native + `sql.js` Web) with Drizzle ORM & OOP Repositories             | Accepted |
-| ADR-002  | JS `withTransactionSync` `content_version` UPSERT instead of `ATTACH DATABASE`                             | Accepted |
-| ADR-003  | React Native `StyleSheet` + `SuryoyePalette` instead of NativeWind                                         | Accepted |
-| ADR-004  | Always `NotoSansSyriacWestern-Regular` + `padSertoText` (`\u2009`) + 1.45x/1.55x Scaling                   | Accepted |
-| ADR-005  | 2-3 Letter Contextual Syllable Chunking (`buildSertoTileChunks`) with ZWJ                                  | Accepted |
-| ADR-006  | Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar)                                        | Accepted |
-| ADR-007  | Defense-in-Depth Proctoring with 350ms Split-Screen Grace Window & Effort-Gated Retry                      | Accepted |
-| ADR-008  | Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing instead of ASR/ML                   | Accepted |
-| ADR-008b | Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2                                     | Accepted |
-| ADR-009  | Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate                                      | Accepted |
-| ADR-010  | Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath                        | Accepted |
-| ADR-011  | Android-Only Automated Device Verification                                                                 | Accepted |
-| ADR-012  | Cohesive Module Philosophy, File Size Tiers & Naming Conventions                                           | Accepted |
-| ADR-013  | Script Foundation First, Communicative Family-First Part 2 & SRS Core-Phrase Prioritization                | Accepted |
-| ADR-014  | Evidence-Based Feature Guardrails (Excluded Gamification & UX Anti-Patterns)                               | Accepted |
-| ADR-015  | Phased Platform Rollout Order (`Android phones & tablets -> iPhone -> iPad`)                               | Accepted |
-| ADR-016  | Stored `srs_cards.meaning_qualified` Flag instead of Log Table Scans                                       | Accepted |
-| ADR-017  | Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate | Accepted |
-| ADR-018  | Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order                                                | Accepted |
-| ADR-019  | Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives                                       | Accepted |
+| ID | Decision | Status |
+|---|---|---|
+| ADR-001 | Offline-First SQLite (`expo-sqlite` Native + `sql.js` Web) with Drizzle ORM & OOP Repositories | Accepted |
+| ADR-002 | JS `withTransactionSync` `content_version` UPSERT instead of `ATTACH DATABASE` | Accepted |
+| ADR-003 | React Native `StyleSheet` + `SuryoyePalette` instead of NativeWind | Accepted |
+| ADR-004 | Always `NotoSansSyriacWestern-Regular` + `padSertoText` (`\u2009`) + 1.45x/1.55x Scaling | Accepted |
+| ADR-005 | 2-3 Letter Contextual Syllable Chunking (`buildSertoTileChunks`) with ZWJ | Accepted |
+| ADR-006 | Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar) | Accepted |
+| ADR-007 | Defense-in-Depth Proctoring with 350ms Split-Screen Grace Window & Effort-Gated Retry | Accepted |
+| ADR-008 | Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing instead of ASR/ML | Accepted |
+| ADR-008b | Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2 | Accepted |
+| ADR-009 | Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate | Accepted |
+| ADR-010 | Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath | Accepted |
+| ADR-011 | Android-Only Automated Device Verification | Accepted |
+| ADR-012 | Cohesive Module Philosophy, File Size Tiers & Naming Conventions | Accepted |
+| ADR-013 | Script Foundation First, Communicative Family-First Part 2 & SRS Core-Phrase Prioritization | Accepted |
+| ADR-014 | Evidence-Based Feature Guardrails (Excluded Gamification & UX Anti-Patterns) | Accepted |
+| ADR-015 | Phased Platform Rollout Order (`Android phones & tablets -> iPhone -> iPad`) | Accepted |
+| ADR-016 | Stored `srs_cards.meaning_qualified` Flag instead of Log Table Scans | Accepted |
+| ADR-017 | Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate | Accepted |
+| ADR-018 | Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order | Accepted |
+| ADR-019 | Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives | Accepted |
 
 ---
 
 ## ADR-001: Offline-First SQLite with Drizzle ORM & OOP Repositories
-
 - **Context:** The app must work offline on mobile devices with 1,329+ words and relational SRS/exam tables while remaining fast to test in CI/local Jest without an emulator.
 - **Decision:** Use `expo-sqlite` on native and `sql.js` on web/Jest, accessed exclusively through Drizzle ORM inside OOP repositories (`BaseRepository` subclasses in `mobile/src/core/db/repositories/`). Zero raw SQLite queries exist outside `client.ts`/`client.web.ts` bootstrap DDL.
 - **Consequences:** Full compile-time type safety, zero manual row mappers, and fast offline repository integration tests (`Repositories.test.ts`). Trade-off: the web preview (`client.web.ts`) fetches `sql-wasm.wasm` from jsDelivr CDN and runs in-memory (non-persistent across reloads).
 
 ## ADR-002: JS `withTransactionSync` UPSERT instead of `ATTACH DATABASE`
-
 - **Context:** Updating bundled `surayt.db` content on existing installs must preserve user SRS cards, streaks, and exam results.
 - **Decision:** Read rows from a temporary imported seed DB (`surayt_seed_tmp.db`) and execute UPSERTs inside `db.withTransactionSync()` (`mobile/src/db/client.ts`) whenever `bundledVersion > localVersion`.
 - **Consequences:** Eliminates Android/iOS path resolution failures encountered with SQLite `ATTACH DATABASE` while guaranteeing atomic, non-destructive content updates.
 
 ## ADR-003: React Native `StyleSheet` + `SuryoyePalette` instead of NativeWind
-
 - **Context:** NativeWind v4 added Metro/Tailwind build overhead and CSS interop quirks while `className=` was unused across all screens.
 - **Decision:** Remove NativeWind/Tailwind completely and standardize on React Native `StyleSheet.create` with typed theme tokens (`mobile/src/theme/colors.ts`, `typography.ts`).
 - **Consequences:** Faster Metro builds on Expo SDK 58 / RN 0.88, fewer dependencies, and deterministic control over Syriac RTL text metrics.
 
 ## ADR-004: Always `NotoSansSyriacWestern-Regular` + `padSertoText` (`\u2009`)
-
 - **Context:** `NotoSansSyriacWestern-Bold` collapses fine Serto loops and Zow'e vowel marks, and Android Skia clips cursive negative sidebearings at `<Text>` bounds.
 - **Decision:** Force `NotoSansSyriacWestern-Regular` in `getSertoTextStyle()` (`SERTO_FONT_SCALE = 1.45`, `SERTO_LINE_HEIGHT_SCALE = 1.55`, `paddingHorizontal: 6`) and wrap displayed Serto text with Unicode Thin Spaces (`\u2009`) via `padSertoText()`.
 - **Consequences:** Crisp, unclipped Serto glyphs across all Android and iOS viewports, with no accidental system Estrangelo fallback.
 
 ## ADR-005: 2-3 Letter Contextual Syllable Chunking (`buildSertoTileChunks`)
-
 - **Context:** Long Serto words (5–9 letters) rendered as single-letter tiles caused tiny dot-like glyphs (e.g. isolated Yodh/Waw) and cramped multi-row grids.
 - **Decision:** Keep 1-letter contextual tiles for short words (`<= 4` graphemes) and group longer words (`>= 5` graphemes) into 2-3 letter connected chunks using ZWJ (`\u200D`) respecting `SYRIAC_RIGHT_JOIN_ONLY`.
 - **Consequences:** Readable, authentic cursive keycaps (`minWidth: 92, minHeight: 80`) that reinforce real Syriac syllable recognition.
 
 ## ADR-006: Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar)
-
 - **Context:** Simple total-percentage pass thresholds allow learners to pass a chapter by guessing multiple-choice recognition questions while failing active production or Serto reading.
 - **Decision:** Require both `totalPct >= 80%` and `>= 60%` on each of the 3 exam pillars (`serto_reading`, `listening`, `production`) in `evaluateExam()`.
 - **Consequences:** Honest chapter mastery (`chapterState = "passed"`) and actionable per-pillar diagnostic end reports.
 
 ## ADR-007: Defense-in-Depth Proctoring & Effort-Gated Retry
-
 - **Context:** Learners can attempt to bypass exams via app switching, split-screen lookups, force-closing to reroll questions, or manipulating device clocks to skip cooldowns.
 - **Decision:** Persist active sessions per question in `exam_sessions` (force-close proof), apply `AppState` blur-shield + 2-strike background termination with live question replacement, enforce split-screen blocking with a 350ms grace window + `Keyboard.metrics()` check, add 2 extra distractor tiles in `SertoTileBuilder`, and gate retries behind a mandatory 5-question remediation session (`needsRemediation`).
 - **Consequences:** Clock-manipulation-proof exam integrity without hostile UX or false positives when opening the software keyboard.
 
 ## ADR-008: Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing
-
 - **Context:** No production-grade ASR model exists for Surayt (Turoyo), and cloud ML would break the offline-first architecture.
 - **Decision:** Combine SM-2 easiness with FSRS-inspired difficulty/fluency modifiers (`srs.ts`), require passing `>= 3` distinct `SkillPillar` channels before `mastered` (`tracker.ts`), and implement speaking practice via local hold-to-record A/B audio comparison (`useShadowRecorder.ts` + `expo-audio`).
 - **Consequences:** 100% offline-first, zero external API cost, and balanced reading, listening, and production retention.
@@ -76,7 +68,6 @@
 ---
 
 ## ADR-008b: Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2
-
 - **Context:** The original scraper targeted legacy `/Level%20A/` pages and missed Alphabet I & II theory/letters/vowels, all Grammar & Culture sections (including Numbers `1.8.4` and Clock `1.8.5`), Part 2 (`2.1`–`2.8`), Part 3 Qëryono stories (`3.1`–`3.10`), Part 4 Surcofo verb paradigms (`4.1`–`4.12`), and Part 5 Kunoš mele. Furthermore, many scraped MP3 candidates across Latin/Serto columns had dead links or silent recordings, and extended Surayt letters lacked standalone letter-name MP3s.
 - **Decision:**
   1. Replaced the legacy scraper (archived to gitignored `scraper/archive/`) with a modular 5-part Dutch crawler (`scraper/scrapers/full_course_scraper.py`) plus cached `ffmpeg` acoustic verification (`volumedetect` + `silencedetect`) picking verified-audible primary (`audio_url`) and fallback (`audio_alt_url`) recordings.
@@ -85,10 +76,9 @@
 - **Consequences:** Complete offline Dutch Surayt curriculum (24 chapters, 31 letters, 20 vowels, 10 Qëryono stories, 1,222 Surcofo verb forms) with zero user-progress loss on upgrade and transparent distinction between letter-name and example-word audio.
 
 ## ADR-009: Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate
-
 - **Context:** Previously, the 5-lesson Serto script track sat outside `resolveLearningProgress()` as a small white card above a much larger red `Les 1: Alfabet I` hero card (`0/24` progress strip above 4 segments), creating two competing tracks, visual hierarchy inversion, naming overlap, and accidental bypassing of the script before vocabulary chapters.
 - **Decision:**
-  1. Promote _Het Schrift_ into Part 1 (`Pre-A1`) inside `resolveLearningProgress()` (`kind: "script_lesson"`), gating upcoming regular chapters behind `script_phase_incomplete` for brand-new learners without retroactively locking learners who already started regular chapters.
+  1. Promote *Het Schrift* into Part 1 (`Pre-A1`) inside `resolveLearningProgress()` (`kind: "script_lesson"`), gating upcoming regular chapters behind `script_phase_incomplete` for brand-new learners without retroactively locking learners who already started regular chapters.
   2. Replace the 1-tap `Overslaan` skip with an interactive 10-question placement check (`AlphabetPracticeScreen?mode=placement`, `>= 80%` threshold) accessible from both the Start hero card and the Learning Path.
   3. Shift display phase numbers (`getDisplayPhaseNumber(phase.id) => phase.id + 1`) so Part 2 (`Basis`, `A1`) through Part 3 (`Maatschappij`, `B2`) follow Part 1 cleanly while keeping internal `phase_1..phase_6` SQLite exam keys unchanged.
 - **Consequences:** Single primary CTA on Start, matching phase-level segment progress (`0/5 lessen` or `passedChapters/totalChapters`), honest empty state on the Review tile, progressive greeting scaffolding (`latin_first` -> `serto_first`), and zero breaking SQLite migrations.
@@ -97,8 +87,7 @@
 ---
 
 ## ADR-010: Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath
-
-- **Context:** Even after ADR-009, Part 1 (_Het Schrift_) lacked a formal proctored phase exam, framed script lessons as quick `± 2-3 min` tasks with a collapsible onboarding header, allowed a light 10-question placement bypass, omitted individual SRS tracking for the 31 letters and 7 Zow'e vowels, and rendered two competing red active cards on `LearnPathScreen` whenever a learner already had progress in Part 2.
+- **Context:** Even after ADR-009, Part 1 (*Het Schrift*) lacked a formal proctored phase exam, framed script lessons as quick `± 2-3 min` tasks with a collapsible onboarding header, allowed a light 10-question placement bypass, omitted individual SRS tracking for the 31 letters and 7 Zow'e vowels, and rendered two competing red active cards on `LearnPathScreen` whenever a learner already had progress in Part 2.
 - **Decision:**
   1. Introduced **Fasetoets 1: Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
   2. Upgraded the placement check to a 24-question diagnostic exam (`/alphabet/exam?mode=placement`, 6 questions per pillar, `>= 80%` total and `>= 67%` per pillar) with partial per-block lesson credit.
@@ -109,7 +98,6 @@
 ---
 
 ## ADR-011: Android-Only Automated Device Verification
-
 - **Context:** The local macOS VM + Xcode iOS Simulator + SSH/Metro tunnel setup for automated iOS device verification proved too slow and fragile to maintain compared to testing directly on a physical iPhone.
 - **Decision:** Removed `mobile/scripts/verify/ios-driver.mjs`, `verify:ios`, and the macOS/LAN Metro plumbing from `verify-devices.mjs` and `metro-manager.mjs`. The automated `verify:devices` / `verify:android` harness now targets Android emulators only; iOS layouts are verified manually on a physical iPhone.
 - **Consequences:** Simpler, faster local verification without VM/SSH/firewall maintenance, while preserving all EAS iOS build/release configuration and `Platform.OS === "ios"` runtime code.
@@ -117,7 +105,6 @@
 ---
 
 ## ADR-012: Cohesive Module Philosophy, File Size Tiers & Naming Conventions
-
 - **Context:** While [AGENTS.md](../AGENTS.md) enforced a `< 1,000 LOC` CI ceiling in `check-architecture.mjs`, several screens, components, and scraper modules grew to 600-900+ LOC (`stats.tsx`, `DashboardHeroCard.tsx`, `ScriptLessonScreen.tsx`, `db_builder.py`) and feature sub-files used inconsistent `hooks/` vs `engine/` vs `model/` placement. Both 800+ LOC monoliths and over-fragmented < 40 LOC micro-files degrade AI agent and human maintainability.
 - **Decision:** Standardize on cohesive medium-sized modules (150-400 LOC sweet spot, 400 LOC split trigger, 500 LOC review ceiling, `< 1,000 LOC` hard CI cap, `< 50 LOC` for non-layout routes, `< 600 LOC` for Python logic modules), 100-character line width (Prettier `printWidth: 100` and Ruff `line-length = 100`), pure data exemption when separated from UI/control flow, explicit role-based file naming (`*Screen`, `*Card/*Modal/*Sheet`, `use*Controller`, `*Model`, `*Repository`, `snake_case.py`), and zero barrel re-exports in `features/`. Keep `check-architecture.mjs` at `MAX_LINES = 1000` until existing outliers are refactored incrementally.
 - **Consequences:** Predictable file discovery for AI agents and contributors, cleaner diffs, and uniform formatting across mobile and scraper codebases without breaking CI on legacy files.
@@ -125,11 +112,10 @@
 ---
 
 ## ADR-013: Script Foundation First, Communicative Family-First Part 2 & SRS Core-Phrase Prioritization
-
-- **Context:** Auditing `surayt.db` showed that mirroring _Slomo Surayt_'s academic chapter order in Part 2 forced learners who had already completed Part 1 (_Het Schrift_) to grind through redundant Alphabet I/II phonetic illustration chapters (such as `ferdayso` "paradijs" at global word #7) before learning basic greetings (`slomo` at #81) or family words (`qasso`/`qasto` at #180). Additionally, 500+ spoken dialogues (e.g., `1.3.1` Hello, `1.4.5` Maryam & Tuma) and `D X.2` everyday phrase lists were missed or trapped in `lesson_exercises`, and `LessonRepository.getRoundData()` sorted new words alphabetically by stripped `word.id`.
+- **Context:** Auditing `surayt.db` showed that mirroring *Slomo Surayt*'s academic chapter order in Part 2 forced learners who had already completed Part 1 (*Het Schrift*) to grind through redundant Alphabet I/II phonetic illustration chapters (such as `ferdayso` "paradijs" at global word #7) before learning basic greetings (`slomo` at #81) or family words (`qasso`/`qasto` at #180). Additionally, 500+ spoken dialogues (e.g., `1.3.1` Hello, `1.4.5` Maryam & Tuma) and `D X.2` everyday phrase lists were missed or trapped in `lesson_exercises`, and `LessonRepository.getRoundData()` sorted new words alphabetically by stripped `word.id`.
 - **Decision:**
-  1. Kept Part 1 (_Het Schrift_: S1-S6 + Fasetoets 1, with the 24-question placement bypass) as the mandatory first foundation (`isScriptGateActive = true` when no Part 2 progress exists) so Serto literacy is never postponed indefinitely.
-  2. Reordered Part 2 `lessons.order_index` into a communicative family-first spiral sequence while keeping all `lesson.id` keys unchanged to preserve user SRS/exam progress: Phase 1 (_Eerste gesprekken_) starts immediately after Part 1 with `lesson_03_slomo` (1), `lesson_04_iqartho` (2), `lesson_10_muklo` (3, with `maye` water and `lahmo` bread promoted from Part 2), and `lesson_06_bayto` (4), moving Alphabet I/II to `order_index` 35-36 (`priority_tier = 3`).
+  1. Kept Part 1 (*Het Schrift*: S1-S6 + Fasetoets 1, with the 24-question placement bypass) as the mandatory first foundation (`isScriptGateActive = true` when no Part 2 progress exists) so Serto literacy is never postponed indefinitely.
+  2. Reordered Part 2 `lessons.order_index` into a communicative family-first spiral sequence while keeping all `lesson.id` keys unchanged to preserve user SRS/exam progress: Phase 1 (*Eerste gesprekken*) starts immediately after Part 1 with `lesson_03_slomo` (1), `lesson_04_iqartho` (2), `lesson_10_muklo` (3, with `maye` water and `lahmo` bread promoted from Part 2), and `lesson_06_bayto` (4), moving Alphabet I/II to `order_index` 35-36 (`priority_tier = 3`).
   3. Added non-destructive columns `words.priority_tier` (`1` = core spoken phrases & family words, `2` = standard, `3` = alphabet phonetic examples) and `lesson_words.order_index` (`1..99` for curated `D X.2` phrases, `100..180` for promoted core words), merged validated spoken dialogue lines + missing `D X.2` phrases + `5.1` Glossary linguistic metadata upgrades (`part_of_speech`, `gender`, `plural_lat`, `root_radicals`) via `scraper/processors/curriculum_enricher.py`.
   4. Updated `LessonRepository.getRoundData()` to sort by `priority_tier` + `lesson_words.order_index`, and updated `AnalyticsRepository.getDueReviewQueue()` and `getLearnedPracticeQueue()` to prioritize `priority_tier = 1` core spoken items in SRS reviews.
 - **Consequences:** Learners master the Serto script first (or skip via placement exam), then immediately enter practical everyday family conversations with verified native audio, core phrases prioritized in SRS, and zero destructive SQLite migrations. Oversized core chapters (Begroeten, Familie, Eten, Thuis, Tijd, Bellen & gezondheid, Het lichaam, School, Kleding, Communicatie) are partitioned into short spiral lessons (20-35 items each, 47 lessons across 9 phases, `content_version = 18`) with zero lost words and stable `lesson.id` keys.
@@ -137,7 +123,6 @@
 ---
 
 ## ADR-014: Evidence-Based Feature Guardrails (Excluded Gamification & UX Anti-Patterns)
-
 - **Context:** Gamification patterns that boost short-term taps (streak guilt, lives/hearts, leaderboards, countdown timers, loot boxes, dress-up shops, pet chores, harsh error cues, hollow praise, and demographic segmentation) frequently harm intrinsic motivation, increase extraneous cognitive load, and elevate language anxiety across age groups.
 - **Decision:** Adopt [docs/feature-guardrails.md](feature-guardrails.md) as a mandatory product guardrail banning those 10 anti-patterns and steering new motivation features toward the 10 evidence-based positive alternatives (visible mastery tiers, forgiving daily goals, Focus mode, subtle post-task celebrations, cultural rewards, bounded 2-4 option choices, and non-punitive growth metaphors).
 - **Consequences:** Keeps Zayto calm, respectful, and focused on real Surayt mastery during exercises while allowing rewarding, culturally grounded feedback after learning tasks.
@@ -145,7 +130,6 @@
 ---
 
 ## ADR-015: Phased Platform Rollout Order (`Android phones & tablets -> iPhone -> iPad`)
-
 - **Context:** Originally `site/support/index.html` targeted Android smartphones first while `mobile/app.json` enabled `ios.supportsTablet: true` and `.github/workflows/release.yml` allowed automatic tag-triggered EAS iOS builds. After making the app compatible with Android 16 (API 36) large screens and verifying it on an Android tablet in Expo Go, Android tablet support was promoted to launch alongside Android phones.
 - **Decision:** Align configuration, CI release triggers, and bilingual `site/` documentation to one explicit rollout order: (1) Android smartphones and Android tablets, (2) iPhone (iOS), (3) iPad. Keep `"orientation": "default"` and `ios.supportsTablet: false` in `mobile/app.json` (guarded by `appConfigPermissions.test.ts`), keep `ios-eas-release` as manual opt-in (`workflow_dispatch` with `build_ios: true`), keep responsive `maxWidth: 640` content constraints and rotation-safe exam proctoring (`classifyWindowResize`), and reflect this exact sequence on both NL and EN support pages.
 - **Consequences:** Zero drift between store metadata, public documentation, and actual tested device targets. Native prebuild/AAB verification for the merged `AndroidManifest.xml` (no `android:screenOrientation="portrait"`) remains required before Play Store submission. iOS offline audio bundling (`withIosOfflineAudio.js`) remains prepared without blocking Android releases.
@@ -153,7 +137,6 @@
 ---
 
 ## ADR-016: Stored `srs_cards.meaning_qualified` Flag instead of Log Table Scans
-
 - **Context:** Computing meaning-recall qualification by scanning `srs_review_logs` in JS caused full-table scans on every tab/queue/lesson read and regressed legacy zero-log learned cards back to "new" after a single `grammar_roots` write exercise.
 - **Decision:** Store `meaning_qualified INTEGER NOT NULL DEFAULT 0` directly on `srs_cards`, run a one-time idempotent SQL backfill (`app_meta` key `srs_meaning_qualified_backfilled = '1'`) in both `client.ts` and `client.web.ts` (preserving legacy `repetitions >= 1` zero-log cards as `1`), and update the flag atomically inside `recordExerciseAttempt()` and `syncAndReconcileWords()`.
 - **Consequences:** Eliminates unbounded `srs_review_logs` scans, guarantees legacy cards never lose learned status after writing practice, and keeps `AnalyticsRepository`, `LessonRepository`, and `WordRepository` fast at scale.
@@ -161,7 +144,6 @@
 ---
 
 ## ADR-017: Precomputed `sentence_words`, `conversation`/`narrative`/`fragment` Taxonomy & 0-Unknown-Core Block D Gate
-
 - **Context:** Under the legacy `sentence_kind = 'dialogue'` catch-all (95.1% of rows) and 50% token-overlap threshold, learners in early chapters such as `lesson_06_bayto` (`order_index = 4`) received blind audio-only sentences from continuous third-person textbook stories (`1.6.1`, e.g., `s_u06_30303a16ba`) whose core lexical words live in `lesson_06b_wonen` (`order_index = 11`), unlocked by alphabet phonetic examples (`plan` in `lesson_01_olafbeth-1`) or parenthetical noise keys (`karyo(m.ev.)` -> `ev`). Sparse chapters (`< 4` short sentences) also triggered Tier 4 distractor widening to 13+ word sentences.
 - **Decision:**
   1. Split `sentences.sentence_kind` into `conversation`, `narrative`, `fragment`, `title_audio`, `instruction`, and `empty_translation` in `scraper/processors/sentence_hygiene.py`, deduplicating MP3 filename and within-lesson Dutch duplicates and cleaning verified word typos (`content_version` bump).
@@ -172,7 +154,6 @@
 ---
 
 ## ADR-018: Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order
-
 - **Context:** CEFR labels (`A1`, `A2`, `B1`, `B2`, `Pre-A1`) originated as historical textbook chapter groupings and suggest an official language assessment the app does not provide. Zayto's spiral curriculum already expresses progression through Delen, Fasen, and lesson `order_index`, so parallel CEFR labels created confusion without learner value across UI, exam subtitles, metadata, scraper data, bundled SQLite columns, and sync code.
 - **Decision:**
   1. Removed `cefr_level` from `lessons`, `words`, and `sentences` in the bundled database, Drizzle schema, content sync UPSERTs, seed JSON, and scraper payloads. Existing local databases drop the legacy columns through idempotent `ensureLegacyCefrColumnsRemoved()` (`ALTER TABLE ... DROP COLUMN`, supported by bundled SQLite 3.53.3 and sql.js 3.54.1) before `syncBundledContentIfNeeded()`, while `content_version` bumps from 29 to 30.
@@ -184,7 +165,6 @@
 ---
 
 ## ADR-019: Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives
-
 - **Context:** The mobile code audit ([docs/mobile-code-audit.md](mobile-code-audit.md), 2026-12-25) found significant duplication in `mobile/`: 392 inline `<Pressable>` usages, 14 `<Modal>` sheets (12 hand-rolled bottom sheets with inconsistent Android translucent props), 19 `primaryBtn:` style definitions while `SuryoyeButton` was used in only 4 feature files, 6+ inline `progressTrack`/`progressFill` bars while `SmoothProgressBar` was used twice, 256 direct `expo-haptics` calls across 82 files while `hapticsUtils.ts` was used in 11, and repeated detail-screen top bars and empty states. None of the proposed audit cleanups have been executed yet, so rules must strictly distinguish existing primitives from components to be created just-in-time (JIT).
 - **Decision:**
   1. **Expo & React Native first (for all new code):**
@@ -204,10 +184,10 @@
   4. **Native dev build & intentional keyboard architecture split:**
      - **Android dev build required (no Expo Go):** `react-native-keyboard-controller` and `expo-dev-client` are installed in `mobile/package.json` for native Android overlay-IME handling (`<KeyboardProvider>` in `mobile/src/app/_layout.tsx`). Any new native module requires an explicit native rebuild / dev build callout.
      - **Intentional split by window model:**
-       - **Root & bottom-tab search screens** (`DictionaryScreen`, `ReferenceLibraryPane`, `AlphabetHubScreen`): use `<KeyboardProvider>` + UI-thread `KeyboardScrollSpacer` (sharing `TAB_BAR_BASE_HEIGHT` / `getTabBarHeight` from `mobile/src/theme/layout.ts` with `mobile/src/app/(tabs)/_layout.tsx`) so the JS tab bar never lifts or flashes under the IME.
+       - **Root & bottom-tab search screens** (`DictionaryScreen`, `ReferenceLibraryPane`, `AlphabetHubScreen`): use `<KeyboardProvider>` + UI-thread `KeyboardScrollSpacer` (sharing `TAB_BAR_BASE_HEIGHT` / `MIN_TAB_BAR_BOTTOM_INSET` / `getTabBarHeight` from `mobile/src/theme/layout.ts` with `mobile/src/app/(tabs)/_layout.tsx`) so the JS tab bar never lifts or flashes under the IME.
        - **Android `<Modal>` sheets** (`BottomSheet keyboardAware` such as `ReadingGlossarySheet`, and `FeedbackSheetModal`): intentionally keep `useKeyboardHeight({ insideModal: true })` (with `collapsable={false}` on `rootRef` and `containerRef` and `onLayout` on `rootRef`), because Android `<Modal>` opens in a separate native Window outside the root `<KeyboardProvider>`.
-       - **Stack exercise & proctoring screens** (`LessonScreen`, `ReviewSessionScreen`, `ExamScreen`, `PhoneticTypeInput`): keep `useKeyboardHeight()` and `Keyboard.metrics()` (exam proctoring) untouched unless explicitly scheduled.
+       - **Stack exercise & proctoring screens** (`LessonScreen`, `ReviewSessionScreen`, `ExamScreen`, `PhoneticTypeInput`): keep `useKeyboardHeight()`, `Keyboard.metrics()` (exam proctoring), and single-border `TextInput` focus states (`inputBorder`/`oliveText` with `underlineColorAndroid="transparent"`).
 - **Exceptions:**
   - `LevelUpModal` (full-screen animated celebration) and `FeedbackSheetModal` (keyboard-aware form sheet using `useKeyboardHeight({ insideModal: true })`) remain outside the generic `BottomSheet` shell.
   - Existing repository invariants remain unchanged: Serto typography (`NotoSansSyriacWestern-Regular`, `padSertoText`, `DualScriptText`, `MixedScriptText`), `useKeyboardHeight`, `useMicPermission`, offline web audio fallback, and exam/anti-cheat proctoring rules.
-- **Consequences:** New features stop adding duplication immediately with zero big-bang refactor risk, shared primitives are now consolidated across the codebase, and Android dev-build and modal-window keyboard boundaries are documented explicitly.
+- **Consequences:** New features stop adding duplication immediately with zero big-bang refactor risk, shared primitives are consolidated across the codebase, and Android dev-build and modal-window keyboard boundaries are documented explicitly.
