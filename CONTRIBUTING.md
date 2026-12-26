@@ -65,19 +65,15 @@ pip install -r requirements.txt
 
 ## 5. Testing & Verification
 
-Every pull request or change must pass the automated checks across both subprojects:
-```bash
-# 1. Mobile architecture guard, ESLint, TypeScript & Jest
-cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test
+GitHub Actions CI (`ci.yml`) runs the full verification gate automatically on pull requests and pushes to `main`, and `autofix.yml` automatically applies ESLint, Prettier, and Ruff fixes on same-repo PRs.
 
-# 2. Scraper pytest suite (isolated tmp_path SQLite fixtures)
-cd scraper && .\.venv\Scripts\python.exe -m pytest -v
-```
-
-When modifying code files, verify 100-character formatting and lint cleanliness on your touched files:
+To reproduce checks locally when debugging:
 ```bash
-cd mobile && npx prettier --check <changed-files>
-cd scraper && .\.venv\Scripts\ruff.exe check <changed-files> && .\.venv\Scripts\ruff.exe format --check <changed-files>
+# 1. Mobile architecture guard, ESLint, Prettier, TypeScript & Jest
+cd mobile && npm run check:arch && npm run lint && npm run format:check && npm run typecheck && npm test -- --ci
+
+# 2. Scraper Ruff lint, format check & pytest suite (isolated tmp_path SQLite fixtures)
+cd scraper && .\.venv\Scripts\ruff.exe check . && .\.venv\Scripts\ruff.exe format --check . && .\.venv\Scripts\python.exe -m pytest -v
 ```
 
 - Place pure unit tests in `mobile/tests/unit/<domain>/<Subject>.test.ts(x)`, Drizzle repository tests in `mobile/tests/integration/<layer>/<Subject>.test.ts` (using `createTestDrizzleDb()`), and scraper tests in `scraper/tests/(unit|integration)/test_<module>.py`.

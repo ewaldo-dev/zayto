@@ -59,21 +59,11 @@ Mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follo
   - Python: `snake_case.py` modules, `PascalCase` classes, `UPPER_SNAKE_CASE` constants.
   - **No vague names:** Never create `utils.ts`, `helpers.ts`, `common.ts`, or `misc.py`; always prefix with domain (`arrayUtils.ts`, `dom_helpers.py`, `url_security.py`).
 
-## 6. Verification Gate (Scoped)
-Run only the checks matching the directories you modified, and ensure zero errors:
-- **If `mobile/` changed:**
-  ```bash
-  cd mobile && npm run check:arch && npm run lint && npm run typecheck && npm test
-  npx prettier --check <changed-files>
-
-```
-
-* **If `scraper/` changed:**
-```bash
-cd scraper && .\.venv\Scripts\python.exe -m pytest -q --tb=short
-.\.venv\Scripts\ruff.exe check <changed-files> && .\.venv\Scripts\ruff.exe format --check <changed-files>
-
-```
+## 6. Verification Policy (CI-Owned)
+GitHub Actions (`ci.yml` + `autofix.yml`) owns lint, formatting, architecture checks, and full test suites on PRs to `main`. Keep local agent checks minimal:
+- **During work / per commit (agent):** Run only targeted tests for new or modified logic (e.g., `npx jest <spec-path> --watchAll=false` in `mobile/`, or `.\.venv\Scripts\python.exe -m pytest <test-path> -q --tb=short` in `scraper/`).
+- **Once at the end of a code task (agent):** Run `npm run typecheck` **once** after all commits are done (never after every commit; skip entirely on doc-only tasks).
+- **Never run by default (CI-owned via `ci.yml` + `autofix.yml`):** `npm run lint`, `npm run format:check` / `npx prettier --check`, `npm run check:arch`, `ruff check`, `ruff format --check`, and full `npm test` / `pytest` suites, unless the user explicitly asks to reproduce or fix a failing CI check.
 
 * **DB safety in tests:** Scraper tests must use `tmp_path` or `:memory:` SQLite fixtures and never mutate `mobile/assets/database/surayt.db`.
 * **Docs & ADRs:** Update `docs/decisions.md` only for significant architectural decisions.
