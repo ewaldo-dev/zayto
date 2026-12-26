@@ -235,26 +235,15 @@ export default function ReadingDetailScreen() {
                 ? "Verhaal gelezen (tik om te wijzigen)"
                 : "Markeer verhaal als gelezen"
             }
-            variant="secondary"
+            variant={ctrl.isCompleted ? "growth" : "secondary"}
             onPress={ctrl.handleToggleCompleted}
             icon={
               ctrl.isCompleted ? (
-                <CheckCircle2 size={18} color={theme.oliveText} />
+                <CheckCircle2 size={18} color={theme.onOlive} />
               ) : (
-                <Circle size={18} color={theme.textMuted} />
+                <Circle size={18} color={theme.textPrimary} />
               )
             }
-            style={[
-              styles.completeBtn,
-              {
-                backgroundColor: ctrl.isCompleted ? theme.oliveSoft : theme.surfaceElevated,
-                borderColor: ctrl.isCompleted ? theme.olive : theme.border,
-              },
-            ]}
-            labelStyle={[
-              styles.completeBtnText,
-              { color: ctrl.isCompleted ? theme.oliveText : theme.textPrimary },
-            ]}
           />
         )}
       </ScrollView>
@@ -340,10 +329,4 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
-  completeBtn: {
-    borderWidth: 1,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-  },
-  completeBtnText: { fontSize: 13.5 },
 });

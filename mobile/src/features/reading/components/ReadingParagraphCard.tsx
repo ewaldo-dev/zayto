@@ -148,5 +148,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   paraIndexLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5, flexShrink: 1 },
-  paraHeaderActions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  paraHeaderActions: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
 });

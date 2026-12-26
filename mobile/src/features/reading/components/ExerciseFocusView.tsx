@@ -1,14 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  BookOpen,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  RotateCcw,
-} from "lucide-react-native";
+import { BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react-native";
 import { Pill } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ExerciseQuestionStatus, ReadingScriptMode } from "../../../core/db/repositories";
@@ -20,6 +12,7 @@ import {
   type ExerciseFilterMode,
   type TrackableExerciseItem,
 } from "../model/readingExerciseModel";
+import { ExerciseEvalRow } from "./ExerciseEvalRow";
 
 interface ExerciseFocusViewProps {
   items: TrackableExerciseItem[];
@@ -56,6 +49,11 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
   const current = items[safeIdx];
   const currentQKey = current?.qKey;
   const [prevQKey, setPrevQKey] = useState(currentQKey);
+  const lastAdvancedQKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    lastAdvancedQKeyRef.current = null;
+  }, [currentQKey]);
 
   if (prevQKey !== currentQKey) {
     setPrevQKey(currentQKey);
@@ -85,9 +83,12 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
   const hasHint = typeof row.hintParagraphIndex === "number";
 
   const handleMarkAndAdvance = (nextStatus: ExerciseQuestionStatus) => {
+    // Ignore extra taps that land before the re-render after advancing to the next item.
+    if (lastAdvancedQKeyRef.current === qKey) return;
     onSetStatus(qKey, nextStatus);
     const nextIdx = computeNextFocusIndex(safeIdx, items.length, filterMode);
     if (nextIdx !== safeIdx) {
+      lastAdvancedQKeyRef.current = qKey;
       onChangeIndex(nextIdx);
     }
   };
@@ -260,55 +261,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         </Text>
       </Pressable>
 
-      <View style={styles.evalRow}>
-        <Pressable
-          onPress={() => handleMarkAndAdvance("practice")}
-          style={[
-            styles.evalBtn,
-            {
-              backgroundColor: status === "practice" ? theme.primarySoft : theme.surfaceElevated,
-              borderColor: status === "practice" ? theme.primary : theme.border,
-            },
-          ]}
-        >
-          <RotateCcw
-            size={15}
-            color={status === "practice" ? theme.primaryText : theme.textSecondary}
-          />
-          <Text
-            style={[
-              styles.evalText,
-              { color: status === "practice" ? theme.primaryText : theme.textPrimary },
-            ]}
-          >
-            Nog oefenen
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => handleMarkAndAdvance("understood")}
-          style={[
-            styles.evalBtn,
-            {
-              backgroundColor: status === "understood" ? theme.oliveSoft : theme.surfaceElevated,
-              borderColor: status === "understood" ? theme.olive : theme.border,
-            },
-          ]}
-        >
-          <CheckCircle2
-            size={15}
-            color={status === "understood" ? theme.oliveText : theme.textSecondary}
-          />
-          <Text
-            style={[
-              styles.evalText,
-              { color: status === "understood" ? theme.oliveText : theme.textPrimary },
-            ]}
-          >
-            Begrepen
-          </Text>
-        </Pressable>
-      </View>
+      <ExerciseEvalRow status={status} onSelect={handleMarkAndAdvance} />
 
       <View style={styles.navRow}>
         <Pressable
@@ -463,18 +416,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   revealBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
-  evalRow: { flexDirection: "row", gap: 10 },
-  evalBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 12,
-  },
-  evalText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   navRow: { flexDirection: "row", gap: 10 },
   navBtn: {
     flex: 1,

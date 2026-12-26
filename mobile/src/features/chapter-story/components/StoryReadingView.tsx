@@ -162,32 +162,17 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
       >
         <View style={styles.bottomDockStack}>
           <View style={styles.bottomDockInner}>
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                ctrl.handleTogglePlaybackRate();
-              }}
-              style={[
-                styles.rateBtn,
-                {
-                  backgroundColor: ctrl.playbackRate === 0.75 ? theme.primarySoft : theme.surface,
-                  borderColor: ctrl.playbackRate === 0.75 ? theme.primary : theme.border,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Wissel afspeelsnelheid"
-            >
-              <Text
-                style={[
-                  styles.rateText,
-                  {
-                    color: ctrl.playbackRate === 0.75 ? theme.primaryText : theme.textSecondary,
-                  },
-                ]}
-              >
-                {ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}
-              </Text>
-            </Pressable>
+            <Pill
+              label={ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}
+              size="sm"
+              tone={ctrl.playbackRate === 0.75 ? "primary" : "neutral"}
+              bordered
+              selected={ctrl.playbackRate === 0.75}
+              haptic
+              hitSlop={PILL_ROW_HIT_SLOP}
+              onPress={ctrl.handleTogglePlaybackRate}
+              accessibilityLabel={`Afspeelsnelheid ${ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}, tik om te wisselen`}
+            />
 
             <Pressable
               onPress={() => {
@@ -217,7 +202,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
               ) : (
                 <Play size={15} color={theme.primaryText} />
               )}
-              <Text numberOfLines={1} style={[styles.playAllText, { color: theme.primaryText }]}>
+              <Text style={[styles.playAllText, { color: theme.primaryText }]}>
                 {ctrl.isAutoPlaying ? "Pauzeer" : isSequencePaused ? "Hervat" : "Speel alles"}
               </Text>
             </Pressable>
@@ -252,10 +237,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
                 accessibilityLabel="Verhaal opnieuw oefenen"
               >
                 <RotateCcw size={14} color={theme.textSecondary} />
-                <Text
-                  numberOfLines={1}
-                  style={[styles.restartCompactText, { color: theme.textSecondary }]}
-                >
+                <Text style={[styles.restartCompactText, { color: theme.textSecondary }]}>
                   Opnieuw
                 </Text>
               </Pressable>
@@ -315,7 +297,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
-  scriptGroup: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  scriptGroup: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 14,
@@ -344,14 +326,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  rateBtn: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 11,
-    flexShrink: 0,
-  },
-  rateText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
   playAllBtn: {
     flex: 1,
     flexShrink: 1,
@@ -365,7 +339,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 10,
   },
-  playAllText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
+  playAllText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5, flexShrink: 1 },
   restartCompactBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -377,7 +351,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     flexShrink: 0,
   },
-  restartCompactText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
+  restartCompactText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5, flexShrink: 1 },
   nextStepBtn: {
     flexDirection: "row",
     alignItems: "center",

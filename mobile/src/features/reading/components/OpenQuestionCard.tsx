@@ -21,6 +21,7 @@ import type {
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { extractRowScripts } from "../model/readingExerciseModel";
+import { ExerciseEvalRow } from "./ExerciseEvalRow";
 
 interface OpenQuestionCardProps {
   qKey: string;
@@ -218,54 +219,8 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
       )}
 
       {showEval && (
-        <View style={[styles.evalRow, { borderTopColor: theme.border }]}>
-          <Pressable
-            onPress={() => onSetStatus(qKey, "understood")}
-            style={[
-              styles.evalBtn,
-              {
-                backgroundColor: status === "understood" ? theme.oliveSoft : theme.surface,
-                borderColor: status === "understood" ? theme.olive : theme.border,
-              },
-            ]}
-          >
-            <CheckCircle2
-              size={14}
-              color={status === "understood" ? theme.oliveText : theme.textMuted}
-            />
-            <Text
-              style={[
-                styles.evalText,
-                { color: status === "understood" ? theme.oliveText : theme.textSecondary },
-              ]}
-            >
-              Begrepen
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => onSetStatus(qKey, "practice")}
-            style={[
-              styles.evalBtn,
-              {
-                backgroundColor: status === "practice" ? theme.primarySoft : theme.surface,
-                borderColor: status === "practice" ? theme.primary : theme.border,
-              },
-            ]}
-          >
-            <RotateCcw
-              size={14}
-              color={status === "practice" ? theme.primaryText : theme.textMuted}
-            />
-            <Text
-              style={[
-                styles.evalText,
-                { color: status === "practice" ? theme.primaryText : theme.textSecondary },
-              ]}
-            >
-              Nog oefenen
-            </Text>
-          </Pressable>
+        <View style={[styles.evalDivider, { borderTopColor: theme.border }]}>
+          <ExerciseEvalRow status={status} onSelect={(next) => onSetStatus(qKey, next)} />
         </View>
       )}
     </View>
@@ -336,21 +291,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   boxText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
-  evalRow: {
-    flexDirection: "row",
-    gap: 8,
+  evalDivider: {
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  evalBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingVertical: 8,
-  },
-  evalText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
 });

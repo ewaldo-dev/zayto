@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -96,18 +97,13 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         />
 
         {canResume && (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onResume();
-            }}
-            style={[styles.resumeBtn, { backgroundColor: theme.primary }]}
-          >
-            <Play size={13} color={theme.onPrimary} />
-            <Text style={[styles.resumeBtnText, { color: theme.onPrimary }]}>
-              Ga verder waar je was
-            </Text>
-          </Pressable>
+          <SuryoyeButton
+            label="Ga verder waar je was"
+            variant="primary"
+            haptic="selection"
+            icon={<Play size={14} color={theme.onPrimary} />}
+            onPress={onResume}
+          />
         )}
       </View>
 
@@ -135,14 +131,10 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
                   styles.tabLabel,
                   { color: isActive ? theme.primaryText : theme.textPrimary },
                 ]}
-                numberOfLines={1}
               >
                 {tab.shortLabelNl}
               </Text>
-              <Text
-                style={[styles.tabMeta, { color: isDone ? theme.oliveText : theme.textSecondary }]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.tabMeta, { color: isDone ? theme.oliveText : theme.textSecondary }]}>
                 {tab.understoodCount}/{tab.totalCount} ({tab.levelLabelNl})
               </Text>
               {tab.estimatedMinutes > 0 && (
@@ -181,16 +173,17 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         <Pill
           label={SCRIPT_LABELS[scriptMode]}
           size="sm"
-          tone={scriptMode === "serto" ? "primary" : "elevated"}
+          tone={scriptMode !== "both" ? "primary" : "elevated"}
           bordered
-          selected={scriptMode === "serto"}
           haptic
           hitSlop={PILL_ROW_HIT_SLOP}
           onPress={onCycleScriptMode}
+          accessibilityLabel={`Schriftweergave: ${SCRIPT_LABELS[scriptMode]}`}
+          accessibilityHint="Tik om te wisselen tussen beide schriften, alleen Serto en alleen Latijn"
           leadingIcon={
             <Type
               size={13}
-              color={scriptMode === "serto" ? theme.primaryText : theme.textSecondary}
+              color={scriptMode !== "both" ? theme.primaryText : theme.textSecondary}
             />
           }
         />
@@ -249,19 +242,6 @@ const styles = StyleSheet.create({
   summarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
   summaryPct: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   summaryProgress: { flex: 0, width: "100%" },
-  resumeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 10,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-  },
-  resumeBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12.5,
-  },
   tabRow: {
     flexDirection: "row",
     gap: 8,

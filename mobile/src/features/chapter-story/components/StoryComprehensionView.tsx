@@ -142,7 +142,6 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
             tone="elevated"
             bordered
             onPress={onReturnToStory}
-            accessibilityLabel="Terug naar verhaal"
             leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
           />
         </View>

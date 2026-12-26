@@ -100,14 +100,20 @@ export default function ReadingExercisesScreen() {
     [story, progressMap]
   );
 
-  const focusItems = useMemo(() => {
-    if (!story || !resolvedTab) return [];
-    const all = flattenTrackableItems(story).filter((it) => it.tabKey === resolvedTab.key);
-    if (filterMode === "practice") {
-      return all.filter((it) => progressMap[it.qKey] === "practice");
-    }
-    return all;
-  }, [story, resolvedTab, filterMode, progressMap]);
+  const resolvedTabKey = resolvedTab?.key ?? null;
+
+  const tabTrackableItems = useMemo(() => {
+    if (displayMode !== "focus" || !story || !resolvedTabKey) return [];
+    return flattenTrackableItems(story).filter((it) => it.tabKey === resolvedTabKey);
+  }, [story, resolvedTabKey, displayMode]);
+
+  const focusItems = useMemo(
+    () =>
+      filterMode === "practice"
+        ? tabTrackableItems.filter((it) => progressMap[it.qKey] === "practice")
+        : tabTrackableItems,
+    [tabTrackableItems, filterMode, progressMap]
+  );
 
   const handleSetStatus = (qKey: string, nextStatus: ExerciseQuestionStatus) => {
     if (!story) return;
