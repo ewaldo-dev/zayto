@@ -158,4 +158,37 @@ describe("DictionaryScreen section param synchronization", () => {
     await rerender(<DictionaryScreen />);
     expect(getByTestId("ref-pane").props.children).toBe("surcofo");
   });
+
+  it("ignores lagging local setParams on rapid double tab tap (surcofo -> words -> readings)", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    const { getByTestId, rerender } = await render(<DictionaryScreen />);
+
+    await fireEvent.press(getByTestId("naslag-tab-words"));
+    await fireEvent.press(getByTestId("naslag-tab-readings"));
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+
+    // Lagging "words" param arrives while UI is already on "readings".
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+
+    // Final "readings" param catches up.
+    mockUseLocalSearchParams.mockReturnValue({ section: "readings" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+  });
+
+  it("applies external deep link even when a local setParams to another section is in flight", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "readings" });
+    const { getByTestId, rerender } = await render(<DictionaryScreen />);
+
+    // Local tap requests "words" (still in flight).
+    await fireEvent.press(getByTestId("naslag-tab-words"));
+    expect(getByTestId("dict-header")).toBeTruthy();
+
+    // External deep link arrives for "surcofo" (not in pendingSections).
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("surcofo");
+  });
 });

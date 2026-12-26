@@ -49,20 +49,27 @@ export default function DictionaryScreen() {
   const [activeSection, setActiveSection] = useState<NaslagSection>(
     normalizedSectionParam ?? "words"
   );
-  const [pendingSection, setPendingSection] = useState<NaslagSection | null>(null);
+  const [pendingSections, setPendingSections] = useState<NaslagSection[]>([]);
 
   if (normalizedSectionParam !== prevSectionParam) {
     setPrevSectionParam(normalizedSectionParam);
-    if (normalizedSectionParam !== null) {
-      if (pendingSection === normalizedSectionParam) {
-        setPendingSection(null);
-      } else if (pendingSection === null) {
-        setActiveSection(normalizedSectionParam);
-      } else {
-        setPendingSection(null);
+    if (normalizedSectionParam === null) {
+      if (pendingSections.length > 0) {
+        setPendingSections([]);
       }
-    } else if (pendingSection !== null) {
-      setPendingSection(null);
+    } else {
+      const pendingIdx = pendingSections.indexOf(normalizedSectionParam);
+      if (pendingIdx >= 0) {
+        // Consume this in-flight local setParams update (and any earlier superseded ones)
+        // without bouncing activeSection back.
+        setPendingSections(pendingSections.slice(pendingIdx + 1));
+      } else {
+        // External deep link that was not triggered locally: apply immediately.
+        if (pendingSections.length > 0) {
+          setPendingSections([]);
+        }
+        setActiveSection(normalizedSectionParam);
+      }
     }
   }
 
@@ -72,7 +79,9 @@ export default function DictionaryScreen() {
         return;
       }
       setActiveSection(next);
-      setPendingSection(next === normalizedSectionParam ? null : next);
+      if (next !== normalizedSectionParam) {
+        setPendingSections((prev) => [...prev, next]);
+      }
       router.setParams({ section: next });
     },
     [activeSection, normalizedSectionParam, router]
