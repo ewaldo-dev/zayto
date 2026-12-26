@@ -31,8 +31,11 @@ function resolveTargetLessonId(examType: ExamType, targetId: string): string {
   return phase ? lessonRepository.getLatestLessonIdForPhase(phase.minOrder, phase.maxOrder) : "";
 }
 
-interface InitialPart2ExamState
-  extends InitialExamSessionState<ExamQuestion, ExamAnswer, ExamEvaluation> {
+interface InitialPart2ExamState extends InitialExamSessionState<
+  ExamQuestion,
+  ExamAnswer,
+  ExamEvaluation
+> {
   targetLessonId: string;
 }
 

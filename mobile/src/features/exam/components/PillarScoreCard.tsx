@@ -38,10 +38,7 @@ export const PillarScoreCard: React.FC<PillarScoreCardProps> = ({
 
   return (
     <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
+      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
     >
       {headerSummary && (
         <View style={[styles.summaryHeader, { borderBottomColor: theme.border }]}>
