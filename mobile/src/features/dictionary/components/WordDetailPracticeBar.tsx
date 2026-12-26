@@ -175,7 +175,6 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
             kinestheticCheckNl={extractWordPhoneticTipNl(word.suraytLat)}
             doneLabelNl="Zeker"
             needsPracticeLabelNl="Bewaar"
-            encouragementHintNl="Het hoeft niet perfect. Zachtjes proberen helpt ook."
             onNeedsPractice={() => handleRecordOutcome("needs_practice")}
             onComplete={() => handleRecordOutcome("confident")}
           />
@@ -227,6 +226,7 @@ const styles = StyleSheet.create({
   },
   speakLabelWrap: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
