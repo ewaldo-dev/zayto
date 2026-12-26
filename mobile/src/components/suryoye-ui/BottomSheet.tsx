@@ -3,13 +3,14 @@ import {
   DimensionValue,
   Modal,
   Pressable,
+  ScrollView,
   StyleProp,
   StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { RADII } from "../../theme/tokens";
@@ -20,6 +21,14 @@ export interface BottomSheetProps {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  /** Optional sticky header rendered below the handle and above the scrollable body. */
+  header?: React.ReactNode;
+  /** When true, wraps children in a nested-scroll-safe ScrollView with visible scrollbar. */
+  scrollable?: boolean;
+  /** Optional contentContainerStyle applied to the built-in ScrollView (before safe-area paddingBottom). */
+  scrollContentContainerStyle?: StyleProp<ViewStyle>;
+  /** When true, blocks backdrop taps and Android hardware back dismissal. */
+  dismissDisabled?: boolean;
   maxHeight?: DimensionValue;
   tone?: BottomSheetTone;
   showHandle?: boolean;
@@ -41,10 +50,16 @@ export interface BottomSheetProps {
 
 interface SheetShellProps {
   onClose: () => void;
+  dismissDisabled: boolean;
   backdropColor: string;
   backdropAccessibilityLabel: string;
+  rootSafeStyle: ViewStyle;
   sheetBaseStyle: StyleProp<ViewStyle>[];
   baseBottomPadding: number;
+  bottomInsetExtra: number;
+  scrollable: boolean;
+  scrollContentContainerStyle?: StyleProp<ViewStyle>;
+  header?: React.ReactNode;
   showHandle: boolean;
   handleColor: string;
   children: React.ReactNode;
@@ -53,86 +68,149 @@ interface SheetShellProps {
 /**
  * Module-level keyboard-aware sheet shell for Android/iOS `<Modal>` windows.
  * Keeps `onLayout` on `rootRef` (never on the animated `containerRef`) and owns
- * `paddingBottom` solely in `useAnimatedStyle` so base padding is never doubled.
+ * `paddingBottom` solely in `useAnimatedStyle` without double-counting `insets.bottom`.
  */
 const KeyboardAwareSheetShell: React.FC<SheetShellProps> = ({
   onClose,
+  dismissDisabled,
   backdropColor,
   backdropAccessibilityLabel,
+  rootSafeStyle,
   sheetBaseStyle,
   baseBottomPadding,
+  bottomInsetExtra,
+  scrollable,
+  scrollContentContainerStyle,
+  header,
   showHandle,
   handleColor,
   children,
 }) => {
-  const { keyboardHeightSv, onContainerLayout, containerRef, rootRef } = useKeyboardHeight({
-    insideModal: true,
-  });
+  const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef, rootRef } =
+    useKeyboardHeight({
+      insideModal: true,
+    });
 
-  const animatedBottomStyle = useAnimatedStyle(
-    () => ({
-      paddingBottom: baseBottomPadding + keyboardHeightSv.value,
-    }),
-    [baseBottomPadding]
-  );
+  const animatedBottomStyle = useAnimatedStyle(() => {
+    if (scrollable) {
+      return { paddingBottom: keyboardHeightSv.value };
+    }
+    return {
+      paddingBottom: Math.max(baseBottomPadding, keyboardHeightSv.value + bottomInsetExtra),
+    };
+  }, [baseBottomPadding, bottomInsetExtra, scrollable]);
+
+  const scrollBottomPadding = isKeyboardVisible ? bottomInsetExtra : baseBottomPadding;
+  const effectiveMaxHeight: DimensionValue | undefined = isKeyboardVisible ? "100%" : undefined;
 
   return (
-    <View ref={rootRef} collapsable={false} style={styles.root} onLayout={onContainerLayout}>
+    <View
+      ref={rootRef}
+      collapsable={false}
+      style={[styles.root, rootSafeStyle]}
+      onLayout={onContainerLayout}
+    >
       <Pressable
         style={[StyleSheet.absoluteFill, { backgroundColor: backdropColor }]}
         onPress={onClose}
+        disabled={dismissDisabled}
         accessibilityRole="button"
         accessibilityLabel={backdropAccessibilityLabel}
+        accessibilityState={{ disabled: dismissDisabled }}
       />
 
       <Animated.View
         ref={containerRef}
         collapsable={false}
-        style={[...sheetBaseStyle, animatedBottomStyle]}
+        style={[
+          ...sheetBaseStyle,
+          effectiveMaxHeight !== undefined && { maxHeight: effectiveMaxHeight },
+          animatedBottomStyle,
+        ]}
       >
         {showHandle && (
           <View style={styles.handleWrap}>
             <View style={[styles.handleBar, { backgroundColor: handleColor }]} />
           </View>
         )}
-        {children}
+        {header}
+        {scrollable ? (
+          <ScrollView
+            style={styles.scrollBody}
+            contentContainerStyle={[
+              scrollContentContainerStyle,
+              { paddingBottom: scrollBottomPadding },
+            ]}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          children
+        )}
       </Animated.View>
     </View>
   );
 };
 
+interface BottomSheetContentProps {
+  onClose: () => void;
+  dismissDisabled: boolean;
+  header?: React.ReactNode;
+  scrollable: boolean;
+  scrollContentContainerStyle?: StyleProp<ViewStyle>;
+  maxHeight: DimensionValue;
+  tone: BottomSheetTone;
+  showHandle: boolean;
+  backdropAccessibilityLabel: string;
+  contentPaddingHorizontal: number;
+  contentPaddingTop?: number;
+  bottomInsetExtra: number;
+  minBottomPadding: number;
+  maxWidth?: number;
+  sheetStyle?: StyleProp<ViewStyle>;
+  keyboardAware: boolean;
+  children: React.ReactNode;
+}
+
 /**
- * Shared bottom-sheet modal shell with a detached sibling backdrop (preventing
- * Android touch interception on inner ScrollViews and FlatLists), unified
- * translucent Android system bars, safe-area bottom padding, and exact flex
- * shrinkage so inner FlatLists never collapse on Android or iOS.
+ * Rendered inside a modal-local SafeAreaProvider so Android `<Modal>` dialogs
+ * read their own WindowInsets (3-button nav bar, cutouts, landscape edges).
  */
-export const BottomSheet: React.FC<BottomSheetProps> = ({
-  visible,
+const BottomSheetContent: React.FC<BottomSheetContentProps> = ({
   onClose,
-  children,
-  maxHeight = "84%",
-  tone = "elevated",
-  showHandle = true,
-  animationType = "fade",
-  backdropAccessibilityLabel = "Sluit venster",
-  contentPaddingHorizontal = 18,
+  dismissDisabled,
+  header,
+  scrollable,
+  scrollContentContainerStyle,
+  maxHeight,
+  tone,
+  showHandle,
+  backdropAccessibilityLabel,
+  contentPaddingHorizontal,
   contentPaddingTop,
-  bottomInsetExtra = 18,
-  minBottomPadding = 24,
+  bottomInsetExtra,
+  minBottomPadding,
   maxWidth,
   sheetStyle,
-  keyboardAware = false,
-  testID,
+  keyboardAware,
+  children,
 }) => {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
 
-  if (!visible) return null;
-
   const backgroundColor = tone === "canvas" ? theme.background : theme.surfaceElevated;
   const topPadding = contentPaddingTop ?? (showHandle ? 10 : 16);
   const baseBottomPadding = Math.max(insets.bottom + bottomInsetExtra, minBottomPadding);
+
+  const rootSafeStyle: ViewStyle = {
+    paddingTop: Math.max(insets.top + 12, 24),
+    paddingLeft: insets.left,
+    paddingRight: insets.right,
+  };
 
   const sheetBaseStyle: StyleProp<ViewStyle>[] = [
     styles.sheet,
@@ -151,47 +229,140 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     sheetStyle,
   ];
 
+  if (keyboardAware) {
+    return (
+      <KeyboardAwareSheetShell
+        onClose={onClose}
+        dismissDisabled={dismissDisabled}
+        backdropColor={theme.sheetBackdrop}
+        backdropAccessibilityLabel={backdropAccessibilityLabel}
+        rootSafeStyle={rootSafeStyle}
+        sheetBaseStyle={sheetBaseStyle}
+        baseBottomPadding={baseBottomPadding}
+        bottomInsetExtra={bottomInsetExtra}
+        scrollable={scrollable}
+        scrollContentContainerStyle={scrollContentContainerStyle}
+        header={header}
+        showHandle={showHandle}
+        handleColor={theme.sheetHandle}
+      >
+        {children}
+      </KeyboardAwareSheetShell>
+    );
+  }
+
+  return (
+    <View style={[styles.root, rootSafeStyle]}>
+      <Pressable
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme.sheetBackdrop }]}
+        onPress={onClose}
+        disabled={dismissDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={backdropAccessibilityLabel}
+        accessibilityState={{ disabled: dismissDisabled }}
+      />
+
+      <View
+        style={[
+          ...sheetBaseStyle,
+          scrollable ? { paddingBottom: 0 } : { paddingBottom: baseBottomPadding },
+        ]}
+      >
+        {showHandle && (
+          <View style={styles.handleWrap}>
+            <View style={[styles.handleBar, { backgroundColor: theme.sheetHandle }]} />
+          </View>
+        )}
+        {header}
+        {scrollable ? (
+          <ScrollView
+            style={styles.scrollBody}
+            contentContainerStyle={[
+              scrollContentContainerStyle,
+              { paddingBottom: baseBottomPadding },
+            ]}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          children
+        )}
+      </View>
+    </View>
+  );
+};
+
+/**
+ * Shared bottom-sheet modal shell with a modal-local SafeAreaProvider, a
+ * detached sibling backdrop (preventing Android touch interception on inner
+ * ScrollViews and FlatLists), unified translucent Android system bars, 4-sided
+ * safe-area padding, and exact flex shrinkage on Android and iOS.
+ */
+export const BottomSheet: React.FC<BottomSheetProps> = ({
+  visible,
+  onClose,
+  children,
+  header,
+  scrollable = false,
+  scrollContentContainerStyle,
+  dismissDisabled = false,
+  maxHeight = "84%",
+  tone = "elevated",
+  showHandle = true,
+  animationType = "fade",
+  backdropAccessibilityLabel = "Sluit venster",
+  contentPaddingHorizontal = 18,
+  contentPaddingTop,
+  bottomInsetExtra = 18,
+  minBottomPadding = 24,
+  maxWidth,
+  sheetStyle,
+  keyboardAware = false,
+  testID,
+}) => {
+  if (!visible) return null;
+
+  const handleRequestClose = () => {
+    if (dismissDisabled) return;
+    onClose();
+  };
+
   return (
     <Modal
       testID={testID}
       visible
       transparent
       animationType={animationType}
-      onRequestClose={onClose}
+      onRequestClose={handleRequestClose}
       statusBarTranslucent
       navigationBarTranslucent
     >
-      {keyboardAware ? (
-        <KeyboardAwareSheetShell
-          onClose={onClose}
-          backdropColor={theme.sheetBackdrop}
-          backdropAccessibilityLabel={backdropAccessibilityLabel}
-          sheetBaseStyle={sheetBaseStyle}
-          baseBottomPadding={baseBottomPadding}
+      <SafeAreaProvider>
+        <BottomSheetContent
+          onClose={handleRequestClose}
+          dismissDisabled={dismissDisabled}
+          header={header}
+          scrollable={scrollable}
+          scrollContentContainerStyle={scrollContentContainerStyle}
+          maxHeight={maxHeight}
+          tone={tone}
           showHandle={showHandle}
-          handleColor={theme.sheetHandle}
+          backdropAccessibilityLabel={backdropAccessibilityLabel}
+          contentPaddingHorizontal={contentPaddingHorizontal}
+          contentPaddingTop={contentPaddingTop}
+          bottomInsetExtra={bottomInsetExtra}
+          minBottomPadding={minBottomPadding}
+          maxWidth={maxWidth}
+          sheetStyle={sheetStyle}
+          keyboardAware={keyboardAware}
         >
           {children}
-        </KeyboardAwareSheetShell>
-      ) : (
-        <View style={styles.root}>
-          <Pressable
-            style={[StyleSheet.absoluteFill, { backgroundColor: theme.sheetBackdrop }]}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={backdropAccessibilityLabel}
-          />
-
-          <View style={[...sheetBaseStyle, { paddingBottom: baseBottomPadding }]}>
-            {showHandle && (
-              <View style={styles.handleWrap}>
-                <View style={[styles.handleBar, { backgroundColor: theme.sheetHandle }]} />
-              </View>
-            )}
-            {children}
-          </View>
-        </View>
-      )}
+        </BottomSheetContent>
+      </SafeAreaProvider>
     </Modal>
   );
 };
@@ -207,6 +378,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: RADII.sheetTop,
     borderTopWidth: 1,
     overflow: "hidden",
+  },
+  scrollBody: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   handleWrap: {
     alignItems: "center",
