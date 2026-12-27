@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   NativeScrollEvent,
   NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,8 +10,9 @@ import {
 import { ArrowLeft, BookText, ChevronDown, Layers } from "lucide-react-native";
 import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { WordRow } from "../../../db/schema";
@@ -149,28 +149,22 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   const headerLeading =
     previousEntry && onNavigateBack ? (
-      <Pressable
+      <Pill
+        label={`Terug naar ${previousEntry.word.translationNl}`}
+        size="sm"
+        tone="neutral"
+        bordered
+        numberOfLines={1}
+        accessibilityLabel={`Terug naar ${previousEntry.word.translationNl}`}
+        leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
+        hitSlop={PILL_ROW_HIT_SLOP}
         onPress={() => {
           triggerSelectionHaptic();
           suraytAudio.stop();
           onNavigateBack();
         }}
-        accessibilityRole="button"
-        accessibilityLabel={`Terug naar ${previousEntry.word.translationNl}`}
-        style={({ pressed }) => [
-          styles.backPill,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.75 : 1,
-          },
-        ]}
-      >
-        <ArrowLeft size={13} color={theme.primaryText} />
-        <Text style={[styles.backPillText, { color: theme.primaryText }]} numberOfLines={1}>
-          Terug naar {previousEntry.word.translationNl}
-        </Text>
-      </Pressable>
+        style={{ flexShrink: 1, minWidth: 0 }}
+      />
     ) : (
       <Pill label={statusLabel} tone={statusTone} size="xs" />
     );
@@ -264,28 +258,17 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             )}
 
             {hasConjugations && (
-              <Pressable
+              <SuryoyeButton
+                label="Bekijk werkwoordvervoegingen"
+                variant="secondary"
+                accessibilityLabel="Bekijk vervoegingen"
+                icon={<BookText size={16} color={theme.textPrimary} />}
                 onPress={() => {
                   triggerSelectionHaptic();
                   suraytAudio.stop();
                   onOpenConjugations(word);
                 }}
-                accessibilityRole="button"
-                accessibilityLabel="Bekijk vervoegingen"
-                style={({ pressed }) => [
-                  styles.conjugationBtn,
-                  {
-                    backgroundColor: theme.oliveSoft,
-                    borderColor: theme.olive,
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <BookText size={16} color={theme.oliveText} />
-                <Text style={[styles.conjugationBtnText, { color: theme.oliveText }]}>
-                  Bekijk werkwoordvervoegingen
-                </Text>
-              </Pressable>
+              />
             )}
 
             {context && (
@@ -381,20 +364,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     marginTop: 2,
   },
-  conjugationBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  conjugationBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
   scrollHintBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -407,22 +376,6 @@ const styles = StyleSheet.create({
   scrollHintText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
-  },
-  backPill: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    maxWidth: "90%",
-  },
-  backPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    flexShrink: 1,
   },
   inlineStatusRow: {
     flexDirection: "row",

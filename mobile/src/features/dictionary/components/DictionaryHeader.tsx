@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { Clock, SlidersHorizontal, X } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { SearchField } from "../../../components/suryoye-ui/SearchField";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -121,42 +121,38 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
             <View style={styles.suggestionRow}>
               <Clock size={12} color={theme.textMuted} />
               {recentSearches.slice(0, 3).map((term) => (
-                <Pressable
+                <Pill
                   key={`recent_${term}`}
+                  label={term}
+                  size="sm"
+                  tone="neutral"
+                  bordered
+                  hitSlop={PILL_ROW_HIT_SLOP}
                   onPress={() => {
                     triggerSelectionHaptic();
                     onSelectSuggestion(term);
                     Keyboard.dismiss();
                   }}
-                  style={[
-                    styles.suggestionChip,
-                    { backgroundColor: theme.surface, borderColor: theme.border },
-                  ]}
-                >
-                  <Text style={[styles.suggestionText, { color: theme.textPrimary }]}>{term}</Text>
-                </Pressable>
+                />
               ))}
             </View>
           )}
           <View style={styles.suggestionRow}>
             <Text style={[styles.suggestionLabel, { color: theme.textMuted }]}>Probeer:</Text>
             {DICTIONARY_SEARCH_EXAMPLES.map((example) => (
-              <Pressable
+              <Pill
                 key={`example_${example}`}
+                label={example}
+                size="sm"
+                tone="elevated"
+                bordered
+                hitSlop={PILL_ROW_HIT_SLOP}
                 onPress={() => {
                   triggerSelectionHaptic();
                   onSelectSuggestion(example);
                   Keyboard.dismiss();
                 }}
-                style={[
-                  styles.suggestionChip,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Text style={[styles.suggestionText, { color: theme.textSecondary }]}>
-                  {example}
-                </Text>
-              </Pressable>
+              />
             ))}
           </View>
         </View>
@@ -221,20 +217,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 6,
+    gap: 8,
   },
   suggestionLabel: {
     fontSize: 11,
     fontFamily: SURAYT_FONTS.latinBold,
-  },
-  suggestionChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  suggestionText: {
-    fontSize: 12,
-    fontFamily: SURAYT_FONTS.latinRegular,
   },
 });

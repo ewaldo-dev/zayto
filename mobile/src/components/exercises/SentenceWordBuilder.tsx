@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
@@ -135,20 +136,16 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
           </Text>
 
           {Boolean(sentence.audioUrl) && (
-            <Pressable
+            <Pill
+              label="Luister als hint"
+              size="md"
+              tone="primary"
+              bordered
+              leadingIcon={<Volume2 size={15} color={theme.primaryText} />}
+              hitSlop={PILL_ROW_HIT_SLOP}
               onPress={onPlayHintAudio}
-              accessibilityRole="button"
-              accessibilityLabel="Luister als hint"
-              style={({ pressed }) => [
-                styles.audioHintPill,
-                { backgroundColor: theme.primarySoft, opacity: pressed ? 0.75 : 1 },
-              ]}
-            >
-              <Volume2 size={15} color={theme.primaryText} />
-              <Text style={[styles.audioHintText, { color: theme.primaryText }]}>
-                Luister als hint
-              </Text>
-            </Pressable>
+              style={{ alignSelf: "center" }}
+            />
           )}
 
           <BuilderBackspaceButton
@@ -267,18 +264,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   slotCounter: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-  },
-  audioHintPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-  },
-  audioHintText: {
     fontFamily: "NotoSans-Bold",
     fontSize: 12,
   },

@@ -75,11 +75,11 @@ new props.
 
 **Fixed guardrail for every Pill migration:**
 
-- Horizontal chip rows with `gap < 16` (for example `ReadingParagraphCard` header actions,
-  `ReadingSentenceBlock` action row, `StorySentenceCard` action row, `ExerciseSummaryHeader`
-  controls, `OpenQuestionCard` action row, `GroupedGrammarCard` sub-action row) must pass
-  **vertical-only** `hitSlop={{ top: 10, bottom: 10 }}` (left and right 0). This prevents overlapping
-  tap areas between neighbors while preserving comfortable touch height.
+- Horizontal or wrapped chip rows with `gap < 16` must use vertical-only `PILL_ROW_HIT_SLOP`
+  (`{ top: 4, bottom: 4, left: 0, right: 0 }`) and keep the row or wrap gap at least 8. Normalize
+  smaller gaps to 8 first. Interactive `sm` pills have a 36pt minHeight, so 4pt top and bottom
+  hitSlop gives a 44pt vertical target without overlapping neighbors. A single-row horizontal
+  ScrollView that never wraps may keep the full vertical hit margin with left and right 0.
 - Use `Pill`'s default `hitSlop` (sm: 10 vertical, 8 horizontal; md: 8) only for standalone chips or
   rows with `gap >= 16`.
 - Keep `haptic={false}` (Pill default) wherever the handler already calls
@@ -89,8 +89,8 @@ new props.
 
 #### 2.1a Reading & Story (interactive chips) [COMPLETED]
 
-Completed using shared `PILL_ROW_HIT_SLOP` (`{ top: 10, bottom: 10, left: 0, right: 0 }`) exported
-from `Pill.tsx` for horizontal rows with `gap < 16`. Two additional call sites found during
+Completed using shared `PILL_ROW_HIT_SLOP` (`{ top: 4, bottom: 4, left: 0, right: 0 }`) exported
+from `Pill.tsx` for horizontal rows with `gap >= 8`. Two additional call sites found during
 migration were included: `ReadingSentenceBlock.tsx` (`Vertaling / Verberg NL` sibling) and
 `ReadingAudioBar.tsx` (`0.75x / 1.0x` `speedBtn`). `ReadingParagraphCard.tsx` uses
 `tone="solidPrimary"` with `theme.onPrimary` icon color while playing. `StorySentenceCard.tsx`
@@ -111,7 +111,17 @@ migration were included: `ReadingSentenceBlock.tsx` (`Vertaling / Verberg NL` si
 | `features/chapter-story/components/StoryComprehensionView.tsx` (319) | 139-154 (250-262) | `Terug naar verhaal` chip with two icons | `Pill` `size="sm"` `tone="elevated"`; keep one `leadingIcon` |
 | `features/chapter-story/components/StoryWordGlossModal.tsx` (263) | 87-97 (212-220) | `Beluister` audio pill (Volume2 + text) | `Pill` `size="md"` `tone="primary"` `leadingIcon={<Volume2 />}`; keep haptic in handler |
 
-#### 2.1b Dictionary, Surcofo, Alphabet & Writing (interactive chips; plus Settings/Feedback)
+#### 2.1b Dictionary, Surcofo, Alphabet & Writing (interactive chips; plus Settings/Feedback) [COMPLETED]
+
+Completed across 12 files. Additional interactive sites migrated: `AlphabetHubScreen` sort chip,
+`LetterDetailModal` family selector chips, and `JoiningHeroPodium` Basis reset.
+`LetterPronunciationSection` vowel bridge and `WordDetailModal` conjugation action use
+`SuryoyeButton` instead of Pill. `LetterSpeakStudioCard` twin footer, `WordDetailPracticeBar`,
+`WordDetailChipSection`, `WritingExerciseStep` inline hint, and `ExerciseEvalRow` stay custom or
+belong to another batch. Interactive `sm` pills render at 36pt minHeight and reach a 44pt intended
+vertical target with 4pt hitSlop; no compact-chip exception is needed. The disabled `error` pill
+opacity yields about 2.55:1 light and 2.68:1 dark contrast, which WCAG 1.4.3 exempts as inactive;
+enabled contrast is 5.66:1 light and 5.50:1 dark.
 
 | File (LOC) | Lines (styles) | Current chip group | Target |
 |---|---|---|---|
@@ -162,7 +172,8 @@ migration were included: `ReadingSentenceBlock.tsx` (`Vertaling / Verberg NL` si
 - 320dp wrapping: `Pill` label has `flexShrink: 1`; verify horizontal chip rows and long labels
   (`ExerciseSummaryHeader` controls, `SurcofoDetailScreen` jump bar, `ReadingDetailScreen` header
   chips). Do not add `numberOfLines={1}` to variable labels; only the back pill keeps truncation.
-- Hit target overlaps (fixed guardrail above): vertical-only hitSlop for rows with `gap < 16`.
+- Hit target overlaps (fixed guardrail above): vertical-only hitSlop for rows with `gap >= 8` and
+  `gap < 16`.
 - Pill tones use `surface` (`neutral`) and `surfaceElevated` (`elevated`); chips that currently use
   `textPrimary` on `surfaceElevated` need `textStyle` override or accept `textSecondary` (visual
   unification).
@@ -1059,7 +1070,7 @@ to these files.
 | Item | Impact | Effort | Risk | Notes |
 |---|---|---|---|---|
 | `Pill` batches 2.1a Reading & Story [COMPLETED] | High | Low | Low | Done via `PILL_ROW_HIT_SLOP`; 29 call sites across 13 files (incl. `ReadingSentenceBlock` `Vertaling` & `ReadingAudioBar` `speedBtn`) |
-| `Pill` batch 2.1b Dictionary, Surcofo, Alphabet & Writing (+ Settings/Feedback) | High | Low | Low | ~11 files; `FeedbackSheetModal` chips included |
+| `Pill` batch 2.1b Dictionary, Surcofo, Alphabet & Writing (+ Settings/Feedback) [COMPLETED] | High | Low | Low | Done across 12 files; extra alphabet chips, SuryoyeButton deviations, and custom exclusions documented above |
 | `Pill` batch 2.1c static badges + solid score tones | Medium | Low | Low | Add `solidSuccess`, `solidTerracotta`, `solidError` tones; remove `missPill` radius override |
 | `AudioIconButton` fixed scale + circular audio migrations (2.3) | High | Low to medium | Low to medium | xl/hero/solid/paused; 9 call sites; visual normalization |
 | `EmptyStateView` inline variant (2.4) | Medium | Low | Low | 8 inline empty sites; pair with SurfaceCard |

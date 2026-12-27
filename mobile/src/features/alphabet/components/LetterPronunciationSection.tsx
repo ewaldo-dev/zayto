@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { AudioPlaybackSnapshot } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -138,22 +138,13 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
               Omdat Olaf zelf geen vaste medeklinkerklank heeft, hoor je de klank via het
               klinkerteken dat erboven of eronder staat.
             </Text>
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                onOpenVowelsTab();
-              }}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.vowelBridgeBtn,
-                { backgroundColor: theme.primarySoft, opacity: pressed ? 0.8 : 1 },
-              ]}
-            >
-              <Text style={[styles.vowelBridgeBtnText, { color: theme.primaryText }]}>
-                Bekijk de 7 klinkers
-              </Text>
-              <ArrowRight size={15} color={theme.primaryText} />
-            </Pressable>
+            <SuryoyeButton
+              label="Bekijk de 7 klinkers"
+              variant="secondary"
+              trailingIcon={<ArrowRight size={15} color={theme.textPrimary} />}
+              onPress={onOpenVowelsTab}
+              style={styles.vowelBridgeAction}
+            />
           </View>
         ) : (
           <LetterSpeakStudioCard
@@ -246,18 +237,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  vowelBridgeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+  vowelBridgeAction: {
     marginTop: 2,
-  },
-  vowelBridgeBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
 });

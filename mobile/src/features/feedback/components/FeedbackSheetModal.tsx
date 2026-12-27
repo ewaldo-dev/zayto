@@ -1,16 +1,8 @@
 import React, { useState } from "react";
-import {
-  Image,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, Keyboard, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { History, Send } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -82,26 +74,17 @@ function FeedbackFormContent({
         {FEEDBACK_CATEGORY_OPTIONS.map((opt) => {
           const selected = category === opt.id;
           return (
-            <Pressable
+            <Pill
               key={opt.id}
-              onPress={() => setCategory(opt.id)}
+              label={opt.labelNl}
+              size="md"
+              tone={selected ? "solidPrimary" : "neutral"}
+              bordered={!selected}
+              selected={selected}
               disabled={submitting}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: selected ? theme.primary : theme.surface,
-                  borderColor: selected ? theme.primary : theme.border,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-            >
-              <Text
-                style={[styles.chipText, { color: selected ? theme.onPrimary : theme.textPrimary }]}
-              >
-                {opt.labelNl}
-              </Text>
-            </Pressable>
+              hitSlop={PILL_ROW_HIT_SLOP}
+              onPress={() => setCategory(opt.id)}
+            />
           );
         })}
       </View>
@@ -280,16 +263,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  chipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
   descriptionGroup: {
     gap: 6,

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AlertTriangle,
@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from "lucide-react-native";
 import { OpenSettingsButton } from "../../components/suryoye-ui/OpenSettingsButton";
+import { Pill } from "../../components/suryoye-ui/Pill";
 import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
 import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -152,16 +153,15 @@ export default function SettingsScreen() {
                   : `${ctrl.failedCount} meldingen konden niet worden verstuurd`}
               </Text>
             </View>
-            <Pressable
-              onPress={ctrl.handleRetryFailed}
+            <Pill
+              label={ctrl.retrying ? "Bezig..." : "Opnieuw"}
+              size="sm"
+              tone="error"
+              bordered
               disabled={ctrl.retrying}
-              accessibilityRole="button"
-              style={[styles.retryChip, { borderColor: theme.error }]}
-            >
-              <Text style={[styles.retryChipText, { color: theme.errorText }]}>
-                {ctrl.retrying ? "Bezig..." : "Opnieuw"}
-              </Text>
-            </Pressable>
+              onPress={ctrl.handleRetryFailed}
+              style={{ alignSelf: "center" }}
+            />
           </View>
         ) : null}
 
@@ -296,16 +296,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
     flexShrink: 1,
-  },
-  retryChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  retryChipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   versionFooter: {
     fontFamily: SURAYT_FONTS.latinRegular,

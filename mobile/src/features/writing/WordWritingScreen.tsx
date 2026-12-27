@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../components/suryoye-ui/Pill";
 import { wordRepository } from "../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
@@ -129,22 +130,19 @@ export default function WordWritingScreen() {
             </Text>
           </View>
           {hideLatinHint && (
-            <Pressable
+            <Pill
+              label="Toon klank"
+              size="sm"
+              tone="neutral"
+              bordered
+              accessibilityLabel="Toon klank"
+              leadingIcon={<Eye size={13} color={theme.textSecondary} />}
               onPress={() => {
                 triggerSelectionHaptic();
                 setHintRevealed(true);
               }}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel="Toon klank"
-              style={[
-                styles.hintPill,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Eye size={13} color={theme.textSecondary} />
-              <Text style={[styles.hintPillText, { color: theme.textSecondary }]}>Toon klank</Text>
-            </Pressable>
+              style={{ alignSelf: "center" }}
+            />
           )}
         </View>
       )}
@@ -154,32 +152,20 @@ export default function WordWritingScreen() {
           {wordParts.map((part, idx) => {
             const isActive = idx === safePartIndex;
             return (
-              <Pressable
+              <Pill
                 key={`${part}_${idx}`}
+                label={`Woord ${idx + 1}`}
+                size="sm"
+                tone={isActive ? "primary" : "neutral"}
+                bordered
+                selected={isActive}
+                hitSlop={PILL_ROW_HIT_SLOP}
                 onPress={() => {
                   triggerSelectionHaptic();
                   trainer.resetForSelectionChange();
                   setPartIndex(idx);
                 }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                style={[
-                  styles.pillBtn,
-                  {
-                    backgroundColor: isActive ? theme.primarySoft : theme.surface,
-                    borderColor: isActive ? theme.primary : theme.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.pillText,
-                    { color: isActive ? theme.primaryText : theme.textSecondary },
-                  ]}
-                >
-                  Woord {idx + 1}
-                </Text>
-              </Pressable>
+              />
             );
           })}
         </View>
@@ -243,19 +229,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  hintPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  hintPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
   hiddenPromptText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
@@ -264,16 +237,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    gap: 6,
-  },
-  pillBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  pillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
+    gap: 8,
   },
 });

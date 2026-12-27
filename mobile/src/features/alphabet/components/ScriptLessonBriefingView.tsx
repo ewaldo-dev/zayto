@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -134,26 +135,19 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           <Text style={[styles.prefsSummary, { color: theme.textMuted }]} numberOfLines={1}>
             {prefsSummaryNl}
           </Text>
-          <Pressable
+          <Pill
+            label="Aanpassen"
+            size="sm"
+            tone="elevated"
+            bordered
+            accessibilityLabel="Lesinstellingen aanpassen"
+            leadingIcon={<SlidersHorizontal size={13} color={theme.textSecondary} />}
             onPress={() => {
               triggerSelectionHaptic();
               setSettingsOpen(true);
             }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Lesinstellingen aanpassen"
-            style={({ pressed }) => [
-              styles.adjustBtn,
-              {
-                borderColor: theme.border,
-                backgroundColor: theme.surface,
-                opacity: pressed ? 0.78 : 1,
-              },
-            ]}
-          >
-            <SlidersHorizontal size={13} color={theme.textSecondary} />
-            <Text style={[styles.adjustBtnText, { color: theme.textSecondary }]}>Aanpassen</Text>
-          </Pressable>
+            style={{ alignSelf: "center" }}
+          />
         </View>
       </ScrollView>
 
@@ -278,19 +272,6 @@ const styles = StyleSheet.create({
   prefsSummary: {
     flex: 1,
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-  },
-  adjustBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  adjustBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
   dock: {
