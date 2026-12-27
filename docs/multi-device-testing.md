@@ -134,7 +134,7 @@ Important operational notes:
    xcrun simctl runtime match set iphoneos<sdk> <runtimeBuild>
    ```
 5. **Build Native `Zayto.app` (`com.zayto.app`) Once:**
-   - Why native `dev-client` instead of Expo Go on iOS VM: On software-rendered CPU without Metal GPU, Expo Go runs a Home `RCTHost` and hits `RCTTurboModuleManager` invalidation timeouts when switching runtimes to Zayto. A native Debug `Zayto.app` launches directly into a single React Native runtime (`com.zayto.app`) and connects live to Windows Metro over the SSH reverse tunnel.
+   - Why a native Debug `Zayto.app` instead of Expo Go on iOS VM: On software-rendered CPU without Metal GPU, Expo Go runs a Home `RCTHost` and hits `RCTTurboModuleManager` invalidation timeouts when switching runtimes to Zayto. A native Debug `Zayto.app` launches directly into a single React Native runtime (`com.zayto.app`) and connects live to Windows Metro over the SSH reverse tunnel.
    - Install Node.js 22 (`darwin-x64`) into `/usr/local` and CocoaPods 1.15.2 (with `RUBYOPT="-rlogger"` for macOS system Ruby 2.6).
    - Sync `mobile/` to `~/zayto-ios/mobile`, run `npm ci`, `npx expo prebuild --platform ios`, `pod install`, and `xcodebuild -workspace Zayto.xcworkspace -scheme Zayto -configuration Debug -destination 'id=<SIM_UDID>' -derivedDataPath ~/zayto-ios/build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES -jobs 12 build`.
    - Install the built `.app` onto both iPhone and iPad simulators via `xcrun simctl install <udid> <Zayto.app>`.
@@ -155,8 +155,7 @@ npm run verify:android -- --headless --port 8082
 # All 4 Android AVD form factors
 npm run verify:android -- --headless --all-android --port 8082
 
-# iOS only (native dev-client com.zayto.app with live Metro Fast Refresh)
-npm run verify:ios -- --mode dev-client --headless --port 8082
+# iOS verification: --mode dev-client is unavailable because expo-dev-client is not installed.
 
 # Optional cross-platform Maestro interactive YAML flow
 npm run verify:devices -- --headless --flow scripts/verify/maestro/smoke-nav.yaml

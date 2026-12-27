@@ -13,33 +13,44 @@ import { GitHubIcon } from "./components/GitHubIcon";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 
 interface AboutLinkItem {
+  kind: "link";
   url: string;
   label: string;
   sublabel: string;
 }
 
-const ABOUT_SOURCE_LINKS: readonly AboutLinkItem[] = [
+interface AboutTextItem {
+  kind: "text";
+  label: string;
+  sublabel: string;
+}
+
+type AboutSourceItem = AboutLinkItem | AboutTextItem;
+
+const ABOUT_SOURCE_ITEMS: readonly AboutSourceItem[] = [
   {
-    url: SOURCE_URLS.slomoSuraytTextbook,
+    kind: "text",
     label: "textbook.surayt.com",
     sublabel: "Šlomo Surayt lesmateriaal",
   },
   {
-    url: SOURCE_URLS.saopCorpus,
+    kind: "text",
     label: "corpus.surayt.com",
     sublabel: "SAOP corpusportaal",
   },
   {
+    kind: "link",
     url: SOURCE_URLS.aramaicOnlineProject,
     label: "Aramaic-Online Project",
     sublabel: "Freie Universität Berlin",
   },
   {
-    url: SOURCE_URLS.morEphremMonastery,
+    kind: "text",
     label: "morephrem.com",
     sublabel: "St. Ephrem Monastery en Bar Hebraeus Verlag",
   },
   {
+    kind: "link",
     url: SOURCE_URLS.ccBy40Nl,
     label: "CC BY 4.0 licentie",
     sublabel: "Creative Commons Attribution 4.0",
@@ -81,6 +92,36 @@ function AboutLinkRow({
       </View>
       <ExternalLink size={16} color={theme.primaryText} />
     </Pressable>
+  );
+}
+
+interface AboutTextSourceRowProps {
+  label: string;
+  sublabel: string;
+  showDivider?: boolean;
+}
+
+function AboutTextSourceRow({
+  label,
+  sublabel,
+  showDivider = false,
+}: AboutTextSourceRowProps) {
+  const theme = useSuryoyeTheme();
+
+  return (
+    <View
+      style={[
+        styles.linkRow,
+        showDivider ? [styles.linkDivider, { borderTopColor: theme.border }] : undefined,
+      ]}
+    >
+      <View style={styles.linkTextCol}>
+        <Text selectable style={[styles.sourceTextLabel, { color: theme.textSecondary }]}>
+          {label}
+        </Text>
+        <Text style={[styles.linkSub, { color: theme.textMuted }]}>{sublabel}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -197,15 +238,24 @@ export default function AboutScreen() {
           </Text>
 
           <View style={[styles.linksWrap, { borderTopColor: theme.border }]}>
-            {ABOUT_SOURCE_LINKS.map((link, index) => (
-              <AboutLinkRow
-                key={link.url}
-                label={link.label}
-                sublabel={link.sublabel}
-                showDivider={index > 0}
-                onPress={() => openUrl(link.url)}
-              />
-            ))}
+            {ABOUT_SOURCE_ITEMS.map((item, index) =>
+              item.kind === "link" ? (
+                <AboutLinkRow
+                  key={item.label}
+                  label={item.label}
+                  sublabel={item.sublabel}
+                  showDivider={index > 0}
+                  onPress={() => openUrl(item.url)}
+                />
+              ) : (
+                <AboutTextSourceRow
+                  key={item.label}
+                  label={item.label}
+                  sublabel={item.sublabel}
+                  showDivider={index > 0}
+                />
+              )
+            )}
           </View>
         </View>
 
@@ -325,6 +375,10 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 14,
+  },
+  sourceTextLabel: {
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
   },
   linkSub: {

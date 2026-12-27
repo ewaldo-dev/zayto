@@ -124,7 +124,6 @@ export const RUNTIME_LICENSE_GROUPS: readonly RuntimeLicenseGroup[] = [
       { name: "expo-audio", copyright: EXPO_COPYRIGHT },
       { name: "expo-blur", copyright: EXPO_COPYRIGHT },
       { name: "expo-constants", copyright: EXPO_COPYRIGHT },
-      { name: "expo-dev-client", copyright: EXPO_COPYRIGHT },
       { name: "expo-file-system", copyright: EXPO_COPYRIGHT },
       { name: "expo-font", copyright: EXPO_COPYRIGHT },
       { name: "expo-haptics", copyright: EXPO_COPYRIGHT },
