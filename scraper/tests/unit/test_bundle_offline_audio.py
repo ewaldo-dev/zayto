@@ -268,6 +268,57 @@ def test_transcode_speech_mp3_rejects_empty_or_invalid_output_on_zero_exit(
 
 
 @pytest.mark.unit
+def test_bundle_audio_fails_fast_with_urls_when_downloads_fail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed_path = tmp_path / "seed.json"
+    seed_path.write_text(
+        json.dumps(
+            {
+                "words": [
+                    {"audio_url": "https://textbook.surayt.com/files/1001.mp3"},
+                    {"audio_url": "https://textbook.surayt.com/files/1002.mp3"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    cache_dir = tmp_path / "cache"
+    out_dir = tmp_path / "out"
+    manifest_path = tmp_path / "bundledAudioManifest.json"
+
+    async def fake_download(self: object, client: object, url: str, dest: Path) -> None:
+        return None
+
+    ffmpeg_calls: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        ffmpeg_calls.append(cmd)
+        raise AssertionError("ffmpeg must not run when downloads fail")
+
+    monkeypatch.setattr(boa.AsyncAudioClient, "download_to_file", fake_download)
+    monkeypatch.setattr(shutil, "which", lambda _name: "ffmpeg")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    with pytest.raises(RuntimeError, match="Failed to download 2 of 2") as exc_info:
+        asyncio.run(
+            bundle_audio(
+                seed_path=seed_path,
+                cache_dir=cache_dir,
+                out_dir=out_dir,
+                manifest_path=manifest_path,
+                transcode=True,
+            )
+        )
+
+    message = str(exc_info.value)
+    assert "1001.mp3 (https://textbook.surayt.com/files/1001.mp3)" in message
+    assert "1002.mp3 (https://textbook.surayt.com/files/1002.mp3)" in message
+    assert ffmpeg_calls == []
+    assert not manifest_path.exists()
+
+
+@pytest.mark.unit
 def test_bundle_audio_raises_when_ffmpeg_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -48,11 +48,13 @@ class AsyncAudioClient:
             for attempt in range(self.max_retries + 1):
                 try:
                     status, content = await safe_get_bytes(client, url, max_bytes=MAX_AUDIO_BYTES)
+                except Exception:
+                    status, content = 0, b""
+                else:
                     if status == 200 and is_valid_mp3_bytes(content):
                         dest.write_bytes(content)
                         return dest
-                except Exception:
-                    if attempt == self.max_retries:
-                        return None
-                    await asyncio.sleep(0.5 * (attempt + 1))
+                if attempt == self.max_retries:
+                    return None
+                await asyncio.sleep(0.5 * (attempt + 1))
         return None
