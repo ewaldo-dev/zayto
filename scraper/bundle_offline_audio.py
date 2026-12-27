@@ -289,7 +289,9 @@ async def bundle_audio(
 
     if failed_files:
         real_failures = [
-            item for item in failed_files if item[1] != "aborted after hitting max transcode failures"
+            item
+            for item in failed_files
+            if item[1] != "aborted after hitting max transcode failures"
         ]
         display = real_failures if real_failures else failed_files
         preview = "; ".join(f"{name}: {reason}" for name, reason in display[:10])

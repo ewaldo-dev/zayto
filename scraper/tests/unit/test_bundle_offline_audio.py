@@ -303,9 +303,7 @@ def test_bundle_audio_cleans_stale_tmp_handles_timeout_and_fail_fast(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seed_path = tmp_path / "seed.json"
-    words = [
-        {"audio_url": f"https://textbook.surayt.com/files/{2000 + i}.mp3"} for i in range(10)
-    ]
+    words = [{"audio_url": f"https://textbook.surayt.com/files/{2000 + i}.mp3"} for i in range(10)]
     seed_path.write_text(json.dumps({"words": words}), encoding="utf-8")
 
     cache_dir = tmp_path / "cache"
@@ -391,12 +389,18 @@ def test_transcode_speech_mp3_real_ffmpeg_determinism(tmp_path: Path) -> None:
 
     dst1 = tmp_path / "out1.mp3"
     dst2 = tmp_path / "out2.mp3"
-    assert transcode_speech_mp3(
-        src, dst1, ffmpeg_bin=ffmpeg_bin, bitrate_kbps=64, sample_rate_hz=24000
-    ) is True
-    assert transcode_speech_mp3(
-        src, dst2, ffmpeg_bin=ffmpeg_bin, bitrate_kbps=64, sample_rate_hz=24000
-    ) is True
+    assert (
+        transcode_speech_mp3(
+            src, dst1, ffmpeg_bin=ffmpeg_bin, bitrate_kbps=64, sample_rate_hz=24000
+        )
+        is True
+    )
+    assert (
+        transcode_speech_mp3(
+            src, dst2, ffmpeg_bin=ffmpeg_bin, bitrate_kbps=64, sample_rate_hz=24000
+        )
+        is True
+    )
 
     out1 = dst1.read_bytes()
     out2 = dst2.read_bytes()
