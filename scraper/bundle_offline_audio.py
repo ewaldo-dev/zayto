@@ -309,8 +309,7 @@ async def bundle_audio(
         unresolved = [
             (filename, url)
             for filename, url in missing_items
-            if not (cache_dir / filename).is_file()
-            or (cache_dir / filename).stat().st_size == 0
+            if not (cache_dir / filename).is_file() or (cache_dir / filename).stat().st_size == 0
         ]
         if unresolved:
             preview = "; ".join(f"{filename} ({url})" for filename, url in unresolved[:10])
