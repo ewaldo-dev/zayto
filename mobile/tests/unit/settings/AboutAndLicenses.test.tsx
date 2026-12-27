@@ -40,7 +40,7 @@ describe("AboutScreen and LicensesScreen", () => {
   });
 
   test("AboutScreen shows brand anchor, language variant note, feedback link, and approved attribution", async () => {
-    const { getByText, getAllByText } = await render(<AboutScreen />);
+    const { getByText, getAllByText, queryByRole } = await render(<AboutScreen />);
 
     expect(getByText("Zayto")).toBeTruthy();
     expect(getByText("Versie 1.0.0")).toBeTruthy();
@@ -57,30 +57,34 @@ describe("AboutScreen and LicensesScreen", () => {
     await fireEvent.press(getByText("Opmerking over een woord of uitspraak? Geef feedback"));
     expect(useAppStore.getState().feedbackModalRequestSeq).toBe(1);
 
-    await fireEvent.press(getByText("textbook.surayt.com"));
-    await fireEvent.press(getByText("corpus.surayt.com"));
+    expect(getByText("textbook.surayt.com")).toBeTruthy();
+    expect(getByText("corpus.surayt.com")).toBeTruthy();
+    expect(getByText("morephrem.com")).toBeTruthy();
+    expect(queryByRole("link", { name: "textbook.surayt.com" })).toBeNull();
+    expect(queryByRole("link", { name: "corpus.surayt.com" })).toBeNull();
+    expect(queryByRole("link", { name: "morephrem.com" })).toBeNull();
+
     await fireEvent.press(getByText("Aramaic-Online Project"));
-    await fireEvent.press(getByText("morephrem.com"));
     await fireEvent.press(getByText("CC BY 4.0 licentie"));
 
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
-      SOURCE_URLS.slomoSuraytTextbook,
-      expect.any(Object)
-    );
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
-      SOURCE_URLS.saopCorpus,
-      expect.any(Object)
-    );
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
       SOURCE_URLS.aramaicOnlineProject,
       expect.any(Object)
     );
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
-      SOURCE_URLS.morEphremMonastery,
+      SOURCE_URLS.ccBy40Nl,
       expect.any(Object)
     );
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
-      SOURCE_URLS.ccBy40Nl,
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalledWith(
+      "https://textbook.surayt.com",
+      expect.any(Object)
+    );
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalledWith(
+      "https://corpus.surayt.com",
+      expect.any(Object)
+    );
+    expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalledWith(
+      "https://morephrem.com",
       expect.any(Object)
     );
 
