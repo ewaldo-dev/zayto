@@ -306,6 +306,19 @@ async def bundle_audio(
             ]
             await asyncio.gather(*tasks)
 
+        unresolved = [
+            (filename, url)
+            for filename, url in missing_items
+            if not (cache_dir / filename).is_file() or (cache_dir / filename).stat().st_size == 0
+        ]
+        if unresolved:
+            preview = "; ".join(f"{filename} ({url})" for filename, url in unresolved[:10])
+            suffix = f" (+{len(unresolved) - 10} more)" if len(unresolved) > 10 else ""
+            raise RuntimeError(
+                f"Failed to download {len(unresolved)} of {len(missing_items)} "
+                f"missing audio file(s): {preview}{suffix}"
+            )
+
     staged_files: list[str] = []
     failed_files: list[tuple[str, str]] = []
     transcoded_count = 0

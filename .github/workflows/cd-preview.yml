@@ -61,6 +61,7 @@ jobs:
           key: zayto-preview-audio-v2-${{ hashFiles('scraper/surayt_seed.json', 'mobile/assets/database/surayt.db', 'scraper/bundle_offline_audio.py') }}
           restore-keys: |
             zayto-preview-audio-v2-
+            zayto-preview-audio-
 
       - name: Stage 100% offline MP3 audio into Android APK assets
         working-directory: scraper
