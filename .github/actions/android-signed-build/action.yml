@@ -162,6 +162,9 @@ runs:
       shell: bash
       working-directory: scraper
       run: |
+        if ! command -v ffmpeg >/dev/null 2>&1; then
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        fi
         uv run --with httpx==0.29.0 python bundle_offline_audio.py \
           --seed surayt_seed.json \
           --cache-dir audio_cache \
