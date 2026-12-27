@@ -129,7 +129,11 @@ function FeedbackFormContent({
         >
           <Image
             source={{ uri: screenshotUri }}
-            style={[styles.screenshotThumb, !includeScreenshot && styles.screenshotThumbDimmed]}
+            style={[
+              styles.screenshotThumb,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              !includeScreenshot && styles.screenshotThumbDimmed,
+            ]}
             resizeMode="cover"
           />
           <View style={styles.screenshotMeta}>
@@ -182,7 +186,7 @@ function FeedbackFormContent({
         label="Verstuur feedback"
         haptic="impact"
         onPress={handleSubmit}
-        disabled={!canSubmit && !submitting}
+        disabled={!canSubmit}
         loading={submitting}
         icon={<Send size={16} color={canSubmit ? theme.onPrimary : theme.disabledText} />}
         style={styles.submitBtn}
@@ -309,13 +313,14 @@ const styles = StyleSheet.create({
     width: 44,
     height: 62,
     borderRadius: 6,
-    backgroundColor: "#000000",
+    borderWidth: 1,
   },
   screenshotThumbDimmed: {
     opacity: 0.35,
   },
   screenshotMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   screenshotTitle: {

@@ -4,7 +4,7 @@ import { MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP } from "../suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { padSertoText } from "../../theme/typography";
+import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { SentenceRow } from "../../db/schema";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { SentenceBuildChip, SentenceBuildPayload } from "../../engine/sentenceBuildBuilder";
@@ -144,7 +144,6 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
               leadingIcon={<Volume2 size={15} color={theme.primaryText} />}
               hitSlop={PILL_ROW_HIT_SLOP}
               onPress={onPlayHintAudio}
-              style={{ alignSelf: "center" }}
             />
           )}
 
@@ -182,6 +181,8 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
                   key={chip.id}
                   testID={`sentence-placed-chip-${chip.id}`}
                   disabled={disabled}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Verwijder ${chip.latin}`}
                   onPress={() => {
                     triggerSelectionHaptic();
                     onRemoveChip(chip.id);
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   contextBadgeText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
   promptCard: {
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   targetNl: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 18,
     lineHeight: 26,
     marginBottom: 10,
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   slotCounter: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
   assemblyBox: {
@@ -291,7 +292,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   placeholderText: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     textAlign: "center",
   },
@@ -318,7 +319,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   chipSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 28,
     lineHeight: 44,
     writingDirection: "rtl",
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   placedSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 24,
     lineHeight: 38,
     writingDirection: "rtl",
@@ -336,12 +337,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   chipLatinOnly: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     textAlign: "center",
   },
   placedLatinOnly: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
     textAlign: "center",
   },

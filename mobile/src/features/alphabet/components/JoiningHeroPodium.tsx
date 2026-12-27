@@ -69,13 +69,12 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
             tone="neutral"
             bordered
             accessibilityLabel={`Terug naar losse basisvorm van ${titleNl}`}
-            leadingIcon={
+            trailingIcon={
               <Text style={[styles.basisGlyph, { color: theme.textPrimary }]}>
                 {padSertoText(isolatedSerto)}
               </Text>
             }
             onPress={onResetToIsolated}
-            style={{ alignSelf: "center" }}
           />
         )}
       </View>
@@ -180,6 +179,7 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     minHeight: 30,

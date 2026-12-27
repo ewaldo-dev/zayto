@@ -429,3 +429,228 @@ def test_transcode_speech_mp3_real_ffmpeg_determinism(tmp_path: Path) -> None:
     stream = json.loads(probe.stdout)["streams"][0]
     assert int(stream["channels"]) == 1
     assert int(stream["sample_rate"]) == 24000
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("bitrate_kbps", "sample_rate_hz"),
+    [(0, 24000), (-64, 24000), (64, 0), (64, -1)],
+)
+def test_bundle_audio_rejects_non_positive_encode_params(
+    tmp_path: Path, bitrate_kbps: int, sample_rate_hz: int
+) -> None:
+    seed_path = tmp_path / "seed.json"
+    seed_path.write_text(
+        json.dumps({"words": [{"audio_url": "https://textbook.surayt.com/files/1001.mp3"}]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="must be > 0"):
+        asyncio.run(
+            bundle_audio(
+                seed_path=seed_path,
+                cache_dir=tmp_path / "cache",
+                out_dir=tmp_path / "out",
+                manifest_path=tmp_path / "manifest.json",
+                transcode=True,
+                bitrate_kbps=bitrate_kbps,
+                sample_rate_hz=sample_rate_hz,
+            )
+        )
+
+
+@pytest.mark.unit
+def test_bundle_audio_transcode_cache_hit_no_regression_and_invalidation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed_path = tmp_path / "seed.json"
+    seed_path.write_text(
+        json.dumps(
+            {
+                "words": [
+                    {"audio_url": "https://textbook.surayt.com/files/1001.mp3"},
+                    {"audio_url": "https://textbook.surayt.com/files/1002.mp3"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    src1 = cache_dir / "1001.mp3"
+    src2 = cache_dir / "1002.mp3"
+    src1.write_bytes(b"ID3" + b"\x01" * 1024)
+    src2.write_bytes(b"\xff\xf3" + b"\x84\xc0" + b"\x02" * 200)
+
+    old_profile_dir = cache_dir / "_transcoded_c1_ar16000_b32k"
+    old_profile_dir.mkdir()
+    (old_profile_dir / "1001.mp3").write_bytes(b"old")
+
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    stale_mp3 = out_dir / "9999.mp3"
+    stale_mp3.write_bytes(b"ID3" + b"\x00" * 256)
+    manifest_path = tmp_path / "bundledAudioManifest.json"
+
+    calls: list[str] = []
+
+    def fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        tmp_out = Path(cmd[-1])
+        calls.append(tmp_out.name)
+        if tmp_out.name.startswith("1001"):
+            tmp_out.write_bytes(b"\xff\xf3" + b"\x84\xc0" + b"\x03" * 256)
+        else:
+            # Larger than src2 -> triggers no-size-regression path
+            tmp_out.write_bytes(b"\xff\xf3" + b"\x84\xc0" + b"\x04" * 600)
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(shutil, "which", lambda _name: "ffmpeg")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    # First run: transcodes both, removes stale MP3 and old profile dir
+    staged = asyncio.run(
+        bundle_audio(
+            seed_path=seed_path,
+            cache_dir=cache_dir,
+            out_dir=out_dir,
+            manifest_path=manifest_path,
+            transcode=True,
+            encode_workers=1,
+        )
+    )
+    assert staged == ["1001.mp3", "1002.mp3"]
+    assert len(calls) == 2
+    assert not stale_mp3.exists()
+    assert not old_profile_dir.exists()
+
+    profile_dir = cache_dir / "_transcoded_c1_ar24000_b64k"
+    assert (profile_dir / "1001.mp3").is_file()
+    assert not (profile_dir / "1002.mp3").exists()
+    index = json.loads((profile_dir / "index.json").read_text(encoding="utf-8"))
+    assert index["1001.mp3"]["was_transcoded"] is True
+    assert index["1002.mp3"]["was_transcoded"] is False
+
+    # Second run: 0 ffmpeg calls (cache hits)
+    calls.clear()
+    asyncio.run(
+        bundle_audio(
+            seed_path=seed_path,
+            cache_dir=cache_dir,
+            out_dir=out_dir,
+            manifest_path=manifest_path,
+            transcode=True,
+            encode_workers=1,
+        )
+    )
+    assert calls == []
+    assert (out_dir / "1002.mp3").read_bytes() == src2.read_bytes()
+
+    # Corrupt index.json -> clean rebuild
+    (profile_dir / "index.json").write_text("{not valid json", encoding="utf-8")
+    calls.clear()
+    asyncio.run(
+        bundle_audio(
+            seed_path=seed_path,
+            cache_dir=cache_dir,
+            out_dir=out_dir,
+            manifest_path=manifest_path,
+            transcode=True,
+            encode_workers=1,
+        )
+    )
+    assert len(calls) == 2
+
+    # Source file modified -> cache invalidated for 1001.mp3 only
+    calls.clear()
+    src1.write_bytes(b"ID3" + b"\x09" * 1024)
+    asyncio.run(
+        bundle_audio(
+            seed_path=seed_path,
+            cache_dir=cache_dir,
+            out_dir=out_dir,
+            manifest_path=manifest_path,
+            transcode=True,
+            encode_workers=1,
+        )
+    )
+    assert calls == ["1001.mp3.tmp"]
+
+
+@pytest.mark.unit
+def test_bundle_audio_skips_transcode_cache_when_no_transcode(tmp_path: Path) -> None:
+    seed_path = tmp_path / "seed.json"
+    seed_path.write_text(
+        json.dumps({"words": [{"audio_url": "https://textbook.surayt.com/files/1001.mp3"}]}),
+        encoding="utf-8",
+    )
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    (cache_dir / "1001.mp3").write_bytes(b"ID3" + b"\x00" * 256)
+    out_dir = tmp_path / "out"
+    manifest_path = tmp_path / "manifest.json"
+
+    asyncio.run(
+        bundle_audio(
+            seed_path=seed_path,
+            cache_dir=cache_dir,
+            out_dir=out_dir,
+            manifest_path=manifest_path,
+            transcode=False,
+        )
+    )
+    assert [p for p in cache_dir.iterdir() if p.name.startswith("_transcoded_")] == []
+
+
+@pytest.mark.unit
+def test_bundle_audio_corrupt_cached_mp3_triggers_retranscode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed_path = tmp_path / "seed.json"
+    seed_path.write_text(
+        json.dumps({"words": [{"audio_url": "https://textbook.surayt.com/files/1001.mp3"}]}),
+        encoding="utf-8",
+    )
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    (cache_dir / "1001.mp3").write_bytes(b"ID3" + b"\x01" * 1024)
+    out_dir = tmp_path / "out"
+    manifest_path = tmp_path / "manifest.json"
+
+    calls = 0
+
+    def fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        nonlocal calls
+        calls += 1
+        Path(cmd[-1]).write_bytes(b"\xff\xf3" + b"\x84\xc0" + b"\x03" * 256)
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(shutil, "which", lambda _name: "ffmpeg")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    asyncio.run(
+        bundle_audio(
+            seed_path=seed_path,
+            cache_dir=cache_dir,
+            out_dir=out_dir,
+            manifest_path=manifest_path,
+            transcode=True,
+            encode_workers=1,
+        )
+    )
+    assert calls == 1
+
+    # Corrupt cached transcoded MP3 -> must re-transcode instead of staging corrupt file
+    cached_mp3 = cache_dir / "_transcoded_c1_ar24000_b64k" / "1001.mp3"
+    cached_mp3.write_bytes(b"BAD" + b"\x00" * 256)
+
+    asyncio.run(
+        bundle_audio(
+            seed_path=seed_path,
+            cache_dir=cache_dir,
+            out_dir=out_dir,
+            manifest_path=manifest_path,
+            transcode=True,
+            encode_workers=1,
+        )
+    )
+    assert calls == 2
+    assert (out_dir / "1001.mp3").read_bytes()[:2] == b"\xff\xf3"

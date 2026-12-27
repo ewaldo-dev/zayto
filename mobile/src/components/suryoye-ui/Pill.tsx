@@ -86,6 +86,9 @@ const DEFAULT_HIT_SLOP: Record<Exclude<PillSize, "xs">, Insets> = {
 /** Vertical-only hitSlop for interactive pills in rows with rowGap >= 8. */
 export const PILL_ROW_HIT_SLOP: Insets = { top: 4, bottom: 4, left: 0, right: 0 };
 
+/** Vertical-only hitSlop for interactive pills in single-row horizontal ScrollViews. */
+export const PILL_SCROLL_ROW_HIT_SLOP: Insets = { top: 10, bottom: 10, left: 0, right: 0 };
+
 /**
  * Shared WCAG-compliant status badge and interactive chip/switch pill.
  * Renders a plain View when static, or a Pressable with a >= 44px effective
@@ -116,8 +119,13 @@ export const Pill: React.FC<PillProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
-  const colors = resolvePillColors(tone, theme);
-  const isBordered = bordered ?? tone === "error";
+  const isDisabledInteractive = Boolean(onPress && disabled);
+  const colors = isDisabledInteractive
+    ? selected
+      ? { bg: theme.disabledSurface, text: theme.textSecondary, border: theme.borderStrong }
+      : { bg: theme.disabledSurface, text: theme.disabledText, border: theme.border }
+    : resolvePillColors(tone, theme);
+  const isBordered = isDisabledInteractive || (bordered ?? tone === "error");
   const sizeStyles = SIZE_STYLES[size];
   const containerStyle: StyleProp<ViewStyle> = [
     styles.base,
@@ -126,7 +134,6 @@ export const Pill: React.FC<PillProps> = ({
     {
       backgroundColor: colors.bg,
       borderColor: isBordered ? colors.border : "transparent",
-      borderWidth: isBordered ? 1 : 0,
     },
     style,
   ];
@@ -180,7 +187,7 @@ export const Pill: React.FC<PillProps> = ({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={resolvedState}
-      style={({ pressed }) => [containerStyle, { opacity: disabled ? 0.55 : pressed ? 0.8 : 1 }]}
+      style={({ pressed }) => [containerStyle, { opacity: !disabled && pressed ? 0.8 : 1 }]}
     >
       {content}
     </Pressable>
@@ -235,9 +242,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "flex-start",
     maxWidth: "100%",
     borderRadius: RADII.pill,
+    borderWidth: 1,
   },
   interactiveTarget: {
     minHeight: 36,

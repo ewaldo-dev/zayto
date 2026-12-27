@@ -14,7 +14,6 @@ import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
@@ -154,12 +153,12 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         size="sm"
         tone="neutral"
         bordered
+        haptic
         numberOfLines={1}
         accessibilityLabel={`Terug naar ${previousEntry.word.translationNl}`}
         leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
         hitSlop={PILL_ROW_HIT_SLOP}
         onPress={() => {
-          triggerSelectionHaptic();
           suraytAudio.stop();
           onNavigateBack();
         }}
@@ -261,10 +260,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <SuryoyeButton
                 label="Bekijk werkwoordvervoegingen"
                 variant="secondary"
-                accessibilityLabel="Bekijk vervoegingen"
+                haptic="selection"
                 icon={<BookText size={16} color={theme.textPrimary} />}
                 onPress={() => {
-                  triggerSelectionHaptic();
                   suraytAudio.stop();
                   onOpenConjugations(word);
                 }}

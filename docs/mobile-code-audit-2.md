@@ -119,9 +119,11 @@ Completed across 12 files. Additional interactive sites migrated: `AlphabetHubSc
 `SuryoyeButton` instead of Pill. `LetterSpeakStudioCard` twin footer, `WordDetailPracticeBar`,
 `WordDetailChipSection`, `WritingExerciseStep` inline hint, and `ExerciseEvalRow` stay custom or
 belong to another batch. Interactive `sm` pills render at 36pt minHeight and reach a 44pt intended
-vertical target with 4pt hitSlop; no compact-chip exception is needed. The disabled `error` pill
-opacity yields about 2.55:1 light and 2.68:1 dark contrast, which WCAG 1.4.3 exempts as inactive;
-enabled contrast is 5.66:1 light and 5.50:1 dark.
+vertical target with 4pt hitSlop; no compact-chip exception is needed. Disabled interactive pills
+use explicit WCAG theme tokens (`disabledSurface`, `disabledText`, `border`) with a constant 1px
+border to avoid layout shift, and `disabled && selected` uses `borderStrong` and `textSecondary`
+so the selected category stays distinguishable while submitting. Single-row horizontal ScrollViews
+reuse `PILL_SCROLL_ROW_HIT_SLOP` (`{ top: 10, bottom: 10, left: 0, right: 0 }`).
 
 | File (LOC) | Lines (styles) | Current chip group | Target |
 |---|---|---|---|

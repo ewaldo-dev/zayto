@@ -135,13 +135,11 @@ export default function WordWritingScreen() {
               size="sm"
               tone="neutral"
               bordered
-              accessibilityLabel="Toon klank"
+              haptic
               leadingIcon={<Eye size={13} color={theme.textSecondary} />}
               onPress={() => {
-                triggerSelectionHaptic();
                 setHintRevealed(true);
               }}
-              style={{ alignSelf: "center" }}
             />
           )}
         </View>
@@ -159,9 +157,9 @@ export default function WordWritingScreen() {
                 tone={isActive ? "primary" : "neutral"}
                 bordered
                 selected={isActive}
+                haptic
                 hitSlop={PILL_ROW_HIT_SLOP}
                 onPress={() => {
-                  triggerSelectionHaptic();
                   trainer.resetForSelectionChange();
                   setPartIndex(idx);
                 }}

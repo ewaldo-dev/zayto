@@ -69,6 +69,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
               triggerSelectionHaptic();
               onOpenOptions();
             }}
+            hitSlop={5}
             accessibilityRole="button"
             accessibilityLabel="Open lijstopties"
             style={({ pressed }) => [
@@ -127,9 +128,9 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
                   size="sm"
                   tone="neutral"
                   bordered
+                  haptic
                   hitSlop={PILL_ROW_HIT_SLOP}
                   onPress={() => {
-                    triggerSelectionHaptic();
                     onSelectSuggestion(term);
                     Keyboard.dismiss();
                   }}
@@ -146,9 +147,9 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
                 size="sm"
                 tone="elevated"
                 bordered
+                haptic
                 hitSlop={PILL_ROW_HIT_SLOP}
                 onPress={() => {
-                  triggerSelectionHaptic();
                   onSelectSuggestion(example);
                   Keyboard.dismiss();
                 }}

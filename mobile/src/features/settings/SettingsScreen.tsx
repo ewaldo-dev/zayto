@@ -160,7 +160,6 @@ export default function SettingsScreen() {
               bordered
               disabled={ctrl.retrying}
               onPress={ctrl.handleRetryFailed}
-              style={{ alignSelf: "center" }}
             />
           </View>
         ) : null}
@@ -278,6 +277,7 @@ const styles = StyleSheet.create({
   },
   failedBanner: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
@@ -291,6 +291,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     flex: 1,
+    minWidth: 0,
   },
   statusText: {
     fontFamily: SURAYT_FONTS.latinBold,

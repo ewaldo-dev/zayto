@@ -4,7 +4,11 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../components/suryoye-ui/Pill";
+import {
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  PILL_SCROLL_ROW_HIT_SLOP,
+} from "../../components/suryoye-ui/Pill";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -153,8 +157,7 @@ export default function SurcofoDetailScreen() {
                   tone={isActive ? "solidPrimary" : "elevated"}
                   bordered={!isActive}
                   selected={isActive}
-                  numberOfLines={1}
-                  hitSlop={{ top: 10, bottom: 10, left: 0, right: 0 }}
+                  hitSlop={PILL_SCROLL_ROW_HIT_SLOP}
                   onPress={() => handleJumpTo(sub.id)}
                   style={styles.jumpPill}
                 />
@@ -221,9 +224,9 @@ export default function SurcofoDetailScreen() {
                   tone={active ? "primary" : "neutral"}
                   bordered
                   selected={active}
+                  haptic
                   hitSlop={PILL_ROW_HIT_SLOP}
                   onPress={() => {
-                    triggerSelectionHaptic();
                     setSelectedAbbr(active ? null : item.code);
                   }}
                 />
@@ -284,6 +287,7 @@ export default function SurcofoDetailScreen() {
           <View style={[styles.pagerRow, { borderTopColor: theme.border }]}>
             {prevSection ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   triggerSelectionHaptic();
                   router.replace({ pathname: "/surcofo/[id]", params: { id: prevSection.id } });
@@ -296,7 +300,7 @@ export default function SurcofoDetailScreen() {
                 <ChevronLeft size={16} color={theme.primaryText} />
                 <View style={styles.pagerTextWrap}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Vorige</Text>
-                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]}>
                     {prevSection.titleNl}
                   </Text>
                 </View>
@@ -307,6 +311,7 @@ export default function SurcofoDetailScreen() {
 
             {nextSection ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   triggerSelectionHaptic();
                   router.replace({ pathname: "/surcofo/[id]", params: { id: nextSection.id } });
@@ -319,7 +324,7 @@ export default function SurcofoDetailScreen() {
               >
                 <View style={[styles.pagerTextWrap, styles.pagerTextRight]}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Volgende</Text>
-                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]}>
                     {nextSection.titleNl}
                   </Text>
                 </View>
@@ -346,7 +351,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   jumpPill: {
-    maxWidth: 220,
+    maxWidth: 240,
   },
   scrollContent: {
     ...centeredContentStyle,
@@ -461,6 +466,7 @@ const styles = StyleSheet.create({
   },
   pagerTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
   pagerTextRight: {
     alignItems: "flex-end",

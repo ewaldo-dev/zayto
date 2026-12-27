@@ -165,15 +165,17 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         )}
 
         {hasHint && (
-          <Pill
-            label={`Bekijk in verhaal (deel ${(row.hintParagraphIndex ?? 0) + 1})`}
-            size="sm"
-            tone="primary"
-            bordered
-            haptic
-            onPress={() => onOpenStoryParagraph(row.hintParagraphIndex as number)}
-            leadingIcon={<BookOpen size={13} color={theme.primaryText} />}
-          />
+          <View style={styles.hintRow}>
+            <Pill
+              label={`Bekijk in verhaal (deel ${(row.hintParagraphIndex ?? 0) + 1})`}
+              size="sm"
+              tone="primary"
+              bordered
+              haptic
+              onPress={() => onOpenStoryParagraph(row.hintParagraphIndex as number)}
+              leadingIcon={<BookOpen size={13} color={theme.primaryText} />}
+            />
+          </View>
         )}
 
         {revealed && (
@@ -331,6 +333,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
     gap: 12,
+  },
+  hintRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
   },
   contextBanner: {
     borderRadius: 10,

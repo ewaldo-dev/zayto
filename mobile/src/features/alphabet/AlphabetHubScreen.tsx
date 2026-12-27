@@ -93,7 +93,6 @@ export default function AlphabetHubScreen() {
             label={ctrl.activeTab === "vowels" ? "Oefen klinkers" : "Oefen letters"}
             size="md"
             tone="solidPrimary"
-            numberOfLines={1}
             hitSlop={PILL_ROW_HIT_SLOP}
             leadingIcon={<Play size={12} color={theme.onPrimary} fill={theme.onPrimary} />}
             onPress={ctrl.openPractice}
@@ -141,7 +140,6 @@ export default function AlphabetHubScreen() {
                   size="sm"
                   tone="elevated"
                   bordered
-                  numberOfLines={1}
                   accessibilityLabel={
                     ctrl.sortOrder === "syriac"
                       ? "Sorteervolgorde: Olaf naar Taw"
@@ -150,7 +148,6 @@ export default function AlphabetHubScreen() {
                   leadingIcon={<ArrowUpDown size={13} color={theme.textSecondary} />}
                   hitSlop={PILL_ROW_HIT_SLOP}
                   onPress={ctrl.toggleSortOrder}
-                  style={{ alignSelf: "center" }}
                 />
 
                 <Pressable
@@ -158,6 +155,7 @@ export default function AlphabetHubScreen() {
                     triggerSelectionHaptic();
                     ctrl.setShowJoiningInfo((prev) => !prev);
                   }}
+                  hitSlop={3}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: ctrl.showJoiningInfo }}
                   accessibilityLabel="Uitleg over 2 en 4 vormen in Serto"
@@ -229,7 +227,8 @@ export default function AlphabetHubScreen() {
                       triggerSelectionHaptic();
                       ctrl.setShowJoiningInfo(false);
                     }}
-                    hitSlop={8}
+                    hitSlop={6}
+                    style={styles.infoCloseBtn}
                     accessibilityRole="button"
                     accessibilityLabel="Sluit uitleg"
                   >
@@ -367,10 +366,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   infoPopoverTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  infoCloseBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   infoPopoverBody: {
     fontFamily: SURAYT_FONTS.latinRegular,
