@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
 import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../components/suryoye-ui/Pill";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { SearchField } from "../../components/suryoye-ui/SearchField";
 import { SegmentedControl } from "../../components/suryoye-ui/SegmentedControl";
@@ -88,20 +89,14 @@ export default function AlphabetHubScreen() {
         subtitle="Serto en klinkers"
         onBack={ctrl.goBack}
         right={
-          <Pressable
+          <Pill
+            label={ctrl.activeTab === "vowels" ? "Oefen klinkers" : "Oefen letters"}
+            size="md"
+            tone="solidPrimary"
+            hitSlop={PILL_ROW_HIT_SLOP}
+            leadingIcon={<Play size={12} color={theme.onPrimary} fill={theme.onPrimary} />}
             onPress={ctrl.openPractice}
-            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.practicePill,
-              { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <Play size={12} color={theme.onPrimary} fill={theme.onPrimary} />
-            <Text style={[styles.practicePillText, { color: theme.onPrimary }]}>
-              {ctrl.activeTab === "vowels" ? "Oefen klinkers" : "Oefen letters"}
-            </Text>
-          </Pressable>
+          />
         }
       />
 
@@ -140,34 +135,27 @@ export default function AlphabetHubScreen() {
               <View
                 style={[styles.searchActionsRow, isCompactWidth && styles.searchActionsRowCompact]}
               >
-                <Pressable
-                  onPress={ctrl.toggleSortOrder}
-                  accessibilityRole="button"
+                <Pill
+                  label={ctrl.sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
+                  size="sm"
+                  tone="elevated"
+                  bordered
                   accessibilityLabel={
                     ctrl.sortOrder === "syriac"
                       ? "Sorteervolgorde: Olaf naar Taw"
                       : "Sorteervolgorde: A naar Z"
                   }
-                  style={({ pressed }) => [
-                    styles.sortBtn,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <ArrowUpDown size={13} color={theme.primaryText} />
-                  <Text style={[styles.sortLabel, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {ctrl.sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
-                  </Text>
-                </Pressable>
+                  leadingIcon={<ArrowUpDown size={13} color={theme.textSecondary} />}
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  onPress={ctrl.toggleSortOrder}
+                />
 
                 <Pressable
                   onPress={() => {
                     triggerSelectionHaptic();
                     ctrl.setShowJoiningInfo((prev) => !prev);
                   }}
+                  hitSlop={3}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: ctrl.showJoiningInfo }}
                   accessibilityLabel="Uitleg over 2 en 4 vormen in Serto"
@@ -200,35 +188,25 @@ export default function AlphabetHubScreen() {
                 const isActive =
                   ctrl.searchQuery.trim().length === 0 && ctrl.activeFilter === seg.key;
                 return (
-                  <Pressable
+                  <Pill
                     key={seg.key}
+                    label={seg.label}
+                    size="sm"
+                    tone={isActive ? "primary" : "elevated"}
+                    bordered
+                    selected={isActive}
+                    hitSlop={PILL_ROW_HIT_SLOP}
+                    leadingIcon={
+                      seg.key === "saved" ? (
+                        <Bookmark
+                          size={11}
+                          color={isActive ? theme.primaryText : theme.textSecondary}
+                          fill={isActive ? theme.primary : "none"}
+                        />
+                      ) : undefined
+                    }
                     onPress={() => ctrl.selectFilter(seg.key)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor: isActive ? theme.primarySoft : theme.surfaceElevated,
-                        borderColor: isActive ? theme.primary : theme.border,
-                      },
-                    ]}
-                  >
-                    {seg.key === "saved" && (
-                      <Bookmark
-                        size={11}
-                        color={isActive ? theme.primaryText : theme.textSecondary}
-                        fill={isActive ? theme.primary : "none"}
-                      />
-                    )}
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        { color: isActive ? theme.primaryText : theme.textSecondary },
-                      ]}
-                    >
-                      {seg.label}
-                    </Text>
-                  </Pressable>
+                  />
                 );
               })}
             </ScrollView>
@@ -249,7 +227,8 @@ export default function AlphabetHubScreen() {
                       triggerSelectionHaptic();
                       ctrl.setShowJoiningInfo(false);
                     }}
-                    hitSlop={8}
+                    hitSlop={6}
+                    style={styles.infoCloseBtn}
                     accessibilityRole="button"
                     accessibilityLabel="Sluit uitleg"
                   >
@@ -317,20 +296,6 @@ export default function AlphabetHubScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  practicePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-  },
-  practicePillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
   tabRow: {
     paddingHorizontal: 16,
     paddingTop: 12,
@@ -366,21 +331,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     flexShrink: 0,
+    minHeight: 44,
   },
   searchActionsRowCompact: {
     justifyContent: "flex-start",
   },
-  sortBtn: {
-    height: 38,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    borderRadius: 11,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-  },
-  sortLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   infoIconBtn: {
     width: 38,
     height: 38,
@@ -390,26 +345,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   filterScroll: {
-    marginBottom: 10,
+    marginBottom: 6,
   },
   filterChipRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    paddingVertical: 4,
     paddingRight: 4,
-  },
-  filterChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  filterChipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
   infoPopover: {
     borderRadius: 12,
@@ -423,10 +366,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   infoPopoverTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  infoCloseBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   infoPopoverBody: {
     fontFamily: SURAYT_FONTS.latinRegular,

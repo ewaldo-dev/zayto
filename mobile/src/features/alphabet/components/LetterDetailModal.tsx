@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Bookmark, PenTool, Volume2 } from "lucide-react-native";
 import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
+import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
 import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -120,7 +120,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
             onToggleSave ? (
               <Pressable
                 onPress={() => onToggleSave(letter.id)}
-                hitSlop={8}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSaved }}
                 accessibilityLabel={
@@ -148,40 +147,30 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
               {familyMembers.map((member) => {
                 const isActive = member.id === letter.id;
                 return (
-                  <Pressable
+                  <Pill
                     key={member.id}
+                    label={member.latinChar}
+                    size="sm"
+                    tone={isActive ? "solidPrimary" : "neutral"}
+                    bordered={!isActive}
+                    selected={isActive}
+                    haptic
+                    accessibilityLabel={`Bekijk ${member.nameLat}, klank ${member.latinChar}`}
+                    leadingIcon={
+                      <Text
+                        style={[
+                          styles.familySerto,
+                          { color: isActive ? theme.onPrimary : theme.textPrimary },
+                        ]}
+                      >
+                        {padSertoText(member.sertoIsolated)}
+                      </Text>
+                    }
+                    hitSlop={PILL_ROW_HIT_SLOP}
                     onPress={() => {
-                      triggerSelectionHaptic();
                       onSelectLetter(member);
                     }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    accessibilityLabel={`Bekijk ${member.nameLat}, klank ${member.latinChar}`}
-                    style={[
-                      styles.familyChip,
-                      {
-                        backgroundColor: isActive ? theme.primary : theme.surface,
-                        borderColor: isActive ? theme.primary : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.familySerto,
-                        { color: isActive ? theme.onPrimary : theme.textPrimary },
-                      ]}
-                    >
-                      {padSertoText(member.sertoIsolated)}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.familyLabel,
-                        { color: isActive ? theme.onPrimary : theme.textSecondary },
-                      ]}
-                    >
-                      {member.latinChar}
-                    </Text>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -259,8 +248,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                       );
                     }}
                     icon={<Volume2 size={16} color={listenInk} />}
-                    style={styles.heroActionBtn}
-                    labelStyle={styles.heroActionBtnLabel}
                   />
                 ) : (
                   <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
@@ -278,12 +265,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                       suraytAudio.stop();
                       onOpenWrite(letter);
                     }}
-                    icon={<PenTool size={15} color={theme.primaryText} />}
-                    style={[
-                      styles.heroActionBtn,
-                      { backgroundColor: theme.surfaceElevated, borderColor: theme.primary },
-                    ]}
-                    labelStyle={[styles.heroActionBtnLabel, { color: theme.primaryText }]}
+                    icon={<PenTool size={15} color={theme.textPrimary} />}
                   />
                 )}
               </View>
@@ -321,26 +303,19 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   bookmarkBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+    marginRight: 4,
   },
   familyRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: 10,
-  },
-  familyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 10,
+    marginTop: 6,
     paddingVertical: 4,
   },
   familySerto: {
@@ -350,10 +325,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     includeFontPadding: true,
     writingDirection: "rtl",
-  },
-  familyLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
   scrollView: {
     flexGrow: 0,
@@ -402,15 +373,6 @@ const styles = StyleSheet.create({
   infoBadgeText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
-  },
-  heroActionBtn: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 11,
-  },
-  heroActionBtnLabel: {
-    fontSize: 13,
   },
   audioErrorBanner: {
     fontFamily: SURAYT_FONTS.latinRegular,

@@ -154,14 +154,17 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: scraper/audio_cache
-        key: zayto-release-audio-${{ hashFiles('scraper/surayt_seed.json', 'mobile/assets/database/surayt.db') }}
+        key: zayto-release-audio-v2-${{ hashFiles('scraper/surayt_seed.json', 'mobile/assets/database/surayt.db', 'scraper/bundle_offline_audio.py') }}
         restore-keys: |
-          zayto-release-audio-
+          zayto-release-audio-v2-
 
     - name: Stage 100% offline MP3 audio into Android assets
       shell: bash
       working-directory: scraper
       run: |
+        if ! command -v ffmpeg >/dev/null 2>&1; then
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        fi
         uv run --with httpx==0.29.0 python bundle_offline_audio.py \
           --seed surayt_seed.json \
           --cache-dir audio_cache \

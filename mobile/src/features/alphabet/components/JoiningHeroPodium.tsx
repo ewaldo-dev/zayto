@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { LetterJoiningFormCard } from "../model/letterJoiningModel";
@@ -62,25 +63,19 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
         </View>
 
         {showBasisAnchor && (
-          <Pressable
-            onPress={onResetToIsolated}
-            hitSlop={6}
-            accessibilityRole="button"
+          <Pill
+            label="Basis"
+            size="sm"
+            tone="neutral"
+            bordered
             accessibilityLabel={`Terug naar losse basisvorm van ${titleNl}`}
-            style={({ pressed }) => [
-              styles.basisAnchor,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-                opacity: pressed ? 0.78 : 1,
-              },
-            ]}
-          >
-            <Text style={[styles.basisLabel, { color: theme.textMuted }]}>Basis</Text>
-            <Text style={[styles.basisGlyph, { color: theme.textPrimary }]}>
-              {padSertoText(isolatedSerto)}
-            </Text>
-          </Pressable>
+            trailingIcon={
+              <Text style={[styles.basisGlyph, { color: theme.textPrimary }]}>
+                {padSertoText(isolatedSerto)}
+              </Text>
+            }
+            onPress={onResetToIsolated}
+          />
         )}
       </View>
 
@@ -184,6 +179,7 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     minHeight: 30,
@@ -197,19 +193,6 @@ const styles = StyleSheet.create({
   stageBadgeText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
-  },
-  basisAnchor: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  basisLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
   },
   basisGlyph: {
     fontFamily: SURAYT_FONTS.sertoRegular,

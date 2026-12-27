@@ -4,6 +4,11 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
+import {
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  PILL_SCROLL_ROW_HIT_SLOP,
+} from "../../components/suryoye-ui/Pill";
 import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -145,27 +150,17 @@ export default function SurcofoDetailScreen() {
             {subSections.map((sub, idx) => {
               const isActive = (activeSubId ?? subSections[0]?.id) === sub.id;
               return (
-                <Pressable
+                <Pill
                   key={sub.id}
+                  label={cleanSurcofoHeading(sub.title) || `Onderdeel ${idx + 1}`}
+                  size="sm"
+                  tone={isActive ? "solidPrimary" : "elevated"}
+                  bordered={!isActive}
+                  selected={isActive}
+                  hitSlop={PILL_SCROLL_ROW_HIT_SLOP}
                   onPress={() => handleJumpTo(sub.id)}
-                  style={[
-                    styles.jumpChip,
-                    {
-                      backgroundColor: isActive ? theme.primary : theme.surfaceElevated,
-                      borderColor: isActive ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.jumpChipText,
-                      { color: isActive ? theme.onPrimary : theme.textSecondary },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {cleanSurcofoHeading(sub.title) || `Onderdeel ${idx + 1}`}
-                  </Text>
-                </Pressable>
+                  style={styles.jumpPill}
+                />
               );
             })}
           </ScrollView>
@@ -222,29 +217,19 @@ export default function SurcofoDetailScreen() {
             {GRAMMAR_ABBREVIATIONS.map((item) => {
               const active = selectedAbbr === item.code;
               return (
-                <Pressable
+                <Pill
                   key={item.code}
+                  label={item.code}
+                  size="sm"
+                  tone={active ? "primary" : "neutral"}
+                  bordered
+                  selected={active}
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
                   onPress={() => {
-                    triggerSelectionHaptic();
                     setSelectedAbbr(active ? null : item.code);
                   }}
-                  style={[
-                    styles.abbrPill,
-                    {
-                      backgroundColor: active ? theme.primarySoft : theme.surface,
-                      borderColor: active ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.abbrPillText,
-                      { color: active ? theme.primaryText : theme.textPrimary },
-                    ]}
-                  >
-                    {item.code}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </View>
@@ -302,6 +287,7 @@ export default function SurcofoDetailScreen() {
           <View style={[styles.pagerRow, { borderTopColor: theme.border }]}>
             {prevSection ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   triggerSelectionHaptic();
                   router.replace({ pathname: "/surcofo/[id]", params: { id: prevSection.id } });
@@ -314,7 +300,7 @@ export default function SurcofoDetailScreen() {
                 <ChevronLeft size={16} color={theme.primaryText} />
                 <View style={styles.pagerTextWrap}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Vorige</Text>
-                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]}>
                     {prevSection.titleNl}
                   </Text>
                 </View>
@@ -325,6 +311,7 @@ export default function SurcofoDetailScreen() {
 
             {nextSection ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => {
                   triggerSelectionHaptic();
                   router.replace({ pathname: "/surcofo/[id]", params: { id: nextSection.id } });
@@ -337,7 +324,7 @@ export default function SurcofoDetailScreen() {
               >
                 <View style={[styles.pagerTextWrap, styles.pagerTextRight]}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Volgende</Text>
-                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                  <Text style={[styles.pagerTitle, { color: theme.textPrimary }]}>
                     {nextSection.titleNl}
                   </Text>
                 </View>
@@ -360,19 +347,11 @@ const styles = StyleSheet.create({
   },
   jumpBarContent: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
     gap: 8,
   },
-  jumpChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    maxWidth: 220,
-  },
-  jumpChipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
+  jumpPill: {
+    maxWidth: 240,
   },
   scrollContent: {
     ...centeredContentStyle,
@@ -436,17 +415,7 @@ const styles = StyleSheet.create({
   abbrRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
-  },
-  abbrPill: {
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  abbrPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
+    gap: 8,
   },
   abbrMeaning: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -497,6 +466,7 @@ const styles = StyleSheet.create({
   },
   pagerTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
   pagerTextRight: {
     alignItems: "flex-end",

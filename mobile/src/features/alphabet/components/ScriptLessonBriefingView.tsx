@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
+import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -131,44 +132,30 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
         </View>
 
         <View style={styles.prefsRow}>
-          <Text style={[styles.prefsSummary, { color: theme.textMuted }]} numberOfLines={1}>
-            {prefsSummaryNl}
-          </Text>
-          <Pressable
+          <Text style={[styles.prefsSummary, { color: theme.textMuted }]}>{prefsSummaryNl}</Text>
+          <Pill
+            label="Aanpassen"
+            size="sm"
+            tone="elevated"
+            bordered
+            haptic
+            accessibilityLabel="Lesinstellingen aanpassen"
+            leadingIcon={<SlidersHorizontal size={13} color={theme.textSecondary} />}
             onPress={() => {
-              triggerSelectionHaptic();
               setSettingsOpen(true);
             }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Lesinstellingen aanpassen"
-            style={({ pressed }) => [
-              styles.adjustBtn,
-              {
-                borderColor: theme.border,
-                backgroundColor: theme.surface,
-                opacity: pressed ? 0.78 : 1,
-              },
-            ]}
-          >
-            <SlidersHorizontal size={13} color={theme.textSecondary} />
-            <Text style={[styles.adjustBtnText, { color: theme.textSecondary }]}>Aanpassen</Text>
-          </Pressable>
+          />
         </View>
       </ScrollView>
 
       <View style={styles.dock}>
-        <Pressable
+        <SuryoyeButton
+          label="Start les"
+          variant="primary"
+          trailingIcon={<ArrowRight size={17} color={theme.onPrimary} />}
           onPress={onStart}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.startBtn,
-            { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
-          ]}
-        >
-          <Text style={[styles.startBtnText, { color: theme.onPrimary }]}>Start les</Text>
-          <ArrowRight size={17} color={theme.onPrimary} />
-        </Pressable>
+          style={styles.startBtn}
+        />
       </View>
 
       <ScriptLessonSettingsSheet
@@ -269,6 +256,7 @@ const styles = StyleSheet.create({
   prefsRow: {
     width: "100%",
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
@@ -277,20 +265,8 @@ const styles = StyleSheet.create({
   },
   prefsSummary: {
     flex: 1,
+    minWidth: 0,
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-  },
-  adjustBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  adjustBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
   dock: {
@@ -302,14 +278,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   startBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
     width: "100%",
   },
-  startBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
 });

@@ -140,6 +140,7 @@ const styles = StyleSheet.create({
   leadingWrap: {
     flex: 1,
     minWidth: 0,
+    alignItems: "flex-start",
   },
   titleCol: {
     flex: 1,

@@ -98,17 +98,37 @@ def resolve_contained_path(base_dir: Path, rel_path: str | Path) -> Path:
     return target_resolved
 
 
+def _has_mp3_header(header: bytes) -> bool:
+    """Checks that at least 3 header bytes begin with ID3 or an MPEG frame sync."""
+    if len(header) < 3:
+        return False
+    if header[:3] == b"ID3":
+        return True
+    # MPEG audio frame sync: 11 leading 1-bits (0xFF followed by 0xE0 mask)
+    return header[0] == 0xFF and (header[1] & 0xE0) == 0xE0
+
+
 def is_valid_mp3_bytes(data: bytes) -> bool:
     """
     Checks that downloaded audio bytes meet minimum size and begin with either
     an ID3v2 tag header or an MPEG audio frame sync header.
     """
-    if len(data) <= 128:
+    return len(data) > 128 and _has_mp3_header(data[:3])
+
+
+def is_valid_mp3_file(path: Path) -> bool:
+    """
+    Checks that an MP3 file exists, exceeds minimum size, and begins with a valid
+    ID3v2 tag header or MPEG audio frame sync header without reading the whole file.
+    """
+    try:
+        if not path.is_file() or path.stat().st_size <= 128:
+            return False
+        with path.open("rb") as handle:
+            header = handle.read(3)
+        return _has_mp3_header(header)
+    except OSError:
         return False
-    if data[:3] == b"ID3":
-        return True
-    # MPEG audio frame sync: 11 leading 1-bits (0xFF followed by 0xE0 mask)
-    return data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
 
 
 async def safe_get_bytes(

@@ -1,7 +1,11 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../src/components/suryoye-ui/Pill";
+import {
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  PILL_SCROLL_ROW_HIT_SLOP,
+} from "../../../src/components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
@@ -148,5 +152,71 @@ describe("Pill", () => {
       <Pill label="Beide schriften" accessibilityHint="Tik om te wisselen" onPress={jest.fn()} />
     );
     expect(getByRole("button").props.accessibilityHint).toBe("Tik om te wisselen");
+  });
+
+  it("exports PILL_SCROLL_ROW_HIT_SLOP and uses fixed borderWidth without forced alignSelf", async () => {
+    expect(PILL_SCROLL_ROW_HIT_SLOP).toEqual({ top: 10, bottom: 10, left: 0, right: 0 });
+    const { getByTestId } = await render(
+      <Pill testID="plain-pill" label="Standaard" tone="solidPrimary" />
+    );
+    const style = StyleSheet.flatten(getByTestId("plain-pill").props.style) as {
+      alignSelf?: string;
+      borderWidth?: number;
+      borderColor?: string;
+    };
+    expect(style.alignSelf).toBeUndefined();
+    expect(style.borderWidth).toBe(1);
+    expect(style.borderColor).toBe("transparent");
+  });
+
+  it("uses disabled theme tokens without opacity fading and distinguishes selected disabled", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const { getByTestId, getByText } = await render(
+      <>
+        <Pill
+          testID="disabled-unselected"
+          label="Uit"
+          tone="neutral"
+          disabled
+          onPress={jest.fn()}
+        />
+        <Pill
+          testID="disabled-selected"
+          label="Gekozen"
+          tone="solidPrimary"
+          selected
+          disabled
+          onPress={jest.fn()}
+        />
+      </>
+    );
+
+    const unselectedStyle = StyleSheet.flatten(getByTestId("disabled-unselected").props.style) as {
+      backgroundColor?: string;
+      borderColor?: string;
+      borderWidth?: number;
+      opacity?: number;
+    };
+    const unselectedLabel = StyleSheet.flatten(getByText("Uit").props.style) as { color?: string };
+    expect(unselectedStyle.backgroundColor).toBe(theme.disabledSurface);
+    expect(unselectedStyle.borderColor).toBe(theme.border);
+    expect(unselectedStyle.borderWidth).toBe(1);
+    expect(unselectedStyle.opacity).toBe(1);
+    expect(unselectedLabel.color).toBe(theme.disabledText);
+
+    const selectedStyle = StyleSheet.flatten(getByTestId("disabled-selected").props.style) as {
+      backgroundColor?: string;
+      borderColor?: string;
+      borderWidth?: number;
+      opacity?: number;
+    };
+    const selectedLabel = StyleSheet.flatten(getByText("Gekozen").props.style) as {
+      color?: string;
+    };
+    expect(selectedStyle.backgroundColor).toBe(theme.disabledSurface);
+    expect(selectedStyle.borderColor).toBe(theme.borderStrong);
+    expect(selectedStyle.borderWidth).toBe(1);
+    expect(selectedStyle.opacity).toBe(1);
+    expect(selectedLabel.color).toBe(theme.textSecondary);
   });
 });
