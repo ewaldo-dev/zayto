@@ -56,9 +56,7 @@ def _sha256_file(path: Path) -> str:
 
 
 def _transcode_cache_dirname(bitrate_kbps: int, sample_rate_hz: int) -> str:
-    return (
-        f"{TRANSCODE_CACHE_PREFIX}c{DEFAULT_AUDIO_CHANNELS}_ar{sample_rate_hz}_b{bitrate_kbps}k"
-    )
+    return f"{TRANSCODE_CACHE_PREFIX}c{DEFAULT_AUDIO_CHANNELS}_ar{sample_rate_hz}_b{bitrate_kbps}k"
 
 
 def _cleanup_old_transcode_caches(cache_dir: Path, keep_dirname: str) -> None:
