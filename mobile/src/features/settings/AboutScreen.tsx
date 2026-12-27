@@ -101,11 +101,7 @@ interface AboutTextSourceRowProps {
   showDivider?: boolean;
 }
 
-function AboutTextSourceRow({
-  label,
-  sublabel,
-  showDivider = false,
-}: AboutTextSourceRowProps) {
+function AboutTextSourceRow({ label, sublabel, showDivider = false }: AboutTextSourceRowProps) {
   const theme = useSuryoyeTheme();
 
   return (
