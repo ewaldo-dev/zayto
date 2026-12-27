@@ -1,3 +1,7 @@
+import type {
+  DictionaryFilter,
+  DictionarySortMode,
+} from "../../core/preferences/userPreferencesModel";
 import type { DictionaryWordEntry } from "../../core/db/repositories/WordRepository";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { padSertoText } from "../../theme/typography";
@@ -31,8 +35,10 @@ export {
   shouldStackSertoRow,
 };
 
-export type DictionaryFilter = "all" | "learned";
-export type DictionarySortMode = "curriculum" | "az_nl" | "az_surayt";
+export type {
+  DictionaryFilter,
+  DictionarySortMode,
+} from "../../core/preferences/userPreferencesModel";
 
 export function isAlphabeticalSortMode(mode: DictionarySortMode): mode is "az_nl" | "az_surayt" {
   return mode === "az_nl" || mode === "az_surayt";

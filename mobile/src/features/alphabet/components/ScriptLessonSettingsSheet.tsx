@@ -42,6 +42,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
   const theme = useSuryoyeTheme();
 
   const speakingOptions = buildSpeakingModeOptions(totalTargetCount);
+  const pausedHintNl = "Zet eerst Stil oefenen uit om dit aan te passen";
 
   return (
     <BottomSheet
@@ -54,6 +55,11 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
       header={<SheetHeader title="Lesinstellingen" closeVariant="plain" onClose={onClose} />}
     >
       <View style={styles.content}>
+        {silentMode && (
+          <Text style={[styles.pausedStatus, { color: theme.terracottaText }]}>
+            Gepauzeerd door Stil oefenen
+          </Text>
+        )}
         <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>GELUID</Text>
           <SheetOptionRow
@@ -72,6 +78,8 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
             }
             selected={autoPlayAudio}
             accessibilityRole="switch"
+            accessibilityHint={silentMode ? pausedHintNl : undefined}
+            disabled={silentMode}
             onPress={onToggleAutoPlay}
           />
         </View>
@@ -99,6 +107,8 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
                     subtitle={opt.subtitleNl}
                     selected={isSelected}
                     accessibilityRole="radio"
+                    accessibilityHint={silentMode ? pausedHintNl : undefined}
+                    disabled={silentMode}
                     onPress={() => onSelectSpeakingMode(opt.mode)}
                   />
                 );
@@ -130,5 +140,9 @@ const styles = StyleSheet.create({
   },
   optionGroup: {
     gap: 8,
+  },
+  pausedStatus: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
 });

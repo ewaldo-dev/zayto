@@ -3,6 +3,7 @@ import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../core/utils/hapticsUtils";
+import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import {
   examRepository,
   lessonRepository,
@@ -51,12 +52,14 @@ export function useLessonController(
   const routeKey = `${id ?? ""}|${sessionMode}|${examKey ?? ""}`;
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
-  const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
 
-  const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey));
+  const [initialLoaded] = useState(() =>
+    loadLessonRoundForMode(id, sessionMode, examKey, false)
+  );
   const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
   const [currentIdx, setCurrentIdx] = useState(0);
+  const [writingMutedForSession, setWritingMutedForSession] = useState(false);
 
   const [sentenceBuildPicked, setSentenceBuildPicked] = useState<SentenceBuildChip[]>([]);
   const [introLatinStepKey, setIntroLatinStepKey] = useState<string | null>(null);
@@ -143,6 +146,8 @@ export function useLessonController(
     hasActiveStep: Boolean(currentStep),
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
+    writingMutedForSession,
+    setWritingMutedForSession,
   });
   const { resetSessionAnswerState, resetStepAnswerState, markStepStarted } = quizState;
 
@@ -159,11 +164,12 @@ export function useLessonController(
       setCorrectQuizAttempts(0);
       setSpokenCountThisRun(0);
       setSessionSpeakingMuted(false);
+      setWritingMutedForSession(false);
       setCompletionResolution(loaded.completionResolution);
       setIsCompleted(loaded.isCompleted);
       resetSessionAnswerState();
     },
-    [resetSessionAnswerState]
+    [resetSessionAnswerState, setWritingMutedForSession]
   );
 
   useEffect(() => {
@@ -173,13 +179,13 @@ export function useLessonController(
       return;
     }
     mountedRouteKeyRef.current = routeKey;
-    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
+    const loaded = loadLessonRoundForMode(id, sessionMode, examKey, false);
     applyLoadedRound(loaded);
     suraytAudio.stop();
   }, [routeKey, id, sessionMode, examKey, applyLoadedRound]);
 
   const loadRound = useCallback(async () => {
-    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
+    const loaded = loadLessonRoundForMode(id, sessionMode, examKey, false);
     applyLoadedRound(loaded);
   }, [id, sessionMode, examKey, applyLoadedRound]);
 
@@ -265,7 +271,7 @@ export function useLessonController(
   };
 
   const handleSkipWritingSession = () => {
-    quizState.setWritingMutedForSession(true);
+    setWritingMutedForSession(true);
     setSteps((prev) =>
       prev.map((step, idx) => (idx >= currentIdx ? convertWordWriteStepToFallback(step) : step))
     );
@@ -365,7 +371,7 @@ export function useLessonController(
   const handleUnmuteSpeakingSession = () => {
     setSessionSpeakingMuted(false);
     if (reviewSilentMode) {
-      setReviewSilentMode(false);
+      updateUserPreferences({ reviewSilentMode: false });
     }
   };
 
@@ -411,7 +417,7 @@ export function useLessonController(
     sessionXp: quizState.sessionXp,
     spokenCountThisRun,
     sessionSpeakingMuted,
-    writingMutedForSession: quizState.writingMutedForSession,
+    writingMutedForSession,
     silentMode: reviewSilentMode,
     isCompleted,
     completionResolution,

@@ -112,7 +112,7 @@ describe("ScriptLessonBriefingView", () => {
     expect(getByText("Geluid speelt automatisch af")).toBeTruthy();
     expect(getByText("Alle tekens")).toBeTruthy();
     expect(getByText("Focus")).toBeTruthy();
-    expect(getByText("Stil oefenen")).toBeTruthy();
+    expect(getByText("Niet meespreken")).toBeTruthy();
 
     await fireEvent.press(getByText("Geluid speelt automatisch af"));
     expect(onToggleAutoPlay).toHaveBeenCalledTimes(1);
@@ -120,8 +120,36 @@ describe("ScriptLessonBriefingView", () => {
     await fireEvent.press(getByText("Focus"));
     expect(onSelectSpeakingMode).toHaveBeenCalledWith("focus");
 
-    await fireEvent.press(getByText("Stil oefenen"));
+    await fireEvent.press(getByText("Niet meespreken"));
     expect(onSelectSpeakingMode).toHaveBeenCalledWith("silent");
+  });
+
+  test("disables audio and speaking settings while Stil oefenen is active", async () => {
+    const onToggleAutoPlay = jest.fn();
+    const onSelectSpeakingMode = jest.fn();
+
+    const { getByText } = await render(
+      <ScriptLessonBriefingView
+        lesson={SAMPLE_LESSON}
+        introCards={SAMPLE_CARDS}
+        silentMode
+        autoPlayAudio
+        speakingMode="all"
+        totalTargetCount={7}
+        hasSpeakingSupport
+        onToggleAutoPlay={onToggleAutoPlay}
+        onSelectSpeakingMode={onSelectSpeakingMode}
+        onStart={jest.fn()}
+      />
+    );
+
+    await fireEvent.press(getByText("Aanpassen"));
+    expect(getByText("Gepauzeerd door Stil oefenen")).toBeTruthy();
+
+    await fireEvent.press(getByText("Geluid speelt automatisch af"));
+    await fireEvent.press(getByText("Focus"));
+    expect(onToggleAutoPlay).not.toHaveBeenCalled();
+    expect(onSelectSpeakingMode).not.toHaveBeenCalled();
   });
 
   test("reflects silentMode and focus speakingMode in the concise status summary", async () => {

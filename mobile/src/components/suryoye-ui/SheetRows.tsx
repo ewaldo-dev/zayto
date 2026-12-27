@@ -13,6 +13,8 @@ export interface SheetOptionRowProps {
   selected: boolean;
   accessibilityRole?: "button" | "radio" | "switch";
   accessibilityLabel?: string;
+  accessibilityHint?: string;
+  disabled?: boolean;
   haptic?: boolean;
   onPress: () => void;
 }
@@ -27,28 +29,34 @@ export const SheetOptionRow: React.FC<SheetOptionRowProps> = ({
   selected,
   accessibilityRole = "button",
   accessibilityLabel,
+  accessibilityHint,
+  disabled = false,
   haptic = true,
   onPress,
 }) => {
   const theme = useSuryoyeTheme();
 
-  const accessibilityState = accessibilityRole === "switch" ? { checked: selected } : { selected };
+  const baseState = accessibilityRole === "switch" ? { checked: selected } : { selected };
+  const accessibilityState = disabled ? { ...baseState, disabled: true } : baseState;
 
   return (
     <Pressable
+      disabled={disabled}
       onPress={() => {
+        if (disabled) return;
         if (haptic) triggerSelectionHaptic();
         onPress();
       }}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={accessibilityState}
       style={({ pressed }) => [
         styles.optionRow,
         {
           backgroundColor: selected ? theme.primarySoft : theme.surface,
           borderColor: selected ? theme.primary : theme.border,
-          opacity: pressed ? 0.85 : 1,
+          opacity: disabled ? 0.55 : pressed ? 0.85 : 1,
         },
       ]}
     >

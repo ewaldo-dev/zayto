@@ -89,8 +89,12 @@ function buildInitialBatch(
   return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
 }
 
-export function useReviewSessionController(mode: ReviewSessionMode, silentMode: boolean) {
-  const initialWritingMuted = useAppStore.getState().writingMutedForSession;
+export function useReviewSessionController(
+  mode: ReviewSessionMode,
+  silentModeParam?: boolean
+) {
+  const silentMode = silentModeParam ?? useAppStore.getState().reviewSilentMode;
+  const [writingMutedForSession, setWritingMutedForSession] = useState(false);
   const routeKey = `${mode}|${silentMode}`;
 
   const [batchMeta, setBatchMeta] = useState<{
@@ -99,7 +103,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     initialWordCount: number;
     initialScriptCount: number;
   }>(() => {
-    const initial = buildInitialBatch(mode, silentMode, initialWritingMuted);
+    const initial = buildInitialBatch(mode, silentMode, false);
     return {
       steps: initial.steps,
       initialCardCount: initial.steps.length,
@@ -206,14 +210,10 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentMode: 
     minResponseTimeMs: 300,
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
-  });
-  const {
     writingMutedForSession,
     setWritingMutedForSession,
-    resetSessionAnswerState,
-    resetStepAnswerState,
-    markStepStarted,
-  } = quizState;
+  });
+  const { resetSessionAnswerState, resetStepAnswerState, markStepStarted } = quizState;
 
   useEffect(() => {
     if (isCompleted || !currentWordStep) {

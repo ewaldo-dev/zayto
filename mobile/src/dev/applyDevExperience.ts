@@ -1,4 +1,5 @@
 import { devSeedRepository, DevSeedApplySummary } from "../core/db/repositories";
+import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { getLevelProgress } from "../engine/levels";
 import { computeProfileFingerprint, resolveDevExperienceConfig } from "./devConfigResolver";
 import { DEV_STARTUP_CONFIG } from "./devStartupConfig";
@@ -23,6 +24,7 @@ export function applyDevExperienceOnStartup(): DevSeedApplySummary | null {
   }
 
   const summary = devSeedRepository.applyProfile(profile, fingerprint);
+  hydrateUserPreferencesFromDb();
   const levelProg = getLevelProgress(summary.totalXp);
 
   console.info(

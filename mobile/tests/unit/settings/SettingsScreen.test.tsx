@@ -2,6 +2,8 @@ import { AppState, type AppStateStatus } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { LEGAL_URLS, SOURCE_URLS } from "../../../src/core/config/legalUrls";
+import { SCRIPT_MODE_SCOPE_HINT_NL } from "../../../src/core/config/scriptDisplayModeOptions";
+import { SPEAKING_PRIVACY_HINT_NL } from "../../../src/core/config/speakingModeOptions";
 import SettingsScreen from "../../../src/features/settings/SettingsScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
 
@@ -57,7 +59,7 @@ jest.mock("expo-router", () => ({
 
 const mockSetShakeEnabled = jest.fn();
 const mockSetCrashReportingEnabled = jest.fn();
-const mockSaveOnboardingPreferences = jest.fn();
+const mockSaveUserPreferences = jest.fn();
 const mockGetRecordingPermissionsAsync = jest.fn();
 const mockRequestRecordingPermissionsAsync = jest.fn();
 const mockSyncSentryActivation = jest.fn();
@@ -75,8 +77,8 @@ jest.mock("../../../src/core/db/repositories", () => ({
     setShakeEnabled: (...args: unknown[]) => mockSetShakeEnabled(...args),
     setCrashReportingEnabled: (...args: unknown[]) => mockSetCrashReportingEnabled(...args),
   },
-  studyContentRepository: {
-    saveOnboardingPreferences: (...args: unknown[]) => mockSaveOnboardingPreferences(...args),
+  userPreferencesRepository: {
+    saveUserPreferences: (...args: unknown[]) => mockSaveUserPreferences(...args),
   },
 }));
 
@@ -91,6 +93,13 @@ jest.mock("../../../src/features/feedback/engine/feedbackSyncService", () => ({
   },
 }));
 
+function collectText(node: unknown): string[] {
+  if (typeof node === "string") return [node];
+  const children = (node as { children?: unknown[] } | null)?.children;
+  if (!Array.isArray(children)) return [];
+  return children.flatMap((child) => collectText(child));
+}
+
 describe("SettingsScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -98,6 +107,8 @@ describe("SettingsScreen", () => {
     mockNeedsRestartForCrashReporting.mockReturnValue(false);
     mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
+    mockSaveUserPreferences.mockReset();
+    mockSaveUserPreferences.mockImplementation((preferences: unknown) => preferences);
     useAppStore.setState({
       legalAccepted: true,
       feedbackShakeEnabled: true,
@@ -105,10 +116,12 @@ describe("SettingsScreen", () => {
       pendingFeedbackCount: 0,
       failedFeedbackCount: 0,
       feedbackModalRequestSeq: 0,
-      scriptSpeakingMode: "silent",
-      scriptSpeakingEnabled: false,
-      scriptAutoPlayAudio: false,
+      scriptMode: "dual",
       reviewSilentMode: false,
+      scriptSpeakingMode: "all",
+      scriptAutoPlayAudio: false,
+      dictionarySortMode: "curriculum",
+      dictionaryFilter: "all",
     });
   });
 
@@ -241,19 +254,104 @@ describe("SettingsScreen", () => {
     expect(mockRetryFailed).toHaveBeenCalledTimes(1);
   });
 
-  test("renders Leren en audio section and toggles auto-play audio safely", async () => {
-    const { getByLabelText, getByText } = await render(<SettingsScreen />);
+  test("renders Leervoorkeuren section copy and row order", async () => {
+    const { getByText } = await render(<SettingsScreen />);
 
-    expect(getByText("Leren en audio")).toBeTruthy();
+    expect(getByText("Leervoorkeuren")).toBeTruthy();
+    expect(getByText("Stil oefenen")).toBeTruthy();
+    expect(getByText("Slaat luister- en spreekvragen over; dempt auto-audio")).toBeTruthy();
     expect(getByText("Meespreken")).toBeTruthy();
-    expect(getByText("Stil oefenen (zonder microfoon)")).toBeTruthy();
+    expect(getByText("Alle tekens en woorden")).toBeTruthy();
+    expect(getByText("Geluid automatisch afspelen")).toBeTruthy();
+    expect(getByText("Leest nieuwe letters in het schrift automatisch voor")).toBeTruthy();
+    expect(getByText("Schrift in lessen")).toBeTruthy();
+    expect(getByText("Serto + Latijn. Voor lessen en kaarten.")).toBeTruthy();
+
+    const section = getByText("Leervoorkeuren").parent;
+    expect(section).not.toBeNull();
+    const sectionText = collectText(section).join("\n");
+    const orderedLabels = [
+      "Stil oefenen",
+      "Meespreken",
+      "Geluid automatisch afspelen",
+      "Schrift in lessen",
+    ];
+    let searchFrom = 0;
+    for (const label of orderedLabels) {
+      const index = sectionText.indexOf(label, searchFrom);
+      expect(index).toBeGreaterThanOrEqual(searchFrom);
+      searchFrom = index + label.length;
+    }
+  });
+
+  test("toggles Stil oefenen via the preference action and leaves store unchanged on failure", async () => {
+    const { getByLabelText } = await render(<SettingsScreen />);
+
+    await fireEvent(getByLabelText("Stil oefenen"), "valueChange", true);
+    expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ reviewSilentMode: true })
+    );
+    expect(useAppStore.getState().reviewSilentMode).toBe(true);
+
+    await fireEvent(getByLabelText("Stil oefenen"), "valueChange", false);
+    expect(useAppStore.getState().reviewSilentMode).toBe(false);
+
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSaveUserPreferences.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    await fireEvent(getByLabelText("Stil oefenen"), "valueChange", true);
+    expect(useAppStore.getState().reviewSilentMode).toBe(false);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  test("disables Meespreken and auto-play rows while Stil oefenen is on and shows stored values", async () => {
+    useAppStore.setState({
+      reviewSilentMode: true,
+      scriptSpeakingMode: "focus",
+      scriptAutoPlayAudio: true,
+    });
+    const { getByLabelText, getByText, getAllByText, queryByText } = await render(
+      <SettingsScreen />
+    );
+
+    expect(getByText("Focus (kernklanken en woorden)")).toBeTruthy();
+    expect(getAllByText("Gepauzeerd door Stil oefenen")).toHaveLength(2);
+
+    const speakRow = getByLabelText("Meespreken");
+    expect(speakRow.props.accessibilityState).toEqual({ disabled: true });
+    expect(speakRow.props.accessibilityHint).toBe(
+      "Zet eerst Stil oefenen uit om dit aan te passen"
+    );
+
+    const autoPlayRow = getByLabelText("Geluid automatisch afspelen");
+    expect(autoPlayRow.props.value).toBe(true);
+    expect(autoPlayRow.props.disabled).toBe(true);
+    expect(autoPlayRow.props.accessibilityState).toEqual({ disabled: true });
+    expect(autoPlayRow.props.accessibilityHint).toBe(
+      "Zet eerst Stil oefenen uit om dit aan te passen"
+    );
+
+    await fireEvent.press(speakRow);
+    expect(queryByText(SPEAKING_PRIVACY_HINT_NL)).toBeNull();
+
+    await fireEvent(autoPlayRow, "valueChange", false);
+    expect(mockSaveUserPreferences).not.toHaveBeenCalled();
+    expect(useAppStore.getState().scriptAutoPlayAudio).toBe(true);
+  });
+
+  test("toggles auto-play audio and leaves store unchanged on failure", async () => {
+    const { getByLabelText } = await render(<SettingsScreen />);
 
     await fireEvent(getByLabelText("Geluid automatisch afspelen"), "valueChange", true);
-    expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith({ scriptAutoPlayAudio: true });
+    expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ scriptAutoPlayAudio: true })
+    );
     expect(useAppStore.getState().scriptAutoPlayAudio).toBe(true);
 
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    mockSaveOnboardingPreferences.mockImplementationOnce(() => {
+    mockSaveUserPreferences.mockImplementationOnce(() => {
       throw new Error("disk full");
     });
     await fireEvent(getByLabelText("Geluid automatisch afspelen"), "valueChange", false);
@@ -261,10 +359,38 @@ describe("SettingsScreen", () => {
     warnSpy.mockRestore();
   });
 
-  test("requests OS mic permission when enabling speaking, clears reviewSilentMode, and saves DB-first", async () => {
+  test("opens Schrift in lessen sheet, persists a selection, and keeps failures unchanged", async () => {
+    const { getByText, queryByText } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByText("Schrift in lessen"));
+    expect(getByText(SCRIPT_MODE_SCOPE_HINT_NL)).toBeTruthy();
+    expect(getByText("Alleen Serto")).toBeTruthy();
+
+    await fireEvent.press(getByText("Alleen Serto"));
+    await waitFor(() => {
+      expect(queryByText(SCRIPT_MODE_SCOPE_HINT_NL)).toBeNull();
+    });
+    expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ scriptMode: "serto_only" })
+    );
+    expect(useAppStore.getState().scriptMode).toBe("serto_only");
+    expect(getByText("Alleen Serto. Voor lessen en kaarten.")).toBeTruthy();
+
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSaveUserPreferences.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    await fireEvent.press(getByText("Schrift in lessen"));
+    await fireEvent.press(getByText("Alleen Latijn"));
+    expect(useAppStore.getState().scriptMode).toBe("serto_only");
+    expect(queryByText(SCRIPT_MODE_SCOPE_HINT_NL)).not.toBeNull();
+    warnSpy.mockRestore();
+  });
+
+  test("requests OS mic permission when enabling speaking and persists the mode", async () => {
     mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
-    useAppStore.setState({ scriptSpeakingMode: "silent", reviewSilentMode: true });
+    useAppStore.setState({ scriptSpeakingMode: "silent", reviewSilentMode: false });
 
     const { getByText, queryByText } = await render(<SettingsScreen />);
     await waitFor(() => {
@@ -273,25 +399,23 @@ describe("SettingsScreen", () => {
 
     await fireEvent.press(getByText("Meespreken"));
     expect(getByText("Alle tekens en woorden")).toBeTruthy();
-    expect(
-      getByText("Hardop nazeggen helpt je sneller onthouden. 100% privé op je toestel.")
-    ).toBeTruthy();
+    expect(getByText(SPEAKING_PRIVACY_HINT_NL)).toBeTruthy();
 
     await fireEvent.press(getByText("Alle tekens en woorden"));
     await waitFor(() => {
       expect(mockRequestRecordingPermissionsAsync).toHaveBeenCalledTimes(1);
-      expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith({ scriptSpeakingMode: "all" });
+      expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+        expect.objectContaining({ scriptSpeakingMode: "all" })
+      );
       expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
-      expect(useAppStore.getState().reviewSilentMode).toBe(false);
-      expect(
-        queryByText("Hardop nazeggen helpt je sneller onthouden. 100% privé op je toestel.")
-      ).toBeNull();
+      expect(queryByText(SPEAKING_PRIVACY_HINT_NL)).toBeNull();
     });
   });
 
   test("keeps silent mode and splits denied copy between recoverable and permanently denied states", async () => {
     mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
+    useAppStore.setState({ scriptSpeakingMode: "silent" });
 
     const { getByText, queryByText } = await render(<SettingsScreen />);
     await waitFor(() => {
@@ -321,28 +445,24 @@ describe("SettingsScreen", () => {
     });
   });
 
-  test("clears reviewSilentMode on re-selecting active speaking mode and switches to silent without prompt", async () => {
-    useAppStore.setState({ scriptSpeakingMode: "all", reviewSilentMode: true });
-    const { getByText, getByRole } = await render(<SettingsScreen />);
+  test("selects silent speaking mode without mic prompt and shows its summary", async () => {
+    useAppStore.setState({ scriptSpeakingMode: "all", reviewSilentMode: false });
+    const { getByText, queryByText } = await render(<SettingsScreen />);
     await waitFor(() => {
       expect(mockGetRecordingPermissionsAsync).toHaveBeenCalledTimes(1);
     });
 
     await fireEvent.press(getByText("Meespreken"));
-    await fireEvent.press(getByRole("radio", { name: /Alle tekens en woorden/ }));
+    await fireEvent.press(getByText("Niet meespreken"));
     await waitFor(() => {
-      expect(useAppStore.getState().reviewSilentMode).toBe(false);
-    });
-
-    await fireEvent.press(getByText("Meespreken"));
-    await fireEvent.press(getByText("Stil oefenen"));
-    await waitFor(() => {
-      expect(mockSaveOnboardingPreferences).toHaveBeenLastCalledWith({
-        scriptSpeakingMode: "silent",
-      });
+      expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+        expect.objectContaining({ scriptSpeakingMode: "silent" })
+      );
       expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
+      expect(getByText("Niet meespreken (zonder microfoon)")).toBeTruthy();
     });
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
+    expect(queryByText(SPEAKING_PRIVACY_HINT_NL)).toBeNull();
   });
 
   test("shows recovery banner with Open instellingen when speaking is on but OS mic is permanently denied", async () => {
@@ -356,7 +476,7 @@ describe("SettingsScreen", () => {
     });
   });
 
-  test("clears pendingSpeakingMode when returning from OS settings without grant, and applies it when granted", async () => {
+  test("clears pendingSpeakingMode when returning from OS settings without grant, and does not apply it later", async () => {
     let appStateHandler: ((state: AppStateStatus) => void) | null = null;
     const appStateSpy = jest
       .spyOn(AppState, "addEventListener")
@@ -392,7 +512,46 @@ describe("SettingsScreen", () => {
       await Promise.resolve();
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
-    expect(mockSaveOnboardingPreferences).not.toHaveBeenCalled();
+    expect(mockSaveUserPreferences).not.toHaveBeenCalled();
+
+    appStateSpy.mockRestore();
+  });
+
+  test("applies pending speaking mode after returning from OS settings with granted permission", async () => {
+    let appStateHandler: ((state: AppStateStatus) => void) | null = null;
+    const appStateSpy = jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_event, handler) => {
+        appStateHandler = handler as (state: AppStateStatus) => void;
+        return { remove: jest.fn() };
+      });
+
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+    useAppStore.setState({ scriptSpeakingMode: "silent" });
+
+    const { getByText } = await render(<SettingsScreen />);
+    await waitFor(() => {
+      expect(appStateHandler).not.toBeNull();
+    });
+
+    await fireEvent.press(getByText("Meespreken"));
+    await fireEvent.press(getByText("Focus"));
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
+    expect(mockSaveUserPreferences).not.toHaveBeenCalled();
+
+    mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
+    await act(async () => {
+      appStateHandler?.("active");
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+        expect.objectContaining({ scriptSpeakingMode: "focus" })
+      );
+      expect(useAppStore.getState().scriptSpeakingMode).toBe("focus");
+      expect(getByText("Focus (kernklanken en woorden)")).toBeTruthy();
+    });
 
     appStateSpy.mockRestore();
   });

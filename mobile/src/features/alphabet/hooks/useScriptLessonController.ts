@@ -12,6 +12,7 @@ import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../core/utils/hapticsUtils";
+import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import {
@@ -85,13 +86,9 @@ export function useScriptLessonController({
   const isTargetedMode = isRemediationMode || isWeakMode || isSpeakingCatchUpMode;
 
   const silentMode = useAppStore((s) => s.reviewSilentMode);
-  const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
-  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
-  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
+  const [writingMutedForSession, setWritingMutedForSession] = useState(false);
   const autoPlayAudio = useAppStore((s) => s.scriptAutoPlayAudio);
-  const setAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
   const speakingMode = useAppStore((s) => s.scriptSpeakingMode);
-  const setSpeakingMode = useAppStore((s) => s.setScriptSpeakingMode);
 
   const anchorWords = useMemo(() => wordRepository.getByIds([...ALL_SPEAK_ANCHOR_WORD_IDS]), []);
 
@@ -109,7 +106,9 @@ export function useScriptLessonController({
   }, [letters, vowels]);
 
   const buildDeckForParams = useCallback(
-    (overrideSilentMode: boolean) => {
+    (overrideSilentMode: boolean, overrideWritingMuted?: boolean) => {
+      const writingMuted =
+        overrideWritingMuted === undefined ? writingMutedForSession : overrideWritingMuted;
       const speakingStates = scriptSpeakingRepository.getAllStates();
       if (isSpeakingCatchUpMode) {
         return buildScriptSpeakingCatchUpDeck(letters, vowels, speakingStates, anchorWords);
@@ -125,7 +124,7 @@ export function useScriptLessonController({
         if (isWeakMode && targetIds.length === 1) {
           const singleDeck = buildSingleItemWeakDeck(targetIds[0], letters, vowels, {
             silentMode: overrideSilentMode,
-            writingMuted: useAppStore.getState().writingMutedForSession,
+            writingMuted,
           });
           if (singleDeck) return singleDeck;
         }
@@ -147,16 +146,12 @@ export function useScriptLessonController({
           totalQuizQuestions: questions.length,
         };
       }
-      const {
-        scriptSpeakingMode: currentSpeakingMode,
-        writingMutedForSession: currentWritingMuted,
-      } = useAppStore.getState();
       return id
         ? buildScriptLessonDeck(id, letters, vowels, {
             silentMode: overrideSilentMode,
-            speakingMode: currentSpeakingMode,
+            speakingMode,
             speakingStates,
-            writingMuted: currentWritingMuted,
+            writingMuted,
             anchorWords,
           })
         : null;
@@ -171,6 +166,8 @@ export function useScriptLessonController({
       letters,
       vowels,
       anchorWords,
+      speakingMode,
+      writingMutedForSession,
     ]
   );
 
@@ -200,8 +197,9 @@ export function useScriptLessonController({
   const pendingSpeakPersistRef = useRef<Promise<unknown>>(Promise.resolve());
 
   if (paramsKey !== trackedParamsKey) {
-    const freshDeck = buildDeckForParams(silentMode);
+    const freshDeck = buildDeckForParams(silentMode, false);
     setTrackedParamsKey(paramsKey);
+    setWritingMutedForSession(false);
     setDeck(freshDeck);
     setQueue(freshDeck ? [...freshDeck.steps] : []);
     setShowBriefing(!isTargetedMode && !skipBriefing);
@@ -541,16 +539,16 @@ export function useScriptLessonController({
   };
 
   const handleUnmuteSpeakingSession = () => {
-    setSessionSpeakingMuted(false);
-    if (silentMode) {
-      setSilentMode(false);
+    if (silentMode && !updateUserPreferences({ reviewSilentMode: false })) {
+      return;
     }
+    setSessionSpeakingMuted(false);
   };
 
   const handleRestart = () => {
     if (!deck) return;
     triggerSelectionHaptic();
-    const refreshed = buildDeckForParams(useAppStore.getState().reviewSilentMode);
+    const refreshed = buildDeckForParams(silentMode);
     completedSpeakStepRef.current = new Set();
     setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);
@@ -569,35 +567,30 @@ export function useScriptLessonController({
 
   const toggleSilent = () => {
     triggerSelectionHaptic();
-    const nextSilent = !silentMode;
-    setSilentMode(nextSilent);
+    const nextSilent = !useAppStore.getState().reviewSilentMode;
+    if (!updateUserPreferences({ reviewSilentMode: nextSilent })) return;
     if (!nextSilent) {
       setSessionSpeakingMuted(false);
     }
-    if (nextSilent && !showBriefing) {
-      const replaceFromIndex = selectedId === null ? stepIndex : stepIndex + 1;
-      setQueue((prev) => convertAudioStepsForSilentMode(prev, replaceFromIndex, letters));
+    if (nextSilent) {
+      suraytAudio.stop();
+      if (!showBriefing) {
+        const replaceFromIndex = selectedId === null ? stepIndex : stepIndex + 1;
+        setQueue((prev) => convertAudioStepsForSilentMode(prev, replaceFromIndex, letters));
+      }
     }
   };
 
   const toggleAutoPlay = () => {
     triggerSelectionHaptic();
-    const next = !autoPlayAudio;
-    setAutoPlayAudio(next);
-    try {
-      studyContentRepository.saveOnboardingPreferences({ scriptAutoPlayAudio: next });
-    } catch {}
+    updateUserPreferences({
+      scriptAutoPlayAudio: !useAppStore.getState().scriptAutoPlayAudio,
+    });
   };
 
   const selectSpeakingMode = (nextMode: ScriptSpeakingMode) => {
     triggerSelectionHaptic();
-    setSpeakingMode(nextMode);
-    if (nextMode !== "silent") {
-      setSilentMode(false);
-    }
-    try {
-      studyContentRepository.saveOnboardingPreferences({ scriptSpeakingMode: nextMode });
-    } catch {}
+    updateUserPreferences({ scriptSpeakingMode: nextMode });
   };
 
   const hasSessionProgress =

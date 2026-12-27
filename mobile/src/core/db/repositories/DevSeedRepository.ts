@@ -23,11 +23,14 @@ import { SCRIPT_LESSONS } from "../../../features/alphabet/engine/scriptCurricul
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptExamEngine";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
 import { LEGAL_VERSION } from "../../config/legalUrls";
+import {
+  ONBOARDING_PREFS_META_KEY,
+  USER_PREFERENCES_META_KEY,
+} from "../../preferences/userPreferencesModel";
 import { BaseRepository } from "./BaseRepository";
 import { isMeaningQualifyingPillar } from "./wordQualification";
 
 const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
-const ONBOARDING_PREFS_KEY = "user_onboarding_prefs";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening", "vocabulary"];
 const BASE_LETTER_MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening"];
@@ -95,7 +98,11 @@ export class DevSeedRepository extends BaseRepository {
     this.db.delete(examSessions).run();
     this.db.delete(examResults).run();
     this.db.delete(studyMilestones).run();
-    this.db.delete(appMeta).where(eq(appMeta.key, ONBOARDING_PREFS_KEY)).run();
+    this.db
+      .delete(appMeta)
+      .where(eq(appMeta.key, ONBOARDING_PREFS_META_KEY))
+      .run();
+    this.db.delete(appMeta).where(eq(appMeta.key, USER_PREFERENCES_META_KEY)).run();
 
     // 2. Seed script phase milestones (alphabet lessons 1..5 / skipped)
     if (profile.scriptPhase.skipped) {
@@ -408,16 +415,13 @@ export class DevSeedRepository extends BaseRepository {
       const onboardingPrefsJson = JSON.stringify({
         completed: true,
         learnerProfile: "beginner",
-        scriptAutoPlayAudio: false,
-        scriptSpeakingEnabled: true,
-        scriptSpeakingMode: "all",
         legalAcceptedAt: nowDate.toISOString(),
         legalVersion: LEGAL_VERSION,
       });
       this.db
         .insert(appMeta)
         .values({
-          key: ONBOARDING_PREFS_KEY,
+          key: ONBOARDING_PREFS_META_KEY,
           value: onboardingPrefsJson,
         })
         .onConflictDoUpdate({

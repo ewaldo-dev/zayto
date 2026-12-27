@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import { initializeDatabase } from "../db/client";
 import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
 import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
+import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
@@ -39,19 +40,22 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
     }
     initializeDatabase()
       .then(() => {
+        let hydratedByDevSeed = false;
         if (__DEV__) {
           try {
-            applyDevExperienceOnStartup();
+            const summary = applyDevExperienceOnStartup();
+            hydratedByDevSeed = Boolean(summary);
           } catch (seedErr) {
             console.warn("Failed to apply developer startup experience:", seedErr);
           }
+        }
+        if (!hydratedByDevSeed) {
+          hydrateUserPreferencesFromDb();
         }
         try {
           syncUserStatsFromDb();
           const prefs = studyContentRepository.getOnboardingPreferences();
           const store = useAppStore.getState();
-          store.setScriptAutoPlayAudio(prefs.scriptAutoPlayAudio);
-          store.setScriptSpeakingMode(prefs.scriptSpeakingMode);
           const legalAccepted = Boolean(prefs.legalAcceptedAt);
           const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
           store.setLegalAccepted(legalAccepted);

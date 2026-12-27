@@ -20,16 +20,24 @@ import {
 import { OpenSettingsButton } from "../../components/suryoye-ui/OpenSettingsButton";
 import { Pill } from "../../components/suryoye-ui/Pill";
 import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
+import {
+  getScriptDisplayModeSummaryNl,
+  SCRIPT_MODE_SCOPE_SUBLABEL_NL,
+} from "../../core/config/scriptDisplayModeOptions";
 import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { GitHubIcon } from "./components/GitHubIcon";
+import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
+
+const PAUSED_STATUS_NL = "Gepauzeerd door Stil oefenen";
+const PAUSED_HINT_NL = "Zet eerst Stil oefenen uit om dit aan te passen";
 
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy
@@ -38,6 +46,8 @@ import { useSettingsController } from "./hooks/useSettingsController";
 export default function SettingsScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
+  const scriptModeSublabel =
+    `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
 
   return (
     <SafeAreaView
@@ -47,7 +57,21 @@ export default function SettingsScreen() {
       <SettingsTopBar title="Instellingen" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <SettingsSection title="Leren en audio">
+        <SettingsSection title="Leervoorkeuren">
+          <SettingsToggleRow
+            icon={
+              ctrl.reviewSilentMode ? (
+                <VolumeX size={19} color={theme.primaryText} />
+              ) : (
+                <Volume2 size={19} color={theme.textSecondary} />
+              )
+            }
+            label="Stil oefenen"
+            sublabel="Slaat luister- en spreekvragen over; dempt auto-audio"
+            value={ctrl.reviewSilentMode}
+            onValueChange={ctrl.handleToggleSilentMode}
+            accessibilityLabel="Stil oefenen"
+          />
           <SettingsActionRow
             icon={
               ctrl.scriptSpeakingMode === "silent" ? (
@@ -58,7 +82,11 @@ export default function SettingsScreen() {
             }
             label="Meespreken"
             sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
+            statusText={ctrl.reviewSilentMode ? PAUSED_STATUS_NL : undefined}
+            disabled={ctrl.reviewSilentMode}
+            accessibilityHint={ctrl.reviewSilentMode ? PAUSED_HINT_NL : undefined}
             onPress={ctrl.openSpeakingSheet}
+            showDivider
           />
           <SettingsToggleRow
             icon={
@@ -69,10 +97,20 @@ export default function SettingsScreen() {
               )
             }
             label="Geluid automatisch afspelen"
-            sublabel="Speelt uitspraak direct af bij nieuwe kaarten"
+            sublabel="Leest nieuwe letters in het schrift automatisch voor"
             value={ctrl.scriptAutoPlayAudio}
             onValueChange={ctrl.handleToggleAutoPlayAudio}
+            disabled={ctrl.reviewSilentMode}
+            statusText={ctrl.reviewSilentMode ? PAUSED_STATUS_NL : undefined}
             accessibilityLabel="Geluid automatisch afspelen"
+            accessibilityHint={ctrl.reviewSilentMode ? PAUSED_HINT_NL : undefined}
+            showDivider
+          />
+          <SettingsActionRow
+            icon={<BookOpen size={19} color={theme.textSecondary} />}
+            label="Schrift in lessen"
+            sublabel={scriptModeSublabel}
+            onPress={ctrl.openScriptModeSheet}
             showDivider
           />
         </SettingsSection>
@@ -237,6 +275,12 @@ export default function SettingsScreen() {
         }}
         onOpenSettings={ctrl.openMicSettings}
         onClose={ctrl.closeSpeakingSheet}
+      />
+      <ScriptModeSheet
+        visible={ctrl.scriptModeSheetOpen}
+        scriptMode={ctrl.scriptMode}
+        onSelectScriptMode={ctrl.handleSelectScriptMode}
+        onClose={ctrl.closeScriptModeSheet}
       />
     </SafeAreaView>
   );

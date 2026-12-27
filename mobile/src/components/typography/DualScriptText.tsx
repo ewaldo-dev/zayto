@@ -10,7 +10,7 @@ import {
   TypographyVariant,
 } from "../../theme/typography";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { ScriptDisplayMode } from "../../store/useAppStore";
+import { ScriptDisplayMode, useAppStore } from "../../store/useAppStore";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 
 export interface DualScriptTextProps {
@@ -71,7 +71,8 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   containerStyle,
 }) => {
   const theme = useSuryoyeTheme();
-  const activeMode = forceMode ?? "dual";
+  const storeScriptMode = useAppStore((s) => s.scriptMode);
+  const activeMode = forceMode ?? storeScriptMode;
   const displayLatin = cleanAnnotations ? cleanLatinDisplay(latin) : latin;
   const breakProps = balanceWrap
     ? {

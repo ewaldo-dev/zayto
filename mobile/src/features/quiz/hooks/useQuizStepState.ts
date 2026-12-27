@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
-import { useAppStore } from "../../../store/useAppStore";
 import { QuizOptionItem } from "../components/QuizOptionList";
 
 /**
@@ -32,6 +31,9 @@ export interface UseQuizStepStateOptions {
   onAnswerFinalized?: (ctx: FinalizeAnswerContext) => void;
   /** Persists the attempt and resolves to the earned XP for this step. */
   persistAnswer: (ctx: FinalizeAnswerContext) => Promise<number>;
+  /** Session-owned writing mute state supplied by the parent controller. */
+  writingMutedForSession?: boolean;
+  setWritingMutedForSession?: (muted: boolean) => void;
 }
 
 /**
@@ -47,10 +49,9 @@ export function useQuizStepState({
   minResponseTimeMs = 0,
   onAnswerFinalized,
   persistAnswer,
+  writingMutedForSession = false,
+  setWritingMutedForSession = () => {},
 }: UseQuizStepStateOptions) {
-  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
-  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
-
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isLastCorrect, setIsLastCorrect] = useState<boolean | null>(null);
@@ -211,6 +212,7 @@ export function useQuizStepState({
   const handleUnmuteWritingSession = useCallback(() => {
     setWritingMutedForSession(false);
   }, [setWritingMutedForSession]);
+
 
   return {
     selectedOptionId,

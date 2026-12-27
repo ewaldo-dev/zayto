@@ -6,10 +6,16 @@ import {
   ExamRepository,
   LessonRepository,
   StudyContentRepository,
+  UserPreferencesRepository,
 } from "../../../src/core/db/repositories";
+import {
+  ONBOARDING_PREFS_META_KEY,
+  USER_PREFERENCES_META_KEY,
+} from "../../../src/core/preferences/userPreferencesModel";
 import {
   alphabetLetters,
   alphabetVowels,
+  appMeta,
   dailyActivity,
   lessons,
   srsCards,
@@ -382,21 +388,55 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(progress.primaryAction?.kind).toBe("lesson");
   });
 
-  test("fresh preset resets persisted onboarding preferences so onboarding restarts on reload", async () => {
+  test("fresh preset resets persisted onboarding and user preferences so onboarding restarts on reload", async () => {
     const { db } = await createTestDrizzleDb();
     seedSampleCurriculum(db);
 
     const devRepo = new DevSeedRepository(db as any);
     const studyRepo = new StudyContentRepository(db as any);
+    const preferencesRepo = new UserPreferencesRepository(db as any);
+    const storedPrefs = {
+      scriptMode: "serto_only" as const,
+      reviewSilentMode: true,
+      scriptAutoPlayAudio: true,
+      scriptSpeakingMode: "focus" as const,
+      dictionarySortMode: "az_nl" as const,
+      dictionaryFilter: "learned" as const,
+    };
 
     studyRepo.saveOnboardingPreferences({
       completed: true,
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: true,
       legalAcceptedAt: "2026-12-17T10:30:00.000Z",
       legalVersion: "1.0",
     });
+    preferencesRepo.saveUserPreferences(storedPrefs);
     expect(studyRepo.getOnboardingPreferences().completed).toBe(true);
+
+    const seededProfile = resolveDevExperienceConfig(
+      { enabled: true, applyMode: "always", preset: "phase_1_done" },
+      {}
+    );
+    devRepo.applyProfile(seededProfile, computeProfileFingerprint(seededProfile));
+
+    const metaAfterSeed = db.select().from(appMeta).all();
+    const seededOnboardingRow = metaAfterSeed.find(
+      (row) => row.key === ONBOARDING_PREFS_META_KEY
+    );
+    const seededOnboardingJson = JSON.parse(seededOnboardingRow!.value);
+    expect(Object.keys(seededOnboardingJson).sort()).toEqual([
+      "completed",
+      "learnerProfile",
+      "legalAcceptedAt",
+      "legalVersion",
+    ]);
+    expect(seededOnboardingJson).toMatchObject({
+      completed: true,
+      learnerProfile: "beginner",
+    });
+    expect(metaAfterSeed.find((row) => row.key === USER_PREFERENCES_META_KEY)).toBeUndefined();
+
+    preferencesRepo.saveUserPreferences(storedPrefs);
 
     const freshProfile = resolveDevExperienceConfig(
       { enabled: true, applyMode: "always", preset: "fresh" },
@@ -407,12 +447,16 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(studyRepo.getOnboardingPreferences()).toEqual({
       completed: false,
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
-      scriptSpeakingEnabled: true,
-      scriptSpeakingMode: "all",
       legalAcceptedAt: null,
       legalVersion: null,
     });
+    const remainingMetaKeys = db
+      .select()
+      .from(appMeta)
+      .all()
+      .map((row) => row.key);
+    expect(remainingMetaKeys).not.toContain(USER_PREFERENCES_META_KEY);
+    expect(remainingMetaKeys).not.toContain(ONBOARDING_PREFS_META_KEY);
   });
 
   test("p1_bayto_leak_test seeds orders 1..3 and parked 98 (including plan) while leaving order 4 unlocked with no learned words", async () => {

@@ -26,6 +26,10 @@ export function ensureRuntimeTables(
   const walPragma = options.enableWal === false ? "" : "PRAGMA journal_mode = WAL;\n    ";
   db.execSync(`
     ${walPragma}PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY NOT NULL,
+      value TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS lesson_words (
       lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
       word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,

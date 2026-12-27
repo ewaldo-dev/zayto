@@ -201,16 +201,15 @@ function loadWriteTrainingRound(lessonId: string): LoadedLessonRound {
   };
 }
 
-function loadRefreshRound(lessonId: string): LoadedLessonRound {
+function loadRefreshRound(lessonId: string, writingMuted = false): LoadedLessonRound {
   const lesson = lessonRepository.getById(lessonId);
   if (!lesson) {
     return { roundData: null, steps: [], isCompleted: false, completionResolution: null };
   }
-  const { writingMutedForSession: currentWritingMuted } = useAppStore.getState();
   const refreshData = lessonRepository.getRefreshWords(lessonId, 8);
   const pool =
     refreshData.pool.length >= 6 ? refreshData.pool : wordRepository.getDistractorPool(16);
-  const session = new RefreshQuizSession(refreshData.words, pool, currentWritingMuted);
+  const session = new RefreshQuizSession(refreshData.words, pool, writingMuted);
   return {
     roundData: makeMinimalRoundData(lesson, refreshData.words, pool),
     steps: session.getSteps(),
@@ -219,7 +218,7 @@ function loadRefreshRound(lessonId: string): LoadedLessonRound {
   };
 }
 
-function loadNormalRound(lessonId: string): LoadedLessonRound {
+function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRound {
   // Entry guard before running the heavy anchor/dialogue pipeline: never start an unrequested
   // refresher loop when the chapter exam was already attempted/requires remediation.
   const lessonMeta = lessonRepository.getById(lessonId);
@@ -276,7 +275,6 @@ function loadNormalRound(lessonId: string): LoadedLessonRound {
 
   const {
     reviewSilentMode: currentSilentMode,
-    writingMutedForSession: currentWritingMuted,
     scriptSpeakingMode: currentSpeakingMode,
   } = useAppStore.getState();
   const effectiveWordSpeakingMode: SpeakingMode =
@@ -289,7 +287,7 @@ function loadNormalRound(lessonId: string): LoadedLessonRound {
     data.distractorPool,
     data.dialogueSentences,
     { mode: effectiveWordSpeakingMode, states: speakingStates },
-    currentWritingMuted,
+    writingMuted,
     {
       learnedLessonWords: data.learnedLessonWords,
       totalLessonWords: data.totalLessonWords,
@@ -322,7 +320,8 @@ function loadNormalRound(lessonId: string): LoadedLessonRound {
 export function loadLessonRoundForMode(
   id: string | undefined,
   sessionMode: LessonSessionMode,
-  examKey: string | undefined
+  examKey: string | undefined,
+  writingMuted = false
 ): LoadedLessonRound {
   if (sessionMode === "speaking") {
     return loadSpeakingCatchUpRound();
@@ -337,7 +336,7 @@ export function loadLessonRoundForMode(
     return loadWriteTrainingRound(id);
   }
   if (sessionMode === "refresh") {
-    return loadRefreshRound(id);
+    return loadRefreshRound(id, writingMuted);
   }
-  return loadNormalRound(id);
+  return loadNormalRound(id, writingMuted);
 }

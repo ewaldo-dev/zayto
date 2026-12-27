@@ -2,11 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import {
-  feedbackRepository,
-  ScriptSpeakingMode,
-  studyContentRepository,
-} from "../../../core/db/repositories";
+import { feedbackRepository, ScriptSpeakingMode } from "../../../core/db/repositories";
+import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
+import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
+import { suraytAudio } from "../../../engine/audio";
 import { openThemedExternalUrl } from "../../../core/utils/openExternalUrl";
 import { useMicPermission } from "../../../hooks/useMicPermission";
 import { useAppStore } from "../../../store/useAppStore";
@@ -31,15 +30,15 @@ export function useSettingsController() {
   const crashReportingEnabled = useAppStore((s) => s.crashReportingEnabled);
   const pendingCount = useAppStore((s) => s.pendingFeedbackCount);
   const failedCount = useAppStore((s) => s.failedFeedbackCount);
+  const scriptMode = useAppStore((s) => s.scriptMode);
   const scriptSpeakingMode = useAppStore((s) => s.scriptSpeakingMode);
   const scriptAutoPlayAudio = useAppStore((s) => s.scriptAutoPlayAudio);
+  const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
   const setShakeEnabled = useAppStore((s) => s.setFeedbackShakeEnabled);
   const setCrashReportingEnabled = useAppStore((s) => s.setCrashReportingEnabled);
-  const setScriptSpeakingMode = useAppStore((s) => s.setScriptSpeakingMode);
-  const setScriptAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
-  const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
 
+  const [scriptModeSheetOpen, setScriptModeSheetOpen] = useState(false);
   const [speakingSheetOpen, setSpeakingSheetOpen] = useState(false);
   const speakingSheetOpenRef = useRef(false);
   const pendingSpeakingModeRef = useRef<ScriptSpeakingMode | null>(null);
@@ -52,20 +51,9 @@ export function useSettingsController() {
   const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 
   const persistSpeakingMode = useCallback(
-    (nextMode: ScriptSpeakingMode): boolean => {
-      try {
-        studyContentRepository.saveOnboardingPreferences({ scriptSpeakingMode: nextMode });
-        setScriptSpeakingMode(nextMode);
-        if (nextMode !== "silent") {
-          setReviewSilentMode(false);
-        }
-        return true;
-      } catch (err) {
-        console.warn("Failed to persist speaking mode preference:", err);
-        return false;
-      }
-    },
-    [setReviewSilentMode, setScriptSpeakingMode]
+    (nextMode: ScriptSpeakingMode): boolean =>
+      updateUserPreferences({ scriptSpeakingMode: nextMode }),
+    []
   );
 
   // When returning from OS Settings, apply a pending speaking mode if permission
@@ -138,12 +126,27 @@ export function useSettingsController() {
   };
 
   const handleToggleAutoPlayAudio = (nextValue: boolean) => {
-    try {
-      studyContentRepository.saveOnboardingPreferences({ scriptAutoPlayAudio: nextValue });
-      setScriptAutoPlayAudio(nextValue);
-    } catch (err) {
-      console.warn("Failed to persist auto-play audio preference:", err);
+    if (reviewSilentMode) return;
+    updateUserPreferences({ scriptAutoPlayAudio: nextValue });
+  };
+
+  const handleToggleSilentMode = (nextValue: boolean) => {
+    if (updateUserPreferences({ reviewSilentMode: nextValue }) && nextValue) {
+      suraytAudio.stop();
     }
+  };
+
+  const openScriptModeSheet = () => {
+    setScriptModeSheetOpen(true);
+  };
+
+  const closeScriptModeSheet = () => {
+    setScriptModeSheetOpen(false);
+  };
+
+  const handleSelectScriptMode = (nextMode: ScriptDisplayMode) => {
+    if (!updateUserPreferences({ scriptMode: nextMode })) return;
+    setScriptModeSheetOpen(false);
   };
 
   const micDenied = !isWeb && mic.state === "denied";
@@ -197,9 +200,16 @@ export function useSettingsController() {
   return {
     isWeb,
     appVersion,
+    scriptMode,
     scriptSpeakingMode,
     scriptAutoPlayAudio,
+    reviewSilentMode,
+    scriptModeSheetOpen,
     speakingSheetOpen,
+    handleToggleSilentMode,
+    openScriptModeSheet,
+    closeScriptModeSheet,
+    handleSelectScriptMode,
     micDenied,
     micCanAskAgain: mic.canAskAgain,
     micRequesting,

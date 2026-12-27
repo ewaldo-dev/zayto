@@ -4,6 +4,7 @@ import {
   triggerSelectionHaptic,
 } from "../../../core/utils/hapticsUtils";
 import { alphabetRepository, studyContentRepository } from "../../../core/db/repositories";
+import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
@@ -24,9 +25,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
       ? focusParam
       : "all";
   const silentMode = useAppStore((s) => s.reviewSilentMode);
-  const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
-  const writingMuted = useAppStore((s) => s.writingMutedForSession);
-  const setWritingMuted = useAppStore((s) => s.setWritingMutedForSession);
+  const [writingMuted, setWritingMuted] = useState(false);
 
   const letters = useMemo(() => alphabetRepository.getAllLetters("syriac"), []);
   const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
@@ -165,14 +164,12 @@ export function useAlphabetPracticeController(focusParam?: string) {
 
   const handleRestart = () => {
     triggerSelectionHaptic();
-    const { reviewSilentMode: nextSilent, writingMutedForSession: nextWritingMuted } =
-      useAppStore.getState();
     setQuestions(
       buildAlphabetQuiz(letters, vowels, {
         count: quizFocus === "write" ? 8 : ROUND_SIZE,
-        silentMode: nextSilent,
+        silentMode,
         focus: quizFocus,
-        includeWriting: !nextWritingMuted,
+        includeWriting: !writingMuted,
       })
     );
     setCurrentIndex(0);
@@ -183,8 +180,8 @@ export function useAlphabetPracticeController(focusParam?: string) {
 
   const toggleSilent = () => {
     triggerSelectionHaptic();
-    const nextSilent = !silentMode;
-    setSilentMode(nextSilent);
+    const nextSilent = !useAppStore.getState().reviewSilentMode;
+    if (!updateUserPreferences({ reviewSilentMode: nextSilent })) return;
     if (nextSilent) {
       suraytAudio.stop();
       const fromIndex = selectedId === null ? currentIndex : currentIndex + 1;

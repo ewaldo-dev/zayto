@@ -10,6 +10,7 @@ import { suraytAudio } from "../../engine/audio";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { useAppStore } from "../../store/useAppStore";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
@@ -37,7 +38,9 @@ export default function ReviewSessionScreen() {
 
   const mode: ReviewSessionMode =
     params.mode === "struggle" ? "struggle" : params.mode === "early" ? "early" : "due";
-  const silentMode = params.silent === "1";
+  const persistedSilentMode = useAppStore((s) => s.reviewSilentMode);
+  const silentMode =
+    params.silent === "1" ? true : params.silent === "0" ? false : persistedSilentMode;
 
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, "/(tabs)/review");

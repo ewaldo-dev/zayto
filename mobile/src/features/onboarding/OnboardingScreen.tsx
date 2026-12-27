@@ -20,6 +20,10 @@ import {
 } from "../../core/utils/hapticsUtils";
 import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { LearnerProfile, studyContentRepository } from "../../core/db/repositories";
+import {
+  completeOnboardingWithPreferences,
+  updateUserPreferences,
+} from "../../core/preferences/userPreferencesActions";
 import { resolveDevExperienceConfig } from "../../dev/devConfigResolver";
 import { DevOnboardingMicMode } from "../../dev/devProfileTypes";
 import { DEV_STARTUP_CONFIG } from "../../dev/devStartupConfig";
@@ -68,8 +72,6 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const { height: windowHeight } = useWindowDimensions();
   const isCompactHeight = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
-  const setScriptAutoPlayAudio = useAppStore((s) => s.setScriptAutoPlayAudio);
-  const setScriptSpeakingMode = useAppStore((s) => s.setScriptSpeakingMode);
 
   const existingPrefs = useMemo(() => studyContentRepository.getOnboardingPreferences(), []);
   const isLegalOnlyUpgrade = existingPrefs.completed && !existingPrefs.legalAcceptedAt;
@@ -100,14 +102,20 @@ export default function OnboardingScreen() {
     void openThemedExternalUrl(url, theme);
   };
 
-  const persistLegalConsent = () => {
-    studyContentRepository.saveOnboardingPreferences({
-      legalAcceptedAt: new Date().toISOString(),
-      legalVersion: LEGAL_VERSION,
-    });
+  const persistLegalConsent = (): boolean => {
+    try {
+      studyContentRepository.saveOnboardingPreferences({
+        legalAcceptedAt: new Date().toISOString(),
+        legalVersion: LEGAL_VERSION,
+      });
+    } catch (err) {
+      console.warn("Failed to persist legal consent:", err);
+      return false;
+    }
     const store = useAppStore.getState();
     store.setLegalAccepted(true);
     syncSentryActivation(true, store.crashReportingEnabled);
+    return true;
   };
 
   const saveAndNavigate = (
@@ -122,14 +130,12 @@ export default function OnboardingScreen() {
       micChoice,
       profile: selectedProfile,
     });
-    studyContentRepository.saveOnboardingPreferences({
-      completed: true,
+    const completed = completeOnboardingWithPreferences({
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
     });
-    setScriptAutoPlayAudio(selectedAutoPlay);
-    setScriptSpeakingMode(scriptSpeakingMode);
+    if (!completed) return;
 
     if (destination === "placement") {
       router.replace({ pathname: "/alphabet/exam", params: { mode: "placement" } });
@@ -156,8 +162,7 @@ export default function OnboardingScreen() {
 
   const handleOptSilentOnMicStep = () => {
     setOptedSilentOnMicStep(true);
-    studyContentRepository.saveOnboardingPreferences({ scriptSpeakingMode: "silent" });
-    setScriptSpeakingMode("silent");
+    updateUserPreferences({ scriptSpeakingMode: "silent" });
     advanceStep();
   };
 
@@ -179,7 +184,7 @@ export default function OnboardingScreen() {
     if (currentStep === "welcome") {
       if (!legalAccepted) return;
       triggerSelectionHaptic();
-      persistLegalConsent();
+      if (!persistLegalConsent()) return;
       if (isLegalOnlyUpgrade) {
         router.replace("/(tabs)");
         return;

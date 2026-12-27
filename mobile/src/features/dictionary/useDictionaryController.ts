@@ -1,7 +1,14 @@
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FlatList } from "react-native";
-import { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useFocusEffect } from "expo-router";
+import { updateUserPreferences } from "../../core/preferences/userPreferencesActions";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import {
   lessonRepository,
@@ -11,6 +18,7 @@ import {
 import type { DictionaryWordEntry } from "../../core/db/repositories/WordRepository";
 import type { VerbConjugationRow, WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
+import { useAppStore } from "../../store/useAppStore";
 import {
   type AlphabetIndexEntry,
   computePreparedCounts,
@@ -45,21 +53,24 @@ export function useDictionaryController(
   );
   const progressSignatureRef = useRef<string | null>(null);
 
+  const storeSortMode = useAppStore((s) => s.dictionarySortMode);
+  const activeFilter = useAppStore((s) => s.dictionaryFilter);
+
   const [query, setQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [activeFilter, setActiveFilter] = useState<DictionaryFilter>("all");
-  const [sortMode, setSortMode] = useState<DictionarySortMode>("curriculum");
-  const [visualSortMode, setVisualSortMode] = useState<DictionarySortMode>("curriculum");
+  const [renderedSortMode, setRenderedSortMode] = useState<DictionarySortMode>(storeSortMode);
+  const [visualSortMode, setVisualSortMode] = useState<DictionarySortMode>(storeSortMode);
   const [optionsVisible, setOptionsVisible] = useState(false);
   const [alphabetPickerVisible, setAlphabetPickerVisible] = useState(false);
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
 
-  const sortModeRef = useRef<DictionarySortMode>(sortMode);
+  const sortModeRef = useRef<DictionarySortMode>(renderedSortMode);
   useEffect(() => {
-    sortModeRef.current = sortMode;
-  }, [sortMode]);
+    sortModeRef.current = renderedSortMode;
+  }, [renderedSortMode]);
   const retryJumpIndexRef = useRef<number | null>(null);
   const pendingModeRafRef = useRef<number | null>(null);
+  const pendingCommitModeRef = useRef<DictionarySortMode | null>(null);
   const isModeTransitioningRef = useRef(false);
 
   const listOpacity = useSharedValue(1);
@@ -68,6 +79,13 @@ export function useDictionaryController(
     opacity: listOpacity.value,
     transform: [{ translateY: listTranslateY.value }],
   }));
+
+  const cancelPendingModeRaf = useCallback(() => {
+    if (pendingModeRafRef.current !== null) {
+      cancelAnimationFrame(pendingModeRafRef.current);
+      pendingModeRafRef.current = null;
+    }
+  }, []);
 
   const [selectedEntry, setSelectedEntry] = useState<DictionaryWordEntry | null>(null);
   const [detailHistory, setDetailHistory] = useState<DictionaryWordEntry[]>([]);
@@ -122,18 +140,18 @@ export function useDictionaryController(
     () =>
       getCachedDictionaryView(
         filteredEntries,
-        sortMode,
+        renderedSortMode,
         activeLessonOrder,
         !isSearching,
         isSearching
       ),
-    [filteredEntries, sortMode, activeLessonOrder, isSearching]
+    [filteredEntries, renderedSortMode, activeLessonOrder, isSearching]
   );
 
   const { flatResult, itemLayouts } = cachedView;
-  const isAlphaMode = isAlphabeticalSortMode(sortMode);
+  const isAlphaMode = isAlphabeticalSortMode(renderedSortMode);
   const isVisualAlphaMode = isAlphabeticalSortMode(visualSortMode);
-  const primaryRowLanguage: "nl" | "surayt" = sortMode === "az_surayt" ? "surayt" : "nl";
+  const primaryRowLanguage: "nl" | "surayt" = renderedSortMode === "az_surayt" ? "surayt" : "nl";
 
   const alphabetIndex = useMemo(
     () => (isAlphaMode && !isSearching ? flatResult.alphabetIndex : []),
@@ -150,15 +168,30 @@ export function useDictionaryController(
     isModeTransitioningRef.current = false;
     listOpacity.set(withTiming(1, { duration: 170, easing: Easing.out(Easing.cubic) }));
     listTranslateY.set(withTiming(0, { duration: 170, easing: Easing.out(Easing.cubic) }));
-  }, [sortMode, listOpacity, listTranslateY]);
+  }, [renderedSortMode, listOpacity, listTranslateY]);
+
+  useEffect(() => {
+    if (pendingCommitModeRef.current === storeSortMode) return;
+    cancelPendingModeRaf();
+    pendingCommitModeRef.current = null;
+    isModeTransitioningRef.current = false;
+    setActiveLetter(null);
+    retryJumpIndexRef.current = null;
+    setVisualSortMode(storeSortMode);
+    setRenderedSortMode(storeSortMode);
+    cancelAnimation(listOpacity);
+    cancelAnimation(listTranslateY);
+    listOpacity.set(1);
+    listTranslateY.set(0);
+  }, [storeSortMode, cancelPendingModeRaf, listOpacity, listTranslateY]);
 
   useEffect(() => {
     return () => {
-      if (pendingModeRafRef.current !== null) {
-        cancelAnimationFrame(pendingModeRafRef.current);
-      }
+      cancelPendingModeRaf();
+      cancelAnimation(listOpacity);
+      cancelAnimation(listTranslateY);
     };
-  }, []);
+  }, [cancelPendingModeRaf, listOpacity, listTranslateY]);
 
   const handleChangeQuery = useCallback(
     (nextQuery: string) => {
@@ -184,35 +217,70 @@ export function useDictionaryController(
 
   const handleChangeSortMode = useCallback(
     (nextMode: DictionarySortMode) => {
-      if (nextMode === visualSortMode && nextMode === sortModeRef.current) return;
+      if (
+        nextMode === visualSortMode &&
+        (pendingCommitModeRef.current === nextMode || renderedSortMode === nextMode)
+      ) {
+        return;
+      }
 
-      setVisualSortMode(nextMode);
+      cancelPendingModeRaf();
       setActiveLetter(null);
       retryJumpIndexRef.current = null;
+
+      if (nextMode === renderedSortMode) {
+        pendingCommitModeRef.current = null;
+        const persisted = updateUserPreferences({ dictionarySortMode: nextMode });
+        if (!persisted) return;
+        isModeTransitioningRef.current = false;
+        setVisualSortMode(nextMode);
+        cancelAnimation(listOpacity);
+        cancelAnimation(listTranslateY);
+        listOpacity.set(1);
+        listTranslateY.set(0);
+        return;
+      }
+
+      pendingCommitModeRef.current = nextMode;
+      setVisualSortMode(nextMode);
       isModeTransitioningRef.current = true;
 
       listOpacity.set(withTiming(0.35, { duration: 80, easing: Easing.out(Easing.quad) }));
       listTranslateY.set(withTiming(6, { duration: 80, easing: Easing.out(Easing.quad) }));
 
-      if (pendingModeRafRef.current !== null) {
-        cancelAnimationFrame(pendingModeRafRef.current);
+      const persisted = updateUserPreferences({ dictionarySortMode: nextMode });
+      if (!persisted) {
+        pendingCommitModeRef.current = null;
+        isModeTransitioningRef.current = false;
+        setVisualSortMode(useAppStore.getState().dictionarySortMode);
+        cancelAnimation(listOpacity);
+        cancelAnimation(listTranslateY);
+        listOpacity.set(withTiming(1, { duration: 170, easing: Easing.out(Easing.cubic) }));
+        listTranslateY.set(withTiming(0, { duration: 170, easing: Easing.out(Easing.cubic) }));
+        return;
       }
+
       pendingModeRafRef.current = requestAnimationFrame(() => {
         pendingModeRafRef.current = null;
+        pendingCommitModeRef.current = null;
         startTransition(() => {
-          setSortMode(nextMode);
+          setRenderedSortMode(nextMode);
         });
       });
     },
-    [visualSortMode, listOpacity, listTranslateY]
+    [
+      visualSortMode,
+      renderedSortMode,
+      cancelPendingModeRaf,
+      listOpacity,
+      listTranslateY,
+    ]
   );
 
   const handleChangeFilter = useCallback(
     (nextFilter: DictionaryFilter) => {
       flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-      startTransition(() => {
-        setActiveFilter(nextFilter);
-      });
+      updateUserPreferences({ dictionaryFilter: nextFilter });
     },
     [flatListRef]
   );
@@ -342,9 +410,7 @@ export function useDictionaryController(
   const handleResetFilters = useCallback(() => {
     triggerSelectionHaptic();
     handleChangeQuery("");
-    startTransition(() => {
-      setActiveFilter("all");
-    });
+    updateUserPreferences({ dictionaryFilter: "all" });
   }, [handleChangeQuery]);
 
   return {
@@ -352,7 +418,7 @@ export function useDictionaryController(
     query,
     recentSearches,
     effectiveFilter,
-    sortMode,
+    sortMode: renderedSortMode,
     visualSortMode,
     optionsVisible,
     setOptionsVisible,

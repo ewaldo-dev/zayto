@@ -8,6 +8,7 @@ import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/lay
 import { CARD_SHADOW, LETTER_SPACING, RADII } from "../../theme/tokens";
 import { preventOrphanWrap } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { updateUserPreferences } from "../../core/preferences/userPreferencesActions";
 import { useAppStore } from "../../store/useAppStore";
 import {
   analyticsRepository,
@@ -71,7 +72,6 @@ export default function ReviewLobbyScreen() {
   const isCompactHeight = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
-  const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
 
   const [state, setState] = useState<ReviewLobbyState>(() => readReviewLobbyState());
   const hasFocusedOnceRef = useRef(false);
@@ -136,7 +136,9 @@ export default function ReviewLobbyScreen() {
 
   const toggleSilentMode = () => {
     triggerSelectionHaptic();
-    setReviewSilentMode(!reviewSilentMode);
+    updateUserPreferences({
+      reviewSilentMode: !useAppStore.getState().reviewSilentMode,
+    });
   };
 
   return (
