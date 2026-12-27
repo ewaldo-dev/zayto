@@ -361,7 +361,7 @@ def test_transcode_speech_mp3_real_ffmpeg_determinism(tmp_path: Path) -> None:
         pytest.skip("ffmpeg/ffprobe not installed locally")
 
     src = tmp_path / "tone_stereo_192k.mp3"
-    subprocess.run(
+    subprocess.run(  # noqa: S603
         [
             ffmpeg_bin,
             "-nostdin",
@@ -409,7 +409,7 @@ def test_transcode_speech_mp3_real_ffmpeg_determinism(tmp_path: Path) -> None:
     assert out1 == out2
     assert src.read_bytes() == src_bytes_before
 
-    probe = subprocess.run(
+    probe = subprocess.run(  # noqa: S603
         [
             ffprobe_bin,
             "-v",
