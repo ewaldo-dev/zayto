@@ -147,7 +147,12 @@ jest.mock("lucide-react-native", () => {
     {
       get: (_target, prop) => {
         if (prop === "__esModule") return true;
-        if (prop === "then" || prop === "default" || prop === "$$typeof" || typeof prop === "symbol") {
+        if (
+          prop === "then" ||
+          prop === "default" ||
+          prop === "$$typeof" ||
+          typeof prop === "symbol"
+        ) {
           return undefined;
         }
         let stub = iconStubCache.get(prop);

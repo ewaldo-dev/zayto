@@ -384,4 +384,3 @@ describe("architectureImportBoundary ADR-020/021 extended guards", () => {
     ]);
   });
 });
-

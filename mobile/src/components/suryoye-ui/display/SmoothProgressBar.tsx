@@ -73,11 +73,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >
       <Animated.View
-        style={[
-          styles.fill,
-          { backgroundColor: fillColor ?? theme.primary },
-          fillStyle,
-        ]}
+        style={[styles.fill, { backgroundColor: fillColor ?? theme.primary }, fillStyle]}
       />
     </View>
   );
