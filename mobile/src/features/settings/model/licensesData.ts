@@ -74,11 +74,7 @@ export const FONT_LICENSES: readonly FontLicenseNotice[] = [
     id: "google-noto-fonts",
     title: "Google Noto Fonts",
     licenseLabel: "SIL OFL 1.1",
-    sourceFiles: [
-      "NotoSans-Bold.ttf",
-      "NotoSans-Regular.ttf",
-      "NotoSansSyriacWestern-Regular.ttf",
-    ],
+    sourceFiles: ["NotoSans-Bold.ttf", "NotoSans-Regular.ttf", "NotoSansSyriacWestern-Regular.ttf"],
     copyrightLines: [
       "Noto Sans (Regular, Bold): Copyright 2015-2021 Google LLC. All Rights Reserved.",
       "Noto Sans Syriac Western (Regular, Bold): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/syriac).",

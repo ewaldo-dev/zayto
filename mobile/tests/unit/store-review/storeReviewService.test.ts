@@ -31,8 +31,7 @@ const mockedRequestReview = StoreReview.requestReview as jest.Mock;
 const mockedOpenExternalUrl = openExternalUrl as jest.Mock;
 const mockedGetState = storeReviewRepository.getState as jest.Mock;
 const mockedRecordPromptShown = storeReviewRepository.recordPromptShown as jest.Mock;
-const mockedRecordManualReviewOpened =
-  storeReviewRepository.recordManualReviewOpened as jest.Mock;
+const mockedRecordManualReviewOpened = storeReviewRepository.recordManualReviewOpened as jest.Mock;
 const mockedCountActiveLearningDays = trackerRepository.countActiveLearningDays as jest.Mock;
 
 function resetStoreReviewTestState() {

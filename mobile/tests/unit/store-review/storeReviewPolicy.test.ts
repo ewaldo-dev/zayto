@@ -82,7 +82,9 @@ describe("evaluateStoreReviewEligibility", () => {
 
   test("enforces minimum active learning days relationship gate", () => {
     expect(
-      evaluateStoreReviewEligibility(makeInput({ activeLearningDays: MIN_ACTIVE_LEARNING_DAYS - 1 }))
+      evaluateStoreReviewEligibility(
+        makeInput({ activeLearningDays: MIN_ACTIVE_LEARNING_DAYS - 1 })
+      )
     ).toEqual({
       eligible: false,
       reason: "insufficient_active_days",

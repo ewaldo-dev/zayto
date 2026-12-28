@@ -6,10 +6,7 @@ import { STORE_REVIEW_CONFIG } from "../../../core/config/legalUrls";
 import { storeReviewRepository, trackerRepository } from "../../../core/db/repositories";
 import { openExternalUrl, OpenExternalUrlColors } from "../../../core/utils/openExternalUrl";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  evaluateStoreReviewEligibility,
-  StoreReviewPeakMoment,
-} from "../model/storeReviewPolicy";
+import { evaluateStoreReviewEligibility, StoreReviewPeakMoment } from "../model/storeReviewPolicy";
 
 let inFlight = false;
 

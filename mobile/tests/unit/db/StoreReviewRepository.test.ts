@@ -17,9 +17,7 @@ describe("StoreReviewRepository & TrackerRepository.countActiveLearningDays", ()
       manualReviewOpenedAtMs: null,
     });
 
-    db.insert(appMeta)
-      .values({ key: STORE_REVIEW_META_KEY, value: "{invalid-json" })
-      .run();
+    db.insert(appMeta).values({ key: STORE_REVIEW_META_KEY, value: "{invalid-json" }).run();
     expect(repo.getState()).toEqual({
       lastPromptedAtMs: null,
       promptCount: 0,

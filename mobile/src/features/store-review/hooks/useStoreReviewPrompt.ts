@@ -21,10 +21,7 @@ interface OptionalNavigationLike {
 
 function useOptionalNavigation(): OptionalNavigationLike | null {
   try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    return typeof useNavigation === "function"
-      ? (useNavigation() as OptionalNavigationLike)
-      : null;
+    return typeof useNavigation === "function" ? (useNavigation() as OptionalNavigationLike) : null;
   } catch {
     return null;
   }
