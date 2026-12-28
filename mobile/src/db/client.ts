@@ -15,6 +15,9 @@ const DB_NAME = "surayt.db";
 
 let sqliteInstance: SQLite.SQLiteDatabase | null = null;
 let drizzleInstance: ExpoSQLiteDatabase<typeof schema> | null = null;
+let freshDatabaseImportedOnInit = false;
+
+export type WalCheckpointMode = "PASSIVE" | "TRUNCATE";
 
 export const BUNDLED_CONTENT_VERSION = 31;
 
@@ -50,7 +53,9 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
       forceOverwrite: true,
     });
     db = SQLite.openDatabaseSync(DB_NAME);
+    freshDatabaseImportedOnInit = true;
   } else {
+    freshDatabaseImportedOnInit = false;
     const localDb = db!;
     try {
       ensureLegacyCefrColumnsRemoved(localDb as unknown as RawSqliteDb);
@@ -170,4 +175,28 @@ export function getRawSqlite(): SQLite.SQLiteDatabase {
     throw new Error("SQLite instance is not initialized.");
   }
   return sqliteInstance;
+}
+
+/**
+ * Returns whether `initializeDatabase()` imported a fresh bundled database on this
+ * startup (i.e. no local `surayt.db` existed on disk yet) and resets the flag.
+ */
+export function consumeFreshDatabaseImportFlag(): boolean {
+  const wasFresh = freshDatabaseImportedOnInit;
+  freshDatabaseImportedOnInit = false;
+  return wasFresh;
+}
+
+/**
+ * Checkpoints the SQLite WAL file cleanly without disrupting active readers.
+ * Use `PASSIVE` on session completions and `TRUNCATE` on background transitions.
+ */
+export function checkpointDatabaseWal(mode: WalCheckpointMode = "PASSIVE"): void {
+  if (!sqliteInstance) return;
+  try {
+    const pragmaMode = mode === "TRUNCATE" ? "TRUNCATE" : "PASSIVE";
+    sqliteInstance.execSync(`PRAGMA wal_checkpoint(${pragmaMode});`);
+  } catch (err) {
+    console.warn(`Failed to run SQLite WAL checkpoint (${mode}):`, err);
+  }
 }

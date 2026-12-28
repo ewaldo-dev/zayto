@@ -197,3 +197,13 @@ export function getRawSqlite(): RawSqliteSyncAdapter {
   }
   return rawSqliteAdapter;
 }
+
+export type WalCheckpointMode = "PASSIVE" | "TRUNCATE";
+
+export function consumeFreshDatabaseImportFlag(): boolean {
+  return false;
+}
+
+export function checkpointDatabaseWal(_mode: WalCheckpointMode = "PASSIVE"): void {
+  // Web runs in-memory sql.js without WAL files.
+}
