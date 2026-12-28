@@ -128,6 +128,7 @@ export function ReviewEmptyStateCard({
 
       <Pressable
         onPress={handleToggleHowItWorks}
+        hitSlop={10}
         accessibilityRole="button"
         accessibilityState={{ expanded: showHowItWorks }}
         style={({ pressed }) => [styles.howToggleBtn, { opacity: pressed ? 0.7 : 1 }]}

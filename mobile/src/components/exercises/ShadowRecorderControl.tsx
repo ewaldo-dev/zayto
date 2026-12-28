@@ -281,7 +281,9 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           )}
 
           {rec.permissionState === "denied" && !rec.canAskAgain && (
-            <OpenSettingsButton theme={theme} onPress={rec.openSettings} />
+            <View style={{ marginTop: 12 }}>
+              <OpenSettingsButton onPress={rec.openSettings} />
+            </View>
           )}
         </View>
       )}

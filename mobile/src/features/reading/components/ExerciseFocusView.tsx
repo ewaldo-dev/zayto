@@ -79,8 +79,10 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
     if (lastAdvancedQKeyRef.current === qKey) return;
     onSetStatus(qKey, nextStatus);
     const nextIdx = computeNextFocusIndex(safeIdx, items.length, filterMode);
-    if (nextIdx !== safeIdx) {
+    if (filterMode === "practice" || nextIdx !== safeIdx) {
       lastAdvancedQKeyRef.current = qKey;
+    }
+    if (nextIdx !== safeIdx) {
       onChangeIndex(nextIdx);
     }
   };
@@ -251,6 +253,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         <SuryoyeButton
           label="Vorige"
           variant="secondary"
+          size="sm"
           haptic="selection"
           disabled={safeIdx === 0}
           onPress={() => {
@@ -260,12 +263,12 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             <ChevronLeft size={16} color={safeIdx === 0 ? theme.disabledText : theme.textPrimary} />
           }
           style={styles.navBtn}
-          labelStyle={styles.navText}
         />
 
         <SuryoyeButton
           label="Volgende"
           variant="secondary"
+          size="sm"
           haptic="selection"
           disabled={safeIdx >= items.length - 1}
           onPress={() => {
@@ -278,7 +281,6 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             />
           }
           style={styles.navBtn}
-          labelStyle={styles.navText}
         />
       </View>
     </View>
@@ -291,9 +293,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
   },
   counterText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
-  taskLabel: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
+  taskLabel: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, flexShrink: 1 },
   focusCard: {
     borderRadius: 16,
     borderWidth: 1,

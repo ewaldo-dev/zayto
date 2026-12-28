@@ -20,12 +20,13 @@ flowchart TD
 
 ### Shared UI (`@suryoye-ui`)
 
-`mobile/src/components/suryoye-ui/` is the shared pure-UI component set, organized into `controls/`, `overlays/`, `feedback/`, `display/`, and `layout/` (22 components exported from the single root `index.ts` barrel).
+`mobile/src/components/suryoye-ui/` is the shared pure-UI component set, organized into `controls/`, `overlays/`, `feedback/`, `display/`, and `layout/` (exported from the single root `index.ts` barrel, no sub-barrels).
 
-- **Consumer imports:** All consumers import from the exact alias `@suryoye-ui`, mapped in `mobile/tsconfig.json` to `src/components/suryoye-ui/index.ts`. Subpath imports (`@suryoye-ui/...`) are not allowed.
+- **Consumer imports:** All consumers import from the exact alias `@suryoye-ui`, mapped in `mobile/tsconfig.json` (no `baseUrl`) and `mobile/jest.config.js` (`moduleNameMapper`) to `src/components/suryoye-ui/index.ts`. Subpath imports (`@suryoye-ui/...`) and bare `src/...` paths are not allowed.
 - **Internal imports:** Components inside `suryoye-ui/` import each other directly by relative path and never through the root barrel. Internal infrastructure imports (for example theme or haptics utilities) use the `@/...` source-root alias.
-- **App-shell error isolation:** `mobile/src/components/errors/` (`AppErrorView`, `RootErrorBoundary`) is app-shell error infrastructure intentionally kept outside the barrel, so error-boundary module initialization cannot be broken by a UI primitive. The root layout imports these files directly.
-- **Enforcement:** `npm run check:arch` runs AST-based boundary checks over these rules. Lower-layer modules (`core/`, `engine/`, `store/`, `hooks/`, `theme/`, `db/`, and `features/feedback/engine/`) cannot import shared UI, and outside `suryoye-ui/` only the exact `@suryoye-ui` alias is accepted. Database rules such as `getRawSqlite()` restrictions are unchanged.
+- **App-shell overlay & error isolation:** `mobile/src/components/shell/` (`AudioErrorBanner`, `LevelUpModal`, `XpGainToast`) holds store/engine-connected global overlays outside `@suryoye-ui` so pure UI primitives stay 100% pure (ADR-020). `mobile/src/components/errors/` (`AppErrorView`, `RootErrorBoundary`) is error infrastructure intentionally kept outside the barrel with `SafeAreaInsetsContext` fallback.
+- **Developer-only seeding:** `mobile/src/dev/` (`DevSeedRepository`, presets, env parsers, row builders) is lazy-loaded behind `if (__DEV__)` so release bundles omit it and `core/db/repositories/` remains 100% production code.
+- **Enforcement:** `npm run check:arch` runs AST-based boundary checks over these rules: lower-layer modules (`core/`, `engine/`, `store/`, `hooks/`, `theme/`, `db/`, `components/errors/`, and all `features/*/(engine|model|sessions)/`) cannot import shared UI; `suryoye-ui/` cannot import `engine/`, `store/`, `db/`, `core/db/`, or `features/`; `index.ts` may only re-export concrete non-index files inside `suryoye-ui/`; and outside `suryoye-ui/` only the exact `@suryoye-ui` alias is accepted.
 
 ## Drizzle ORM OOP Repository Layer
 

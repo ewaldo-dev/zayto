@@ -166,6 +166,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
             showsVerticalScrollIndicator
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             bounces={false}
           >
             {Boolean(selectedItem.suraytSerto) && (
@@ -184,6 +185,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               <SuryoyeButton
                 label="Beluister woorduitspraak (woordenboek)"
                 variant="secondary"
+                size="sm"
                 haptic="selection"
                 icon={<Volume2 size={15} color={theme.primaryText} />}
                 onPress={() => {
@@ -195,17 +197,16 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                   );
                 }}
                 style={styles.audioBtn}
-                labelStyle={styles.audioBtnText}
               />
             )}
 
             <SuryoyeButton
               label={`Bekijk volledige woordenlijst (${glossary.length})`}
               variant="secondary"
+              size="sm"
               haptic="selection"
               onPress={() => onSelectItem(null)}
               style={styles.allLinkBtn}
-              labelStyle={styles.allLinkText}
             />
           </ScrollView>
         ) : (
@@ -242,6 +243,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               showsVerticalScrollIndicator
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               initialNumToRender={16}
               ListEmptyComponent={
                 <View style={styles.emptyListWrap}>
@@ -290,7 +292,7 @@ const styles = StyleSheet.create({
     minHeight: 0,
   },
   glossaryRowPad: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
   },
   scrollList: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   emptyListWrap: {

@@ -1,18 +1,14 @@
 import { StyleSheet } from "react-native";
 import { Settings } from "lucide-react-native";
-import { SuryoyeTheme, useSuryoyeTheme } from "@/theme/colors";
+import { useSuryoyeTheme } from "@/theme/colors";
 import { SuryoyeButton } from "./SuryoyeButton";
 
 export interface OpenSettingsButtonProps {
-  /** Deprecated: theme is now read internally via useSuryoyeTheme(). Removed in cleanup pass. */
-  theme?: SuryoyeTheme;
   onPress: () => void;
-  /** Deprecated: background uses standard SuryoyeButton secondary surface. Removed in cleanup pass. */
-  backgroundColor?: string;
 }
 
 /** Shared "Open instellingen" button shown when the OS blocks further microphone prompts. */
-export function OpenSettingsButton({ theme: _theme, onPress }: OpenSettingsButtonProps) {
+export function OpenSettingsButton({ onPress }: OpenSettingsButtonProps) {
   const theme = useSuryoyeTheme();
   return (
     <SuryoyeButton
@@ -31,6 +27,5 @@ export function OpenSettingsButton({ theme: _theme, onPress }: OpenSettingsButto
 const styles = StyleSheet.create({
   button: {
     alignSelf: "center",
-    marginTop: 12,
   },
 });

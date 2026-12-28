@@ -108,11 +108,10 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
           <SuryoyeButton
             label="Teruglezen met vertaling"
             variant="secondary"
-            icon={<BookOpen size={15} color={theme.textSecondary} />}
+            icon={<BookOpen size={15} color={theme.textPrimary} />}
             accessibilityLabel="Teruglezen met vertaling"
             onPress={onOpenPostReview}
             style={styles.fullWidthBtn}
-            labelStyle={{ color: theme.textSecondary }}
           />
         )}
       </View>

@@ -47,11 +47,11 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
               <SuryoyeButton
                 label="Vorige"
                 variant="secondary"
+                size="sm"
                 haptic="none"
                 icon={<ArrowLeft size={16} color={theme.textPrimary} />}
                 onPress={onStepBack}
                 style={styles.backStepBtn}
-                labelStyle={styles.backStepLabel}
               />
             )}
             <SuryoyeButton

@@ -9,7 +9,6 @@ import {
 } from "react-native";
 import { ArrowLeft, BookText, ChevronDown, Layers } from "lucide-react-native";
 import {
-  AudioIconButton,
   BottomSheet,
   Pill,
   PILL_ROW_HIT_SLOP,
@@ -19,7 +18,8 @@ import {
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
+import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -61,7 +61,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onSelectRelatedWord,
 }) => {
   const theme = useSuryoyeTheme();
-  const audioState = useAudioPlaybackState();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const viewportHeightRef = useRef(0);
@@ -70,6 +69,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
   const wordId = entry?.word.id ?? null;
+  const wordAudioStatus = useAudioItemPlaybackStatus(wordId);
   const [trackedWordId, setTrackedWordId] = useState<string | null>(wordId);
 
   if (wordId !== trackedWordId) {
@@ -145,9 +145,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const statusTone =
     learningState === "mastered" ? "olive" : learningState === "learning" ? "gold" : "neutral";
 
-  const isWordLoading = audioState.activeItemId === word.id && audioState.status === "loading";
-  const isWordPlaying = audioState.activeItemId === word.id && audioState.status === "playing";
-  const hasWordAudioError = audioState.errorItemId === word.id && audioState.status === "error";
+  const hasWordAudioError = wordAudioStatus === "error";
 
   const headerLeading =
     previousEntry && onNavigateBack ? (
@@ -157,7 +155,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         tone="neutral"
         bordered
         haptic
-        numberOfLines={1}
         accessibilityLabel={`Terug naar ${previousEntry.word.translationNl}`}
         leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
         hitSlop={PILL_ROW_HIT_SLOP}
@@ -165,21 +162,21 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           suraytAudio.stop();
           onNavigateBack();
         }}
-        style={{ flexShrink: 1, minWidth: 0 }}
+        style={styles.backPill}
       />
     ) : (
       <Pill label={statusLabel} tone={statusTone} size="xs" />
     );
 
   const headerTrailing = Boolean(word.audioUrl || word.audioAltUrl) ? (
-    <AudioIconButton
+    <BoundAudioIconButton
+      itemId={word.id}
       onPress={() => {
         suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
       }}
-      playing={isWordPlaying}
-      loading={isWordLoading}
       size="lg"
-      accessibilityLabel={isWordPlaying ? "Stop uitspraak" : "Beluister uitspraak"}
+      accessibilityLabel="Beluister uitspraak"
+      stopAccessibilityLabel="Stop uitspraak"
     />
   ) : undefined;
 
@@ -290,7 +287,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 expressions={context.expressions}
                 sentences={context.exampleSentences}
                 theme={theme}
-                audioState={audioState}
                 onSelectExpression={onSelectRelatedWord}
               />
             )}
@@ -381,5 +377,9 @@ const styles = StyleSheet.create({
   inlineStatusRow: {
     flexDirection: "row",
     alignItems: "center",
+  },
+  backPill: {
+    flexShrink: 1,
+    minWidth: 0,
   },
 });

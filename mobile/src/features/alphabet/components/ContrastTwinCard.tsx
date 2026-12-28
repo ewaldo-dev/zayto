@@ -5,7 +5,6 @@ import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ContrastTwinHint } from "../engine/scriptLetterMeta";
 
 interface ContrastTwinCardProps {
-  currentSerto: string;
   currentNameNl: string;
   currentSound: string;
   hint: ContrastTwinHint;

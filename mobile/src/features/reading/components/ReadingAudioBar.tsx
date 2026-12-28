@@ -103,6 +103,7 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
               triggerSelectionHaptic();
               onTogglePlay();
             }}
+            hitSlop={6}
             style={[styles.playBtn, { backgroundColor: theme.primary }]}
             accessibilityRole="button"
             accessibilityLabel={

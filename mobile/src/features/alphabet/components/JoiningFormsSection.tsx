@@ -70,7 +70,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
                     {card.stepNumber}
                   </Text>
                 </View>
-                <Text style={[styles.formLabel, { color: theme.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.formLabel, { color: theme.textPrimary }]}>
                   {card.labelNl}
                 </Text>
               </View>
@@ -116,6 +116,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
     marginBottom: 6,
     marginTop: 6,
   },

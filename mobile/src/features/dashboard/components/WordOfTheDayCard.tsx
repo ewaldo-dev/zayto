@@ -33,7 +33,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
       </View>
 
       <View style={styles.wotdMainRow}>
-        <View style={{ flex: 1, paddingRight: 12 }}>
+        <View style={styles.wotdTextCol}>
           <DualScriptText serto={word.suraytSerto} latin={word.suraytLat} variant="2xl" bold />
         </View>
 
@@ -99,6 +99,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 18,
     paddingVertical: 14,
+  },
+  wotdTextCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 12,
   },
   wotdFooter: {
     flexDirection: "row",

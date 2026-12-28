@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { AudioIconButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -40,13 +39,11 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
 
   const playMainAudio = () => {
     if (!hasMainAudio) return;
-    triggerSelectionHaptic();
     suraytAudio.playPronunciation(card.id, card.audioUrl, 1.0, card.audioAltUrl);
   };
 
   const playExampleAudio = () => {
     if (!card.exampleWord?.audioUrl && !card.exampleWord?.audioAltUrl) return;
-    triggerSelectionHaptic();
     suraytAudio.playPronunciation(
       `${card.id}_ex`,
       card.exampleWord.audioUrl,
@@ -159,7 +156,6 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
       {/* Compact single-border backward-only contrast strip for verified Serto twins */}
       {card.contrastHint && (
         <ContrastTwinCard
-          currentSerto={card.sertoMain}
           currentNameNl={card.titleNl}
           currentSound={card.soundDisplay}
           hint={card.contrastHint}
@@ -191,6 +187,12 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
         <Pressable
           onPress={playExampleAudio}
           disabled={!hasExampleAudio}
+          accessibilityRole={hasExampleAudio ? "button" : undefined}
+          accessibilityLabel={
+            hasExampleAudio
+              ? `Beluister voorbeeldwoord ${card.exampleWord.latin}`
+              : undefined
+          }
           style={({ pressed }) => [
             styles.exampleBox,
             {

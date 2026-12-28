@@ -4,7 +4,7 @@ import { Bookmark, PenTool, Volume2 } from "lucide-react-native";
 import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
+import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
@@ -48,10 +48,11 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const audioState = useAudioPlaybackState();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const letterId = letter?.id ?? null;
+  const audioTarget = letter ? getCardAudioTarget(letter) : null;
+  const heroAudioStatus = useAudioItemPlaybackStatus(audioTarget?.itemKey ?? null);
 
   useEffect(() => {
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
@@ -74,20 +75,10 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   const soundSummary = getLetterSoundSummaryNl(letter);
   const pronunciationNote = getLetterPronunciationNoteNl(letter);
   const contrastTwin = getLetterContrastTwin(letter.orderSyriac);
-  const audioTarget = getCardAudioTarget(letter);
 
-  const isHeroLoading =
-    Boolean(audioTarget) &&
-    audioState.activeItemId === audioTarget?.itemKey &&
-    audioState.status === "loading";
-  const isHeroPlaying =
-    Boolean(audioTarget) &&
-    audioState.activeItemId === audioTarget?.itemKey &&
-    audioState.status === "playing";
-  const hasHeroError =
-    Boolean(audioTarget) &&
-    audioState.errorItemId === audioTarget?.itemKey &&
-    audioState.status === "error";
+  const isHeroLoading = Boolean(audioTarget) && heroAudioStatus === "loading";
+  const isHeroPlaying = Boolean(audioTarget) && heroAudioStatus === "playing";
+  const hasHeroError = Boolean(audioTarget) && heroAudioStatus === "error";
 
   const parentBase = getParentBaseLetter(letter, allLetters);
   const familyRoot = parentBase ?? letter;
@@ -214,7 +205,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                   <SuryoyeButton
                     label={audioTarget.buttonLabelNl}
                     variant={isHeroPlaying ? "growth" : "primary"}
-                    haptic="selection"
                     loading={isHeroLoading}
                     accessibilityLabel={audioTarget.accessibilityLabelNl}
                     onPress={() => {
@@ -237,7 +227,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                   <SuryoyeButton
                     label="Schrijf deze letter"
                     variant="secondary"
-                    haptic="selection"
                     accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
                     onPress={() => {
                       suraytAudio.stop();
@@ -266,7 +255,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
             allLetters={allLetters}
             pronunciationNote={pronunciationNote}
             contrastTwin={contrastTwin}
-            audioState={audioState}
             onSelectLetter={onSelectLetter}
             onOpenVowelsTab={onOpenVowelsTab}
           />
@@ -336,6 +324,7 @@ const styles = StyleSheet.create({
   },
   heroRight: {
     flex: 1,
+    minWidth: 0,
     gap: 8,
   },
   badgeRow: {

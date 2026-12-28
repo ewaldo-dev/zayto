@@ -1,7 +1,6 @@
 import React from "react";
 import {
   ActivityIndicator,
-  GestureResponderEvent,
   Insets,
   Pressable,
   StyleProp,
@@ -18,7 +17,6 @@ export type AudioIconButtonVariant = "soft" | "surface" | "elevated" | "solid";
 
 export interface AudioIconButtonProps {
   onPress?: () => void;
-  stopPropagation?: boolean;
   playing?: boolean;
   paused?: boolean;
   loading?: boolean;
@@ -59,7 +57,6 @@ const DEFAULT_HIT_SLOP: Record<AudioIconButtonSize, number> = {
  */
 export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
   onPress,
-  stopPropagation = false,
   playing = false,
   paused = false,
   loading = false,
@@ -163,10 +160,7 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
     );
   }
 
-  const handlePress = (event: GestureResponderEvent) => {
-    if (stopPropagation) {
-      event.stopPropagation();
-    }
+  const handlePress = () => {
     if (isInteractionDisabled) return;
     if (haptic) triggerSelectionHaptic();
     onPress();

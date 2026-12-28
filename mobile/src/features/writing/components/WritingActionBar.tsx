@@ -32,17 +32,17 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
         <SuryoyeButton
           label="Wis"
           variant="secondary"
+          size="sm"
           disabled={!hasInk}
           accessibilityLabel="Wissen"
           icon={<RotateCcw size={18} color={hasInk ? theme.textPrimary : theme.disabledText} />}
           onPress={onReset}
-          style={styles.secondaryBtn}
-          labelStyle={styles.secondaryBtnText}
         />
 
         <SuryoyeButton
           label={primaryLabel}
           variant={primaryTone === "success" ? "growth" : "primary"}
+          size="sm"
           disabled={primaryDisabled}
           onPress={onPrimaryPress}
           style={styles.primaryBtn}
@@ -65,12 +65,6 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 660,
     alignSelf: "center",
-  },
-  secondaryBtn: {
-    paddingHorizontal: 14,
-  },
-  secondaryBtnText: {
-    fontSize: 13,
   },
   primaryBtn: {
     flex: 1,

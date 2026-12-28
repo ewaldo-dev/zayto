@@ -152,7 +152,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
                   triggerSelectionHaptic();
                   setExpandedSentenceId(null);
                 }}
-                hitSlop={8}
+                hitSlop={14}
                 accessibilityRole="button"
                 accessibilityLabel="Verberg Nederlandse zin"
                 style={styles.sentenceHintToggleBtn}
@@ -168,7 +168,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
                 triggerSelectionHaptic();
                 setExpandedSentenceId(sentenceId);
               }}
-              hitSlop={8}
+              hitSlop={14}
               accessibilityRole="button"
               accessibilityLabel="Kom je er niet uit? Toon zin in het Nederlands"
               style={styles.sentenceHintTrigger}

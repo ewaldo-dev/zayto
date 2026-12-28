@@ -176,7 +176,9 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
 
             <Pressable
               onPress={() => {
-                triggerSelectionHaptic();
+                if (ctrl.isAutoPlaying || isSequencePaused) {
+                  triggerSelectionHaptic();
+                }
                 ctrl.handleToggleAutoPlay();
               }}
               style={[
@@ -211,11 +213,11 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
               <SuryoyeButton
                 label="Vragen"
                 variant="primary"
+                size="sm"
                 onPress={ctrl.goToQuestions}
                 accessibilityLabel="Naar begripsvragen"
                 trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
                 style={styles.inlineDockBtn}
-                labelStyle={styles.dockBtnLabel}
               />
             )}
 
@@ -223,11 +225,11 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
               <SuryoyeButton
                 label="Opnieuw"
                 variant="secondary"
+                size="sm"
                 onPress={ctrl.handleRestartStory}
                 accessibilityLabel="Verhaal opnieuw oefenen"
                 icon={<RotateCcw size={14} color={theme.textPrimary} />}
                 style={styles.inlineDockBtn}
-                labelStyle={styles.dockBtnLabel}
               />
             )}
           </View>
@@ -236,10 +238,10 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
             <SuryoyeButton
               label="Terug naar vragen"
               variant="primary"
+              size="sm"
               onPress={ctrl.goToQuestions}
               accessibilityLabel="Terug naar vragen"
               trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
-              labelStyle={styles.dockBtnLabel}
             />
           )}
 
@@ -247,10 +249,10 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
             <SuryoyeButton
               label="Terug naar leerpad"
               variant="primary"
+              size="sm"
               onPress={onExitToPath}
               accessibilityLabel="Terug naar leerpad"
               trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
-              labelStyle={styles.dockBtnLabel}
             />
           )}
         </View>
@@ -300,13 +302,13 @@ const styles = StyleSheet.create({
   bottomDockInner: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "stretch",
+    alignItems: "center",
     gap: 8,
   },
   playAllBtn: {
     flex: 1,
     minWidth: 112,
-    minHeight: 48,
+    minHeight: 44,
     flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
@@ -314,15 +316,11 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 14,
     borderWidth: 1,
-    paddingVertical: 11,
+    paddingVertical: 10,
     paddingHorizontal: 10,
   },
   playAllText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5, flexShrink: 1 },
   inlineDockBtn: {
-    paddingHorizontal: 12,
     flexShrink: 0,
-  },
-  dockBtnLabel: {
-    fontSize: 13.5,
   },
 });

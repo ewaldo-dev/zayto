@@ -106,7 +106,6 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
                     styles.tabLabel,
                     { color: isSelected ? theme.primaryText : theme.textSecondary },
                   ]}
-                  numberOfLines={1}
                 >
                   {card.shortLabelNl}
                 </Text>
@@ -136,12 +135,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     marginBottom: 8,
     gap: 8,
   },
   headingGroup: {
     flexDirection: "row",
     alignItems: "center",
+    minWidth: 0,
+    flexShrink: 1,
     gap: 5,
   },
   heading: {

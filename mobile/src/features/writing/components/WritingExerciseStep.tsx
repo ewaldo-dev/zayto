@@ -214,33 +214,31 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           <SuryoyeButton
             label="Wis"
             variant="secondary"
+            size="sm"
             disabled={!ctrl.hasInk}
             onPress={ctrl.resetCanvas}
             accessibilityLabel="Wissen"
             icon={
               <RotateCcw size={16} color={ctrl.hasInk ? theme.textPrimary : theme.disabledText} />
             }
-            style={styles.compactSecondaryBtn}
-            labelStyle={styles.compactBtnLabel}
           />
 
           {attempts >= 1 && ctrl.evaluation && ctrl.evaluation.tier !== "pass" && (
             <SuryoyeButton
               label="Overslaan"
               variant="secondary"
+              size="sm"
               onPress={handleGiveUp}
-              style={styles.compactSecondaryBtn}
-              labelStyle={styles.compactBtnLabel}
             />
           )}
 
           <SuryoyeButton
             label="Controleer"
             variant="primary"
+            size="sm"
             disabled={!ctrl.hasInk}
             onPress={handleCheck}
             style={styles.primaryBtn}
-            labelStyle={styles.compactBtnLabel}
           />
         </View>
       )}

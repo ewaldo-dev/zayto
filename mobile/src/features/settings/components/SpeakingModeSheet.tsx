@@ -78,11 +78,9 @@ export const SpeakingModeSheet: React.FC<SpeakingModeSheetProps> = ({
               <Text style={[styles.noticeText, { color: theme.textPrimary }]}>
                 Microfoontoegang staat uit in je toestelinstellingen.
               </Text>
-              <OpenSettingsButton
-                theme={theme}
-                onPress={onOpenSettings}
-                backgroundColor={theme.surfaceElevated}
-              />
+              <View style={{ marginTop: 12 }}>
+                <OpenSettingsButton onPress={onOpenSettings} />
+              </View>
             </>
           ) : (
             <Text style={[styles.noticeText, { color: theme.textSecondary }]}>

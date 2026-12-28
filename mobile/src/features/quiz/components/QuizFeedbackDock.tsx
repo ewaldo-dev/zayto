@@ -6,7 +6,8 @@ import { padSertoText } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { AudioIconButton, SuryoyeButton } from "@suryoye-ui";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { useAppStore } from "../../../store/useAppStore";
 import { QuizScriptContext, resolveQuizFeedbackScriptMode } from "../model/quizScriptDisplay";
 
@@ -117,9 +118,11 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
               />
             </View>
             {onReplayAudio && (
-              <AudioIconButton
+              <BoundAudioIconButton
+                itemId={dialogueSentence.id}
                 size="lg"
                 variant="soft"
+                playingIcon="volume"
                 hitSlop={8}
                 onPress={onReplayAudio}
                 accessibilityLabel="Opnieuw luisteren"
@@ -138,7 +141,6 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         variant={isCorrect ? "growth" : "primary"}
         trailingIcon={<ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />}
         style={styles.nextBtn}
-        labelStyle={styles.nextBtnText}
       />
     </View>
   );
@@ -147,7 +149,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
 const styles = StyleSheet.create({
   feedbackRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 8,
     marginBottom: 10,
   },

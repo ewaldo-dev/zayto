@@ -251,7 +251,11 @@ export default function AlphabetHubScreen() {
               <SurfaceCard padding="lg">
                 <EmptyStateView
                   variant="inline"
-                  message={`Geen letters gevonden voor "${ctrl.searchQuery}".`}
+                  message={
+                    ctrl.searchQuery.trim().length > 0
+                      ? `Geen letters gevonden voor "${ctrl.searchQuery.trim()}".`
+                      : "Geen letters gevonden."
+                  }
                 />
               </SurfaceCard>
             ) : (

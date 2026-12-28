@@ -4,7 +4,6 @@ import { Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII, SPACING } from "../../../theme/tokens";
 import { formatDueCountsNl } from "../model/reviewDueModel";
-export { ReviewEmptyStateCard } from "./ReviewEmptyStateCard";
 
 interface ReviewDueHeroCardProps {
   wordDueCount: number;

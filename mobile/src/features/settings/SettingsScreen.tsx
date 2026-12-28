@@ -136,11 +136,9 @@ export default function SettingsScreen() {
               </Text>
             </View>
             {!ctrl.micCanAskAgain ? (
-              <OpenSettingsButton
-                theme={theme}
-                onPress={ctrl.openMicSettings}
-                backgroundColor={theme.surfaceElevated}
-              />
+              <View style={{ marginTop: 12 }}>
+                <OpenSettingsButton onPress={ctrl.openMicSettings} />
+              </View>
             ) : null}
           </View>
         ) : null}

@@ -853,9 +853,9 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       .values({
         itemId: "w_z_core",
         itemKind: "word",
-        status: "practiced",
+        status: "confident",
         attempts: 2,
-        updatedAt: 1000,
+        lastPracticedAt: 1000,
       })
       .run();
     db.insert(appMeta)

@@ -23,7 +23,9 @@ Baseline: `docs/mobile-code-audit.md` items are treated as completed and are not
 
 | Layer | Exports |
 |---|---|
-| `mobile/src/components/suryoye-ui/` (23 files) | `SuryoyeButton`, `Pill`, `AudioIconButton`, `PressableScale`, `BottomSheet`, `SheetHeader`, `SheetRows` (`SheetOptionRow`, `SheetActionRow`), `ScreenTopBar`, `SearchField`, `SegmentedControl`, `SmoothProgressBar`, `SummaryStatTile`, `ResultHero`, `EmptyStateView`, `WordListRow`, `LevelBadge`, `LevelUpModal`, `XpGainToast`, `AudioErrorBanner`, `OpenSettingsButton`, `KeyboardScrollSpacer`, `AppErrorView`, `RootErrorBoundary` |
+| `mobile/src/components/suryoye-ui/` (pure UI barrel via `@suryoye-ui`) | `SuryoyeButton`, `Pill`, `AudioIconButton`, `PressableScale`, `BottomSheet`, `OptionSheet`, `SheetHeader`, `SheetRows` (`SheetOptionRow`, `SheetActionRow`), `ScreenTopBar`, `SearchField`, `SegmentedControl`, `SmoothProgressBar`, `SummaryStatTile`, `ResultHero`, `EmptyStateView`, `WordListRow`, `LevelBadge`, `OpenSettingsButton`, `KeyboardScrollSpacer`, `SurfaceCard` |
+| `mobile/src/components/shell/` (global overlays) | `AudioErrorBanner`, `LevelUpModal`, `XpGainToast` |
+| `mobile/src/components/errors/` (isolated error UI) | `AppErrorView`, `RootErrorBoundary` |
 | `mobile/src/components/audio/` | `BoundAudioIconButton` |
 | `mobile/src/components/exercises/` | `ExerciseBuilderPrimitives`, `PhoneticTypeInput`, `SentenceWordBuilder`, `SertoTileBuilder`, `ShadowComparePanel`, `ShadowRecorderControl`, `ShadowSpeakStage`, `ShadowWebFallback`, `SilentCheckOptions`, `SpeakShadowStep`, `SpeakingQueueBanner`, `SpeakingStudioCard` |
 | `mobile/src/components/typography/` | `DualScriptText`, `MixedScriptText` |
@@ -142,8 +144,8 @@ reuse `PILL_SCROLL_ROW_HIT_SLOP` (`{ top: 10, bottom: 10, left: 0, right: 0 }`).
 
 Completed across 21 files. `Pill` gained `solidSuccess`, `solidTerracotta`, and `solidError`
 (theme fill tokens with matching `on*` ink and same-fill borders when `bordered`), plus shared
-`resolvePillColors()` and `PILL_ICON_SIZE` (`xs` 11, `sm` 13, `md` 15) exports imported directly
-from `Pill.tsx`. Writing score pills use the solid tones and derive their card border from the same
+`resolvePillColors()` and `PILL_ICON_SIZE` (`xs` 11, `sm` 13, `md` 15) exports imported via
+`@suryoye-ui` (ADR-021). Writing score pills use the solid tones and derive their card border from the same
 resolver; `StruggleWordsCard.missPill` was removed.
 
 Additional call sites found during migration: `SentenceWordBuilder` context badge,

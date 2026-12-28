@@ -180,11 +180,9 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         <SuryoyeButton
           testID="serto-check-btn"
           label="Controleer"
-          haptic="impact"
           disabled={!canCheck}
           onPress={handleCheck}
           style={styles.checkBtn}
-          labelStyle={styles.checkBtnText}
         />
       )}
     </View>

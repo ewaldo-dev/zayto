@@ -1,11 +1,11 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Bookmark } from "lucide-react-native";
-import { AudioIconButton, Pill } from "@suryoye-ui";
+import { Pill } from "@suryoye-ui";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { CardAudioTarget, getLetterFormCountLabelNl } from "../model/alphabetHubModel";
@@ -16,15 +16,13 @@ interface LetterCardProps {
   audioTarget: CardAudioTarget | null;
   cardWidth?: number;
   isSaved?: boolean;
-  isAudioLoading?: boolean;
-  isAudioPlaying?: boolean;
   onPlayAudio?: (target: CardAudioTarget) => void;
   onPress: (letter: AlphabetLetterItem) => void;
 }
 
 /**
  * Uniform 3-anchor alphabet reference tile:
- * 1. Top row: direct sound display (e.g. 'b / v') + live audio playback button.
+ * 1. Top row: direct sound display (e.g. 'b / v') + live sibling audio playback button.
  * 2. Center: fixed Serto glyph box with Android-safe padding.
  * 3. Bottom: letter name + symmetric form-count indicator ('2 vormen' or '4 vormen').
  */
@@ -34,8 +32,6 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
   audioTarget,
   cardWidth,
   isSaved = false,
-  isAudioLoading,
-  isAudioPlaying,
   onPlayAudio,
   onPress,
 }) => {
@@ -43,17 +39,6 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
   const isRightOnly = letter.joiningType === "right_only";
   const formCountLabel = getLetterFormCountLabelNl(letter);
   const formCountTone = isRightOnly ? "terracotta" : "neutral";
-
-  const hasExplicitAudioProps = isAudioLoading !== undefined || isAudioPlaying !== undefined;
-  const itemStatus = useAudioItemPlaybackStatus(
-    hasExplicitAudioProps ? null : (audioTarget?.itemKey ?? null)
-  );
-  const isLoading =
-    Boolean(audioTarget) &&
-    (isAudioLoading !== undefined ? isAudioLoading : itemStatus === "loading");
-  const isPlaying =
-    Boolean(audioTarget) &&
-    (isAudioPlaying !== undefined ? isAudioPlaying : itemStatus === "playing");
 
   const handlePlayAudio = () => {
     if (!audioTarget) return;
@@ -70,34 +55,35 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
   };
 
   return (
-    <Pressable
-      onPress={() => {
-        triggerSelectionHaptic();
-        onPress(letter);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}`}
+    <View
       testID={`letter-card-${letter.id}`}
-      style={({ pressed }) => [
+      style={[
         styles.card,
         cardWidth !== undefined && { width: cardWidth },
         {
           backgroundColor: theme.surfaceElevated,
           borderColor: isSaved ? theme.primary : theme.border,
-          opacity: pressed ? 0.84 : 1,
         },
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[styles.latinChar, { color: theme.primaryText }]}>{soundDisplay}</Text>
+        <Pressable
+          onPress={() => {
+            triggerSelectionHaptic();
+            onPress(letter);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}${isSaved ? ", bewaard" : ""}`}
+          style={({ pressed }) => [styles.soundTapArea, { opacity: pressed ? 0.72 : 1 }]}
+        >
+          <Text style={[styles.latinChar, { color: theme.primaryText }]}>{soundDisplay}</Text>
+        </Pressable>
 
         {audioTarget ? (
-          <AudioIconButton
+          <BoundAudioIconButton
+            itemId={audioTarget.itemKey}
             size="sm"
             variant="soft"
-            stopPropagation
-            playing={isPlaying}
-            loading={isLoading}
             onPress={handlePlayAudio}
             accessibilityLabel={audioTarget.accessibilityLabelNl}
           />
@@ -106,28 +92,37 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
         )}
       </View>
 
-      <View style={styles.glyphBox}>
-        <Text style={[styles.sertoGlyph, { color: theme.textPrimary }]}>
-          {padSertoText(letter.sertoIsolated)}
-        </Text>
-      </View>
+      <Pressable
+        onPress={() => {
+          triggerSelectionHaptic();
+          onPress(letter);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}${isSaved ? ", bewaard" : ""}`}
+        style={({ pressed }) => [styles.bodyTapArea, { opacity: pressed ? 0.78 : 1 }]}
+      >
+        <View style={styles.glyphBox}>
+          <Text style={[styles.sertoGlyph, { color: theme.textPrimary }]}>
+            {padSertoText(letter.sertoIsolated)}
+          </Text>
+        </View>
 
-      <Text style={[styles.nameText, { color: theme.textPrimary }]} numberOfLines={1}>
-        {letter.nameLat}
-      </Text>
+        <Text style={[styles.nameText, { color: theme.textPrimary }]}>{letter.nameLat}</Text>
 
-      <View style={styles.footerRow}>
-        <Pill label={formCountLabel} size="xs" tone={formCountTone} />
-        {isSaved && (
-          <Bookmark
-            size={11}
-            color={theme.primaryText}
-            fill={theme.primary}
-            accessibilityLabel="Bewaarde letter"
-          />
-        )}
-      </View>
-    </Pressable>
+        <View style={styles.footerRow}>
+          <Pill label={formCountLabel} size="xs" tone={formCountTone} />
+          {isSaved && (
+            <Bookmark
+              size={11}
+              color={theme.primaryText}
+              fill={theme.primary}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+          )}
+        </View>
+      </Pressable>
+    </View>
   );
 };
 
@@ -150,6 +145,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 4,
     minHeight: 28,
+  },
+  soundTapArea: {
+    flex: 1,
+    minWidth: 0,
+  },
+  bodyTapArea: {
+    width: "100%",
+    alignItems: "center",
   },
   latinChar: {
     fontFamily: SURAYT_FONTS.latinBold,

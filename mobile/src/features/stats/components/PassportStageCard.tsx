@@ -157,7 +157,13 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
           <View style={styles.sectionBlock}>
             <View style={styles.rowBetween}>
               <Text style={[styles.sectionLabel, { color: theme.textPrimary }]}>Hoofdstukken</Text>
-              <Pressable onPress={onOpenLearnPath} hitSlop={8} style={styles.inlineLink}>
+              <Pressable
+                onPress={onOpenLearnPath}
+                hitSlop={14}
+                accessibilityRole="button"
+                accessibilityLabel="Naar leerpad"
+                style={styles.inlineLink}
+              >
                 <Text style={[styles.inlineLinkText, { color: theme.primaryText }]}>
                   Naar leerpad
                 </Text>

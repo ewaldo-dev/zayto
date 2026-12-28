@@ -2,6 +2,12 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { AlphabetLetterItem } from "../../../src/core/db/repositories";
 import { LetterCard } from "../../../src/features/alphabet/components/LetterCard";
 
+const mockUseAudioItemPlaybackStatus = jest.fn(() => "idle");
+
+jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
+  useAudioItemPlaybackStatus: () => mockUseAudioItemPlaybackStatus(),
+}));
+
 function makeLetter(overrides: Partial<AlphabetLetterItem>): AlphabetLetterItem {
   return {
     id: "alpha_02_b",
@@ -33,6 +39,10 @@ function makeLetter(overrides: Partial<AlphabetLetterItem>): AlphabetLetterItem 
 }
 
 describe("LetterCard", () => {
+  beforeEach(() => {
+    mockUseAudioItemPlaybackStatus.mockReturnValue("idle");
+  });
+
   test("renders direct sound variants and symmetric '4 vormen' label without opaque '+1' badges", async () => {
     const bet = makeLetter({});
     const { getByText, queryByText } = await render(
@@ -116,8 +126,6 @@ describe("LetterCard", () => {
         letter={bet}
         soundDisplay="b / v"
         audioTarget={audioTarget}
-        isAudioLoading={false}
-        isAudioPlaying={false}
         onPlayAudio={onPlayAudio}
         onPress={jest.fn()}
       />
@@ -125,17 +133,16 @@ describe("LetterCard", () => {
 
     const idleBtn = getByLabelText("Beluister Beṯ");
     expect(idleBtn.props.accessibilityState).toMatchObject({ busy: false, disabled: false });
-    await fireEvent.press(idleBtn, { stopPropagation: jest.fn() });
+    await fireEvent.press(idleBtn);
     expect(onPlayAudio).toHaveBeenCalledWith(audioTarget);
 
     onPlayAudio.mockClear();
+    mockUseAudioItemPlaybackStatus.mockReturnValue("loading");
     await rerender(
       <LetterCard
         letter={bet}
         soundDisplay="b / v"
         audioTarget={audioTarget}
-        isAudioLoading
-        isAudioPlaying={false}
         onPlayAudio={onPlayAudio}
         onPress={jest.fn()}
       />
@@ -143,7 +150,7 @@ describe("LetterCard", () => {
 
     const loadingBtn = getByLabelText("Beluister Beṯ");
     expect(loadingBtn.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
-    await fireEvent.press(loadingBtn, { stopPropagation: jest.fn() });
+    await fireEvent.press(loadingBtn);
     expect(onPlayAudio).not.toHaveBeenCalled();
   });
 });

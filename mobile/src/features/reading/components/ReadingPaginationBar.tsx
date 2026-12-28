@@ -55,28 +55,28 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
         <SuryoyeButton
           label="Vorige"
           variant="secondary"
+          size="sm"
           haptic="selection"
           disabled={isFirst}
           onPress={onPrev}
           icon={<ChevronLeft size={16} color={isFirst ? theme.disabledText : theme.textPrimary} />}
           style={styles.navBtn}
-          labelStyle={styles.navText}
         />
 
         {isLast && hasExercises ? (
           <SuryoyeButton
             label="Naar oefeningen"
             variant="primary"
-            haptic="selection"
+            size="sm"
             onPress={onOpenExercises}
             icon={<ClipboardList size={15} color={theme.onPrimary} />}
             style={styles.navBtnPrimary}
-            labelStyle={styles.navText}
           />
         ) : (
           <SuryoyeButton
             label="Volgende"
             variant="primary"
+            size="sm"
             haptic="selection"
             disabled={isLast}
             onPress={onNext}
@@ -84,7 +84,6 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
               <ChevronRight size={16} color={isLast ? theme.disabledText : theme.onPrimary} />
             }
             style={styles.navBtnPrimary}
-            labelStyle={styles.navText}
           />
         )}
       </View>
@@ -103,6 +102,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 6,
   },
   counterText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   pctText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
@@ -117,8 +118,5 @@ const styles = StyleSheet.create({
   navBtnPrimary: {
     flex: 1.35,
     paddingHorizontal: 10,
-  },
-  navText: {
-    fontSize: 13,
   },
 });

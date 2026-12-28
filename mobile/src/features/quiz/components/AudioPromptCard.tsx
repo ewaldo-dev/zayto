@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Turtle } from "lucide-react-native";
-import { AudioIconButton } from "@suryoye-ui";
+import { AudioIconButton, PILL_ICON_SIZE, Pill } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
 interface AudioPromptCardProps {
@@ -31,6 +31,7 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
       <AudioIconButton
         size="hero"
         variant="solid"
+        playingIcon="volume"
         disabled={disabled}
         onPress={onPlayNormal}
         accessibilityLabel="Speel audio af"
@@ -46,18 +47,17 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
         </Text>
       ) : (
         onPlaySlow && (
-          <Pressable
-            onPress={onPlaySlow}
-            style={[
-              styles.slowPillSmall,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Turtle size={15} color={theme.textSecondary} />
-            <Text style={[styles.audioSlowText, { color: theme.textSecondary }]}>
-              Langzaam (0.75x)
-            </Text>
-          </Pressable>
+          <View style={styles.slowPillWrap}>
+            <Pill
+              label="Langzaam (0.75x)"
+              size="sm"
+              tone="neutral"
+              bordered
+              onPress={onPlaySlow}
+              accessibilityLabel="Langzaam afspelen (0.75x)"
+              leadingIcon={<Turtle size={PILL_ICON_SIZE.sm} color={theme.textSecondary} />}
+            />
+          </View>
         )
       )}
     </View>
@@ -78,18 +78,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 12,
   },
-  slowPillSmall: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
+  slowPillWrap: {
     marginTop: 14,
-  },
-  audioSlowText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 13,
   },
 });

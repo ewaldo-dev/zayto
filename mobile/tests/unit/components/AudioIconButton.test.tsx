@@ -78,18 +78,6 @@ describe("AudioIconButton", () => {
     expect(mockTriggerSelectionHaptic).not.toHaveBeenCalled();
   });
 
-  it("calls event.stopPropagation when stopPropagation is enabled", async () => {
-    const onPress = jest.fn();
-    const stopPropagation = jest.fn();
-    const { getByRole } = await render(
-      <AudioIconButton onPress={onPress} stopPropagation accessibilityLabel="Voorbeeld" />
-    );
-
-    await fireEvent.press(getByRole("button"), { stopPropagation });
-    expect(stopPropagation).toHaveBeenCalledTimes(1);
-    expect(onPress).toHaveBeenCalledTimes(1);
-  });
-
   it("uses xl (48) and hero (64) dimensions with zero default hitSlop", async () => {
     const { getByRole, rerender } = await render(<AudioIconButton size="xl" onPress={jest.fn()} />);
     const xlBtn = getByRole("button");

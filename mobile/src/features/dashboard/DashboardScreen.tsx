@@ -178,6 +178,7 @@ export default function DashboardScreen() {
               label={`${currentStreak}`}
               tone={tone}
               size="md"
+              accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
               leadingIcon={
                 <Flame
                   size={PILL_ICON_SIZE.md}
@@ -191,6 +192,7 @@ export default function DashboardScreen() {
               label={`Lvl ${levelProg.level}`}
               tone="elevated"
               size="md"
+              accessibilityLabel={`Level ${levelProg.level}`}
               leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
             />
           </View>
