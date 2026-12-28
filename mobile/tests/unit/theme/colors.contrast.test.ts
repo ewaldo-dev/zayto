@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
+import { resolvePillColors } from "@suryoye-ui";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
 import { contrastRatio, parseColorOver } from "../../helpers/contrast";
 
@@ -78,6 +79,14 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
 
     for (const [fg, bg] of pairs) {
       expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+    }
+
+    const translucent = resolvePillColors("solidTranslucent", theme);
+    for (const heroBg of [theme.olive, theme.primary, theme.terracotta, theme.error]) {
+      const composited = compositeToHex(translucent.bg, heroBg);
+      expect(contrastRatio(translucent.text, composited)).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT_RATIO
+      );
     }
   });
 

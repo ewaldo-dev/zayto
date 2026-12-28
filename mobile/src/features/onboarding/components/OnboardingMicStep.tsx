@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { CheckCircle2, Mic, ShieldCheck } from "lucide-react-native";
-import { OpenSettingsButton } from "../../../components/suryoye-ui/OpenSettingsButton";
+import { OpenSettingsButton } from "@suryoye-ui";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -83,11 +83,9 @@ export function OnboardingMicStep({
             in je toestelinstellingen.
           </Text>
           {!canAskAgain && onOpenSettings && (
-            <OpenSettingsButton
-              theme={theme}
-              onPress={onOpenSettings}
-              backgroundColor={theme.surfaceElevated}
-            />
+            <View style={{ marginTop: 12 }}>
+              <OpenSettingsButton onPress={onOpenSettings} />
+            </View>
           )}
         </View>
       )}

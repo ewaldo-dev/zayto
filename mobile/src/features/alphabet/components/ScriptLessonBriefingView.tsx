@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { Pill, PILL_ICON_SIZE, resolvePillColors, SuryoyeButton } from "@suryoye-ui";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -71,6 +70,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
     speakingMode,
     hasSpeakingSupport
   );
+  const metaPillColors = resolvePillColors("neutral", theme);
 
   return (
     <View style={styles.wrapper}>
@@ -86,22 +86,20 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
         </Text>
 
         <View style={styles.metaRow}>
-          <View
-            style={[styles.metaPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <Layers size={13} color={theme.primaryText} />
-            <Text style={[styles.metaText, { color: theme.textSecondary }]}>
-              {lesson.roundMetaNl}
-            </Text>
-          </View>
-          <View
-            style={[styles.metaPill, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <Clock size={13} color={theme.primaryText} />
-            <Text style={[styles.metaText, { color: theme.textSecondary }]}>
-              ± {estimatedMinutes} min
-            </Text>
-          </View>
+          <Pill
+            label={lesson.roundMetaNl}
+            size="sm"
+            tone="neutral"
+            bordered
+            leadingIcon={<Layers size={PILL_ICON_SIZE.sm} color={metaPillColors.text} />}
+          />
+          <Pill
+            label={`± ${estimatedMinutes} min`}
+            size="sm"
+            tone="neutral"
+            bordered
+            leadingIcon={<Clock size={PILL_ICON_SIZE.sm} color={metaPillColors.text} />}
+          />
         </View>
 
         <View
@@ -214,16 +212,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 16,
   },
-  metaPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-  },
-  metaText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   previewBox: {
     width: "100%",
     borderRadius: 18,

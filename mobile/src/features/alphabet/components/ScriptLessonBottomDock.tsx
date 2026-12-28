@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from "lucide-react-native";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -47,11 +47,11 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
               <SuryoyeButton
                 label="Vorige"
                 variant="secondary"
+                size="sm"
                 haptic="none"
                 icon={<ArrowLeft size={16} color={theme.textPrimary} />}
                 onPress={onStepBack}
                 style={styles.backStepBtn}
-                labelStyle={styles.backStepLabel}
               />
             )}
             <SuryoyeButton

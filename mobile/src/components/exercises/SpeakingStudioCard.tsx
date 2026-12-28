@@ -10,7 +10,7 @@ import {
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
-import { Pill } from "../suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { ShadowRecorderControl } from "./ShadowRecorderControl";
 
 export interface SpeakingStudioCardProps {

@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { Clock, SlidersHorizontal, X } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
-import { SearchField } from "../../../components/suryoye-ui/SearchField";
+import { Pill, PILL_ROW_HIT_SLOP, SearchField } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";

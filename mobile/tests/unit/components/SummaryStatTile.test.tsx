@@ -1,10 +1,7 @@
 import React from "react";
 import { StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
-import {
-  SummaryStatTile,
-  SummaryStatTone,
-} from "../../../src/components/suryoye-ui/SummaryStatTile";
+import { SummaryStatTile, SummaryStatTone } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 describe("SummaryStatTile", () => {

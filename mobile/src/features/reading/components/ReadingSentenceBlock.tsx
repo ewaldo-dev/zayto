@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Eye, EyeOff, Languages } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
+import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingGlossaryItem, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";

@@ -1,10 +1,7 @@
 import type React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Languages, Layers, List } from "lucide-react-native";
-import {
-  SegmentedControl,
-  type SegmentedControlOption,
-} from "../../../components/suryoye-ui/SegmentedControl";
+import { SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
 import type { ReadingScriptMode, ReadingViewMode } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";

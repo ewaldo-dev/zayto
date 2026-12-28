@@ -2,9 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, ChevronRight, RotateCcw, Volume2 } from "lucide-react-native";
-import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
-import { KeyboardScrollSpacer } from "../../../components/suryoye-ui/KeyboardScrollSpacer";
-import { SearchField } from "../../../components/suryoye-ui/SearchField";
+import { EmptyStateView, KeyboardScrollSpacer, SearchField, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
@@ -176,14 +174,17 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
               </Text>
             )}
             {filteredReadings.length === 0 ? (
-              <EmptyStateView
-                message="Geen verhalen gevonden voor deze zoekterm."
-                actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
-                actionVariant="primary"
-                actionHaptic="selection"
-                actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
-                onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
-              />
+              <SurfaceCard padding="lg" style={styles.emptyCard}>
+                <EmptyStateView
+                  variant="inline"
+                  message="Geen verhalen gevonden voor deze zoekterm."
+                  actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
+                  actionVariant="primary"
+                  actionHaptic="selection"
+                  actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
+                  onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
+                />
+              </SurfaceCard>
             ) : (
               filteredReadings.map((story, idx) => {
                 const totalParas = story.paragraphs.length;
@@ -286,14 +287,17 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
               </Text>
             )}
             {surcofoGroups.length === 0 ? (
-              <EmptyStateView
-                message="Geen grammaticaonderwerpen gevonden voor deze zoekterm."
-                actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
-                actionVariant="primary"
-                actionHaptic="selection"
-                actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
-                onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
-              />
+              <SurfaceCard padding="lg" style={styles.emptyCard}>
+                <EmptyStateView
+                  variant="inline"
+                  message="Geen grammaticaonderwerpen gevonden voor deze zoekterm."
+                  actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
+                  actionVariant="primary"
+                  actionHaptic="selection"
+                  actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
+                  onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
+                />
+              </SurfaceCard>
             ) : (
               surcofoGroups.map((group) => (
                 <View key={group.key} style={styles.groupBlock}>
@@ -367,21 +371,8 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     marginBottom: 4,
   },
-  emptyStateWrap: {
-    alignItems: "center",
-    paddingVertical: 20,
-    gap: 12,
-  },
-  emptyState: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  resetBtn: {
-    alignSelf: "center",
-  },
-  resetIcon: {
-    flexShrink: 0,
+  emptyCard: {
+    marginTop: 8,
   },
   storyCard: {
     flexDirection: "row",

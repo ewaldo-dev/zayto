@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ChevronLeft, ChevronRight, ClipboardList } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -42,75 +42,49 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
         <Text style={[styles.pctText, { color: theme.textMuted }]}>{Math.round(progressPct)}%</Text>
       </View>
 
-      <View style={[styles.track, { backgroundColor: theme.surface }]}>
-        <View
-          style={[
-            styles.fill,
-            { backgroundColor: theme.primary, width: `${Math.min(100, progressPct)}%` },
-          ]}
-        />
-      </View>
+      <SmoothProgressBar
+        progressPct={progressPct}
+        trackColor={theme.surface}
+        fillColor={theme.primary}
+        height={6}
+        radius={3}
+        fullWidth
+      />
 
       <View style={styles.btnRow}>
-        <Pressable
-          onPress={() => {
-            if (isFirst) return;
-            triggerSelectionHaptic();
-            onPrev();
-          }}
+        <SuryoyeButton
+          label="Vorige"
+          variant="secondary"
+          size="sm"
+          haptic="selection"
           disabled={isFirst}
-          style={[
-            styles.navBtn,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              opacity: isFirst ? 0.42 : 1,
-            },
-          ]}
-        >
-          <ChevronLeft size={16} color={theme.textPrimary} />
-          <Text style={[styles.navText, { color: theme.textPrimary }]}>Vorige</Text>
-        </Pressable>
+          onPress={onPrev}
+          icon={<ChevronLeft size={16} color={isFirst ? theme.disabledText : theme.textPrimary} />}
+          style={styles.navBtn}
+        />
 
         {isLast && hasExercises ? (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onOpenExercises();
-            }}
-            style={[styles.navBtnPrimary, { backgroundColor: theme.primary }]}
-          >
-            <ClipboardList size={15} color={theme.onPrimary} />
-            <Text style={[styles.navTextPrimary, { color: theme.onPrimary }]}>Naar oefeningen</Text>
-          </Pressable>
+          <SuryoyeButton
+            label="Naar oefeningen"
+            variant="primary"
+            size="sm"
+            onPress={onOpenExercises}
+            icon={<ClipboardList size={15} color={theme.onPrimary} />}
+            style={styles.navBtnPrimary}
+          />
         ) : (
-          <Pressable
-            onPress={() => {
-              if (isLast) return;
-              triggerSelectionHaptic();
-              onNext();
-            }}
+          <SuryoyeButton
+            label="Volgende"
+            variant="primary"
+            size="sm"
+            haptic="selection"
             disabled={isLast}
-            style={[
-              styles.navBtnPrimary,
-              {
-                backgroundColor: isLast ? theme.surface : theme.primary,
-                borderWidth: isLast ? 1 : 0,
-                borderColor: theme.border,
-                opacity: isLast ? 0.45 : 1,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.navTextPrimary,
-                { color: isLast ? theme.textSecondary : theme.onPrimary },
-              ]}
-            >
-              Volgende
-            </Text>
-            <ChevronRight size={16} color={isLast ? theme.textSecondary : theme.onPrimary} />
-          </Pressable>
+            onPress={onNext}
+            trailingIcon={
+              <ChevronRight size={16} color={isLast ? theme.disabledText : theme.onPrimary} />
+            }
+            style={styles.navBtnPrimary}
+          />
         )}
       </View>
     </View>
@@ -128,48 +102,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 6,
   },
   counterText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   pctText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  fill: {
-    height: "100%",
-    borderRadius: 3,
-  },
   btnRow: {
     flexDirection: "row",
     gap: 10,
   },
   navBtn: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    borderRadius: 12,
-    borderWidth: 1,
     paddingHorizontal: 10,
-    paddingVertical: 11,
   },
-  navText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
   navBtnPrimary: {
     flex: 1.35,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
     paddingHorizontal: 10,
-    paddingVertical: 11,
-  },
-  navTextPrimary: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    flexShrink: 1,
-    textAlign: "center",
   },
 });

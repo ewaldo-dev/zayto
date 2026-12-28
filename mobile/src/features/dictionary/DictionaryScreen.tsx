@@ -6,7 +6,7 @@ import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
+import { KeyboardScrollSpacer } from "@suryoye-ui";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
 import { AlphabetModeBar } from "./components/AlphabetModeBar";

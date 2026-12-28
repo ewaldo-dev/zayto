@@ -6,14 +6,14 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useRootAppBootstrap } from "../hooks/useRootAppBootstrap";
 import { useSuryoyeTheme } from "../theme/colors";
-import { AudioErrorBanner } from "../components/suryoye-ui/AudioErrorBanner";
-import { AppErrorView } from "../components/suryoye-ui/AppErrorView";
-import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
-import { RootErrorCatcher } from "../components/suryoye-ui/RootErrorBoundary";
-import { XpGainToast } from "../components/suryoye-ui/XpGainToast";
+import { AudioErrorBanner } from "../components/shell/AudioErrorBanner";
+import { LevelUpModal } from "../components/shell/LevelUpModal";
+import { XpGainToast } from "../components/shell/XpGainToast";
+import { AppErrorView } from "../components/errors/AppErrorView";
+import { RootErrorCatcher } from "../components/errors/RootErrorBoundary";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
 
-export { RootErrorBoundary as ErrorBoundary } from "../components/suryoye-ui/RootErrorBoundary";
+export { RootErrorBoundary as ErrorBoundary } from "../components/errors/RootErrorBoundary";
 
 // Keep app shell strictly LTR so explicit `row-reverse` Serto builders never double-flip on RTL locales.
 I18nManager.allowRTL(false);

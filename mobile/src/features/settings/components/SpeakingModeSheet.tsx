@@ -1,9 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Mic, MicOff } from "lucide-react-native";
-import { OpenSettingsButton } from "../../../components/suryoye-ui/OpenSettingsButton";
-import { OptionSheet, OptionSheetSection } from "../../../components/suryoye-ui/OptionSheet";
-import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
+import { OpenSettingsButton, OptionSheet, OptionSheetSection, SheetOptionRow } from "@suryoye-ui";
 import { SPEAKING_SETTINGS_TITLE_NL } from "../../../core/config/learningPreferencesCopy";
 import {
   buildSpeakingModeOptions,
@@ -80,11 +78,9 @@ export const SpeakingModeSheet: React.FC<SpeakingModeSheetProps> = ({
               <Text style={[styles.noticeText, { color: theme.textPrimary }]}>
                 Microfoontoegang staat uit in je toestelinstellingen.
               </Text>
-              <OpenSettingsButton
-                theme={theme}
-                onPress={onOpenSettings}
-                backgroundColor={theme.surfaceElevated}
-              />
+              <View style={{ marginTop: 12 }}>
+                <OpenSettingsButton onPress={onOpenSettings} />
+              </View>
             </>
           ) : (
             <Text style={[styles.noticeText, { color: theme.textSecondary }]}>

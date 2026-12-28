@@ -3,8 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Check, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { Pill } from "../suryoye-ui/Pill";
-import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
+import { Pill, SuryoyeButton } from "@suryoye-ui";
 
 interface ShadowWebFallbackProps {
   kinestheticCheckNl?: string | null;

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, MoveLeft } from "lucide-react-native";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -35,6 +36,7 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
   const theme = useSuryoyeTheme();
   const [internalIndex, setInternalIndex] = useState(0);
   const [internalVisited, setInternalVisited] = useState<number[]>([0]);
+  const rtlPillColors = resolvePillColors("primary", theme);
 
   const cards = getInteractiveJoiningCards(model);
   const currentIdx = Math.min(
@@ -65,10 +67,14 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
             ({visitedCount}/{cards.length})
           </Text>
         </View>
-        <View style={[styles.rtlPill, { backgroundColor: theme.primarySoft }]}>
-          <MoveLeft size={12} color={theme.primaryText} strokeWidth={2.2} />
-          <Text style={[styles.rtlText, { color: theme.primaryText }]}>Rechts naar links</Text>
-        </View>
+        <Pill
+          label="Rechts naar links"
+          size="sm"
+          tone="primary"
+          leadingIcon={
+            <MoveLeft size={PILL_ICON_SIZE.sm} color={rtlPillColors.text} strokeWidth={2.2} />
+          }
+        />
       </View>
 
       {/* RTL tab order: Los on the right, Einde on the left */}
@@ -100,7 +106,6 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
                     styles.tabLabel,
                     { color: isSelected ? theme.primaryText : theme.textSecondary },
                   ]}
-                  numberOfLines={1}
                 >
                   {card.shortLabelNl}
                 </Text>
@@ -130,12 +135,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     marginBottom: 8,
     gap: 8,
   },
   headingGroup: {
     flexDirection: "row",
     alignItems: "center",
+    minWidth: 0,
+    flexShrink: 1,
     gap: 5,
   },
   heading: {
@@ -147,15 +155,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 10,
   },
-  rtlPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  rtlText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   tabTrack: {
     flexDirection: "row-reverse",
     borderRadius: 14,

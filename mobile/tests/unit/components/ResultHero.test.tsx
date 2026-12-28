@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { render } from "@testing-library/react-native";
-import { ResultHero } from "../../../src/components/suryoye-ui/ResultHero";
+import { ResultHero } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 describe("ResultHero", () => {

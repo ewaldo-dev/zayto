@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
+import { EmptyStateView } from "@suryoye-ui";
 import { VocabularyBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
@@ -154,9 +155,10 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
           </View>
         </>
       ) : (
-        <Text style={[styles.emptyVocabText, { color: theme.textSecondary }]}>
-          Nog geen woorden beschikbaar. Zodra de woordenlijst is geladen, zie je hier je voortgang.
-        </Text>
+        <EmptyStateView
+          variant="inline"
+          message="Nog geen woorden beschikbaar. Zodra de woordenlijst is geladen, zie je hier je voortgang."
+        />
       )}
     </View>
   );
@@ -220,10 +222,5 @@ const styles = StyleSheet.create({
   vocabCaption: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
-  },
-  emptyVocabText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 20,
   },
 });

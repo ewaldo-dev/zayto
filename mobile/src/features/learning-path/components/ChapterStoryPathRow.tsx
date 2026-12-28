@@ -4,7 +4,7 @@ import { BookOpen, Lock } from "lucide-react-native";
 import type { ChapterStoryProgress } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import type { ChapterStoryRailState } from "../../chapter-story/model/chapterStoryModel";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";

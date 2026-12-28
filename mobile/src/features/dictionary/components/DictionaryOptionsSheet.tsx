@@ -1,9 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowDownAZ, BookMarked } from "lucide-react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
-import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
+import { BottomSheet, SheetHeader, SheetOptionRow } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { DictionaryFilter, DictionarySortMode } from "../dictionaryModel";

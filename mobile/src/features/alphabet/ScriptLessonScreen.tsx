@@ -3,9 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native";
-import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
-import { Pill } from "../../components/suryoye-ui/Pill";
-import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
+import { EmptyStateView, Pill, SmoothProgressBar } from "@suryoye-ui";
 import { SILENT_MODE_LABEL_NL } from "../../core/config/learningPreferencesCopy";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -127,7 +125,12 @@ export default function ScriptLessonScreen() {
       {/* 1. Calm 3-Element Tunnel-Vision Top Bar: Back + Smooth Animated Bar + Neutral Mute */}
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
-          <Pressable onPress={exitGuard.requestExit} hitSlop={10} accessibilityLabel="Sluiten">
+          <Pressable
+            onPress={exitGuard.requestExit}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Sluiten"
+          >
             <ArrowLeft size={22} color={theme.textPrimary} />
           </Pressable>
 
@@ -141,8 +144,7 @@ export default function ScriptLessonScreen() {
               haptic
               onPress={ctrl.handleUnmuteSpeakingSession}
               accessibilityLabel="Spreken weer aanzetten"
-              leadingIcon={<MicOff size={14} color={theme.textMuted} />}
-              textStyle={{ color: theme.textMuted }}
+              leadingIcon={<MicOff size={14} color={theme.textSecondary} />}
             />
           )}
 
@@ -154,8 +156,7 @@ export default function ScriptLessonScreen() {
               haptic
               onPress={ctrl.handleUnmuteWritingSession}
               accessibilityLabel="Schrijven weer aanzetten"
-              leadingIcon={<PenOff size={14} color={theme.textMuted} />}
-              textStyle={{ color: theme.textMuted }}
+              leadingIcon={<PenOff size={14} color={theme.textSecondary} />}
             />
           )}
 
@@ -169,12 +170,11 @@ export default function ScriptLessonScreen() {
             accessibilityLabel={SILENT_MODE_LABEL_NL}
             leadingIcon={
               ctrl.silentMode ? (
-                <VolumeX size={14} color={theme.textMuted} />
+                <VolumeX size={14} color={theme.textSecondary} />
               ) : (
                 <Volume2 size={14} color={theme.textSecondary} />
               )
             }
-            textStyle={{ color: ctrl.silentMode ? theme.textMuted : theme.textSecondary }}
           />
         </View>
       </View>

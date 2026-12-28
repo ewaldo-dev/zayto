@@ -1,12 +1,15 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Volume2 } from "lucide-react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SearchField } from "../../../components/suryoye-ui/SearchField";
-import { SegmentedControl } from "../../../components/suryoye-ui/SegmentedControl";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
-import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
+import {
+  BottomSheet,
+  EmptyStateView,
+  SearchField,
+  SegmentedControl,
+  SheetHeader,
+  SuryoyeButton,
+  WordListRow,
+} from "@suryoye-ui";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -163,6 +166,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
             showsVerticalScrollIndicator
             nestedScrollEnabled
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             bounces={false}
           >
             {Boolean(selectedItem.suraytSerto) && (
@@ -181,6 +185,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               <SuryoyeButton
                 label="Beluister woorduitspraak (woordenboek)"
                 variant="secondary"
+                size="sm"
                 haptic="selection"
                 icon={<Volume2 size={15} color={theme.primaryText} />}
                 onPress={() => {
@@ -192,17 +197,16 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                   );
                 }}
                 style={styles.audioBtn}
-                labelStyle={styles.audioBtnText}
               />
             )}
 
             <SuryoyeButton
               label={`Bekijk volledige woordenlijst (${glossary.length})`}
               variant="secondary"
+              size="sm"
               haptic="selection"
               onPress={() => onSelectItem(null)}
               style={styles.allLinkBtn}
-              labelStyle={styles.allLinkText}
             />
           </ScrollView>
         ) : (
@@ -239,11 +243,12 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               showsVerticalScrollIndicator
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               initialNumToRender={16}
               ListEmptyComponent={
-                <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                  Geen woordverklaringen gevonden.
-                </Text>
+                <View style={styles.emptyListWrap}>
+                  <EmptyStateView variant="inline" message="Geen woordverklaringen gevonden." />
+                </View>
               }
             />
           </View>
@@ -287,13 +292,10 @@ const styles = StyleSheet.create({
     minHeight: 0,
   },
   glossaryRowPad: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
   },
   scrollList: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
-  emptyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    textAlign: "center",
+  emptyListWrap: {
     paddingVertical: 24,
   },
   separator: {

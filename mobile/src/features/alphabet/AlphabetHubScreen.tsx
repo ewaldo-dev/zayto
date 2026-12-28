@@ -10,11 +10,16 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
-import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../components/suryoye-ui/Pill";
-import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
-import { SearchField } from "../../components/suryoye-ui/SearchField";
-import { SegmentedControl } from "../../components/suryoye-ui/SegmentedControl";
+import {
+  EmptyStateView,
+  KeyboardScrollSpacer,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  ScreenTopBar,
+  SearchField,
+  SegmentedControl,
+  SurfaceCard,
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -243,16 +248,16 @@ export default function AlphabetHubScreen() {
             )}
 
             {ctrl.visibleLetters.length === 0 ? (
-              <View
-                style={[
-                  styles.emptyBox,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  Geen letters gevonden voor &quot;{ctrl.searchQuery}&quot;.
-                </Text>
-              </View>
+              <SurfaceCard padding="lg">
+                <EmptyStateView
+                  variant="inline"
+                  message={
+                    ctrl.searchQuery.trim().length > 0
+                      ? `Geen letters gevonden voor "${ctrl.searchQuery.trim()}".`
+                      : "Geen letters gevonden."
+                  }
+                />
+              </SurfaceCard>
             ) : (
               <View
                 style={styles.letterGrid}
@@ -391,16 +396,5 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "stretch",
     gap: LETTER_GRID_GAP,
-  },
-  emptyBox: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 20,
-    alignItems: "center",
-  },
-  emptyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    textAlign: "center",
   },
 });

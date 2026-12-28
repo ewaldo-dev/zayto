@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { Pill } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -48,17 +49,7 @@ export function LicenseAccordionCard({
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <Text style={[styles.badgeText, { color: theme.textSecondary }]}>{licenseLabel}</Text>
-          </View>
+          <Pill size="sm" tone="neutral" bordered label={licenseLabel} />
         </View>
 
         {summary ? (
@@ -152,16 +143,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     flexShrink: 1,
-  },
-  badge: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-  },
-  badgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   summary: {
     fontFamily: SURAYT_FONTS.latinRegular,

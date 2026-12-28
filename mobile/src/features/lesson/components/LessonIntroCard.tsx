@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
@@ -19,7 +19,7 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const scriptMode = useAppStore((s) => s.scriptMode);
-  const effectiveMode = scriptMode === "dual" ? (showLatin ? "dual" : "serto_only") : scriptMode;
+  const isDualStaged = scriptMode === "dual" && !showLatin;
 
   return (
     <View
@@ -28,14 +28,40 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
         { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
       ]}
     >
-      <DualScriptText
-        serto={word.suraytSerto}
-        latin={showLatin || scriptMode === "latin_only" ? word.suraytLat : " "}
-        forceMode={effectiveMode}
-        variant="hero"
-        bold
-        align="center"
-      />
+      {isDualStaged ? (
+        <View style={styles.stagedScriptWrap}>
+          <DualScriptText
+            serto={word.suraytSerto}
+            latin={word.suraytLat}
+            forceMode="serto_only"
+            variant="hero"
+            bold
+            align="center"
+          />
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.hiddenLatinPlaceholder}
+          >
+            <DualScriptText
+              serto=""
+              latin={word.suraytLat}
+              forceMode="latin_only"
+              variant="hero"
+              align="center"
+            />
+          </View>
+        </View>
+      ) : (
+        <DualScriptText
+          serto={word.suraytSerto}
+          latin={word.suraytLat}
+          forceMode={scriptMode}
+          variant="hero"
+          bold
+          align="center"
+        />
+      )}
 
       <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
@@ -52,6 +78,7 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
       <View style={styles.audioControlsRow}>
         <Pressable
           onPress={() => onPlayAudio(0.75)}
+          accessibilityRole="button"
           accessibilityLabel="Langzaam afspelen"
           style={({ pressed }) => [
             styles.audioCircleSecondary,
@@ -65,20 +92,14 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
           <Text style={[styles.slowRateLabel, { color: theme.textSecondary }]}>0.75x</Text>
         </Pressable>
 
-        <Pressable
+        <BoundAudioIconButton
+          itemId={word.id}
+          size="hero"
+          variant="solid"
+          playingIcon="volume"
           onPress={() => onPlayAudio(1.0)}
           accessibilityLabel="Beluister uitspraak"
-          style={({ pressed }) => [
-            styles.audioCirclePrimary,
-            {
-              backgroundColor: theme.primary,
-              opacity: pressed ? 0.88 : 1,
-              transform: [{ scale: pressed ? 0.95 : 1 }],
-            },
-          ]}
-        >
-          <Volume2 size={26} color={theme.onPrimary} />
-        </Pressable>
+        />
       </View>
     </View>
   );
@@ -91,6 +112,12 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
     paddingHorizontal: 22,
     alignItems: "center",
+  },
+  stagedScriptWrap: {
+    alignItems: "center",
+  },
+  hiddenLatinPlaceholder: {
+    opacity: 0,
   },
   divider: { width: "45%", height: 1, marginVertical: 20 },
   introTranslation: {
@@ -108,14 +135,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 18,
     marginTop: 28,
-  },
-  audioCirclePrimary: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 3,
   },
   audioCircleSecondary: {
     width: 46,

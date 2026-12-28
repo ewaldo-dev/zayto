@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertTriangle, Clock, X } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
-import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
+import { Pill, SmoothProgressBar } from "@suryoye-ui";
 import { formatClockDuration } from "../../../engine/timeFormat";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";

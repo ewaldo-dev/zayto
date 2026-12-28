@@ -1,9 +1,6 @@
 import React from "react";
 import { BookOpen, BookText, Search } from "lucide-react-native";
-import {
-  SegmentedControl,
-  type SegmentedControlOption,
-} from "../../../components/suryoye-ui/SegmentedControl";
+import { SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
 
 export type NaslagSection = "words" | "readings" | "surcofo";
 

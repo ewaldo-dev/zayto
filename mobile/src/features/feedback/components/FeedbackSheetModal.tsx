@@ -1,10 +1,7 @@
 import React, { useState } from "react";
 import { Image, Keyboard, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { History, Send } from "lucide-react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";

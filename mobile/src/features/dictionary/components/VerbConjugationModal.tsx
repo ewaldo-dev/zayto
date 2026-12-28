@@ -1,8 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { BottomSheet, SheetHeader } from "@suryoye-ui";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";

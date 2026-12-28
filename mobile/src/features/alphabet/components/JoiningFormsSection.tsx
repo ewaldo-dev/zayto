@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { MoveLeft } from "lucide-react-native";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { LetterJoiningModel } from "../model/alphabetHubModel";
@@ -25,6 +26,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
   showIntro = true,
 }) => {
   const theme = useSuryoyeTheme();
+  const rtlPillColors = resolvePillColors("primary", theme);
 
   return (
     <View style={styles.wrapper}>
@@ -32,10 +34,14 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]} accessibilityRole="header">
           VERBINDINGSVORMEN
         </Text>
-        <View style={[styles.rtlPillWrap, { backgroundColor: theme.primarySoft }]}>
-          <MoveLeft size={13} color={theme.primaryText} strokeWidth={2.2} />
-          <Text style={[styles.rtlPillText, { color: theme.primaryText }]}>Rechts naar links</Text>
-        </View>
+        <Pill
+          label="Rechts naar links"
+          size="sm"
+          tone="primary"
+          leadingIcon={
+            <MoveLeft size={PILL_ICON_SIZE.sm} color={rtlPillColors.text} strokeWidth={2.2} />
+          }
+        />
       </View>
 
       {!compact && showIntro && (
@@ -64,9 +70,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
                     {card.stepNumber}
                   </Text>
                 </View>
-                <Text style={[styles.formLabel, { color: theme.textPrimary }]} numberOfLines={1}>
-                  {card.labelNl}
-                </Text>
+                <Text style={[styles.formLabel, { color: theme.textPrimary }]}>{card.labelNl}</Text>
               </View>
 
               <View style={styles.glyphStage}>
@@ -110,6 +114,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
     marginBottom: 6,
     marginTop: 6,
   },
@@ -117,18 +123,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     letterSpacing: 0.8,
-  },
-  rtlPillWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  rtlPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   introText: {
     fontFamily: SURAYT_FONTS.latinRegular,

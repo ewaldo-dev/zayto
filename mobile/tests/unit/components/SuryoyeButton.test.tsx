@@ -6,10 +6,7 @@ import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../src/core/utils/hapticsUtils";
-import {
-  SuryoyeButton,
-  SuryoyeButtonVariant,
-} from "../../../src/components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton, SuryoyeButtonVariant } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
@@ -62,6 +59,7 @@ describe("SuryoyeButton", () => {
   test("supports custom style override, icon, and trailingIcon", async () => {
     const { getByRole, getByTestId } = await render(
       <SuryoyeButton
+        testID="verder-btn"
         label="Verder"
         variant="saffron"
         style={{ flex: 1 }}
@@ -75,13 +73,13 @@ describe("SuryoyeButton", () => {
     expect(buttonStyle.flex).toBe(1);
     expect(getByTestId("leading-icon")).toBeTruthy();
     expect(getByTestId("trailing-icon")).toBeTruthy();
-    const iconWrapStyle = StyleSheet.flatten(getByTestId("button-icon-wrap").props.style) as {
+    const iconWrapStyle = StyleSheet.flatten(getByTestId("verder-btn-icon-wrap").props.style) as {
       flexShrink?: number;
       alignItems?: string;
       justifyContent?: string;
     };
     const trailingWrapStyle = StyleSheet.flatten(
-      getByTestId("button-trailing-icon-wrap").props.style
+      getByTestId("verder-btn-trailing-icon-wrap").props.style
     ) as {
       flexShrink?: number;
       alignItems?: string;

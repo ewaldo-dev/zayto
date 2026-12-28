@@ -2,8 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Play } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill } from "../../../components/suryoye-ui/Pill";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { EmptyStateView, Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -42,10 +41,10 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
       </View>
 
       {struggleWords.length === 0 ? (
-        <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-          Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de lastigste hier
-          vanzelf zodat je ze gericht kunt herhalen.
-        </Text>
+        <EmptyStateView
+          variant="inline"
+          message="Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de lastigste hier vanzelf zodat je ze gericht kunt herhalen."
+        />
       ) : (
         <View>
           <SuryoyeButton
@@ -79,7 +78,6 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
                 label={`${Math.max(1, item.lapses, item.totalReviews - item.totalCorrect)}x fout`}
                 tone="primary"
                 size="xs"
-                style={styles.missPill}
               />
 
               {(item.audioUrl || item.audioAltUrl) && (
@@ -122,7 +120,6 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, flexShrink: 1, minWidth: 0 },
   cardMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, flexShrink: 0 },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 20 },
   practiceBtn: {
     marginBottom: 12,
   },
@@ -138,5 +135,4 @@ const styles = StyleSheet.create({
     paddingRight: 10,
   },
   wordTrans: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
-  missPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexShrink: 0 },
 });

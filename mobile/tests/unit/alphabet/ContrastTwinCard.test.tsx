@@ -5,7 +5,6 @@ describe("ContrastTwinCard", () => {
   test("renders compact single-border strip showing only the earlier twin letter and symmetric tip", async () => {
     const { getByText } = await render(
       <ContrastTwinCard
-        currentSerto="ܪ"
         currentNameNl="Rish"
         currentSound="r"
         hint={{

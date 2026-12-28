@@ -38,63 +38,68 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
           : "transparent";
 
     return (
-      <Pressable
-        onPress={() => onPressRow(entry)}
-        accessibilityRole="button"
-        accessibilityLabel={`${primaryText}, ${secondaryText}`}
-        style={({ pressed }) => [
+      <View
+        style={[
           styles.rowCard,
           isStacked ? styles.rowCardStacked : styles.rowCardCompact,
           {
             backgroundColor: theme.surfaceElevated,
             borderColor: theme.border,
-            opacity: pressed ? 0.88 : 1,
           },
         ]}
       >
         <View style={[styles.statusAccent, { backgroundColor: statusBarColor }]} />
 
-        {isStacked ? (
-          <View style={styles.stackedContent}>
-            <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={2}>
-              {primaryText}
-            </Text>
-            <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={2}>
-              {secondaryText}
-            </Text>
-            {displaySerto.length > 0 && (
-              <Text style={[SERTO_ROW_STYLE, styles.sertoStacked, { color: theme.textPrimary }]}>
-                {displaySerto}
-              </Text>
-            )}
-          </View>
-        ) : (
-          <View style={styles.twoColContent}>
-            <View style={styles.leftCol}>
-              <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={1}>
+        <Pressable
+          onPress={() => onPressRow(entry)}
+          accessibilityRole="button"
+          accessibilityLabel={`${primaryText}, ${secondaryText}`}
+          style={({ pressed }) => [styles.rowTapArea, { opacity: pressed ? 0.8 : 1 }]}
+        >
+          {isStacked ? (
+            <View style={styles.stackedContent}>
+              <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={2}>
                 {primaryText}
               </Text>
-              <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={2}>
                 {secondaryText}
               </Text>
-            </View>
-
-            {displaySerto.length > 0 && (
-              <View style={styles.rightCol}>
-                <Text style={[SERTO_ROW_STYLE, styles.sertoInline, { color: theme.textPrimary }]}>
+              {displaySerto.length > 0 && (
+                <Text style={[SERTO_ROW_STYLE, styles.sertoStacked, { color: theme.textPrimary }]}>
                   {displaySerto}
                 </Text>
+              )}
+            </View>
+          ) : (
+            <View style={styles.twoColContent}>
+              <View style={styles.leftCol}>
+                <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={1}>
+                  {primaryText}
+                </Text>
+                <Text
+                  style={[styles.secondaryLat, { color: theme.textSecondary }]}
+                  numberOfLines={1}
+                >
+                  {secondaryText}
+                </Text>
               </View>
-            )}
-          </View>
-        )}
+
+              {displaySerto.length > 0 && (
+                <View style={styles.rightCol}>
+                  <Text style={[SERTO_ROW_STYLE, styles.sertoInline, { color: theme.textPrimary }]}>
+                    {displaySerto}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+        </Pressable>
 
         <View style={styles.actionsCol}>
           {Boolean(word.audioUrl || word.audioAltUrl) && (
             <BoundAudioIconButton
               itemId={word.id}
               onPress={() => onPressAudio(entry)}
-              stopPropagation
               size="md"
               accessibilityLabel={`Beluister ${displayLatin}`}
               stopAccessibilityLabel={`Stop ${displayLatin}`}
@@ -102,7 +107,7 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
           )}
           <ChevronRight size={15} color={theme.textMuted} />
         </View>
-      </Pressable>
+      </View>
     );
   }
 );
@@ -123,6 +128,10 @@ const styles = StyleSheet.create({
   },
   rowCardCompact: {
     height: 62,
+  },
+  rowTapArea: {
+    flex: 1,
+    minWidth: 0,
   },
   rowCardStacked: {
     minHeight: 118,

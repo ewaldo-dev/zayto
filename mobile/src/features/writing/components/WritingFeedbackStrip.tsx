@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Pill, PillTone, resolvePillColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { WritingEvaluationResult } from "../model/writingTypes";
@@ -29,19 +30,13 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
     );
   }
 
-  const scoreTone =
+  const scoreTone: PillTone =
     evaluation.tier === "pass"
-      ? theme.success
+      ? "solidSuccess"
       : evaluation.tier === "close"
-        ? theme.terracotta
-        : theme.error;
-
-  const scoreTextTone =
-    evaluation.tier === "pass"
-      ? theme.onSuccess
-      : evaluation.tier === "close"
-        ? theme.onTerracotta
-        : theme.onError;
+        ? "solidTerracotta"
+        : "solidError";
+  const scoreColors = resolvePillColors(scoreTone, theme);
 
   const accessibilityLabel =
     evaluation.tier === "pass" && earnedXp > 0
@@ -56,15 +51,11 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
         styles.evaluatedCard,
         {
           backgroundColor: theme.surfaceElevated,
-          borderColor: scoreTone,
+          borderColor: scoreColors.bg,
         },
       ]}
     >
-      <View style={[styles.scoreBadge, { backgroundColor: scoreTone }]}>
-        <Text style={[styles.scoreBadgeText, { color: scoreTextTone }]}>
-          {evaluation.totalScore}%
-        </Text>
-      </View>
+      <Pill label={`${evaluation.totalScore}%`} tone={scoreTone} size="sm" />
       <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
         {evaluation.feedbackNl}
       </Text>
@@ -95,15 +86,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
     minHeight: 48,
-  },
-  scoreBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  scoreBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
   feedbackText: {
     flex: 1,

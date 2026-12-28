@@ -1,8 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { AlertTriangle, CheckCircle2, CloudUpload } from "lucide-react-native";
-import { ResultHero, ResultHeroTone } from "../../../components/suryoye-ui/ResultHero";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { ResultHero, ResultHeroTone, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { FeedbackSubmitResult } from "../model/feedbackTypes";
 

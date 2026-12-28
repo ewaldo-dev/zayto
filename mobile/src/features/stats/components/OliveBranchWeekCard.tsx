@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 import { ChevronRight } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { PressableScale } from "../../../components/suryoye-ui/PressableScale";
+import { PressableScale } from "@suryoye-ui";
 import { HeatmapDayCell } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";

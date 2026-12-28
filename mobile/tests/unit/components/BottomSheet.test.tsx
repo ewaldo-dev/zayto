@@ -1,9 +1,7 @@
 import React from "react";
 import { FlatList, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import { BottomSheet } from "../../../src/components/suryoye-ui/BottomSheet";
-import { SheetHeader } from "../../../src/components/suryoye-ui/SheetHeader";
-import { SheetOptionRow } from "../../../src/components/suryoye-ui/SheetRows";
+import { BottomSheet, SheetHeader, SheetOptionRow } from "@suryoye-ui";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 

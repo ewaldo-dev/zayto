@@ -1,9 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
-import { AudioPlaybackSnapshot } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ContrastTwinHint } from "../engine/scriptLetterMeta";
@@ -16,7 +15,6 @@ interface LetterPronunciationSectionProps {
   allLetters: readonly AlphabetLetterItem[];
   pronunciationNote: string;
   contrastTwin: ContrastTwinHint | null;
-  audioState: AudioPlaybackSnapshot;
   onSelectLetter: (letter: AlphabetLetterItem) => void;
   onOpenVowelsTab?: () => void;
 }
@@ -31,7 +29,6 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
   allLetters,
   pronunciationNote,
   contrastTwin,
-  audioState,
   onSelectLetter,
   onOpenVowelsTab,
 }) => {
@@ -82,16 +79,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
           <View style={styles.exampleList}>
             {letter.examples.map((ex, idx) => {
               const key = `${letter.id}_ex_${idx}`;
-              return (
-                <AlphabetExampleRow
-                  key={key}
-                  itemKey={key}
-                  example={ex}
-                  isLoading={audioState.activeItemId === key && audioState.status === "loading"}
-                  isPlaying={audioState.activeItemId === key && audioState.status === "playing"}
-                  hasError={audioState.errorItemId === key && audioState.status === "error"}
-                />
-              );
+              return <AlphabetExampleRow key={key} itemKey={key} example={ex} />;
             })}
           </View>
         </>
@@ -108,16 +96,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
           <View style={styles.exampleList}>
             {letter.begadkefatExamples.map((ex, idx) => {
               const key = `${letter.id}_beg_${idx}`;
-              return (
-                <AlphabetExampleRow
-                  key={key}
-                  itemKey={key}
-                  example={ex}
-                  isLoading={audioState.activeItemId === key && audioState.status === "loading"}
-                  isPlaying={audioState.activeItemId === key && audioState.status === "playing"}
-                  hasError={audioState.errorItemId === key && audioState.status === "error"}
-                />
-              );
+              return <AlphabetExampleRow key={key} itemKey={key} example={ex} />;
             })}
           </View>
         </>

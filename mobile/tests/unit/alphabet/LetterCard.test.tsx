@@ -2,9 +2,10 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { AlphabetLetterItem } from "../../../src/core/db/repositories";
 import { LetterCard } from "../../../src/features/alphabet/components/LetterCard";
 
-jest.mock("lucide-react-native", () => ({
-  Bookmark: () => null,
-  Volume2: () => null,
+const mockUseAudioItemPlaybackStatus = jest.fn(() => "idle");
+
+jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
+  useAudioItemPlaybackStatus: () => mockUseAudioItemPlaybackStatus(),
 }));
 
 function makeLetter(overrides: Partial<AlphabetLetterItem>): AlphabetLetterItem {
@@ -38,6 +39,10 @@ function makeLetter(overrides: Partial<AlphabetLetterItem>): AlphabetLetterItem 
 }
 
 describe("LetterCard", () => {
+  beforeEach(() => {
+    mockUseAudioItemPlaybackStatus.mockReturnValue("idle");
+  });
+
   test("renders direct sound variants and symmetric '4 vormen' label without opaque '+1' badges", async () => {
     const bet = makeLetter({});
     const { getByText, queryByText } = await render(
@@ -103,7 +108,7 @@ describe("LetterCard", () => {
     );
   });
 
-  test("delegates audio playback to onPlayAudio and reflects isAudioLoading/isAudioPlaying props", async () => {
+  test("delegates audio playback when idle and blocks double-taps while loading", async () => {
     const bet = makeLetter({});
     const onPlayAudio = jest.fn();
     const audioTarget = {
@@ -116,21 +121,36 @@ describe("LetterCard", () => {
       accessibilityLabelNl: "Beluister Beṯ",
     };
 
-    const { getByLabelText } = await render(
+    const { getByLabelText, rerender } = await render(
       <LetterCard
         letter={bet}
         soundDisplay="b / v"
         audioTarget={audioTarget}
-        isAudioLoading
-        isAudioPlaying={false}
         onPlayAudio={onPlayAudio}
         onPress={jest.fn()}
       />
     );
 
-    const btn = getByLabelText("Beluister Beṯ");
-    expect(btn.props.accessibilityState).toEqual({ busy: true });
-    await fireEvent.press(btn, { stopPropagation: jest.fn() });
+    const idleBtn = getByLabelText("Beluister Beṯ");
+    expect(idleBtn.props.accessibilityState).toMatchObject({ busy: false, disabled: false });
+    await fireEvent.press(idleBtn);
     expect(onPlayAudio).toHaveBeenCalledWith(audioTarget);
+
+    onPlayAudio.mockClear();
+    mockUseAudioItemPlaybackStatus.mockReturnValue("loading");
+    await rerender(
+      <LetterCard
+        letter={bet}
+        soundDisplay="b / v"
+        audioTarget={audioTarget}
+        onPlayAudio={onPlayAudio}
+        onPress={jest.fn()}
+      />
+    );
+
+    const loadingBtn = getByLabelText("Beluister Beṯ");
+    expect(loadingBtn.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    await fireEvent.press(loadingBtn);
+    expect(onPlayAudio).not.toHaveBeenCalled();
   });
 });

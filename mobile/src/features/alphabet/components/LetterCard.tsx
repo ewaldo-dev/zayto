@@ -1,10 +1,11 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Bookmark, Volume2 } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Bookmark } from "lucide-react-native";
+import { Pill } from "@suryoye-ui";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
-import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { CardAudioTarget, getLetterFormCountLabelNl } from "../model/alphabetHubModel";
@@ -15,15 +16,13 @@ interface LetterCardProps {
   audioTarget: CardAudioTarget | null;
   cardWidth?: number;
   isSaved?: boolean;
-  isAudioLoading?: boolean;
-  isAudioPlaying?: boolean;
   onPlayAudio?: (target: CardAudioTarget) => void;
   onPress: (letter: AlphabetLetterItem) => void;
 }
 
 /**
  * Uniform 3-anchor alphabet reference tile:
- * 1. Top row: direct sound display (e.g. 'b / v') + live audio playback button.
+ * 1. Top row: direct sound display (e.g. 'b / v') + live sibling audio playback button.
  * 2. Center: fixed Serto glyph box with Android-safe padding.
  * 3. Bottom: letter name + symmetric form-count indicator ('2 vormen' or '4 vormen').
  */
@@ -33,25 +32,13 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
   audioTarget,
   cardWidth,
   isSaved = false,
-  isAudioLoading,
-  isAudioPlaying,
   onPlayAudio,
   onPress,
 }) => {
   const theme = useSuryoyeTheme();
   const isRightOnly = letter.joiningType === "right_only";
   const formCountLabel = getLetterFormCountLabelNl(letter);
-
-  const hasExplicitAudioProps = isAudioLoading !== undefined || isAudioPlaying !== undefined;
-  const itemStatus = useAudioItemPlaybackStatus(
-    hasExplicitAudioProps ? null : (audioTarget?.itemKey ?? null)
-  );
-  const isLoading =
-    Boolean(audioTarget) &&
-    (isAudioLoading !== undefined ? isAudioLoading : itemStatus === "loading");
-  const isPlaying =
-    Boolean(audioTarget) &&
-    (isAudioPlaying !== undefined ? isAudioPlaying : itemStatus === "playing");
+  const formCountTone = isRightOnly ? "terracotta" : "neutral";
 
   const handlePlayAudio = () => {
     if (!audioTarget) return;
@@ -67,99 +54,75 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
     );
   };
 
-  const audioBtnBg = isPlaying
-    ? theme.olive
-    : audioTarget?.isExampleWord
-      ? theme.oliveSoft
-      : theme.primarySoft;
-  const audioIconColor = isPlaying
-    ? theme.onOlive
-    : audioTarget?.isExampleWord
-      ? theme.oliveText
-      : theme.primaryText;
-
   return (
-    <Pressable
-      onPress={() => {
-        triggerSelectionHaptic();
-        onPress(letter);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}`}
+    <View
       testID={`letter-card-${letter.id}`}
-      style={({ pressed }) => [
+      style={[
         styles.card,
         cardWidth !== undefined && { width: cardWidth },
         {
           backgroundColor: theme.surfaceElevated,
           borderColor: isSaved ? theme.primary : theme.border,
-          opacity: pressed ? 0.84 : 1,
         },
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[styles.latinChar, { color: theme.primaryText }]}>{soundDisplay}</Text>
+        <Pressable
+          onPress={() => {
+            triggerSelectionHaptic();
+            onPress(letter);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}${isSaved ? ", bewaard" : ""}`}
+          style={({ pressed }) => [styles.soundTapArea, { opacity: pressed ? 0.72 : 1 }]}
+        >
+          <Text style={[styles.latinChar, { color: theme.primaryText }]}>{soundDisplay}</Text>
+        </Pressable>
 
         {audioTarget ? (
-          <Pressable
-            onPress={(e) => {
-              e.stopPropagation();
-              handlePlayAudio();
-            }}
-            hitSlop={8}
-            style={[styles.audioBtn, { backgroundColor: audioBtnBg }]}
-            accessibilityRole="button"
+          <BoundAudioIconButton
+            itemId={audioTarget.itemKey}
+            size="sm"
+            variant="soft"
+            onPress={handlePlayAudio}
             accessibilityLabel={audioTarget.accessibilityLabelNl}
-            accessibilityState={{ busy: isLoading }}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color={audioIconColor} />
-            ) : (
-              <Volume2 size={13} color={audioIconColor} />
-            )}
-          </Pressable>
+          />
         ) : (
           <View style={styles.audioSpacer} />
         )}
       </View>
 
-      <View style={styles.glyphBox}>
-        <Text style={[styles.sertoGlyph, { color: theme.textPrimary }]}>
-          {padSertoText(letter.sertoIsolated)}
-        </Text>
-      </View>
-
-      <Text style={[styles.nameText, { color: theme.textPrimary }]} numberOfLines={1}>
-        {letter.nameLat}
-      </Text>
-
-      <View style={styles.footerRow}>
-        <View
-          style={[
-            styles.formPill,
-            { backgroundColor: isRightOnly ? theme.terracottaSoft : theme.surface },
-          ]}
-        >
-          <Text
-            style={[
-              styles.formPillText,
-              { color: isRightOnly ? theme.terracottaText : theme.textMuted },
-            ]}
-            numberOfLines={1}
-          >
-            {formCountLabel}
+      <Pressable
+        onPress={() => {
+          triggerSelectionHaptic();
+          onPress(letter);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${letter.nameLat}, klank ${soundDisplay}, ${formCountLabel}${isSaved ? ", bewaard" : ""}`}
+        style={({ pressed }) => [styles.bodyTapArea, { opacity: pressed ? 0.78 : 1 }]}
+      >
+        <View style={styles.glyphBox}>
+          <Text style={[styles.sertoGlyph, { color: theme.textPrimary }]}>
+            {padSertoText(letter.sertoIsolated)}
           </Text>
         </View>
-        {isSaved && (
-          <Bookmark
-            size={11}
-            color={theme.primaryText}
-            fill={theme.primary}
-            accessibilityLabel="Bewaarde letter"
-          />
-        )}
-      </View>
-    </Pressable>
+
+        <Text style={[styles.nameText, { color: theme.textPrimary }]}>{letter.nameLat}</Text>
+
+        <View style={styles.footerRow}>
+          <Pill label={formCountLabel} size="xs" tone={formCountTone} />
+          {isSaved && (
+            <Bookmark
+              size={11}
+              color={theme.primaryText}
+              fill={theme.primary}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+          )}
+        </View>
+      </Pressable>
+    </View>
   );
 };
 
@@ -181,7 +144,15 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 4,
-    minHeight: 26,
+    minHeight: 28,
+  },
+  soundTapArea: {
+    flex: 1,
+    minWidth: 0,
+  },
+  bodyTapArea: {
+    width: "100%",
+    alignItems: "center",
   },
   latinChar: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -191,17 +162,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexShrink: 1,
   },
-  audioBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
   audioSpacer: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     flexShrink: 0,
   },
   glyphBox: {
@@ -228,18 +191,11 @@ const styles = StyleSheet.create({
   footerRow: {
     marginTop: 5,
     minHeight: 18,
+    width: "100%",
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-  },
-  formPill: {
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-  },
-  formPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
   },
 });

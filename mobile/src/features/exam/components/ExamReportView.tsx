@@ -1,9 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Award, ShieldAlert } from "lucide-react-native";
-import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
-import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
+import { ResultHero, SuryoyeButton, WordListRow } from "@suryoye-ui";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";

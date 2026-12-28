@@ -1,0 +1,236 @@
+import path from "node:path";
+import ts from "typescript";
+
+const UI_PUBLIC_ALIAS = "@suryoye-ui";
+const UI_ROOT_SEGMENTS = ["components", "suryoye-ui"];
+const PROTECTED_LOWER_LAYER_SEGMENTS = [
+  ["components", "errors"],
+  ["core"],
+  ["engine"],
+  ["store"],
+  ["hooks"],
+  ["theme"],
+  ["db"],
+];
+const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [
+  ["engine"],
+  ["store"],
+  ["db"],
+  ["core", "db"],
+  ["features"],
+];
+const FEATURE_LOWER_LAYER_DIRS = new Set(["engine", "model", "sessions"]);
+
+const IS_WINDOWS = process.platform === "win32";
+
+export function toPosixPath(value) {
+  return value.replace(/\\/g, "/");
+}
+
+function toNativePath(value) {
+  return path.resolve(toPosixPath(value));
+}
+
+function normalizeForCompare(value) {
+  return IS_WINDOWS ? value.toLowerCase() : value;
+}
+
+function isSamePath(a, b) {
+  return normalizeForCompare(path.resolve(a)) === normalizeForCompare(path.resolve(b));
+}
+
+function isInsideOrEqual(dir, target) {
+  const rel = path.relative(normalizeForCompare(dir), normalizeForCompare(target));
+  if (rel === "") return true;
+  if (path.isAbsolute(rel)) return false;
+  return rel !== ".." && !rel.startsWith(`..${path.sep}`);
+}
+
+function isUiBarrelTarget(target, uiRoot) {
+  if (!isInsideOrEqual(uiRoot, target)) return false;
+  const rel = toPosixPath(path.relative(normalizeForCompare(uiRoot), normalizeForCompare(target)));
+  return rel === "" || rel === "index" || /^index\.(ts|tsx|js|jsx|mjs|cjs)$/.test(rel);
+}
+
+function isProtectedLowerLayer(filePath, srcRoot) {
+  const matchesFixed = PROTECTED_LOWER_LAYER_SEGMENTS.some((segments) =>
+    isInsideOrEqual(path.resolve(srcRoot, ...segments), filePath)
+  );
+  if (matchesFixed) return true;
+
+  const featuresRoot = path.resolve(srcRoot, "features");
+  if (!isInsideOrEqual(featuresRoot, filePath)) return false;
+  const relParts = toPosixPath(path.relative(featuresRoot, filePath)).split("/");
+  // features/<feature>/(engine|model|sessions)/...
+  return relParts.length >= 3 && FEATURE_LOWER_LAYER_DIRS.has(relParts[1]);
+}
+
+function isForbiddenUiDependency(resolvedTarget, srcRoot) {
+  return FORBIDDEN_UI_DEPENDENCY_SEGMENTS.some((segments) =>
+    isInsideOrEqual(path.resolve(srcRoot, ...segments), resolvedTarget)
+  );
+}
+
+function getScriptKind(fileName) {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith(".tsx")) return ts.ScriptKind.TSX;
+  if (lower.endsWith(".jsx")) return ts.ScriptKind.JSX;
+  if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".cjs")) {
+    return ts.ScriptKind.JS;
+  }
+  if (lower.endsWith(".json")) return ts.ScriptKind.JSON;
+  return ts.ScriptKind.TS;
+}
+
+function getLiteralText(node) {
+  let current = node;
+  while (current && ts.isParenthesizedExpression(current)) {
+    current = current.expression;
+  }
+  if (!current) return null;
+  if (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current)) {
+    return current.text;
+  }
+  return null;
+}
+
+function isModuleLoaderCall(node) {
+  if (ts.isIdentifier(node.expression) && node.expression.text === "require") return true;
+  if (node.expression.kind === ts.SyntaxKind.ImportKeyword) return true;
+  if (ts.isPropertyAccessExpression(node.expression)) {
+    const obj = node.expression.expression;
+    const prop = node.expression.name.text;
+    if (ts.isIdentifier(obj) && obj.text === "require" && prop === "resolve") return true;
+    if (
+      ts.isIdentifier(obj) &&
+      obj.text === "jest" &&
+      (prop === "requireActual" || prop === "requireMock")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function extractModuleSpecifiers(sourceText, fileName) {
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    false,
+    getScriptKind(fileName)
+  );
+  const results = [];
+
+  function addSpecifier(node, literalText) {
+    const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+    results.push({ specifier: literalText, line: line + 1 });
+  }
+
+  function visit(node) {
+    let specifier = null;
+
+    if (ts.isImportDeclaration(node)) {
+      specifier = getLiteralText(node.moduleSpecifier);
+    } else if (ts.isExportDeclaration(node)) {
+      specifier = getLiteralText(node.moduleSpecifier);
+    } else if (ts.isImportTypeNode(node)) {
+      if (ts.isLiteralTypeNode(node.argument)) {
+        specifier = getLiteralText(node.argument.literal);
+      }
+    } else if (ts.isImportEqualsDeclaration(node)) {
+      const reference = node.moduleReference;
+      if (ts.isExternalModuleReference(reference)) {
+        specifier = getLiteralText(reference.expression);
+      }
+    } else if (ts.isCallExpression(node)) {
+      if (isModuleLoaderCall(node) && node.arguments.length > 0) {
+        specifier = getLiteralText(node.arguments[0]);
+      }
+    }
+
+    if (specifier !== null) {
+      addSpecifier(node, specifier);
+    }
+
+    ts.forEachChild(node, visit);
+  }
+
+  visit(sourceFile);
+  return results;
+}
+
+export function checkUiImportBoundary({ filePath, specifier, srcRoot }) {
+  const srcRootNative = toNativePath(srcRoot);
+  const mobileRootNative = path.dirname(srcRootNative);
+  const uiRoot = path.resolve(srcRootNative, ...UI_ROOT_SEGMENTS);
+  const fileNative = toNativePath(filePath);
+  const normalizedSpecifier = toPosixPath(specifier);
+
+  const isUiFile = isInsideOrEqual(uiRoot, fileNative);
+  const isUiIndexFile = isSamePath(fileNative, path.resolve(uiRoot, "index.ts"));
+
+  const aliasExact = normalizedSpecifier === UI_PUBLIC_ALIAS;
+  const aliasSubpath = normalizedSpecifier.startsWith(`${UI_PUBLIC_ALIAS}/`);
+  const usesSrcAlias = normalizedSpecifier.startsWith("@/");
+  const usesBareSrc = normalizedSpecifier === "src" || normalizedSpecifier.startsWith("src/");
+  const isRelative =
+    normalizedSpecifier === "." ||
+    normalizedSpecifier === ".." ||
+    normalizedSpecifier.startsWith("./") ||
+    normalizedSpecifier.startsWith("../");
+
+  let resolvedTarget = null;
+  if (usesSrcAlias) {
+    resolvedTarget = path.resolve(srcRootNative, normalizedSpecifier.slice(2));
+  } else if (usesBareSrc) {
+    resolvedTarget = path.resolve(mobileRootNative, normalizedSpecifier);
+  } else if (isRelative) {
+    resolvedTarget = path.resolve(path.dirname(fileNative), normalizedSpecifier);
+  }
+
+  if (isUiFile) {
+    if (isUiIndexFile) {
+      if (
+        !isRelative ||
+        resolvedTarget === null ||
+        !isInsideOrEqual(uiRoot, resolvedTarget) ||
+        isUiBarrelTarget(resolvedTarget, uiRoot)
+      ) {
+        return `UI root index.ts may only re-export concrete non-index files inside src/components/suryoye-ui (found "${specifier}").`;
+      }
+      return null;
+    }
+
+    if (aliasExact || aliasSubpath) {
+      return `UI files must not import the public alias "${specifier}"; use a direct relative import to the concrete sibling or group component.`;
+    }
+    if (
+      (usesSrcAlias || usesBareSrc) &&
+      resolvedTarget !== null &&
+      isInsideOrEqual(uiRoot, resolvedTarget)
+    ) {
+      return `UI files must not reach the UI map via "${specifier}"; use a direct relative import to the concrete sibling or group component.`;
+    }
+    if (isRelative && resolvedTarget !== null && isUiBarrelTarget(resolvedTarget, uiRoot)) {
+      return `UI files (except index.ts) must not import the UI barrel via "${specifier}"; import the concrete sibling or group component instead.`;
+    }
+    if (resolvedTarget !== null && isForbiddenUiDependency(resolvedTarget, srcRootNative)) {
+      return `Suryoye UI must remain pure UI and must not import from engine/store/db/features (found "${specifier}").`;
+    }
+    return null;
+  }
+
+  const targetsUiMap =
+    aliasExact ||
+    aliasSubpath ||
+    (resolvedTarget !== null && isInsideOrEqual(uiRoot, resolvedTarget));
+
+  if (!targetsUiMap) return null;
+
+  if (isProtectedLowerLayer(fileNative, srcRootNative)) {
+    return `Lower-layer and error-isolation modules must not import Suryoye UI components: "${specifier}".`;
+  }
+  if (aliasExact) return null;
+  return `Suryoye UI must only be imported via the exact "${UI_PUBLIC_ALIAS}" alias outside src/components/suryoye-ui (found "${specifier}").`;
+}

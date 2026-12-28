@@ -2,10 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
-import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
-import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
-import { SummaryStatTile } from "../../../components/suryoye-ui/SummaryStatTile";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { ResultHero, SmoothProgressBar, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
@@ -107,7 +104,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
                 fill={dailyGoalReached ? theme.olive : theme.saffronText}
               />
               <Text style={[styles.goalTitle, { color: theme.textPrimary }]}>
-                Dagdoel ({currentStreak}d streak)
+                Dagdoel ({currentStreak}d reeks)
               </Text>
             </View>
             <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>

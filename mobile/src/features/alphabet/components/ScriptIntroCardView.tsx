@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { AudioIconButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -35,16 +35,15 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
   const theme = useSuryoyeTheme();
   const hasMainAudio = Boolean(card.audioUrl || card.audioAltUrl);
   const isRightOnly = card.joiningType === "right_only";
+  const audioBadgeColors = resolvePillColors("primary", theme);
 
   const playMainAudio = () => {
     if (!hasMainAudio) return;
-    triggerSelectionHaptic();
     suraytAudio.playPronunciation(card.id, card.audioUrl, 1.0, card.audioAltUrl);
   };
 
   const playExampleAudio = () => {
     if (!card.exampleWord?.audioUrl && !card.exampleWord?.audioAltUrl) return;
-    triggerSelectionHaptic();
     suraytAudio.playPronunciation(
       `${card.id}_ex`,
       card.exampleWord.audioUrl,
@@ -105,10 +104,12 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
             {padSertoText(card.sertoMain)}
           </Text>
           {hasMainAudio && (
-            <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
-              <Volume2 size={14} color={theme.primaryText} />
-              <Text style={[styles.tileAudioText, { color: theme.primaryText }]}>Beluister</Text>
-            </View>
+            <Pill
+              label="Beluister"
+              size="sm"
+              tone="primary"
+              leadingIcon={<Volume2 size={PILL_ICON_SIZE.sm} color={audioBadgeColors.text} />}
+            />
           )}
         </Pressable>
       )}
@@ -155,7 +156,6 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
       {/* Compact single-border backward-only contrast strip for verified Serto twins */}
       {card.contrastHint && (
         <ContrastTwinCard
-          currentSerto={card.sertoMain}
           currentNameNl={card.titleNl}
           currentSound={card.soundDisplay}
           hint={card.contrastHint}
@@ -187,6 +187,10 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
         <Pressable
           onPress={playExampleAudio}
           disabled={!hasExampleAudio}
+          accessibilityRole={hasExampleAudio ? "button" : undefined}
+          accessibilityLabel={
+            hasExampleAudio ? `Beluister voorbeeldwoord ${card.exampleWord.latin}` : undefined
+          }
           style={({ pressed }) => [
             styles.exampleBox,
             {
@@ -207,11 +211,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
               {card.exampleWord.translationNl ? ` (${card.exampleWord.translationNl})` : ""}
             </Text>
           </View>
-          {hasExampleAudio && (
-            <View style={[styles.exampleAudioIcon, { backgroundColor: theme.oliveSoft }]}>
-              <Volume2 size={15} color={theme.oliveText} />
-            </View>
-          )}
+          {hasExampleAudio && <AudioIconButton size="md" variant="soft" />}
         </Pressable>
       )}
     </View>
@@ -244,18 +244,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "center",
-  },
-  tileAudioBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  tileAudioText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   identityRow: {
     alignItems: "center",
@@ -345,12 +333,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 1,
     textAlign: "center",
-  },
-  exampleAudioIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

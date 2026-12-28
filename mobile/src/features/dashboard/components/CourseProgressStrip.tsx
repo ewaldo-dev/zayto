@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, ChevronRight } from "lucide-react-native";
+import { Pill } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../../engine/learningProgress";
@@ -139,11 +140,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
 
       {progress.pendingExamsCount > 0 && (
         <View style={styles.badgeRow}>
-          <View style={[styles.examBadge, { backgroundColor: theme.primarySoft }]}>
-            <Text style={[styles.examBadgeText, { color: theme.primaryText }]}>
-              {pendingExamLabel}
-            </Text>
-          </View>
+          <Pill size="xs" tone="primary" label={pendingExamLabel} />
         </View>
       )}
 
@@ -248,15 +245,6 @@ const styles = StyleSheet.create({
     gap: 4,
     flexShrink: 0,
     paddingTop: 1,
-  },
-  examBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  examBadgeText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 10,
   },
   chapterCount: {
     fontFamily: "NotoSans-Bold",

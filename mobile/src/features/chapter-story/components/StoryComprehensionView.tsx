@@ -1,9 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
-import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";

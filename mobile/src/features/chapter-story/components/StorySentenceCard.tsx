@@ -1,7 +1,7 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { BookOpen, Eye, EyeOff, HelpCircle, Pause, Play, Volume2 } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BookOpen, Eye, EyeOff, HelpCircle } from "lucide-react-native";
+import { AudioIconButton, Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode, StoryWordGloss } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -76,13 +76,16 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
         <View style={styles.cardHeader}>
           <Text style={[styles.sentenceNum, { color: theme.textMuted }]}>Zin {index + 1}</Text>
           {hasAudio && (
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                onPressPlay(index);
-              }}
+            <AudioIconButton
+              size="md"
+              variant="soft"
+              playing={isPlayingAudio}
+              paused={isPausedAudio}
+              loading={isLoadingAudio}
+              playingIcon="pause"
+              haptic={isPlayingAudio || isPausedAudio}
               hitSlop={8}
-              accessibilityRole="button"
+              onPress={() => onPressPlay(index)}
               accessibilityLabel={
                 isPlayingAudio || isLoadingAudio
                   ? `Pauzeer zin ${index + 1}`
@@ -90,26 +93,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
                     ? `Hervat zin ${index + 1}`
                     : `Speel zin ${index + 1}`
               }
-              style={[
-                styles.audioBtn,
-                {
-                  backgroundColor:
-                    isPlayingAudio || isLoadingAudio ? theme.primary : theme.primarySoft,
-                  borderWidth: isPausedAudio ? 1 : 0,
-                  borderColor: isPausedAudio ? theme.primary : "transparent",
-                },
-              ]}
-            >
-              {isLoadingAudio ? (
-                <ActivityIndicator size="small" color={theme.onPrimary} />
-              ) : isPlayingAudio ? (
-                <Pause size={14} color={theme.onPrimary} />
-              ) : isPausedAudio ? (
-                <Play size={14} color={theme.primaryText} />
-              ) : (
-                <Volume2 size={14} color={theme.primaryText} />
-              )}
-            </Pressable>
+            />
           )}
         </View>
 
@@ -306,13 +290,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     letterSpacing: 0.4,
-  },
-  audioBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
   },
   sertoFlow: {
     flexDirection: "row-reverse",

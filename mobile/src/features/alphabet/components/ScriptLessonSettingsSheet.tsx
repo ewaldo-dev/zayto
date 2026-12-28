@@ -1,8 +1,7 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
 import { Mic, MicOff, Volume2, VolumeX } from "lucide-react-native";
-import { OptionSheet, OptionSheetSection } from "../../../components/suryoye-ui/OptionSheet";
-import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
+import { OptionSheet, OptionSheetSection, SheetOptionRow } from "@suryoye-ui";
 import {
   PREFERENCE_PAUSED_HINT_NL,
   PREFERENCE_PAUSED_STATUS_NL,

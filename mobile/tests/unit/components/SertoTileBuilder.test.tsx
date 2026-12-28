@@ -1,17 +1,16 @@
 import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { SertoTileBuilder } from "../../../src/components/exercises/SertoTileBuilder";
+import { suraytAudio } from "../../../src/engine/audio";
 import { buildSertoTileChunks } from "../../../src/engine/suraytLinguistics";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
-
-jest.mock("lucide-react-native", () => ({
-  Delete: () => null,
-  Volume2: () => null,
-}));
 
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
     playPronunciation: jest.fn(),
+    togglePronunciation: jest.fn(),
+    subscribe: () => () => {},
+    getPlaybackState: () => ({ activeItemId: null, status: "idle", errorItemId: null }),
   },
 }));
 
@@ -92,5 +91,24 @@ describe("SertoTileBuilder", () => {
     const disabledBackspace = getByTestId("serto-backspace-btn", { includeHiddenElements: true });
     expect(disabledBackspace.props.accessibilityState?.disabled).toBe(true);
     expect(StyleSheet.flatten(disabledBackspace.props.style).opacity).toBe(0);
+  });
+
+  test("toggles pronunciation with audioAltUrl and exposes accessible label", async () => {
+    const wordWithAltAudio = {
+      ...targetWord,
+      audioUrl: null,
+      audioAltUrl: "https://textbook.surayt.com/alt.mp3",
+    };
+    const { getByLabelText } = await render(
+      <SertoTileBuilder word={wordWithAltAudio} disabled={false} onSubmit={jest.fn()} />
+    );
+
+    await fireEvent.press(getByLabelText("Beluister uitspraak"));
+    expect(suraytAudio.togglePronunciation).toHaveBeenCalledWith(
+      wordWithAltAudio.id,
+      null,
+      1.0,
+      "https://textbook.surayt.com/alt.mp3"
+    );
   });
 });

@@ -23,7 +23,9 @@ Baseline: `docs/mobile-code-audit.md` items are treated as completed and are not
 
 | Layer | Exports |
 |---|---|
-| `mobile/src/components/suryoye-ui/` (23 files) | `SuryoyeButton`, `Pill`, `AudioIconButton`, `PressableScale`, `BottomSheet`, `SheetHeader`, `SheetRows` (`SheetOptionRow`, `SheetActionRow`), `ScreenTopBar`, `SearchField`, `SegmentedControl`, `SmoothProgressBar`, `SummaryStatTile`, `ResultHero`, `EmptyStateView`, `WordListRow`, `LevelBadge`, `LevelUpModal`, `XpGainToast`, `AudioErrorBanner`, `OpenSettingsButton`, `KeyboardScrollSpacer`, `AppErrorView`, `RootErrorBoundary` |
+| `mobile/src/components/suryoye-ui/` (pure UI barrel via `@suryoye-ui`) | `SuryoyeButton`, `Pill`, `AudioIconButton`, `PressableScale`, `BottomSheet`, `OptionSheet`, `SheetHeader`, `SheetRows` (`SheetOptionRow`, `SheetActionRow`), `ScreenTopBar`, `SearchField`, `SegmentedControl`, `SmoothProgressBar`, `SummaryStatTile`, `ResultHero`, `EmptyStateView`, `WordListRow`, `LevelBadge`, `OpenSettingsButton`, `KeyboardScrollSpacer`, `SurfaceCard` |
+| `mobile/src/components/shell/` (global overlays) | `AudioErrorBanner`, `LevelUpModal`, `XpGainToast` |
+| `mobile/src/components/errors/` (isolated error UI) | `AppErrorView`, `RootErrorBoundary` |
 | `mobile/src/components/audio/` | `BoundAudioIconButton` |
 | `mobile/src/components/exercises/` | `ExerciseBuilderPrimitives`, `PhoneticTypeInput`, `SentenceWordBuilder`, `SertoTileBuilder`, `ShadowComparePanel`, `ShadowRecorderControl`, `ShadowSpeakStage`, `ShadowWebFallback`, `SilentCheckOptions`, `SpeakShadowStep`, `SpeakingQueueBanner`, `SpeakingStudioCard` |
 | `mobile/src/components/typography/` | `DualScriptText`, `MixedScriptText` |
@@ -138,7 +140,26 @@ reuse `PILL_SCROLL_ROW_HIT_SLOP` (`{ top: 10, bottom: 10, left: 0, right: 0 }`).
 | `features/feedback/components/FeedbackSheetModal.tsx` (365) | 81-107 (284-293) | Feedback category chips (`selected` solid primary, unselected surface) | `Pill` `size="md"` `tone="solidPrimary"` selected / `"neutral"` unselected; `selected`, `disabled={submitting}` |
 | `components/exercises/SentenceWordBuilder.tsx` (363) | 137-152 (273-284) | `Luister als hint` soft audio pill (Volume2 + text) | `Pill` `size="md"` `tone="primary"` `leadingIcon={<Volume2 />}` |
 
-#### 2.1c Static badges and score pills
+#### 2.1c Static badges and score pills [COMPLETED]
+
+Completed across 21 files. `Pill` gained `solidSuccess`, `solidTerracotta`, and `solidError`
+(theme fill tokens with matching `on*` ink and same-fill borders when `bordered`), plus shared
+`resolvePillColors()` and `PILL_ICON_SIZE` (`xs` 11, `sm` 13, `md` 15) exports imported via
+`@suryoye-ui` (ADR-021). Writing score pills use the solid tones and derive their card border from the same
+resolver; `StruggleWordsCard.missPill` was removed.
+
+Additional call sites found during migration: `SentenceWordBuilder` context badge,
+`WordOfTheDayCard` category, `RankHeroCard` level, `PassportStageCard` stamp, and the stage badge in
+`JoiningHeroPodium`. The `Beluister` labels in `ScriptIntroCardView` and `JoiningHeroPodium` are
+visual cues inside the existing `Pressable` cards, so they stay static `Pill` badges; the example
+audio circle remains in 2.3. `DashboardScreen` uses `md` pills with `LevelBadge size={20}` and
+`headerPills` wrapping; `LetterCard` uses a wrapping footer without truncation for the tight 360dp
+three-column grid. `GroupedGrammarCard` was already migrated in 2.1a.
+
+Not migrated: `FeedbackPromptBanner` glass capsule, `LearnPathScreen.jumpPill` CTA, audio controls
+(`AudioPromptCard.slowPill`, `StudyTableCard.audioBadge`, `ScriptIntroCardView` example audio),
+inverse `Hero*Cards.heroPill` labels, `ReferenceLibraryPane` circular order markers/plain meta text,
+`ContrastTwinCard.twinBadge`, and `ExamTopBar.fixedPill`.
 
 | File (LOC) | Lines (styles) | Current badge | Target |
 |---|---|---|---|
@@ -182,7 +203,15 @@ reuse `PILL_SCROLL_ROW_HIT_SLOP` (`{ top: 10, bottom: 10, left: 0, right: 0 }`).
 - Static pills do not wrap in a Pressable; interactive pills add pressed opacity 0.8 and
   `accessibilityState` (`selected` / `checked`), an accessibility improvement over most current chips.
 
-### 2.2 `SuryoyeButton`: remaining hand-rolled CTA buttons
+### 2.2 `SuryoyeButton`: remaining hand-rolled CTA buttons [COMPLETED]
+
+Completed across `DictionaryListChrome` (via `EmptyStateView variant="inline"`),
+`ReadingPaginationBar` (also replaced inline progress bar with `SmoothProgressBar`), and
+`StoryReadingView` (`playAllBtn` stays custom with `minHeight: 48` and `alignItems: "stretch"`).
+`ScriptLessonBriefingView` and `ExerciseSummaryHeader` were already migrated on this branch.
+Additional uncatalogued CTA sites migrated in the same pass: `PhoneticTypeInput` (`Controleer`),
+`ExerciseFocusView` (`Toon/Verberg antwoord`, `Vorige`, `Volgende`; brings the file under 400 LOC),
+and `WritingActionBar` (`Wis`).
 
 **Change from round 1:** `AlphabetPracticeScreen` `Luister` / `0.75x` controls are removed from this
 section. They are not 48px main CTAs; they belong to `AudioPlaybackControls` (3.9).
@@ -204,7 +233,16 @@ section. They are not 48px main CTAs; they belong to `AudioPlaybackControls` (3.
 large font scales. `ReviewDueHeroCard` and `DashboardHeroCard` hero CTAs remain intentionally custom
 per prior audit Section 4.
 
-### 2.3 `AudioIconButton`: fixed size and tone scale for circular audio controls
+### 2.3 `AudioIconButton`: fixed size and tone scale for circular audio controls [COMPLETED]
+
+Completed across all 9 call sites (`LetterCard`, `StorySentenceCard`, `QuizFeedbackDock`,
+`SertoTileBuilder`, `StudyTableCard`, `ScriptIntroCardView`, `WordOfTheDayCard`, `AudioPromptCard`,
+and `LessonIntroCard`). Added `xl` (48) and `hero` (64) sizes, `solid` variant (`olive`/`onOlive` when
+playing), `playingIcon="pause"` with default `"Pauzeer audio"` label, `paused?: boolean` prop
+(`primarySoft` + `primary` border + `Play` icon + `"Hervat audio"` default label), explicit WCAG
+disabled tokens (`disabledSurface`/`disabledText`/`border`) with `playing > disabled > paused > idle`
+precedence, and `iconColor`-driven `ActivityIndicator`. Fixed the duplicate impact haptic in
+`WordOfTheDayCard` and kept single-owner pause/resume haptics on `StorySentenceCard`.
 
 **Existing primitive:** `AudioIconButton.tsx` (157 LOC). Sizes currently `sm` 28/14, `md` 34/16,
 `lg` 38/18 (`AudioIconButton.tsx:35-39`), hitSlop 8/6/4; variants `soft`, `surface`, `elevated`;
@@ -259,7 +297,12 @@ states `playing`, `loading`; `playingIcon` `"stop" | "volume"`; `stopPropagation
   parent screens to playback state; pass `playing`/`loading` props as today or use
   `BoundAudioIconButton` inside the memoized card.
 
-### 2.4 `EmptyStateView`: add inline variant and migrate all inline empty states
+### 2.4 `EmptyStateView`: add inline variant and migrate all inline empty states [COMPLETED]
+
+Completed across all 8 audit sites plus 2 uncatalogued `ReferenceLibraryPane` inline empty states
+(removing 4 dead leftover styles). Added minimal pure-static `SurfaceCard` (`tone`, `padding`,
+`style`; interactive `onPress` deferred to Batch 3.2) to wrap the boxed empty states without
+throwaway box styles or a temporary `boxed` prop.
 
 **Existing primitive:** `EmptyStateView.tsx` (77 LOC), props `title?`, `message`, `actionLabel?`,
 `actionVariant?`, `actionHaptic?`, `actionIcon?`, `onAction?`, `icon?`; full-screen `flex: 1`,
@@ -1073,10 +1116,10 @@ to these files.
 |---|---|---|---|---|
 | `Pill` batches 2.1a Reading & Story [COMPLETED] | High | Low | Low | Done via `PILL_ROW_HIT_SLOP`; 29 call sites across 13 files (incl. `ReadingSentenceBlock` `Vertaling` & `ReadingAudioBar` `speedBtn`) |
 | `Pill` batch 2.1b Dictionary, Surcofo, Alphabet & Writing (+ Settings/Feedback) [COMPLETED] | High | Low | Low | Done across 12 files; extra alphabet chips, SuryoyeButton deviations, and custom exclusions documented above |
-| `Pill` batch 2.1c static badges + solid score tones | Medium | Low | Low | Add `solidSuccess`, `solidTerracotta`, `solidError` tones; remove `missPill` radius override |
-| `AudioIconButton` fixed scale + circular audio migrations (2.3) | High | Low to medium | Low to medium | xl/hero/solid/paused; 9 call sites; visual normalization |
-| `EmptyStateView` inline variant (2.4) | Medium | Low | Low | 8 inline empty sites; pair with SurfaceCard |
-| `SuryoyeButton` remaining CTAs (2.2) | Medium | Low | Low | 5 files; watch dock heights and haptics |
+| `Pill` batch 2.1c static badges + solid score tones [COMPLETED] | Medium | Low | Low | Done via `solidSuccess`/`solidTerracotta`/`solidError`, shared icon/color helpers, 18 static-badge files, and `missPill` removal; extra sites and exclusions documented below |
+| `AudioIconButton` fixed scale + circular audio migrations (2.3) [COMPLETED] | High | Low to medium | Low to medium | Done: xl/hero/solid/paused/playingIcon="pause", WCAG disabled tokens, 9 call sites |
+| `EmptyStateView` inline variant (2.4) [COMPLETED] | Medium | Low | Low | Done: 8 audit + 2 ReferenceLibraryPane sites; paired with static `SurfaceCard` |
+| `SuryoyeButton` remaining CTAs (2.2) [COMPLETED] | Medium | Low | Low | Done: 3 remaining audit + 3 extra files (PhoneticTypeInput, ExerciseFocusView, WritingActionBar) |
 | `QuizOptionList` for `StoryComprehensionView` (2.5) | Low to medium | Low | Low to medium | Bold 16 + icons; check long Dutch options at 320dp; add a11y state |
 | `SurfaceCard` (3.2) | High | Medium | Low | Canonical radius 16; 30+ adopters across all requested areas |
 | `SectionHeader` (3.3) | Medium | Low to medium | Low | Title/kicker variants; ~20 adopters |

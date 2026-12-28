@@ -2,7 +2,7 @@ import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
+import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
@@ -103,6 +103,7 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
               triggerSelectionHaptic();
               onTogglePlay();
             }}
+            hitSlop={6}
             style={[styles.playBtn, { backgroundColor: theme.primary }]}
             accessibilityRole="button"
             accessibilityLabel={

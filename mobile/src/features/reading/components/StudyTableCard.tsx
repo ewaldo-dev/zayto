@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { StudyTableCell } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -117,9 +116,9 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
     return (
       <Pressable
         onPress={() => {
-          triggerSelectionHaptic();
           suraytAudio.playPronunciation(cellKey, primaryAudio, 1.0, altAudio);
         }}
+        accessibilityRole="button"
         style={({ pressed }) => [
           styles.audioCell,
           {
@@ -131,9 +130,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
         accessibilityLabel={`Beluister ${trimmed}`}
       >
         <View style={styles.audioCellTextWrap}>{textNode}</View>
-        <View style={[styles.audioBadge, { backgroundColor: theme.primarySoft }]}>
-          <Volume2 size={13} color={theme.primaryText} />
-        </View>
+        <BoundAudioIconButton itemId={cellKey} size="sm" variant="soft" playingIcon="volume" />
       </Pressable>
     );
   };
@@ -301,12 +298,5 @@ const styles = StyleSheet.create({
   },
   audioCellTextWrap: {
     flex: 1,
-  },
-  audioBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

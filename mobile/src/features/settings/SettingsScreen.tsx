@@ -17,8 +17,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react-native";
-import { OpenSettingsButton } from "../../components/suryoye-ui/OpenSettingsButton";
-import { Pill } from "../../components/suryoye-ui/Pill";
+import { OpenSettingsButton, Pill } from "@suryoye-ui";
 import {
   PREFERENCE_PAUSED_HINT_NL,
   PREFERENCE_PAUSED_STATUS_NL,
@@ -137,11 +136,9 @@ export default function SettingsScreen() {
               </Text>
             </View>
             {!ctrl.micCanAskAgain ? (
-              <OpenSettingsButton
-                theme={theme}
-                onPress={ctrl.openMicSettings}
-                backgroundColor={theme.surfaceElevated}
-              />
+              <View style={{ marginTop: 12 }}>
+                <OpenSettingsButton onPress={ctrl.openMicSettings} />
+              </View>
             ) : null}
           </View>
         ) : null}

@@ -1,0 +1,84 @@
+import fs from "node:fs";
+import path from "node:path";
+import * as ui from "@suryoye-ui";
+import type {
+  AudioIconButtonProps,
+  BottomSheetProps,
+  PillTone,
+  SegmentedControlOption,
+  SurfaceCardProps,
+  SuryoyeButtonVariant,
+} from "@suryoye-ui";
+
+describe("@suryoye-ui public API", () => {
+  test("exposes every pure UI component from the public barrel", () => {
+    expect(ui.AudioIconButton).toBeDefined();
+    expect(ui.BottomSheet).toBeDefined();
+    expect(ui.EmptyStateView).toBeDefined();
+    expect(ui.KeyboardScrollSpacer).toBeDefined();
+    expect(ui.LevelBadge).toBeDefined();
+    expect(ui.OpenSettingsButton).toBeDefined();
+    expect(ui.OptionSheet).toBeDefined();
+    expect(ui.OptionSheetSection).toBeDefined();
+    expect(ui.Pill).toBeDefined();
+    expect(ui.PressableScale).toBeDefined();
+    expect(ui.ResultHero).toBeDefined();
+    expect(ui.ScreenTopBar).toBeDefined();
+    expect(ui.SearchField).toBeDefined();
+    expect(ui.SegmentedControl).toBeDefined();
+    expect(ui.SheetActionRow).toBeDefined();
+    expect(ui.SheetHeader).toBeDefined();
+    expect(ui.SheetOptionRow).toBeDefined();
+    expect(ui.SmoothProgressBar).toBeDefined();
+    expect(ui.SummaryStatTile).toBeDefined();
+    expect(ui.SurfaceCard).toBeDefined();
+    expect(ui.SuryoyeButton).toBeDefined();
+    expect(ui.WordListRow).toBeDefined();
+  });
+
+  test("re-exports every .tsx file inside suryoye-ui subpackages", () => {
+    const uiRoot = path.resolve(__dirname, "../../../src/components/suryoye-ui");
+    const indexSource = fs.readFileSync(path.join(uiRoot, "index.ts"), "utf8");
+    const exportedPaths = new Set(
+      Array.from(indexSource.matchAll(/export \* from ["']\.\/([^"']+)["']/g), (m) => m[1])
+    );
+
+    const tsxModules: string[] = [];
+    for (const entry of fs.readdirSync(uiRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      for (const file of fs.readdirSync(path.join(uiRoot, entry.name))) {
+        if (file.endsWith(".tsx")) {
+          tsxModules.push(`${entry.name}/${file.replace(/\.tsx$/, "")}`);
+        }
+      }
+    }
+
+    expect(tsxModules.sort()).toEqual(Array.from(exportedPaths).sort());
+  });
+
+  test("exposes representative helpers and keeps shell/error UI outside the barrel", () => {
+    expect(ui.PILL_ICON_SIZE).toEqual({ xs: 11, sm: 13, md: 15 });
+    expect(ui.resolvePillColors).toBeDefined();
+    expect(ui.clampProgressPct).toBeDefined();
+    expect(ui.computeKeyboardSpacerHeight).toBeDefined();
+    expect("AppErrorView" in ui).toBe(false);
+    expect("RootErrorBoundary" in ui).toBe(false);
+    expect("RootErrorCatcher" in ui).toBe(false);
+    expect("AudioErrorBanner" in ui).toBe(false);
+    expect("LevelUpModal" in ui).toBe(false);
+    expect("XpGainToast" in ui).toBe(false);
+  });
+
+  test("exposes public prop and variant types", () => {
+    const typeSurface: {
+      pillTone?: PillTone;
+      buttonVariant?: SuryoyeButtonVariant;
+      option?: SegmentedControlOption<string>;
+      audioProps?: AudioIconButtonProps;
+      sheetProps?: BottomSheetProps;
+      surfaceCardProps?: SurfaceCardProps;
+    } = {};
+
+    expect(typeSurface).toEqual({});
+  });
+});

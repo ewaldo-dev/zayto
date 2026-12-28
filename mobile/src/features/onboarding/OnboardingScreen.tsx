@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
-import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
 import {
   triggerImpactHaptic,
@@ -24,9 +24,7 @@ import {
   completeOnboardingWithPreferences,
   updateUserPreferences,
 } from "../../core/preferences/userPreferencesActions";
-import { resolveDevExperienceConfig } from "../../dev/devConfigResolver";
-import { DevOnboardingMicMode } from "../../dev/devProfileTypes";
-import { DEV_STARTUP_CONFIG } from "../../dev/devStartupConfig";
+import type { DevOnboardingMicMode } from "../../dev/devProfileTypes";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
@@ -58,6 +56,12 @@ function resolveDevOnboardingMicMode(): DevOnboardingMicMode {
   if (typeof __DEV__ === "undefined" || !__DEV__) {
     return "system";
   }
+
+  const { resolveDevExperienceConfig } =
+    require("../../dev/devConfigResolver") as typeof import("../../dev/devConfigResolver");
+
+  const { DEV_STARTUP_CONFIG } =
+    require("../../dev/devStartupConfig") as typeof import("../../dev/devStartupConfig");
   const profile = resolveDevExperienceConfig(DEV_STARTUP_CONFIG, process.env);
   return profile.enabled ? profile.onboardingMicMode : "system";
 }

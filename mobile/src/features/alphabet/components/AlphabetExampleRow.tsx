@@ -1,11 +1,11 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { AudioIconButton } from "@suryoye-ui";
 import { AlphabetExampleItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { cleanSertoDisplay, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 interface AlphabetExampleRowProps {
   example: AlphabetExampleItem;
@@ -90,7 +90,7 @@ export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
       <View style={styles.exampleRight}>
         {Boolean(example.suraytSerto) && (
           <Text style={[styles.exampleSerto, { color: theme.textPrimary }]}>
-            {padSertoText(example.suraytSerto)}
+            {padSertoText(cleanSertoDisplay(example.suraytSerto))}
           </Text>
         )}
         {hasAudio ? (

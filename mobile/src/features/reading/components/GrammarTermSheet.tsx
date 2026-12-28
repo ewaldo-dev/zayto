@@ -1,8 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookMarked } from "lucide-react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { BottomSheet, SheetHeader } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { getGrammarTermDefinition } from "../model/grammarTermGlossary";

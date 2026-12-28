@@ -34,6 +34,7 @@ jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
     errorItemId: null,
     status: "idle",
   }),
+  useAudioItemPlaybackStatus: () => "idle",
 }));
 
 jest.mock("../../../src/features/dictionary/components/WordDetailChipSection", () => ({

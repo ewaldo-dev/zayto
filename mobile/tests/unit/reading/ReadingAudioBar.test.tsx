@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
-import { PILL_ROW_HIT_SLOP } from "../../../src/components/suryoye-ui/Pill";
+import { PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { ReadingAudioBar } from "../../../src/features/reading/components/ReadingAudioBar";
 
 jest.mock("react-native-safe-area-context", () => ({

@@ -139,3 +139,29 @@ jest.mock("react-native-keyboard-controller", () => ({
     addListener: jest.fn(() => ({ remove: jest.fn() })),
   },
 }));
+
+jest.mock("lucide-react-native", () => {
+  const iconStubCache = new Map<string, () => null>();
+  return new Proxy(
+    { __esModule: true },
+    {
+      get: (_target, prop) => {
+        if (prop === "__esModule") return true;
+        if (
+          prop === "then" ||
+          prop === "default" ||
+          prop === "$$typeof" ||
+          typeof prop === "symbol"
+        ) {
+          return undefined;
+        }
+        let stub = iconStubCache.get(prop);
+        if (!stub) {
+          stub = () => null;
+          iconStubCache.set(prop, stub);
+        }
+        return stub;
+      },
+    }
+  );
+});

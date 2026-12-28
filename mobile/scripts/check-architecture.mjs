@@ -1,12 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkUiImportBoundary, extractModuleSpecifiers } from "./architectureImportBoundary.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const mobileRoot = path.resolve(__dirname, "..");
 const srcRoot = path.join(mobileRoot, "src");
 const appRoot = path.join(mobileRoot, "app");
+const uiRoot = path.join(srcRoot, "components", "suryoye-ui");
 
 const MAX_LINES = 1000;
 const ALLOWED_RAW_SQLITE_FILES = new Set([
@@ -26,14 +28,10 @@ function stripComments(content) {
   );
 }
 
-function escapeRegExp(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function hasModuleImport(strippedContent, moduleName, caseInsensitive = false) {
-  const escaped = escapeRegExp(moduleName);
-  const pattern = `(?:\\bfrom\\s+["']${escaped}["']|\\bimport\\s+["']${escaped}["']|\\bimport\\s*\\(\\s*["']${escaped}["']\\s*\\)|\\brequire\\s*\\(\\s*["']${escaped}["']\\s*\\))`;
-  return new RegExp(pattern, caseInsensitive ? "i" : "").test(strippedContent);
+function matchesModule(specifier, moduleName, caseInsensitive = false) {
+  const spec = caseInsensitive ? specifier.toLowerCase() : specifier;
+  const target = caseInsensitive ? moduleName.toLowerCase() : moduleName;
+  return spec === target || spec.startsWith(`${target}/`);
 }
 
 function walkFiles(dir, results = []) {
@@ -42,7 +40,7 @@ function walkFiles(dir, results = []) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       walkFiles(fullPath, results);
-    } else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+    } else if (/\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/.test(entry.name)) {
       results.push(fullPath);
     }
   }
@@ -63,7 +61,21 @@ for (const pkg of FORBIDDEN_PACKAGES) {
   }
 }
 
-// 2. Scan mobile/src/ (and mobile/app/ if present) for architectural invariants
+// 2. Forbid sub-barrels inside src/components/suryoye-ui/*/ (ADR-021)
+if (fs.existsSync(uiRoot)) {
+  for (const entry of fs.readdirSync(uiRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    for (const filePath of walkFiles(path.join(uiRoot, entry.name))) {
+      const base = path.basename(filePath);
+      if (/^index\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/i.test(base)) {
+        const relPath = path.relative(mobileRoot, filePath).replace(/\\/g, "/");
+        errors.push(`Forbidden sub-barrel inside suryoye-ui (ADR-021): ${relPath}`);
+      }
+    }
+  }
+}
+
+// 3. Single-pass scan over mobile/src/ (and mobile/app/ if present)
 const sourceFiles = [...walkFiles(srcRoot), ...walkFiles(appRoot)];
 for (const filePath of sourceFiles) {
   const relPath = path.relative(mobileRoot, filePath).replace(/\\/g, "/");
@@ -79,21 +91,45 @@ for (const filePath of sourceFiles) {
     errors.push(`Forbidden getRawSqlite() usage outside client*.ts: ${relPath}`);
   }
 
-  if (!ALLOWED_RAW_SQLITE_FILES.has(filePath) && hasModuleImport(stripped, "expo-sqlite")) {
-    errors.push(`Forbidden direct expo-sqlite import outside client*.ts: ${relPath}`);
-  }
-
-  if (!ALLOWED_DIRECT_HAPTICS_FILES.has(filePath) && hasModuleImport(stripped, "expo-haptics")) {
-    errors.push(`Forbidden direct expo-haptics import outside hapticsUtils.ts: ${relPath}`);
-  }
-
   if (/\bsql\.raw\s*\(/.test(stripped)) {
     errors.push(`Forbidden Drizzle sql.raw() usage (use parameterized sql tags): ${relPath}`);
   }
 
-  for (const pkg of FORBIDDEN_PACKAGES) {
-    if (hasModuleImport(stripped, pkg, true)) {
-      errors.push(`Forbidden import "${pkg}" found in: ${relPath}`);
+  for (const { specifier, line } of extractModuleSpecifiers(content, filePath)) {
+    if (!ALLOWED_RAW_SQLITE_FILES.has(filePath) && matchesModule(specifier, "expo-sqlite")) {
+      errors.push(
+        `${relPath}:${line} Forbidden direct expo-sqlite import outside client*.ts: "${specifier}"`
+      );
+    }
+
+    if (!ALLOWED_DIRECT_HAPTICS_FILES.has(filePath) && matchesModule(specifier, "expo-haptics")) {
+      errors.push(
+        `${relPath}:${line} Forbidden direct expo-haptics import outside hapticsUtils.ts: "${specifier}"`
+      );
+    }
+
+    for (const pkg of FORBIDDEN_PACKAGES) {
+      if (matchesModule(specifier, pkg, true)) {
+        errors.push(`${relPath}:${line} Forbidden import "${pkg}" found ("${specifier}")`);
+      }
+    }
+
+    const boundaryError = checkUiImportBoundary({ filePath, specifier, srcRoot });
+    if (boundaryError) {
+      errors.push(`${relPath}:${line} ${boundaryError}`);
+    }
+  }
+}
+
+// 4. Enforce Suryoye UI import boundaries across tests
+const testFiles = walkFiles(path.join(mobileRoot, "tests"));
+for (const filePath of testFiles) {
+  const relPath = path.relative(mobileRoot, filePath).replace(/\\/g, "/");
+  const content = fs.readFileSync(filePath, "utf8");
+  for (const { specifier, line } of extractModuleSpecifiers(content, filePath)) {
+    const boundaryError = checkUiImportBoundary({ filePath, specifier, srcRoot });
+    if (boundaryError) {
+      errors.push(`${relPath}:${line} ${boundaryError}`);
     }
   }
 }
@@ -106,4 +142,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`Architecture check passed (${sourceFiles.length} source files verified).`);
+console.log(
+  `Architecture check passed (${sourceFiles.length} source files, ${testFiles.length} test files verified).`
+);

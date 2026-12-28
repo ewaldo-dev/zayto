@@ -1,11 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII, SPACING } from "../../../theme/tokens";
 import { formatDueCountsNl } from "../model/reviewDueModel";
-export { ReviewEmptyStateCard } from "./ReviewEmptyStateCard";
 
 interface ReviewDueHeroCardProps {
   wordDueCount: number;

@@ -7,7 +7,7 @@ import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { ChapterLockInfo, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import { shouldCollapsePhaseByDefault } from "../engine/learnPathLayoutModel";
 import {

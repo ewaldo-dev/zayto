@@ -3,13 +3,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
-import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import {
+  EmptyStateView,
   Pill,
   PILL_ROW_HIT_SLOP,
   PILL_SCROLL_ROW_HIT_SLOP,
-} from "../../components/suryoye-ui/Pill";
-import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+  ScreenTopBar,
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { GrammarSectionItem, studyContentRepository } from "../../core/db/repositories";

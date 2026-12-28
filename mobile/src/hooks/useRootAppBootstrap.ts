@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { initializeDatabase } from "../db/client";
-import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
 import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
@@ -43,6 +42,8 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         let hydratedByDevSeed = false;
         if (__DEV__) {
           try {
+            const { applyDevExperienceOnStartup } =
+              require("../dev/applyDevExperience") as typeof import("../dev/applyDevExperience");
             const summary = applyDevExperienceOnStartup();
             hydratedByDevSeed = Boolean(summary);
           } catch (seedErr) {
