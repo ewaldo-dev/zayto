@@ -9,7 +9,7 @@ import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { DualScriptText } from "../../components/typography/DualScriptText";
-import { LevelBadge, PILL_ICON_SIZE, Pill, resolvePillColors } from "@suryoye-ui";
+import { LevelBadge, PILL_ICON_SIZE, Pill, resolvePillColors, SurfaceCard } from "@suryoye-ui";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
@@ -215,17 +215,11 @@ export default function DashboardScreen() {
         {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
           <View style={styles.scriptShortcuts}>
-            <Pressable
+            <SurfaceCard
+              tone="elevated"
+              padding="sm"
               onPress={openAlphabetOverview}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.placementCard,
-                {
-                  backgroundColor: theme.surfaceElevated,
-                  borderColor: theme.border,
-                  opacity: pressed ? 0.86 : 1,
-                },
-              ]}
+              style={styles.placementCard}
             >
               <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                 Alfabetoverzicht (22 letters)
@@ -236,20 +230,14 @@ export default function DashboardScreen() {
                 </Text>
                 <ChevronRight size={15} color={theme.primaryText} />
               </View>
-            </Pressable>
+            </SurfaceCard>
 
             {showPlacementShortcut && (
-              <Pressable
+              <SurfaceCard
+                tone="elevated"
+                padding="sm"
                 onPress={openScriptPlacement}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.placementCard,
-                  {
-                    backgroundColor: theme.surfaceElevated,
-                    borderColor: theme.border,
-                    opacity: pressed ? 0.86 : 1,
-                  },
-                ]}
+                style={styles.placementCard}
               >
                 <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                   Kun je het schrift al lezen?
@@ -260,7 +248,7 @@ export default function DashboardScreen() {
                   </Text>
                   <ChevronRight size={15} color={theme.primaryText} />
                 </View>
-              </Pressable>
+              </SurfaceCard>
             )}
           </View>
         )}
@@ -435,10 +423,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
     columnGap: 8,
     rowGap: 4,
   },

@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { StudyTableCell } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -135,14 +136,25 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
     );
   };
 
-  const containerStyle =
-    variant === "flat"
-      ? [styles.tableFlat, { borderTopColor: theme.border, borderBottomColor: theme.border }]
-      : [styles.tableCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }];
+  const renderTableShell = (content: React.ReactNode) =>
+    variant === "flat" ? (
+      <View
+        style={[
+          styles.tableFlat,
+          { borderTopColor: theme.border, borderBottomColor: theme.border },
+        ]}
+      >
+        {content}
+      </View>
+    ) : (
+      <SurfaceCard tone="elevated" padding="none" style={styles.tableCard}>
+        {content}
+      </SurfaceCard>
+    );
 
   if (isWideMatrix) {
-    return (
-      <View style={containerStyle}>
+    return renderTableShell(
+      <>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator
@@ -188,13 +200,13 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
         <Text style={[styles.scrollHint, { color: theme.textMuted }]}>
           Veeg zijwaarts voor alle kolommen →
         </Text>
-      </View>
+      </>
     );
   }
 
   // Compact table (1 to 4 columns or interactive audio table): fixed flex columns without dropping empty cells
-  return (
-    <View style={containerStyle}>
+  return renderTableShell(
+    <>
       {nonEmptyRows.map((row, rowIdx) => {
         const isHeaderRow = rowIdx === 0 && isLikelyHeaderRow(row, nonEmptyRows.length);
 
@@ -226,15 +238,12 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
           </View>
         );
       })}
-    </View>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
   tableCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: "hidden",
     marginTop: 10,
   },
   tableFlat: {

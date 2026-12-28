@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { AudioIconButton } from "@suryoye-ui";
+import { AudioIconButton, SectionHeader, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetVowelItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -129,10 +129,12 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
     <View style={styles.container}>
       {model.suraytGroups.map((group) => (
         <View key={group.key} style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{group.titleNl}</Text>
-          <Text style={[styles.sectionSub, { color: theme.textSecondary }]}>
-            {group.subtitleNl}
-          </Text>
+          <SectionHeader
+            title={group.titleNl}
+            subtitle={group.subtitleNl}
+            variant="kicker"
+            style={styles.sectionHeader}
+          />
 
           <View style={styles.symbolGrid}>
             {group.items.map((item) => (
@@ -143,12 +145,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
       ))}
 
       {model.classicalVowels.length > 0 && (
-        <View
-          style={[
-            styles.accordionCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.accordionCard}>
           <Pressable
             onPress={() => {
               triggerSelectionHaptic();
@@ -199,27 +196,21 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
               ))}
             </View>
           )}
-        </View>
+        </SurfaceCard>
       )}
 
       {model.phoneticGroups.length > 0 && (
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-            VOORBEELDWOORDEN PER KLINKERKLANK
-          </Text>
-          <Text style={[styles.sectionSub, { color: theme.textSecondary }]}>
-            Tik op een woord om de Surayt-uitspraak te horen.
-          </Text>
+          <SectionHeader
+            title="VOORBEELDWOORDEN PER KLINKERKLANK"
+            subtitle="Tik op een woord om de Surayt-uitspraak te horen."
+            variant="kicker"
+            style={styles.sectionHeader}
+          />
 
           <View style={styles.phoneticList}>
             {model.phoneticGroups.map((group) => (
-              <View
-                key={group.id}
-                style={[
-                  styles.phoneticCard,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
+              <SurfaceCard key={group.id} tone="elevated" padding="md" style={styles.phoneticCard}>
                 <View style={styles.phoneticHeader}>
                   <Text style={[styles.phoneticTitle, { color: theme.primaryText }]}>
                     {group.titleNl}
@@ -245,7 +236,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                     );
                   })}
                 </View>
-              </View>
+              </SurfaceCard>
             ))}
           </View>
         </View>
@@ -261,15 +252,7 @@ const styles = StyleSheet.create({
   section: {
     gap: 6,
   },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
-  },
-  sectionSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
+  sectionHeader: {
     marginBottom: 4,
   },
   symbolGrid: {
@@ -327,9 +310,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   accordionCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     gap: 12,
   },
   accordionHeader: {
@@ -386,9 +366,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   phoneticCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     gap: 10,
   },
   phoneticHeader: {

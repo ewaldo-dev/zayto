@@ -10,7 +10,7 @@ import {
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
-import { Pill } from "@suryoye-ui";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 import { ShadowRecorderControl } from "./ShadowRecorderControl";
 
 export interface SpeakingStudioCardProps {
@@ -77,7 +77,7 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
         : "elevated";
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+    <SurfaceCard tone="surface" padding="sm" style={styles.card}>
       <View style={styles.topRow}>
         <Pressable
           onPress={() => {
@@ -172,15 +172,12 @@ export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
           {footerSlot}
         </View>
       )}
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 12,
     marginBottom: 12,
     gap: 10,
   },

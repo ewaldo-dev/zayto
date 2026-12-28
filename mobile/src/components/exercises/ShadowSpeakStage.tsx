@@ -5,7 +5,7 @@ import { SpeakingCompletionOutcome } from "../../engine/speakingEngine";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { SuryoyeButton } from "@suryoye-ui";
+import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { ShadowHeaderContext, ShadowRecorderControl } from "./ShadowRecorderControl";
 import { SilentCheckOptionItem, SilentCheckOptions } from "./SilentCheckOptions";
 
@@ -128,12 +128,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
       ) : null}
 
       {quietFallback ? (
-        <View
-          style={[
-            styles.quietCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.quietCard}>
           <View style={styles.quietHeaderRow}>
             <View style={styles.quietHeaderSlot}>
               {renderQuietHeader({ hasSilentCheck, isCheckAnswered })}
@@ -183,7 +178,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
               labelStyle={[styles.quietActionLabel, { color: theme.primaryText }]}
             />
           )}
-        </View>
+        </SurfaceCard>
       ) : (
         <ShadowRecorderControl
           key={prompt.id}
@@ -224,9 +219,6 @@ const styles = StyleSheet.create({
   momentumText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   quietCard: {
     width: "100%",
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 18,
     gap: 12,
   },
   quietHeaderRow: {

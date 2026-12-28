@@ -11,7 +11,7 @@ import {
   Languages,
   RotateCcw,
 } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type {
   ExerciseQuestionStatus,
@@ -62,18 +62,16 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
   const hasHint = typeof row.hintParagraphIndex === "number";
 
   return (
-    <View
+    <SurfaceCard
+      tone="elevated"
+      padding="md"
       style={[
         styles.card,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderColor:
-            status === "understood"
-              ? theme.olive
-              : status === "practice"
-                ? theme.primary
-                : theme.border,
-        },
+        status === "understood"
+          ? { borderColor: theme.olive }
+          : status === "practice"
+            ? { borderColor: theme.primary }
+            : undefined,
       ]}
     >
       <Pressable
@@ -104,12 +102,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
       </Pressable>
 
       {row.subPrompts && row.subPrompts.length > 0 && (
-        <View
-          style={[
-            styles.subPromptList,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.subPromptList}>
           {row.subPrompts.map((sp, idx) => (
             <View key={`${qKey}_sp_${idx}`} style={styles.subPromptRow}>
               {(scriptMode === "both" || scriptMode === "latin") && Boolean(sp.latin) && (
@@ -122,7 +115,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
               )}
             </View>
           ))}
-        </View>
+        </SurfaceCard>
       )}
 
       <View style={styles.actionRow}>
@@ -223,15 +216,12 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
           <ExerciseEvalRow status={status} onSelect={(next) => onSetStatus(qKey, next)} />
         </View>
       )}
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
     gap: 10,
   },
   bodyPressable: {
@@ -253,9 +243,6 @@ const styles = StyleSheet.create({
   },
   qNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 20, marginTop: 2 },
   subPromptList: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 10,
     gap: 6,
   },
   subPromptRow: { gap: 2 },

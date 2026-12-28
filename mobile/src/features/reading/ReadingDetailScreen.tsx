@@ -4,7 +4,14 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
-import { EmptyStateView, Pill, PILL_ROW_HIT_SLOP, ScreenTopBar, SuryoyeButton } from "@suryoye-ui";
+import {
+  EmptyStateView,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  ScreenTopBar,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -140,12 +147,7 @@ export default function ReadingDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {isOnFirstPage && (
-          <View
-            style={[
-              styles.storyHeaderCard,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
+          <SurfaceCard tone="elevated" padding="md" style={styles.storyHeaderCard}>
             {Boolean(story.titleSuraytSerto) && (
               <Text style={[styles.storyHeaderSerto, { color: theme.textPrimary }]}>
                 {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
@@ -164,7 +166,7 @@ export default function ReadingDetailScreen() {
                 ? "Tik op gekleurde woorden in Serto of Latijn voor directe Nederlandse uitleg (Fušoqe)."
                 : "Lees op eigen tempo in Serto en Latijns schrift."}
             </Text>
-          </View>
+          </SurfaceCard>
         )}
 
         {visibleParagraphs.map(({ pIdx, para, sentences }) => {
@@ -293,9 +295,6 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   storyHeaderCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     gap: 6,
   },
   storyHeaderSerto: {

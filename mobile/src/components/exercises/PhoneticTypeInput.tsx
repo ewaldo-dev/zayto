@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
-import { SuryoyeButton } from "@suryoye-ui";
+import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { RADII } from "../../theme/tokens";
@@ -77,17 +77,15 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
 
   return (
     <View style={styles.wrapper}>
-      <View
-        style={[
-          styles.promptCard,
-          isKeyboardVisible && styles.promptCardCompact,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
+      <SurfaceCard
+        tone="elevated"
+        padding={isKeyboardVisible ? "sm" : "lg"}
+        style={[styles.promptCard, isKeyboardVisible && styles.promptCardCompact]}
       >
         <Text selectable={false} style={[styles.promptNl, { color: theme.textPrimary }]}>
           {word.translationNl}
         </Text>
-      </View>
+      </SurfaceCard>
 
       <View
         style={[
@@ -153,15 +151,10 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   promptCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingVertical: 24,
-    paddingHorizontal: 18,
     alignItems: "center",
     marginBottom: 16,
   },
   promptCardCompact: {
-    paddingVertical: 14,
     marginBottom: 10,
   },
   promptNl: {

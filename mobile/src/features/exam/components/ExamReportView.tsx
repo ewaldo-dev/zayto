@@ -1,11 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { ArrowRight, Award, ShieldAlert } from "lucide-react-native";
-import { ResultHero, SuryoyeButton, WordListRow } from "@suryoye-ui";
+import { ResultHero, SectionHeader, SurfaceCard, SuryoyeButton, WordListRow } from "@suryoye-ui";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ExamReportLayout } from "./ExamReportLayout";
 import { PillarScoreCard } from "./PillarScoreCard";
@@ -92,18 +91,12 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
       }
     >
       {evaluation.missedQuestions.length > 0 && (
-        <View
-          style={[
-            styles.missedCard,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-            },
-          ]}
-        >
-          <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>
-            AANDACHTSPUNTEN ({evaluation.missedQuestions.length})
-          </Text>
+        <SurfaceCard tone="elevated" padding="md" style={styles.missedCard}>
+          <SectionHeader
+            variant="kicker"
+            title={`AANDACHTSPUNTEN (${evaluation.missedQuestions.length})`}
+            style={styles.sectionLabel}
+          />
           {evaluation.missedQuestions.map((q, idx) =>
             isDialogueExamQuestion(q) ? (
               <WordListRow
@@ -124,7 +117,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               />
             )
           )}
-        </View>
+        </SurfaceCard>
       )}
     </ExamReportLayout>
   );
@@ -132,16 +125,10 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
 
 const styles = StyleSheet.create({
   sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
     marginBottom: 12,
   },
   missedCard: {
     width: "100%",
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
     marginBottom: 20,
   },
   fullWidthBtn: { width: "100%" },

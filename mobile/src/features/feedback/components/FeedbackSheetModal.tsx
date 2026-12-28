@@ -1,7 +1,15 @@
 import React, { useState } from "react";
 import { Image, Keyboard, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { History, Send } from "lucide-react-native";
-import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
+import {
+  BottomSheet,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  SectionHeader,
+  SheetHeader,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -66,7 +74,7 @@ function FeedbackFormContent({
 
   return (
     <View style={styles.formContent}>
-      <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Waar gaat het over?</Text>
+      <SectionHeader variant="title" title="Waar gaat het over?" />
       <View style={styles.chipRow}>
         {FEEDBACK_CATEGORY_OPTIONS.map((opt) => {
           const selected = category === opt.id;
@@ -87,7 +95,7 @@ function FeedbackFormContent({
       </View>
 
       <View style={styles.descriptionGroup}>
-        <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Omschrijving</Text>
+        <SectionHeader variant="title" title="Omschrijving" />
         <Text style={[styles.piiWarning, { color: theme.textSecondary }]}>
           Deel geen naam, e-mailadres of andere persoonsgegevens. Ben je jonger dan 16 jaar? Vraag
           eerst toestemming aan een ouder of verzorger.
@@ -118,12 +126,7 @@ function FeedbackFormContent({
       </View>
 
       {screenshotUri ? (
-        <View
-          style={[
-            styles.screenshotCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.screenshotCard}>
           <Image
             source={{ uri: screenshotUri }}
             style={[
@@ -148,12 +151,10 @@ function FeedbackFormContent({
             trackColor={{ false: theme.border, true: theme.primary }}
             thumbColor={theme.onPrimary}
           />
-        </View>
+        </SurfaceCard>
       ) : null}
 
-      <View
-        style={[styles.consentCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-      >
+      <SurfaceCard tone="surface" padding="sm" style={styles.consentCard}>
         <View style={[styles.consentIconWrap, { backgroundColor: theme.primarySoft }]}>
           <History size={18} color={theme.primaryText} />
         </View>
@@ -172,7 +173,7 @@ function FeedbackFormContent({
           trackColor={{ false: theme.border, true: theme.primary }}
           thumbColor={theme.onPrimary}
         />
-      </View>
+      </SurfaceCard>
 
       <Text style={[styles.privacyHint, { color: theme.textMuted }]}>
         App-versie, toesteltype en de naam van het huidige scherm (inclusief actieve les) worden
@@ -256,10 +257,6 @@ const styles = StyleSheet.create({
   formContent: {
     gap: 12,
   },
-  sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
   chipRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -287,17 +284,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
   },
   consentCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
   },
   consentIconWrap: {
     width: 36,

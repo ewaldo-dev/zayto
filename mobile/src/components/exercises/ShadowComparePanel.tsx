@@ -13,7 +13,7 @@ import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase } from "../../features/quiz/hooks/useShadowRecorder";
-import { SuryoyeButton } from "@suryoye-ui";
+import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 
 const RAIL_PADDING = 4;
 const ARROW_SLOT_WIDTH = 20;
@@ -166,12 +166,10 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
 
   return (
     <View style={styles.evalStage}>
-      <View
-        style={[
-          styles.compareGroup,
-          !onNeedsPractice && styles.compareGroupCompactBottom,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
+      <SurfaceCard
+        tone="elevated"
+        padding="sm"
+        style={[styles.compareGroup, !onNeedsPractice && styles.compareGroupCompactBottom]}
       >
         <View
           testID="shadow-segmented-rail"
@@ -265,7 +263,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             </Text>
           </Pressable>
         )}
-      </View>
+      </SurfaceCard>
 
       {kinestheticCheckNl && (
         <Text
@@ -326,11 +324,7 @@ const styles = StyleSheet.create({
   evalStage: { width: "100%", alignItems: "center", gap: 14, paddingTop: 4 },
   compareGroup: {
     width: "100%",
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingTop: 12,
     paddingBottom: 4,
-    paddingHorizontal: 12,
     alignItems: "center",
     gap: 4,
   },

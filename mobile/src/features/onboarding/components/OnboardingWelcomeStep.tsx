@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, Mic, ShieldCheck, WifiOff } from "lucide-react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
@@ -55,13 +56,11 @@ export function OnboardingWelcomeStep({
         Je begint met kleine rondes van 2 tot 3 letters, helemaal op jouw eigen tempo.
       </Text>
 
-      <View
+      <SurfaceCard
         testID="onboarding-trust-card"
-        style={[
-          styles.trustCard,
-          compact && styles.trustCardCompact,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
+        tone="surface"
+        padding="sm"
+        style={[styles.trustCard, compact && styles.trustCardCompact]}
       >
         {TRUST_POINTS.map((item) => {
           const IconComponent = item.icon;
@@ -72,7 +71,7 @@ export function OnboardingWelcomeStep({
             </View>
           );
         })}
-      </View>
+      </SurfaceCard>
 
       <View
         style={[
@@ -193,10 +192,6 @@ const styles = StyleSheet.create({
   },
   trustCard: {
     width: "100%",
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
     gap: 8,
     marginTop: 18,
   },

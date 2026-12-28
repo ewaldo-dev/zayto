@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { BottomSheet, SheetHeader } from "@suryoye-ui";
+import { BottomSheet, SectionHeader, SheetHeader, SurfaceCard } from "@suryoye-ui";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -69,15 +69,8 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
     >
       {groupedByTense.map(([tense, rows]) => (
         <View key={tense} style={styles.tenseBlock}>
-          <Text style={[styles.tenseTitle, { color: theme.primaryText }]}>
-            {tense.toUpperCase()}
-          </Text>
-          <View
-            style={[
-              styles.tableCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
+          <SectionHeader variant="kicker" title={tense} />
+          <SurfaceCard tone="surface" padding="none">
             {rows.map((r, idx) => (
               <View
                 key={`${tense}_${r.person}_${idx}`}
@@ -96,7 +89,7 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
                 </Text>
               </View>
             ))}
-          </View>
+          </SurfaceCard>
         </View>
       ))}
     </BottomSheet>
@@ -109,16 +102,6 @@ const styles = StyleSheet.create({
   },
   tenseBlock: {
     gap: 6,
-  },
-  tenseTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
-  },
-  tableCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: "hidden",
   },
   row: {
     flexDirection: "row",

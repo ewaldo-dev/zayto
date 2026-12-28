@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MoveLeft, MoveRight, Volume2 } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
@@ -116,12 +116,7 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
         <Pill label={contextLabel} size="sm" tone="neutral" bordered />
       </View>
 
-      <View
-        style={[
-          styles.promptCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
+      <SurfaceCard tone="elevated" padding="md" style={styles.promptCard}>
         <Text selectable={false} style={[styles.targetNl, { color: theme.textPrimary }]}>
           {sentence.translationNl}
         </Text>
@@ -151,13 +146,11 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
           />
         </View>
 
-        <View
+        <SurfaceCard
           testID="sentence-assembly-box"
-          style={[
-            styles.assemblyBox,
-            directionStyle,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
+          tone="surface"
+          padding="sm"
+          style={[styles.assemblyBox, directionStyle]}
         >
           {picked.length === 0 ? (
             <View testID="sentence-placeholder-row" style={styles.placeholderRow}>
@@ -197,8 +190,8 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
               ))}
             </View>
           )}
-        </View>
-      </View>
+        </SurfaceCard>
+      </SurfaceCard>
 
       <View testID="sentence-bank-grid" style={styles.bankGrid}>
         {payload.bankChips.map((chip) => {
@@ -233,9 +226,6 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
   },
   promptCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
     marginBottom: 16,
   },
   targetNl: {
@@ -259,10 +249,6 @@ const styles = StyleSheet.create({
   },
   assemblyBox: {
     minHeight: 74,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,

@@ -1,10 +1,11 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Mic } from "lucide-react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { SpeakingSummary } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { CARD_SHADOW, RADII, SPACING } from "../../theme/tokens";
+import { CARD_SHADOW, SPACING } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 
 const SINGULAR_UNIT_MAP: Record<string, string> = {
@@ -61,20 +62,14 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
           : `${unspokenCount} ${formatUnit(unspokenCount, unitLabelNl)} over (${summary.spokenCount}/${summary.totalCount} gesproken)`;
 
   return (
-    <Pressable
+    <SurfaceCard
+      tone="elevated"
+      padding="sm"
       onPress={() => {
         triggerSelectionHaptic();
         onStartCatchUp();
       }}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.banner,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderColor: theme.border,
-          opacity: pressed ? 0.84 : 1,
-        },
-      ]}
+      style={styles.banner}
     >
       <View style={[styles.iconWrap, { backgroundColor: theme.primarySoft }]}>
         <Mic size={16} color={theme.primaryText} />
@@ -88,7 +83,7 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
         </Text>
       </View>
       <ArrowRight size={16} color={theme.textMuted} />
-    </Pressable>
+    </SurfaceCard>
   );
 };
 
@@ -98,10 +93,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
     marginTop: SPACING.cardGap,
   },
   iconWrap: {

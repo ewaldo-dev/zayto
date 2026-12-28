@@ -1,7 +1,14 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { BottomSheet, EmptyStateView, Pill, SheetHeader, WordListRow } from "@suryoye-ui";
+import {
+  BottomSheet,
+  EmptyStateView,
+  Pill,
+  SheetHeader,
+  SurfaceCard,
+  WordListRow,
+} from "@suryoye-ui";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -70,9 +77,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       header={<SheetHeader title={headerTitle} onClose={handleClose} />}
     >
       {selected ? (
-        <View
-          style={[styles.singleCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
+        <SurfaceCard tone="surface" padding="md" style={styles.singleCard}>
           <View style={styles.singleTopRow}>
             <View style={styles.singleMeta}>
               {Boolean(selected.suraytSerto) && (
@@ -103,7 +108,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
           {Boolean(selected.partOfSpeech) && (
             <Text style={[styles.posTag, { color: theme.textMuted }]}>{selected.partOfSpeech}</Text>
           )}
-        </View>
+        </SurfaceCard>
       ) : listItems.length > 0 ? (
         <View>
           {listItems.map((item, idx) => (
@@ -188,9 +193,6 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
 
 const styles = StyleSheet.create({
   singleCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     gap: 8,
   },
   singleTopRow: {

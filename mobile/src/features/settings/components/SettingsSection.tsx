@@ -1,7 +1,6 @@
 import React, { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
+import { StyleSheet, View } from "react-native";
+import { SectionHeader, SurfaceCard } from "@suryoye-ui";
 
 interface SettingsSectionProps {
   title: string;
@@ -12,22 +11,12 @@ interface SettingsSectionProps {
  * Grouped elevated card section used on /settings and /settings/about.
  */
 export function SettingsSection({ title, children }: SettingsSectionProps) {
-  const theme = useSuryoyeTheme();
-
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{title}</Text>
-      <View
-        style={[
-          styles.card,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: theme.border,
-          },
-        ]}
-      >
+      <SectionHeader variant="title" title={title} style={styles.sectionHeader} />
+      <SurfaceCard tone="elevated" padding="none">
         {children}
-      </View>
+      </SurfaceCard>
     </View>
   );
 }
@@ -36,14 +25,7 @@ const styles = StyleSheet.create({
   section: {
     gap: 8,
   },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
+  sectionHeader: {
     paddingHorizontal: 4,
-  },
-  card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: "hidden",
   },
 });

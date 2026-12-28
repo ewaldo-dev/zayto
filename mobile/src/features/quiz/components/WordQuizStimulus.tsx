@@ -1,9 +1,9 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { Eye, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { Pill } from "@suryoye-ui";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 import { useAppStore } from "../../../store/useAppStore";
 import { QuizScriptContext, resolveWordStimulusScript } from "../model/quizScriptDisplay";
 
@@ -53,15 +53,10 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
         : word.suraytSerto;
 
     return (
-      <View
-        style={[
-          styles.stimulusCard,
-          examMode && styles.stimulusCardExam,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: theme.border,
-          },
-        ]}
+      <SurfaceCard
+        tone="elevated"
+        padding="lg"
+        style={[styles.stimulusCard, examMode && styles.stimulusCardExam]}
       >
         <DualScriptText
           serto={sertoText}
@@ -70,7 +65,7 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
           bold
           align="center"
         />
-      </View>
+      </SurfaceCard>
     );
   }
 
@@ -87,15 +82,7 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
   const showAudioPill = !examMode && Boolean(onPlayAudio);
 
   return (
-    <View
-      style={[
-        styles.stimulusCard,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderColor: theme.border,
-        },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="lg" style={styles.stimulusCard}>
       <DualScriptText
         serto={word.suraytSerto}
         latin={resolution.displayMode === "serto_only" ? undefined : word.suraytLat}
@@ -131,22 +118,16 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
           style={styles.inlineAudioPill}
         />
       )}
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   stimulusCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
     alignItems: "center",
     marginBottom: 16,
   },
   stimulusCardExam: {
-    paddingVertical: 28,
-    paddingHorizontal: 20,
     marginBottom: 20,
   },
   inlineAudioPill: {

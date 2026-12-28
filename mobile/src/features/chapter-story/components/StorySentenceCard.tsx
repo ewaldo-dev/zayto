@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Eye, EyeOff, HelpCircle } from "lucide-react-native";
-import { AudioIconButton, Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { AudioIconButton, Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode, StoryWordGloss } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -62,17 +62,15 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
     const showActionRow = sentenceGlosses.length > 0 || showHelpPill || canToggleNl;
 
     return (
-      <View
-        onLayout={(e) => onLayoutY(index, e.nativeEvent.layout.y)}
-        style={[
-          styles.card,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: isHighlightedAudio ? theme.primary : theme.border,
-            borderWidth: isHighlightedAudio ? 1.5 : 1,
-          },
-        ]}
-      >
+      <View onLayout={(e) => onLayoutY(index, e.nativeEvent.layout.y)}>
+        <SurfaceCard
+          tone="elevated"
+          padding="md"
+          style={[
+            styles.card,
+            isHighlightedAudio && { borderColor: theme.primary, borderWidth: 1.5 },
+          ]}
+        >
         <View style={styles.cardHeader}>
           <Text style={[styles.sentenceNum, { color: theme.textMuted }]}>Zin {index + 1}</Text>
           {hasAudio && (
@@ -270,6 +268,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
             </Text>
           </View>
         )}
+        </SurfaceCard>
       </View>
     );
   }
@@ -277,8 +276,6 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: 14,
     gap: 10,
   },
   cardHeader: {

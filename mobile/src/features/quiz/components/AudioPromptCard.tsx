@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Turtle } from "lucide-react-native";
-import { AudioIconButton, PILL_ICON_SIZE, Pill } from "@suryoye-ui";
+import { AudioIconButton, PILL_ICON_SIZE, Pill, SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
 interface AudioPromptCardProps {
@@ -22,12 +22,7 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
   const disabled = hasLimit && playsLeft <= 0;
 
   return (
-    <View
-      style={[
-        styles.stimulusCard,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="lg" style={styles.stimulusCard}>
       <AudioIconButton
         size="hero"
         variant="solid"
@@ -60,16 +55,12 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
           </View>
         )
       )}
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   stimulusCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 26,
-    paddingHorizontal: 20,
     alignItems: "center",
     marginBottom: 18,
   },

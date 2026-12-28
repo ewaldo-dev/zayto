@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill, PillTone, resolvePillColors, SuryoyeButton } from "@suryoye-ui";
+import { Pill, PillTone, resolvePillColors, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -121,12 +121,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   return (
     <View style={styles.container}>
       {/* Compact prompt card */}
-      <View
-        style={[
-          styles.promptCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
+      <SurfaceCard tone="elevated" padding="sm" style={styles.promptCard}>
         <View style={styles.promptTextCol}>
           <View style={styles.badgeRow}>
             <Pill label={STAGE_BADGE_NL[stage]} tone="primary" size="xs" />
@@ -175,7 +170,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             />
           )}
         </View>
-      </View>
+      </SurfaceCard>
 
       {/* Shared interactive Serto canvas */}
       <WritingCanvas
@@ -265,10 +260,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   promptCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

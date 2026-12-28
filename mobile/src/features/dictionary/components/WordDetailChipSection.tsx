@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SectionHeader } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import { suraytAudio } from "../../../engine/audio";
@@ -32,10 +33,7 @@ export const WordDetailChipSection: React.FC<WordDetailChipSectionProps> = ({
 
   return (
     <View style={styles.sectionBlock}>
-      <View style={styles.sectionTitleRow}>
-        {icon}
-        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{title}</Text>
-      </View>
+      <SectionHeader variant="title" icon={icon} title={title} />
       <View style={styles.relatedWrap}>
         {entries.map((item) => {
           const dotColor =
@@ -87,15 +85,6 @@ export const WordDetailChipSection: React.FC<WordDetailChipSectionProps> = ({
 const styles = StyleSheet.create({
   sectionBlock: {
     gap: 8,
-  },
-  sectionTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
   relatedWrap: {
     flexDirection: "row",

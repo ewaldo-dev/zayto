@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { EmptyStateView } from "@suryoye-ui";
+import { EmptyStateView, SectionHeader } from "@suryoye-ui";
 import { VocabularyBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
@@ -96,14 +96,17 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
 
   return (
     <View style={[styles.sectionBlock, styles.vocabDivider, { borderTopColor: theme.border }]}>
-      <View style={styles.rowBetween}>
-        <Text style={[styles.sectionLabel, { color: theme.textPrimary }]}>Woordenschat</Text>
-        {hasWords && (
-          <Text style={[styles.vocabMeta, { color: theme.textSecondary }]}>
-            {learnedWords} / {totalWords.toLocaleString("nl-NL")}
-          </Text>
-        )}
-      </View>
+      <SectionHeader
+        variant="title"
+        title="Woordenschat"
+        right={
+          hasWords ? (
+            <Text style={[styles.vocabMeta, { color: theme.textSecondary }]}>
+              {learnedWords} / {totalWords.toLocaleString("nl-NL")}
+            </Text>
+          ) : undefined
+        }
+      />
 
       {hasWords ? (
         <>
@@ -171,17 +174,6 @@ const styles = StyleSheet.create({
   vocabDivider: {
     paddingTop: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  rowBetween: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  },
-  sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
   vocabMeta: {
     fontFamily: SURAYT_FONTS.latinBold,

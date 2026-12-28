@@ -1,7 +1,13 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import {
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  SmoothProgressBar,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -63,12 +69,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
   return (
     <View style={styles.wrap}>
-      <View
-        style={[
-          styles.summaryCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
+      <SurfaceCard tone="elevated" padding="md" style={styles.summaryCard}>
         <View style={styles.summaryTopRow}>
           <View style={styles.summaryTitleCol}>
             <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
@@ -103,7 +104,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
             onPress={onResume}
           />
         )}
-      </View>
+      </SurfaceCard>
 
       <View style={styles.tabRow}>
         {tabs.map((tab) => {
@@ -228,9 +229,6 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   summaryCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     gap: 10,
   },
   summaryTopRow: {

@@ -2,7 +2,13 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
-import { ResultHero, SmoothProgressBar, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import {
+  ResultHero,
+  SmoothProgressBar,
+  SummaryStatTile,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
@@ -96,12 +102,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
           <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
         </View>
 
-        <View
-          style={[
-            styles.goalCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.goalCard}>
           <View style={styles.goalHeader}>
             <View style={styles.goalLeft}>
               <Flame
@@ -124,7 +125,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
             fillColor={dailyGoalReached ? theme.olive : theme.saffronIndicator}
             height={7}
           />
-        </View>
+        </SurfaceCard>
 
         <View style={styles.actions}>
           {canContinueDue ? (
@@ -183,9 +184,6 @@ const styles = StyleSheet.create({
   kpiRow: { flexDirection: "row", gap: 10, width: "100%", marginBottom: 14 },
   goalCard: {
     width: "100%",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     marginBottom: 22,
   },
   goalHeader: {

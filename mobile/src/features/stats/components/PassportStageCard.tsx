@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react-native";
-import { Pill, PressableScale } from "@suryoye-ui";
+import { Pill, PressableScale, SectionHeader } from "@suryoye-ui";
 import {
   ScriptMasteryBreakdown,
   StruggleWordItem,
@@ -155,21 +155,24 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
       {expanded && stage.kind === "phase" && stage.phaseSummary && (
         <View style={[styles.body, { borderTopColor: theme.border }]}>
           <View style={styles.sectionBlock}>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.sectionLabel, { color: theme.textPrimary }]}>Hoofdstukken</Text>
-              <Pressable
-                onPress={onOpenLearnPath}
-                hitSlop={14}
-                accessibilityRole="button"
-                accessibilityLabel="Naar leerpad"
-                style={styles.inlineLink}
-              >
-                <Text style={[styles.inlineLinkText, { color: theme.primaryText }]}>
-                  Naar leerpad
-                </Text>
-                <ChevronRight size={14} color={theme.primaryText} />
-              </Pressable>
-            </View>
+            <SectionHeader
+              variant="title"
+              title="Hoofdstukken"
+              right={
+                <Pressable
+                  onPress={onOpenLearnPath}
+                  hitSlop={14}
+                  accessibilityRole="button"
+                  accessibilityLabel="Naar leerpad"
+                  style={styles.inlineLink}
+                >
+                  <Text style={[styles.inlineLinkText, { color: theme.primaryText }]}>
+                    Naar leerpad
+                  </Text>
+                  <ChevronRight size={14} color={theme.primaryText} />
+                </Pressable>
+              }
+            />
 
             <View style={styles.chapterSegments}>
               {stage.phaseSummary.lessons.map((lesson) => {
@@ -306,17 +309,6 @@ const styles = StyleSheet.create({
   vocabDivider: {
     paddingTop: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  rowBetween: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  },
-  sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
   inlineLink: {
     flexDirection: "row",

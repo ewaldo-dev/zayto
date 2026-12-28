@@ -1,7 +1,14 @@
 import React, { useCallback, useEffect } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Bookmark, PenTool, Volume2 } from "lucide-react-native";
-import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
+import {
+  BottomSheet,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  SheetHeader,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
@@ -168,9 +175,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
         </SheetHeader>
       }
     >
-      <View
-        style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-      >
+      <SurfaceCard tone="surface" padding="sm" style={styles.heroCard}>
         <View style={styles.heroTopRow}>
           <Text style={[styles.heroGlyph, { color: theme.primaryText }]}>
             {padSertoText(letter.sertoIsolated)}
@@ -235,7 +240,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
             Audio niet beschikbaar (controleer je internetverbinding)
           </Text>
         )}
-      </View>
+      </SurfaceCard>
 
       <JoiningFormsSection model={joiningModel} showIntro={false} />
 
@@ -283,10 +288,6 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   heroCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
     marginBottom: 8,
   },
   heroTopRow: {

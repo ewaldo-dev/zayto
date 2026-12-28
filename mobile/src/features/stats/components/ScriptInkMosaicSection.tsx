@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 import { ArrowRight, ChevronRight } from "lucide-react-native";
+import { SectionHeader } from "@suryoye-ui";
 import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { ScriptMasteryBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -48,12 +49,15 @@ const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = ({ group }) => {
 
   return (
     <View style={styles.groupBlock}>
-      <View style={styles.groupHeader}>
-        <Text style={[styles.groupLabel, { color: theme.textPrimary }]}>{group.labelNl}</Text>
-        <Text style={[styles.groupCount, { color: theme.textSecondary }]}>
-          {group.learned}/{group.total} geleerd
-        </Text>
-      </View>
+      <SectionHeader
+        variant="title"
+        title={group.labelNl}
+        right={
+          <Text style={[styles.groupCount, { color: theme.textSecondary }]}>
+            {group.learned}/{group.total} geleerd
+          </Text>
+        }
+      />
 
       <View style={{ width: "100%", aspectRatio: VIEW_W / viewH }}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${VIEW_W} ${viewH}`}>
@@ -200,14 +204,11 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
 
       {hasWeakItems && (
         <View style={[styles.weakSection, { borderTopColor: theme.border }]}>
-          <View style={styles.weakHeader}>
-            <Text style={[styles.weakTitle, { color: theme.textPrimary }]}>
-              {shortcutMode ? "Zwakke tekens" : "Even herhalen"}
-            </Text>
-            <Text style={[styles.weakHint, { color: theme.textMuted }]}>
-              Tik op een teken om direct te oefenen
-            </Text>
-          </View>
+          <SectionHeader
+            variant="title"
+            title={shortcutMode ? "Zwakke tekens" : "Even herhalen"}
+            subtitle="Tik op een teken om direct te oefenen"
+          />
 
           <View style={styles.weakTilesRow}>
             {mastery.weakItems.map((item) => {
@@ -332,15 +333,6 @@ const styles = StyleSheet.create({
   groupBlock: {
     gap: 5,
   },
-  groupHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  groupLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
   groupCount: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
@@ -370,22 +362,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 10,
-  },
-  weakHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    gap: 8,
-  },
-  weakTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  weakHint: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    flexShrink: 1,
-    textAlign: "right",
   },
   weakTilesRow: {
     flexDirection: "row",

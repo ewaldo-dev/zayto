@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { suraytAudio } from "../../../engine/audio";
@@ -55,12 +56,7 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
   }
 
   return (
-    <View
-      style={[
-        styles.promptCard,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="lg" style={styles.promptCard}>
       <Text style={[styles.serto, { color: theme.textPrimary }]}>
         {padSertoText(step.promptSerto)}
       </Text>
@@ -69,7 +65,7 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
           {step.promptSubtitleNl}
         </Text>
       )}
-    </View>
+    </SurfaceCard>
   );
 };
 
@@ -88,10 +84,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   promptCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
     alignItems: "center",
     gap: 8,
     marginBottom: 16,

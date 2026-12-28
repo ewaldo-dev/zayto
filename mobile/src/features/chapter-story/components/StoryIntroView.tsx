@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, BookOpen, Clock, Volume2 } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE, resolvePillColors, SuryoyeButton } from "@suryoye-ui";
+import { Pill, PILL_ICON_SIZE, resolvePillColors, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -59,17 +59,12 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
 
         <Text style={[styles.titleNl, { color: theme.textPrimary }]}>{story.titleNl}</Text>
 
-        <View
-          style={[
-            styles.contextCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.contextCard}>
           <Text style={[styles.contextLabel, { color: theme.textMuted }]}>CONTEXT</Text>
           <Text style={[styles.contextBody, { color: theme.textPrimary }]}>
             {story.contextIntroNl}
           </Text>
-        </View>
+        </SurfaceCard>
 
         <View style={styles.metaRow}>
           <Pill
@@ -167,9 +162,6 @@ const styles = StyleSheet.create({
   },
   contextCard: {
     width: "100%",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     gap: 6,
     marginTop: 8,
   },

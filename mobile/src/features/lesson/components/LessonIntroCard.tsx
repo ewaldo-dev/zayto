@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
@@ -22,12 +23,7 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
   const isDualStaged = scriptMode === "dual" && !showLatin;
 
   return (
-    <View
-      style={[
-        styles.introCard,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="lg" style={styles.introCard}>
       {isDualStaged ? (
         <View style={styles.stagedScriptWrap}>
           <DualScriptText
@@ -101,16 +97,12 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
           accessibilityLabel="Beluister uitspraak"
         />
       </View>
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   introCard: {
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingVertical: 32,
-    paddingHorizontal: 22,
     alignItems: "center",
   },
   stagedScriptWrap: {

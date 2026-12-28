@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
-import { EmptyStateView, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import { EmptyStateView, SmoothProgressBar, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -153,12 +153,7 @@ export default function AlphabetPracticeScreen() {
                   }
                 />
               ) : (
-                <View
-                  style={[
-                    styles.promptCard,
-                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                  ]}
-                >
+                <SurfaceCard tone="elevated" padding="lg" style={styles.promptCard}>
                   {Boolean(current.promptSerto) && (
                     <Text style={[styles.promptSerto, { color: theme.textPrimary }]}>
                       {padSertoText(current.promptSerto)}
@@ -210,7 +205,7 @@ export default function AlphabetPracticeScreen() {
                       </Pressable>
                     </View>
                   )}
-                </View>
+                </SurfaceCard>
               )}
 
               <ScriptOptionGrid
@@ -303,10 +298,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   promptCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
     alignItems: "center",
     marginTop: 18,
     marginBottom: 20,

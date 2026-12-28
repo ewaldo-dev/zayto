@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, ChevronUp, Mic, PenTool, Pin } from "lucide-react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { speakingProgressRepository, type SpeakingStatus } from "../../../core/db/repositories";
 import { ShadowRecorderControl } from "../../../components/exercises/ShadowRecorderControl";
 import type { WordRow } from "../../../db/schema";
@@ -152,12 +153,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
       </View>
 
       {hasAudio && expanded && (
-        <View
-          style={[
-            styles.studioDrawer,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.studioDrawer}>
           <Text style={[styles.promptLabel, { color: theme.textPrimary }]}>
             {`Spreek "${latinDisplay}" na`}
           </Text>
@@ -178,7 +174,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
             onNeedsPractice={() => handleRecordOutcome("needs_practice")}
             onComplete={() => handleRecordOutcome("confident")}
           />
-        </View>
+        </SurfaceCard>
       )}
     </View>
   );
@@ -250,9 +246,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   studioDrawer: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
     gap: 10,
   },
   promptLabel: {

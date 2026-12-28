@@ -102,4 +102,38 @@ describe("VerbConjugationModal audio button", () => {
     );
     expect(getByLabelText("Beluister werkwoord")).toBeTruthy();
   });
+
+  test("renders tense headers via SectionHeader with header role and uppercase transform", async () => {
+    const conjugations = [
+      {
+        id: 1,
+        wordId: "verb_ozal",
+        tense: "Tegenwoordig",
+        person: "ik",
+        suraytLat: "kōzanno",
+        suraytSerto: "ܟܳܐܙܰܠܢܐ",
+      },
+      {
+        id: 2,
+        wordId: "verb_ozal",
+        tense: "Verleden",
+        person: "ik",
+        suraytLat: "azino",
+        suraytSerto: "ܐܰܙܝܢܐ",
+      },
+    ] as unknown as VerbConjugationRow[];
+
+    const { getAllByRole, getByText } = await render(
+      <VerbConjugationModal word={MOCK_WORD} conjugations={conjugations} onClose={jest.fn()} />
+    );
+
+    const headers = getAllByRole("header");
+    expect(headers).toHaveLength(2);
+    expect(getByText("Tegenwoordig").props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ textTransform: "uppercase" })])
+    );
+    expect(getByText("Verleden").props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ textTransform: "uppercase" })])
+    );
+  });
 });

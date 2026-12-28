@@ -1,9 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { ArrowDownAZ, BookMarked } from "lucide-react-native";
-import { BottomSheet, SheetHeader, SheetOptionRow } from "@suryoye-ui";
+import { BottomSheet, SectionHeader, SheetHeader, SheetOptionRow } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 import type { DictionaryFilter, DictionarySortMode } from "../dictionaryModel";
 
 interface DictionaryOptionsSheetProps {
@@ -46,7 +45,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
     >
       <View style={styles.content}>
         <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>VOLGORDE</Text>
+          <SectionHeader variant="kicker" title="Volgorde" />
           <View style={styles.optionGroup}>
             <SheetOptionRow
               icon={
@@ -91,7 +90,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
 
         {learnedCount > 0 && (
           <View style={styles.section}>
-            <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>FILTER</Text>
+            <SectionHeader variant="kicker" title="Filter" />
             <SheetOptionRow
               title={`Alleen geleerde woorden (${learnedCount})`}
               subtitle="Toon alleen woorden die je al geoefend hebt"
@@ -115,11 +114,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 8,
-  },
-  sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
   },
   optionGroup: {
     gap: 8,

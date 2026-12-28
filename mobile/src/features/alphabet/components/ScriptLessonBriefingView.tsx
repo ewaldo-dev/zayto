@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE, resolvePillColors, SuryoyeButton } from "@suryoye-ui";
+import {
+  Pill,
+  PILL_ICON_SIZE,
+  resolvePillColors,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -102,12 +108,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           />
         </View>
 
-        <View
-          style={[
-            styles.previewBox,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.previewBox}>
           <Text style={[styles.previewHeading, { color: theme.textMuted }]}>
             TEKENS IN DEZE LES
           </Text>
@@ -129,7 +130,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
               </View>
             ))}
           </View>
-        </View>
+        </SurfaceCard>
 
         <View style={styles.prefsRow}>
           <Text style={[styles.prefsSummary, { color: theme.textMuted }]}>{prefsSummaryNl}</Text>
@@ -214,9 +215,6 @@ const styles = StyleSheet.create({
   },
   previewBox: {
     width: "100%",
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 14,
     marginBottom: 12,
   },
   previewHeading: {

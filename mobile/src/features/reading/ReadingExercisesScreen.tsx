@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen } from "lucide-react-native";
-import { EmptyStateView, Pill, ScreenTopBar, SurfaceCard } from "@suryoye-ui";
+import { EmptyStateView, Pill, ScreenTopBar, SectionHeader, SurfaceCard } from "@suryoye-ui";
 import { triggerNotificationHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import {
@@ -226,14 +226,16 @@ export default function ReadingExercisesScreen() {
         />
 
         {resolvedTab && (
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.primaryText }]}>
-              {resolvedTab.titleNl}
-            </Text>
-            <Text style={[styles.sectionMeta, { color: theme.textSecondary }]}>
-              {resolvedTab.understoodCount} van {resolvedTab.totalCount} begrepen
-            </Text>
-          </View>
+          <SectionHeader
+            variant="kicker"
+            title={resolvedTab.titleNl}
+            right={
+              <Text style={[styles.sectionMeta, { color: theme.textSecondary }]}>
+                {resolvedTab.understoodCount} van {resolvedTab.totalCount} begrepen
+              </Text>
+            }
+            style={styles.sectionHeader}
+          />
         )}
 
         {displayMode === "focus" ? (
@@ -328,18 +330,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   sectionHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: 8,
     marginTop: 2,
-  },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    flex: 1,
   },
   sectionMeta: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
   listStack: { gap: 14 },

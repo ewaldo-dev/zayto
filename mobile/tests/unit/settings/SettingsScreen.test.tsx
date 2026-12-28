@@ -265,7 +265,7 @@ describe("SettingsScreen", () => {
     expect(getByText("Schrift in lessen")).toBeTruthy();
     expect(getByText(`Serto + Latijn. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)).toBeTruthy();
 
-    const section = getByText("Leervoorkeuren").parent;
+    const section = getByText("Leervoorkeuren").parent?.parent?.parent?.parent;
     expect(section).not.toBeNull();
     const sectionText = collectText(section).join("\n");
     const orderedLabels = [
@@ -561,10 +561,14 @@ describe("SettingsScreen", () => {
     expect(getByText(ctaTitle)).toBeTruthy();
     expect(getByText(ctaSubtitle)).toBeTruthy();
 
-    const feedbackSectionText = collectText(getByText("Feedback en hulp").parent).join("\n");
+    const feedbackSectionText = collectText(
+      getByText("Feedback en hulp").parent?.parent?.parent?.parent
+    ).join("\n");
     expect(feedbackSectionText).not.toContain(ctaTitle);
 
-    const aboutSectionText = collectText(getByText("Over Zayto").parent).join("\n");
+    const aboutSectionText = collectText(
+      getByText("Over Zayto").parent?.parent?.parent?.parent
+    ).join("\n");
     expect(aboutSectionText.indexOf(ctaTitle)).toBeGreaterThan(-1);
     expect(aboutSectionText.indexOf(ctaTitle)).toBeLessThan(
       aboutSectionText.indexOf("Over Zayto en bronnen")

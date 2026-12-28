@@ -6,7 +6,7 @@ import { WordRow } from "../../db/schema";
 import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
-import { SuryoyeButton } from "@suryoye-ui";
+import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../audio/BoundAudioIconButton";
 import { BuilderBackspaceButton, BuilderKeycap } from "./ExerciseBuilderPrimitives";
 
@@ -83,12 +83,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   return (
     <View style={styles.wrapper}>
       {/* Unified card: target word + counter + audio + auto-scaling RTL assembly bar */}
-      <View
-        style={[
-          styles.unifiedCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
+      <SurfaceCard tone="elevated" padding="md" style={styles.unifiedCard}>
         <View style={styles.targetRow}>
           <Text selectable={false} style={[styles.targetNl, { color: theme.textPrimary }]}>
             {word.translationNl}
@@ -113,12 +108,11 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           )}
         </View>
 
-        <View
+        <SurfaceCard
           testID="serto-assembly-bar"
-          style={[
-            styles.assemblyBar,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
+          tone="surface"
+          padding="sm"
+          style={styles.assemblyBar}
         >
           {assembledSerto ? (
             <Text
@@ -151,8 +145,8 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
             hidden={picked.length === 0 || disabled}
             onPress={handleBackspace}
           />
-        </View>
-      </View>
+        </SurfaceCard>
+      </SurfaceCard>
 
       {/* Spacious non-clipping tactile keycap tiles (2-3 letter chunks for longer words) */}
       <View testID="serto-tiles-grid" style={styles.tilesGrid}>
@@ -194,9 +188,6 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   unifiedCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 18,
     marginBottom: 22,
   },
   targetRow: {
@@ -224,10 +215,6 @@ const styles = StyleSheet.create({
   },
   assemblyBar: {
     minHeight: 88,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",

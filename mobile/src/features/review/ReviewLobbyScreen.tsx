@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { AlertCircle, ArrowRight, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
-import { CARD_SHADOW, LETTER_SPACING, RADII } from "../../theme/tokens";
+import { CARD_SHADOW, LETTER_SPACING } from "../../theme/tokens";
 import { preventOrphanWrap } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../core/preferences/userPreferencesActions";
@@ -18,7 +18,7 @@ import {
   studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
-import { Pill } from "@suryoye-ui";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
@@ -214,17 +214,11 @@ export default function ReviewLobbyScreen() {
         )}
 
         {state.struggleCount > 0 && (
-          <Pressable
-            accessibilityRole="button"
+          <SurfaceCard
+            tone="elevated"
+            padding="md"
             onPress={() => startSession("struggle")}
-            style={({ pressed }) => [
-              styles.struggleCard,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.88 : 1,
-              },
-            ]}
+            style={styles.struggleCard}
           >
             <View style={[styles.struggleIcon, { backgroundColor: theme.terracottaSoft }]}>
               <AlertCircle size={18} color={theme.terracottaText} />
@@ -238,7 +232,7 @@ export default function ReviewLobbyScreen() {
               </Text>
             </View>
             <ArrowRight size={17} color={theme.textMuted} />
-          </Pressable>
+          </SurfaceCard>
         )}
 
         <SpeakingQueueBanner
@@ -307,9 +301,6 @@ const styles = StyleSheet.create({
     ...CARD_SHADOW,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    padding: 15,
     gap: 12,
   },
   struggleIcon: {

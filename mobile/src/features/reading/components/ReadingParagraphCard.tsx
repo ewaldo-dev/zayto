@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookOpen, Pause, Play } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import type {
   ReadingGlossaryItem,
   ReadingParagraphItem,
@@ -61,14 +61,10 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
     );
 
     return (
-      <View
-        style={[
-          styles.paraCard,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: isPlaying || isPaused ? theme.primary : theme.border,
-          },
-        ]}
+      <SurfaceCard
+        tone="elevated"
+        padding="md"
+        style={[styles.paraCard, (isPlaying || isPaused) && { borderColor: theme.primary }]}
       >
         <View style={[styles.paraHeader, { borderBottomColor: theme.border }]}>
           <Text style={[styles.paraIndexLabel, { color: theme.textMuted }]}>
@@ -126,16 +122,13 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
             />
           );
         })}
-      </View>
+      </SurfaceCard>
     );
   }
 );
 
 const styles = StyleSheet.create({
   paraCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     gap: 12,
   },
   paraHeader: {
