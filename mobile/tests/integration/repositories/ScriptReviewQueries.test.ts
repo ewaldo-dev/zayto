@@ -1,10 +1,10 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import {
   AnalyticsRepository,
-  DevSeedRepository,
   ExamRepository,
   StudyContentRepository,
 } from "../../../src/core/db/repositories";
+import { DevSeedRepository } from "../../../src/dev/DevSeedRepository";
 import {
   alphabetLetters,
   alphabetVowels,

@@ -1,8 +1,11 @@
-import { devSeedRepository, DevSeedApplySummary } from "../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { getLevelProgress } from "../engine/levels";
+import { SCRIPT_LESSONS } from "../features/alphabet/engine/scriptCurriculum";
 import { computeProfileFingerprint, resolveDevExperienceConfig } from "./devConfigResolver";
+import { DevSeedApplySummary, DevSeedRepository } from "./DevSeedRepository";
 import { DEV_STARTUP_CONFIG } from "./devStartupConfig";
+
+const devSeedRepository = new DevSeedRepository();
 
 /**
  * Applies the configured developer experience profile on app startup.
@@ -30,10 +33,11 @@ export function applyDevExperienceOnStartup(): DevSeedApplySummary | null {
   console.info(
     `[DevSeed] Applied profile (preset=${profile.preset ?? "custom"}, mode=${profile.applyMode}, ` +
       `level=${levelProg.level}, xp=${summary.totalXp}, streak=${summary.streakDays}d, ` +
-      `script=${summary.scriptPhaseSkipped ? "skipped" : `${summary.scriptLessonsCompleted}/5`}, ` +
+      `script=${summary.scriptPhaseSkipped ? "skipped" : `${summary.scriptLessonsCompleted}/${SCRIPT_LESSONS.length}`}, ` +
       `scriptExam=${summary.scriptExamState}, scriptCards=${summary.seededScriptCardsCount}, ` +
       `chapters=${summary.passedChaptersCount} passed / ${summary.seededChaptersCount} seeded, ` +
-      `phases=${summary.passedPhasesCount} passed)`
+      `phases=${summary.passedPhasesCount} passed, ` +
+      `due=${summary.reviewDue.dueWordCount}, struggle=${summary.reviewDue.struggleWordCount})`
   );
 
   return summary;

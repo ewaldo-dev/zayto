@@ -2,12 +2,12 @@ import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import {
   AnalyticsRepository,
   ChapterStoryRepository,
-  DevSeedRepository,
   ExamRepository,
   LessonRepository,
   StudyContentRepository,
   UserPreferencesRepository,
 } from "../../../src/core/db/repositories";
+import { DevSeedRepository } from "../../../src/dev/DevSeedRepository";
 import {
   ONBOARDING_PREFS_META_KEY,
   USER_PREFERENCES_META_KEY,
@@ -18,6 +18,8 @@ import {
   appMeta,
   dailyActivity,
   lessons,
+  lessonWords,
+  speakingProgress,
   srsCards,
   srsReviewLogs,
   studyMilestones,
@@ -758,5 +760,167 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(activityRows.find((r) => r.dateIso === "2026-12-19")?.xpEarned).toBe(
       totalXpForLevel(11)
     );
+  });
+
+  test("preserves ADR-013 priorityTier ordering, SRS invariants, and migration flag across reset", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(lessons)
+      .values([
+        {
+          id: "lesson_a_passed",
+          slug: "les-1",
+          coursePart: 1,
+          titleNl: "Les 1",
+          titleSuraytLat: "Darso 1",
+          titleSuraytSerto: "ܕܰܪܣܐ",
+          locationTheme: "Tur Abdin",
+          sourceSection: "1.1",
+          descriptionNl: "Les 1",
+          orderIndex: 1,
+        },
+        {
+          id: "lesson_b_in_progress",
+          slug: "les-2",
+          coursePart: 1,
+          titleNl: "Les 2",
+          titleSuraytLat: "Darso 2",
+          titleSuraytSerto: "ܕܰܪܣܐ",
+          locationTheme: "Tur Abdin",
+          sourceSection: "1.2",
+          descriptionNl: "Les 2",
+          orderIndex: 2,
+        },
+      ])
+      .run();
+    db.insert(words)
+      .values([
+        {
+          id: "w_z_core",
+          lessonId: "lesson_b_in_progress",
+          suraytSerto: "ܒܰܝܬܳܐ",
+          suraytSertoUnvocalized: "ܒܝܬܐ",
+          suraytLat: "bayto",
+          suraytLatSearch: "bayto",
+          partOfSpeech: "noun",
+          translationNl: "huis",
+          translationEn: "house",
+          translationDe: "Haus",
+          category: "alledaags",
+          priorityTier: 1,
+          audioUrl: "https://example.test/bayto.mp3",
+        },
+        {
+          id: "w_a_standard",
+          lessonId: "lesson_b_in_progress",
+          suraytSerto: "ܟܬܳܒܳܐ",
+          suraytSertoUnvocalized: "ܟܬܒܐ",
+          suraytLat: "kṯobo",
+          suraytLatSearch: "kthobo",
+          partOfSpeech: "noun",
+          translationNl: "boek",
+          translationEn: "book",
+          translationDe: "Buch",
+          category: "alledaags",
+          priorityTier: 2,
+          audioUrl: "https://example.test/kthobo.mp3",
+        },
+        {
+          id: "w_passed_shared",
+          lessonId: "lesson_a_passed",
+          suraytSerto: "ܫܠܳܡܳܐ",
+          suraytSertoUnvocalized: "ܫܠܡܐ",
+          suraytLat: "slomo",
+          suraytLatSearch: "slomo",
+          partOfSpeech: "noun",
+          translationNl: "hallo",
+          translationEn: "hello",
+          translationDe: "Hallo",
+          category: "alledaags",
+          priorityTier: 1,
+          audioUrl: "https://example.test/slomo.mp3",
+        },
+      ])
+      .run();
+    db.insert(lessonWords)
+      .values([
+        { lessonId: "lesson_a_passed", wordId: "w_passed_shared", orderIndex: 1 },
+        { lessonId: "lesson_b_in_progress", wordId: "w_passed_shared", orderIndex: 5 },
+        { lessonId: "lesson_b_in_progress", wordId: "w_z_core", orderIndex: 1 },
+        { lessonId: "lesson_b_in_progress", wordId: "w_a_standard", orderIndex: 2 },
+      ])
+      .run();
+    db.insert(speakingProgress)
+      .values({
+        itemId: "w_z_core",
+        itemKind: "word",
+        status: "practiced",
+        attempts: 2,
+        updatedAt: 1000,
+      })
+      .run();
+    db.insert(appMeta)
+      .values({ key: "speaking_progress_migrated_v1", value: "1" })
+      .run();
+
+    const devRepo = new DevSeedRepository(db as any);
+    const analyticsRepo = new AnalyticsRepository(db as any);
+    const fixedNow = new Date(2026, 11, 28, 12, 0, 0);
+    const profile = resolveDevExperienceConfig(
+      {
+        enabled: true,
+        streakDays: 1,
+        totalXp: 500,
+        todayXp: 50,
+        chapters: { 1: "passed", 2: "in_progress" },
+        reviewDue: { dueWordCount: 2, struggleWordCount: 1, listeningPassed: true },
+      },
+      {}
+    );
+
+    const summary = devRepo.applyProfile(profile, computeProfileFingerprint(profile), fixedNow);
+    expect(summary.seededCardsCount).toBe(2);
+    expect(summary.reviewDue).toEqual({ dueWordCount: 2, struggleWordCount: 1 });
+
+    // Speaking progress is wiped while one-time migration flag stays intact.
+    expect(db.select().from(speakingProgress).all()).toHaveLength(0);
+    expect(
+      db
+        .select()
+        .from(appMeta)
+        .all()
+        .find((r) => r.key === "speaking_progress_migrated_v1")?.value
+    ).toBe("1");
+
+    // In-progress chapter seeds priorityTier=1 (w_z_core) before w_a_standard.
+    const cards = db.select().from(srsCards).all();
+    expect(cards.find((c) => c.itemId === "w_z_core")).toBeDefined();
+    expect(cards.find((c) => c.itemId === "w_a_standard")).toBeUndefined();
+
+    // Struggle card invariants: learning status, intervalDays=1, totalReviews >= totalCorrect + lapses.
+    const struggle = cards.find((c) => c.itemId === "w_passed_shared")!;
+    expect(struggle.status).toBe("learning");
+    expect(struggle.intervalDays).toBe(1);
+    expect(struggle.correctStreak).toBe(0);
+    expect(struggle.totalReviews).toBeGreaterThanOrEqual(struggle.totalCorrect + struggle.lapses);
+    expect(struggle.lastReviewedAt).toBe(struggle.nextReviewAt);
+
+    // StruggleWordsCard still sees the demoted learning card.
+    expect(analyticsRepo.getStruggleWords(5).map((w) => w.id)).toContain("w_passed_shared");
+
+    // listeningPassed really skips audio_only when audioUrl is present.
+    const queue = analyticsRepo.getDueReviewQueue(5, fixedNow.getTime());
+    const firstStep = buildReviewStepForCard(
+      queue[0],
+      queue.map((c) => c.word),
+      1,
+      false,
+      false
+    );
+    expect(firstStep.type).toBe("serto_only_to_nl");
+
+    // streakDays === 1 honors todayXp (50) instead of dumping all 500 XP into today.
+    const activityRows = db.select().from(dailyActivity).all();
+    expect(activityRows.find((r) => r.dateIso === "2026-12-28")?.xpEarned).toBe(50);
+    expect(activityRows.find((r) => r.dateIso === "2026-12-25")?.xpEarned).toBe(450);
   });
 });

@@ -1,0 +1,423 @@
+import { asc, eq, inArray, like } from "drizzle-orm";
+import { LEGAL_VERSION } from "../core/config/legalUrls";
+import { BaseRepository } from "../core/db/repositories/BaseRepository";
+import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
+import { buildMergedOnboardingPreferencesJson } from "../core/preferences/onboardingPreferencesModel";
+import {
+  ONBOARDING_PREFS_META_KEY,
+  USER_PREFERENCES_META_KEY,
+} from "../core/preferences/userPreferencesModel";
+import {
+  alphabetLetters,
+  alphabetVowels,
+  appMeta,
+  dailyActivity,
+  examResults,
+  examSessions,
+  feedbackOutbox,
+  lessons,
+  lessonWords,
+  speakingProgress,
+  srsCards,
+  srsReviewLogs,
+  studyMilestones,
+  words,
+} from "../db/schema";
+import {
+  DevApplyMode,
+  DevScriptExamState,
+  ResolvedDevExperienceProfile,
+} from "./devProfileTypes";
+import {
+  applyReviewDueSeeding,
+  ReviewDueSeedingSummary,
+  SeededWordReviewMeta,
+} from "./devReviewDueSeeder";
+import {
+  appendChapterWordRows,
+  appendScriptRowsFromTargets,
+  buildDailyActivityRows,
+} from "./devSeedRowBuilders";
+
+const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
+const INSERT_CHUNK_SIZE = 40;
+const USER_META_KEYS_TO_CLEAR = [
+  ONBOARDING_PREFS_META_KEY,
+  USER_PREFERENCES_META_KEY,
+  "reading_preferences",
+  "script_speaking_state_v1",
+  "feedback_shake_enabled",
+  "crash_reporting_enabled",
+];
+
+export interface DevSeedApplySummary {
+  applied: boolean;
+  totalXp: number;
+  todayXp: number;
+  streakDays: number;
+  scriptLessonsCompleted: number;
+  scriptPhaseSkipped: boolean;
+  scriptExamState: DevScriptExamState;
+  seededScriptCardsCount: number;
+  seededChaptersCount: number;
+  passedChaptersCount: number;
+  passedPhasesCount: number;
+  seededCardsCount: number;
+  reviewDue: ReviewDueSeedingSummary;
+}
+
+function isPassedState(state: string | undefined): boolean {
+  return state === "passed" || state === "mastered";
+}
+
+function shouldPreferWordMeta(
+  candidate: SeededWordReviewMeta,
+  existing: SeededWordReviewMeta,
+  chapterStates: Readonly<Record<number, string>>
+): boolean {
+  const candPassed = isPassedState(chapterStates[candidate.lessonOrderIndex]);
+  const existPassed = isPassedState(chapterStates[existing.lessonOrderIndex]);
+  if (candPassed !== existPassed) return candPassed;
+  if (candidate.lessonOrderIndex !== existing.lessonOrderIndex) {
+    return candidate.lessonOrderIndex < existing.lessonOrderIndex;
+  }
+  return candidate.orderIndex < existing.orderIndex;
+}
+
+/**
+ * Developer-only Drizzle ORM repository for startup experience seeding.
+ * Lives under `src/dev/` so production bundles never include it and `core/db/repositories/`
+ * stays 100% production code with zero upward imports.
+ */
+export class DevSeedRepository extends BaseRepository {
+  public getStoredFingerprint(): string | null {
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, DEV_SEED_FINGERPRINT_KEY))
+      .get();
+    return row?.value ?? null;
+  }
+
+  public shouldApplyProfile(fingerprint: string, applyMode: DevApplyMode): boolean {
+    if (applyMode === "always") return true;
+    return this.getStoredFingerprint() !== fingerprint;
+  }
+
+  public applyProfile(
+    profile: ResolvedDevExperienceProfile,
+    fingerprint: string,
+    nowDate: Date = new Date()
+  ): DevSeedApplySummary {
+    if (typeof __DEV__ !== "undefined" && !__DEV__) {
+      throw new Error("DevSeedRepository.applyProfile() may only run in __DEV__ mode.");
+    }
+
+    const nowMs = nowDate.getTime();
+    let seededScriptCardsCount = 0;
+    let seededChaptersCount = 0;
+    let passedChaptersCount = 0;
+    let uniqueCardsCount = 0;
+    let reviewDueSummary: ReviewDueSeedingSummary = { dueWordCount: 0, struggleWordCount: 0 };
+
+    // Synchronous transaction callback required by Drizzle expo-sqlite & sql.js drivers.
+    this.db.transaction((tx) => {
+      // 1. Clear user-progress tables only (static curriculum tables and one-time migration flags stay intact).
+      tx.delete(srsReviewLogs).run();
+      tx.delete(srsCards).run();
+      tx.delete(dailyActivity).run();
+      tx.delete(examSessions).run();
+      tx.delete(examResults).run();
+      tx.delete(studyMilestones).run();
+      tx.delete(speakingProgress).run();
+      tx.delete(feedbackOutbox).run();
+      tx.delete(appMeta).where(inArray(appMeta.key, USER_META_KEYS_TO_CLEAR)).run();
+      tx.delete(appMeta).where(like(appMeta.key, "reading_bookmark:%")).run();
+      tx.delete(appMeta).where(like(appMeta.key, "reading_ex_progress:%")).run();
+
+      // 2. Batch script phase milestones
+      const milestoneRows: (typeof studyMilestones.$inferInsert)[] = [];
+      if (profile.scriptPhase.skipped) {
+        milestoneRows.push({
+          key: "script_phase_skipped",
+          status: "completed",
+          bestScore: 100,
+          completedAt: nowMs,
+        });
+      }
+      for (const scriptLessonId of profile.scriptPhase.completedIds) {
+        milestoneRows.push({
+          key: `script_lesson_${scriptLessonId}`,
+          status: "completed",
+          bestScore: 100,
+          completedAt: nowMs,
+        });
+      }
+      if (milestoneRows.length > 0) {
+        tx.insert(studyMilestones).values(milestoneRows).run();
+      }
+
+      const cardRows: (typeof srsCards.$inferInsert)[] = [];
+      const logRows: (typeof srsReviewLogs.$inferInsert)[] = [];
+      const examRows: (typeof examResults.$inferInsert)[] = [];
+
+      // 2b. Seed alphabet letter/vowel SRS cards and Fasetoets 1 only when needed
+      const needsScriptRows =
+        profile.scriptPhase.mastery !== "none" || profile.scriptPhase.examState !== "not_taken";
+      if (needsScriptRows) {
+        const allLetters = tx
+          .select({
+            id: alphabetLetters.id,
+            orderSyriac: alphabetLetters.orderSyriac,
+            isVariant: alphabetLetters.isVariant,
+          })
+          .from(alphabetLetters)
+          .orderBy(asc(alphabetLetters.orderSyriac))
+          .all();
+
+        const allSuraytVowels = tx
+          .select({
+            id: alphabetVowels.id,
+            symbolSerto: alphabetVowels.symbolSerto,
+            latinValue: alphabetVowels.latinValue,
+          })
+          .from(alphabetVowels)
+          .where(eq(alphabetVowels.system, "surayt"))
+          .orderBy(asc(alphabetVowels.orderIndex))
+          .all();
+
+        seededScriptCardsCount = appendScriptRowsFromTargets(
+          profile,
+          allLetters,
+          allSuraytVowels,
+          nowMs,
+          cardRows,
+          logRows,
+          examRows
+        );
+      }
+
+      // 3. Seed chapter word SRS cards, review logs, and chapter exam results
+      const targetChapterOrders = Object.entries(profile.chapters)
+        .filter(([, state]) => state && state !== "upcoming")
+        .map(([order]) => Number(order));
+      const wordMetaById = new Map<string, SeededWordReviewMeta>();
+
+      if (targetChapterOrders.length > 0) {
+        const targetLessons = tx
+          .select({ id: lessons.id, orderIndex: lessons.orderIndex })
+          .from(lessons)
+          .where(inArray(lessons.orderIndex, targetChapterOrders))
+          .orderBy(asc(lessons.orderIndex), asc(lessons.id))
+          .all();
+        const targetLessonIds = targetLessons.map((l) => l.id);
+
+        if (targetLessonIds.length > 0) {
+          const lessonOrderById = new Map(
+            targetLessons.map((lesson) => [lesson.id, lesson.orderIndex] as const)
+          );
+
+          const joinedRows = tx
+            .select({
+              id: lessonWords.wordId,
+              lessonId: lessonWords.lessonId,
+              orderIndex: lessonWords.orderIndex,
+              priorityTier: words.priorityTier,
+            })
+            .from(lessonWords)
+            .innerJoin(words, eq(words.id, lessonWords.wordId))
+            .where(inArray(lessonWords.lessonId, targetLessonIds))
+            .all();
+
+          const chapterEntries: {
+            id: string;
+            lessonId: string;
+            orderIndex: number;
+            priorityTier: number;
+          }[] =
+            joinedRows.length > 0
+              ? joinedRows.map((r) => ({
+                  id: r.id,
+                  lessonId: r.lessonId,
+                  orderIndex: r.orderIndex ?? 1000,
+                  priorityTier: r.priorityTier ?? 2,
+                }))
+              : tx
+                  .select({
+                    id: words.id,
+                    lessonId: words.lessonId,
+                    priorityTier: words.priorityTier,
+                  })
+                  .from(words)
+                  .where(inArray(words.lessonId, targetLessonIds))
+                  .all()
+                  .filter((r): r is typeof r & { lessonId: string } => Boolean(r.lessonId))
+                  .map((r) => ({
+                    id: r.id,
+                    lessonId: r.lessonId,
+                    orderIndex: 1000,
+                    priorityTier: r.priorityTier ?? 2,
+                  }));
+
+          const entriesByLesson = new Map<string, typeof chapterEntries>();
+          for (const entry of chapterEntries) {
+            const list = entriesByLesson.get(entry.lessonId) ?? [];
+            list.push(entry);
+            entriesByLesson.set(entry.lessonId, list);
+
+            const meta: SeededWordReviewMeta = {
+              lessonOrderIndex: lessonOrderById.get(entry.lessonId) ?? 1000,
+              orderIndex: entry.orderIndex,
+              priorityTier: entry.priorityTier,
+            };
+            const existing = wordMetaById.get(entry.id);
+            if (!existing || shouldPreferWordMeta(meta, existing, profile.chapters)) {
+              wordMetaById.set(entry.id, meta);
+            }
+          }
+
+          for (const lesson of targetLessons) {
+            const targetState = profile.chapters[lesson.orderIndex];
+            if (!targetState || targetState === "upcoming") continue;
+            const entries = entriesByLesson.get(lesson.id) ?? [];
+            if (entries.length === 0) continue;
+
+            // ADR-013 ordering: core priority_tier first, then lesson_words.order_index, then id.
+            entries.sort(
+              (a, b) =>
+                a.priorityTier - b.priorityTier ||
+                a.orderIndex - b.orderIndex ||
+                a.id.localeCompare(b.id)
+            );
+            const lessonWordIds = entries.map((e) => e.id);
+            seededChaptersCount += 1;
+            if (
+              appendChapterWordRows(
+                targetState,
+                lesson.id,
+                lessonWordIds,
+                nowMs,
+                cardRows,
+                logRows,
+                examRows
+              )
+            ) {
+              passedChaptersCount += 1;
+            }
+          }
+        }
+      }
+
+      // 4. Seed phase exam results
+      for (const phaseId of profile.passedPhaseExams) {
+        examRows.push({
+          examKey: `phase_${phaseId}`,
+          examType: "phase",
+          passed: 1,
+          bestScore: 90,
+          attempts: 1,
+          needsRemediation: 0,
+          remediationWordIdsJson: "[]",
+          passedAt: nowMs - 24 * 60 * 60 * 1000,
+        });
+      }
+
+      // Deduplicate canonical words shared across multiple seeded lessons (keep strongest progress)
+      const qualifiedItemIds = new Set<string>();
+      for (const log of logRows) {
+        if (log.isCorrect === 1 && isMeaningQualifyingPillar(log.skillPillar)) {
+          qualifiedItemIds.add(log.itemId);
+        }
+      }
+
+      const dedupedCardsById = new Map<string, typeof srsCards.$inferInsert>();
+      for (const card of cardRows) {
+        const existing = dedupedCardsById.get(card.itemId);
+        if (!existing || (card.repetitions ?? 0) > (existing.repetitions ?? 0)) {
+          const meaningQualified =
+            card.itemType === "word" &&
+            (card.repetitions ?? 0) >= 1 &&
+            qualifiedItemIds.has(card.itemId)
+              ? 1
+              : 0;
+          dedupedCardsById.set(card.itemId, { ...card, meaningQualified });
+        }
+      }
+      const uniqueCardRows = Array.from(dedupedCardsById.values());
+      uniqueCardsCount = uniqueCardRows.length;
+
+      reviewDueSummary = applyReviewDueSeeding({
+        cardRows: uniqueCardRows,
+        logRows,
+        reviewDue: profile.reviewDue,
+        wordMetaById,
+        chapterStates: profile.chapters,
+        nowMs,
+      });
+
+      for (let i = 0; i < uniqueCardRows.length; i += INSERT_CHUNK_SIZE) {
+        tx.insert(srsCards)
+          .values(uniqueCardRows.slice(i, i + INSERT_CHUNK_SIZE))
+          .run();
+      }
+      for (let i = 0; i < logRows.length; i += INSERT_CHUNK_SIZE) {
+        tx.insert(srsReviewLogs)
+          .values(logRows.slice(i, i + INSERT_CHUNK_SIZE))
+          .run();
+      }
+      for (let i = 0; i < examRows.length; i += INSERT_CHUNK_SIZE) {
+        tx.insert(examResults)
+          .values(examRows.slice(i, i + INSERT_CHUNK_SIZE))
+          .run();
+      }
+
+      // 5. Seed daily_activity for exact totalXp, todayXp, and streakDays
+      const activityRows = buildDailyActivityRows(profile, nowDate);
+      for (let i = 0; i < activityRows.length; i += INSERT_CHUNK_SIZE) {
+        tx.insert(dailyActivity)
+          .values(activityRows.slice(i, i + INSERT_CHUNK_SIZE))
+          .run();
+      }
+
+      const hasSeededProgress =
+        profile.scriptPhase.skipped ||
+        profile.scriptPhase.completedIds.length > 0 ||
+        uniqueCardRows.length > 0 ||
+        profile.totalXp > 0;
+      if (hasSeededProgress || profile.onboardingCompleted) {
+        const { valueJson } = buildMergedOnboardingPreferencesJson(undefined, {
+          completed: true,
+          learnerProfile: "beginner",
+          legalAcceptedAt: nowDate.toISOString(),
+          legalVersion: LEGAL_VERSION,
+        });
+        tx.insert(appMeta)
+          .values({ key: ONBOARDING_PREFS_META_KEY, value: valueJson })
+          .onConflictDoUpdate({ target: appMeta.key, set: { value: valueJson } })
+          .run();
+      }
+
+      // 6. Persist fingerprint in app_meta
+      tx.insert(appMeta)
+        .values({ key: DEV_SEED_FINGERPRINT_KEY, value: fingerprint })
+        .onConflictDoUpdate({ target: appMeta.key, set: { value: fingerprint } })
+        .run();
+    });
+
+    return {
+      applied: true,
+      totalXp: profile.totalXp,
+      todayXp: profile.todayXp,
+      streakDays: profile.streakDays,
+      scriptLessonsCompleted: profile.scriptPhase.completedIds.length,
+      scriptPhaseSkipped: profile.scriptPhase.skipped,
+      scriptExamState: profile.scriptPhase.examState,
+      seededScriptCardsCount,
+      seededChaptersCount,
+      passedChaptersCount,
+      passedPhasesCount: profile.passedPhaseExams.length,
+      seededCardsCount: uniqueCardsCount,
+      reviewDue: reviewDueSummary,
+    };
+  }
+}

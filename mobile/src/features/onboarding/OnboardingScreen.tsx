@@ -24,9 +24,7 @@ import {
   completeOnboardingWithPreferences,
   updateUserPreferences,
 } from "../../core/preferences/userPreferencesActions";
-import { resolveDevExperienceConfig } from "../../dev/devConfigResolver";
-import { DevOnboardingMicMode } from "../../dev/devProfileTypes";
-import { DEV_STARTUP_CONFIG } from "../../dev/devStartupConfig";
+import type { DevOnboardingMicMode } from "../../dev/devProfileTypes";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
@@ -58,6 +56,10 @@ function resolveDevOnboardingMicMode(): DevOnboardingMicMode {
   if (typeof __DEV__ === "undefined" || !__DEV__) {
     return "system";
   }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Lazy dev-only load keeps src/dev out of release bundles.
+  const { resolveDevExperienceConfig } = require("../../dev/devConfigResolver") as typeof import("../../dev/devConfigResolver");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Lazy dev-only load keeps src/dev out of release bundles.
+  const { DEV_STARTUP_CONFIG } = require("../../dev/devStartupConfig") as typeof import("../../dev/devStartupConfig");
   const profile = resolveDevExperienceConfig(DEV_STARTUP_CONFIG, process.env);
   return profile.enabled ? profile.onboardingMicMode : "system";
 }

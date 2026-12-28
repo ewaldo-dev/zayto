@@ -8,6 +8,11 @@ import {
 } from "./devProfileTypes";
 
 const MAX_ACTIVE_CHAPTER_ORDER = Math.max(...LEARNING_PHASES.map((phase) => phase.maxOrder));
+const phaseEndOrder = (phaseId: number) =>
+  LEARNING_PHASES.find((phase) => phase.id === phaseId)?.maxOrder ?? MAX_ACTIVE_CHAPTER_ORDER;
+const PHASE_1_END = phaseEndOrder(1);
+const PHASE_2_END = phaseEndOrder(2);
+const PART_2_CORE_END = 34;
 
 function scriptPreset(
   scriptPhase: DevScriptPhaseConfig,
@@ -78,7 +83,7 @@ export const DEV_PRESETS = {
   }),
   p1_bayto_leak_test: chapterPreset(3, { level: 4, chapters: { 98: "passed" } }),
   sentence_rtl_test: atChapter(5, "in_progress", { todayXp: 65, streakDays: 7 }),
-  story_stress_test: chapterPreset(34, { level: 11, todayXp: 0, streakDays: 0 }),
+  story_stress_test: chapterPreset(PART_2_CORE_END, { level: 11, todayXp: 0, streakDays: 0 }),
 
   // Main course milestones
   mid_phase_1: atChapter(3, "in_progress", { level: 3, todayXp: 55 }),
@@ -89,11 +94,11 @@ export const DEV_PRESETS = {
     todayXp: 55,
     reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
   }),
-  phase_1_done: chapterPreset(4, { todayXp: 65, streakDays: 7 }),
-  phase_2_done: chapterPreset(8, { level: 7, todayXp: 70, streakDays: 10 }),
+  phase_1_done: chapterPreset(PHASE_1_END, { todayXp: 65, streakDays: 7 }),
+  phase_2_done: chapterPreset(PHASE_2_END, { level: 7, todayXp: 70, streakDays: 10 }),
   mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),
-  part_2_done: chapterPreset(34, { level: 12, todayXp: 85, streakDays: 18 }),
-  almost_done: atChapter(45, "ready_for_exam", {
+  part_2_done: chapterPreset(PART_2_CORE_END, { level: 12, todayXp: 85, streakDays: 18 }),
+  almost_done: atChapter(MAX_ACTIVE_CHAPTER_ORDER, "ready_for_exam", {
     level: 15,
     todayXp: 90,
     streakDays: 25,

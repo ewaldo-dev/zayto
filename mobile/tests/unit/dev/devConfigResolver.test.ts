@@ -398,15 +398,45 @@ describe("resolveDevExperienceConfig", () => {
     expect(computeProfileFingerprint(profile).length).toBeGreaterThan(0);
   });
 
-  test("rejects prototype keys and unknown preset names safely", () => {
+  test("rejects prototype keys and unknown preset names safely as a full no-op", () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
     for (const candidate of ["__proto__", "constructor", "toString", "valueOf", "nonexistent"]) {
       expect(isDevPresetName(candidate)).toBe(false);
       const profile = resolveDevExperienceConfig(baseDisabled, {
         EXPO_PUBLIC_DEV_SEED_ENABLED: "true",
         EXPO_PUBLIC_DEV_PRESET: candidate,
+        EXPO_PUBLIC_DEV_LEVEL: "9",
       });
+      expect(profile.enabled).toBe(false);
       expect(profile.preset).toBeNull();
     }
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  test("honors presetBase.onboardingMicMode, clamps todayXp to 0 when streak is 0, and rejects malformed env ints", () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "fresh", streakDays: 0, totalXp: 200, todayXp: 50 },
+      {
+        EXPO_PUBLIC_DEV_LEVEL: "5abc",
+        EXPO_PUBLIC_DEV_SCRIPT_LESSONS: "ready_for_exma",
+      }
+    );
+    expect(profile.todayXp).toBe(0);
+    expect(profile.totalXp).toBe(200);
+    expect(profile.scriptPhase.completedIds).toEqual([]);
+    warnSpy.mockRestore();
+  });
+
+  test("populates full script targets when EXPO_PUBLIC_DEV_SCRIPT_EXAM=needs_remediation on fresh", () => {
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "fresh" },
+      { EXPO_PUBLIC_DEV_SCRIPT_EXAM: "needs_remediation" }
+    );
+    expect(profile.scriptPhase.completedIds.length).toBe(6);
+    expect(profile.scriptPhase.examState).toBe("needs_remediation");
+    expect(profile.scriptPhase.mastery).toBe("learning");
   });
 
   test("ignores empty EXPO_PUBLIC_DEV_PASSED_PHASES and clears only on explicit none", () => {

@@ -31,16 +31,23 @@ function isPassedChapterState(state: DevChapterTargetState | undefined): boolean
 }
 
 /**
- * Shifts up to `reviewDue.dueWordCount` learned word cards into the due queue (negative
- * `nextReviewAt`) so the Oefenen lobby and review sessions see open reviews. The first
- * `struggleWordCount` selected cards also receive lapses and a failed log so the
- * "Moeilijke woorden" card appears. Selection is deterministic: passed chapters first,
- * then priority tier, curriculum order, lesson order, and seeding order.
+ * Shifts up to `reviewDue.dueWordCount` learned word cards into the due queue
+ * (`nextReviewAt` set in the past: `nowMs - DUE_OFFSET_MS`) so the Oefenen lobby and
+ * review sessions see open reviews. The first `struggleWordCount` selected cards also
+ * receive lapses, are demoted to `"learning"` with `intervalDays: 1`, and get a failed
+ * log so the "Moeilijke woorden" card stays consistent with SRS mastery invariants.
  */
 export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): ReviewDueSeedingSummary {
   const { cardRows, logRows, reviewDue, wordMetaById, chapterStates, nowMs } = input;
   if (reviewDue.dueWordCount <= 0) {
     return { dueWordCount: 0, struggleWordCount: 0 };
+  }
+
+  const existingListeningIds = new Set<string>();
+  for (const log of logRows) {
+    if (log.skillPillar === "listening" && log.isCorrect === 1) {
+      existingListeningIds.add(log.itemId);
+    }
   }
 
   const candidates = cardRows
@@ -51,7 +58,7 @@ export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): Review
     .map((card, insertionIndex) => ({
       card,
       insertionIndex,
-      meta: wordMetaById.get(String(card.itemId)),
+      meta: wordMetaById.get(card.itemId),
     }))
     .sort((a, b) => {
       const passedA = isPassedChapterState(chapterStates[a.meta?.lessonOrderIndex ?? -1]);
@@ -73,12 +80,17 @@ export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): Review
 
   selected.forEach(({ card }, idx) => {
     card.nextReviewAt = dueAtMs;
+    card.lastReviewedAt = dueAtMs;
     if (idx < reviewDue.struggleWordCount) {
-      const totalReviews = Math.max(card.totalReviews ?? 0, 3);
-      card.lapses = Math.max(card.lapses ?? 0, 2);
+      const targetLapses = Math.max(card.lapses ?? 0, 2);
+      const baseCorrect = card.totalCorrect ?? 0;
+      const totalReviews = Math.max(card.totalReviews ?? 0, baseCorrect + targetLapses);
+      card.lapses = targetLapses;
       card.correctStreak = 0;
+      card.status = "learning";
+      card.intervalDays = 1;
       card.totalReviews = totalReviews;
-      card.totalCorrect = Math.max(0, Math.min(card.totalCorrect ?? 0, totalReviews - 1));
+      card.totalCorrect = Math.max(0, Math.min(baseCorrect, totalReviews - targetLapses));
       logRows.push({
         itemId: card.itemId,
         skillPillar: "vocabulary",
@@ -88,7 +100,7 @@ export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): Review
         reviewedAt: dueAtMs,
       });
     }
-    if (reviewDue.listeningPassed) {
+    if (reviewDue.listeningPassed && !existingListeningIds.has(card.itemId)) {
       logRows.push({
         itemId: card.itemId,
         skillPillar: "listening",
@@ -97,6 +109,7 @@ export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): Review
         responseTimeMs: LISTENING_RESPONSE_MS,
         reviewedAt: dueAtMs,
       });
+      existingListeningIds.add(card.itemId);
     }
   });
 
