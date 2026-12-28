@@ -6,6 +6,7 @@ import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngi
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ExamReportLayout } from "./ExamReportLayout";
 import { PillarScoreCard } from "./PillarScoreCard";
 
@@ -29,6 +30,11 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+
+  useStoreReviewPrompt({
+    eligible: evaluation.passed,
+    moment: "chapter_or_phase_exam_passed",
+  });
 
   return (
     <ExamReportLayout

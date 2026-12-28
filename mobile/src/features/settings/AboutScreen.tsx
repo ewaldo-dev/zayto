@@ -1,14 +1,18 @@
 import React, { ReactNode } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
-import { ExternalLink, MessageSquarePlus } from "lucide-react-native";
+import { ExternalLink, MessageSquarePlus, Star } from "lucide-react-native";
 import { SOURCE_URLS } from "../../core/config/legalUrls";
 import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
+import {
+  canOpenManualStoreReview,
+  openManualStoreReview,
+} from "../store-review/engine/storeReviewService";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 
@@ -275,6 +279,24 @@ export default function AboutScreen() {
               leadingIcon={<GitHubIcon color={theme.textSecondary} />}
               onPress={() => openUrl(SOURCE_URLS.githubRepo)}
             />
+            {canOpenManualStoreReview() && (
+              <AboutLinkRow
+                label="Beoordeel Zayto"
+                sublabel={
+                  Platform.OS === "ios"
+                    ? "Laat een beoordeling achter in de App Store"
+                    : "Laat een beoordeling achter in Google Play"
+                }
+                leadingIcon={<Star size={18} color={theme.textSecondary} />}
+                showDivider
+                onPress={() =>
+                  void openManualStoreReview({
+                    toolbarColor: theme.surfaceElevated,
+                    controlsColor: theme.primaryText,
+                  })
+                }
+              />
+            )}
           </View>
         </View>
       </ScrollView>

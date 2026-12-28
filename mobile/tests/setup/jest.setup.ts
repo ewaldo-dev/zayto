@@ -80,6 +80,12 @@ jest.mock("expo-web-browser", () => ({
   },
 }));
 
+jest.mock("expo-store-review", () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  hasAction: jest.fn(async () => false),
+  requestReview: jest.fn(async () => undefined),
+}));
+
 jest.mock("react-native-reanimated", () => {
   const Animated = {
     View: mockView,

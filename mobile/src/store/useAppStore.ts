@@ -39,6 +39,7 @@ interface AppState extends UserPreferences {
   // Global Level-Up celebration queue & transient XP toast
   pendingLevelUp: LevelUpEvent | null;
   showLevelUpModal: boolean;
+  lastLevelUpActiveAtMs: number | null;
   xpGainEvent: XpGainEvent | null;
 
   // In-app feedback state (hydrated from SQLite app_meta + feedback_outbox)
@@ -48,6 +49,8 @@ interface AppState extends UserPreferences {
   pendingFeedbackCount: number;
   failedFeedbackCount: number;
   feedbackModalRequestSeq: number;
+  feedbackModalOpen: boolean;
+  feedbackSubmittedThisSession: boolean;
 
   // Actions
   applyUserPreferences: (preferences: Partial<UserPreferences>) => void;
@@ -57,6 +60,8 @@ interface AppState extends UserPreferences {
   setPendingFeedbackCount: (count: number) => void;
   setFailedFeedbackCount: (count: number) => void;
   requestOpenFeedbackModal: () => void;
+  setFeedbackModalOpen: (open: boolean) => void;
+  markFeedbackSubmittedThisSession: () => void;
   hydrateStatsFromDb: (stats: SyncedUserStats) => void;
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
@@ -78,6 +83,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   pendingLevelUp: null,
   showLevelUpModal: false,
+  lastLevelUpActiveAtMs: null,
   xpGainEvent: null,
 
   legalAccepted: false,
@@ -86,6 +92,8 @@ export const useAppStore = create<AppState>((set) => ({
   pendingFeedbackCount: 0,
   failedFeedbackCount: 0,
   feedbackModalRequestSeq: 0,
+  feedbackModalOpen: false,
+  feedbackSubmittedThisSession: false,
 
   applyUserPreferences: (preferences) =>
     set({
@@ -113,6 +121,8 @@ export const useAppStore = create<AppState>((set) => ({
   setFailedFeedbackCount: (count) => set({ failedFeedbackCount: count }),
   requestOpenFeedbackModal: () =>
     set((state) => ({ feedbackModalRequestSeq: state.feedbackModalRequestSeq + 1 })),
+  setFeedbackModalOpen: (open) => set({ feedbackModalOpen: open }),
+  markFeedbackSubmittedThisSession: () => set({ feedbackSubmittedThisSession: true }),
 
   hydrateStatsFromDb: (stats) =>
     set({
@@ -137,17 +147,23 @@ export const useAppStore = create<AppState>((set) => ({
       return {
         pendingLevelUp: merged,
         showLevelUpModal: nextShowModal,
+        lastLevelUpActiveAtMs: nextShowModal ? Date.now() : state.lastLevelUpActiveAtMs,
         xpGainEvent: nextShowModal ? null : state.xpGainEvent,
       };
     }),
 
   triggerPendingLevelUp: () =>
-    set((state) => (state.pendingLevelUp ? { showLevelUpModal: true, xpGainEvent: null } : state)),
+    set((state) =>
+      state.pendingLevelUp
+        ? { showLevelUpModal: true, lastLevelUpActiveAtMs: Date.now(), xpGainEvent: null }
+        : state
+    ),
 
   dismissLevelUp: () =>
     set({
       pendingLevelUp: null,
       showLevelUpModal: false,
+      lastLevelUpActiveAtMs: Date.now(),
     }),
 
   emitXpGain: (amount) =>

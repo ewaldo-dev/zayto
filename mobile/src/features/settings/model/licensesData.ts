@@ -74,10 +74,14 @@ export const FONT_LICENSES: readonly FontLicenseNotice[] = [
     id: "google-noto-fonts",
     title: "Google Noto Fonts",
     licenseLabel: "SIL OFL 1.1",
-    sourceFiles: ["NotoSans-Bold.ttf", "NotoSans-Regular.ttf", "NotoSansSyriacWestern-Regular.ttf"],
+    sourceFiles: [
+      "NotoSans-Bold.ttf",
+      "NotoSans-Regular.ttf",
+      "NotoSansSyriacWestern-Regular.ttf",
+    ],
     copyrightLines: [
       "Noto Sans (Regular, Bold): Copyright 2015-2021 Google LLC. All Rights Reserved.",
-      "Noto Sans Syriac Western (Regular): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/syriac).",
+      "Noto Sans Syriac Western (Regular, Bold): Copyright 2022 The Noto Project Authors (https://github.com/notofonts/syriac).",
     ],
     licenseParagraphs: SIL_OFL_1_1_PARAGRAPHS,
   },
@@ -133,6 +137,7 @@ export const RUNTIME_LICENSE_GROUPS: readonly RuntimeLicenseGroup[] = [
       { name: "expo-sensors", copyright: EXPO_COPYRIGHT },
       { name: "expo-sqlite", copyright: EXPO_COPYRIGHT },
       { name: "expo-status-bar", copyright: EXPO_COPYRIGHT },
+      { name: "expo-store-review", copyright: EXPO_COPYRIGHT },
       { name: "expo-web-browser", copyright: EXPO_COPYRIGHT },
       { name: "react", copyright: META_COPYRIGHT },
       { name: "react-dom", copyright: META_COPYRIGHT },
@@ -141,10 +146,7 @@ export const RUNTIME_LICENSE_GROUPS: readonly RuntimeLicenseGroup[] = [
         name: "react-native-gesture-handler",
         copyright: "Copyright (c) 2016 Software Mansion <swmansion.com>",
       },
-      {
-        name: "react-native-keyboard-controller",
-        copyright: "Copyright (c) 2021 Kiryl Ziusko",
-      },
+      { name: "react-native-keyboard-controller", copyright: "Copyright (c) 2021 Kiryl Ziusko" },
       {
         name: "react-native-reanimated",
         copyright: "Copyright (c) 2016 Software Mansion <swmansion.com>",

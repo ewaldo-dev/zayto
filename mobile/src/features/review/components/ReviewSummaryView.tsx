@@ -6,6 +6,7 @@ import { ResultHero, SmoothProgressBar, SummaryStatTile, SuryoyeButton } from "@
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
+import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
 import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
@@ -51,6 +52,11 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const dailyPct = Math.min(100, Math.round((todayXp / Math.max(1, dailyGoalXp)) * 100));
   const dailyGoalReached = todayXp >= dailyGoalXp;
   const allDueFinished = mode === "due" && remainingDueCount === 0;
+
+  useStoreReviewPrompt({
+    eligible: allDueFinished && accuracy >= 80 && currentStreak >= 5,
+    moment: "srs_all_due_streak",
+  });
   const canContinueDue = mode === "due" && remainingDueCount > 0;
   const nextRoundSize = resolvePlannedReviewCounts(
     remainingWordDueCount,

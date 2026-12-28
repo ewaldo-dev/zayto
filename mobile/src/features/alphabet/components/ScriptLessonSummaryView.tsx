@@ -4,10 +4,18 @@ import { ArrowRight, Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-rea
 import { ResultHero, SmoothProgressBar, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
+import {
+  SCRIPT_LESSONS,
+  SCRIPT_PASS_THRESHOLD_PCT,
+  ScriptLessonDefinition,
+} from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
+import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
+
+const LAST_SCRIPT_LESSON_ID = SCRIPT_LESSONS[SCRIPT_LESSONS.length - 1]?.id ?? null;
 
 interface ScriptLessonSummaryViewProps {
+  lessonId?: string;
   lessonTitleNl: string;
   summaryMeta: ScriptLessonSummaryMeta;
   isRemediationMode: boolean;
@@ -21,6 +29,7 @@ interface ScriptLessonSummaryViewProps {
 }
 
 export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = ({
+  lessonId,
   lessonTitleNl,
   summaryMeta,
   isRemediationMode,
@@ -42,6 +51,18 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const progressPct =
     totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0;
   const allScriptLessonsDone = totalLessons > 0 && completedLessons >= totalLessons;
+
+  useStoreReviewPrompt({
+    eligible:
+      !isRemediationMode &&
+      !isWeakMode &&
+      !isSpeakingCatchUpMode &&
+      passedThisRun &&
+      Boolean(lessonId) &&
+      lessonId === LAST_SCRIPT_LESSON_ID &&
+      allScriptLessonsDone,
+    moment: "script_lesson_s6_passed",
+  });
 
   const title = isSpeakingCatchUpMode
     ? "Uitspraak bijgewerkt"

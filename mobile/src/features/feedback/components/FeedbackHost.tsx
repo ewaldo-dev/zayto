@@ -60,6 +60,13 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
     recordNavigationBreadcrumb(pathname);
   }, [pathname]);
 
+  useEffect(() => {
+    useAppStore.getState().setFeedbackModalOpen(modalVisible);
+    return () => {
+      useAppStore.getState().setFeedbackModalOpen(false);
+    };
+  }, [modalVisible]);
+
   const clearBannerTimer = useCallback(() => {
     if (bannerTimerRef.current) {
       clearTimeout(bannerTimerRef.current);
@@ -217,6 +224,9 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
 
       // submit() has persisted or cleaned up tempUri; clear ref without deleting again
       replaceCapturedUri(null, false);
+      if (result.delivery !== "error") {
+        useAppStore.getState().markFeedbackSubmittedThisSession();
+      }
       setSubmitResult(result);
     } catch (err) {
       console.warn("Failed to submit feedback:", err);

@@ -6,6 +6,7 @@ import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { getAnswerOptionVisualState } from "../../quiz/model/answerOptionVisualState";
+import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import type { ShuffledStoryQuestion } from "../model/chapterStoryModel";
 
 interface StoryComprehensionViewProps {
@@ -45,6 +46,11 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
   onRestartStory,
 }) => {
   const theme = useSuryoyeTheme();
+
+  useStoreReviewPrompt({
+    eligible: isComplete && questions.length > 0 && correctCount === questions.length,
+    moment: "chapter_story_perfect",
+  });
 
   if (isComplete) {
     const total = questions.length;

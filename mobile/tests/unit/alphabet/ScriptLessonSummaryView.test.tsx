@@ -2,6 +2,13 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { ScriptLessonSummaryView } from "../../../src/features/alphabet/components/ScriptLessonSummaryView";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 
+jest.mock("expo-router", () => ({
+  useNavigation: () => ({
+    isFocused: () => true,
+    addListener: () => () => undefined,
+  }),
+}));
+
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Award: () => null,
