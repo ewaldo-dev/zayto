@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, GraduationCap, Volume2, VolumeX } from "lucide-react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Check, Cloud, CloudOff, GraduationCap, Volume2, VolumeX } from "lucide-react-native";
 import { LearnerProfile } from "../../../core/db/repositories";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -33,8 +33,10 @@ interface OnboardingProfileStepProps {
   compact?: boolean;
   profile: LearnerProfile;
   autoPlay: boolean;
+  cloudBackupEnabled?: boolean;
   onSelectProfile: (profile: LearnerProfile) => void;
   onToggleAutoPlay: () => void;
+  onToggleCloudBackup?: () => void;
 }
 
 export function OnboardingProfileStep({
@@ -42,9 +44,13 @@ export function OnboardingProfileStep({
   compact = false,
   profile,
   autoPlay,
+  cloudBackupEnabled = true,
   onSelectProfile,
   onToggleAutoPlay,
+  onToggleCloudBackup,
 }: OnboardingProfileStepProps) {
+  const showBackupToggle = Platform.OS !== "web" && Boolean(onToggleCloudBackup);
+  const osBackupLabel = Platform.OS === "ios" ? "iCloud-back-up" : "Google-back-up";
   return (
     <View style={styles.stepWrap} testID="onboarding-profile-step">
       <View
@@ -126,6 +132,38 @@ export function OnboardingProfileStep({
           <Text style={[styles.audioSub, { color: theme.textSecondary }]}>Tik om te wisselen</Text>
         </View>
       </Pressable>
+
+      {showBackupToggle ? (
+        <Pressable
+          testID="onboarding-backup-toggle"
+          onPress={onToggleCloudBackup}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: cloudBackupEnabled }}
+          style={[
+            styles.backupToggleRow,
+            compact && styles.backupToggleRowCompact,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <View style={[styles.audioIconCircle, { backgroundColor: theme.surfaceElevated }]}>
+            {cloudBackupEnabled ? (
+              <Cloud size={16} color={theme.oliveText} />
+            ) : (
+              <CloudOff size={16} color={theme.textSecondary} />
+            )}
+          </View>
+          <View style={styles.choiceTextWrap}>
+            <Text style={[styles.audioLabel, { color: theme.textPrimary }]}>
+              Voortgang bewaren via back-up
+            </Text>
+            <Text style={[styles.audioSub, { color: theme.textSecondary }]}>
+              {cloudBackupEnabled
+                ? `Via je eigen ${osBackupLabel} (zonder account)`
+                : "Uitgeschakeld. Voortgang blijft alleen op dit toestel."}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -203,6 +241,21 @@ const styles = StyleSheet.create({
   audioToggleRowCompact: {
     paddingVertical: 9,
     marginTop: 10,
+  },
+  backupToggleRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    marginTop: 8,
+  },
+  backupToggleRowCompact: {
+    paddingVertical: 9,
+    marginTop: 6,
   },
   audioIconCircle: {
     width: 34,

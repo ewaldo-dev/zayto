@@ -1,9 +1,11 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   AlertTriangle,
   BookOpen,
+  Cloud,
+  CloudOff,
   CloudUpload,
   FileText,
   Info,
@@ -42,6 +44,16 @@ import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
 
+function formatBackupTimestampNl(timestampMs: number): string {
+  const date = new Date(timestampMs);
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${day}-${month}-${year} ${hours}:${minutes}`;
+}
+
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy
  * toggles, hosted legal documents, attribution links, and open-source notices.
@@ -50,6 +62,14 @@ export default function SettingsScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
   const scriptModeSublabel = `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
+  const isIos = Platform.OS === "ios";
+  const osBackupName = isIos ? "iCloud-back-up" : "Google-back-up";
+  const osCloudName = isIos ? "iCloud" : "Google Drive";
+  const cloudBackupHelperText = ctrl.cloudBackupEnabled
+    ? ctrl.cloudBackupLastSyncedAtMs !== null
+      ? `Lokaal klaargezet: ${formatBackupTimestampNl(ctrl.cloudBackupLastSyncedAtMs)}. Je toestel uploadt dit automatisch via ${osBackupName} zodra er internet is en toestelback-up aan staat.`
+      : "Wordt automatisch klaargezet na je eerste les."
+    : `Automatische back-up staat uit. Als er eerder een back-up in ${osCloudName} stond, wordt die bij de volgende toestelsynchronisatie bijgewerkt of kun je die verwijderen in je toestelinstellingen.`;
 
   return (
     <SafeAreaView
@@ -242,6 +262,23 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         <SettingsSection title="Privacy en gegevens">
+          {!ctrl.isWeb ? (
+            <SettingsToggleRow
+              icon={
+                ctrl.cloudBackupEnabled ? (
+                  <Cloud size={19} color={theme.oliveText} />
+                ) : (
+                  <CloudOff size={19} color={theme.textSecondary} />
+                )
+              }
+              label="Automatische back-up van voortgang"
+              sublabel={`Bewaart je leervoortgang via je eigen ${osBackupName}`}
+              helperText={cloudBackupHelperText}
+              value={ctrl.cloudBackupEnabled}
+              onValueChange={ctrl.handleToggleCloudBackup}
+              accessibilityLabel="Automatische back-up van voortgang"
+            />
+          ) : null}
           <SettingsToggleRow
             icon={<ShieldCheck size={19} color={theme.textSecondary} />}
             label="Anonieme crashrapporten"
@@ -255,6 +292,7 @@ export default function SettingsScreen() {
             value={ctrl.crashReportingEnabled}
             onValueChange={ctrl.handleToggleCrashReporting}
             accessibilityLabel="Anonieme crashrapporten"
+            showDivider={!ctrl.isWeb}
           />
           <SettingsActionRow
             icon={<FileText size={19} color={theme.textSecondary} />}

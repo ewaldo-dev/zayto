@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
+import { setCloudBackupEnabled } from "../../../core/backup/progressBackupService";
 import { feedbackRepository, ScriptSpeakingMode } from "../../../core/db/repositories";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
@@ -34,6 +35,8 @@ export function useSettingsController() {
   const isWeb = Platform.OS === "web";
 
   const legalAccepted = useAppStore((s) => s.legalAccepted);
+  const cloudBackupEnabled = useAppStore((s) => s.cloudBackupEnabled);
+  const cloudBackupLastSyncedAtMs = useAppStore((s) => s.cloudBackupLastSyncedAtMs);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
   const crashReportingEnabled = useAppStore((s) => s.crashReportingEnabled);
   const pendingCount = useAppStore((s) => s.pendingFeedbackCount);
@@ -44,6 +47,8 @@ export function useSettingsController() {
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
   const setShakeEnabled = useAppStore((s) => s.setFeedbackShakeEnabled);
   const setCrashReportingEnabled = useAppStore((s) => s.setCrashReportingEnabled);
+  const setStoreCloudBackupEnabled = useAppStore((s) => s.setCloudBackupEnabled);
+  const setStoreCloudBackupLastSyncedAtMs = useAppStore((s) => s.setCloudBackupLastSyncedAtMs);
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
 
   const [scriptModeSheetOpen, setScriptModeSheetOpen] = useState(false);
@@ -163,6 +168,16 @@ export function useSettingsController() {
   const micDenied = !isWeb && mic.state === "denied";
   const micRevokedNotice = Boolean(!isWeb && scriptSpeakingMode !== "silent" && micDenied);
 
+  const handleToggleCloudBackup = (nextValue: boolean) => {
+    try {
+      const result = setCloudBackupEnabled(nextValue);
+      setStoreCloudBackupEnabled(result.enabled);
+      setStoreCloudBackupLastSyncedAtMs(result.lastSyncedAtMs);
+    } catch (err) {
+      console.warn("Failed to persist cloud backup preference:", err);
+    }
+  };
+
   const handleToggleShake = (nextValue: boolean) => {
     try {
       feedbackRepository.setShakeEnabled(nextValue);
@@ -239,11 +254,14 @@ export function useSettingsController() {
     handleToggleAutoPlayAudio,
     shakeEnabled,
     crashReportingEnabled,
+    cloudBackupEnabled,
+    cloudBackupLastSyncedAtMs,
     pendingCount,
     failedCount,
     retrying,
     needsRestart,
     requestOpenFeedbackModal,
+    handleToggleCloudBackup,
     handleToggleShake,
     handleToggleCrashReporting,
     handleRetryFailed,

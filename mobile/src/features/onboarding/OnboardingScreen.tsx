@@ -106,6 +106,7 @@ export default function OnboardingScreen() {
   );
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(false);
+  const [cloudBackupEnabled, setCloudBackupEnabled] = useState(true);
   const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
   const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
 
@@ -146,6 +147,7 @@ export default function OnboardingScreen() {
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
+      cloudBackupEnabled: Platform.OS === "web" ? undefined : cloudBackupEnabled,
     });
     if (!completed) {
       setSaveError("complete");
@@ -342,6 +344,7 @@ export default function OnboardingScreen() {
             compact={isCompactHeight}
             profile={profile}
             autoPlay={autoPlay}
+            cloudBackupEnabled={cloudBackupEnabled}
             onSelectProfile={(nextProfile) => {
               triggerSelectionHaptic();
               setProfile(nextProfile);
@@ -349,6 +352,10 @@ export default function OnboardingScreen() {
             onToggleAutoPlay={() => {
               triggerSelectionHaptic();
               setAutoPlay((prev) => !prev);
+            }}
+            onToggleCloudBackup={() => {
+              triggerSelectionHaptic();
+              setCloudBackupEnabled((prev) => !prev);
             }}
           />
         )}

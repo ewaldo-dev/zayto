@@ -15,7 +15,11 @@ interface OnboardingWelcomeStepProps {
 
 const TRUST_POINTS = [
   { key: "account", icon: ShieldCheck, labelNl: "Geen account nodig" },
-  { key: "offline", icon: WifiOff, labelNl: "Voortgang blijft lokaal op je toestel" },
+  {
+    key: "offline",
+    icon: WifiOff,
+    labelNl: "Voortgang blijft lokaal, met optionele eigen Google- of iCloud-back-up",
+  },
   { key: "mic", icon: Mic, labelNl: "Spraakopnames verlaten je telefoon nooit" },
 ] as const;
 

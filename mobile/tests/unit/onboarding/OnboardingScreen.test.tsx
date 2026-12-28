@@ -15,6 +15,8 @@ jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Check: () => null,
   CheckCircle2: () => null,
+  Cloud: () => null,
+  CloudOff: () => null,
   GraduationCap: () => null,
   Mic: () => null,
   MoveLeft: () => null,
@@ -208,6 +210,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
+      cloudBackupEnabled: true,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
@@ -244,6 +247,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "reader",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
+      cloudBackupEnabled: true,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
@@ -277,6 +281,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
+      cloudBackupEnabled: true,
     });
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: "/alphabet/lesson/[id]",
@@ -304,6 +309,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
+      cloudBackupEnabled: true,
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
   });
@@ -319,6 +325,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
+      cloudBackupEnabled: true,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
@@ -339,6 +346,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
+      cloudBackupEnabled: true,
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
@@ -429,6 +437,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "heritage",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
+      cloudBackupEnabled: true,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
   });

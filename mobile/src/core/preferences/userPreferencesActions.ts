@@ -1,3 +1,9 @@
+import {
+  markBackupNoticeSeenAndDirty,
+  markProgressBackupDirty,
+  setCloudBackupEnabled,
+  syncProgressBackupSnapshot,
+} from "../backup/progressBackupService";
 import { userPreferencesRepository } from "../db/repositories";
 import { useAppStore } from "../../store/useAppStore";
 import {
@@ -66,6 +72,7 @@ export function updateUserPreferences(patch: Partial<UserPreferences>): boolean 
   try {
     const saved = userPreferencesRepository.saveUserPreferences(next);
     applyToStore(saved);
+    markProgressBackupDirty();
     return true;
   } catch (err) {
     console.warn("Failed to persist user preferences:", err);
@@ -77,6 +84,7 @@ export interface CompleteOnboardingPreferencesInput {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
+  cloudBackupEnabled?: boolean;
 }
 
 /**
@@ -89,6 +97,22 @@ export function completeOnboardingWithPreferences(
   try {
     const result = userPreferencesRepository.completeOnboarding(input);
     applyToStore(result.preferences);
+    try {
+      markBackupNoticeSeenAndDirty();
+      const store = useAppStore.getState();
+      if (input.cloudBackupEnabled !== undefined) {
+        const backupState = setCloudBackupEnabled(input.cloudBackupEnabled);
+        store.setCloudBackupEnabled(backupState.enabled);
+        store.setCloudBackupLastSyncedAtMs(backupState.lastSyncedAtMs);
+      } else {
+        const syncedAtMs = syncProgressBackupSnapshot({ checkpointMode: "PASSIVE" });
+        if (syncedAtMs !== null) {
+          store.setCloudBackupLastSyncedAtMs(syncedAtMs);
+        }
+      }
+    } catch {
+      // Never block onboarding completion if snapshot sync fails.
+    }
     return true;
   } catch (err) {
     console.warn("Failed to complete onboarding preferences:", err);

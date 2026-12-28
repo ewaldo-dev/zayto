@@ -1,9 +1,19 @@
-import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
+import { progressBackupRepository } from "../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers, Settings } from "lucide-react-native";
+import {
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  Cloud,
+  Flame,
+  Layers,
+  Settings,
+} from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
@@ -57,6 +67,11 @@ export default function DashboardScreen() {
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
+  const cloudBackupEnabled = useAppStore((s) => s.cloudBackupEnabled);
+  const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
+  const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(() =>
+    progressBackupRepository.isBackupNoticeSeen()
+  );
 
   const {
     progress,
@@ -93,12 +108,48 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (didCheckOnboardingRef.current) return;
     didCheckOnboardingRef.current = true;
+    if (welcomeBackPending) {
+      router.replace("/welcome-back");
+      return;
+    }
     const needsLegalConsent = !onboardingPrefs.legalAcceptedAt;
     const needsInitialOnboarding = isBrandNewScriptLearner && !onboardingPrefs.completed;
     if (needsLegalConsent || needsInitialOnboarding) {
       router.replace("/onboarding");
     }
-  }, [isBrandNewScriptLearner, onboardingPrefs.completed, onboardingPrefs.legalAcceptedAt, router]);
+  }, [
+    isBrandNewScriptLearner,
+    onboardingPrefs.completed,
+    onboardingPrefs.legalAcceptedAt,
+    router,
+    welcomeBackPending,
+  ]);
+
+  if (welcomeBackPending) {
+    return null;
+  }
+
+  const hasAnyProgress =
+    totalXp > 0 || totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped;
+  const showBackupUpgradeNotice =
+    Platform.OS !== "web" &&
+    onboardingPrefs.completed &&
+    cloudBackupEnabled &&
+    !backupNoticeDismissed &&
+    hasAnyProgress;
+
+  const dismissBackupNotice = () => {
+    triggerSelectionHaptic();
+    markBackupNoticeSeenAndDirty();
+    setBackupNoticeDismissed(true);
+  };
+
+  const openBackupSettingsFromNotice = () => {
+    triggerSelectionHaptic();
+    markBackupNoticeSeenAndDirty();
+    setBackupNoticeDismissed(true);
+    router.push("/settings");
+  };
 
   const openAlphabetOverview = () => {
     triggerImpactHaptic("light");
@@ -219,6 +270,55 @@ export default function DashboardScreen() {
             onOpenScriptLesson={openScriptLesson}
           />
         )}
+
+        {showBackupUpgradeNotice ? (
+          <SurfaceCard
+            testID="dashboard-backup-upgrade-notice"
+            tone="surface"
+            padding="sm"
+            style={styles.backupNoticeCard}
+          >
+            <View style={styles.backupNoticeHeader}>
+              <Cloud size={16} color={theme.oliveText} />
+              <Text style={[styles.backupNoticeText, { color: theme.textPrimary }]}>
+                Nieuw: je voortgang blijft voortaan bewaard als je Zayto opnieuw installeert.
+              </Text>
+            </View>
+            <View style={styles.backupNoticeActions}>
+              <Pressable
+                testID="dashboard-backup-notice-ok"
+                onPress={dismissBackupNotice}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.backupNoticeBtn,
+                  { backgroundColor: theme.oliveSoft, opacity: pressed ? 0.7 : 1 },
+                ]}
+              >
+                <Text style={[styles.backupNoticeBtnText, { color: theme.oliveText }]}>Fijn</Text>
+              </Pressable>
+              <Pressable
+                testID="dashboard-backup-notice-settings"
+                onPress={openBackupSettingsFromNotice}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.backupNoticeBtn,
+                  {
+                    backgroundColor: theme.surfaceElevated,
+                    borderColor: theme.border,
+                    borderWidth: 1,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.backupNoticeBtnText, { color: theme.textSecondary }]}>
+                  Aanpassen
+                </Text>
+              </Pressable>
+            </View>
+          </SurfaceCard>
+        ) : null}
 
         {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
@@ -457,5 +557,38 @@ const styles = StyleSheet.create({
   placementActionText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+  },
+  backupNoticeCard: {
+    gap: 10,
+    marginBottom: 14,
+  },
+  backupNoticeHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  backupNoticeText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 18,
+    flex: 1,
+    flexShrink: 1,
+  },
+  backupNoticeActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingLeft: 26,
+  },
+  backupNoticeBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    minHeight: 32,
+    justifyContent: "center",
+  },
+  backupNoticeBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
 });

@@ -19,7 +19,13 @@ import { SURAYT_FONTS } from "@/theme/typography";
 import { PressableScale } from "./PressableScale";
 
 export type SuryoyeButtonVariant =
-  "primary" | "secondary" | "growth" | "saffron" | "terracotta" | "ghost";
+  | "primary"
+  | "secondary"
+  | "growth"
+  | "saffron"
+  | "terracotta"
+  | "error"
+  | "ghost";
 export type SuryoyeButtonSize = "md" | "sm";
 export type SuryoyeButtonHaptic = "impact" | "selection" | "success" | "none";
 
@@ -78,7 +84,9 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
               ? theme.saffron
               : variant === "terracotta"
                 ? theme.terracotta
-                : theme.primary;
+                : variant === "error"
+                  ? theme.error
+                  : theme.primary;
 
   const borderColor =
     disabled && !loading
@@ -107,7 +115,9 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
             ? theme.onSaffron
             : variant === "terracotta"
               ? theme.onTerracotta
-              : theme.onPrimary;
+              : variant === "error"
+                ? theme.onError
+                : theme.onPrimary;
 
   const showPressTint = variant === "secondary" || variant === "ghost";
   const baseFontSize = isSmall ? 13.5 : 15;

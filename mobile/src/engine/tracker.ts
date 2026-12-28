@@ -14,6 +14,10 @@ import {
   TrackerBatchAttemptEntry,
   TrackerCardDecision,
 } from "../core/db/repositories";
+import {
+  markProgressBackupDirty,
+  syncProgressBackupSnapshot,
+} from "../core/backup/progressBackupService";
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -219,6 +223,7 @@ export async function recordExerciseAttemptsBatch(
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, immediateLevelUpModal);
+  markProgressBackupDirty();
 }
 
 export interface RecordDialogueAttemptOptions {
@@ -293,6 +298,7 @@ export async function recordDialogueAttempt(
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  markProgressBackupDirty();
   if (xpEarned > 0) {
     useAppStore.getState().emitXpGain(xpEarned);
   }
@@ -316,6 +322,7 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  markProgressBackupDirty();
   useAppStore.getState().emitXpGain(xpEarned);
   return xpEarned;
 }
@@ -336,4 +343,13 @@ export async function recordLessonCompletion(bonusXp = 15): Promise<void> {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  markProgressBackupDirty();
+  try {
+    const syncedAtMs = syncProgressBackupSnapshot({ checkpointMode: "PASSIVE" });
+    if (syncedAtMs !== null) {
+      useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
+    }
+  } catch {
+    // Non-blocking: local SQLite write already succeeded.
+  }
 }
