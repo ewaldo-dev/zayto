@@ -53,9 +53,7 @@ export function useLessonController(
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
 
-  const [initialLoaded] = useState(() =>
-    loadLessonRoundForMode(id, sessionMode, examKey, false)
-  );
+  const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey, false));
   const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
   const [currentIdx, setCurrentIdx] = useState(0);

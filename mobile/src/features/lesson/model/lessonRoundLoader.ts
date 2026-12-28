@@ -273,10 +273,8 @@ function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRo
     return { roundData: data, steps: [], isCompleted: false, completionResolution: null };
   }
 
-  const {
-    reviewSilentMode: currentSilentMode,
-    scriptSpeakingMode: currentSpeakingMode,
-  } = useAppStore.getState();
+  const { reviewSilentMode: currentSilentMode, scriptSpeakingMode: currentSpeakingMode } =
+    useAppStore.getState();
   const effectiveWordSpeakingMode: SpeakingMode =
     currentSilentMode || currentSpeakingMode === "silent" ? "silent" : "focus";
   const speakingStates = speakingProgressRepository.getStatesByIds(

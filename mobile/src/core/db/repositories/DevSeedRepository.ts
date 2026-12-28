@@ -98,10 +98,7 @@ export class DevSeedRepository extends BaseRepository {
     this.db.delete(examSessions).run();
     this.db.delete(examResults).run();
     this.db.delete(studyMilestones).run();
-    this.db
-      .delete(appMeta)
-      .where(eq(appMeta.key, ONBOARDING_PREFS_META_KEY))
-      .run();
+    this.db.delete(appMeta).where(eq(appMeta.key, ONBOARDING_PREFS_META_KEY)).run();
     this.db.delete(appMeta).where(eq(appMeta.key, USER_PREFERENCES_META_KEY)).run();
 
     // 2. Seed script phase milestones (alphabet lessons 1..5 / skipped)

@@ -27,9 +27,7 @@ describe("global scriptMode preferences", () => {
 
   test("global serto_only hides the Latin transliteration", async () => {
     useAppStore.setState({ scriptMode: "serto_only" });
-    const { queryByText, getByText } = await render(
-      <DualScriptText serto="ܫܠܳܡܐ" latin="šlomo" />
-    );
+    const { queryByText, getByText } = await render(<DualScriptText serto="ܫܠܳܡܐ" latin="šlomo" />);
 
     expect(getByText(/ܫܠܳܡܐ/)).toBeTruthy();
     expect(queryByText("šlomo")).toBeNull();
@@ -52,9 +50,7 @@ describe("global scriptMode preferences", () => {
     expect(hidden.queryByText("šlomo")).toBeNull();
     await hidden.unmount();
 
-    const staged = await render(
-      <LessonIntroCard word={WORD} showLatin onPlayAudio={jest.fn()} />
-    );
+    const staged = await render(<LessonIntroCard word={WORD} showLatin onPlayAudio={jest.fn()} />);
     expect(staged.getByText("šlomo")).toBeTruthy();
     await staged.unmount();
 

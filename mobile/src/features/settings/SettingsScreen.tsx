@@ -49,8 +49,7 @@ import { useSettingsController } from "./hooks/useSettingsController";
 export default function SettingsScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
-  const scriptModeSublabel =
-    `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
+  const scriptModeSublabel = `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
 
   return (
     <SafeAreaView

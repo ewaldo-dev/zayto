@@ -97,9 +97,7 @@ export function coerceUserPreferences(value: unknown): UserPreferences {
   return preferences;
 }
 
-function resolveLegacyPreferences(
-  record: Record<string, unknown>
-): ResolvedInitialUserPreferences {
+function resolveLegacyPreferences(record: Record<string, unknown>): ResolvedInitialUserPreferences {
   const autoPlay = record.scriptAutoPlayAudio;
   const rawSpeakingMode = record.scriptSpeakingMode;
   const speakingEnabled = record.scriptSpeakingEnabled;

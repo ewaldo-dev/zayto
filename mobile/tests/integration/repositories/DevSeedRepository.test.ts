@@ -420,9 +420,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     devRepo.applyProfile(seededProfile, computeProfileFingerprint(seededProfile));
 
     const metaAfterSeed = db.select().from(appMeta).all();
-    const seededOnboardingRow = metaAfterSeed.find(
-      (row) => row.key === ONBOARDING_PREFS_META_KEY
-    );
+    const seededOnboardingRow = metaAfterSeed.find((row) => row.key === ONBOARDING_PREFS_META_KEY);
     const seededOnboardingJson = JSON.parse(seededOnboardingRow!.value);
     expect(Object.keys(seededOnboardingJson).sort()).toEqual([
       "completed",
