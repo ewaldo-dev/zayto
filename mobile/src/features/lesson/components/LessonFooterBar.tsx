@@ -5,6 +5,7 @@ import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import { QuizFeedbackDock } from "../../quiz/components/QuizFeedbackDock";
+import { resolveQuizFeedbackContext } from "../../quiz/model/quizScriptDisplay";
 import type { useLessonController } from "../hooks/useLessonController";
 
 type LessonController = ReturnType<typeof useLessonController>;
@@ -62,6 +63,7 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
           feedbackNote={ctrl.feedbackNote}
           word={isSentenceLessonStep(step) ? undefined : step.word}
           dialogueSentence={isSentenceLessonStep(step) ? step.sentence : undefined}
+          scriptContext={resolveQuizFeedbackContext(step.type)}
           onReplayAudio={isSentenceLessonStep(step) ? () => ctrl.handlePlayAudio(1.0) : undefined}
           onNext={ctrl.handleContinue}
         />

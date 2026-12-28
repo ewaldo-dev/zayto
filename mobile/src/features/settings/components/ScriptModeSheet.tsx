@@ -1,15 +1,12 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { OptionSheet, OptionSheetSection } from "../../../components/suryoye-ui/OptionSheet";
 import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
 import {
-  buildScriptDisplayModeOptions,
   SCRIPT_MODE_SCOPE_HINT_NL,
-} from "../../../core/config/scriptDisplayModeOptions";
+  SCRIPT_MODE_SETTING_TITLE_NL,
+} from "../../../core/config/learningPreferencesCopy";
+import { buildScriptDisplayModeOptions } from "../../../core/config/scriptDisplayModeOptions";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
-import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface ScriptModeSheetProps {
   visible: boolean;
@@ -19,7 +16,7 @@ interface ScriptModeSheetProps {
 }
 
 /**
- * Global bottom sheet for configuring the script display mode across lessons and cards.
+ * Global bottom sheet for configuring the script display mode in lessons and reviews.
  */
 export const ScriptModeSheet: React.FC<ScriptModeSheetProps> = ({
   visible,
@@ -27,51 +24,27 @@ export const ScriptModeSheet: React.FC<ScriptModeSheetProps> = ({
   onSelectScriptMode,
   onClose,
 }) => {
-  const theme = useSuryoyeTheme();
   const options = buildScriptDisplayModeOptions();
 
   return (
-    <BottomSheet
+    <OptionSheet
       visible={visible}
+      title={SCRIPT_MODE_SETTING_TITLE_NL}
+      hint={SCRIPT_MODE_SCOPE_HINT_NL}
       onClose={onClose}
-      scrollable
-      maxWidth={540}
-      contentPaddingHorizontal={20}
-      minBottomPadding={28}
-      header={<SheetHeader title="Schrift in lessen" closeVariant="plain" onClose={onClose} />}
     >
-      <View style={styles.content}>
-        <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          {SCRIPT_MODE_SCOPE_HINT_NL}
-        </Text>
-
-        <View style={styles.optionGroup}>
-          {options.map((opt) => (
-            <SheetOptionRow
-              key={opt.mode}
-              title={opt.titleNl}
-              subtitle={opt.subtitleNl}
-              selected={scriptMode === opt.mode}
-              accessibilityRole="radio"
-              onPress={() => onSelectScriptMode(opt.mode)}
-            />
-          ))}
-        </View>
-      </View>
-    </BottomSheet>
+      <OptionSheetSection>
+        {options.map((opt) => (
+          <SheetOptionRow
+            key={opt.mode}
+            title={opt.titleNl}
+            subtitle={opt.subtitleNl}
+            selected={scriptMode === opt.mode}
+            accessibilityRole="radio"
+            onPress={() => onSelectScriptMode(opt.mode)}
+          />
+        ))}
+      </OptionSheetSection>
+    </OptionSheet>
   );
 };
-
-const styles = StyleSheet.create({
-  content: {
-    gap: 12,
-  },
-  hint: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12.5,
-    lineHeight: 18,
-  },
-  optionGroup: {
-    gap: 8,
-  },
-});

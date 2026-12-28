@@ -210,8 +210,6 @@ export function useReviewSessionController(
     minResponseTimeMs: 300,
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
-    writingMutedForSession,
-    setWritingMutedForSession,
   });
   const { resetSessionAnswerState, resetStepAnswerState, markStepStarted } = quizState;
 
@@ -284,6 +282,10 @@ export function useReviewSessionController(
     );
   };
 
+  const handleUnmuteWritingSession = () => {
+    setWritingMutedForSession(false);
+  };
+
   const handleNext = async () => {
     triggerSelectionHaptic();
     if (currentIdx + 1 < steps.length) {
@@ -349,7 +351,7 @@ export function useReviewSessionController(
     handleTileSubmit: quizState.handleTileSubmit,
     handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
-    handleUnmuteWritingSession: quizState.handleUnmuteWritingSession,
+    handleUnmuteWritingSession,
     handleNext,
     startNewRound,
     hasSessionProgress,

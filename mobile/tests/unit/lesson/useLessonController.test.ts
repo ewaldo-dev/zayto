@@ -1,0 +1,139 @@
+import { act, renderHook } from "@testing-library/react-native";
+import { useLessonController } from "../../../src/features/lesson/hooks/useLessonController";
+import { useAppStore } from "../../../src/store/useAppStore";
+
+const mockLoadRound = jest.fn();
+const mockUpdateUserPreferences = jest.fn();
+
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerNotificationHaptic: jest.fn(),
+  triggerSelectionHaptic: jest.fn(),
+}));
+
+jest.mock("../../../src/core/preferences/userPreferencesActions", () => ({
+  updateUserPreferences: (...args: unknown[]) => mockUpdateUserPreferences(...args),
+}));
+
+jest.mock("../../../src/core/db/repositories", () => ({
+  examRepository: {
+    clearRemediation: jest.fn(),
+    getAllResults: jest.fn(() => []),
+    getActiveSessionSummaries: jest.fn(() => []),
+  },
+  lessonRepository: {
+    getAllWithProgress: jest.fn(() => []),
+  },
+  speakingProgressRepository: {
+    recordOutcome: jest.fn(),
+    markDeferred: jest.fn(),
+  },
+}));
+
+jest.mock("../../../src/features/lesson/model/lessonRoundLoader", () => ({
+  loadLessonRoundForMode: (...args: unknown[]) => mockLoadRound(...args),
+  readLiveCompletionSnapshot: jest.fn(() => null),
+}));
+
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: {
+    stop: jest.fn(),
+    playPronunciation: jest.fn(),
+  },
+}));
+
+jest.mock("../../../src/features/feedback/model/breadcrumbTracker", () => ({
+  clearActiveStudyContext: jest.fn(),
+  setActiveStudyContext: jest.fn(),
+}));
+
+describe("useLessonController writing session lifecycle", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLoadRound.mockReturnValue({
+      roundData: null,
+      steps: [],
+      isCompleted: false,
+      completionResolution: null,
+    });
+    useAppStore.setState({ reviewSilentMode: false, scriptSpeakingMode: "all" });
+  });
+
+  test("keeps writing muted across next-round loads within the same lesson session", async () => {
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_1", "normal", undefined, false);
+
+    await act(async () => {
+      result.current.handleSkipWritingSession();
+    });
+    expect(result.current.writingMutedForSession).toBe(true);
+
+    await act(async () => {
+      await result.current.loadRound();
+    });
+    expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_1", "normal", undefined, true);
+    expect(result.current.writingMutedForSession).toBe(true);
+  });
+
+  test("uses an explicit false override when the route changes and resets the mute", async () => {
+    const { result, rerender } = await renderHook(
+      ({ lessonId }: { lessonId: string }) => useLessonController(lessonId, "normal", undefined),
+      { initialProps: { lessonId: "lesson_1" } }
+    );
+    await act(async () => {
+      result.current.handleSkipWritingSession();
+    });
+    expect(result.current.writingMutedForSession).toBe(true);
+
+    await rerender({ lessonId: "lesson_2" });
+
+    expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_2", "normal", undefined, false);
+    expect(result.current.writingMutedForSession).toBe(false);
+  });
+
+  test("keeps writing muted on a refresh-round reload", async () => {
+    const { result } = await renderHook(() => useLessonController("lesson_1", "refresh", undefined));
+    await act(async () => {
+      result.current.handleSkipWritingSession();
+    });
+
+    await act(async () => {
+      await result.current.loadRound();
+    });
+
+    expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_1", "refresh", undefined, true);
+    expect(result.current.writingMutedForSession).toBe(true);
+  });
+
+  test("unmuting writing allows the next round to include writing again", async () => {
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    await act(async () => {
+      result.current.handleSkipWritingSession();
+    });
+    await act(async () => {
+      result.current.handleUnmuteWritingSession();
+    });
+    expect(result.current.writingMutedForSession).toBe(false);
+
+    await act(async () => {
+      await result.current.loadRound();
+    });
+    expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_1", "normal", undefined, false);
+  });
+
+  test("does not clear session speaking mute when the silent preference write fails", async () => {
+    useAppStore.setState({ reviewSilentMode: true });
+    mockUpdateUserPreferences.mockReturnValue(false);
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+
+    await act(async () => {
+      result.current.handleMuteSpeakingSession();
+    });
+    expect(result.current.sessionSpeakingMuted).toBe(true);
+
+    await act(async () => {
+      result.current.handleUnmuteSpeakingSession();
+    });
+    expect(mockUpdateUserPreferences).toHaveBeenCalledWith({ reviewSilentMode: false });
+    expect(result.current.sessionSpeakingMuted).toBe(true);
+  });
+});

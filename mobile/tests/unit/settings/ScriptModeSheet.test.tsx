@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { ScriptModeSheet } from "../../../src/features/settings/components/ScriptModeSheet";
-import { SCRIPT_MODE_SCOPE_HINT_NL } from "../../../src/core/config/scriptDisplayModeOptions";
+import { SCRIPT_MODE_SCOPE_HINT_NL } from "../../../src/core/config/learningPreferencesCopy";
 
 jest.mock("lucide-react-native", () => ({
   Check: () => null,
@@ -40,7 +40,7 @@ describe("ScriptModeSheet", () => {
     expect(getByText("Serto + Latijn")).toBeTruthy();
     expect(getByText("Serto met Latijnse uitspraak eronder")).toBeTruthy();
     expect(getByText("Alleen Serto")).toBeTruthy();
-    expect(getByText("Alle teksten in het Syrisch schrift")).toBeTruthy();
+    expect(getByText("Serto zonder Latijnse uitspraak")).toBeTruthy();
     expect(getByText("Alleen Latijn")).toBeTruthy();
     expect(getByText("Surayt in Latijnse letters")).toBeTruthy();
 

@@ -31,9 +31,6 @@ export interface UseQuizStepStateOptions {
   onAnswerFinalized?: (ctx: FinalizeAnswerContext) => void;
   /** Persists the attempt and resolves to the earned XP for this step. */
   persistAnswer: (ctx: FinalizeAnswerContext) => Promise<number>;
-  /** Session-owned writing mute state supplied by the parent controller. */
-  writingMutedForSession?: boolean;
-  setWritingMutedForSession?: (muted: boolean) => void;
 }
 
 /**
@@ -49,8 +46,6 @@ export function useQuizStepState({
   minResponseTimeMs = 0,
   onAnswerFinalized,
   persistAnswer,
-  writingMutedForSession = false,
-  setWritingMutedForSession = () => {},
 }: UseQuizStepStateOptions) {
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -209,11 +204,6 @@ export function useQuizStepState({
     [hasActiveStep, finalizeAnswer]
   );
 
-  const handleUnmuteWritingSession = useCallback(() => {
-    setWritingMutedForSession(false);
-  }, [setWritingMutedForSession]);
-
-
   return {
     selectedOptionId,
     isAnswered,
@@ -223,14 +213,11 @@ export function useQuizStepState({
     sessionXp,
     latinHintRevealed,
     setLatinHintRevealed,
-    writingMutedForSession,
-    setWritingMutedForSession,
     finalizeAnswer,
     handleSelectOption,
     handleTypingSubmit,
     handleTileSubmit,
     handleWritingComplete,
-    handleUnmuteWritingSession,
     waitForInFlightAnswer,
     markStepStarted,
     resetStepAnswerState,

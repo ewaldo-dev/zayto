@@ -219,4 +219,30 @@ describe("ScriptLessonScreen exit safety", () => {
     expect(alertSpy).not.toHaveBeenCalled();
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
+
+  test("renders the topbar silent pill as a fixed switch with checked state", async () => {
+    const toggleSilent = jest.fn();
+    mockUseScriptLessonController.mockReturnValue(
+      makeControllerState({ showBriefing: false, silentMode: false, toggleSilent })
+    );
+    const { getByLabelText, queryByLabelText, rerender } = await render(<ScriptLessonScreen />);
+
+    const pill = getByLabelText("Stil oefenen");
+    expect(pill.props.accessibilityRole).toBe("switch");
+    expect(pill.props.accessibilityState).toEqual({ checked: false, disabled: false });
+    expect(queryByLabelText("Geluid aanzetten")).toBeNull();
+    expect(queryByLabelText("Stil oefenen aanzetten")).toBeNull();
+
+    await fireEvent.press(pill);
+    expect(toggleSilent).toHaveBeenCalledTimes(1);
+
+    mockUseScriptLessonController.mockReturnValue(
+      makeControllerState({ showBriefing: false, silentMode: true, toggleSilent })
+    );
+    await rerender(<ScriptLessonScreen />);
+
+    const checkedPill = getByLabelText("Stil oefenen");
+    expect(checkedPill.props.accessibilityRole).toBe("switch");
+    expect(checkedPill.props.accessibilityState).toEqual({ checked: true, disabled: false });
+  });
 });

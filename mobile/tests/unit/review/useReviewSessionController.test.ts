@@ -110,6 +110,20 @@ describe("useReviewSessionController final-card completion guard", () => {
     expect(mockGetDueScriptReviewCount).toHaveBeenCalledTimes(1);
   });
 
+  test("unmutes writing through its own session state", async () => {
+    const { result } = await renderHook(() => useReviewSessionController("struggle", false));
+
+    await act(async () => {
+      result.current.handleSkipWritingSession();
+    });
+    expect(result.current.writingMutedForSession).toBe(true);
+
+    await act(async () => {
+      result.current.handleUnmuteWritingSession();
+    });
+    expect(result.current.writingMutedForSession).toBe(false);
+  });
+
   test("reloads batch when mode or silentMode changes while mounted", async () => {
     const { result, rerender } = await renderHook(
       ({ mode, silentMode }: { mode: "struggle" | "due"; silentMode: boolean }) =>

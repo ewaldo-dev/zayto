@@ -33,6 +33,7 @@ import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { syncSentryActivation } from "../feedback/engine/sentrySetup";
 import { MicPermissionState, useMicPermission } from "../../hooks/useMicPermission";
+import { OnboardingErrorNotice } from "./components/OnboardingErrorNotice";
 import { OnboardingMicStatus, OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
@@ -42,9 +43,16 @@ import {
 } from "./model/onboardingPreferencesModel";
 
 type OnboardingStepKey = "welcome" | "microphone" | "profile";
+type OnboardingSaveError = "legal" | "speaking" | "complete";
 
 const NATIVE_STEPS: OnboardingStepKey[] = ["welcome", "microphone", "profile"];
 const WEB_STEPS: OnboardingStepKey[] = ["welcome", "profile"];
+const SAVE_ERROR_MESSAGES: Record<OnboardingSaveError, string> = {
+  legal: "Je akkoord kon niet worden opgeslagen. Probeer het opnieuw.",
+  speaking: "Je keuze kon niet worden opgeslagen. Probeer het opnieuw.",
+  complete:
+    "Je leergang kon niet worden opgeslagen. Je voortgang is niet gewijzigd. Probeer het opnieuw.",
+};
 
 function resolveDevOnboardingMicMode(): DevOnboardingMicMode {
   if (typeof __DEV__ === "undefined" || !__DEV__) {
@@ -95,6 +103,7 @@ export default function OnboardingScreen() {
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(false);
   const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
+  const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
 
   const currentStep = steps[stepIndex] ?? "profile";
 
@@ -123,7 +132,6 @@ export default function OnboardingScreen() {
     selectedAutoPlay: boolean,
     destination: "lesson" | "placement" | "dashboard"
   ) => {
-    triggerImpactHaptic("light");
     const micChoice = resolveOnboardingMicChoice({ micStatus, optedSilentOnMicStep });
     const scriptSpeakingMode = resolveOnboardingSpeakingMode({
       isWeb: Platform.OS === "web",
@@ -135,7 +143,12 @@ export default function OnboardingScreen() {
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
     });
-    if (!completed) return;
+    if (!completed) {
+      setSaveError("complete");
+      return;
+    }
+    setSaveError(null);
+    triggerImpactHaptic("light");
 
     if (destination === "placement") {
       router.replace({ pathname: "/alphabet/exam", params: { mode: "placement" } });
@@ -152,6 +165,7 @@ export default function OnboardingScreen() {
   };
 
   const advanceStep = () => {
+    setSaveError(null);
     setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
   };
 
@@ -161,8 +175,11 @@ export default function OnboardingScreen() {
   };
 
   const handleOptSilentOnMicStep = () => {
+    if (!updateUserPreferences({ scriptSpeakingMode: "silent" })) {
+      setSaveError("speaking");
+      return;
+    }
     setOptedSilentOnMicStep(true);
-    updateUserPreferences({ scriptSpeakingMode: "silent" });
     advanceStep();
   };
 
@@ -184,7 +201,11 @@ export default function OnboardingScreen() {
     if (currentStep === "welcome") {
       if (!legalAccepted) return;
       triggerSelectionHaptic();
-      if (!persistLegalConsent()) return;
+      if (!persistLegalConsent()) {
+        setSaveError("legal");
+        return;
+      }
+      setSaveError(null);
       if (isLegalOnlyUpgrade) {
         router.replace("/(tabs)");
         return;
@@ -213,6 +234,7 @@ export default function OnboardingScreen() {
   const handleBack = () => {
     if (stepIndex === 0) return;
     triggerSelectionHaptic();
+    setSaveError(null);
     setStepIndex((prev) => Math.max(0, prev - 1));
   };
 
@@ -292,6 +314,7 @@ export default function OnboardingScreen() {
             legalAccepted={legalAccepted}
             onToggleLegal={() => {
               triggerSelectionHaptic();
+              setSaveError(null);
               setLegalAccepted((prev) => !prev);
             }}
             onOpenPrivacy={() => openLegalUrl(LEGAL_URLS.privacyPolicy)}
@@ -338,6 +361,8 @@ export default function OnboardingScreen() {
           },
         ]}
       >
+        {saveError ? <OnboardingErrorNotice message={SAVE_ERROR_MESSAGES[saveError]} /> : null}
+
         <SuryoyeButton
           label={ctaLabel}
           onPress={handlePrimaryAction}
@@ -361,7 +386,7 @@ export default function OnboardingScreen() {
 
         {showMicSecondarySkip && (
           <SuryoyeButton
-            label="Niet nu, stil oefenen"
+            label="Niet nu, niet meespreken"
             onPress={handleOptSilentOnMicStep}
             variant="ghost"
             haptic="selection"

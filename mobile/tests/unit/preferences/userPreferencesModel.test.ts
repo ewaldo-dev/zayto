@@ -212,7 +212,6 @@ describe("userPreferencesModel", () => {
         "[]",
         "null",
         "{}",
-        JSON.stringify({ completed: true, learnerProfile: "heritage" }),
         JSON.stringify({
           scriptAutoPlayAudio: "yes",
           scriptSpeakingMode: "loud",
@@ -225,6 +224,41 @@ describe("userPreferencesModel", () => {
           shouldPersistMigrated: false,
         });
       }
+    });
+
+    test("migrates heritage learners without speaking fields to silent", () => {
+      const result = resolveInitialUserPreferences(
+        undefined,
+        JSON.stringify({
+          completed: true,
+          learnerProfile: "heritage",
+          scriptAutoPlayAudio: false,
+        })
+      );
+      expect(result).toEqual({
+        preferences: {
+          ...DEFAULT_USER_PREFERENCES,
+          scriptSpeakingMode: "silent",
+        },
+        shouldPersistMigrated: true,
+      });
+    });
+
+    test("keeps explicit speaking fields for heritage learners", () => {
+      const explicitMode = resolveInitialUserPreferences(
+        undefined,
+        JSON.stringify({ learnerProfile: "heritage", scriptSpeakingMode: "focus" })
+      );
+      expect(explicitMode.preferences.scriptSpeakingMode).toBe("focus");
+
+      const explicitEnabled = resolveInitialUserPreferences(
+        undefined,
+        JSON.stringify({
+          learnerProfile: "heritage",
+          scriptSpeakingEnabled: true,
+        })
+      );
+      expect(explicitEnabled.preferences.scriptSpeakingMode).toBe("all");
     });
 
     test("derives speaking mode from legacy scriptSpeakingEnabled boolean", () => {

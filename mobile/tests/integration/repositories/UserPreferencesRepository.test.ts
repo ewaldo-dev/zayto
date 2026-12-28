@@ -101,7 +101,7 @@ describe("UserPreferencesRepository", () => {
     }
   });
 
-  test("returns defaults without migration when onboarding has no legacy script fields", async () => {
+  test("migrates a heritage legacy row without speaking fields to silent", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new UserPreferencesRepository(db as any);
     seedMeta(
@@ -110,6 +110,37 @@ describe("UserPreferencesRepository", () => {
       JSON.stringify({
         completed: true,
         learnerProfile: "heritage",
+        legalAcceptedAt: "2026-12-01T10:00:00.000Z",
+        legalVersion: "1.0",
+        scriptAutoPlayAudio: false,
+      })
+    );
+
+    const resolved = repo.resolveInitialUserPreferences();
+    expect(resolved).toEqual({
+      preferences: {
+        ...DEFAULT_USER_PREFERENCES,
+        scriptSpeakingMode: "silent",
+      },
+      shouldPersistMigrated: true,
+    });
+
+    repo.saveUserPreferences(resolved.preferences);
+    expect(JSON.parse(readMetaMap(db)[USER_PREFERENCES_META_KEY]!)).toEqual(
+      resolved.preferences
+    );
+    expect(repo.resolveInitialUserPreferences().shouldPersistMigrated).toBe(false);
+  });
+
+  test("returns defaults without migration for a beginner without speaking fields", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new UserPreferencesRepository(db as any);
+    seedMeta(
+      db,
+      ONBOARDING_PREFS_META_KEY,
+      JSON.stringify({
+        completed: true,
+        learnerProfile: "beginner",
         legalAcceptedAt: "2026-12-01T10:00:00.000Z",
         legalVersion: "1.0",
       })

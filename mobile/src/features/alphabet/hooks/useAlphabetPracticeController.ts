@@ -179,9 +179,9 @@ export function useAlphabetPracticeController(focusParam?: string) {
   };
 
   const toggleSilent = () => {
-    triggerSelectionHaptic();
     const nextSilent = !useAppStore.getState().reviewSilentMode;
     if (!updateUserPreferences({ reviewSilentMode: nextSilent })) return;
+    triggerSelectionHaptic();
     if (nextSilent) {
       suraytAudio.stop();
       const fromIndex = selectedId === null ? currentIndex : currentIndex + 1;

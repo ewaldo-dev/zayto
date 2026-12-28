@@ -103,11 +103,13 @@ function resolveLegacyPreferences(
   const autoPlay = record.scriptAutoPlayAudio;
   const rawSpeakingMode = record.scriptSpeakingMode;
   const speakingEnabled = record.scriptSpeakingEnabled;
+  const isHeritageProfile = record.learnerProfile === "heritage";
 
   const hasLegacyFields =
     typeof autoPlay === "boolean" ||
     isScriptSpeakingMode(rawSpeakingMode) ||
-    typeof speakingEnabled === "boolean";
+    typeof speakingEnabled === "boolean" ||
+    isHeritageProfile;
   if (!hasLegacyFields) return defaultResolvedPreferences();
 
   const preferences: UserPreferences = { ...DEFAULT_USER_PREFERENCES };
@@ -116,6 +118,8 @@ function resolveLegacyPreferences(
     preferences.scriptSpeakingMode = rawSpeakingMode;
   } else if (typeof speakingEnabled === "boolean") {
     preferences.scriptSpeakingMode = speakingEnabled ? "all" : "silent";
+  } else if (isHeritageProfile) {
+    preferences.scriptSpeakingMode = "silent";
   }
 
   return { preferences, shouldPersistMigrated: true };

@@ -38,6 +38,22 @@ export const SheetOptionRow: React.FC<SheetOptionRowProps> = ({
 
   const baseState = accessibilityRole === "switch" ? { checked: selected } : { selected };
   const accessibilityState = disabled ? { ...baseState, disabled: true } : baseState;
+  const disabledColor = selected ? theme.textSecondary : theme.disabledText;
+  const textColor = disabled ? disabledColor : theme.textPrimary;
+  const subtitleColor = disabled ? disabledColor : theme.textSecondary;
+  const checkColor = disabled ? theme.textSecondary : theme.primaryText;
+  const backgroundColor = disabled
+    ? theme.disabledSurface
+    : selected
+      ? theme.primarySoft
+      : theme.surface;
+  const borderColor = disabled
+    ? selected
+      ? theme.borderStrong
+      : theme.border
+    : selected
+      ? theme.primary
+      : theme.border;
 
   return (
     <Pressable
@@ -54,20 +70,20 @@ export const SheetOptionRow: React.FC<SheetOptionRowProps> = ({
       style={({ pressed }) => [
         styles.optionRow,
         {
-          backgroundColor: selected ? theme.primarySoft : theme.surface,
-          borderColor: selected ? theme.primary : theme.border,
-          opacity: disabled ? 0.55 : pressed ? 0.85 : 1,
+          backgroundColor,
+          borderColor,
+          opacity: !disabled && pressed ? 0.85 : 1,
         },
       ]}
     >
       {icon}
       <View style={styles.textWrap}>
-        <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>{title}</Text>
+        <Text style={[styles.optionTitle, { color: textColor }]}>{title}</Text>
         {Boolean(subtitle) && (
-          <Text style={[styles.optionSub, { color: theme.textSecondary }]}>{subtitle}</Text>
+          <Text style={[styles.optionSub, { color: subtitleColor }]}>{subtitle}</Text>
         )}
       </View>
-      {selected && <Check size={16} color={theme.primaryText} />}
+      {selected && <Check size={16} color={checkColor} />}
     </Pressable>
   );
 };

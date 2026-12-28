@@ -79,7 +79,7 @@ export function SettingsActionRow({
           !disabled && pressed ? { backgroundColor: theme.surface } : undefined,
         ]}
       >
-        <View style={[styles.iconSlot, disabled ? styles.disabledContent : undefined]}>{icon}</View>
+        <View style={styles.iconSlot}>{icon}</View>
         <View style={styles.textCol}>
           <Text style={[styles.label, { color: resolvedLabelColor }]}>{label}</Text>
           {sublabel ? (
@@ -89,20 +89,8 @@ export function SettingsActionRow({
             <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
           ) : null}
         </View>
-        {trailing === "chevron" ? (
-          <ChevronRight
-            size={18}
-            color={trailingColor}
-            style={disabled ? styles.disabledContent : undefined}
-          />
-        ) : null}
-        {trailing === "external" ? (
-          <ExternalLink
-            size={16}
-            color={trailingColor}
-            style={disabled ? styles.disabledContent : undefined}
-          />
-        ) : null}
+        {trailing === "chevron" ? <ChevronRight size={18} color={trailingColor} /> : null}
+        {trailing === "external" ? <ExternalLink size={16} color={trailingColor} /> : null}
       </Pressable>
     </View>
   );
@@ -134,22 +122,21 @@ export function SettingsToggleRow({
     <View>
       <RowDivider visible={showDivider} />
       <View style={styles.row}>
-        <View
-          style={[
-            styles.iconSlot,
-            isMultiline ? styles.iconSlotTop : undefined,
-            disabled ? styles.disabledContent : undefined,
-          ]}
-        >
-          {icon}
-        </View>
+        <View style={[styles.iconSlot, isMultiline ? styles.iconSlotTop : undefined]}>{icon}</View>
         <View style={styles.textCol}>
           <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
           {sublabel ? (
             <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
           ) : null}
           {helperText ? (
-            <Text style={[styles.helperText, { color: theme.textSecondary }]}>{helperText}</Text>
+            <Text
+              style={[
+                styles.helperText,
+                { color: disabled ? theme.disabledText : theme.textSecondary },
+              ]}
+            >
+              {helperText}
+            </Text>
           ) : null}
           {noticeText ? (
             <Text style={[styles.helperText, { color: theme.terracottaText }]}>{noticeText}</Text>
@@ -162,12 +149,14 @@ export function SettingsToggleRow({
           value={value}
           onValueChange={disabled ? undefined : onValueChange}
           disabled={disabled}
-          trackColor={{ false: theme.border, true: theme.primary }}
-          thumbColor={theme.onPrimary}
+          trackColor={{
+            false: disabled ? theme.disabledSurface : theme.border,
+            true: disabled ? theme.disabledSurface : theme.primary,
+          }}
+          thumbColor={disabled ? theme.disabledText : theme.onPrimary}
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityHint={accessibilityHint}
           accessibilityState={{ disabled }}
-          style={disabled ? styles.disabledContent : undefined}
         />
       </View>
     </View>
@@ -222,8 +211,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     marginTop: 2,
-  },
-  disabledContent: {
-    opacity: 0.45,
   },
 });

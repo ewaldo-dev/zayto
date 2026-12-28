@@ -2,7 +2,12 @@ import { AppState, type AppStateStatus } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { LEGAL_URLS, SOURCE_URLS } from "../../../src/core/config/legalUrls";
-import { SCRIPT_MODE_SCOPE_HINT_NL } from "../../../src/core/config/scriptDisplayModeOptions";
+import {
+  PREFERENCE_PAUSED_HINT_NL,
+  PREFERENCE_PAUSED_STATUS_NL,
+  SCRIPT_MODE_SCOPE_HINT_NL,
+  SCRIPT_MODE_SCOPE_SUBLABEL_NL,
+} from "../../../src/core/config/learningPreferencesCopy";
 import { SPEAKING_PRIVACY_HINT_NL } from "../../../src/core/config/speakingModeOptions";
 import SettingsScreen from "../../../src/features/settings/SettingsScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -265,7 +270,9 @@ describe("SettingsScreen", () => {
     expect(getByText("Geluid automatisch afspelen")).toBeTruthy();
     expect(getByText("Leest nieuwe letters in het schrift automatisch voor")).toBeTruthy();
     expect(getByText("Schrift in lessen")).toBeTruthy();
-    expect(getByText("Serto + Latijn. Voor lessen en kaarten.")).toBeTruthy();
+    expect(
+      getByText(`Serto + Latijn. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)
+    ).toBeTruthy();
 
     const section = getByText("Leervoorkeuren").parent;
     expect(section).not.toBeNull();
@@ -317,21 +324,19 @@ describe("SettingsScreen", () => {
     );
 
     expect(getByText("Focus (kernklanken en woorden)")).toBeTruthy();
-    expect(getAllByText("Gepauzeerd door Stil oefenen")).toHaveLength(2);
+    expect(getAllByText(PREFERENCE_PAUSED_STATUS_NL)).toHaveLength(2);
+    expect(PREFERENCE_PAUSED_STATUS_NL).toBe("Gepauzeerd door stil oefenen");
 
     const speakRow = getByLabelText("Meespreken");
     expect(speakRow.props.accessibilityState).toEqual({ disabled: true });
-    expect(speakRow.props.accessibilityHint).toBe(
-      "Zet eerst Stil oefenen uit om dit aan te passen"
-    );
+    expect(speakRow.props.accessibilityHint).toBe(PREFERENCE_PAUSED_HINT_NL);
+    expect(PREFERENCE_PAUSED_HINT_NL).toBe("Zet eerst stil oefenen uit om dit aan te passen");
 
     const autoPlayRow = getByLabelText("Geluid automatisch afspelen");
     expect(autoPlayRow.props.value).toBe(true);
     expect(autoPlayRow.props.disabled).toBe(true);
     expect(autoPlayRow.props.accessibilityState).toEqual({ disabled: true });
-    expect(autoPlayRow.props.accessibilityHint).toBe(
-      "Zet eerst Stil oefenen uit om dit aan te passen"
-    );
+    expect(autoPlayRow.props.accessibilityHint).toBe(PREFERENCE_PAUSED_HINT_NL);
 
     await fireEvent.press(speakRow);
     expect(queryByText(SPEAKING_PRIVACY_HINT_NL)).toBeNull();
@@ -374,7 +379,7 @@ describe("SettingsScreen", () => {
       expect.objectContaining({ scriptMode: "serto_only" })
     );
     expect(useAppStore.getState().scriptMode).toBe("serto_only");
-    expect(getByText("Alleen Serto. Voor lessen en kaarten.")).toBeTruthy();
+    expect(getByText(`Alleen Serto. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)).toBeTruthy();
 
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     mockSaveUserPreferences.mockImplementationOnce(() => {

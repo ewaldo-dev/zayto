@@ -46,7 +46,13 @@ describe("script review retry and feedback UI", () => {
 
   test("shows Goed hersteld! for a correct retry with 0 XP and formats script answer cleanly", async () => {
     const { getByText, queryByText } = await render(
-      <QuizFeedbackDock isCorrect isRetry earnedXp={0} onNext={jest.fn()} />
+      <QuizFeedbackDock
+        isCorrect
+        isRetry
+        earnedXp={0}
+        scriptContext="follow_preference"
+        onNext={jest.fn()}
+      />
     );
     expect(getByText("Goed hersteld!")).toBeTruthy();
     expect(queryByText("Goed! +0 XP")).toBeNull();
@@ -56,6 +62,7 @@ describe("script review retry and feedback UI", () => {
         isCorrect={false}
         earnedXp={0}
         scriptCorrectAnswer={{ serto: "ܒ", sound: "b", nameLat: "" }}
+        scriptContext="force_serto"
         onNext={jest.fn()}
       />
     );
@@ -64,14 +71,25 @@ describe("script review retry and feedback UI", () => {
 
   test("keeps QuizFeedbackDock visual text clean while exposing earnedXp in accessibilityLabel", async () => {
     const { getByText, queryByText } = await render(
-      <QuizFeedbackDock isCorrect earnedXp={8} onNext={jest.fn()} />
+      <QuizFeedbackDock
+        isCorrect
+        earnedXp={8}
+        scriptContext="follow_preference"
+        onNext={jest.fn()}
+      />
     );
     const visualNode = getByText("Goed!");
     expect(visualNode.props.accessibilityLabel).toBe("Goed! +8 XP");
     expect(queryByText("Goed! +8 XP")).toBeNull();
 
     const { getByText: getNoteText } = await render(
-      <QuizFeedbackDock isCorrect earnedXp={10} feedbackNote="Perfecte zin!" onNext={jest.fn()} />
+      <QuizFeedbackDock
+        isCorrect
+        earnedXp={10}
+        feedbackNote="Perfecte zin!"
+        scriptContext="follow_preference"
+        onNext={jest.fn()}
+      />
     );
     expect(getNoteText("Perfecte zin!").props.accessibilityLabel).toBe("Perfecte zin!, +10 XP");
   });

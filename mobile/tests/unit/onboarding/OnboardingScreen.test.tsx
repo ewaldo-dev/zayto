@@ -10,6 +10,7 @@ import { useAppStore } from "../../../src/store/useAppStore";
 import OnboardingScreen from "../../../src/features/onboarding/OnboardingScreen";
 
 jest.mock("lucide-react-native", () => ({
+  AlertCircle: () => null,
   ArrowLeft: () => null,
   ArrowRight: () => null,
   Check: () => null,
@@ -227,6 +228,11 @@ describe("OnboardingScreen", () => {
     await waitFor(() => {
       expect(getByText("Doorgaan zonder microfoon")).toBeTruthy();
     });
+    expect(
+      getByText(
+        "Geen probleem. Je kunt zonder microfoon oefenen en de microfoon later altijd aanzetten in je toestelinstellingen."
+      )
+    ).toBeTruthy();
 
     await fireEvent.press(getByText("Doorgaan zonder microfoon"));
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
@@ -253,7 +259,7 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
 
-    await fireEvent.press(getByText("Niet nu, stil oefenen"));
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
     expect(mockUpdateUserPreferences).toHaveBeenLastCalledWith({
       scriptSpeakingMode: "silent",
@@ -284,7 +290,7 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
 
-    await fireEvent.press(getByText("Niet nu, stil oefenen"));
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
     await fireEvent.press(getByLabelText("Vorige stap"));
@@ -318,13 +324,13 @@ describe("OnboardingScreen", () => {
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
   });
 
-  test("stays on profile step and does not navigate when atomic onboarding completion fails", async () => {
+  test("stays on profile step, shows an error, and retries when onboarding completion fails", async () => {
     mockCompleteOnboardingWithPreferences.mockReturnValueOnce(false);
-    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+    const { getByLabelText, getByRole, getByText } = await render(<OnboardingScreen />);
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
-    await fireEvent.press(getByText("Niet nu, stil oefenen"));
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
     await fireEvent.press(getByText("Start mijn eerste les"));
@@ -337,6 +343,72 @@ describe("OnboardingScreen", () => {
     expect(mockReplace).not.toHaveBeenCalled();
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
+    expect(
+      getByRole("alert", {
+        name: "Je leergang kon niet worden opgeslagen. Je voortgang is niet gewijzigd. Probeer het opnieuw.",
+      })
+    ).toBeTruthy();
+
+    await fireEvent.press(getByText("Start mijn eerste les"));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: "/alphabet/lesson/[id]",
+      params: { id: "script_01_letters_a", skipBriefing: "1" },
+    });
+  });
+
+  test("shows an error and retries legal consent persistence without advancing", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSaveOnboardingPreferences.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    const { getByLabelText, getByRole, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    expect(
+      getByRole("alert", {
+        name: "Je akkoord kon niet worden opgeslagen. Probeer het opnieuw.",
+      })
+    ).toBeTruthy();
+    expect(getByText("Akkoord en doorgaan")).toBeTruthy();
+
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+    expect(getByText("Microfoon inschakelen")).toBeTruthy();
+    warnSpy.mockRestore();
+  });
+
+  test("mic opt-out only persists speaking mode and leaves silent practice and autoplay alone", async () => {
+    useAppStore.setState({ reviewSilentMode: false, scriptAutoPlayAudio: true });
+    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+
+    expect(mockUpdateUserPreferences).toHaveBeenCalledWith({ scriptSpeakingMode: "silent" });
+    expect(mockUpdateUserPreferences).toHaveBeenCalledTimes(1);
+    expect(useAppStore.getState().reviewSilentMode).toBe(false);
+    expect(useAppStore.getState().scriptAutoPlayAudio).toBe(true);
+  });
+
+  test("stays on the microphone step and retries when speaking mode persistence fails", async () => {
+    useAppStore.setState({ scriptSpeakingMode: "all" });
+    mockUpdateUserPreferences.mockReturnValueOnce(false);
+    const { getByLabelText, getByRole, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+
+    expect(
+      getByRole("alert", { name: "Je keuze kon niet worden opgeslagen. Probeer het opnieuw." })
+    ).toBeTruthy();
+    expect(getByText("Niet nu, niet meespreken")).toBeTruthy();
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
+
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
   });
 
   test("keeps heritage profile silent by default even after granting microphone", async () => {
@@ -466,7 +538,7 @@ describe("OnboardingScreen", () => {
     expect(privacyStyle.marginTop).toBe(12);
     expect(privacyStyle.padding).toBe(12);
 
-    await fireEvent.press(getByText("Niet nu, stil oefenen"));
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
     const audioToggleStyle = StyleSheet.flatten(getByTestId("onboarding-audio-toggle").props.style);
     expect(audioToggleStyle.marginTop).toBe(10);
     expect(audioToggleStyle.paddingVertical).toBe(9);

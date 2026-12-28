@@ -566,9 +566,9 @@ export function useScriptLessonController({
   };
 
   const toggleSilent = () => {
-    triggerSelectionHaptic();
     const nextSilent = !useAppStore.getState().reviewSilentMode;
     if (!updateUserPreferences({ reviewSilentMode: nextSilent })) return;
+    triggerSelectionHaptic();
     if (!nextSilent) {
       setSessionSpeakingMuted(false);
     }

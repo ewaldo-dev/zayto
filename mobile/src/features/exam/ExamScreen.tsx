@@ -204,7 +204,12 @@ export default function ExamScreen() {
           </Text>
 
           {q.type === "serto_only_to_nl" && (
-            <WordQuizStimulus mode="serto_only_to_nl" word={q.word} examMode />
+            <WordQuizStimulus
+              mode="serto_only_to_nl"
+              scriptContext="force_serto"
+              word={q.word}
+              examMode
+            />
           )}
 
           {(q.type === "audio_only" || q.type === "dialogue_listen") && (

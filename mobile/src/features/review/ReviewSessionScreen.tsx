@@ -23,6 +23,7 @@ import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuil
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
+import { resolveQuizFeedbackContext } from "../quiz/model/quizScriptDisplay";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
@@ -226,6 +227,7 @@ export default function ReviewSessionScreen() {
               {currentStep.type === "surayt_to_nl" && (
                 <WordQuizStimulus
                   mode="surayt_to_nl"
+                  scriptContext="follow_preference"
                   word={currentStep.word}
                   repetitions={reps}
                   latinHintRevealed={ctrl.latinHintRevealed}
@@ -246,6 +248,7 @@ export default function ReviewSessionScreen() {
               {currentStep.type === "serto_only_to_nl" && (
                 <WordQuizStimulus
                   mode="serto_only_to_nl"
+                  scriptContext="force_serto"
                   word={currentStep.word}
                   useUnvocalizedSerto={currentStep.useUnvocalizedSerto}
                 />
@@ -302,6 +305,10 @@ export default function ReviewSessionScreen() {
                     }
                   : undefined
               }
+              scriptContext={resolveQuizFeedbackContext(
+                currentStep.type,
+                isScriptReviewStep(currentStep)
+              )}
               prefixLabel="Juist: "
               onNext={ctrl.handleNext}
             />

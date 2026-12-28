@@ -135,10 +135,14 @@ export default function ReviewLobbyScreen() {
   };
 
   const toggleSilentMode = () => {
+    if (
+      !updateUserPreferences({
+        reviewSilentMode: !useAppStore.getState().reviewSilentMode,
+      })
+    ) {
+      return;
+    }
     triggerSelectionHaptic();
-    updateUserPreferences({
-      reviewSilentMode: !useAppStore.getState().reviewSilentMode,
-    });
   };
 
   return (

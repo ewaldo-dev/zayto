@@ -19,11 +19,17 @@ import {
 } from "lucide-react-native";
 import { OpenSettingsButton } from "../../components/suryoye-ui/OpenSettingsButton";
 import { Pill } from "../../components/suryoye-ui/Pill";
-import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
 import {
-  getScriptDisplayModeSummaryNl,
+  PREFERENCE_PAUSED_HINT_NL,
+  PREFERENCE_PAUSED_STATUS_NL,
   SCRIPT_MODE_SCOPE_SUBLABEL_NL,
-} from "../../core/config/scriptDisplayModeOptions";
+  SCRIPT_MODE_SETTING_TITLE_NL,
+  SILENT_MODE_LABEL_NL,
+  SILENT_MODE_SUBLABEL_NL,
+  SPEAKING_SETTINGS_TITLE_NL,
+} from "../../core/config/learningPreferencesCopy";
+import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
+import { getScriptDisplayModeSummaryNl } from "../../core/config/scriptDisplayModeOptions";
 import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -35,9 +41,6 @@ import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
-
-const PAUSED_STATUS_NL = "Gepauzeerd door Stil oefenen";
-const PAUSED_HINT_NL = "Zet eerst Stil oefenen uit om dit aan te passen";
 
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy
@@ -66,31 +69,35 @@ export default function SettingsScreen() {
                 <Volume2 size={19} color={theme.textSecondary} />
               )
             }
-            label="Stil oefenen"
-            sublabel="Slaat luister- en spreekvragen over; dempt auto-audio"
+            label={SILENT_MODE_LABEL_NL}
+            sublabel={SILENT_MODE_SUBLABEL_NL}
             value={ctrl.reviewSilentMode}
             onValueChange={ctrl.handleToggleSilentMode}
-            accessibilityLabel="Stil oefenen"
+            accessibilityLabel={SILENT_MODE_LABEL_NL}
           />
           <SettingsActionRow
             icon={
-              ctrl.scriptSpeakingMode === "silent" ? (
+              ctrl.reviewSilentMode ? (
+                <MicOff size={19} color={theme.disabledText} />
+              ) : ctrl.scriptSpeakingMode === "silent" ? (
                 <MicOff size={19} color={theme.textSecondary} />
               ) : (
                 <Mic size={19} color={theme.primaryText} />
               )
             }
-            label="Meespreken"
+            label={SPEAKING_SETTINGS_TITLE_NL}
             sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
-            statusText={ctrl.reviewSilentMode ? PAUSED_STATUS_NL : undefined}
+            statusText={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_STATUS_NL : undefined}
             disabled={ctrl.reviewSilentMode}
-            accessibilityHint={ctrl.reviewSilentMode ? PAUSED_HINT_NL : undefined}
+            accessibilityHint={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_HINT_NL : undefined}
             onPress={ctrl.openSpeakingSheet}
             showDivider
           />
           <SettingsToggleRow
             icon={
-              ctrl.scriptAutoPlayAudio ? (
+              ctrl.reviewSilentMode ? (
+                <VolumeX size={19} color={theme.disabledText} />
+              ) : ctrl.scriptAutoPlayAudio ? (
                 <Volume2 size={19} color={theme.primaryText} />
               ) : (
                 <VolumeX size={19} color={theme.textSecondary} />
@@ -101,14 +108,14 @@ export default function SettingsScreen() {
             value={ctrl.scriptAutoPlayAudio}
             onValueChange={ctrl.handleToggleAutoPlayAudio}
             disabled={ctrl.reviewSilentMode}
-            statusText={ctrl.reviewSilentMode ? PAUSED_STATUS_NL : undefined}
+            statusText={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_STATUS_NL : undefined}
             accessibilityLabel="Geluid automatisch afspelen"
-            accessibilityHint={ctrl.reviewSilentMode ? PAUSED_HINT_NL : undefined}
+            accessibilityHint={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_HINT_NL : undefined}
             showDivider
           />
           <SettingsActionRow
             icon={<BookOpen size={19} color={theme.textSecondary} />}
-            label="Schrift in lessen"
+            label={SCRIPT_MODE_SETTING_TITLE_NL}
             sublabel={scriptModeSublabel}
             onPress={ctrl.openScriptModeSheet}
             showDivider

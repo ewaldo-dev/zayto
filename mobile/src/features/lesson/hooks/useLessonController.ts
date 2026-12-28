@@ -60,6 +60,12 @@ export function useLessonController(
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [writingMutedForSession, setWritingMutedForSession] = useState(false);
+  const writingMutedRef = useRef(false);
+
+  const updateWritingMuted = useCallback((muted: boolean) => {
+    writingMutedRef.current = muted;
+    setWritingMutedForSession(muted);
+  }, []);
 
   const [sentenceBuildPicked, setSentenceBuildPicked] = useState<SentenceBuildChip[]>([]);
   const [introLatinStepKey, setIntroLatinStepKey] = useState<string | null>(null);
@@ -146,8 +152,6 @@ export function useLessonController(
     hasActiveStep: Boolean(currentStep),
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
-    writingMutedForSession,
-    setWritingMutedForSession,
   });
   const { resetSessionAnswerState, resetStepAnswerState, markStepStarted } = quizState;
 
@@ -164,12 +168,23 @@ export function useLessonController(
       setCorrectQuizAttempts(0);
       setSpokenCountThisRun(0);
       setSessionSpeakingMuted(false);
-      setWritingMutedForSession(false);
       setCompletionResolution(loaded.completionResolution);
       setIsCompleted(loaded.isCompleted);
       resetSessionAnswerState();
     },
-    [resetSessionAnswerState, setWritingMutedForSession]
+    [resetSessionAnswerState]
+  );
+
+  const loadRound = useCallback(
+    async (writingMutedOverride?: boolean) => {
+      const writingMuted = writingMutedOverride ?? writingMutedRef.current;
+      const loaded = loadLessonRoundForMode(id, sessionMode, examKey, writingMuted);
+      applyLoadedRound(loaded);
+      if (writingMutedOverride !== undefined) {
+        updateWritingMuted(writingMutedOverride);
+      }
+    },
+    [id, sessionMode, examKey, applyLoadedRound, updateWritingMuted]
   );
 
   useEffect(() => {
@@ -179,15 +194,9 @@ export function useLessonController(
       return;
     }
     mountedRouteKeyRef.current = routeKey;
-    const loaded = loadLessonRoundForMode(id, sessionMode, examKey, false);
-    applyLoadedRound(loaded);
+    void loadRound(false);
     suraytAudio.stop();
-  }, [routeKey, id, sessionMode, examKey, applyLoadedRound]);
-
-  const loadRound = useCallback(async () => {
-    const loaded = loadLessonRoundForMode(id, sessionMode, examKey, false);
-    applyLoadedRound(loaded);
-  }, [id, sessionMode, examKey, applyLoadedRound]);
+  }, [routeKey, id, sessionMode, examKey, loadRound]);
 
   useEffect(() => {
     return () => {
@@ -271,10 +280,14 @@ export function useLessonController(
   };
 
   const handleSkipWritingSession = () => {
-    setWritingMutedForSession(true);
+    updateWritingMuted(true);
     setSteps((prev) =>
       prev.map((step, idx) => (idx >= currentIdx ? convertWordWriteStepToFallback(step) : step))
     );
+  };
+
+  const handleUnmuteWritingSession = () => {
+    updateWritingMuted(false);
   };
 
   const handleContinue = async (options?: { skipHaptic?: boolean }) => {
@@ -369,10 +382,10 @@ export function useLessonController(
   };
 
   const handleUnmuteSpeakingSession = () => {
-    setSessionSpeakingMuted(false);
-    if (reviewSilentMode) {
-      updateUserPreferences({ reviewSilentMode: false });
+    if (reviewSilentMode && !updateUserPreferences({ reviewSilentMode: false })) {
+      return;
     }
+    setSessionSpeakingMuted(false);
   };
 
   const hasSessionProgress =
@@ -432,7 +445,7 @@ export function useLessonController(
     handleTypingSubmit: quizState.handleTypingSubmit,
     handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
-    handleUnmuteWritingSession: quizState.handleUnmuteWritingSession,
+    handleUnmuteWritingSession,
     handleContinue,
     handleSpeakingComplete,
     handleMuteSpeakingSession,

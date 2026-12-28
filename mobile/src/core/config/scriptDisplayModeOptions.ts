@@ -1,15 +1,18 @@
 import type { ScriptDisplayMode } from "../preferences/userPreferencesModel";
 
+/**
+ * Backward-compatible re-exports for existing sheet and test imports.
+ */
+export {
+  SCRIPT_MODE_SCOPE_HINT_NL,
+  SCRIPT_MODE_SCOPE_SUBLABEL_NL,
+} from "./learningPreferencesCopy";
+
 export interface ScriptDisplayModeOptionItem {
   mode: ScriptDisplayMode;
   titleNl: string;
   subtitleNl: string;
 }
-
-export const SCRIPT_MODE_SCOPE_HINT_NL =
-  "Geldt voor lessen en kaarten. Verhalen, lezen en het woordenboek houden hun eigen weergave.";
-
-export const SCRIPT_MODE_SCOPE_SUBLABEL_NL = "Voor lessen en kaarten";
 
 /**
  * Concise global summary label for Settings rows and status indicators.
@@ -21,7 +24,7 @@ export function getScriptDisplayModeSummaryNl(mode: ScriptDisplayMode): string {
 }
 
 /**
- * Builds Dutch display-mode radio options shared between onboarding and Settings.
+ * Builds Dutch radio options for the Settings script-display sheet.
  */
 export function buildScriptDisplayModeOptions(): ScriptDisplayModeOptionItem[] {
   return [
@@ -33,7 +36,7 @@ export function buildScriptDisplayModeOptions(): ScriptDisplayModeOptionItem[] {
     {
       mode: "serto_only",
       titleNl: "Alleen Serto",
-      subtitleNl: "Alle teksten in het Syrisch schrift",
+      subtitleNl: "Serto zonder Latijnse uitspraak",
     },
     {
       mode: "latin_only",

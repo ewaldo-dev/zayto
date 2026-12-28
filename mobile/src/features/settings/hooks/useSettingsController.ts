@@ -65,9 +65,10 @@ export function useSettingsController() {
       if (!pending) return;
       if (becameGranted && speakingSheetOpenRef.current) {
         pendingSpeakingModeRef.current = null;
-        persistSpeakingMode(pending);
-        speakingSheetOpenRef.current = false;
-        setSpeakingSheetOpen(false);
+        if (persistSpeakingMode(pending)) {
+          speakingSheetOpenRef.current = false;
+          setSpeakingSheetOpen(false);
+        }
         return;
       }
       if (!granted) {
@@ -93,9 +94,10 @@ export function useSettingsController() {
 
     if (nextMode === "silent" || isWeb || mic.state === "granted") {
       pendingSpeakingModeRef.current = null;
-      persistSpeakingMode(nextMode);
-      speakingSheetOpenRef.current = false;
-      setSpeakingSheetOpen(false);
+      if (persistSpeakingMode(nextMode)) {
+        speakingSheetOpenRef.current = false;
+        setSpeakingSheetOpen(false);
+      }
       return;
     }
 
@@ -109,10 +111,11 @@ export function useSettingsController() {
     try {
       const result = await mic.request();
       if (result.granted) {
-        pendingSpeakingModeRef.current = null;
-        persistSpeakingMode(nextMode);
-        speakingSheetOpenRef.current = false;
-        setSpeakingSheetOpen(false);
+        if (persistSpeakingMode(nextMode)) {
+          pendingSpeakingModeRef.current = null;
+          speakingSheetOpenRef.current = false;
+          setSpeakingSheetOpen(false);
+        }
       } else {
         pendingSpeakingModeRef.current = nextMode;
       }
@@ -127,7 +130,7 @@ export function useSettingsController() {
 
   const handleToggleAutoPlayAudio = (nextValue: boolean) => {
     if (reviewSilentMode) return;
-    updateUserPreferences({ scriptAutoPlayAudio: nextValue });
+    if (!updateUserPreferences({ scriptAutoPlayAudio: nextValue })) return;
   };
 
   const handleToggleSilentMode = (nextValue: boolean) => {
