@@ -85,11 +85,7 @@ describe("UserPreferencesRepository", () => {
     ] as const) {
       const { db } = await createTestDrizzleDb();
       const repo = new UserPreferencesRepository(db as any);
-      seedMeta(
-        db,
-        ONBOARDING_PREFS_META_KEY,
-        JSON.stringify({ scriptSpeakingEnabled: enabled })
-      );
+      seedMeta(db, ONBOARDING_PREFS_META_KEY, JSON.stringify({ scriptSpeakingEnabled: enabled }));
 
       const resolved = repo.resolveInitialUserPreferences();
       expect(resolved.shouldPersistMigrated).toBe(true);

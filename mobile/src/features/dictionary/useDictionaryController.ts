@@ -268,13 +268,7 @@ export function useDictionaryController(
         });
       });
     },
-    [
-      visualSortMode,
-      renderedSortMode,
-      cancelPendingModeRaf,
-      listOpacity,
-      listTranslateY,
-    ]
+    [visualSortMode, renderedSortMode, cancelPendingModeRaf, listOpacity, listTranslateY]
   );
 
   const handleChangeFilter = useCallback(

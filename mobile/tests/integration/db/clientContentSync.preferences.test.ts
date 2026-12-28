@@ -154,19 +154,16 @@ describe("client content sync preserves user preferences in app_meta", () => {
       "scriptAutoPlayAudio": true, "scriptSpeakingMode": "focus",
       "scriptSpeakingEnabled": false, "legacyExtra": "keep-me" }`;
 
-    sqlDb.run(
-      `INSERT INTO app_meta (key, value) VALUES (?, ?), (?, ?), (?, ?), (?, ?)`,
-      [
-        USER_PREFERENCES_META_KEY,
-        rawUserPreferences,
-        ONBOARDING_PREFS_META_KEY,
-        rawOnboardingPreferences,
-        "content_version",
-        "29",
-        "reading_preferences",
-        '{"scriptMode":"serto","viewMode":"paged","playbackRate":1}',
-      ]
-    );
+    sqlDb.run(`INSERT INTO app_meta (key, value) VALUES (?, ?), (?, ?), (?, ?), (?, ?)`, [
+      USER_PREFERENCES_META_KEY,
+      rawUserPreferences,
+      ONBOARDING_PREFS_META_KEY,
+      rawOnboardingPreferences,
+      "content_version",
+      "29",
+      "reading_preferences",
+      '{"scriptMode":"serto","viewMode":"paged","playbackRate":1}',
+    ]);
 
     const beforeRows = readAppMetaRows(sqlDb);
 

@@ -89,10 +89,7 @@ function buildInitialBatch(
   return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
 }
 
-export function useReviewSessionController(
-  mode: ReviewSessionMode,
-  silentModeParam?: boolean
-) {
+export function useReviewSessionController(mode: ReviewSessionMode, silentModeParam?: boolean) {
   const silentMode = silentModeParam ?? useAppStore.getState().reviewSilentMode;
   const [writingMutedForSession, setWritingMutedForSession] = useState(false);
   const routeKey = `${mode}|${silentMode}`;

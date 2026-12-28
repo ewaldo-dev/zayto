@@ -213,7 +213,6 @@ export function useQuizStepState({
     setWritingMutedForSession(false);
   }, [setWritingMutedForSession]);
 
-
   return {
     selectedOptionId,
     isAnswered,
