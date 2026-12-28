@@ -31,8 +31,23 @@ const mockSyncSentry = jest.fn();
 const mockRemoveAppState = jest.fn();
 let appStateHandler: ((state: string) => void) | null = null;
 
+const mockConsumeFreshDbFlag = jest.fn(() => false);
+const mockReconcileBackupOnStartup = jest.fn((_wasFresh?: boolean) => ({
+  restoredFromBackup: false,
+  showWelcomeBack: false,
+  backupEnabled: true,
+  lastSyncedAtMs: null,
+}));
+const mockSyncProgressBackupSnapshot = jest.fn((_opts?: unknown) => null);
+
 jest.mock("../../../src/db/client", () => ({
   initializeDatabase: () => mockInitDb(),
+  consumeFreshDatabaseImportFlag: () => mockConsumeFreshDbFlag(),
+}));
+
+jest.mock("../../../src/core/backup/progressBackupService", () => ({
+  reconcileBackupOnStartup: (wasFresh: boolean) => mockReconcileBackupOnStartup(wasFresh),
+  syncProgressBackupSnapshot: (opts: unknown) => mockSyncProgressBackupSnapshot(opts),
 }));
 
 jest.mock("../../../src/dev/applyDevExperience", () => ({
