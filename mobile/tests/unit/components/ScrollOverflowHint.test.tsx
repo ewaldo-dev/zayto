@@ -138,6 +138,14 @@ describe("ScrollOverflowHint", () => {
   });
 
   describe("useScrollOverflowHint", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     test("preserves contentHeight across resetKey changes so equal-height swaps stay visible", async () => {
       const { result, rerender } = await renderHook(
         ({ resetKey }: { resetKey: string }) => useScrollOverflowHint({ enabled: true, resetKey }),
@@ -166,7 +174,77 @@ describe("ScrollOverflowHint", () => {
 
       // Switch to an equal-height item (onContentSizeChange will NOT re-fire)
       await rerender({ resetKey: "word_b" });
+      await act(() => {
+        jest.runOnlyPendingTimers();
+      });
       expect(result.current.isHintVisible).toBe(true);
+    });
+
+    test("does not flash hint when switching from a tall scrolled item to a short item", async () => {
+      const { result, rerender } = await renderHook(
+        ({ resetKey }: { resetKey: string }) => useScrollOverflowHint({ enabled: true, resetKey }),
+        { initialProps: { resetKey: "tall" } }
+      );
+
+      await act(() => {
+        result.current.onLayout({
+          nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 200 } },
+        } as never);
+        result.current.onContentSizeChange(320, 600);
+      });
+      expect(result.current.isHintVisible).toBe(true);
+
+      // Scroll to bottom so hint hides
+      await act(() => {
+        result.current.onScroll({
+          nativeEvent: {
+            contentOffset: { x: 0, y: 400 },
+            layoutMeasurement: { width: 320, height: 200 },
+            contentSize: { width: 320, height: 600 },
+          },
+        } as never);
+      });
+      expect(result.current.isHintVisible).toBe(false);
+
+      // Switch to a short item and report new height before the rAF flushes
+      await rerender({ resetKey: "short" });
+      expect(result.current.isHintVisible).toBe(false);
+
+      await act(() => {
+        result.current.onContentSizeChange(320, 150);
+        jest.runOnlyPendingTimers();
+      });
+      expect(result.current.isHintVisible).toBe(false);
+    });
+
+    test("skips redundant React re-renders across repeated onScroll events when visibility is unchanged", async () => {
+      let renderCount = 0;
+      const { result } = await renderHook(() => {
+        renderCount += 1;
+        return useScrollOverflowHint({ enabled: true });
+      });
+
+      await act(() => {
+        result.current.onLayout({
+          nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 200 } },
+        } as never);
+        result.current.onContentSizeChange(320, 600);
+      });
+      expect(result.current.isHintVisible).toBe(true);
+      const countAfterShow = renderCount;
+
+      await act(() => {
+        for (let y = 10; y <= 150; y += 10) {
+          result.current.onScroll({
+            nativeEvent: {
+              contentOffset: { x: 0, y },
+              layoutMeasurement: { width: 320, height: 200 },
+              contentSize: { width: 320, height: 600 },
+            },
+          } as never);
+        }
+      });
+      expect(renderCount).toBe(countAfterShow);
     });
   });
 

@@ -6,6 +6,7 @@ import { STORE_REVIEW_CONFIG } from "../../../core/config/legalUrls";
 import { storeReviewRepository, trackerRepository } from "../../../core/db/repositories";
 import { openExternalUrl, OpenExternalUrlColors } from "../../../core/utils/openExternalUrl";
 import { useAppStore } from "../../../store/useAppStore";
+import { recordActionBreadcrumb } from "../../feedback/model/breadcrumbTracker";
 import {
   evaluateStoreReviewEligibility,
   getStoreReviewBrandingForPlatform,
@@ -13,7 +14,11 @@ import {
   StoreReviewPeakMoment,
 } from "../model/storeReviewPolicy";
 
+const MANUAL_OPEN_STALE_MS = 600;
+
 let inFlight = false;
+let manualOpenInFlight = false;
+let lastManualOpenAttemptAt = 0;
 
 function getAndroidPackageId(): string {
   return Constants.expoConfig?.android?.package || STORE_REVIEW_CONFIG.androidPackageId;
@@ -28,7 +33,11 @@ async function isOnline(): Promise<boolean> {
   }
 }
 
-function checkCurrentEligibility(nowMs: number) {
+function checkCurrentEligibility(
+  nowMs: number,
+  activeLearningDays: number,
+  reviewState: ReturnType<typeof storeReviewRepository.getState>
+) {
   const store = useAppStore.getState();
   return evaluateStoreReviewEligibility({
     platform: Platform.OS,
@@ -37,8 +46,8 @@ function checkCurrentEligibility(nowMs: number) {
     lastLevelUpActiveAtMs: store.lastLevelUpActiveAtMs,
     feedbackModalOpen: store.feedbackModalOpen,
     feedbackSubmittedThisSession: store.feedbackSubmittedThisSession,
-    activeLearningDays: trackerRepository.countActiveLearningDays(),
-    reviewState: storeReviewRepository.getState(),
+    activeLearningDays,
+    reviewState,
   });
 }
 
@@ -48,7 +57,7 @@ function checkCurrentEligibility(nowMs: number) {
  * Never throws or surfaces errors to the learner.
  */
 export async function maybeRequestStoreReview(
-  _moment: StoreReviewPeakMoment,
+  moment: StoreReviewPeakMoment,
   shouldAbort: () => boolean = () => false
 ): Promise<boolean> {
   if (inFlight || Platform.OS === "web") {
@@ -61,7 +70,10 @@ export async function maybeRequestStoreReview(
       return false;
     }
 
-    const initialCheck = checkCurrentEligibility(Date.now());
+    const activeLearningDays = trackerRepository.countActiveLearningDays();
+    const reviewState = storeReviewRepository.getState();
+
+    const initialCheck = checkCurrentEligibility(Date.now(), activeLearningDays, reviewState);
     if (!initialCheck.eligible) {
       return false;
     }
@@ -76,12 +88,14 @@ export async function maybeRequestStoreReview(
       return false;
     }
 
-    const finalCheck = checkCurrentEligibility(Date.now());
+    // Re-check mutable Zustand UI state using the initial SQLite snapshots.
+    const finalCheck = checkCurrentEligibility(Date.now(), activeLearningDays, reviewState);
     if (!finalCheck.eligible) {
       return false;
     }
 
     await StoreReview.requestReview();
+    recordActionBreadcrumb("store_review_prompt", moment);
     // Always record after requestReview() resolves without error so we do not double-prompt.
     storeReviewRepository.recordPromptShown(Date.now());
     return true;
@@ -121,44 +135,57 @@ export function canOpenManualStoreReview(): boolean {
 export async function openManualStoreReview(
   fallbackBrowserColors?: OpenExternalUrlColors
 ): Promise<boolean> {
-  let opened = false;
+  const now = Date.now();
+  if (manualOpenInFlight && now - lastManualOpenAttemptAt < MANUAL_OPEN_STALE_MS) {
+    return false;
+  }
+  manualOpenInFlight = true;
+  lastManualOpenAttemptAt = now;
 
-  if (Platform.OS === "android") {
-    const pkg = getAndroidPackageId();
-    const marketUrl = `market://details?id=${pkg}`;
-    const webUrl = `https://play.google.com/store/apps/details?id=${pkg}`;
+  try {
+    let opened = false;
 
-    // Skip Linking.canOpenURL because Android 11+ returns false without <queries>.
-    try {
-      await Linking.openURL(marketUrl);
-      opened = true;
-    } catch {
+    if (Platform.OS === "android") {
+      const pkg = getAndroidPackageId();
+      const marketUrl = `market://details?id=${pkg}`;
+      const webUrl = `https://play.google.com/store/apps/details?id=${pkg}`;
+
+      // Skip Linking.canOpenURL because Android 11+ returns false without <queries>.
       try {
-        await Linking.openURL(webUrl);
+        await Linking.openURL(marketUrl);
         opened = true;
       } catch {
-        opened = await openExternalUrl(webUrl, fallbackBrowserColors);
+        try {
+          await Linking.openURL(webUrl);
+          opened = true;
+        } catch {
+          opened = await openExternalUrl(webUrl, fallbackBrowserColors);
+        }
+      }
+    } else if (Platform.OS === "ios" && STORE_REVIEW_CONFIG.appleAppStoreId) {
+      const appStoreUrl = `https://apps.apple.com/app/id${STORE_REVIEW_CONFIG.appleAppStoreId}?action=write-review`;
+      try {
+        await Linking.openURL(appStoreUrl);
+        opened = true;
+      } catch {
+        opened = await openExternalUrl(appStoreUrl, fallbackBrowserColors);
       }
     }
-  } else if (Platform.OS === "ios" && STORE_REVIEW_CONFIG.appleAppStoreId) {
-    const appStoreUrl = `https://apps.apple.com/app/id${STORE_REVIEW_CONFIG.appleAppStoreId}?action=write-review`;
-    try {
-      await Linking.openURL(appStoreUrl);
-      opened = true;
-    } catch {
-      opened = await openExternalUrl(appStoreUrl, fallbackBrowserColors);
-    }
-  }
 
-  if (opened) {
-    try {
-      if (await isOnline()) {
-        storeReviewRepository.recordManualReviewOpened(Date.now());
+    if (opened) {
+      try {
+        if (await isOnline()) {
+          storeReviewRepository.recordManualReviewOpened(Date.now());
+        }
+      } catch {
+        // Never block or fail a manual store tap due to cooldown persistence errors.
       }
-    } catch {
-      // Never block or fail a manual store tap due to cooldown persistence errors.
+    }
+
+    return opened;
+  } finally {
+    if (lastManualOpenAttemptAt === now) {
+      manualOpenInFlight = false;
     }
   }
-
-  return opened;
 }

@@ -126,7 +126,7 @@ function FeedbackFormContent({
       </View>
 
       {screenshotUri ? (
-        <SurfaceCard tone="surface" padding="sm" style={styles.screenshotCard}>
+        <SurfaceCard tone="surface" padding="sm" style={styles.toggleCard}>
           <Image
             source={{ uri: screenshotUri }}
             style={[
@@ -148,13 +148,14 @@ function FeedbackFormContent({
             value={includeScreenshot}
             onValueChange={setIncludeScreenshot}
             disabled={submitting}
+            accessibilityLabel="Screenshot meesturen"
             trackColor={{ false: theme.border, true: theme.primary }}
             thumbColor={theme.onPrimary}
           />
         </SurfaceCard>
       ) : null}
 
-      <SurfaceCard tone="surface" padding="sm" style={styles.consentCard}>
+      <SurfaceCard tone="surface" padding="sm" style={styles.toggleCard}>
         <View style={[styles.consentIconWrap, { backgroundColor: theme.primarySoft }]}>
           <History size={18} color={theme.primaryText} />
         </View>
@@ -170,6 +171,7 @@ function FeedbackFormContent({
           value={includeActivityTrail}
           onValueChange={setIncludeActivityTrail}
           disabled={submitting}
+          accessibilityLabel="Laatste schermen en acties meesturen"
           trackColor={{ false: theme.border, true: theme.primary }}
           thumbColor={theme.onPrimary}
         />
@@ -280,12 +282,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  screenshotCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  consentCard: {
+  toggleCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,

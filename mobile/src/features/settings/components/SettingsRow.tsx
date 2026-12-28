@@ -1,6 +1,7 @@
 import React, { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { ChevronRight, ExternalLink } from "lucide-react-native";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -13,8 +14,6 @@ interface BaseRowProps {
   icon: ReactNode;
   label: string;
   sublabel?: string;
-  helperText?: string;
-  noticeText?: string;
   statusText?: string;
   accessibilityHint?: string;
   showDivider?: boolean;
@@ -25,12 +24,13 @@ interface SettingsActionRowProps extends BaseRowProps {
   trailing?: "chevron" | "external" | "none";
   accessibilityRole?: "button" | "link";
   accessibilityLabel?: string;
-  labelColor?: string;
   disabled?: boolean;
   emphasis?: "default" | "accent";
 }
 
 interface SettingsToggleRowProps extends BaseRowProps {
+  helperText?: string;
+  noticeText?: string;
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
   accessibilityLabel?: string;
@@ -57,7 +57,6 @@ export function SettingsActionRow({
   accessibilityRole = "button",
   accessibilityLabel,
   accessibilityHint,
-  labelColor,
   disabled = false,
   emphasis = "default",
 }: SettingsActionRowProps) {
@@ -65,7 +64,9 @@ export function SettingsActionRow({
   const isAccent = emphasis === "accent" && !disabled;
   const resolvedLabelColor = disabled
     ? theme.disabledText
-    : (labelColor ?? (isAccent ? theme.primaryText : theme.textPrimary));
+    : isAccent
+      ? theme.primaryText
+      : theme.textPrimary;
   const resolvedSublabelColor = disabled
     ? theme.disabledText
     : isAccent
@@ -83,7 +84,14 @@ export function SettingsActionRow({
     <View>
       <RowDivider visible={showDivider} />
       <Pressable
-        onPress={disabled ? undefined : onPress}
+        onPress={
+          disabled
+            ? undefined
+            : () => {
+                triggerSelectionHaptic();
+                onPress();
+              }
+        }
         disabled={disabled}
         accessibilityRole={accessibilityRole}
         accessibilityLabel={resolvedAccessibilityLabel}

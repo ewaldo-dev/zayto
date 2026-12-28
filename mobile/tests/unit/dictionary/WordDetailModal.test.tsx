@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import type { DictionaryWordEntry } from "../../../src/core/db/repositories/WordRepository";
 import { WordDetailModal } from "../../../src/features/dictionary/components/WordDetailModal";
 
@@ -153,8 +153,11 @@ describe("WordDetailModal", () => {
     await flush(entryA);
     expect(getHintOpacity()).toBe(0);
 
-    // Switching word resets scrollOffsetY to 0 without clearing contentHeight
+    // Switching word resets scrollOffsetY to 0 without clearing contentHeight (recomputed on next frame)
     await flush(entryB);
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 32));
+    });
     await flush(entryB);
     expect(getHintOpacity()).toBe(1);
     expect(getPaddingBottom()).toBe(initialPaddingBottom);

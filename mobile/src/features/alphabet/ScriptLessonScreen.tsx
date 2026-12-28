@@ -98,7 +98,6 @@ export default function ScriptLessonScreen() {
         edges={["top", "bottom"]}
       >
         <ScriptLessonSummaryView
-          lessonId={ctrl.deck.lesson.id}
           lessonTitleNl={ctrl.deck.lesson.dashboardTitleNl}
           summaryMeta={ctrl.summaryMeta}
           isRemediationMode={ctrl.isRemediationMode}

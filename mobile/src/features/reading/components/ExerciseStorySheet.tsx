@@ -45,13 +45,12 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
       onClose={onClose}
       scrollable
       scrollHint
-      scrollResetKey={storyTitleNl}
+      scrollResetKey={`${storyTitleNl}:${highlightedIndex ?? "none"}`}
       tone="canvas"
       maxHeight="78%"
       showHandle={false}
       contentPaddingHorizontal={0}
       contentPaddingTop={0}
-      bottomInsetExtra={16}
       backdropAccessibilityLabel="Sluit verhaal"
       scrollContentContainerStyle={styles.scrollContent}
       header={

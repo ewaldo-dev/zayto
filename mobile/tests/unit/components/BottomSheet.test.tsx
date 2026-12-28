@@ -161,13 +161,7 @@ describe("BottomSheet family", () => {
     mockInsets.right = 16;
 
     const { getByTestId } = await render(
-      <BottomSheet
-        testID="landscape-sheet"
-        visible
-        bottomInsetExtra={18}
-        minBottomPadding={24}
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="landscape-sheet" visible onClose={jest.fn()}>
         <Text>Landschap</Text>
       </BottomSheet>
     );
@@ -183,19 +177,12 @@ describe("BottomSheet family", () => {
     expect(rootFlat.paddingRight).toBe(16);
 
     const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
-    expect(sheetFlat.paddingBottom).toBe(66);
+    expect(sheetFlat.paddingBottom).toBe(64);
   });
 
   test("keyboardAware attaches collapsable={false} refs, onLayout on root, and avoids double paddingBottom", async () => {
     const { getByTestId } = await render(
-      <BottomSheet
-        testID="keyboard-aware-sheet"
-        visible
-        keyboardAware
-        bottomInsetExtra={14}
-        minBottomPadding={24}
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="keyboard-aware-sheet" visible keyboardAware onClose={jest.fn()}>
         <Text>Zoeklijst</Text>
       </BottomSheet>
     );
@@ -211,7 +198,7 @@ describe("BottomSheet family", () => {
     expect(typeof rootView.props.onLayout).toBe("function");
     expect(sheetView.props.collapsable).toBe(false);
 
-    // Base paddingBottom (max(12 + 14, 24) = 26) is owned solely by animated style, never doubled.
+    // Base paddingBottom (max(12 + 16, 24) = 28) is owned solely by animated style, never doubled.
     const stylesList = Array.isArray(sheetView.props.style)
       ? sheetView.props.style.flat(Infinity)
       : [sheetView.props.style];
@@ -220,7 +207,7 @@ describe("BottomSheet family", () => {
         Boolean(entry) && typeof entry === "object" && "paddingBottom" in entry
     );
     expect(paddingBottomEntries).toHaveLength(1);
-    expect(paddingBottomEntries[0].paddingBottom).toBe(26);
+    expect(paddingBottomEntries[0].paddingBottom).toBe(28);
   });
 
   test("keyboardAware non-scrollable sheet does not double-count 3-button insets.bottom when keyboard is open", async () => {
@@ -235,8 +222,6 @@ describe("BottomSheet family", () => {
         visible
         keyboardAware
         maxHeight="82%"
-        bottomInsetExtra={14}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         <Text>Zoeklijst</Text>
@@ -248,7 +233,7 @@ describe("BottomSheet family", () => {
       children: { props: { style: StyleProp<ViewStyle> } }[];
     };
     const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
-    expect(sheetFlat.paddingBottom).toBe(314);
+    expect(sheetFlat.paddingBottom).toBe(316);
     expect(sheetFlat.maxHeight).toBe("100%");
   });
 
@@ -265,8 +250,6 @@ describe("BottomSheet family", () => {
         keyboardAware
         scrollable
         maxHeight="88%"
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         scrollContentContainerStyle={{ paddingBottom: 0, gap: 12 }}
         onClose={jest.fn()}
       >
@@ -296,7 +279,7 @@ describe("BottomSheet family", () => {
     expect(scroll).toBeDefined();
     const contentFlat = StyleSheet.flatten(scroll!.props.contentContainerStyle) as ViewStyle;
     expect(contentFlat.gap).toBe(12);
-    expect(contentFlat.paddingBottom).toBe(18);
+    expect(contentFlat.paddingBottom).toBe(16);
   });
 
   test("scrollable renders sticky header outside ScrollView and enforces trailing safe-area paddingBottom", async () => {
@@ -307,8 +290,6 @@ describe("BottomSheet family", () => {
         testID="scrollable-sheet"
         visible
         scrollable
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         header={<SheetHeader title="Lijstopties" onClose={jest.fn()} />}
         scrollContentContainerStyle={{ paddingBottom: 4, gap: 10 }}
         onClose={jest.fn()}
@@ -347,11 +328,11 @@ describe("BottomSheet family", () => {
     expect(StyleSheet.flatten(scroll!.props.style)).toMatchObject({ flexGrow: 0, flexShrink: 1 });
     expect(StyleSheet.flatten(scroll!.props.contentContainerStyle)).toMatchObject({
       gap: 10,
-      paddingBottom: 66,
+      paddingBottom: 64,
     });
   });
 
-  test("scrollHint derives testIDs, keeps constant paddingBottom, and sets scrollEventThrottle=16", async () => {
+  test("scrollHint derives testIDs, keeps constant paddingBottom, and sets scrollEventThrottle=64", async () => {
     mockInsets.bottom = 16;
 
     const { getByTestId, rerender } = await render(
@@ -361,8 +342,6 @@ describe("BottomSheet family", () => {
         scrollable
         scrollHint
         scrollResetKey="item_a"
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         <Text>Lange inhoud</Text>
@@ -371,9 +350,9 @@ describe("BottomSheet family", () => {
 
     const scroll = getByTestId("hint-sheet-scroll");
     const hint = getByTestId("hint-sheet-scroll-hint", { includeHiddenElements: true });
-    expect(scroll.props.scrollEventThrottle).toBe(16);
+    expect(scroll.props.scrollEventThrottle).toBe(64);
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
-      paddingBottom: 34,
+      paddingBottom: 32,
     });
     expect(StyleSheet.flatten(hint.props.style)).toMatchObject({ opacity: 0 });
 
@@ -386,8 +365,6 @@ describe("BottomSheet family", () => {
         scrollable
         scrollHint
         scrollResetKey="item_a"
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         <Text>Lange inhoud</Text>
@@ -403,7 +380,7 @@ describe("BottomSheet family", () => {
     expect(
       StyleSheet.flatten(getByTestId("hint-sheet-scroll").props.contentContainerStyle)
     ).toMatchObject({
-      paddingBottom: 34,
+      paddingBottom: 32,
     });
 
     // Scroll to bottom -> hides cleanly
@@ -415,8 +392,6 @@ describe("BottomSheet family", () => {
         scrollable
         scrollHint
         scrollResetKey="item_a"
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         <Text>Lange inhoud</Text>
@@ -438,8 +413,6 @@ describe("BottomSheet family", () => {
         scrollable
         scrollHint
         scrollResetKey="item_a"
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         <Text>Lange inhoud</Text>
@@ -452,8 +425,6 @@ describe("BottomSheet family", () => {
         scrollable
         scrollHint
         scrollResetKey="item_a"
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         <Text>Lange inhoud</Text>
@@ -469,8 +440,6 @@ describe("BottomSheet family", () => {
         scrollable
         scrollHint
         scrollResetKey="item_a"
-        bottomInsetExtra={18}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         <Text>Lange inhoud</Text>
@@ -589,14 +558,7 @@ describe("BottomSheet family", () => {
     let receivedBottom = -1;
 
     const { getByTestId } = await render(
-      <BottomSheet
-        testID="own-pad-sheet"
-        visible
-        ownBottomPadding
-        bottomInsetExtra={18}
-        minBottomPadding={24}
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="own-pad-sheet" visible ownBottomPadding onClose={jest.fn()}>
         {({ bottomPadding }) => {
           receivedBottom = bottomPadding;
           return <Text>Aangepaste lijst</Text>;
@@ -610,7 +572,7 @@ describe("BottomSheet family", () => {
     };
     const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
     expect(sheetFlat.paddingBottom).toBe(0);
-    expect(receivedBottom).toBe(66);
+    expect(receivedBottom).toBe(64);
   });
 
   test("ownBottomPadding with keyboardAware shifts outer shell by keyboardHeight and passes bottomInsetExtra", async () => {
@@ -626,8 +588,6 @@ describe("BottomSheet family", () => {
         visible
         keyboardAware
         ownBottomPadding
-        bottomInsetExtra={14}
-        minBottomPadding={24}
         onClose={jest.fn()}
       >
         {(metrics) => {
@@ -644,7 +604,7 @@ describe("BottomSheet family", () => {
     const sheetFlat = StyleSheet.flatten(rootView.children[1].props.style) as ViewStyle;
     expect(sheetFlat.paddingBottom).toBe(300);
     expect(sheetFlat.maxHeight).toBe("100%");
-    expect(receivedMetrics).toEqual({ bottomPadding: 14, isKeyboardVisible: true });
+    expect(receivedMetrics).toEqual({ bottomPadding: 16, isKeyboardVisible: true });
   });
 
   test("SheetHeader closeDisabled disables the close button and sets accessibilityState", async () => {

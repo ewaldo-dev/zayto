@@ -70,14 +70,23 @@ export async function openExternalUrl(
 }
 
 /**
+ * Extracts active theme colors for in-app browser chrome (Custom Tabs / SFSafariViewController).
+ */
+export function getThemedExternalUrlColors(
+  theme: Pick<SuryoyeTheme, "surfaceElevated" | "primaryText">
+): OpenExternalUrlColors {
+  return {
+    toolbarColor: theme.surfaceElevated,
+    controlsColor: theme.primaryText,
+  };
+}
+
+/**
  * Convenience wrapper that opens an external URL styled with Zayto's active theme.
  */
 export function openThemedExternalUrl(
   url: string,
   theme: Pick<SuryoyeTheme, "surfaceElevated" | "primaryText">
 ): Promise<boolean> {
-  return openExternalUrl(url, {
-    toolbarColor: theme.surfaceElevated,
-    controlsColor: theme.primaryText,
-  });
+  return openExternalUrl(url, getThemedExternalUrlColors(theme));
 }

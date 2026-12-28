@@ -60,12 +60,17 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
     recordNavigationBreadcrumb(pathname);
   }, [pathname]);
 
+  const feedbackActive = modalVisible || bannerVisible;
+
   useEffect(() => {
-    useAppStore.getState().setFeedbackModalOpen(modalVisible);
+    useAppStore.getState().setFeedbackModalOpen(feedbackActive);
+  }, [feedbackActive]);
+
+  useEffect(() => {
     return () => {
       useAppStore.getState().setFeedbackModalOpen(false);
     };
-  }, [modalVisible]);
+  }, []);
 
   const clearBannerTimer = useCallback(() => {
     if (bannerTimerRef.current) {

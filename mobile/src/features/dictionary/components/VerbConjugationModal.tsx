@@ -45,7 +45,6 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
       scrollHint
       scrollResetKey={word.id}
       maxHeight="84%"
-      minBottomPadding={24}
       scrollContentContainerStyle={styles.body}
       header={
         <SheetHeader

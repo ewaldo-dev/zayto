@@ -121,7 +121,8 @@ export const useAppStore = create<AppState>((set) => ({
   setFailedFeedbackCount: (count) => set({ failedFeedbackCount: count }),
   requestOpenFeedbackModal: () =>
     set((state) => ({ feedbackModalRequestSeq: state.feedbackModalRequestSeq + 1 })),
-  setFeedbackModalOpen: (open) => set({ feedbackModalOpen: open }),
+  setFeedbackModalOpen: (open) =>
+    set((state) => (state.feedbackModalOpen === open ? state : { feedbackModalOpen: open })),
   markFeedbackSubmittedThisSession: () => set({ feedbackSubmittedThisSession: true }),
 
   hydrateStatsFromDb: (stats) =>

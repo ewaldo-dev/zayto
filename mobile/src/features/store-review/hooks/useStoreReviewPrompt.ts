@@ -21,7 +21,7 @@ interface OptionalNavigationLike {
 
 function useOptionalNavigation(): OptionalNavigationLike | null {
   try {
-    return typeof useNavigation === "function" ? (useNavigation() as OptionalNavigationLike) : null;
+    return useNavigation() as OptionalNavigationLike;
   } catch {
     return null;
   }
@@ -59,6 +59,10 @@ export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptP
     if (!eligible || attemptedRef.current || suppressedRef.current) {
       return;
     }
+
+    // Refresh focus state at activation time because listeners are not attached while !eligible.
+    isFocusedRef.current =
+      typeof navigation?.isFocused === "function" ? navigation.isFocused() : true;
 
     // Immediate snapshot: if a level-up or feedback modal is already active or very recent,
     // suppress for the entire lifetime of this summary screen (do not fire after dismissal).

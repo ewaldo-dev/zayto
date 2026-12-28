@@ -84,29 +84,52 @@ export function useScrollOverflowHint({
   const viewportHeightRef = useRef(0);
   const contentHeightRef = useRef(0);
   const scrollOffsetYRef = useRef(0);
+  const isHintVisibleRef = useRef(false);
+  const resetRafRef = useRef<number | null>(null);
 
   const [isHintVisible, setIsHintVisible] = useState(false);
 
+  const setHintVisibleIfChanged = useCallback((next: boolean) => {
+    if (isHintVisibleRef.current !== next) {
+      isHintVisibleRef.current = next;
+      setIsHintVisible(next);
+    }
+  }, []);
+
   const recompute = useCallback(() => {
     if (!enabled) {
-      setIsHintVisible((prev) => (prev ? false : prev));
+      setHintVisibleIfChanged(false);
       return;
     }
-    setIsHintVisible((prev) => {
-      const next = computeScrollOverflowHintVisible({
-        viewportHeight: viewportHeightRef.current,
-        contentHeight: contentHeightRef.current,
-        scrollOffsetY: scrollOffsetYRef.current,
-        wasVisible: prev,
-      });
-      return prev === next ? prev : next;
+    const next = computeScrollOverflowHintVisible({
+      viewportHeight: viewportHeightRef.current,
+      contentHeight: contentHeightRef.current,
+      scrollOffsetY: scrollOffsetYRef.current,
+      wasVisible: isHintVisibleRef.current,
     });
-  }, [enabled]);
+    setHintVisibleIfChanged(next);
+  }, [enabled, setHintVisibleIfChanged]);
+
+  const cancelPendingReset = useCallback(() => {
+    if (resetRafRef.current !== null) {
+      cancelAnimationFrame(resetRafRef.current);
+      resetRafRef.current = null;
+    }
+  }, []);
 
   const reset = useCallback(() => {
     scrollOffsetYRef.current = 0;
-    recompute();
-  }, [recompute]);
+    cancelPendingReset();
+    // Defer recompute one frame so onContentSizeChange updates contentHeightRef before animating.
+    resetRafRef.current = requestAnimationFrame(() => {
+      resetRafRef.current = null;
+      recompute();
+    });
+  }, [cancelPendingReset, recompute]);
+
+  useEffect(() => {
+    return cancelPendingReset;
+  }, [cancelPendingReset]);
 
   const prevResetKeyRef = useRef(resetKey);
   useEffect(() => {
@@ -190,8 +213,13 @@ export const ScrollOverflowHint: React.FC<ScrollOverflowHintProps> = ({
   const surfaceColor = tone === "canvas" ? theme.background : theme.surfaceElevated;
   const opacity = useSharedValue(visible ? 1 : 0);
   const translateY = useSharedValue(visible ? 0 : HINT_SLIDE_OFFSET);
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
     const targetOpacity = visible ? 1 : 0;
     const targetTranslateY = visible ? 0 : HINT_SLIDE_OFFSET;
     if (reducedMotion) {

@@ -124,8 +124,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
       scrollResetKey={word.id}
       scrollContentContainerStyle={styles.body}
       maxHeight="86%"
-      bottomInsetExtra={20}
-      minBottomPadding={28}
       backdropAccessibilityLabel="Sluit woorddetails"
       header={
         <SheetHeader

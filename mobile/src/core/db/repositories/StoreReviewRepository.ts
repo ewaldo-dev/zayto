@@ -83,7 +83,6 @@ export class StoreReviewRepository extends BaseRepository {
     const current = this.getState();
     return this.saveState({
       ...current,
-      lastPromptedAtMs: nowMs,
       manualReviewOpenedAtMs: nowMs,
     });
   }

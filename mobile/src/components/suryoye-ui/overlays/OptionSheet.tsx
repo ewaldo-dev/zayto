@@ -33,7 +33,6 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
       scrollable
       maxWidth={540}
       contentPaddingHorizontal={20}
-      minBottomPadding={28}
       header={<SheetHeader title={title} closeVariant="plain" onClose={onClose} />}
     >
       <View style={styles.content}>

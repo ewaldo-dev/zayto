@@ -6,8 +6,10 @@ import { feedbackRepository, ScriptSpeakingMode } from "../../../core/db/reposit
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { suraytAudio } from "../../../engine/audio";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { openThemedExternalUrl } from "../../../core/utils/openExternalUrl";
+import {
+  getThemedExternalUrlColors,
+  openThemedExternalUrl,
+} from "../../../core/utils/openExternalUrl";
 import { useMicPermission } from "../../../hooks/useMicPermission";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -202,11 +204,7 @@ export function useSettingsController() {
   const storeReviewCopy = getStoreReviewBranding();
 
   const openStoreReview = () => {
-    triggerSelectionHaptic();
-    void openManualStoreReview({
-      toolbarColor: theme.surfaceElevated,
-      controlsColor: theme.primaryText,
-    });
+    void openManualStoreReview(getThemedExternalUrlColors(theme));
   };
 
   const openAbout = () => {

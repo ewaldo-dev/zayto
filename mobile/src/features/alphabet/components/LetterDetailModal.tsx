@@ -102,8 +102,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
       scrollContentContainerStyle={styles.scrollBody}
       maxHeight="90%"
       showHandle={false}
-      bottomInsetExtra={10}
-      minBottomPadding={18}
       backdropAccessibilityLabel="Sluit letterdetails"
       header={
         <SheetHeader

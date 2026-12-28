@@ -36,7 +36,7 @@ describe("StoreReviewRepository & TrackerRepository.countActiveLearningDays", ()
     });
 
     expect(repo.recordManualReviewOpened(9000)).toEqual({
-      lastPromptedAtMs: 9000,
+      lastPromptedAtMs: 5000,
       promptCount: 2,
       manualReviewOpenedAtMs: 9000,
     });
