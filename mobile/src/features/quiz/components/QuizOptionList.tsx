@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CheckCircle2, XCircle } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { containsSyriacScript, padSertoText } from "../../../theme/typography";
+import { containsSyriacScript, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { getAnswerOptionVisualState } from "../model/answerOptionVisualState";
 
@@ -34,6 +34,7 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
     <View style={styles.optionsList}>
       {options.map((opt) => {
         const isSelected = selectedOptionId === opt.id;
+        const isDisabled = !examMode && isAnswered;
         const visual = getAnswerOptionVisualState(theme, {
           isAnswered,
           isSelected,
@@ -46,7 +47,9 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
         return (
           <Pressable
             key={opt.id}
-            disabled={!examMode && isAnswered}
+            disabled={isDisabled}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isDisabled, selected: isSelected }}
             onPress={() => onSelect(opt)}
             style={({ pressed }) => [
               styles.optionBtn,
@@ -71,10 +74,14 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
             </Text>
 
             {visual.kind === "correct" && visual.iconColor && (
-              <CheckCircle2 size={20} color={visual.iconColor} />
+              <View style={styles.iconSlot}>
+                <CheckCircle2 size={20} color={visual.iconColor} />
+              </View>
             )}
             {visual.kind === "wrong" && visual.iconColor && (
-              <XCircle size={20} color={visual.iconColor} />
+              <View style={styles.iconSlot}>
+                <XCircle size={20} color={visual.iconColor} />
+              </View>
             )}
           </Pressable>
         );
@@ -93,28 +100,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   optionBtnExam: {
     justifyContent: "center",
     paddingVertical: 16,
   },
   optionText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 16,
+    lineHeight: 22,
     flex: 1,
-    paddingRight: 8,
+    flexShrink: 1,
+    minWidth: 0,
   },
   optionTextCenter: {
     textAlign: "center",
-    paddingRight: 0,
   },
   optionTextSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 24,
     lineHeight: 38,
     writingDirection: "rtl",
     includeFontPadding: true,
     paddingHorizontal: 6,
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  iconSlot: {
+    flexShrink: 0,
   },
 });

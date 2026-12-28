@@ -1,11 +1,11 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { getAnswerOptionVisualState } from "../../quiz/model/answerOptionVisualState";
+import { QuizOptionItem, QuizOptionList } from "../../quiz/components/QuizOptionList";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import type { ShuffledStoryQuestion } from "../model/chapterStoryModel";
 
@@ -129,6 +129,11 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
   const isAnswered = selectedOption !== null;
   const isCorrect = selectedOption === current.correctOptionNl;
   const isLast = questionIndex + 1 >= questions.length;
+  const optionItems: QuizOptionItem[] = current.optionsNl.map((option) => ({
+    id: option,
+    labelPrimary: option,
+    isCorrect: option === current.correctOptionNl,
+  }));
 
   return (
     <View style={styles.questionContainer}>
@@ -152,36 +157,12 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
 
         <Text style={[styles.promptText, { color: theme.textPrimary }]}>{current.promptNl}</Text>
 
-        <View style={styles.optionsList}>
-          {current.optionsNl.map((option) => {
-            const isSelected = selectedOption === option;
-            const isOptionCorrect = option === current.correctOptionNl;
-            const visual = getAnswerOptionVisualState(theme, {
-              isAnswered,
-              isSelected,
-              isCorrect: isOptionCorrect,
-            });
-
-            return (
-              <Pressable
-                key={option}
-                onPress={() => onSelectAnswer(current.id, option)}
-                disabled={isAnswered}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.optionCard,
-                  {
-                    backgroundColor: visual.backgroundColor,
-                    borderColor: visual.borderColor,
-                    opacity: !isAnswered && pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.optionText, { color: visual.textColor }]}>{option}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <QuizOptionList
+          options={optionItems}
+          isAnswered={isAnswered}
+          selectedOptionId={selectedOption}
+          onSelect={(opt) => onSelectAnswer(current.id, opt.labelPrimary)}
+        />
 
         {isAnswered && (
           <View
@@ -247,18 +228,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 19,
     lineHeight: 26,
-  },
-  optionsList: { gap: 10 },
-  optionCard: {
-    borderRadius: 14,
-    borderWidth: 1.5,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-  },
-  optionText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 15,
-    lineHeight: 21,
   },
   feedbackBox: {
     borderRadius: 14,
