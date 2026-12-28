@@ -4,6 +4,7 @@ import { useSuryoyeTheme } from "@/theme/colors";
 import { SURAYT_FONTS } from "@/theme/typography";
 import { BottomSheet } from "./BottomSheet";
 import { SheetHeader } from "./SheetHeader";
+import { SectionHeader } from "../layout/SectionHeader";
 
 export interface OptionSheetProps {
   visible: boolean;
@@ -61,12 +62,11 @@ export const OptionSheetSection: React.FC<OptionSheetSectionProps> = ({
 
   return (
     <View style={styles.section}>
-      {Boolean(label) && (
-        <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>{label}</Text>
-      )}
-      {Boolean(hint) && (
+      {label ? (
+        <SectionHeader variant="kicker" title={label} subtitle={hint} />
+      ) : Boolean(hint) ? (
         <Text style={[styles.sectionHint, { color: theme.textSecondary }]}>{hint}</Text>
-      )}
+      ) : null}
       <View style={styles.optionGroup}>{children}</View>
     </View>
   );
@@ -83,11 +83,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 8,
-  },
-  sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.9,
   },
   sectionHint: {
     fontFamily: SURAYT_FONTS.latinRegular,

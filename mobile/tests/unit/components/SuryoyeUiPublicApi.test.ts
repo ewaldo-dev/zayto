@@ -5,6 +5,8 @@ import type {
   AudioIconButtonProps,
   BottomSheetProps,
   PillTone,
+  SectionHeaderProps,
+  SectionHeaderVariant,
   SegmentedControlOption,
   SurfaceCardProps,
   SuryoyeButtonVariant,
@@ -25,6 +27,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.ResultHero).toBeDefined();
     expect(ui.ScreenTopBar).toBeDefined();
     expect(ui.ScrollOverflowHint).toBeDefined();
+    expect(ui.SectionHeader).toBeDefined();
     expect(ui.SearchField).toBeDefined();
     expect(ui.SegmentedControl).toBeDefined();
     expect(ui.SheetActionRow).toBeDefined();
@@ -79,6 +82,8 @@ describe("@suryoye-ui public API", () => {
       option?: SegmentedControlOption<string>;
       audioProps?: AudioIconButtonProps;
       sheetProps?: BottomSheetProps;
+      sectionHeaderProps?: SectionHeaderProps;
+      sectionHeaderVariant?: SectionHeaderVariant;
       surfaceCardProps?: SurfaceCardProps;
     } = {};
 
