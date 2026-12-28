@@ -153,11 +153,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         <Text style={[styles.heroNl, { color: theme.textPrimary }]}>{word.translationNl}</Text>
       </View>
 
-      <WordDetailMetaStrip
-        entry={entry}
-        activeLessonOrder={activeLessonOrder}
-        theme={theme}
-      />
+      <WordDetailMetaStrip entry={entry} activeLessonOrder={activeLessonOrder} theme={theme} />
 
       <WordDetailPracticeBar
         key={`practice_${word.id}`}

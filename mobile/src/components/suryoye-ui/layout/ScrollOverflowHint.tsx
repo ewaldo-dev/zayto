@@ -230,10 +230,7 @@ export const ScrollOverflowHint: React.FC<ScrollOverflowHintProps> = ({
         <Rect x="0" y="0" width="100%" height={HINT_FADE_HEIGHT} fill={`url(#${gradientId})`} />
       </Svg>
       <View
-        style={[
-          styles.labelBar,
-          { backgroundColor: surfaceColor, paddingBottom: bottomInset },
-        ]}
+        style={[styles.labelBar, { backgroundColor: surfaceColor, paddingBottom: bottomInset }]}
       >
         <ChevronDown size={14} color={theme.textMuted} />
         <Text style={[styles.labelText, { color: theme.textMuted }]}>{label}</Text>

@@ -1,11 +1,7 @@
 import React from "react";
 import { StyleSheet, ViewStyle } from "react-native";
 import { act, render, renderHook } from "@testing-library/react-native";
-import {
-  cancelAnimation,
-  useReducedMotion,
-  withTiming,
-} from "react-native-reanimated";
+import { cancelAnimation, useReducedMotion, withTiming } from "react-native-reanimated";
 import {
   computeScrollOverflowHintVisible,
   SCROLL_OVERFLOW_HINT_HIDE_THRESHOLD,
