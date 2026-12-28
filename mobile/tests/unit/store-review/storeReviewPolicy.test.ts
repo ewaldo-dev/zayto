@@ -1,9 +1,11 @@
 import {
   evaluateStoreReviewEligibility,
+  getStoreReviewBrandingForPlatform,
   LEVEL_UP_SUPPRESSION_MS,
   MAX_STORE_REVIEW_PROMPTS,
   MIN_ACTIVE_LEARNING_DAYS,
   STORE_REVIEW_COOLDOWN_MS,
+  STORE_REVIEW_CTA_SUBTITLE_NL,
   StoreReviewEligibilityInput,
 } from "../../../src/features/store-review/model/storeReviewPolicy";
 
@@ -152,6 +154,26 @@ describe("evaluateStoreReviewEligibility", () => {
     ).toEqual({
       eligible: true,
       reason: "eligible",
+    });
+  });
+});
+
+describe("getStoreReviewBrandingForPlatform", () => {
+  test("returns Google Play branding with correct Dutch grammar on Android", () => {
+    expect(getStoreReviewBrandingForPlatform("android")).toEqual({
+      storeName: "Google Play",
+      inStorePhrase: "in Google Play",
+      ctaTitle: "Beoordeel Zayto in Google Play",
+      ctaSubtitle: STORE_REVIEW_CTA_SUBTITLE_NL,
+    });
+  });
+
+  test("returns App Store branding with correct Dutch grammar on iOS", () => {
+    expect(getStoreReviewBrandingForPlatform("ios")).toEqual({
+      storeName: "App Store",
+      inStorePhrase: "in de App Store",
+      ctaTitle: "Beoordeel Zayto in de App Store",
+      ctaSubtitle: STORE_REVIEW_CTA_SUBTITLE_NL,
     });
   });
 });

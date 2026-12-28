@@ -14,6 +14,7 @@ import {
   Scale,
   ShieldCheck,
   Smartphone,
+  Star,
   Volume2,
   VolumeX,
 } from "lucide-react-native";
@@ -205,6 +206,41 @@ export default function SettingsScreen() {
           </View>
         ) : null}
 
+        <SettingsSection title="Over Zayto">
+          {ctrl.canReviewInStore ? (
+            <SettingsActionRow
+              icon={<Star size={15} color={theme.primaryText} fill={theme.primaryText} />}
+              label={ctrl.storeReviewCopy.ctaTitle}
+              sublabel={ctrl.storeReviewCopy.ctaSubtitle}
+              onPress={ctrl.openStoreReview}
+              trailing="external"
+              accessibilityRole="link"
+              emphasis="accent"
+            />
+          ) : null}
+          <SettingsActionRow
+            icon={<Info size={19} color={theme.textSecondary} />}
+            label="Over Zayto en bronnen"
+            onPress={ctrl.openAbout}
+            showDivider={ctrl.canReviewInStore}
+          />
+          <SettingsActionRow
+            icon={<BookOpen size={19} color={theme.textSecondary} />}
+            label="Open-source licenties"
+            onPress={ctrl.openLicenses}
+            showDivider
+          />
+          <SettingsActionRow
+            icon={<GitHubIcon color={theme.textSecondary} />}
+            label="Broncode op GitHub"
+            sublabel="Zayto is open source"
+            onPress={() => ctrl.openUrl(SOURCE_URLS.githubRepo)}
+            trailing="external"
+            accessibilityRole="link"
+            showDivider
+          />
+        </SettingsSection>
+
         <SettingsSection title="Privacy en gegevens">
           <SettingsToggleRow
             icon={<ShieldCheck size={19} color={theme.textSecondary} />}
@@ -232,29 +268,6 @@ export default function SettingsScreen() {
             icon={<Scale size={19} color={theme.textSecondary} />}
             label="Gebruikersvoorwaarden"
             onPress={() => ctrl.openUrl(LEGAL_URLS.termsOfUse)}
-            trailing="external"
-            accessibilityRole="link"
-            showDivider
-          />
-        </SettingsSection>
-
-        <SettingsSection title="Over Zayto">
-          <SettingsActionRow
-            icon={<Info size={19} color={theme.textSecondary} />}
-            label="Over Zayto en bronnen"
-            onPress={ctrl.openAbout}
-          />
-          <SettingsActionRow
-            icon={<BookOpen size={19} color={theme.textSecondary} />}
-            label="Open-source licenties"
-            onPress={ctrl.openLicenses}
-            showDivider
-          />
-          <SettingsActionRow
-            icon={<GitHubIcon color={theme.textSecondary} />}
-            label="Broncode op GitHub"
-            sublabel="Zayto is open source"
-            onPress={() => ctrl.openUrl(SOURCE_URLS.githubRepo)}
             trailing="external"
             accessibilityRole="link"
             showDivider

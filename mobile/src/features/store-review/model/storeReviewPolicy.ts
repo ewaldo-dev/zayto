@@ -40,6 +40,31 @@ export interface StoreReviewEligibilityResult {
   reason: StoreReviewEligibilityReason;
 }
 
+export interface StoreReviewBranding {
+  storeName: string;
+  inStorePhrase: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
+}
+
+export const STORE_REVIEW_CTA_SUBTITLE_NL = "Helpt anderen om deze gratis Surayt-app te vinden";
+
+/**
+ * Pure platform-dependent Dutch store branding and manual CTA copy.
+ * Keeps store names out of JSX and ensures correct Dutch grammar per platform.
+ */
+export function getStoreReviewBrandingForPlatform(platform: string): StoreReviewBranding {
+  const isIos = platform === "ios";
+  const storeName = isIos ? "App Store" : "Google Play";
+  const inStorePhrase = isIos ? "in de App Store" : "in Google Play";
+  return {
+    storeName,
+    inStorePhrase,
+    ctaTitle: `Beoordeel Zayto ${inStorePhrase}`,
+    ctaSubtitle: STORE_REVIEW_CTA_SUBTITLE_NL,
+  };
+}
+
 /**
  * Pure policy gate for native in-app store review prompts.
  * Separates the relationship gate (active learning days) and UX suppression rules

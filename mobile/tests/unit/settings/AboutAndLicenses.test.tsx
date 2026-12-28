@@ -40,12 +40,13 @@ describe("AboutScreen and LicensesScreen", () => {
   });
 
   test("AboutScreen shows brand anchor, language variant note, feedback link, and approved attribution", async () => {
-    const { getByText, getAllByText, queryByRole } = await render(<AboutScreen />);
+    const { getByText, getAllByText, queryByRole, queryByText } = await render(<AboutScreen />);
 
     expect(getByText("Zayto")).toBeTruthy();
     expect(getByText("Versie 1.0.0")).toBeTruthy();
     expect(getByText("Over de taalvariant")).toBeTruthy();
     expect(getByText("Bronvermelding")).toBeTruthy();
+    expect(queryByText(/Beoordeel Zayto/i)).toBeNull();
     expect(getByText("Aramaic-Online Project (AOP)")).toBeTruthy();
     expect(getByText("Surayt-Aramaic Online Project (SAOP)")).toBeTruthy();
     expect(getAllByText("Prof. Dr. Shabo Talay").length).toBeGreaterThanOrEqual(2);

@@ -6,6 +6,7 @@ import { openExternalUrl } from "../../../src/core/utils/openExternalUrl";
 import { useAppStore } from "../../../src/store/useAppStore";
 import {
   canOpenManualStoreReview,
+  getStoreReviewBranding,
   maybeRequestStoreReview,
   openManualStoreReview,
 } from "../../../src/features/store-review/engine/storeReviewService";
@@ -173,5 +174,20 @@ describe("storeReviewService", () => {
     );
     expect(mockedRecordManualReviewOpened).toHaveBeenCalledTimes(1);
     linkingSpy.mockRestore();
+  });
+
+  test("getStoreReviewBranding uses Platform.OS by default and supports overrides", () => {
+    expect(getStoreReviewBranding()).toEqual({
+      storeName: "Google Play",
+      inStorePhrase: "in Google Play",
+      ctaTitle: "Beoordeel Zayto in Google Play",
+      ctaSubtitle: "Helpt anderen om deze gratis Surayt-app te vinden",
+    });
+    expect(getStoreReviewBranding("ios")).toEqual({
+      storeName: "App Store",
+      inStorePhrase: "in de App Store",
+      ctaTitle: "Beoordeel Zayto in de App Store",
+      ctaSubtitle: "Helpt anderen om deze gratis Surayt-app te vinden",
+    });
   });
 });
