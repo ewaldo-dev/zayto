@@ -4,11 +4,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
 import {
   ResultHero,
+  SectionHeader,
   SmoothProgressBar,
   SummaryStatTile,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
@@ -103,21 +105,23 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
         </View>
 
         <SurfaceCard tone="elevated" padding="md" style={styles.goalCard}>
-          <View style={styles.goalHeader}>
-            <View style={styles.goalLeft}>
+          <SectionHeader
+            variant="title"
+            icon={
               <Flame
                 size={15}
                 color={dailyGoalReached ? theme.oliveText : theme.saffronText}
                 fill={dailyGoalReached ? theme.olive : theme.saffronText}
               />
-              <Text style={[styles.goalTitle, { color: theme.textPrimary }]}>
-                Dagdoel ({currentStreak}d reeks)
+            }
+            title={`Dagdoel (${currentStreak}d reeks)`}
+            right={
+              <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
+                {todayXp} / {dailyGoalXp} XP
               </Text>
-            </View>
-            <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
-              {todayXp} / {dailyGoalXp} XP
-            </Text>
-          </View>
+            }
+            style={styles.goalHeader}
+          />
           <SmoothProgressBar
             fullWidth
             progressPct={Math.max(dailyPct, todayXp > 0 ? 5 : 0)}
@@ -187,14 +191,9 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   goalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 8,
   },
-  goalLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
-  goalTitle: { fontFamily: "NotoSans-Bold", fontSize: 13 },
-  goalMeta: { fontFamily: "NotoSans-Bold", fontSize: 12 },
+  goalMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   actions: { width: "100%", gap: 10 },
   fullWidthBtn: { width: "100%" },
 });

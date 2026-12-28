@@ -197,7 +197,6 @@ const styles = StyleSheet.create({
   },
   trustCardCompact: {
     marginTop: 12,
-    paddingVertical: 10,
     gap: 6,
   },
   trustRow: {

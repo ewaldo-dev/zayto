@@ -202,7 +202,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
       {model.phoneticGroups.length > 0 && (
         <View style={styles.section}>
           <SectionHeader
-            title="VOORBEELDWOORDEN PER KLINKERKLANK"
+            title="Voorbeeldwoorden per klinkerklank"
             subtitle="Tik op een woord om de Surayt-uitspraak te horen."
             variant="kicker"
             style={styles.sectionHeader}

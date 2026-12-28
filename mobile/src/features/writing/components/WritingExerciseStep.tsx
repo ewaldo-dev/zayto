@@ -131,19 +131,16 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           </Text>
           {Boolean(promptSubtitleNl) &&
             (isSubtitleHidden ? (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  setHintRevealed(true);
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
+              <Pill
+                label="Toon klank"
+                size="sm"
+                tone="neutral"
+                bordered
+                haptic
                 accessibilityLabel="Toon klank"
-                style={styles.hintToggleBtn}
-              >
-                <Eye size={13} color={theme.textMuted} />
-                <Text style={[styles.hintToggleText, { color: theme.textMuted }]}>Toon klank</Text>
-              </Pressable>
+                leadingIcon={<Eye size={13} color={theme.textMuted} />}
+                onPress={() => setHintRevealed(true)}
+              />
             ) : (
               <Text style={[styles.promptSub, { color: theme.textSecondary }]}>
                 {promptSubtitleNl}
@@ -267,6 +264,7 @@ const styles = StyleSheet.create({
   },
   promptTextCol: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   badgeRow: {
@@ -325,18 +323,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  compactSecondaryBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  compactBtnLabel: {
-    fontSize: 13,
-  },
   primaryBtn: {
     flex: 1,
     minWidth: 116,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
   },
   skipLink: {
     flexDirection: "row",

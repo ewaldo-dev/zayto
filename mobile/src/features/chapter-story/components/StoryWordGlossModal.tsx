@@ -140,12 +140,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       {showSentenceNlSection && (
         <View style={[styles.sentenceHintWrap, { borderTopColor: theme.border }]}>
           {isSentenceNlExpanded ? (
-            <View
-              style={[
-                styles.sentenceHintCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
+            <SurfaceCard tone="surface" padding="sm" style={styles.sentenceHintCard}>
               <Text style={[styles.sentenceHintLabel, { color: theme.textMuted }]}>
                 Hele zin in het Nederlands
               </Text>
@@ -166,7 +161,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
                   Verberg zin in NL
                 </Text>
               </Pressable>
-            </View>
+            </SurfaceCard>
           ) : (
             <Pressable
               onPress={() => {
@@ -195,11 +190,12 @@ const styles = StyleSheet.create({
   },
   singleTopRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
-  singleMeta: { flex: 1, gap: 2 },
+  singleMeta: { flex: 1, minWidth: 0, gap: 2 },
   singleSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 26,
@@ -227,9 +223,6 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   sentenceHintCard: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
     gap: 6,
   },
   sentenceHintLabel: {

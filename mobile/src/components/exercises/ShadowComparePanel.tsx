@@ -324,12 +324,11 @@ const styles = StyleSheet.create({
   evalStage: { width: "100%", alignItems: "center", gap: 14, paddingTop: 4 },
   compareGroup: {
     width: "100%",
-    paddingBottom: 4,
     alignItems: "center",
     gap: 4,
   },
   compareGroupCompactBottom: {
-    paddingBottom: 12,
+    gap: 4,
   },
   segmentedRail: {
     width: "100%",

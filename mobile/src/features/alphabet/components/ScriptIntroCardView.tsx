@@ -306,6 +306,7 @@ const styles = StyleSheet.create({
   },
   exampleCenter: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
   },
   exampleSerto: {

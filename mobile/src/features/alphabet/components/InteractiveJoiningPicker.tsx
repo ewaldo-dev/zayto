@@ -61,7 +61,7 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
   return (
     <View style={styles.wrapper}>
       <SectionHeader
-        title={`VERBINDINGSVORMEN (${visitedCount}/${cards.length})`}
+        title={`Verbindingsvormen (${visitedCount}/${cards.length})`}
         variant="kicker"
         right={
           <Pill

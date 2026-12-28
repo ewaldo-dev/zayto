@@ -73,9 +73,15 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
         },
       ]}
     >
-      {isActive && <View style={[styles.activeAccentBar, { backgroundColor: theme.primary }]} />}
+      <View
+        style={[
+          styles.cardClip,
+          { borderRadius: Math.max(0, RADII.card - (isActive ? 1.5 : 1)) },
+        ]}
+      >
+        {isActive && <View style={[styles.activeAccentBar, { backgroundColor: theme.primary }]} />}
 
-      <PressableScale
+        <PressableScale
         onPress={() => {
           if (isUpcoming) return;
           triggerSelectionHaptic();
@@ -218,6 +224,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
           )}
         </View>
       )}
+      </View>
     </View>
   );
 };
@@ -225,8 +232,11 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     borderRadius: RADII.card,
-    padding: SPACING.cardPadding,
     marginBottom: SPACING.cardGap,
+    position: "relative",
+  },
+  cardClip: {
+    padding: SPACING.cardPadding,
     overflow: "hidden",
     position: "relative",
   },

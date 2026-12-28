@@ -55,11 +55,8 @@ function estimateColumnWidth(rows: StudyTableCell[][], colIdx: number): number {
  * fixed column alignment for wide matrices (5+ columns via horizontal scroll), and
  * independent per-cell tap-to-play audio for interactive study tables (Numbers 1.8.4, Clock 1.8.5).
  */
-export const StudyTableCard: React.FC<StudyTableCardProps> = ({
-  table,
-  tableKey,
-  variant = "card",
-}) => {
+export const StudyTableCard: React.FC<StudyTableCardProps> = React.memo(
+  ({ table, tableKey, variant = "card" }) => {
   const theme = useSuryoyeTheme();
 
   const nonEmptyRows = useMemo(
@@ -88,12 +85,16 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
 
   if (nonEmptyRows.length === 0) return null;
 
-  const renderCellContent = (cell: StudyTableCell, isHeaderRow: boolean, cellKey: string) => {
+  const renderCellContent = (
+    cell: StudyTableCell,
+    isHeaderRow: boolean,
+    cellKey: string,
+    pureSerto: boolean
+  ) => {
     const trimmed = cell.text.trim();
     const isHeaderCell = isHeaderRow || Boolean(cell.isHeader);
     const primaryAudio = cell.audios[0] ?? null;
     const altAudio = cell.audios[1] ?? null;
-    const pureSerto = isPureSertoText(trimmed);
 
     if (!trimmed && !primaryAudio) {
       return <Text style={[styles.emptyDash, { color: theme.textMuted }]}> </Text>;
@@ -188,7 +189,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
                           pureSerto && styles.matrixCellRight,
                         ]}
                       >
-                        {renderCellContent(cell, isHeaderRow, cellKey)}
+                        {renderCellContent(cell, isHeaderRow, cellKey, pureSerto)}
                       </View>
                     );
                   })}
@@ -231,7 +232,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
                   key={cellKey}
                   style={[styles.compactCell, pureSerto && styles.compactCellRight]}
                 >
-                  {renderCellContent(cell, isHeaderRow, cellKey)}
+                  {renderCellContent(cell, isHeaderRow, cellKey, pureSerto)}
                 </View>
               );
             })}
@@ -240,7 +241,9 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
       })}
     </>
   );
-};
+  }
+);
+StudyTableCard.displayName = "StudyTableCard";
 
 const styles = StyleSheet.create({
   tableCard: {
@@ -283,6 +286,7 @@ const styles = StyleSheet.create({
   },
   compactCell: {
     flex: 1,
+    minWidth: 0,
     justifyContent: "center",
   },
   compactCellRight: {
@@ -301,11 +305,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 9,
     paddingVertical: 6,
     gap: 6,
   },
   audioCellTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
 });

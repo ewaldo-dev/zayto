@@ -87,12 +87,12 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
         </View>
 
         <SmoothProgressBar
+          fullWidth
           progressPct={overall.progressPct}
           trackColor={theme.surface}
           fillColor={theme.olive}
           height={6}
           radius={3}
-          style={styles.summaryProgress}
         />
 
         {canResume && (
@@ -113,6 +113,8 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
           return (
             <Pressable
               key={tab.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
               onPress={() => {
                 triggerSelectionHaptic();
                 onSelectTab(tab.key);
@@ -237,11 +239,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
-  summaryTitleCol: { flex: 1, gap: 2 },
+  summaryTitleCol: { flex: 1, minWidth: 0, gap: 2 },
   summaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
   summarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
   summaryPct: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  summaryProgress: { flex: 0, width: "100%" },
   tabRow: {
     flexDirection: "row",
     gap: 8,

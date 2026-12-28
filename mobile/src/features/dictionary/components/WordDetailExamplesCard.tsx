@@ -305,6 +305,7 @@ const styles = StyleSheet.create({
   },
   textWrap: {
     flex: 1,
+    minWidth: 0,
     gap: 4,
   },
   badgeRow: {

@@ -88,9 +88,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
             ]}
           >
             <PenTool size={15} color={theme.primaryText} />
-            <Text style={[styles.writeBtnText, { color: theme.primaryText }]} numberOfLines={1}>
-              Schrijf
-            </Text>
+            <Text style={[styles.writeBtnText, { color: theme.primaryText }]}>Schrijf</Text>
           </Pressable>
         )}
 
@@ -118,7 +116,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
                 {statusDotColor && (
                   <View style={[styles.statusDot, { backgroundColor: statusDotColor }]} />
                 )}
-                <Text style={[styles.speakBtnText, { color: theme.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.speakBtnText, { color: theme.textPrimary }]}>
                   {STATUS_SHORT_NL[itemState.status]}
                 </Text>
               </View>
@@ -131,7 +129,6 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
 
             <Pressable
               onPress={handleTogglePin}
-              hitSlop={6}
               accessibilityRole="button"
               accessibilityState={{ selected: itemState.pinned }}
               accessibilityLabel={
@@ -186,6 +183,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
   },
@@ -194,7 +192,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    minHeight: 42,
+    minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1.5,
@@ -205,17 +203,19 @@ const styles = StyleSheet.create({
   },
   speakGroup: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
   speakBtn: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 6,
-    minHeight: 42,
+    minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
@@ -238,8 +238,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   pinBtn: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",

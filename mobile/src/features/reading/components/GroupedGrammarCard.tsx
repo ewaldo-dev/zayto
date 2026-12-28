@@ -170,9 +170,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
       </View>
 
       {exampleRow && (
-        <View
-          style={[styles.exampleBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.exampleBox}>
           <View style={styles.exampleBadgeRow}>
             <Sparkles size={12} color={theme.primaryText} />
             <Text style={[styles.exampleBadgeText, { color: theme.primaryText }]}>Voorbeeld</Text>
@@ -203,7 +201,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               {exampleRow.exampleExplanationNl}
             </Text>
           )}
-        </View>
+        </SurfaceCard>
       )}
 
       <View style={styles.itemsList}>
@@ -318,9 +316,6 @@ const styles = StyleSheet.create({
   },
   termRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
   exampleBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
     gap: 8,
   },
   exampleBadgeRow: { flexDirection: "row", alignItems: "center", gap: 5 },

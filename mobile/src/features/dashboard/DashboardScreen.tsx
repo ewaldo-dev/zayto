@@ -9,7 +9,15 @@ import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { DualScriptText } from "../../components/typography/DualScriptText";
-import { LevelBadge, PILL_ICON_SIZE, Pill, resolvePillColors, SurfaceCard } from "@suryoye-ui";
+import {
+  LevelBadge,
+  PILL_ICON_SIZE,
+  Pill,
+  PressableScale,
+  resolvePillColors,
+  SurfaceCard,
+} from "@suryoye-ui";
+import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
@@ -256,15 +264,17 @@ export default function DashboardScreen() {
         {/* 4. 2-Column Bento Grid (unlocked after first lesson to avoid day-1 choice overload) */}
         {!isBrandNewScriptLearner && (
           <View style={styles.bentoRow}>
-            <Pressable
+            <PressableScale
               onPress={openReview}
-              style={({ pressed }) => [
+              accessibilityRole="button"
+              borderRadius={16}
+              showPressTint
+              activeScale={0.97}
+              style={[
                 styles.bentoTile,
                 {
                   backgroundColor: hasReviewActivity ? theme.oliveSoft : theme.surfaceElevated,
                   borderColor: hasReviewActivity ? theme.olive : theme.border,
-                  opacity: pressed ? 0.9 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
                 },
               ]}
             >
@@ -294,20 +304,22 @@ export default function DashboardScreen() {
                     ? "Alles bijgewerkt"
                     : "Beschikbaar na les 1"}
               </Text>
-            </Pressable>
+            </PressableScale>
 
-            <Pressable
+            <PressableScale
               onPress={() => {
                 triggerImpactHaptic("light");
                 router.push("/(tabs)/dictionary");
               }}
-              style={({ pressed }) => [
+              accessibilityRole="button"
+              borderRadius={16}
+              showPressTint
+              activeScale={0.97}
+              style={[
                 styles.bentoTile,
                 {
                   backgroundColor: theme.goldSoft,
                   borderColor: theme.goldBorder,
-                  opacity: pressed ? 0.9 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
                 },
               ]}
             >
@@ -322,7 +334,7 @@ export default function DashboardScreen() {
               )}
               <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Woordenboek</Text>
               <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>Zoek & luister</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         )}
 
@@ -388,7 +400,7 @@ const styles = StyleSheet.create({
   },
   bentoTile: {
     flex: 1,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 15,
   },
@@ -401,16 +413,16 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   bentoMetric: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 22,
     marginBottom: 2,
   },
   bentoTitle: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
   },
   bentoSub: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     marginTop: 2,
   },
@@ -421,13 +433,14 @@ const styles = StyleSheet.create({
   placementCard: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
+    minHeight: 44,
     columnGap: 8,
     rowGap: 4,
   },
   placementPrompt: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 18,
     flex: 1,
@@ -442,7 +455,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   placementActionText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },
 });

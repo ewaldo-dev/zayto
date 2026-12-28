@@ -60,13 +60,13 @@ describe("SectionHeader", () => {
 
   test("OptionSheetSection composes SectionHeader when label is provided and supports hint-only", async () => {
     const { getByRole, getByText, rerender, queryByRole } = await render(
-      <OptionSheetSection label="GELUID" hint="Korte uitleg">
+      <OptionSheetSection label="Geluid" hint="Korte uitleg">
         <Text>Optie A</Text>
       </OptionSheetSection>
     );
 
     const header = getByRole("header");
-    expect(header.props.children).toBe("GELUID");
+    expect(header.props.children).toBe("Geluid");
     expect(getByText("Korte uitleg")).toBeTruthy();
 
     await rerender(

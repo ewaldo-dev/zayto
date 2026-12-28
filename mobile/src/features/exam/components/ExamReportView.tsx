@@ -55,7 +55,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
       abortReason={abortReason}
       pillarScoreCard={
         <PillarScoreCard
-          sectionLabel="SCORE PER VAARDIGHEID (MIN. 60% PER PIJLER, 80% TOTAAL)"
+          sectionLabel="Score per vaardigheid (min. 60% per pijler, 80% totaal)"
           pillarScores={evaluation.pillarScores}
         />
       }
@@ -94,7 +94,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
         <SurfaceCard tone="elevated" padding="md" style={styles.missedCard}>
           <SectionHeader
             variant="kicker"
-            title={`AANDACHTSPUNTEN (${evaluation.missedQuestions.length})`}
+            title={`Aandachtspunten (${evaluation.missedQuestions.length})`}
             style={styles.sectionLabel}
           />
           {evaluation.missedQuestions.map((q, idx) =>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
@@ -51,6 +51,19 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
     eligible: isComplete && questions.length > 0 && correctCount === questions.length,
     moment: "chapter_story_perfect",
   });
+
+  const current = questions[questionIndex];
+  const optionItems: QuizOptionItem[] = useMemo(
+    () =>
+      current
+        ? current.optionsNl.map((option) => ({
+            id: option,
+            labelPrimary: option,
+            isCorrect: option === current.correctOptionNl,
+          }))
+        : [],
+    [current]
+  );
 
   if (isComplete) {
     const total = questions.length;
@@ -122,18 +135,12 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
     );
   }
 
-  const current = questions[questionIndex];
   if (!current) return null;
 
   const selectedOption = answersByQuestionId[current.id] ?? null;
   const isAnswered = selectedOption !== null;
   const isCorrect = selectedOption === current.correctOptionNl;
   const isLast = questionIndex + 1 >= questions.length;
-  const optionItems: QuizOptionItem[] = current.optionsNl.map((option) => ({
-    id: option,
-    labelPrimary: option,
-    isCorrect: option === current.correctOptionNl,
-  }));
 
   return (
     <View style={styles.questionContainer}>
@@ -215,6 +222,7 @@ const styles = StyleSheet.create({
   },
   topMetaRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
@@ -223,6 +231,7 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   promptText: {
     fontFamily: SURAYT_FONTS.latinBold,

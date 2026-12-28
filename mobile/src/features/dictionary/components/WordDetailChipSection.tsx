@@ -45,6 +45,7 @@ export const WordDetailChipSection: React.FC<WordDetailChipSectionProps> = ({
           return (
             <Pressable
               key={item.word.id}
+              accessibilityRole="button"
               onPress={() => {
                 triggerSelectionHaptic();
                 suraytAudio.stop();
@@ -94,6 +95,8 @@ const styles = StyleSheet.create({
   relatedChip: {
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
+    justifyContent: "center",
     paddingHorizontal: 10,
     paddingVertical: 6,
   },

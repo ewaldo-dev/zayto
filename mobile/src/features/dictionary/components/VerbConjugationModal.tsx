@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     paddingHorizontal: 12,
     paddingVertical: 8,
     gap: 8,
@@ -116,10 +116,12 @@ const styles = StyleSheet.create({
   },
   latCol: {
     flex: 1,
+    minWidth: 0,
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
   },
   sertoCol: {
+    flexShrink: 1,
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 21,
     lineHeight: 34,

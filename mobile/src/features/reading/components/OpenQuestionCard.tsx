@@ -75,6 +75,8 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
       ]}
     >
       <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
         onPress={() => {
           triggerSelectionHaptic();
           setExpanded((prev) => !prev);
@@ -229,7 +231,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 10,
   },
-  bodyMain: { flex: 1, gap: 4 },
+  bodyMain: { flex: 1, minWidth: 0, gap: 4 },
   statusCol: { alignItems: "center", gap: 6, paddingTop: 2 },
   qLatin: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, lineHeight: 20 },
   qSerto: {

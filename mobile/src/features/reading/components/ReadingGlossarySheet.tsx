@@ -273,14 +273,8 @@ const styles = StyleSheet.create({
   audioBtn: {
     marginTop: 4,
   },
-  audioBtnText: {
-    fontSize: 13,
-  },
   allLinkBtn: {
     marginTop: 6,
-  },
-  allLinkText: {
-    fontSize: 13,
   },
   listWrap: {
     paddingHorizontal: 16,

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     marginTop: -2,
     textAlign: "center",
   },
-  textCol: { flex: 1 },
+  textCol: { flex: 1, minWidth: 0 },
   kicker: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 10,

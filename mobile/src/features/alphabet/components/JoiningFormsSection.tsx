@@ -31,7 +31,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
   return (
     <View style={styles.wrapper}>
       <SectionHeader
-        title="VERBINDINGSVORMEN"
+        title="Verbindingsvormen"
         variant="kicker"
         right={
           <Pill

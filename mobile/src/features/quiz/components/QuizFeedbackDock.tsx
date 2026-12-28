@@ -171,6 +171,7 @@ const styles = StyleSheet.create({
   },
   dialogueRecapText: {
     flex: 1,
+    minWidth: 0,
   },
   dialogueNlText: {
     fontFamily: "NotoSans-Regular",
@@ -178,11 +179,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   nextBtn: {
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-  },
-  nextBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 16,
+    marginTop: 2,
   },
 });

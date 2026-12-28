@@ -79,7 +79,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
         haptic={false}
         onPress={onToggleSilent}
       />
-      <OptionSheetSection label="GELUID">
+      <OptionSheetSection label="Geluid">
         <SheetOptionRow
           icon={
             autoPlayAudio ? (
@@ -103,7 +103,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
       </OptionSheetSection>
 
       {hasSpeakingSupport && (
-        <OptionSheetSection label="MEESPREKEN" hint={SPEAKING_PRIVACY_HINT_NL}>
+        <OptionSheetSection label="Meespreken" hint={SPEAKING_PRIVACY_HINT_NL}>
           {speakingOptions.map((opt) => {
             const isSelected = speakingMode === opt.mode;
             const Icon = opt.mode === "silent" ? MicOff : Mic;

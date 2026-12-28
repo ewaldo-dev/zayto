@@ -102,7 +102,6 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
           accessibilityLabel="Uitspraak-hint"
           leadingIcon={<Eye size={14} color={theme.textSecondary} />}
           style={styles.inlineAudioPill}
-          textStyle={{ color: theme.textSecondary }}
         />
       )}
 

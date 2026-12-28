@@ -135,7 +135,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
         )}
 
         {prompt.phoneticMirrorNl && (
-          <Text style={[styles.mirrorText, { color: theme.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.mirrorText, { color: theme.textSecondary }]}>
             {prompt.phoneticMirrorNl}
           </Text>
         )}

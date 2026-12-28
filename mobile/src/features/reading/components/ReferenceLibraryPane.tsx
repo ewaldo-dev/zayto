@@ -17,7 +17,7 @@ import {
 } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { cleanSertoDisplay, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 export type ReferencePaneMode = "readings" | "surcofo";
 
@@ -231,7 +231,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                     <View style={styles.storyMeta}>
                       {Boolean(story.titleSuraytSerto) && (
                         <Text style={[styles.storySerto, { color: theme.textPrimary }]}>
-                          {padSertoText(story.titleSuraytSerto)}
+                          {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
                         </Text>
                       )}
                       <Text style={[styles.storyLatin, { color: theme.textPrimary }]}>
@@ -301,11 +301,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
             ) : (
               surcofoGroups.map((group) => (
                 <View key={group.key} style={styles.groupBlock}>
-                  <SectionHeader
-                    variant="kicker"
-                    title={group.labelNl}
-                    style={styles.groupHeader}
-                  />
+                  <SectionHeader variant="kicker" title={group.labelNl} />
                   <View style={styles.groupList}>
                     {group.sections.map((sec) => {
                       const tableCount =

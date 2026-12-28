@@ -119,6 +119,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
           <Pressable
             onPress={handleClear}
             hitSlop={10}
+            accessibilityRole="button"
             accessibilityLabel="Wis invoer"
             style={[styles.clearBtn, { backgroundColor: theme.surface }]}
           >
@@ -139,7 +140,6 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
           disabled={!canCheck}
           onPress={handleCheck}
           style={styles.checkBtn}
-          labelStyle={styles.checkBtnText}
         />
       )}
     </View>
@@ -194,10 +194,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   checkBtn: {
-    paddingVertical: 15,
     marginTop: 4,
-  },
-  checkBtnText: {
-    fontSize: 16,
   },
 });

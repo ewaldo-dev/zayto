@@ -35,7 +35,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
   const targetChunks = useMemo(() => buildSertoTileChunks(word.suraytSerto), [word.suraytSerto]);
 
-  const distractorKey = JSON.stringify(extraDistractorTiles ?? []);
+  const distractorKey = (extraDistractorTiles ?? []).join("\u0000");
 
   const shuffledTiles = useMemo(() => {
     const baseItems: TileItem[] = targetChunks.map((chunk, idx) => ({
@@ -43,7 +43,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       raw: chunk.raw,
       display: chunk.display,
     }));
-    const distractors: string[] = JSON.parse(distractorKey);
+    const distractors: string[] = distractorKey ? distractorKey.split("\u0000") : [];
     const distractorItems: TileItem[] = distractors.map((raw, offset) => ({
       idx: targetChunks.length + offset,
       raw,
@@ -176,7 +176,6 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           label="Controleer"
           disabled={!canCheck}
           onPress={handleCheck}
-          style={styles.checkBtn}
         />
       )}
     </View>
@@ -274,12 +273,5 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     paddingHorizontal: 10,
     flexShrink: 0,
-  },
-  checkBtn: {
-    paddingVertical: 15,
-    borderRadius: 14,
-  },
-  checkBtnText: {
-    fontSize: 16,
   },
 });
