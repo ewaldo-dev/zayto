@@ -2,6 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, BookOpen, Clock, Volume2 } from "lucide-react-native";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "../../../components/suryoye-ui/Pill";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -28,6 +29,7 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
   onOpenPostReview,
 }) => {
   const theme = useSuryoyeTheme();
+  const neutralColors = resolvePillColors("neutral", theme);
   const minutes = estimateStoryMinutes(sentenceCount);
 
   return (
@@ -71,28 +73,20 @@ export const StoryIntroView: React.FC<StoryIntroViewProps> = ({
         </View>
 
         <View style={styles.metaRow}>
-          <View
-            style={[
-              styles.metaPill,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Volume2 size={14} color={theme.primaryText} />
-            <Text style={[styles.metaText, { color: theme.textSecondary }]}>
-              {sentenceCount} zinnen met audio
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.metaPill,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Clock size={14} color={theme.textSecondary} />
-            <Text style={[styles.metaText, { color: theme.textSecondary }]}>
-              Ongeveer {minutes} min
-            </Text>
-          </View>
+          <Pill
+            size="sm"
+            tone="neutral"
+            bordered
+            label={`${sentenceCount} zinnen met audio`}
+            leadingIcon={<Volume2 size={PILL_ICON_SIZE.sm} color={neutralColors.text} />}
+          />
+          <Pill
+            size="sm"
+            tone="neutral"
+            bordered
+            label={`Ongeveer ${minutes} min`}
+            leadingIcon={<Clock size={PILL_ICON_SIZE.sm} color={neutralColors.text} />}
+          />
         </View>
 
         <Text style={[styles.tipText, { color: theme.textMuted }]}>
@@ -197,19 +191,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     marginTop: 4,
-  },
-  metaPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  metaText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
   tipText: {
     fontFamily: SURAYT_FONTS.latinRegular,

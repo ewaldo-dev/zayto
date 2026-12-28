@@ -73,6 +73,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
 
   const joiningModel = buildLetterJoiningForms(letter);
   const formCountLabel = getLetterFormCountLabelNl(letter);
+  const formCountTone = joiningModel.isRightOnly ? "terracotta" : "olive";
   const soundSummary = getLetterSoundSummaryNl(letter);
   const pronunciationNote = getLetterPronunciationNoteNl(letter);
   const contrastTwin = getLetterContrastTwin(letter.orderSyriac);
@@ -200,35 +201,17 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
 
               <View style={styles.heroRight}>
                 <View style={styles.badgeRow}>
-                  <View
-                    style={[
-                      styles.infoBadge,
-                      {
-                        backgroundColor: joiningModel.isRightOnly
-                          ? theme.terracottaSoft
-                          : theme.oliveSoft,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.infoBadgeText,
-                        {
-                          color: joiningModel.isRightOnly ? theme.terracottaText : theme.oliveText,
-                        },
-                      ]}
-                    >
-                      {joiningModel.isRightOnly
+                  <Pill
+                    label={
+                      joiningModel.isRightOnly
                         ? `${formCountLabel} (alleen rechts)`
-                        : `${formCountLabel} (beide kanten)`}
-                    </Text>
-                  </View>
+                        : `${formCountLabel} (beide kanten)`
+                    }
+                    size="sm"
+                    tone={formCountTone}
+                  />
                   {letter.isBegadkefat && (
-                    <View style={[styles.infoBadge, { backgroundColor: theme.goldSoft }]}>
-                      <Text style={[styles.infoBadgeText, { color: theme.textPrimary }]}>
-                        Hard en zacht paar
-                      </Text>
-                    </View>
+                    <Pill label="Hard en zacht paar" size="sm" tone="gold" />
                   )}
                 </View>
 
@@ -364,15 +347,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
-  },
-  infoBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  infoBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   audioErrorBanner: {
     fontFamily: SURAYT_FONTS.latinRegular,

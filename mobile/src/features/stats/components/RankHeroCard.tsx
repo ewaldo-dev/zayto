@@ -11,9 +11,10 @@ import Animated, {
 import Svg, { Circle } from "react-native-svg";
 import { BookCheck, Flame, Target } from "lucide-react-native";
 import { LevelBadge } from "../../../components/suryoye-ui/LevelBadge";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { LevelProgress } from "../../../engine/levels";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { CARD_SHADOW, LETTER_SPACING, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
+import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { formatRankTitle, PhaseAwareLearnedKpi } from "../model/statsModel";
 
@@ -151,11 +152,12 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
         </View>
 
         <View style={styles.infoCol}>
-          <View style={[styles.levelPill, { backgroundColor: theme.oliveSoft }]}>
-            <Text style={[styles.levelPillText, { color: theme.oliveText }]}>
-              Niveau {levelProgress.level}
-            </Text>
-          </View>
+          <Pill
+            size="sm"
+            tone="olive"
+            label={`Niveau ${levelProgress.level}`}
+            style={styles.levelBadgeLayout}
+          />
 
           <Text style={[styles.rankTitle, { color: theme.textPrimary }]}>
             {formatRankTitle(levelProgress.tier)}
@@ -258,18 +260,8 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     flexShrink: 1,
   },
-  levelPill: {
+  levelBadgeLayout: {
     alignSelf: "flex-start",
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: RADII.pill,
-    flexShrink: 0,
-  },
-  levelPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: LETTER_SPACING.badge,
-    fontVariant: [...TABULAR_NUMS],
   },
   xpPrimary: {
     fontFamily: SURAYT_FONTS.latinRegular,

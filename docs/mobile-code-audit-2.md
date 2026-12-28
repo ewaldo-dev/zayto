@@ -138,7 +138,26 @@ reuse `PILL_SCROLL_ROW_HIT_SLOP` (`{ top: 10, bottom: 10, left: 0, right: 0 }`).
 | `features/feedback/components/FeedbackSheetModal.tsx` (365) | 81-107 (284-293) | Feedback category chips (`selected` solid primary, unselected surface) | `Pill` `size="md"` `tone="solidPrimary"` selected / `"neutral"` unselected; `selected`, `disabled={submitting}` |
 | `components/exercises/SentenceWordBuilder.tsx` (363) | 137-152 (273-284) | `Luister als hint` soft audio pill (Volume2 + text) | `Pill` `size="md"` `tone="primary"` `leadingIcon={<Volume2 />}` |
 
-#### 2.1c Static badges and score pills
+#### 2.1c Static badges and score pills [COMPLETED]
+
+Completed across 21 files. `Pill` gained `solidSuccess`, `solidTerracotta`, and `solidError`
+(theme fill tokens with matching `on*` ink and same-fill borders when `bordered`), plus shared
+`resolvePillColors()` and `PILL_ICON_SIZE` (`xs` 11, `sm` 13, `md` 15) exports imported directly
+from `Pill.tsx`. Writing score pills use the solid tones and derive their card border from the same
+resolver; `StruggleWordsCard.missPill` was removed.
+
+Additional call sites found during migration: `SentenceWordBuilder` context badge,
+`WordOfTheDayCard` category, `RankHeroCard` level, `PassportStageCard` stamp, and the stage badge in
+`JoiningHeroPodium`. The `Beluister` labels in `ScriptIntroCardView` and `JoiningHeroPodium` are
+visual cues inside the existing `Pressable` cards, so they stay static `Pill` badges; the example
+audio circle remains in 2.3. `DashboardScreen` uses `md` pills with `LevelBadge size={20}` and
+`headerPills` wrapping; `LetterCard` uses a wrapping footer without truncation for the tight 360dp
+three-column grid. `GroupedGrammarCard` was already migrated in 2.1a.
+
+Not migrated: `FeedbackPromptBanner` glass capsule, `LearnPathScreen.jumpPill` CTA, audio controls
+(`AudioPromptCard.slowPill`, `StudyTableCard.audioBadge`, `ScriptIntroCardView` example audio),
+inverse `Hero*Cards.heroPill` labels, `ReferenceLibraryPane` circular order markers/plain meta text,
+`ContrastTwinCard.twinBadge`, and `ExamTopBar.fixedPill`.
 
 | File (LOC) | Lines (styles) | Current badge | Target |
 |---|---|---|---|
@@ -1073,7 +1092,7 @@ to these files.
 |---|---|---|---|---|
 | `Pill` batches 2.1a Reading & Story [COMPLETED] | High | Low | Low | Done via `PILL_ROW_HIT_SLOP`; 29 call sites across 13 files (incl. `ReadingSentenceBlock` `Vertaling` & `ReadingAudioBar` `speedBtn`) |
 | `Pill` batch 2.1b Dictionary, Surcofo, Alphabet & Writing (+ Settings/Feedback) [COMPLETED] | High | Low | Low | Done across 12 files; extra alphabet chips, SuryoyeButton deviations, and custom exclusions documented above |
-| `Pill` batch 2.1c static badges + solid score tones | Medium | Low | Low | Add `solidSuccess`, `solidTerracotta`, `solidError` tones; remove `missPill` radius override |
+| `Pill` batch 2.1c static badges + solid score tones [COMPLETED] | Medium | Low | Low | Done via `solidSuccess`/`solidTerracotta`/`solidError`, shared icon/color helpers, 18 static-badge files, and `missPill` removal; extra sites and exclusions documented below |
 | `AudioIconButton` fixed scale + circular audio migrations (2.3) | High | Low to medium | Low to medium | xl/hero/solid/paused; 9 call sites; visual normalization |
 | `EmptyStateView` inline variant (2.4) | Medium | Low | Low | 8 inline empty sites; pair with SurfaceCard |
 | `SuryoyeButton` remaining CTAs (2.2) | Medium | Low | Low | 5 files; watch dock heights and haptics |

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
 import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { SentenceRow, WordRow } from "../../../db/schema";
@@ -183,16 +184,7 @@ const ExampleRow: React.FC<ExampleRowProps> = ({
       <View style={styles.textWrap}>
         {isExpression && (
           <View style={styles.badgeRow}>
-            <View
-              style={[
-                styles.expressionBadge,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.expressionBadgeText, { color: theme.textMuted }]}>
-                Uitdrukking
-              </Text>
-            </View>
+            <Pill size="xs" tone="neutral" bordered label="Uitdrukking" />
           </View>
         )}
 
@@ -326,16 +318,6 @@ const styles = StyleSheet.create({
   badgeRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  expressionBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  expressionBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
   },
   sertoText: {
     alignSelf: "stretch",

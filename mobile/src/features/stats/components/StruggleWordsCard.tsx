@@ -79,7 +79,6 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
                 label={`${Math.max(1, item.lapses, item.totalReviews - item.totalCorrect)}x fout`}
                 tone="primary"
                 size="xs"
-                style={styles.missPill}
               />
 
               {(item.audioUrl || item.audioAltUrl) && (
@@ -138,5 +137,4 @@ const styles = StyleSheet.create({
     paddingRight: 10,
   },
   wordTrans: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
-  missPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexShrink: 0 },
 });

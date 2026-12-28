@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { MoveLeft } from "lucide-react-native";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "../../../components/suryoye-ui/Pill";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { LetterJoiningModel } from "../model/alphabetHubModel";
@@ -25,6 +26,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
   showIntro = true,
 }) => {
   const theme = useSuryoyeTheme();
+  const rtlPillColors = resolvePillColors("primary", theme);
 
   return (
     <View style={styles.wrapper}>
@@ -32,10 +34,18 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]} accessibilityRole="header">
           VERBINDINGSVORMEN
         </Text>
-        <View style={[styles.rtlPillWrap, { backgroundColor: theme.primarySoft }]}>
-          <MoveLeft size={13} color={theme.primaryText} strokeWidth={2.2} />
-          <Text style={[styles.rtlPillText, { color: theme.primaryText }]}>Rechts naar links</Text>
-        </View>
+        <Pill
+          label="Rechts naar links"
+          size="sm"
+          tone="primary"
+          leadingIcon={
+            <MoveLeft
+              size={PILL_ICON_SIZE.sm}
+              color={rtlPillColors.text}
+              strokeWidth={2.2}
+            />
+          }
+        />
       </View>
 
       {!compact && showIntro && (
@@ -117,18 +127,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     letterSpacing: 0.8,
-  },
-  rtlPillWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  rtlPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   introText: {
     fontFamily: SURAYT_FONTS.latinRegular,

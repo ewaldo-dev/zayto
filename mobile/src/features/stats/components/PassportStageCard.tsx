@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { PressableScale } from "../../../components/suryoye-ui/PressableScale";
 import {
   ScriptMasteryBreakdown,
@@ -9,7 +10,7 @@ import {
 } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { CARD_SHADOW, LETTER_SPACING, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
+import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { InkMosaicGroup, PassportStageItem } from "../model/statsModel";
 import {
@@ -120,11 +121,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
               {stage.summaryMetaNl}
             </Text>
             {isCompleted && stage.stampLabelNl && (
-              <View style={[styles.stampBadge, { backgroundColor: theme.oliveSoft }]}>
-                <Text style={[styles.stampText, { color: theme.oliveText }]}>
-                  {stage.stampLabelNl}
-                </Text>
-              </View>
+              <Pill size="xs" tone="olive" label={stage.stampLabelNl} />
             )}
           </View>
         </View>
@@ -291,19 +288,6 @@ const styles = StyleSheet.create({
   },
   chevronExpanded: {
     transform: [{ rotate: "180deg" }],
-  },
-  stampBadge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: RADII.pill,
-    flexShrink: 0,
-  },
-  stampText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: LETTER_SPACING.badge,
-    fontVariant: [...TABULAR_NUMS],
   },
   body: {
     marginTop: 14,

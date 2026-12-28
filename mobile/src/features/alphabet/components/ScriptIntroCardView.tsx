@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
@@ -35,6 +36,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
   const theme = useSuryoyeTheme();
   const hasMainAudio = Boolean(card.audioUrl || card.audioAltUrl);
   const isRightOnly = card.joiningType === "right_only";
+  const audioBadgeColors = resolvePillColors("primary", theme);
 
   const playMainAudio = () => {
     if (!hasMainAudio) return;
@@ -105,10 +107,14 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
             {padSertoText(card.sertoMain)}
           </Text>
           {hasMainAudio && (
-            <View style={[styles.tileAudioBadge, { backgroundColor: theme.primarySoft }]}>
-              <Volume2 size={14} color={theme.primaryText} />
-              <Text style={[styles.tileAudioText, { color: theme.primaryText }]}>Beluister</Text>
-            </View>
+            <Pill
+              label="Beluister"
+              size="sm"
+              tone="primary"
+              leadingIcon={
+                <Volume2 size={PILL_ICON_SIZE.sm} color={audioBadgeColors.text} />
+              }
+            />
           )}
         </Pressable>
       )}
@@ -244,18 +250,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "center",
-  },
-  tileAudioBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  tileAudioText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   identityRow: {
     alignItems: "center",

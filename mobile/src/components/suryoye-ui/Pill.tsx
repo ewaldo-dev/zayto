@@ -10,7 +10,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme, withAlpha } from "../../theme/colors";
+import { SuryoyeTheme, useSuryoyeTheme, withAlpha } from "../../theme/colors";
 import { LETTER_SPACING, RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 
@@ -23,9 +23,19 @@ export type PillTone =
   | "neutral"
   | "elevated"
   | "solidPrimary"
-  | "solidTranslucent";
+  | "solidTranslucent"
+  | "solidSuccess"
+  | "solidTerracotta"
+  | "solidError";
 
 export type PillSize = "xs" | "sm" | "md";
+
+/** Shared leading-icon sizes for static badges and interactive pills. */
+export const PILL_ICON_SIZE: Record<PillSize, number> = {
+  xs: 11,
+  sm: 13,
+  md: 15,
+};
 
 export interface PillBaseProps {
   label: string;
@@ -194,9 +204,14 @@ export const Pill: React.FC<PillProps> = ({
   );
 };
 
-function resolvePillColors(
+/**
+ * Resolves background, foreground, and border tokens for a Pill tone.
+ * Exported so callers can derive matching icon colors and score accents
+ * from the same source of truth.
+ */
+export function resolvePillColors(
   tone: PillTone,
-  theme: ReturnType<typeof useSuryoyeTheme>
+  theme: SuryoyeTheme
 ): { bg: string; text: string; border: string } {
   switch (tone) {
     case "olive":
@@ -231,6 +246,12 @@ function resolvePillColors(
         text: theme.onSolid,
         border: withAlpha(theme.onSolid, 0.3),
       };
+    case "solidSuccess":
+      return { bg: theme.success, text: theme.onSuccess, border: theme.success };
+    case "solidTerracotta":
+      return { bg: theme.terracotta, text: theme.onTerracotta, border: theme.terracotta };
+    case "solidError":
+      return { bg: theme.error, text: theme.onError, border: theme.error };
     case "primary":
     default:
       return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primary };

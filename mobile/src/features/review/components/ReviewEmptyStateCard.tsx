@@ -10,6 +10,7 @@ import {
   Volume2,
 } from "lucide-react-native";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "../../../components/suryoye-ui/Pill";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";
@@ -58,6 +59,7 @@ export function ReviewEmptyStateCard({
   onGoToLearnPath,
 }: ReviewEmptyStateCardProps) {
   const theme = useSuryoyeTheme();
+  const neutralColors = resolvePillColors("neutral", theme);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
   const ReviewTabIcon = TAB_ICONS.review;
@@ -99,16 +101,14 @@ export function ReviewEmptyStateCard({
 
       <View style={[styles.pillarRow, compact && styles.pillarRowCompact]}>
         {PRACTICE_PILLARS.map(({ key, label, Icon }) => (
-          <View
+          <Pill
             key={key}
-            style={[
-              styles.pillarChip,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Icon size={13} color={theme.primaryText} />
-            <Text style={[styles.pillarLabel, { color: theme.textSecondary }]}>{label}</Text>
-          </View>
+            size="sm"
+            tone="neutral"
+            bordered
+            label={label}
+            leadingIcon={<Icon size={PILL_ICON_SIZE.sm} color={neutralColors.text} />}
+          />
         ))}
       </View>
 
@@ -222,19 +222,6 @@ const styles = StyleSheet.create({
   },
   pillarRowCompact: {
     marginBottom: 12,
-  },
-  pillarChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  pillarLabel: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
   },
   unlockHint: {
     fontFamily: "NotoSans-Regular",

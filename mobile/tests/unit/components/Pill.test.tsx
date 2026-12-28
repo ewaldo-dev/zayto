@@ -3,8 +3,11 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
 import {
   Pill,
+  PILL_ICON_SIZE,
   PILL_ROW_HIT_SLOP,
   PILL_SCROLL_ROW_HIT_SLOP,
+  resolvePillColors,
+  type PillTone,
 } from "../../../src/components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
@@ -218,5 +221,64 @@ describe("Pill", () => {
     expect(selectedStyle.borderWidth).toBe(1);
     expect(selectedStyle.opacity).toBe(1);
     expect(selectedLabel.color).toBe(theme.textSecondary);
+  });
+
+  describe("solid score tones", () => {
+    const solidTones: {
+      tone: PillTone;
+      fill: "success" | "terracotta" | "error";
+      ink: "onSuccess" | "onTerracotta" | "onError";
+    }[] = [
+      { tone: "solidSuccess", fill: "success", ink: "onSuccess" },
+      { tone: "solidTerracotta", fill: "terracotta", ink: "onTerracotta" },
+      { tone: "solidError", fill: "error", ink: "onError" },
+    ];
+
+    it.each(solidTones)("$tone maps to fill and ink tokens in light and dark", (spec) => {
+      for (const mode of ["light", "dark"] as const) {
+        const theme = buildSuryoyeTheme(mode);
+        expect(resolvePillColors(spec.tone, theme)).toEqual({
+          bg: theme[spec.fill],
+          text: theme[spec.ink],
+          border: theme[spec.fill],
+        });
+      }
+    });
+
+    it("exports shared icon sizes", () => {
+      expect(PILL_ICON_SIZE).toEqual({ xs: 11, sm: 13, md: 15 });
+    });
+
+    it("renders solidError with a transparent border when bordered is omitted", async () => {
+      const theme = buildSuryoyeTheme("light");
+      const { getByTestId, getByText } = await render(
+        <Pill testID="solid-error" label="40%" tone="solidError" />
+      );
+
+      const containerStyle = StyleSheet.flatten(getByTestId("solid-error").props.style) as {
+        backgroundColor?: string;
+        borderColor?: string;
+      };
+      const labelStyle = StyleSheet.flatten(getByText("40%").props.style) as { color?: string };
+
+      expect(containerStyle.backgroundColor).toBe(theme.error);
+      expect(containerStyle.borderColor).toBe("transparent");
+      expect(labelStyle.color).toBe(theme.onError);
+    });
+
+    it("renders a fill-colored border for bordered solidError", async () => {
+      const theme = buildSuryoyeTheme("light");
+      const { getByTestId } = await render(
+        <Pill testID="bordered-solid-error" label="40%" tone="solidError" bordered />
+      );
+
+      const containerStyle = StyleSheet.flatten(getByTestId("bordered-solid-error").props.style) as {
+        backgroundColor?: string;
+        borderColor?: string;
+      };
+
+      expect(containerStyle.backgroundColor).toBe(theme.error);
+      expect(containerStyle.borderColor).toBe(theme.error);
+    });
   });
 });

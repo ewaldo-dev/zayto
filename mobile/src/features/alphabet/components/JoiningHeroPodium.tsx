@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "../../../components/suryoye-ui/Pill";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { LetterJoiningFormCard } from "../model/letterJoiningModel";
@@ -34,6 +34,8 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const isIsolated = activeCard.key === "isolated";
+  const stageTone = isIsolated ? "neutral" : "primary";
+  const audioPillColors = resolvePillColors("primary", theme);
   const showBasisAnchor = !isIsolated && !isRightOnly;
   const showContextWord = activeCard.contextSerto !== activeCard.glyphSerto;
 
@@ -46,21 +48,7 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
     >
       {/* Top metadata row: active positional badge + clickable Basis reference anchor */}
       <View style={styles.topRow}>
-        <View
-          style={[
-            styles.stageBadge,
-            { backgroundColor: isIsolated ? theme.surface : theme.primarySoft },
-          ]}
-        >
-          <Text
-            style={[
-              styles.stageBadgeText,
-              { color: isIsolated ? theme.textSecondary : theme.primaryText },
-            ]}
-          >
-            {activeCard.stageBadgeNl}
-          </Text>
-        </View>
+        <Pill label={activeCard.stageBadgeNl} size="sm" tone={stageTone} />
 
         {showBasisAnchor && (
           <Pill
@@ -120,10 +108,14 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
         </View>
 
         {hasAudio && (
-          <View style={[styles.audioPill, { backgroundColor: theme.primarySoft }]}>
-            <Volume2 size={14} color={theme.primaryText} />
-            <Text style={[styles.audioPillText, { color: theme.primaryText }]}>Beluister</Text>
-          </View>
+          <Pill
+            label="Beluister"
+            size="sm"
+            tone="primary"
+            leadingIcon={
+              <Volume2 size={PILL_ICON_SIZE.sm} color={audioPillColors.text} />
+            }
+          />
         )}
       </Pressable>
 
@@ -185,15 +177,6 @@ const styles = StyleSheet.create({
     minHeight: 30,
     gap: 8,
   },
-  stageBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  stageBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-  },
   basisGlyph: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 18,
@@ -242,18 +225,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "center",
-  },
-  audioPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  audioPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   contextStrip: {
     marginTop: 10,

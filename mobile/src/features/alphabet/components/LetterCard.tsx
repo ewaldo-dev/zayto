@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Bookmark, Volume2 } from "lucide-react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -41,6 +42,7 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
   const theme = useSuryoyeTheme();
   const isRightOnly = letter.joiningType === "right_only";
   const formCountLabel = getLetterFormCountLabelNl(letter);
+  const formCountTone = isRightOnly ? "terracotta" : "neutral";
 
   const hasExplicitAudioProps = isAudioLoading !== undefined || isAudioPlaying !== undefined;
   const itemStatus = useAudioItemPlaybackStatus(
@@ -134,22 +136,7 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
       </Text>
 
       <View style={styles.footerRow}>
-        <View
-          style={[
-            styles.formPill,
-            { backgroundColor: isRightOnly ? theme.terracottaSoft : theme.surface },
-          ]}
-        >
-          <Text
-            style={[
-              styles.formPillText,
-              { color: isRightOnly ? theme.terracottaText : theme.textMuted },
-            ]}
-            numberOfLines={1}
-          >
-            {formCountLabel}
-          </Text>
-        </View>
+        <Pill label={formCountLabel} size="xs" tone={formCountTone} />
         {isSaved && (
           <Bookmark
             size={11}
@@ -228,18 +215,11 @@ const styles = StyleSheet.create({
   footerRow: {
     marginTop: 5,
     minHeight: 18,
+    width: "100%",
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-  },
-  formPill: {
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-  },
-  formPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
   },
 });

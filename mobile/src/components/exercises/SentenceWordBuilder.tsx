@@ -112,12 +112,8 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
 
   return (
     <View style={styles.wrapper}>
-      <View
-        style={[styles.contextBadge, { backgroundColor: theme.surface, borderColor: theme.border }]}
-      >
-        <Text style={[styles.contextBadgeText, { color: theme.textSecondary }]}>
-          {contextLabel}
-        </Text>
+      <View style={styles.contextBadgeWrap}>
+        <Pill label={contextLabel} size="sm" tone="neutral" bordered />
       </View>
 
       <View
@@ -231,17 +227,10 @@ const styles = StyleSheet.create({
   wrapper: {
     width: "100%",
   },
-  contextBadge: {
+  contextBadgeWrap: {
     alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
     marginBottom: 10,
-  },
-  contextBadgeText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
+    maxWidth: "100%",
   },
   promptCard: {
     borderRadius: 20,

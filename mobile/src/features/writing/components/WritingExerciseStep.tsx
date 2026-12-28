@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill, PillTone, resolvePillColors } from "../../../components/suryoye-ui/Pill";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -111,18 +111,13 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
     });
   };
 
-  const scoreTone =
+  const scoreTone: PillTone =
     ctrl.evaluation?.tier === "pass"
-      ? theme.success
+      ? "solidSuccess"
       : ctrl.evaluation?.tier === "close"
-        ? theme.terracotta
-        : theme.error;
-  const scoreOnTone =
-    ctrl.evaluation?.tier === "pass"
-      ? theme.onSuccess
-      : ctrl.evaluation?.tier === "close"
-        ? theme.onTerracotta
-        : theme.onError;
+        ? "solidTerracotta"
+        : "solidError";
+  const scoreColors = resolvePillColors(scoreTone, theme);
 
   return (
     <View style={styles.container}>
@@ -204,14 +199,10 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         <View
           style={[
             styles.retryBanner,
-            { backgroundColor: theme.surfaceElevated, borderColor: scoreTone },
+            { backgroundColor: theme.surfaceElevated, borderColor: scoreColors.bg },
           ]}
         >
-          <View style={[styles.scorePill, { backgroundColor: scoreTone }]}>
-            <Text style={[styles.scorePillText, { color: scoreOnTone }]}>
-              {ctrl.evaluation.totalScore}%
-            </Text>
-          </View>
+          <Pill label={`${ctrl.evaluation.totalScore}%`} tone={scoreTone} size="sm" />
           <Text style={[styles.retryText, { color: theme.textPrimary }]}>
             {ctrl.evaluation.feedbackNl}
           </Text>
@@ -339,15 +330,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  scorePill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  scorePillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
   retryText: {
     flex: 1,

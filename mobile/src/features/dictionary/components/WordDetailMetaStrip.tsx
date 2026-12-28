@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
@@ -61,12 +62,7 @@ export const WordDetailMetaStrip: React.FC<WordDetailMetaStripProps> = ({
     <View style={styles.container}>
       <View style={styles.pillRow}>
         {pills.map((label, idx) => (
-          <View
-            key={`${label}_${idx}`}
-            style={[styles.pill, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <Text style={[styles.pillText, { color: theme.textSecondary }]}>{label}</Text>
-          </View>
+          <Pill key={`${label}_${idx}`} size="sm" tone="neutral" bordered label={label} />
         ))}
       </View>
 
@@ -109,17 +105,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
-  },
-  pill: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    maxWidth: "100%",
-  },
-  pillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
   },
   extraMetaWrap: {
     gap: 4,

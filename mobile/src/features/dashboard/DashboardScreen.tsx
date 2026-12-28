@@ -10,6 +10,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
+import { PILL_ICON_SIZE, Pill, resolvePillColors } from "../../components/suryoye-ui/Pill";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
@@ -64,6 +65,8 @@ export default function DashboardScreen() {
   const greeting = getTimeBasedSuraytGreeting();
 
   const dailyGoalReached = todayXp >= dailyGoalXp;
+  const tone = dailyGoalReached ? "olive" : "gold";
+  const colors = resolvePillColors(tone, theme);
   const wordDueCount = breakdown.dueNowCount;
   const totalDueCount = wordDueCount + scriptDueCount;
   const totalLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
@@ -172,42 +175,25 @@ export default function DashboardScreen() {
           </View>
 
           <View style={styles.headerPills}>
-            <View
-              style={[
-                styles.statPill,
-                {
-                  backgroundColor: dailyGoalReached ? theme.oliveSoft : theme.goldSoft,
-                  borderColor: dailyGoalReached ? theme.olive : theme.goldBorder,
-                },
-              ]}
-            >
-              <Flame
-                size={15}
-                color={dailyGoalReached ? theme.oliveText : theme.saffronText}
-                fill={dailyGoalReached ? theme.olive : theme.saffronText}
-              />
-              <Text style={[styles.statPillText, { color: theme.textPrimary }]}>
-                {currentStreak}
-              </Text>
-            </View>
+            <Pill
+              label={`${currentStreak}`}
+              tone={tone}
+              size="md"
+              leadingIcon={
+                <Flame
+                  size={PILL_ICON_SIZE.md}
+                  color={colors.text}
+                  fill={tone === "olive" ? theme.olive : colors.text}
+                />
+              }
+            />
 
-            <View
-              style={[
-                styles.statPill,
-                {
-                  backgroundColor: theme.surfaceElevated,
-                  borderColor: levelProg.tier.primaryColor,
-                  paddingLeft: 4,
-                  paddingRight: 10,
-                  paddingVertical: 3,
-                },
-              ]}
-            >
-              <LevelBadge tier={levelProg.tier} size={24} />
-              <Text style={[styles.statPillText, { color: theme.textPrimary }]}>
-                Lvl {levelProg.level}
-              </Text>
-            </View>
+            <Pill
+              label={`Lvl ${levelProg.level}`}
+              tone="elevated"
+              size="md"
+              leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
+            />
           </View>
         </View>
 
@@ -402,20 +388,9 @@ const styles = StyleSheet.create({
   headerPills: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
+    maxWidth: "100%",
     gap: 8,
-  },
-  statPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    gap: 5,
-  },
-  statPillText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 13,
   },
   bentoRow: {
     flexDirection: "row",

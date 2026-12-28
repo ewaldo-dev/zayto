@@ -6,6 +6,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { Pill } from "../../../components/suryoye-ui/Pill";
 
 interface WordOfTheDayCardProps {
   word: WordRow;
@@ -28,11 +29,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
       <View style={styles.wotdTopRow}>
         <View style={styles.wotdKickerRow}>
           <Text style={[styles.wotdKicker, { color: theme.terracottaText }]}>WOORD VAN DE DAG</Text>
-          <View style={[styles.wotdCategoryPill, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.wotdCategoryText, { color: theme.textSecondary }]}>
-              {word.category.toUpperCase()}
-            </Text>
-          </View>
+          <Pill size="xs" tone="neutral" uppercase label={word.category} />
         </View>
       </View>
 
@@ -103,12 +100,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   wotdKicker: { fontFamily: "NotoSans-Bold", fontSize: 10, letterSpacing: 1.1 },
-  wotdCategoryPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  wotdCategoryText: { fontFamily: "NotoSans-Bold", fontSize: 9, letterSpacing: 0.7 },
   wotdMainRow: {
     flexDirection: "row",
     alignItems: "center",
