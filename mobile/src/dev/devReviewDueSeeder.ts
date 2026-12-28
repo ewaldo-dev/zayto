@@ -37,9 +37,7 @@ function isPassedChapterState(state: DevChapterTargetState | undefined): boolean
  * "Moeilijke woorden" card appears. Selection is deterministic: passed chapters first,
  * then priority tier, curriculum order, lesson order, and seeding order.
  */
-export function applyReviewDueSeeding(
-  input: ApplyReviewDueSeedingInput
-): ReviewDueSeedingSummary {
+export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): ReviewDueSeedingSummary {
   const { cardRows, logRows, reviewDue, wordMetaById, chapterStates, nowMs } = input;
   if (reviewDue.dueWordCount <= 0) {
     return { dueWordCount: 0, struggleWordCount: 0 };
@@ -48,9 +46,7 @@ export function applyReviewDueSeeding(
   const candidates = cardRows
     .filter(
       (card) =>
-        card.itemType === "word" &&
-        (card.repetitions ?? 0) >= 1 &&
-        card.meaningQualified === 1
+        card.itemType === "word" && (card.repetitions ?? 0) >= 1 && card.meaningQualified === 1
     )
     .map((card, insertionIndex) => ({
       card,

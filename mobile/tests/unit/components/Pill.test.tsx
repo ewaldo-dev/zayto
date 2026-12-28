@@ -272,7 +272,9 @@ describe("Pill", () => {
         <Pill testID="bordered-solid-error" label="40%" tone="solidError" bordered />
       );
 
-      const containerStyle = StyleSheet.flatten(getByTestId("bordered-solid-error").props.style) as {
+      const containerStyle = StyleSheet.flatten(
+        getByTestId("bordered-solid-error").props.style
+      ) as {
         backgroundColor?: string;
         borderColor?: string;
       };

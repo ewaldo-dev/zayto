@@ -136,11 +136,7 @@ export function checkUiImportBoundary({ filePath, specifier, srcRoot }) {
     if (aliasExact || aliasSubpath) {
       return `UI files must not import the public alias "${specifier}"; use a direct relative import to the concrete sibling or group component.`;
     }
-    if (
-      usesSrcAlias &&
-      resolvedTarget !== null &&
-      isInsideOrEqual(uiRoot, resolvedTarget)
-    ) {
+    if (usesSrcAlias && resolvedTarget !== null && isInsideOrEqual(uiRoot, resolvedTarget)) {
       return `UI files must not reach the UI map via "${specifier}"; use a direct relative import to the concrete sibling or group component.`;
     }
     if (isRelative && resolvedTarget !== null && isUiBarrelTarget(resolvedTarget, uiRoot)) {

@@ -48,24 +48,11 @@ const { toPosixPath, extractModuleSpecifiers, checkUiImportBoundary } =
 const srcRoot = path.resolve(__dirname, "../../../src");
 const uiRoot = path.join(srcRoot, "components", "suryoye-ui");
 const featureScreen = path.join(srcRoot, "features", "alphabet", "AlphabetHubScreen.tsx");
-const testConsumer = path.resolve(
-  srcRoot,
-  "..",
-  "tests",
-  "unit",
-  "components",
-  "Pill.test.tsx"
-);
+const testConsumer = path.resolve(srcRoot, "..", "tests", "unit", "components", "Pill.test.tsx");
 const uiControlFile = path.join(uiRoot, "controls", "Pill.tsx");
 const uiBarrelFile = path.join(uiRoot, "index.ts");
 const storeFile = path.join(srcRoot, "store", "useAppStore.ts");
-const feedbackEngineFile = path.join(
-  srcRoot,
-  "features",
-  "feedback",
-  "engine",
-  "sentrySetup.ts"
-);
+const feedbackEngineFile = path.join(srcRoot, "features", "feedback", "engine", "sentrySetup.ts");
 
 describe("architectureImportBoundary extractModuleSpecifiers", () => {
   it("collects static, type, re-export, require, and dynamic import specifiers", () => {
@@ -284,8 +271,7 @@ describe("architectureImportBoundary lower-layer back-import ban", () => {
 
 describe("architectureImportBoundary slash normalization", () => {
   it("normalizes backslash-containing paths with toPosixPath", () => {
-    const windowsPath =
-      "C:\\coding\\zayto\\mobile\\src\\components\\suryoye-ui\\index.ts";
+    const windowsPath = "C:\\coding\\zayto\\mobile\\src\\components\\suryoye-ui\\index.ts";
     expect(toPosixPath(windowsPath)).toBe(
       "C:/coding/zayto/mobile/src/components/suryoye-ui/index.ts"
     );

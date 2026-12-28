@@ -300,9 +300,7 @@ function cleanChaptersMap(
 }
 
 function toSafeCount(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value)
-    ? Math.max(0, Math.floor(value))
-    : 0;
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
 }
 
 function normalizeReviewDue(config: DevReviewDueConfig | undefined): ResolvedReviewDueConfig {

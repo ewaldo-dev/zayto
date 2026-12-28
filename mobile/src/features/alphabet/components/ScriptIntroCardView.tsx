@@ -111,9 +111,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
               label="Beluister"
               size="sm"
               tone="primary"
-              leadingIcon={
-                <Volume2 size={PILL_ICON_SIZE.sm} color={audioBadgeColors.text} />
-              }
+              leadingIcon={<Volume2 size={PILL_ICON_SIZE.sm} color={audioBadgeColors.text} />}
             />
           )}
         </Pressable>

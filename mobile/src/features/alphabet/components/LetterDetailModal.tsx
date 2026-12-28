@@ -207,9 +207,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                     size="sm"
                     tone={formCountTone}
                   />
-                  {letter.isBegadkefat && (
-                    <Pill label="Hard en zacht paar" size="sm" tone="gold" />
-                  )}
+                  {letter.isBegadkefat && <Pill label="Hard en zacht paar" size="sm" tone="gold" />}
                 </View>
 
                 {audioTarget ? (

@@ -505,10 +505,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     const devRepo = new DevSeedRepository(db as any);
     const studyRepo = new StudyContentRepository(db as any);
 
-    const profile = resolveDevExperienceConfig(
-      { enabled: true, preset: "fresh_onboarded" },
-      {}
-    );
+    const profile = resolveDevExperienceConfig({ enabled: true, preset: "fresh_onboarded" }, {});
     devRepo.applyProfile(profile, computeProfileFingerprint(profile));
 
     expect(db.select().from(srsCards).all()).toHaveLength(0);

@@ -39,11 +39,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
           size="sm"
           tone="primary"
           leadingIcon={
-            <MoveLeft
-              size={PILL_ICON_SIZE.sm}
-              color={rtlPillColors.text}
-              strokeWidth={2.2}
-            />
+            <MoveLeft size={PILL_ICON_SIZE.sm} color={rtlPillColors.text} strokeWidth={2.2} />
           }
         />
       </View>

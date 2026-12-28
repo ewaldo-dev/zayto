@@ -112,9 +112,7 @@ export const JoiningHeroPodium: React.FC<JoiningHeroPodiumProps> = ({
             label="Beluister"
             size="sm"
             tone="primary"
-            leadingIcon={
-              <Volume2 size={PILL_ICON_SIZE.sm} color={audioPillColors.text} />
-            }
+            leadingIcon={<Volume2 size={PILL_ICON_SIZE.sm} color={audioPillColors.text} />}
           />
         )}
       </Pressable>
