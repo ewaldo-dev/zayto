@@ -23,6 +23,7 @@
 | ADR-018 | Remove CEFR Labels in Favor of Delen/Fasen and Lesson Order | Accepted |
 | ADR-019 | Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives | Accepted |
 | ADR-020 | Uniform Shared UI Primitives & Anti-Snowflake Philosophy | Accepted |
+| ADR-021 | Shared UI Subpackages, Exact Public Alias & App-Shell Error Isolation | Accepted |
 
 ---
 
@@ -218,3 +219,19 @@
   - Diffs from coding agents become smaller and easier to review because changes touch shared primitives instead of copying local variants.
   - Deliberate trade-off: less pixel-specific customization per screen in exchange for faster delivery and lower maintenance cost.
   - [docs/mobile-code-audit-2.md](mobile-code-audit-2.md) provides the executable migration batches (Pill, AudioIconButton, SurfaceCard, SectionHeader, NoticeBox, ResultSummaryLayout, SessionTopBar, and others) that apply this ADR.
+
+---
+
+## ADR-021: Shared UI Subpackages, Exact Public Alias & App-Shell Error Isolation
+- **Context:** The shared UI set in `mobile/src/components/suryoye-ui/` contained 24 components in one flat directory with no public barrel. Consumers reached into individual files with deep relative imports. `AppErrorView` and `RootErrorBoundary` also lived in the shared UI folder even though app-shell error handling must stay independent of any UI primitive.
+- **Decision:**
+  1. **Subpackages with direct internal imports:** Organize shared UI into `controls/`, `overlays/`, `feedback/`, `display/`, and `layout/` subfolders. Components inside these folders import each other directly and never through a barrel; internal infrastructure imports use the `@/...` source-root alias.
+  2. **Single exact public alias:** Map `@suryoye-ui` in `mobile/tsconfig.json` to `src/components/suryoye-ui/index.ts`. The root `index.ts` is the only barrel (22 components, no sub-barrels). Consumers import only from `@suryoye-ui`, never from subpaths.
+  3. **Error infrastructure outside the barrel:** Move `AppErrorView` and `RootErrorBoundary` to `mobile/src/components/errors/` and import them directly from the app shell, so error-boundary module initialization cannot be broken by a UI primitive.
+  4. **Test seams:** Tests may use `jest.mock` seams to canonical component files when isolating a dependency; otherwise they import through `@suryoye-ui`.
+  5. **Automated boundary checks:** Extend `npm run check:arch` with AST-based boundary checks for these rules, including the exact-alias rule, the internal barrel ban, and the back-import ban that prevents lower layers (`core/`, `engine/`, `store/`, `hooks/`, `theme/`, `db/`, and `features/feedback/engine/`) from importing shared UI.
+- **Consequences:**
+  - Consumer imports stay stable through a single alias while internal composition stays explicit and cycle-free.
+  - The root barrel eagerly loads all 22 modules; the Jest setup uses a global lightweight `lucide-react-native` mock so barrel-wide imports stay cheap in tests.
+  - Error boundary and error view stay independent of shared UI internals and safe to load when a primitive fails.
+  - CI enforces folder, alias, barrel, and import-direction boundaries instead of relying on review discipline.

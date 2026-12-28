@@ -14,9 +14,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Sparkles } from "lucide-react-native";
-import { useAppStore } from "../../store/useAppStore";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { useAppStore } from "@/store/useAppStore";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export type XpToastTier = "light" | "medium" | "combo";
 

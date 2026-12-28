@@ -1,10 +1,7 @@
 import React from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
-import { SheetActionRow } from "../../../components/suryoye-ui/SheetRows";
-import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
+import { BottomSheet, SheetHeader, SheetActionRow, WordListRow } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { LearningPathListItem } from "../engine/learningPathActionModel";
 

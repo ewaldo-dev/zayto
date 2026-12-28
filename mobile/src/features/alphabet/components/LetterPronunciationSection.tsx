@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { AudioPlaybackSnapshot } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";

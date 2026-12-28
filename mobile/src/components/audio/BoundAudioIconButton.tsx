@@ -1,6 +1,6 @@
 import React from "react";
 import { useAudioItemPlaybackStatus } from "../../engine/useAudioPlaybackState";
-import { AudioIconButton, AudioIconButtonProps } from "../suryoye-ui/AudioIconButton";
+import { AudioIconButton, AudioIconButtonProps } from "@suryoye-ui";
 
 export interface BoundAudioIconButtonProps extends Omit<
   AudioIconButtonProps,

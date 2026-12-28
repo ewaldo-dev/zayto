@@ -8,11 +8,14 @@ import {
   View,
 } from "react-native";
 import { ArrowLeft, BookText, ChevronDown, Layers } from "lucide-react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import {
+  AudioIconButton,
+  BottomSheet,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  SheetHeader,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";

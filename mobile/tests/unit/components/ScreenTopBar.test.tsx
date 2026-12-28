@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import { ScreenTopBar } from "../../../src/components/suryoye-ui/ScreenTopBar";
+import { ScreenTopBar } from "@suryoye-ui";
 
 jest.mock("lucide-react-native", () => ({
   ArrowLeft: () => null,

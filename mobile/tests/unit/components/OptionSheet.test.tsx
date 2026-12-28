@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import { OptionSheet, OptionSheetSection } from "../../../src/components/suryoye-ui/OptionSheet";
+import { OptionSheet, OptionSheetSection } from "@suryoye-ui";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 

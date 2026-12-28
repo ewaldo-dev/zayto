@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Eye, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { useAppStore } from "../../../store/useAppStore";
 import { QuizScriptContext, resolveWordStimulusScript } from "../model/quizScriptDisplay";
 

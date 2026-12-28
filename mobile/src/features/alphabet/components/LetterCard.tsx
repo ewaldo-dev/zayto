@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Bookmark, Volume2 } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";

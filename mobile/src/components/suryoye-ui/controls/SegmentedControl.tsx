@@ -16,9 +16,9 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export type SegmentedControlVariant = "track" | "cards";
 export type SegmentedControlSize = "sm" | "md";

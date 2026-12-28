@@ -9,10 +9,10 @@ import {
   ViewStyle,
 } from "react-native";
 import { Search, X } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { RADII } from "../../theme/tokens";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { RADII } from "@/theme/tokens";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export interface SearchFieldProps {
   value: string;

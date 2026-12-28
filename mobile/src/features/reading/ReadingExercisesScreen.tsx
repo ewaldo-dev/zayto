@@ -3,9 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen } from "lucide-react-native";
-import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
-import { Pill } from "../../components/suryoye-ui/Pill";
-import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
+import { EmptyStateView, Pill, ScreenTopBar } from "@suryoye-ui";
 import { triggerNotificationHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import {

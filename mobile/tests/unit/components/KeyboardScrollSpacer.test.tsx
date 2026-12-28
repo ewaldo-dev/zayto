@@ -2,10 +2,7 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import {
-  computeKeyboardSpacerHeight,
-  KeyboardScrollSpacer,
-} from "../../../src/components/suryoye-ui/KeyboardScrollSpacer";
+import { computeKeyboardSpacerHeight, KeyboardScrollSpacer } from "@suryoye-ui";
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 20, left: 0 }),

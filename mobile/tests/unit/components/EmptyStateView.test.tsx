@@ -1,7 +1,7 @@
 import React from "react";
 import { Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import { EmptyStateView } from "../../../src/components/suryoye-ui/EmptyStateView";
+import { EmptyStateView } from "@suryoye-ui";
 
 describe("EmptyStateView", () => {
   test("renders message and triggers default Terug action", async () => {

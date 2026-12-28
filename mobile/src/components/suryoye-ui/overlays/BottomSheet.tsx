@@ -11,9 +11,9 @@ import {
 } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { RADII } from "../../theme/tokens";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { RADII } from "@/theme/tokens";
 
 export type BottomSheetTone = "elevated" | "canvas";
 

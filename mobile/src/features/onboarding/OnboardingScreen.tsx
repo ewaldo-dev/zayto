@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
-import { SuryoyeButton } from "../../components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
 import {
   triggerImpactHaptic,

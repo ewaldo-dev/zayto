@@ -1,8 +1,8 @@
 import React from "react";
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { RADII, TABULAR_NUMS } from "../../theme/tokens";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { RADII, TABULAR_NUMS } from "@/theme/tokens";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export type SummaryStatTone = "olive" | "primary" | "saffron" | "neutral";
 

@@ -1,10 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { Pill } from "../../../components/suryoye-ui/Pill";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
-import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
+import { BottomSheet, Pill, SheetHeader, WordListRow } from "@suryoye-ui";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";

@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE, resolvePillColors } from "../../../components/suryoye-ui/Pill";
+import { Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";

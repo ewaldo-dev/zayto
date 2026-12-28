@@ -14,13 +14,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
-import { triggerImpactHaptic, triggerNotificationHaptic } from "../../core/utils/hapticsUtils";
-import { useAppStore } from "../../store/useAppStore";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { RADII } from "../../theme/tokens";
-import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import { LevelBadge } from "./LevelBadge";
-import { SuryoyeButton } from "./SuryoyeButton";
+import { triggerImpactHaptic, triggerNotificationHaptic } from "@/core/utils/hapticsUtils";
+import { useAppStore } from "@/store/useAppStore";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { RADII } from "@/theme/tokens";
+import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
+import { LevelBadge } from "../display/LevelBadge";
+import { SuryoyeButton } from "../controls/SuryoyeButton";
 
 const CONFETTI_COLORS = ["#D4AF37", "#F2C94C", "#8C1D24", "#4A5D4E", "#FAF6F0", "#E09F3E"];
 

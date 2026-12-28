@@ -1,10 +1,10 @@
 import React from "react";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { ArrowLeft } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { centeredContentStyle } from "../../theme/layout";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { centeredContentStyle } from "@/theme/layout";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export type ScreenTopBarLayout = "inline" | "two-tier";
 

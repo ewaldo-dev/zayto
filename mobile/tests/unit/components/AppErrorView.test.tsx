@@ -1,7 +1,7 @@
 import React from "react";
 import { Linking } from "react-native";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { AppErrorView } from "../../../src/components/suryoye-ui/AppErrorView";
+import { AppErrorView } from "../../../src/components/errors/AppErrorView";
 import { LEGAL_URLS } from "../../../src/core/config/legalUrls";
 
 jest.mock("react-native-safe-area-context", () => ({

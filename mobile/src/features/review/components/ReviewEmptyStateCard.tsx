@@ -9,8 +9,7 @@ import {
   PenLine,
   Volume2,
 } from "lucide-react-native";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
-import { Pill, PILL_ICON_SIZE, resolvePillColors } from "../../../components/suryoye-ui/Pill";
+import { SuryoyeButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";

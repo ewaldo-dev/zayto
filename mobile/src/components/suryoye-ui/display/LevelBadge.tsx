@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import Svg, { Circle, Path, Polygon, Rect } from "react-native-svg";
-import { LevelTier } from "../../engine/levels";
+import { LevelTier } from "@/engine/levels";
 
 interface LevelBadgeProps {
   tier: LevelTier;

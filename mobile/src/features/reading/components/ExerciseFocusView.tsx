@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ExerciseQuestionStatus, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";

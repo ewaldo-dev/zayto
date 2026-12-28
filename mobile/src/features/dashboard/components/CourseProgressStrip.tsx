@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, ChevronRight } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../../engine/learningProgress";

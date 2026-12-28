@@ -10,8 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 import { BookCheck, Flame, Target } from "lucide-react-native";
-import { LevelBadge } from "../../../components/suryoye-ui/LevelBadge";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { LevelBadge, Pill } from "@suryoye-ui";
 import { LevelProgress } from "../../../engine/levels";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";

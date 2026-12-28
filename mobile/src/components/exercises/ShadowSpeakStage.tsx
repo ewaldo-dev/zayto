@@ -5,7 +5,7 @@ import { SpeakingCompletionOutcome } from "../../engine/speakingEngine";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { ShadowHeaderContext, ShadowRecorderControl } from "./ShadowRecorderControl";
 import { SilentCheckOptionItem, SilentCheckOptions } from "./SilentCheckOptions";
 

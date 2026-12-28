@@ -1,6 +1,5 @@
 import React from "react";
-import { OptionSheet, OptionSheetSection } from "../../../components/suryoye-ui/OptionSheet";
-import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
+import { OptionSheet, OptionSheetSection, SheetOptionRow } from "@suryoye-ui";
 import {
   SCRIPT_MODE_SCOPE_HINT_NL,
   SCRIPT_MODE_SETTING_TITLE_NL,

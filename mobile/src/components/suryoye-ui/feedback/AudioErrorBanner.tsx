@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VolumeX, X } from "lucide-react-native";
-import { isRemoteAudioFallbackAllowed } from "../../engine/audio";
-import { useAudioPlaybackState } from "../../engine/useAudioPlaybackState";
-import { useSuryoyeTheme } from "../../theme/colors";
+import { isRemoteAudioFallbackAllowed } from "@/engine/audio";
+import { useAudioPlaybackState } from "@/engine/useAudioPlaybackState";
+import { useSuryoyeTheme } from "@/theme/colors";
 
 const AUTO_DISMISS_MS = 4500;
 

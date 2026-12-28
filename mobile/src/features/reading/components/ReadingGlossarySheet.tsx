@@ -1,12 +1,14 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Volume2 } from "lucide-react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SearchField } from "../../../components/suryoye-ui/SearchField";
-import { SegmentedControl } from "../../../components/suryoye-ui/SegmentedControl";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
-import { WordListRow } from "../../../components/suryoye-ui/WordListRow";
+import {
+  BottomSheet,
+  SearchField,
+  SegmentedControl,
+  SheetHeader,
+  SuryoyeButton,
+  WordListRow,
+} from "@suryoye-ui";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";

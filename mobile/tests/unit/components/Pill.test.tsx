@@ -8,7 +8,7 @@ import {
   PILL_SCROLL_ROW_HIT_SLOP,
   resolvePillColors,
   type PillTone,
-} from "../../../src/components/suryoye-ui/Pill";
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 

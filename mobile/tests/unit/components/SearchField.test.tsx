@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { Keyboard, StyleSheet } from "react-native";
-import { SearchField } from "../../../src/components/suryoye-ui/SearchField";
+import { SearchField } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";

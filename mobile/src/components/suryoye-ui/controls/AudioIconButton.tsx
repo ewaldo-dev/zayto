@@ -10,8 +10,8 @@ import {
   ViewStyle,
 } from "react-native";
 import { Square, Volume2 } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme } from "../../theme/colors";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { useSuryoyeTheme } from "@/theme/colors";
 
 export type AudioIconButtonSize = "sm" | "md" | "lg";
 export type AudioIconButtonVariant = "soft" | "surface" | "elevated";

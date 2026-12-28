@@ -1,10 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
-import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
-import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
-import { SummaryStatTile } from "../../../components/suryoye-ui/SummaryStatTile";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { ResultHero, SmoothProgressBar, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";

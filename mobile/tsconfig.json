@@ -8,6 +8,9 @@
     "paths": {
       "@/*": [
         "src/*"
+      ],
+      "@suryoye-ui": [
+        "src/components/suryoye-ui/index.ts"
       ]
     }
   },

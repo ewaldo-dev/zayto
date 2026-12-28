@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { resolveXpToastTier, XpGainToast } from "../../../src/components/suryoye-ui/XpGainToast";
+import { resolveXpToastTier, XpGainToast } from "@suryoye-ui";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
@@ -21,7 +21,7 @@ jest.mock("react-native-reanimated", () => {
   const { View } = jest.requireActual<typeof import("react-native")>("react-native");
   return {
     __esModule: true,
-    default: { View },
+    default: { View, createAnimatedComponent: (comp: unknown) => comp },
     Easing: {
       in: (fn: unknown) => fn,
       out: (fn: unknown) => fn,

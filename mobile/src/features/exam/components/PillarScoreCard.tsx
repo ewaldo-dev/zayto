@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { CheckCircle2, XCircle } from "lucide-react-native";
-import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
+import { SmoothProgressBar } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 

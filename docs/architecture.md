@@ -18,6 +18,15 @@ flowchart TD
     Drizzle --> WebDB["Web / Jest: sql.js (In-Memory WASM)"]
 ```
 
+### Shared UI (`@suryoye-ui`)
+
+`mobile/src/components/suryoye-ui/` is the shared pure-UI component set, organized into `controls/`, `overlays/`, `feedback/`, `display/`, and `layout/` (22 components exported from the single root `index.ts` barrel).
+
+- **Consumer imports:** All consumers import from the exact alias `@suryoye-ui`, mapped in `mobile/tsconfig.json` to `src/components/suryoye-ui/index.ts`. Subpath imports (`@suryoye-ui/...`) are not allowed.
+- **Internal imports:** Components inside `suryoye-ui/` import each other directly by relative path and never through the root barrel. Internal infrastructure imports (for example theme or haptics utilities) use the `@/...` source-root alias.
+- **App-shell error isolation:** `mobile/src/components/errors/` (`AppErrorView`, `RootErrorBoundary`) is app-shell error infrastructure intentionally kept outside the barrel, so error-boundary module initialization cannot be broken by a UI primitive. The root layout imports these files directly.
+- **Enforcement:** `npm run check:arch` runs AST-based boundary checks over these rules. Lower-layer modules (`core/`, `engine/`, `store/`, `hooks/`, `theme/`, `db/`, and `features/feedback/engine/`) cannot import shared UI, and outside `suryoye-ui/` only the exact `@suryoye-ui` alias is accepted. Database rules such as `getRawSqlite()` restrictions are unchanged.
+
 ## Drizzle ORM OOP Repository Layer
 
 All application database queries run through type-safe Drizzle ORM repositories extending `BaseRepository` (`mobile/src/core/db/repositories/BaseRepository.ts`). `BaseRepository` accepts an optional injected `SuraytDrizzleDb` instance so integration tests run against an offline in-memory `sql.js` database without mocking SQL strings.

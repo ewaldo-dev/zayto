@@ -1,0 +1,304 @@
+import { transformSync } from "@babel/core";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import vm from "node:vm";
+
+interface ModuleSpecifier {
+  specifier: string;
+  line: number;
+}
+
+interface ArchitectureImportBoundaryModule {
+  toPosixPath: (value: string) => string;
+  extractModuleSpecifiers: (sourceText: string, fileName: string) => ModuleSpecifier[];
+  checkUiImportBoundary: (input: {
+    filePath: string;
+    specifier: string;
+    srcRoot: string;
+  }) => string | null;
+}
+
+function loadArchitectureImportBoundary(): ArchitectureImportBoundaryModule {
+  const scriptPath = path.resolve(__dirname, "../../../scripts/architectureImportBoundary.mjs");
+  const source = fs
+    .readFileSync(scriptPath, "utf8")
+    .replace(/\bimport\.meta\.url\b/g, JSON.stringify(pathToFileURL(scriptPath).href));
+  const transformed = transformSync(source, {
+    filename: scriptPath,
+    babelrc: false,
+    configFile: false,
+    plugins: ["@babel/plugin-transform-modules-commonjs"],
+  });
+  if (!transformed?.code) {
+    throw new Error("Failed to transpile architectureImportBoundary.mjs for Jest.");
+  }
+  const mod = { exports: {} as ArchitectureImportBoundaryModule };
+  const wrapper = vm.runInThisContext(
+    `(function(exports, require, module, __filename, __dirname) {\n${transformed.code}\n})`,
+    { filename: scriptPath }
+  );
+  wrapper(mod.exports, require, mod, scriptPath, path.dirname(scriptPath));
+  return mod.exports;
+}
+
+const { toPosixPath, extractModuleSpecifiers, checkUiImportBoundary } =
+  loadArchitectureImportBoundary();
+
+const srcRoot = path.resolve(__dirname, "../../../src");
+const uiRoot = path.join(srcRoot, "components", "suryoye-ui");
+const featureScreen = path.join(srcRoot, "features", "alphabet", "AlphabetHubScreen.tsx");
+const testConsumer = path.resolve(
+  srcRoot,
+  "..",
+  "tests",
+  "unit",
+  "components",
+  "Pill.test.tsx"
+);
+const uiControlFile = path.join(uiRoot, "controls", "Pill.tsx");
+const uiBarrelFile = path.join(uiRoot, "index.ts");
+const storeFile = path.join(srcRoot, "store", "useAppStore.ts");
+const feedbackEngineFile = path.join(
+  srcRoot,
+  "features",
+  "feedback",
+  "engine",
+  "sentrySetup.ts"
+);
+
+describe("architectureImportBoundary extractModuleSpecifiers", () => {
+  it("collects static, type, re-export, require, and dynamic import specifiers", () => {
+    const source = [
+      "import {",
+      "  Pill,",
+      '} from "@suryoye-ui";',
+      'import type { PillProps } from "@suryoye-ui";',
+      'export { SuryoyeButton } from "./controls/SuryoyeButton";',
+      'export * from "./display/LevelBadge";',
+      'import legacy = require("legacy-package");',
+      'const rn = require("react-native");',
+      "const template = require(`expo-audio`);",
+      'const load = () => import("@suryoye-ui");',
+      "const alsoLoad = () => import(`./overlays/BottomSheet`);",
+      'jest.mock("expo-haptics", () => ({}));',
+    ].join("\n");
+
+    expect(extractModuleSpecifiers(source, "sample.ts")).toEqual([
+      { specifier: "@suryoye-ui", line: 1 },
+      { specifier: "@suryoye-ui", line: 4 },
+      { specifier: "./controls/SuryoyeButton", line: 5 },
+      { specifier: "./display/LevelBadge", line: 6 },
+      { specifier: "legacy-package", line: 7 },
+      { specifier: "react-native", line: 8 },
+      { specifier: "expo-audio", line: 9 },
+      { specifier: "@suryoye-ui", line: 10 },
+      { specifier: "./overlays/BottomSheet", line: 11 },
+    ]);
+  });
+
+  it("ignores jest.mock while still collecting a real require in the same test", () => {
+    const source = [
+      'jest.mock("../../../src/components/suryoye-ui/controls/Pill", () => ({}));',
+      'jest.mock("@suryoye-ui", () => ({}));',
+      'const pill = require("../../../src/components/suryoye-ui/controls/Pill");',
+    ].join("\n");
+
+    const specifiers = extractModuleSpecifiers(source, testConsumer);
+    expect(specifiers).toEqual([
+      { specifier: "../../../src/components/suryoye-ui/controls/Pill", line: 3 },
+    ]);
+    expect(
+      checkUiImportBoundary({
+        filePath: testConsumer,
+        specifier: specifiers[0].specifier,
+        srcRoot,
+      })
+    ).not.toBeNull();
+  });
+
+  it("parses TSX files with JSX enabled", () => {
+    const source = 'import { Pill } from "@suryoye-ui";\nexport const View = () => <Pill />;';
+    expect(extractModuleSpecifiers(source, "sample.tsx")).toEqual([
+      { specifier: "@suryoye-ui", line: 1 },
+    ]);
+  });
+});
+
+describe("architectureImportBoundary external imports", () => {
+  it("allows only the exact @suryoye-ui alias outside the UI map", () => {
+    expect(
+      checkUiImportBoundary({ filePath: featureScreen, specifier: "@suryoye-ui", srcRoot })
+    ).toBeNull();
+    expect(
+      checkUiImportBoundary({ filePath: testConsumer, specifier: "@suryoye-ui", srcRoot })
+    ).toBeNull();
+  });
+
+  it("rejects relative, src-alias, and subpath imports of the UI map", () => {
+    expect(
+      checkUiImportBoundary({
+        filePath: featureScreen,
+        specifier: "../../components/suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: featureScreen,
+        specifier: "@/components/suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: featureScreen,
+        specifier: "@/components/suryoye-ui",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: featureScreen,
+        specifier: "@suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: testConsumer,
+        specifier: "../../../src/components/suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: testConsumer,
+        specifier: "@suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+  });
+});
+
+describe("architectureImportBoundary internal UI imports", () => {
+  it("rejects alias, src-map, and barrel imports inside the UI map", () => {
+    expect(
+      checkUiImportBoundary({ filePath: uiControlFile, specifier: "@suryoye-ui", srcRoot })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiControlFile,
+        specifier: "@suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiControlFile,
+        specifier: "@/components/suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({ filePath: uiControlFile, specifier: "../index", srcRoot })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({ filePath: uiControlFile, specifier: "..", srcRoot })
+    ).not.toBeNull();
+  });
+
+  it("allows concrete relative imports, non-UI src aliases, and barrel re-exports", () => {
+    expect(
+      checkUiImportBoundary({
+        filePath: uiControlFile,
+        specifier: "./SuryoyeButton",
+        srcRoot,
+      })
+    ).toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiControlFile,
+        specifier: "../display/LevelBadge",
+        srcRoot,
+      })
+    ).toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiControlFile,
+        specifier: "@/theme/colors",
+        srcRoot,
+      })
+    ).toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiBarrelFile,
+        specifier: "./controls/Pill",
+        srcRoot,
+      })
+    ).toBeNull();
+  });
+});
+
+describe("architectureImportBoundary lower-layer back-import ban", () => {
+  it("rejects UI imports from src/store and feedback/engine", () => {
+    expect(
+      checkUiImportBoundary({ filePath: storeFile, specifier: "@suryoye-ui", srcRoot })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: storeFile,
+        specifier: "../components/suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: feedbackEngineFile,
+        specifier: "@/components/suryoye-ui",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: feedbackEngineFile,
+        specifier: "@suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: feedbackEngineFile,
+        specifier: "../../../components/suryoye-ui/display/LevelBadge",
+        srcRoot,
+      })
+    ).not.toBeNull();
+  });
+
+  it("still allows non-UI imports in protected lower layers", () => {
+    expect(
+      checkUiImportBoundary({ filePath: storeFile, specifier: "@/db/schema", srcRoot })
+    ).toBeNull();
+  });
+});
+
+describe("architectureImportBoundary slash normalization", () => {
+  it("normalizes backslash-containing paths with toPosixPath", () => {
+    const windowsPath =
+      "C:\\coding\\zayto\\mobile\\src\\components\\suryoye-ui\\index.ts";
+    expect(toPosixPath(windowsPath)).toBe(
+      "C:/coding/zayto/mobile/src/components/suryoye-ui/index.ts"
+    );
+  });
+
+  it("classifies backslash-containing file paths and specifiers", () => {
+    const windowsStyleUiFile = toPosixPath(uiControlFile).replace(/\//g, "\\");
+    expect(
+      checkUiImportBoundary({
+        filePath: windowsStyleUiFile,
+        specifier: "..\\index",
+        srcRoot: toPosixPath(srcRoot),
+      })
+    ).not.toBeNull();
+  });
+});

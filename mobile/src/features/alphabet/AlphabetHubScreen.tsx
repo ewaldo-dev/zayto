@@ -10,11 +10,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
-import { KeyboardScrollSpacer } from "../../components/suryoye-ui/KeyboardScrollSpacer";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../components/suryoye-ui/Pill";
-import { ScreenTopBar } from "../../components/suryoye-ui/ScreenTopBar";
-import { SearchField } from "../../components/suryoye-ui/SearchField";
-import { SegmentedControl } from "../../components/suryoye-ui/SegmentedControl";
+import {
+  KeyboardScrollSpacer,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  ScreenTopBar,
+  SearchField,
+  SegmentedControl,
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";

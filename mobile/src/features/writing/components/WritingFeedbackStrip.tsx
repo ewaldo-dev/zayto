@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Pill, PillTone, resolvePillColors } from "../../../components/suryoye-ui/Pill";
+import { Pill, PillTone, resolvePillColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { WritingEvaluationResult } from "../model/writingTypes";

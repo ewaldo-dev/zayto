@@ -6,7 +6,7 @@ import { padSertoText } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { useAppStore } from "../../../store/useAppStore";
 import { QuizScriptContext, resolveQuizFeedbackScriptMode } from "../model/quizScriptDisplay";
 

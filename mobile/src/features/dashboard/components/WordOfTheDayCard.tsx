@@ -6,7 +6,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 
 interface WordOfTheDayCardProps {
   word: WordRow;

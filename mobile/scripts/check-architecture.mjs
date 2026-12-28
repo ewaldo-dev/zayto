@@ -1,6 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  checkUiImportBoundary,
+  extractModuleSpecifiers,
+} from "./architectureImportBoundary.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -94,6 +98,19 @@ for (const filePath of sourceFiles) {
   for (const pkg of FORBIDDEN_PACKAGES) {
     if (hasModuleImport(stripped, pkg, true)) {
       errors.push(`Forbidden import "${pkg}" found in: ${relPath}`);
+    }
+  }
+}
+
+// 3. Enforce Suryoye UI import boundaries across src and tests
+const boundaryFiles = [...sourceFiles, ...walkFiles(path.join(mobileRoot, "tests"))];
+for (const filePath of boundaryFiles) {
+  const relPath = path.relative(mobileRoot, filePath).replace(/\\/g, "/");
+  const content = fs.readFileSync(filePath, "utf8");
+  for (const { specifier, line } of extractModuleSpecifiers(content, filePath)) {
+    const boundaryError = checkUiImportBoundary({ filePath, specifier, srcRoot });
+    if (boundaryError) {
+      errors.push(`${relPath}:${line} ${boundaryError}`);
     }
   }
 }

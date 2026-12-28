@@ -1,6 +1,6 @@
 import { Text, StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import { PressableScale } from "../../../src/components/suryoye-ui/PressableScale";
+import { PressableScale } from "@suryoye-ui";
 
 describe("PressableScale", () => {
   test("preserves caller backgroundColor and renders tint overlay below children without clipping shadows", async () => {

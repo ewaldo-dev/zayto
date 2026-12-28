@@ -18,7 +18,7 @@ jest.mock("expo-router", () => ({
   useFocusEffect: () => undefined,
 }));
 
-jest.mock("../../../src/components/suryoye-ui/KeyboardScrollSpacer", () => ({
+jest.mock("../../../src/components/suryoye-ui/layout/KeyboardScrollSpacer", () => ({
   KeyboardScrollSpacer: () => null,
 }));
 

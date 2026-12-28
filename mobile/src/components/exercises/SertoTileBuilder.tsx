@@ -7,7 +7,7 @@ import { WordRow } from "../../db/schema";
 import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
-import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { BuilderBackspaceButton, BuilderKeycap } from "./ExerciseBuilderPrimitives";
 
 interface TileItem {

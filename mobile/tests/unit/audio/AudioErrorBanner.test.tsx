@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { AudioErrorBanner } from "../../../src/components/suryoye-ui/AudioErrorBanner";
+import { AudioErrorBanner } from "@suryoye-ui";
 import {
   isRemoteAudioFallbackAllowed,
   type AudioPlaybackSnapshot,

@@ -1,9 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../../components/suryoye-ui/Pill";
-import { SmoothProgressBar } from "../../../components/suryoye-ui/SmoothProgressBar";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { Pill, PILL_ROW_HIT_SLOP, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";

@@ -1,6 +1,6 @@
 import React from "react";
 import { type Href, useRouter } from "expo-router";
-import { ScreenTopBar } from "../../../components/suryoye-ui/ScreenTopBar";
+import { ScreenTopBar } from "@suryoye-ui";
 import { navigateBackOrReplace } from "../../../engine/backNavigation";
 
 interface SettingsTopBarProps {

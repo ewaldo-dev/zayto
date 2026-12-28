@@ -1,9 +1,13 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { centeredContentStyle } from "../../theme/layout";
-import { SURAYT_FONTS } from "../../theme/typography";
-import { SuryoyeButton, SuryoyeButtonHaptic, SuryoyeButtonVariant } from "./SuryoyeButton";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { centeredContentStyle } from "@/theme/layout";
+import { SURAYT_FONTS } from "@/theme/typography";
+import {
+  SuryoyeButton,
+  SuryoyeButtonHaptic,
+  SuryoyeButtonVariant,
+} from "../controls/SuryoyeButton";
 
 export interface EmptyStateViewProps {
   title?: string;

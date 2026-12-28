@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
+import { AudioIconButton } from "@suryoye-ui";
 import { AlphabetExampleItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";

@@ -1,10 +1,10 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { RADII } from "../../theme/tokens";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { RADII } from "@/theme/tokens";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export interface SheetOptionRowProps {
   icon?: React.ReactNode;

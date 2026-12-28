@@ -2,9 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Award, RotateCcw } from "lucide-react-native";
-import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
-import { SummaryStatTile } from "../../../components/suryoye-ui/SummaryStatTile";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { ResultHero, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 

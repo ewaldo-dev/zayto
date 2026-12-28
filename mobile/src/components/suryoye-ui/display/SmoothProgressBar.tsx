@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSuryoyeTheme } from "../../theme/colors";
+import { useSuryoyeTheme } from "@/theme/colors";
 
 export interface SmoothProgressBarProps {
   progressPct: number;

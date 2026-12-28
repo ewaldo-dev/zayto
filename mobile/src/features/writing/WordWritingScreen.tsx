@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "../../components/suryoye-ui/Pill";
+import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { wordRepository } from "../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";

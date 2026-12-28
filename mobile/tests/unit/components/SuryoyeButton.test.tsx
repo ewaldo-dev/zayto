@@ -6,10 +6,7 @@ import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../src/core/utils/hapticsUtils";
-import {
-  SuryoyeButton,
-  SuryoyeButtonVariant,
-} from "../../../src/components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton, SuryoyeButtonVariant } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({

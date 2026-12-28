@@ -9,10 +9,10 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { SuryoyeTheme, useSuryoyeTheme, withAlpha } from "../../theme/colors";
-import { LETTER_SPACING, RADII } from "../../theme/tokens";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { SuryoyeTheme, useSuryoyeTheme, withAlpha } from "@/theme/colors";
+import { LETTER_SPACING, RADII } from "@/theme/tokens";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export type PillTone =
   | "primary"

@@ -2,10 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Grid2x2 } from "lucide-react-native";
-import {
-  SegmentedControl,
-  type SegmentedControlOption,
-} from "../../../components/suryoye-ui/SegmentedControl";
+import { SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";

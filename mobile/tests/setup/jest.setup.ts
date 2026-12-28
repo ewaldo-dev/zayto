@@ -139,3 +139,13 @@ jest.mock("react-native-keyboard-controller", () => ({
     addListener: jest.fn(() => ({ remove: jest.fn() })),
   },
 }));
+
+jest.mock("lucide-react-native", () => {
+  const icons = new Proxy(
+    {},
+    {
+      get: (_target, prop) => (prop === "__esModule" ? true : () => null),
+    }
+  );
+  return icons;
+});

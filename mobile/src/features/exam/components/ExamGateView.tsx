@@ -2,8 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, Lock } from "lucide-react-native";
-import { ResultHero } from "../../../components/suryoye-ui/ResultHero";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { ResultHero, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
 export interface ExamGateViewProps {

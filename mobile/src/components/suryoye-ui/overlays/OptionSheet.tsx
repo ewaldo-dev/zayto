@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { SURAYT_FONTS } from "@/theme/typography";
 import { BottomSheet } from "./BottomSheet";
 import { SheetHeader } from "./SheetHeader";
 

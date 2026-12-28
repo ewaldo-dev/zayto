@@ -5,7 +5,7 @@ import { SertoTileBuilder } from "../../../components/exercises/SertoTileBuilder
 import { SentenceWordBuilder } from "../../../components/exercises/SentenceWordBuilder";
 import { PhoneticTypeInput } from "../../../components/exercises/PhoneticTypeInput";
 import { SpeakShadowStep } from "../../../components/exercises/SpeakShadowStep";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { LessonStep } from "../../../engine/lessonSession";
 import { AudioPromptCard } from "../../quiz/components/AudioPromptCard";

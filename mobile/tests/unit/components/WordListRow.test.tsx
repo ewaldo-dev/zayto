@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
-import { WordListRow } from "../../../src/components/suryoye-ui/WordListRow";
+import { WordListRow } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 
 jest.mock("lucide-react-native", () => ({

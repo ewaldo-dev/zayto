@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import * as Reanimated from "react-native-reanimated";
-import { SegmentedControl } from "../../../src/components/suryoye-ui/SegmentedControl";
+import { SegmentedControl } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 

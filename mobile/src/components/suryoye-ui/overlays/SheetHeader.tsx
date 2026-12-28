@@ -1,9 +1,9 @@
 import React from "react";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { X } from "lucide-react-native";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
-import { Pill } from "./Pill";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { SURAYT_FONTS } from "@/theme/typography";
+import { Pill } from "../controls/Pill";
 
 export interface SheetHeaderPill {
   label: string;

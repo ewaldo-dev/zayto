@@ -7,7 +7,7 @@ import {
   ShadowSpeakStageSilentCheck,
 } from "../../../components/exercises/ShadowSpeakStage";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";

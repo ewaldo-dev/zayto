@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import { QuizFeedbackDock } from "../../quiz/components/QuizFeedbackDock";

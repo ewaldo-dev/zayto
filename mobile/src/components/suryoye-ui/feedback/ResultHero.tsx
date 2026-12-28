@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 export type ResultHeroTone = "olive" | "primary" | "saffron" | "terracotta";
 export type ResultHeroSize = "sm" | "md" | "lg";

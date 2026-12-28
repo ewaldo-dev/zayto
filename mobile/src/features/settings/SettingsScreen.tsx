@@ -17,8 +17,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react-native";
-import { OpenSettingsButton } from "../../components/suryoye-ui/OpenSettingsButton";
-import { Pill } from "../../components/suryoye-ui/Pill";
+import { OpenSettingsButton, Pill } from "@suryoye-ui";
 import {
   PREFERENCE_PAUSED_HINT_NL,
   PREFERENCE_PAUSED_STATUS_NL,

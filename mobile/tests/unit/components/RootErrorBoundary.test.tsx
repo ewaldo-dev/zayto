@@ -4,7 +4,7 @@ import { fireEvent, render } from "@testing-library/react-native";
 import {
   RootErrorBoundary,
   RootErrorCatcher,
-} from "../../../src/components/suryoye-ui/RootErrorBoundary";
+} from "../../../src/components/errors/RootErrorBoundary";
 import { captureUnhandledError } from "../../../src/features/feedback/engine/sentrySetup";
 
 jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({

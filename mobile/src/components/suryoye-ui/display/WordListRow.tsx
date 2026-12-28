@@ -1,15 +1,15 @@
 import React from "react";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
-import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme } from "../../theme/colors";
+import { cleanSertoDisplay } from "@/engine/suraytLinguistics";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { useSuryoyeTheme } from "@/theme/colors";
 import {
   getSertoTextStyle,
   padSertoText,
   SURAYT_FONTS,
   TypographyVariant,
-} from "../../theme/typography";
-import { AudioIconButton, AudioIconButtonProps } from "./AudioIconButton";
+} from "@/theme/typography";
+import { AudioIconButton, AudioIconButtonProps } from "../controls/AudioIconButton";
 
 export type WordListRowSertoPosition = "trailing" | "leading" | "inline-top";
 

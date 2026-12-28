@@ -12,10 +12,10 @@ import {
   triggerImpactHaptic,
   triggerNotificationHaptic,
   triggerSelectionHaptic,
-} from "../../core/utils/hapticsUtils";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { RADII } from "../../theme/tokens";
-import { SURAYT_FONTS } from "../../theme/typography";
+} from "@/core/utils/hapticsUtils";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { RADII } from "@/theme/tokens";
+import { SURAYT_FONTS } from "@/theme/typography";
 import { PressableScale } from "./PressableScale";
 
 export type SuryoyeButtonVariant =

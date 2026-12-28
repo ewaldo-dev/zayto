@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
-import { AudioIconButton } from "../../../src/components/suryoye-ui/AudioIconButton";
+import { AudioIconButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 
 jest.mock("lucide-react-native", () => ({

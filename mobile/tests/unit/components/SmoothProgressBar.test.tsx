@@ -1,10 +1,7 @@
 import React from "react";
 import { StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
-import {
-  clampProgressPct,
-  SmoothProgressBar,
-} from "../../../src/components/suryoye-ui/SmoothProgressBar";
+import { clampProgressPct, SmoothProgressBar } from "@suryoye-ui";
 
 describe("SmoothProgressBar", () => {
   test("clampProgressPct handles NaN, Infinity, negative, and > 100 inputs safely", () => {

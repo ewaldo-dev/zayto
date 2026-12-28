@@ -1,9 +1,9 @@
 import { StyleSheet, Text } from "react-native";
 import { Settings } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { SuryoyeTheme } from "../../theme/colors";
-import { RADII } from "../../theme/tokens";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
+import { SuryoyeTheme } from "@/theme/colors";
+import { RADII } from "@/theme/tokens";
+import { SURAYT_FONTS } from "@/theme/typography";
 import { PressableScale } from "./PressableScale";
 
 interface OpenSettingsButtonProps {

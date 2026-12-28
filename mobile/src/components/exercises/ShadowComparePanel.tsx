@@ -13,7 +13,7 @@ import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase } from "../../features/quiz/hooks/useShadowRecorder";
-import { SuryoyeButton } from "../suryoye-ui/SuryoyeButton";
+import { SuryoyeButton } from "@suryoye-ui";
 
 const RAIL_PADDING = 4;
 const ARROW_SLOT_WIDTH = 20;

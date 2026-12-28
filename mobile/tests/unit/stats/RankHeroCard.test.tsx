@@ -15,7 +15,7 @@ jest.mock("react-native-svg", () => ({
   Circle: () => null,
 }));
 
-jest.mock("../../../src/components/suryoye-ui/LevelBadge", () => ({
+jest.mock("../../../src/components/suryoye-ui/display/LevelBadge", () => ({
   LevelBadge: () => null,
 }));
 

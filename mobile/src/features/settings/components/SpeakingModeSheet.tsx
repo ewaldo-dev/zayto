@@ -1,9 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Mic, MicOff } from "lucide-react-native";
-import { OpenSettingsButton } from "../../../components/suryoye-ui/OpenSettingsButton";
-import { OptionSheet, OptionSheetSection } from "../../../components/suryoye-ui/OptionSheet";
-import { SheetOptionRow } from "../../../components/suryoye-ui/SheetRows";
+import { OpenSettingsButton, OptionSheet, OptionSheetSection, SheetOptionRow } from "@suryoye-ui";
 import { SPEAKING_SETTINGS_TITLE_NL } from "../../../core/config/learningPreferencesCopy";
 import {
   buildSpeakingModeOptions,

@@ -1,8 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react-native";
-import { Pill } from "../../../components/suryoye-ui/Pill";
-import { PressableScale } from "../../../components/suryoye-ui/PressableScale";
+import { Pill, PressableScale } from "@suryoye-ui";
 import {
   ScriptMasteryBreakdown,
   StruggleWordItem,

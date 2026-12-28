@@ -2,9 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, ChevronRight, RotateCcw, Volume2 } from "lucide-react-native";
-import { EmptyStateView } from "../../../components/suryoye-ui/EmptyStateView";
-import { KeyboardScrollSpacer } from "../../../components/suryoye-ui/KeyboardScrollSpacer";
-import { SearchField } from "../../../components/suryoye-ui/SearchField";
+import { EmptyStateView, KeyboardScrollSpacer, SearchField } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,

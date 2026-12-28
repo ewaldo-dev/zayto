@@ -18,7 +18,7 @@ import {
   studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
-import { Pill } from "../../components/suryoye-ui/Pill";
+import { Pill } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";

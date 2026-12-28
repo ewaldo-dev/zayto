@@ -22,7 +22,7 @@ jest.mock("lucide-react-native", () => ({
   Search: () => null,
 }));
 
-jest.mock("../../../src/components/suryoye-ui/KeyboardScrollSpacer", () => ({
+jest.mock("../../../src/components/suryoye-ui/layout/KeyboardScrollSpacer", () => ({
   KeyboardScrollSpacer: () => null,
 }));
 

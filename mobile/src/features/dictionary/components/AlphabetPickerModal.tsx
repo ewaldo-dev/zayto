@@ -1,8 +1,6 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
-import { BottomSheet } from "../../../components/suryoye-ui/BottomSheet";
-import { SegmentedControl } from "../../../components/suryoye-ui/SegmentedControl";
-import { SheetHeader } from "../../../components/suryoye-ui/SheetHeader";
+import { BottomSheet, SegmentedControl, SheetHeader } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";

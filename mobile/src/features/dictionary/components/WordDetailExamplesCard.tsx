@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
-import { AudioIconButton } from "../../../components/suryoye-ui/AudioIconButton";
-import { Pill } from "../../../components/suryoye-ui/Pill";
+import { AudioIconButton, Pill } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { SentenceRow, WordRow } from "../../../db/schema";
