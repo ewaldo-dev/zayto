@@ -11,12 +11,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
 import {
+  EmptyStateView,
   KeyboardScrollSpacer,
   Pill,
   PILL_ROW_HIT_SLOP,
   ScreenTopBar,
   SearchField,
   SegmentedControl,
+  SurfaceCard,
 } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
@@ -246,16 +248,12 @@ export default function AlphabetHubScreen() {
             )}
 
             {ctrl.visibleLetters.length === 0 ? (
-              <View
-                style={[
-                  styles.emptyBox,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                  Geen letters gevonden voor &quot;{ctrl.searchQuery}&quot;.
-                </Text>
-              </View>
+              <SurfaceCard padding="lg">
+                <EmptyStateView
+                  variant="inline"
+                  message={`Geen letters gevonden voor "${ctrl.searchQuery}".`}
+                />
+              </SurfaceCard>
             ) : (
               <View
                 style={styles.letterGrid}
@@ -394,16 +392,5 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "stretch",
     gap: LETTER_GRID_GAP,
-  },
-  emptyBox: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 20,
-    alignItems: "center",
-  },
-  emptyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    textAlign: "center",
   },
 });

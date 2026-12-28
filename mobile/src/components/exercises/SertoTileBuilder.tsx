@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import { WordRow } from "../../db/schema";
@@ -8,6 +7,7 @@ import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
 import { SuryoyeButton } from "@suryoye-ui";
+import { BoundAudioIconButton } from "../audio/BoundAudioIconButton";
 import { BuilderBackspaceButton, BuilderKeycap } from "./ExerciseBuilderPrimitives";
 
 interface TileItem {
@@ -98,13 +98,16 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
               <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
                 {picked.length}/{targetChunks.length}
               </Text>
-              {word.audioUrl && (
-                <Pressable
-                  onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
-                  style={[styles.audioCircle, { backgroundColor: theme.primarySoft }]}
-                >
-                  <Volume2 size={18} color={theme.primaryText} />
-                </Pressable>
+              {(word.audioUrl || word.audioAltUrl) && (
+                <BoundAudioIconButton
+                  itemId={word.id}
+                  size="lg"
+                  variant="soft"
+                  accessibilityLabel="Beluister uitspraak"
+                  onPress={() =>
+                    suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl)
+                  }
+                />
               )}
             </View>
           )}
@@ -220,13 +223,6 @@ const styles = StyleSheet.create({
   slotCounter: {
     fontFamily: "NotoSans-Bold",
     fontSize: 12,
-  },
-  audioCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
   },
   assemblyBar: {
     minHeight: 88,

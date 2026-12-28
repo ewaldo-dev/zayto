@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BookOpen } from "lucide-react-native";
-import { EmptyStateView, Pill, ScreenTopBar } from "@suryoye-ui";
+import { EmptyStateView, Pill, ScreenTopBar, SurfaceCard } from "@suryoye-ui";
 import { triggerNotificationHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import {
@@ -249,18 +249,16 @@ export default function ReadingExercisesScreen() {
             onOpenStoryParagraph={(pIdx) => handleOpenStoryParagraph(pIdx)}
           />
         ) : visibleExercises.length === 0 ? (
-          <View
-            style={[
-              styles.emptyFilterBox,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <Text style={[styles.emptyFilterText, { color: theme.textSecondary }]}>
-              {filterMode === "practice"
-                ? "Geen onderdelen gemarkeerd als 'Nog oefenen' in dit tabblad."
-                : "Geen oefeningen beschikbaar in dit tabblad."}
-            </Text>
-          </View>
+          <SurfaceCard padding="lg">
+            <EmptyStateView
+              variant="inline"
+              message={
+                filterMode === "practice"
+                  ? "Geen onderdelen gemarkeerd als 'Nog oefenen' in dit tabblad."
+                  : "Geen oefeningen beschikbaar in dit tabblad."
+              }
+            />
+          </SurfaceCard>
         ) : (
           <View style={styles.listStack}>
             {visibleExercises.map((ex) => {
@@ -346,15 +344,4 @@ const styles = StyleSheet.create({
   sectionMeta: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
   listStack: { gap: 14 },
   questionStack: { gap: 10 },
-  emptyFilterBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 18,
-    alignItems: "center",
-  },
-  emptyFilterText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13.5,
-    textAlign: "center",
-  },
 });

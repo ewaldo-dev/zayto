@@ -9,20 +9,21 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { Square, Volume2 } from "lucide-react-native";
+import { Pause, Play, Square, Volume2 } from "lucide-react-native";
 import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "@/theme/colors";
 
-export type AudioIconButtonSize = "sm" | "md" | "lg";
-export type AudioIconButtonVariant = "soft" | "surface" | "elevated";
+export type AudioIconButtonSize = "sm" | "md" | "lg" | "xl" | "hero";
+export type AudioIconButtonVariant = "soft" | "surface" | "elevated" | "solid";
 
 export interface AudioIconButtonProps {
   onPress?: () => void;
   stopPropagation?: boolean;
   playing?: boolean;
+  paused?: boolean;
   loading?: boolean;
   disabled?: boolean;
-  playingIcon?: "stop" | "volume";
+  playingIcon?: "stop" | "volume" | "pause";
   variant?: AudioIconButtonVariant;
   size?: AudioIconButtonSize;
   haptic?: boolean;
@@ -36,25 +37,31 @@ const DIMENSIONS: Record<AudioIconButtonSize, { box: number; icon: number; stop:
   sm: { box: 28, icon: 14, stop: 11 },
   md: { box: 34, icon: 16, stop: 13 },
   lg: { box: 38, icon: 18, stop: 14 },
+  xl: { box: 48, icon: 22, stop: 17 },
+  hero: { box: 64, icon: 28, stop: 22 },
 };
 
 const DEFAULT_HIT_SLOP: Record<AudioIconButtonSize, number> = {
   sm: 8,
   md: 6,
   lg: 4,
+  xl: 0,
+  hero: 0,
 };
 
 /**
  * Shared circular audio playback button (or non-interactive indicator when
  * `onPress` is omitted inside a pressable parent card).
- * Uses WCAG tokens (`onPrimary` on `primary`, `primaryText` on soft/neutral surfaces),
- * guards against double taps while loading/disabled, and defaults `haptic` to false
- * because `suraytAudio.playPronunciation` already fires a selection haptic.
+ * Uses WCAG tokens (`onPrimary` on `primary`, `onOlive` on `olive` when playing `solid`,
+ * `disabledSurface`/`disabledText` when disabled), guards against double taps while
+ * loading/disabled, and defaults `haptic` to false because `suraytAudio.playPronunciation`
+ * already fires a selection haptic.
  */
 export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
   onPress,
   stopPropagation = false,
   playing = false,
+  paused = false,
   loading = false,
   disabled = false,
   playingIcon = "stop",
@@ -70,20 +77,44 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
   const dims = DIMENSIONS[size];
   const isInteractionDisabled = Boolean(disabled || loading);
 
-  const bgColor = playing
-    ? theme.primary
-    : variant === "surface"
-      ? theme.surface
-      : variant === "elevated"
-        ? theme.surfaceElevated
-        : theme.primarySoft;
+  let bgColor: string;
+  let iconColor: string;
+  let borderStyle: ViewStyle | undefined;
 
-  const borderStyle =
-    variant === "surface" || variant === "elevated"
-      ? { borderWidth: 1, borderColor: playing ? theme.primary : theme.border }
-      : undefined;
-
-  const iconColor = playing ? theme.onPrimary : theme.primaryText;
+  if (playing) {
+    if (variant === "solid") {
+      bgColor = theme.olive;
+      iconColor = theme.onOlive;
+    } else {
+      bgColor = theme.primary;
+      iconColor = theme.onPrimary;
+      if (variant === "surface" || variant === "elevated") {
+        borderStyle = { borderWidth: 1, borderColor: theme.primary };
+      }
+    }
+  } else if (disabled && !loading) {
+    bgColor = theme.disabledSurface;
+    iconColor = theme.disabledText;
+    borderStyle = { borderWidth: 1, borderColor: theme.border };
+  } else if (paused && !loading) {
+    bgColor = theme.primarySoft;
+    iconColor = theme.primaryText;
+    borderStyle = { borderWidth: 1, borderColor: theme.primary };
+  } else if (variant === "solid") {
+    bgColor = theme.primary;
+    iconColor = theme.onPrimary;
+  } else if (variant === "surface") {
+    bgColor = theme.surface;
+    iconColor = theme.primaryText;
+    borderStyle = { borderWidth: 1, borderColor: theme.border };
+  } else if (variant === "elevated") {
+    bgColor = theme.surfaceElevated;
+    iconColor = theme.primaryText;
+    borderStyle = { borderWidth: 1, borderColor: theme.border };
+  } else {
+    bgColor = theme.primarySoft;
+    iconColor = theme.primaryText;
+  }
 
   const containerStyle: StyleProp<ViewStyle> = [
     styles.circle,
@@ -98,20 +129,20 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
   ];
 
   const iconNode = loading ? (
-    <ActivityIndicator size="small" color={playing ? theme.onPrimary : theme.primaryText} />
+    <ActivityIndicator size="small" color={iconColor} />
   ) : playing && playingIcon === "stop" ? (
     <Square size={dims.stop} color={iconColor} fill={iconColor} />
+  ) : playing && playingIcon === "pause" ? (
+    <Pause size={dims.icon} color={iconColor} />
+  ) : paused && !playing ? (
+    <Play size={dims.icon} color={iconColor} />
   ) : (
     <Volume2 size={dims.icon} color={iconColor} />
   );
 
   if (!onPress) {
     return (
-      <View
-        testID={testID}
-        style={[containerStyle, disabled && styles.disabled]}
-        accessibilityLabel={accessibilityLabel}
-      >
+      <View testID={testID} style={containerStyle} accessibilityLabel={accessibilityLabel}>
         {iconNode}
       </View>
     );
@@ -126,6 +157,14 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
     onPress();
   };
 
+  const defaultLabel = playing
+    ? playingIcon === "pause"
+      ? "Pauzeer audio"
+      : "Stop audio"
+    : paused
+      ? "Hervat audio"
+      : "Beluister uitspraak";
+
   return (
     <Pressable
       testID={testID}
@@ -133,11 +172,11 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
       disabled={isInteractionDisabled}
       hitSlop={hitSlop ?? DEFAULT_HIT_SLOP[size]}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (playing ? "Stop audio" : "Beluister uitspraak")}
+      accessibilityLabel={accessibilityLabel ?? defaultLabel}
       accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading) }}
       style={({ pressed }) => [
         containerStyle,
-        { opacity: disabled ? 0.5 : pressed && !isInteractionDisabled ? 0.78 : 1 },
+        { opacity: pressed && !isInteractionDisabled ? 0.78 : 1 },
       ]}
     >
       {iconNode}
@@ -150,8 +189,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
-  },
-  disabled: {
-    opacity: 0.5,
   },
 });

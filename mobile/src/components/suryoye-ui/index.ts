@@ -20,3 +20,4 @@ export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";
 export * from "./layout/KeyboardScrollSpacer";
 export * from "./layout/ScreenTopBar";
+export * from "./layout/SurfaceCard";

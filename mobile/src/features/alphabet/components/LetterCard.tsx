@@ -1,7 +1,7 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Bookmark, Volume2 } from "lucide-react-native";
-import { Pill } from "@suryoye-ui";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Bookmark } from "lucide-react-native";
+import { AudioIconButton, Pill } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -69,17 +69,6 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
     );
   };
 
-  const audioBtnBg = isPlaying
-    ? theme.olive
-    : audioTarget?.isExampleWord
-      ? theme.oliveSoft
-      : theme.primarySoft;
-  const audioIconColor = isPlaying
-    ? theme.onOlive
-    : audioTarget?.isExampleWord
-      ? theme.oliveText
-      : theme.primaryText;
-
   return (
     <Pressable
       onPress={() => {
@@ -103,23 +92,15 @@ const LetterCardComponent: React.FC<LetterCardProps> = ({
         <Text style={[styles.latinChar, { color: theme.primaryText }]}>{soundDisplay}</Text>
 
         {audioTarget ? (
-          <Pressable
-            onPress={(e) => {
-              e.stopPropagation();
-              handlePlayAudio();
-            }}
-            hitSlop={8}
-            style={[styles.audioBtn, { backgroundColor: audioBtnBg }]}
-            accessibilityRole="button"
+          <AudioIconButton
+            size="sm"
+            variant="soft"
+            stopPropagation
+            playing={isPlaying}
+            loading={isLoading}
+            onPress={handlePlayAudio}
             accessibilityLabel={audioTarget.accessibilityLabelNl}
-            accessibilityState={{ busy: isLoading }}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color={audioIconColor} />
-            ) : (
-              <Volume2 size={13} color={audioIconColor} />
-            )}
-          </Pressable>
+          />
         ) : (
           <View style={styles.audioSpacer} />
         )}
@@ -168,7 +149,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 4,
-    minHeight: 26,
+    minHeight: 28,
   },
   latinChar: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -178,17 +159,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexShrink: 1,
   },
-  audioBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
   audioSpacer: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     flexShrink: 0,
   },
   glyphBox: {

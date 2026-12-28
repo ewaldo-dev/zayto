@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
+import { AudioIconButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
@@ -65,20 +65,12 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
           <Text style={[styles.slowRateLabel, { color: theme.textSecondary }]}>0.75x</Text>
         </Pressable>
 
-        <Pressable
+        <AudioIconButton
+          size="hero"
+          variant="solid"
           onPress={() => onPlayAudio(1.0)}
           accessibilityLabel="Beluister uitspraak"
-          style={({ pressed }) => [
-            styles.audioCirclePrimary,
-            {
-              backgroundColor: theme.primary,
-              opacity: pressed ? 0.88 : 1,
-              transform: [{ scale: pressed ? 0.95 : 1 }],
-            },
-          ]}
-        >
-          <Volume2 size={26} color={theme.onPrimary} />
-        </Pressable>
+        />
       </View>
     </View>
   );
@@ -108,14 +100,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 18,
     marginTop: 28,
-  },
-  audioCirclePrimary: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 3,
   },
   audioCircleSecondary: {
     width: 46,

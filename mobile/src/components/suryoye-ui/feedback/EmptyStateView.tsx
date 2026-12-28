@@ -9,7 +9,10 @@ import {
   SuryoyeButtonVariant,
 } from "../controls/SuryoyeButton";
 
+export type EmptyStateVariant = "fullscreen" | "inline";
+
 export interface EmptyStateViewProps {
+  variant?: EmptyStateVariant;
   title?: string;
   message: string;
   actionLabel?: string;
@@ -25,6 +28,7 @@ export interface EmptyStateViewProps {
  * so fallback actions remain WCAG AA compliant.
  */
 export const EmptyStateView: React.FC<EmptyStateViewProps> = ({
+  variant = "fullscreen",
   title,
   message,
   actionLabel = "Terug",
@@ -35,12 +39,31 @@ export const EmptyStateView: React.FC<EmptyStateViewProps> = ({
   icon,
 }) => {
   const theme = useSuryoyeTheme();
+  const isInline = variant === "inline";
 
   return (
-    <View style={[styles.container, centeredContentStyle]}>
+    <View
+      style={isInline ? styles.inlineContainer : [styles.container, centeredContentStyle]}
+    >
       {icon}
-      {Boolean(title) && <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>}
-      <Text style={[styles.message, { color: theme.textSecondary }]}>{message}</Text>
+      {Boolean(title) && (
+        <Text
+          style={[
+            isInline ? styles.inlineTitle : styles.title,
+            { color: theme.textPrimary },
+          ]}
+        >
+          {title}
+        </Text>
+      )}
+      <Text
+        style={[
+          isInline ? styles.inlineMessage : styles.message,
+          { color: theme.textSecondary },
+        ]}
+      >
+        {message}
+      </Text>
       {onAction && actionLabel ? (
         <SuryoyeButton
           label={actionLabel}
@@ -63,15 +86,31 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 14,
   },
+  inlineContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 18,
+    textAlign: "center",
+  },
+  inlineTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 16,
     textAlign: "center",
   },
   message: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 15,
     lineHeight: 21,
+    textAlign: "center",
+  },
+  inlineMessage: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13.5,
+    lineHeight: 20,
     textAlign: "center",
   },
   button: {

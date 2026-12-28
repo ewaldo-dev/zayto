@@ -1,12 +1,12 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, CheckCircle2, RotateCcw, Volume2 } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { ArrowRight, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { SuryoyeButton } from "@suryoye-ui";
+import { AudioIconButton, SuryoyeButton } from "@suryoye-ui";
 import { useAppStore } from "../../../store/useAppStore";
 import { QuizScriptContext, resolveQuizFeedbackScriptMode } from "../model/quizScriptDisplay";
 
@@ -117,21 +117,13 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
               />
             </View>
             {onReplayAudio && (
-              <Pressable
-                onPress={onReplayAudio}
+              <AudioIconButton
+                size="lg"
+                variant="soft"
                 hitSlop={8}
-                accessibilityRole="button"
+                onPress={onReplayAudio}
                 accessibilityLabel="Opnieuw luisteren"
-                style={({ pressed }) => [
-                  styles.replayIconBtn,
-                  {
-                    backgroundColor: theme.primarySoft,
-                    opacity: pressed ? 0.75 : 1,
-                  },
-                ]}
-              >
-                <Volume2 size={18} color={theme.primaryText} />
-              </Pressable>
+              />
             )}
           </View>
           <Text style={[styles.dialogueNlText, { color: theme.textSecondary }]}>
@@ -186,13 +178,6 @@ const styles = StyleSheet.create({
   },
   dialogueRecapText: {
     flex: 1,
-  },
-  replayIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
   },
   dialogueNlText: {
     fontFamily: "NotoSans-Regular",

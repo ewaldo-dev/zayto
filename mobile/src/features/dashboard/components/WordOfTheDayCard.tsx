@@ -1,11 +1,10 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
-import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
+import { StyleSheet, Text, View } from "react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { Pill } from "@suryoye-ui";
 
 interface WordOfTheDayCardProps {
@@ -38,22 +37,16 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
           <DualScriptText serto={word.suraytSerto} latin={word.suraytLat} variant="2xl" bold />
         </View>
 
-        <Pressable
-          onPress={() => {
-            triggerImpactHaptic("light");
-            suraytAudio.playPronunciation(word.id, word.audioUrl);
-          }}
-          style={({ pressed }) => [
-            styles.audioCircleBtn,
-            {
-              backgroundColor: theme.terracotta,
-              opacity: pressed ? 0.85 : 1,
-              transform: [{ scale: pressed ? 0.94 : 1 }],
-            },
-          ]}
-        >
-          <Volume2 size={22} color={theme.onTerracotta} />
-        </Pressable>
+        <BoundAudioIconButton
+          itemId={word.id}
+          size="xl"
+          variant="solid"
+          disabled={!word.audioUrl && !word.audioAltUrl}
+          accessibilityLabel={`Beluister uitspraak van ${word.suraytLat}`}
+          onPress={() =>
+            suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl)
+          }
+        />
       </View>
 
       <View
@@ -106,13 +99,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 18,
     paddingVertical: 14,
-  },
-  audioCircleBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
   },
   wotdFooter: {
     flexDirection: "row",

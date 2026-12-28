@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
+import { AudioIconButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
@@ -211,11 +211,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
               {card.exampleWord.translationNl ? ` (${card.exampleWord.translationNl})` : ""}
             </Text>
           </View>
-          {hasExampleAudio && (
-            <View style={[styles.exampleAudioIcon, { backgroundColor: theme.oliveSoft }]}>
-              <Volume2 size={15} color={theme.oliveText} />
-            </View>
-          )}
+          {hasExampleAudio && <AudioIconButton size="md" variant="soft" />}
         </Pressable>
       )}
     </View>
@@ -337,12 +333,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 1,
     textAlign: "center",
-  },
-  exampleAudioIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

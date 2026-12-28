@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Href } from "expo-router";
+import { EmptyStateView, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, Languages, RotateCcw } from "lucide-react-native";
 import type { SuryoyeTheme } from "../../../theme/colors";
@@ -106,28 +107,18 @@ export const DictionaryEmptyState: React.FC<DictionaryEmptyStateProps> = ({
   canReset,
   onReset,
 }) => (
-  <View
-    style={[
-      styles.emptyCard,
-      { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-    ]}
-  >
-    <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>Geen woorden gevonden</Text>
-    <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-      Probeer een andere zoekterm in het Nederlands, Latijn of Serto.
-    </Text>
-    {canReset && (
-      <Pressable
-        onPress={onReset}
-        style={[styles.resetBtn, { backgroundColor: theme.primary }]}
-        accessibilityRole="button"
-        accessibilityLabel="Zoekopdracht wissen"
-      >
-        <RotateCcw size={14} color={theme.onPrimary} />
-        <Text style={[styles.resetBtnText, { color: theme.onPrimary }]}>Opnieuw tonen</Text>
-      </Pressable>
-    )}
-  </View>
+  <SurfaceCard padding="lg" style={styles.emptyCard}>
+    <EmptyStateView
+      variant="inline"
+      title="Geen woorden gevonden"
+      message="Probeer een andere zoekterm in het Nederlands, Latijn of Serto."
+      actionLabel="Opnieuw tonen"
+      actionVariant="primary"
+      actionHaptic="none"
+      actionIcon={<RotateCcw size={14} color={theme.onPrimary} />}
+      onAction={canReset ? onReset : undefined}
+    />
+  </SurfaceCard>
 );
 
 const styles = StyleSheet.create({
@@ -178,32 +169,5 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     marginTop: 24,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 20,
-    alignItems: "center",
-    gap: 8,
-  },
-  emptyTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 16,
-  },
-  emptyBody: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    textAlign: "center",
-  },
-  resetBtn: {
-    marginTop: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 10,
-  },
-  resetBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
 });

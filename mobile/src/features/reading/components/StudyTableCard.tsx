@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
+import { AudioIconButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { StudyTableCell } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -131,9 +131,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
         accessibilityLabel={`Beluister ${trimmed}`}
       >
         <View style={styles.audioCellTextWrap}>{textNode}</View>
-        <View style={[styles.audioBadge, { backgroundColor: theme.primarySoft }]}>
-          <Volume2 size={13} color={theme.primaryText} />
-        </View>
+        <AudioIconButton size="sm" variant="soft" />
       </Pressable>
     );
   };
@@ -301,12 +299,5 @@ const styles = StyleSheet.create({
   },
   audioCellTextWrap: {
     flex: 1,
-  },
-  audioBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });
