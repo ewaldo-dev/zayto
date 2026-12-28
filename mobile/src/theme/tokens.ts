@@ -3,6 +3,7 @@ import { Platform, ViewStyle } from "react-native";
 /** Shared nested border-radius tokens across cards, controls, sheets, and pills. */
 export const RADII = {
   card: 20,
+  surfaceCard: 16,
   inner: 14,
   sheetTop: 24,
   pill: 999,

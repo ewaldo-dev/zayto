@@ -1,10 +1,23 @@
 import React from "react";
 import { View } from "react-native";
 import Svg, { Circle, Path, Polygon, Rect } from "react-native-svg";
-import { LevelTier } from "@/engine/levels";
 
-interface LevelBadgeProps {
-  tier: LevelTier;
+export type LevelBadgeEmblem =
+  | "olive_branch"
+  | "scroll_quill"
+  | "qantro_arch"
+  | "calligraphy_star"
+  | "golden_crown";
+
+export interface LevelBadgeTier {
+  emblem: LevelBadgeEmblem;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+}
+
+export interface LevelBadgeProps {
+  tier: LevelBadgeTier;
   size?: number;
 }
 

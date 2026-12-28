@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { AlertTriangle, ExternalLink, RotateCcw } from "lucide-react-native";
 import { LEGAL_URLS } from "../../core/config/legalUrls";
-import { useSuryoyeTheme } from "../../theme/colors";
+import { SURYOYE_PALETTE, useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
+
+const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface AppErrorViewProps {
   title: string;
@@ -19,6 +21,7 @@ export interface AppErrorViewProps {
 /**
  * Shared Dutch fallback view for unrecoverable route/root errors and DB startup failures.
  * Uses Zayto's SuryoyePalette with WCAG AA contrast and >= 48dp touch targets.
+ * Safely tolerates missing SafeAreaProvider context during root error recovery.
  */
 export function AppErrorView({
   title,
@@ -28,7 +31,8 @@ export function AppErrorView({
   showSupportLink = false,
   fontsLoaded = true,
 }: AppErrorViewProps) {
-  const theme = useSuryoyeTheme();
+  const theme = useSuryoyeTheme() ?? SURYOYE_PALETTE.light;
+  const insets = useContext(SafeAreaInsetsContext) ?? FALLBACK_INSETS;
   const [supportOpenFailed, setSupportOpenFailed] = useState(false);
 
   const handleRetry = () => {
@@ -51,7 +55,18 @@ export function AppErrorView({
   const buttonFont = fontsLoaded ? SURAYT_FONTS.latinBold : undefined;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+    <View
+      style={[
+        styles.safeArea,
+        {
+          backgroundColor: theme.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
       <View style={styles.container}>
         <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
           <AlertTriangle size={32} color={theme.errorText} />
@@ -103,7 +118,7 @@ export function AppErrorView({
           </Text>
         ) : null}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

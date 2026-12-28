@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { LevelUpModal } from "@suryoye-ui";
+import { LevelUpModal } from "../../../src/components/shell/LevelUpModal";
 import {
   triggerImpactHaptic,
   triggerNotificationHaptic,

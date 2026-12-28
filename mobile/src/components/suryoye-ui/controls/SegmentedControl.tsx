@@ -160,6 +160,7 @@ export function SegmentedControl<T extends string>({
         <Pressable
           key={option.value}
           testID={option.testID}
+          hitSlop={size === "sm" ? { top: 3, bottom: 3, left: 0, right: 0 } : undefined}
           onPress={() => {
             if (ignoreReselect && isActive) return;
             if (haptic === "selection") triggerSelectionHaptic();

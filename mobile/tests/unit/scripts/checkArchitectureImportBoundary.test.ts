@@ -1,7 +1,6 @@
 import { transformSync } from "@babel/core";
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 
 interface ModuleSpecifier {
@@ -21,9 +20,7 @@ interface ArchitectureImportBoundaryModule {
 
 function loadArchitectureImportBoundary(): ArchitectureImportBoundaryModule {
   const scriptPath = path.resolve(__dirname, "../../../scripts/architectureImportBoundary.mjs");
-  const source = fs
-    .readFileSync(scriptPath, "utf8")
-    .replace(/\bimport\.meta\.url\b/g, JSON.stringify(pathToFileURL(scriptPath).href));
+  const source = fs.readFileSync(scriptPath, "utf8");
   const transformed = transformSync(source, {
     filename: scriptPath,
     babelrc: false,
@@ -288,3 +285,103 @@ describe("architectureImportBoundary slash normalization", () => {
     ).not.toBeNull();
   });
 });
+
+describe("architectureImportBoundary ADR-020/021 extended guards", () => {
+  const errorViewFile = path.join(srcRoot, "components", "errors", "AppErrorView.tsx");
+  const featureModelFile = path.join(srcRoot, "features", "lesson", "model", "lessonModel.ts");
+
+  it("blocks components/errors/ and features/*/model/ from importing @suryoye-ui", () => {
+    expect(
+      checkUiImportBoundary({
+        filePath: errorViewFile,
+        specifier: "@suryoye-ui",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: featureModelFile,
+        specifier: "@suryoye-ui",
+        srcRoot,
+      })
+    ).not.toBeNull();
+  });
+
+  it("blocks bare src/ bypasses outside suryoye-ui", () => {
+    expect(
+      checkUiImportBoundary({
+        filePath: featureScreen,
+        specifier: "src/components/suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+  });
+
+  it("blocks suryoye-ui from importing engine, store, db, or features (ADR-020)", () => {
+    for (const forbidden of [
+      "@/engine/audio",
+      "@/store/useAppStore",
+      "@/db/schema",
+      "@/core/db/repositories",
+      "@/features/lesson/model/lessonModel",
+    ]) {
+      expect(
+        checkUiImportBoundary({
+          filePath: uiControlFile,
+          specifier: forbidden,
+          srcRoot,
+        })
+      ).not.toBeNull();
+    }
+  });
+
+  it("restricts suryoye-ui/index.ts to concrete non-index files inside suryoye-ui", () => {
+    expect(
+      checkUiImportBoundary({
+        filePath: uiBarrelFile,
+        specifier: "./controls/Pill",
+        srcRoot,
+      })
+    ).toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiBarrelFile,
+        specifier: "@/engine/audio",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiBarrelFile,
+        specifier: "../errors/AppErrorView",
+        srcRoot,
+      })
+    ).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: uiBarrelFile,
+        specifier: "./index",
+        srcRoot,
+      })
+    ).not.toBeNull();
+  });
+
+  it("extracts ImportTypeNode, require.resolve, jest.requireActual, jest.requireMock, and parenthesized calls", () => {
+    const sample = [
+      'type P = import("../../components/suryoye-ui/controls/Pill").PillProps;',
+      'const a = require.resolve("@suryoye-ui/controls/Pill");',
+      'const b = jest.requireActual("@suryoye-ui/controls/Pill");',
+      'const c = jest.requireMock("@suryoye-ui/controls/Pill");',
+      'const d = require(("@suryoye-ui/controls/Pill"));',
+    ].join("\n");
+    const specs = extractModuleSpecifiers(sample, "sample.ts").map((r) => r.specifier);
+    expect(specs).toEqual([
+      "../../components/suryoye-ui/controls/Pill",
+      "@suryoye-ui/controls/Pill",
+      "@suryoye-ui/controls/Pill",
+      "@suryoye-ui/controls/Pill",
+      "@suryoye-ui/controls/Pill",
+    ]);
+  });
+});
+

@@ -21,6 +21,7 @@ export interface EmptyStateViewProps {
   actionIcon?: React.ReactNode;
   onAction?: () => void;
   icon?: React.ReactNode;
+  testID?: string;
 }
 
 /**
@@ -33,19 +34,26 @@ export const EmptyStateView: React.FC<EmptyStateViewProps> = ({
   message,
   actionLabel = "Terug",
   actionVariant = "primary",
-  actionHaptic = "impact",
+  actionHaptic = "selection",
   actionIcon,
   onAction,
   icon,
+  testID,
 }) => {
   const theme = useSuryoyeTheme();
   const isInline = variant === "inline";
 
   return (
-    <View style={isInline ? styles.inlineContainer : [styles.container, centeredContentStyle]}>
+    <View
+      testID={testID}
+      style={isInline ? styles.inlineContainer : [styles.container, centeredContentStyle]}
+    >
       {icon}
       {Boolean(title) && (
-        <Text style={[isInline ? styles.inlineTitle : styles.title, { color: theme.textPrimary }]}>
+        <Text
+          accessibilityRole="header"
+          style={[isInline ? styles.inlineTitle : styles.title, { color: theme.textPrimary }]}
+        >
           {title}
         </Text>
       )}

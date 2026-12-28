@@ -20,12 +20,14 @@ import { PressableScale } from "./PressableScale";
 
 export type SuryoyeButtonVariant =
   "primary" | "secondary" | "growth" | "saffron" | "terracotta" | "ghost";
+export type SuryoyeButtonSize = "md" | "sm";
 export type SuryoyeButtonHaptic = "impact" | "selection" | "success" | "none";
 
-interface SuryoyeButtonProps {
+export interface SuryoyeButtonProps {
   label: string;
   onPress: () => void;
   variant?: SuryoyeButtonVariant;
+  size?: SuryoyeButtonSize;
   haptic?: SuryoyeButtonHaptic;
   disabled?: boolean;
   loading?: boolean;
@@ -40,13 +42,14 @@ interface SuryoyeButtonProps {
 
 /**
  * Shared action button matching Zayto's parchment design system:
- * 48px minimum height, 14px radius, press scale feedback, loading spinner support,
- * and explicit disabled surface/text tokens (no faded opacity text).
+ * 48px minimum height (`md`) or 44px compact dock height (`sm`), 14px radius,
+ * press scale feedback, loading spinner support, and explicit disabled surface/text tokens.
  */
 export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   label,
   onPress,
   variant = "primary",
+  size = "md",
   haptic = "none",
   disabled = false,
   loading = false,
@@ -60,6 +63,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const isDisabled = disabled || loading;
+  const isSmall = size === "sm";
 
   const backgroundColor =
     disabled && !loading
@@ -106,9 +110,10 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
               : theme.onPrimary;
 
   const showPressTint = variant === "secondary" || variant === "ghost";
+  const baseFontSize = isSmall ? 13.5 : 15;
   const flattenedLabel = StyleSheet.flatten(labelStyle);
   const resolvedLineHeight =
-    flattenedLabel?.lineHeight ?? Math.round((flattenedLabel?.fontSize ?? 15) * 1.33);
+    flattenedLabel?.lineHeight ?? Math.round((flattenedLabel?.fontSize ?? baseFontSize) * 1.33);
 
   return (
     <PressableScale
@@ -126,12 +131,14 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
       }}
       disabled={isDisabled}
       showPressTint={showPressTint}
+      borderRadius={RADII.inner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={[
         styles.button,
+        isSmall && styles.buttonSmall,
         {
           backgroundColor,
           borderColor,
@@ -145,7 +152,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
       ) : (
         <>
           {icon ? (
-            <View testID="button-icon-wrap" style={styles.iconWrap}>
+            <View testID={testID ? `${testID}-icon-wrap` : undefined} style={styles.iconWrap}>
               {icon}
             </View>
           ) : null}
@@ -153,6 +160,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
             textBreakStrategy="simple"
             style={[
               styles.label,
+              isSmall && styles.labelSmall,
               { color: textColor },
               labelStyle,
               { lineHeight: resolvedLineHeight },
@@ -161,7 +169,10 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
             {label}
           </Text>
           {trailingIcon ? (
-            <View testID="button-trailing-icon-wrap" style={styles.iconWrap}>
+            <View
+              testID={testID ? `${testID}-trailing-icon-wrap` : undefined}
+              style={styles.iconWrap}
+            >
               {trailingIcon}
             </View>
           ) : null}
@@ -182,6 +193,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
+  buttonSmall: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
   iconWrap: {
     flexShrink: 0,
     alignItems: "center",
@@ -194,5 +210,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
     includeFontPadding: false,
     textAlignVertical: "center",
+  },
+  labelSmall: {
+    fontSize: 13.5,
   },
 });

@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   tileRegular: {
-    paddingVertical: 15,
+    paddingVertical: 14,
   },
   tileCompact: {
     paddingVertical: 14,

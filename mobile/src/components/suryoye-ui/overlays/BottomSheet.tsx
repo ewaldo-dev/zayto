@@ -120,10 +120,11 @@ const KeyboardAwareSheetShell: React.FC<SheetShellProps> = ({
     if (delegateBottomPadding) {
       return { paddingBottom: keyboardHeightSv.value };
     }
+    const base = isKeyboardVisible ? bottomInsetExtra : baseBottomPadding;
     return {
-      paddingBottom: Math.max(baseBottomPadding, keyboardHeightSv.value + bottomInsetExtra),
+      paddingBottom: Math.max(base, keyboardHeightSv.value + bottomInsetExtra),
     };
-  }, [baseBottomPadding, bottomInsetExtra, delegateBottomPadding]);
+  }, [baseBottomPadding, bottomInsetExtra, delegateBottomPadding, isKeyboardVisible]);
 
   const innerBottomPadding = isKeyboardVisible ? bottomInsetExtra : baseBottomPadding;
   const effectiveMaxHeight: DimensionValue | undefined = isKeyboardVisible ? "100%" : undefined;

@@ -215,7 +215,13 @@ export const XpGainToast: React.FC = () => {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.overlay, { top: insets.top + 54 }]}
+      style={[
+        styles.overlay,
+        {
+          top: insets.top + 54,
+          right: Math.max(insets.right + 12, 18),
+        },
+      ]}
     >
       <Animated.View testID="xp-gain-toast-content" style={[styles.content, animatedStyle]}>
         <Sparkles size={tierSpec.iconSize} color={theme.goldText} strokeWidth={2.4} />
@@ -239,7 +245,6 @@ export const XpGainToast: React.FC = () => {
 const styles = StyleSheet.create({
   overlay: {
     position: "absolute",
-    right: 18,
     zIndex: 900,
     alignItems: "flex-end",
   },

@@ -81,7 +81,13 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
   let iconColor: string;
   let borderStyle: ViewStyle | undefined;
 
-  if (playing) {
+  if (disabled) {
+    // Explicit contract: disabled always wins visually and interactively (including playing && disabled),
+    // while loading && disabled keeps showing the ActivityIndicator in disabledText color.
+    bgColor = theme.disabledSurface;
+    iconColor = theme.disabledText;
+    borderStyle = { borderWidth: 1, borderColor: theme.border };
+  } else if (playing) {
     if (variant === "solid") {
       bgColor = theme.olive;
       iconColor = theme.onOlive;
@@ -92,14 +98,15 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
         borderStyle = { borderWidth: 1, borderColor: theme.primary };
       }
     }
-  } else if (disabled && !loading) {
-    bgColor = theme.disabledSurface;
-    iconColor = theme.disabledText;
-    borderStyle = { borderWidth: 1, borderColor: theme.border };
   } else if (paused && !loading) {
-    bgColor = theme.primarySoft;
-    iconColor = theme.primaryText;
-    borderStyle = { borderWidth: 1, borderColor: theme.primary };
+    if (variant === "solid") {
+      bgColor = theme.primary;
+      iconColor = theme.onPrimary;
+    } else {
+      bgColor = theme.primarySoft;
+      iconColor = theme.primaryText;
+      borderStyle = { borderWidth: 1, borderColor: theme.primary };
+    }
   } else if (variant === "solid") {
     bgColor = theme.primary;
     iconColor = theme.onPrimary;
@@ -130,19 +137,27 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
 
   const iconNode = loading ? (
     <ActivityIndicator size="small" color={iconColor} />
-  ) : playing && playingIcon === "stop" ? (
+  ) : !disabled && playing && playingIcon === "stop" ? (
     <Square size={dims.stop} color={iconColor} fill={iconColor} />
-  ) : playing && playingIcon === "pause" ? (
+  ) : !disabled && playing && playingIcon === "pause" ? (
     <Pause size={dims.icon} color={iconColor} />
-  ) : paused && !playing ? (
+  ) : !disabled && paused && !playing ? (
     <Play size={dims.icon} color={iconColor} />
   ) : (
     <Volume2 size={dims.icon} color={iconColor} />
   );
 
   if (!onPress) {
+    const hasLabel = Boolean(accessibilityLabel);
     return (
-      <View testID={testID} style={containerStyle} accessibilityLabel={accessibilityLabel}>
+      <View
+        testID={testID}
+        style={containerStyle}
+        accessible={hasLabel}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityElementsHidden={!hasLabel}
+        importantForAccessibility={hasLabel ? "auto" : "no-hide-descendants"}
+      >
         {iconNode}
       </View>
     );
@@ -173,7 +188,7 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
       hitSlop={hitSlop ?? DEFAULT_HIT_SLOP[size]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? defaultLabel}
-      accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading) }}
+      accessibilityState={{ disabled: isInteractionDisabled, busy: Boolean(loading) }}
       style={({ pressed }) => [
         containerStyle,
         { opacity: pressed && !isInteractionDisabled ? 0.78 : 1 },

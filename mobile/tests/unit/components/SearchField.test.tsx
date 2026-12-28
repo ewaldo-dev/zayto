@@ -167,7 +167,7 @@ describe("SearchField", () => {
     };
 
     expect(boxStyle.height).toBeUndefined();
-    expect(boxStyle.minHeight).toBe(40);
+    expect(boxStyle.minHeight).toBe(44);
     expect(boxStyle.paddingVertical).toBe(6);
     expect(inputStyle.paddingVertical).toBe(0);
     expect(inputStyle.textAlignVertical).toBe("center");

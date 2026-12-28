@@ -6,6 +6,7 @@ import Animated, {
   cancelAnimation,
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -14,15 +15,32 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Polygon } from "react-native-svg";
+import { LevelBadge, SuryoyeButton } from "@suryoye-ui";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "@/core/utils/hapticsUtils";
 import { useAppStore } from "@/store/useAppStore";
-import { useSuryoyeTheme } from "@/theme/colors";
+import { SURYOYE_PALETTE, useSuryoyeTheme } from "@/theme/colors";
 import { RADII } from "@/theme/tokens";
 import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
-import { LevelBadge } from "../display/LevelBadge";
-import { SuryoyeButton } from "../controls/SuryoyeButton";
 
-const CONFETTI_COLORS = ["#D4AF37", "#F2C94C", "#8C1D24", "#4A5D4E", "#FAF6F0", "#E09F3E"];
+const CONFETTI_COLORS = [
+  SURYOYE_PALETTE.light.gold,
+  SURYOYE_PALETTE.light.goldBorder,
+  SURYOYE_PALETTE.light.primary,
+  SURYOYE_PALETTE.light.olive,
+  SURYOYE_PALETTE.light.surfaceElevated,
+  SURYOYE_PALETTE.light.terracotta,
+];
+
+const SUNBURST_POINTS: readonly string[] = Array.from({ length: 12 }, (_, idx) => {
+  const angle = (idx * 30 * Math.PI) / 180;
+  const a1 = angle - 0.08;
+  const a2 = angle + 0.08;
+  const x1 = 130 + Math.cos(a1) * 126;
+  const y1 = 130 + Math.sin(a1) * 126;
+  const x2 = 130 + Math.cos(a2) * 126;
+  const y2 = 130 + Math.sin(a2) * 126;
+  return `130,130 ${x1},${y1} ${x2},${y2}`;
+});
 
 interface ConfettiSeed {
   id: number;
@@ -142,19 +160,35 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const confettiSeeds = useMemo(() => buildConfettiSeeds(screenWidth), [screenWidth]);
 
-  const badgeScale = useSharedValue(0.2);
+  const badgeScale = useSharedValue(reducedMotion ? 1 : 0.2);
   const raysRotation = useSharedValue(0);
-  const contentOpacity = useSharedValue(0);
-  const contentTranslateY = useSharedValue(24);
+  const contentOpacity = useSharedValue(reducedMotion ? 1 : 0);
+  const contentTranslateY = useSharedValue(reducedMotion ? 0 : 24);
 
   useEffect(() => {
     // 3-step haptic celebration pattern
     triggerNotificationHaptic("success");
     const h1 = setTimeout(() => triggerImpactHaptic("medium"), 180);
     const h2 = setTimeout(() => triggerImpactHaptic("heavy"), 340);
+
+    if (reducedMotion) {
+      badgeScale.value = 1;
+      contentOpacity.value = 1;
+      contentTranslateY.value = 0;
+      raysRotation.value = 0;
+      return () => {
+        clearTimeout(h1);
+        clearTimeout(h2);
+        cancelAnimation(badgeScale);
+        cancelAnimation(raysRotation);
+        cancelAnimation(contentOpacity);
+        cancelAnimation(contentTranslateY);
+      };
+    }
 
     badgeScale.value = 0.2;
     contentOpacity.value = 0;
@@ -183,7 +217,7 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
       cancelAnimation(contentOpacity);
       cancelAnimation(contentTranslateY);
     };
-  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation]);
+  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation, reducedMotion]);
 
   const badgeAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: badgeScale.value }],
@@ -204,11 +238,13 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
       style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }]}
     >
       {/* Falling confetti particles kept outside ScrollView */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {confettiSeeds.map((seed) => (
-          <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} />
-        ))}
-      </View>
+      {!reducedMotion && (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {confettiSeeds.map((seed) => (
+            <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} />
+          ))}
+        </View>
+      )}
 
       <ScrollView
         style={styles.scroll}
@@ -229,23 +265,9 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
           <View style={styles.emblemStage}>
             <Animated.View pointerEvents="none" style={[styles.raysWrap, raysAnimStyle]}>
               <Svg width={260} height={260} viewBox="0 0 260 260">
-                {Array.from({ length: 12 }).map((_, idx) => {
-                  const angle = (idx * 30 * Math.PI) / 180;
-                  const a1 = angle - 0.08;
-                  const a2 = angle + 0.08;
-                  const x1 = 130 + Math.cos(a1) * 126;
-                  const y1 = 130 + Math.sin(a1) * 126;
-                  const x2 = 130 + Math.cos(a2) * 126;
-                  const y2 = 130 + Math.sin(a2) * 126;
-                  return (
-                    <Polygon
-                      key={idx}
-                      points={`130,130 ${x1},${y1} ${x2},${y2}`}
-                      fill={tier.secondaryColor}
-                      opacity={0.18}
-                    />
-                  );
-                })}
+                {SUNBURST_POINTS.map((points, idx) => (
+                  <Polygon key={idx} points={points} fill={tier.secondaryColor} opacity={0.18} />
+                ))}
               </Svg>
             </Animated.View>
 
@@ -372,7 +394,6 @@ const styles = StyleSheet.create({
   rankNl: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
-    opacity: 0.85,
     marginTop: 2,
     marginBottom: 34,
     textAlign: "center",

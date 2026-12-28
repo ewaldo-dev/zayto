@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { resolveXpToastTier, XpGainToast } from "@suryoye-ui";
+import { resolveXpToastTier, XpGainToast } from "../../../src/components/shell/XpGainToast";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";

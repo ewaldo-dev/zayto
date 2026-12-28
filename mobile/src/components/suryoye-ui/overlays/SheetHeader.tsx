@@ -98,20 +98,24 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
           <Pressable
             onPress={onClose}
             disabled={closeDisabled}
-            hitSlop={10}
+            hitSlop={trailing ? { top: 10, bottom: 10, left: 4, right: 10 } : 10}
             accessibilityRole="button"
             accessibilityLabel={closeAccessibilityLabel}
             accessibilityState={{ disabled: closeDisabled }}
             style={[
               styles.closeBtnBase,
-              closeVariant === "circle" && [
-                styles.closeBtnCircle,
-                { backgroundColor: theme.surface },
-              ],
-              closeDisabled && styles.closeBtnDisabled,
+              closeVariant === "circle"
+                ? [
+                    styles.closeBtnCircle,
+                    { backgroundColor: closeDisabled ? theme.disabledSurface : theme.surface },
+                  ]
+                : styles.closeBtnPlain,
             ]}
           >
-            <X size={closeVariant === "circle" ? 18 : 20} color={theme.textSecondary} />
+            <X
+              size={closeVariant === "circle" ? 18 : 20}
+              color={closeDisabled ? theme.disabledText : theme.textSecondary}
+            />
           </Pressable>
         </View>
       </View>
@@ -190,7 +194,8 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
   },
-  closeBtnDisabled: {
-    opacity: 0.45,
+  closeBtnPlain: {
+    minWidth: 32,
+    minHeight: 32,
   },
 });

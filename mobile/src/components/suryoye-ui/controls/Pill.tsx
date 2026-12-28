@@ -12,7 +12,19 @@ import {
 import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
 import { SuryoyeTheme, useSuryoyeTheme, withAlpha } from "@/theme/colors";
 import { LETTER_SPACING, RADII } from "@/theme/tokens";
-import { SURAYT_FONTS } from "@/theme/typography";
+import {
+  containsSyriacScript,
+  padSertoText,
+  SERTO_FONT_SCALE,
+  SERTO_LINE_HEIGHT_SCALE,
+  SURAYT_FONTS,
+} from "@/theme/typography";
+
+const LATIN_LETTER_REGEX = /[A-Za-z\u00C0-\u024F]/;
+
+function isPureSyriacLabel(text: string): boolean {
+  return containsSyriacScript(text) && !LATIN_LETTER_REGEX.test(text);
+}
 
 export type PillTone =
   | "primary"
@@ -130,13 +142,30 @@ export const Pill: React.FC<PillProps> = ({
   const theme = useSuryoyeTheme();
 
   const isDisabledInteractive = Boolean(onPress && disabled);
+  const isActiveDisabled = Boolean(selected || checked);
   const colors = isDisabledInteractive
-    ? selected
+    ? isActiveDisabled
       ? { bg: theme.disabledSurface, text: theme.textSecondary, border: theme.borderStrong }
       : { bg: theme.disabledSurface, text: theme.disabledText, border: theme.border }
     : resolvePillColors(tone, theme);
   const isBordered = isDisabledInteractive || (bordered ?? tone === "error");
-  const sizeStyles = SIZE_STYLES[size];
+  const effectiveSize: PillSize = onPress && size === "xs" ? "sm" : size;
+  const sizeStyles = SIZE_STYLES[effectiveSize];
+  const pureSyriac = isPureSyriacLabel(label);
+  const displayLabel = pureSyriac ? padSertoText(label) : label;
+  const baseFontSize =
+    typeof sizeStyles.text.fontSize === "number" ? sizeStyles.text.fontSize : 11.5;
+  const sertoFontSize = Math.round(baseFontSize * SERTO_FONT_SCALE);
+  const sertoOverride: TextStyle | null = pureSyriac
+    ? {
+        fontFamily: SURAYT_FONTS.sertoRegular,
+        fontSize: sertoFontSize,
+        lineHeight: Math.round(sertoFontSize * SERTO_LINE_HEIGHT_SCALE),
+        writingDirection: "rtl",
+        includeFontPadding: true,
+        paddingHorizontal: 2,
+      }
+    : null;
   const containerStyle: StyleProp<ViewStyle> = [
     styles.base,
     sizeStyles.container,
@@ -151,7 +180,8 @@ export const Pill: React.FC<PillProps> = ({
     styles.text,
     sizeStyles.text,
     { color: colors.text },
-    uppercase && styles.uppercase,
+    uppercase && !pureSyriac && styles.uppercase,
+    sertoOverride,
     textStyle,
   ];
 
@@ -159,7 +189,7 @@ export const Pill: React.FC<PillProps> = ({
     <>
       {leadingIcon}
       <Text selectable={selectable} style={labelStyle} numberOfLines={numberOfLines}>
-        {label}
+        {displayLabel}
       </Text>
       {trailingIcon}
     </>
@@ -167,13 +197,18 @@ export const Pill: React.FC<PillProps> = ({
 
   if (!onPress) {
     return (
-      <View testID={testID} style={containerStyle} accessibilityLabel={accessibilityLabel}>
+      <View
+        testID={testID}
+        style={containerStyle}
+        accessible={Boolean(accessibilityLabel)}
+        accessibilityLabel={accessibilityLabel}
+      >
         {content}
       </View>
     );
   }
 
-  const interactiveSize: Exclude<PillSize, "xs"> = size === "xs" ? "sm" : size;
+  const interactiveSize: Exclude<PillSize, "xs"> = effectiveSize === "xs" ? "sm" : effectiveSize;
   const resolvedRole = accessibilityRole ?? "button";
   const resolvedState =
     resolvedRole === "switch"
@@ -215,14 +250,14 @@ export function resolvePillColors(
 ): { bg: string; text: string; border: string } {
   switch (tone) {
     case "olive":
-      return { bg: theme.oliveSoft, text: theme.oliveText, border: theme.olive };
+      return { bg: theme.oliveSoft, text: theme.oliveText, border: theme.oliveText };
     case "gold":
       return { bg: theme.goldSoft, text: theme.saffronText, border: theme.goldBorder };
     case "terracotta":
       return {
         bg: theme.terracottaSoft,
         text: theme.terracottaText,
-        border: theme.terracotta,
+        border: theme.terracottaText,
       };
     case "error":
       return {
@@ -242,7 +277,7 @@ export function resolvePillColors(
       return { bg: theme.primary, text: theme.onPrimary, border: theme.primary };
     case "solidTranslucent":
       return {
-        bg: withAlpha(theme.onSolid, 0.2),
+        bg: withAlpha(theme.celebrationBackdrop, 0.24),
         text: theme.onSolid,
         border: withAlpha(theme.onSolid, 0.3),
       };
@@ -254,7 +289,7 @@ export function resolvePillColors(
       return { bg: theme.error, text: theme.onError, border: theme.error };
     case "primary":
     default:
-      return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primary };
+      return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primaryText };
   }
 }
 

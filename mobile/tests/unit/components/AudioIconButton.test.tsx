@@ -144,18 +144,18 @@ describe("AudioIconButton", () => {
     }
   );
 
-  it("gives playing precedence over disabled so active playback never turns gray", async () => {
+  it("gives disabled precedence over playing so non-interactive buttons never look active", async () => {
     const theme = buildSuryoyeTheme("light");
     const { getByRole } = await render(
       <AudioIconButton variant="solid" playing disabled onPress={jest.fn()} />
     );
     const btn = getByRole("button");
     expect(StyleSheet.flatten(btn.props.style)).toMatchObject({
-      backgroundColor: theme.olive,
+      backgroundColor: theme.disabledSurface,
     });
   });
 
-  it("renders paused state uniformly across soft and solid variants", async () => {
+  it("renders paused state consistently with soft and solid variants", async () => {
     const theme = buildSuryoyeTheme("light");
     const { getByRole, rerender } = await render(
       <AudioIconButton variant="soft" paused onPress={jest.fn()} />
@@ -172,9 +172,7 @@ describe("AudioIconButton", () => {
     const solidBtn = getByRole("button");
     expect(solidBtn.props.accessibilityLabel).toBe("Hervat audio");
     expect(StyleSheet.flatten(solidBtn.props.style)).toMatchObject({
-      backgroundColor: theme.primarySoft,
-      borderColor: theme.primary,
-      borderWidth: 1,
+      backgroundColor: theme.primary,
     });
   });
 

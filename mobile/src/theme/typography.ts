@@ -106,6 +106,20 @@ export function preventOrphanWrap(text?: string | null): string {
 }
 
 /**
+ * Strips parenthetical Syriac grammatical annotations such as (ܐܬܹ), (ܐܰܬ݂), (ܥܡ)
+ * and stray kashida/tatweel connectors from a Serto string.
+ */
+export function cleanSertoDisplay(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .replace(/\s*\((?![\d.,\-+/\s]+\))[^)]*\)/g, "")
+    .replace(/\u0640/g, "")
+    .replace(/(?:^|\s)[IVXLCDM]+(?=\s|$)/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
  * Wraps Serto text with a Unicode Thin Space on both sides so Android StaticLayout/Skia
  * reserves horizontal pixel width for cursive Serto overhangs and Zow'e marks.
  */

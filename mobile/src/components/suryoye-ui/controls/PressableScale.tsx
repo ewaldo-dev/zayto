@@ -1,6 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from "react-native";
 import Animated, {
+  cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -10,8 +11,10 @@ import { useSuryoyeTheme } from "@/theme/colors";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-interface PressableScaleProps extends Omit<PressableProps, "style" | "children"> {
+export interface PressableScaleProps extends Omit<PressableProps, "style" | "children"> {
   style?: StyleProp<ViewStyle>;
+  /** Explicit scalar radius so callers passing inline style arrays skip StyleSheet.flatten. */
+  borderRadius?: number;
   /** Scale applied while pressed when Reduce Motion is disabled. */
   activeScale?: number;
   /** Shows a subtle warm press tint overlay above the background and below children. */
@@ -26,11 +29,13 @@ interface PressableScaleProps extends Omit<PressableProps, "style" | "children">
  */
 export const PressableScale: React.FC<PressableScaleProps> = ({
   style,
+  borderRadius,
   activeScale = 0.985,
   showPressTint = true,
   disabled,
   onPressIn,
   onPressOut,
+  testID,
   children,
   ...rest
 }) => {
@@ -38,7 +43,22 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
   const reduceMotion = Boolean(useReducedMotion());
   const pressedSv = useSharedValue(0);
 
+  useEffect(() => {
+    if (disabled) {
+      pressedSv.set(0);
+    }
+  }, [disabled, pressedSv]);
+
+  useEffect(() => {
+    return () => {
+      cancelAnimation(pressedSv);
+    };
+  }, [pressedSv]);
+
   const cornerRadii = useMemo<ViewStyle>(() => {
+    if (borderRadius !== undefined) {
+      return { borderRadius };
+    }
     const flat = StyleSheet.flatten(style);
     if (!flat) return {};
     return {
@@ -48,7 +68,7 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
       borderBottomLeftRadius: flat.borderBottomLeftRadius,
       borderBottomRightRadius: flat.borderBottomRightRadius,
     };
-  }, [style]);
+  }, [borderRadius, style]);
 
   const animatedStyle = useAnimatedStyle(() => {
     const pressed = disabled ? 0 : pressedSv.value;
@@ -70,17 +90,16 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
 
   return (
     <AnimatedPressable
+      testID={testID}
       disabled={disabled}
       onPressIn={(e) => {
         if (!disabled) {
-          // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue is intentionally mutated on press
-          pressedSv.value = withTiming(1, { duration: reduceMotion ? 0 : 110 });
+          pressedSv.set(withTiming(1, { duration: reduceMotion ? 0 : 110 }));
         }
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        // eslint-disable-next-line react-hooks/immutability -- Reanimated SharedValue is intentionally mutated on release
-        pressedSv.value = withTiming(0, { duration: reduceMotion ? 0 : 140 });
+        pressedSv.set(withTiming(0, { duration: reduceMotion ? 0 : 140 }));
         onPressOut?.(e);
       }}
       style={[style, animatedStyle]}
@@ -88,7 +107,7 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
     >
       {showPressTint && (
         <Animated.View
-          testID="pressable-tint-overlay"
+          testID={testID ? `${testID}-tint-overlay` : undefined}
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,

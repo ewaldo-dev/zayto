@@ -111,7 +111,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
       {value.length > 0 && (
         <Pressable
           onPress={handleClear}
-          hitSlop={8}
+          hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel={clearAccessibilityLabel}
           style={styles.clearBtn}
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   boxSm: {
     paddingHorizontal: 11,
     paddingVertical: 6,
-    minHeight: 40,
+    minHeight: 44,
   },
   input: {
     flex: 1,

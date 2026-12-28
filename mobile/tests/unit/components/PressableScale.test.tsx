@@ -12,13 +12,13 @@ describe("PressableScale", () => {
     };
 
     const { getByRole, getByTestId, getByText } = await render(
-      <PressableScale accessibilityRole="button" style={callerStyle}>
+      <PressableScale testID="scale-btn" accessibilityRole="button" style={callerStyle}>
         <Text>Actie</Text>
       </PressableScale>
     );
 
     const button = getByRole("button");
-    const overlay = getByTestId("pressable-tint-overlay");
+    const overlay = getByTestId("scale-btn-tint-overlay");
     const label = getByText("Actie");
 
     fireEvent(button, "pressIn");
@@ -35,7 +35,7 @@ describe("PressableScale", () => {
     const childOrder = button.children.map((child) =>
       typeof child === "object" && child !== null ? child.props : null
     );
-    expect(childOrder[0]?.testID).toBe("pressable-tint-overlay");
+    expect(childOrder[0]?.testID).toBe("scale-btn-tint-overlay");
     expect(label).toBeTruthy();
   });
 });

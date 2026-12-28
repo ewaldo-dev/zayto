@@ -5,6 +5,9 @@ import { VolumeX, X } from "lucide-react-native";
 import { isRemoteAudioFallbackAllowed } from "@/engine/audio";
 import { useAudioPlaybackState } from "@/engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "@/theme/colors";
+import { getTabBarHeight } from "@/theme/layout";
+import { CARD_SHADOW } from "@/theme/tokens";
+import { SURAYT_FONTS } from "@/theme/typography";
 
 const AUTO_DISMISS_MS = 4500;
 
@@ -49,7 +52,14 @@ export function AudioErrorBanner() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.overlay, { bottom: Math.max(insets.bottom, 12) + 78 }]}
+      style={[
+        styles.overlay,
+        {
+          bottom: getTabBarHeight(insets.bottom) + 12,
+          left: Math.max(insets.left + 12, 16),
+          right: Math.max(insets.right + 12, 16),
+        },
+      ]}
     >
       <View
         accessibilityRole="alert"
@@ -58,7 +68,7 @@ export function AudioErrorBanner() {
           styles.banner,
           {
             backgroundColor: theme.surfaceElevated,
-            borderColor: theme.error,
+            borderColor: theme.errorText,
           },
         ]}
       >
@@ -90,8 +100,6 @@ export function AudioErrorBanner() {
 const styles = StyleSheet.create({
   overlay: {
     position: "absolute",
-    left: 16,
-    right: 16,
     zIndex: 40,
     alignItems: "center",
   },
@@ -105,11 +113,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1,
-    shadowColor: "#000",
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 5,
+    ...CARD_SHADOW,
   },
   iconWrap: {
     width: 34,
@@ -120,15 +124,16 @@ const styles = StyleSheet.create({
   },
   textWrap: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   title: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     lineHeight: 18,
   },
   description: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 17,
   },

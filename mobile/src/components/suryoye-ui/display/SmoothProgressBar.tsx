@@ -3,6 +3,7 @@ import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -28,7 +29,8 @@ export function clampProgressPct(progressPct: number): number {
 
 /**
  * Calm, ease-out animated linear progress bar shared across script, review,
- * vocabulary, and reading exercise flows.
+ * vocabulary, and reading exercise flows. Animates via GPU `scaleX` with static
+ * `transformOrigin: "left"` so no Yoga layout recalculations or onLayout flashes occur.
  */
 export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   progressPct,
@@ -40,18 +42,23 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   style,
 }) => {
   const theme = useSuryoyeTheme();
+  const reducedMotion = Boolean(useReducedMotion());
   const clamped = clampProgressPct(progressPct);
   const animatedProgress = useSharedValue(clamped);
 
   useEffect(() => {
-    animatedProgress.value = withTiming(clamped, {
-      duration: 260,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [clamped, animatedProgress]);
+    animatedProgress.set(
+      reducedMotion
+        ? clamped
+        : withTiming(clamped, {
+            duration: 260,
+            easing: Easing.out(Easing.cubic),
+          })
+    );
+  }, [clamped, animatedProgress, reducedMotion]);
 
   const fillStyle = useAnimatedStyle(() => ({
-    width: `${animatedProgress.value}%`,
+    transform: [{ scaleX: animatedProgress.value / 100 }],
   }));
 
   return (
@@ -63,12 +70,12 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
         style,
       ]}
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: clamped }}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >
       <Animated.View
         style={[
           styles.fill,
-          { backgroundColor: fillColor ?? theme.primary, borderRadius: radius },
+          { backgroundColor: fillColor ?? theme.primary },
           fillStyle,
         ]}
       />
@@ -86,6 +93,8 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   fill: {
+    width: "100%",
     height: "100%",
+    transformOrigin: "left",
   },
 });

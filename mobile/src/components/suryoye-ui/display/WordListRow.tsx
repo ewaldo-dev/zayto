@@ -1,9 +1,9 @@
 import React from "react";
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
-import { cleanSertoDisplay } from "@/engine/suraytLinguistics";
 import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "@/theme/colors";
 import {
+  cleanSertoDisplay,
   getSertoTextStyle,
   padSertoText,
   SURAYT_FONTS,
@@ -157,6 +157,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 44,
     paddingVertical: 11,
     gap: 10,
   },
@@ -195,7 +196,8 @@ const styles = StyleSheet.create({
   sertoBase: {
     textAlign: "right",
     writingDirection: "rtl",
-    flexShrink: 0,
+    maxWidth: "48%",
+    flexShrink: 1,
   },
   sertoLeading: {
     minWidth: 40,
