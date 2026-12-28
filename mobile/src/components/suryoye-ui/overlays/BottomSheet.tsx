@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   DimensionValue,
   Modal,
@@ -14,6 +14,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { RADII } from "@/theme/tokens";
+import { ScrollOverflowHint, useScrollOverflowHint } from "../layout/ScrollOverflowHint";
 
 export type BottomSheetTone = "elevated" | "canvas";
 
@@ -48,6 +49,16 @@ export interface BottomSheetProps {
   ownBottomPadding?: boolean;
   /** Optional contentContainerStyle applied to the built-in ScrollView (before safe-area paddingBottom). */
   scrollContentContainerStyle?: StyleProp<ViewStyle>;
+  /**
+   * When true (with `scrollable`), renders a layout-stable bottom scroll-overflow
+   * hint overlay with hysteresis. Automatically suppressed while the keyboard is open.
+   */
+  scrollHint?: boolean;
+  /**
+   * When this key changes (with `scrollable`), scrolls the built-in ScrollView
+   * back to y=0 and resets the scroll-overflow hint offset without clearing contentHeight.
+   */
+  scrollResetKey?: string | number | null;
   /** When true, blocks backdrop taps and Android hardware back dismissal. */
   dismissDisabled?: boolean;
   maxHeight?: DimensionValue;
@@ -69,7 +80,93 @@ export interface BottomSheetProps {
   testID?: string;
 }
 
+interface BottomSheetScrollBodyProps {
+  visible: boolean;
+  tone: BottomSheetTone;
+  bottomPadding: number;
+  hintBottomInset: number;
+  isKeyboardVisible: boolean;
+  scrollHint: boolean;
+  scrollResetKey?: string | number | null;
+  scrollContentContainerStyle?: StyleProp<ViewStyle>;
+  testID?: string;
+  children: BottomSheetChildren;
+  metrics: BottomSheetContentMetrics;
+}
+
+const BottomSheetScrollBody: React.FC<BottomSheetScrollBodyProps> = ({
+  visible,
+  tone,
+  bottomPadding,
+  hintBottomInset,
+  isKeyboardVisible,
+  scrollHint,
+  scrollResetKey,
+  scrollContentContainerStyle,
+  testID,
+  children,
+  metrics,
+}) => {
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const { isHintVisible, onLayout, onContentSizeChange, onScroll, reset } = useScrollOverflowHint({
+    enabled: scrollHint && !isKeyboardVisible,
+    resetKey: scrollResetKey,
+  });
+
+  const prevVisibleRef = useRef(visible);
+  const prevResetKeyRef = useRef(scrollResetKey);
+
+  useEffect(() => {
+    const reopened = visible && !prevVisibleRef.current;
+    const keyChanged = prevResetKeyRef.current !== scrollResetKey;
+    prevVisibleRef.current = visible;
+    prevResetKeyRef.current = scrollResetKey;
+
+    if (reopened || keyChanged) {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+      reset();
+    }
+  }, [visible, scrollResetKey, reset]);
+
+  const scrollView = (
+    <ScrollView
+      ref={scrollViewRef}
+      testID={testID ? `${testID}-scroll` : undefined}
+      style={styles.scrollBody}
+      contentContainerStyle={[scrollContentContainerStyle, { paddingBottom: bottomPadding }]}
+      showsVerticalScrollIndicator
+      nestedScrollEnabled
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      onLayout={scrollHint ? onLayout : undefined}
+      onContentSizeChange={scrollHint ? onContentSizeChange : undefined}
+      onScroll={scrollHint ? onScroll : undefined}
+      scrollEventThrottle={scrollHint ? 16 : undefined}
+    >
+      {renderSheetChildren(children, metrics)}
+    </ScrollView>
+  );
+
+  if (!scrollHint) {
+    return scrollView;
+  }
+
+  return (
+    <View style={styles.scrollHintWrap}>
+      {scrollView}
+      <ScrollOverflowHint
+        visible={isHintVisible && !isKeyboardVisible}
+        tone={tone}
+        bottomInset={hintBottomInset}
+        testID={testID ? `${testID}-scroll-hint` : undefined}
+      />
+    </View>
+  );
+};
+
 interface SheetShellProps {
+  visible: boolean;
+  tone: BottomSheetTone;
   onClose: () => void;
   dismissDisabled: boolean;
   backdropColor: string;
@@ -78,12 +175,16 @@ interface SheetShellProps {
   sheetBaseStyle: StyleProp<ViewStyle>[];
   baseBottomPadding: number;
   bottomInsetExtra: number;
+  hintBottomInset: number;
   scrollable: boolean;
   ownBottomPadding: boolean;
+  scrollHint: boolean;
+  scrollResetKey?: string | number | null;
   scrollContentContainerStyle?: StyleProp<ViewStyle>;
   header?: React.ReactNode;
   showHandle: boolean;
   handleColor: string;
+  testID?: string;
   children: BottomSheetChildren;
 }
 
@@ -93,6 +194,8 @@ interface SheetShellProps {
  * `paddingBottom` solely in `useAnimatedStyle` without double-counting `insets.bottom`.
  */
 const KeyboardAwareSheetShell: React.FC<SheetShellProps> = ({
+  visible,
+  tone,
   onClose,
   dismissDisabled,
   backdropColor,
@@ -101,12 +204,16 @@ const KeyboardAwareSheetShell: React.FC<SheetShellProps> = ({
   sheetBaseStyle,
   baseBottomPadding,
   bottomInsetExtra,
+  hintBottomInset,
   scrollable,
   ownBottomPadding,
+  scrollHint,
+  scrollResetKey,
   scrollContentContainerStyle,
   header,
   showHandle,
   handleColor,
+  testID,
   children,
 }) => {
   const { keyboardHeightSv, isKeyboardVisible, onContainerLayout, containerRef, rootRef } =
@@ -165,19 +272,20 @@ const KeyboardAwareSheetShell: React.FC<SheetShellProps> = ({
         )}
         {header}
         {scrollable ? (
-          <ScrollView
-            style={styles.scrollBody}
-            contentContainerStyle={[
-              scrollContentContainerStyle,
-              { paddingBottom: innerBottomPadding },
-            ]}
-            showsVerticalScrollIndicator
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+          <BottomSheetScrollBody
+            visible={visible}
+            tone={tone}
+            bottomPadding={innerBottomPadding}
+            hintBottomInset={hintBottomInset}
+            isKeyboardVisible={isKeyboardVisible}
+            scrollHint={scrollHint}
+            scrollResetKey={scrollResetKey}
+            scrollContentContainerStyle={scrollContentContainerStyle}
+            testID={testID}
+            metrics={metrics}
           >
-            {renderSheetChildren(children, metrics)}
-          </ScrollView>
+            {children}
+          </BottomSheetScrollBody>
         ) : (
           renderSheetChildren(children, metrics)
         )}
@@ -187,11 +295,14 @@ const KeyboardAwareSheetShell: React.FC<SheetShellProps> = ({
 };
 
 interface BottomSheetContentProps {
+  visible: boolean;
   onClose: () => void;
   dismissDisabled: boolean;
   header?: React.ReactNode;
   scrollable: boolean;
   ownBottomPadding: boolean;
+  scrollHint: boolean;
+  scrollResetKey?: string | number | null;
   scrollContentContainerStyle?: StyleProp<ViewStyle>;
   maxHeight: DimensionValue;
   tone: BottomSheetTone;
@@ -204,6 +315,7 @@ interface BottomSheetContentProps {
   maxWidth?: number;
   sheetStyle?: StyleProp<ViewStyle>;
   keyboardAware: boolean;
+  testID?: string;
   children: BottomSheetChildren;
 }
 
@@ -212,11 +324,14 @@ interface BottomSheetContentProps {
  * read their own WindowInsets (3-button nav bar, cutouts, landscape edges).
  */
 const BottomSheetContent: React.FC<BottomSheetContentProps> = ({
+  visible,
   onClose,
   dismissDisabled,
   header,
   scrollable,
   ownBottomPadding,
+  scrollHint,
+  scrollResetKey,
   scrollContentContainerStyle,
   maxHeight,
   tone,
@@ -229,6 +344,7 @@ const BottomSheetContent: React.FC<BottomSheetContentProps> = ({
   maxWidth,
   sheetStyle,
   keyboardAware,
+  testID,
   children,
 }) => {
   const theme = useSuryoyeTheme();
@@ -237,6 +353,7 @@ const BottomSheetContent: React.FC<BottomSheetContentProps> = ({
   const backgroundColor = tone === "canvas" ? theme.background : theme.surfaceElevated;
   const topPadding = contentPaddingTop ?? (showHandle ? 10 : 16);
   const baseBottomPadding = Math.max(insets.bottom + bottomInsetExtra, minBottomPadding);
+  const hintBottomInset = Math.max(insets.bottom, 8);
   const delegateBottomPadding = scrollable || ownBottomPadding;
 
   const rootSafeStyle: ViewStyle = {
@@ -265,6 +382,8 @@ const BottomSheetContent: React.FC<BottomSheetContentProps> = ({
   if (keyboardAware) {
     return (
       <KeyboardAwareSheetShell
+        visible={visible}
+        tone={tone}
         onClose={onClose}
         dismissDisabled={dismissDisabled}
         backdropColor={theme.sheetBackdrop}
@@ -273,12 +392,16 @@ const BottomSheetContent: React.FC<BottomSheetContentProps> = ({
         sheetBaseStyle={sheetBaseStyle}
         baseBottomPadding={baseBottomPadding}
         bottomInsetExtra={bottomInsetExtra}
+        hintBottomInset={hintBottomInset}
         scrollable={scrollable}
         ownBottomPadding={ownBottomPadding}
+        scrollHint={scrollHint}
+        scrollResetKey={scrollResetKey}
         scrollContentContainerStyle={scrollContentContainerStyle}
         header={header}
         showHandle={showHandle}
         handleColor={theme.sheetHandle}
+        testID={testID}
       >
         {children}
       </KeyboardAwareSheetShell>
@@ -314,19 +437,20 @@ const BottomSheetContent: React.FC<BottomSheetContentProps> = ({
         )}
         {header}
         {scrollable ? (
-          <ScrollView
-            style={styles.scrollBody}
-            contentContainerStyle={[
-              scrollContentContainerStyle,
-              { paddingBottom: baseBottomPadding },
-            ]}
-            showsVerticalScrollIndicator
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+          <BottomSheetScrollBody
+            visible={visible}
+            tone={tone}
+            bottomPadding={baseBottomPadding}
+            hintBottomInset={hintBottomInset}
+            isKeyboardVisible={false}
+            scrollHint={scrollHint}
+            scrollResetKey={scrollResetKey}
+            scrollContentContainerStyle={scrollContentContainerStyle}
+            testID={testID}
+            metrics={metrics}
           >
-            {renderSheetChildren(children, metrics)}
-          </ScrollView>
+            {children}
+          </BottomSheetScrollBody>
         ) : (
           renderSheetChildren(children, metrics)
         )}
@@ -348,6 +472,8 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   header,
   scrollable = false,
   ownBottomPadding = false,
+  scrollHint = false,
+  scrollResetKey,
   scrollContentContainerStyle,
   dismissDisabled = false,
   maxHeight = "84%",
@@ -383,11 +509,14 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     >
       <SafeAreaProvider>
         <BottomSheetContent
+          visible={visible}
           onClose={handleRequestClose}
           dismissDisabled={dismissDisabled}
           header={header}
           scrollable={scrollable}
           ownBottomPadding={ownBottomPadding}
+          scrollHint={scrollHint}
+          scrollResetKey={scrollResetKey}
           scrollContentContainerStyle={scrollContentContainerStyle}
           maxHeight={maxHeight}
           tone={tone}
@@ -400,6 +529,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           maxWidth={maxWidth}
           sheetStyle={sheetStyle}
           keyboardAware={keyboardAware}
+          testID={testID}
         >
           {children}
         </BottomSheetContent>
@@ -419,6 +549,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: RADII.sheetTop,
     borderTopWidth: 1,
     overflow: "hidden",
+  },
+  scrollHintWrap: {
+    position: "relative",
+    flexShrink: 1,
   },
   scrollBody: {
     flexGrow: 0,

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Bookmark, PenTool, Volume2 } from "lucide-react-native";
 import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
@@ -48,14 +48,12 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const letterId = letter?.id ?? null;
   const audioTarget = letter ? getCardAudioTarget(letter) : null;
   const heroAudioStatus = useAudioItemPlaybackStatus(audioTarget?.itemKey ?? null);
 
   useEffect(() => {
-    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     suraytAudio.stop();
     return () => {
       suraytAudio.stop();
@@ -91,7 +89,10 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
     <BottomSheet
       visible
       onClose={handleClose}
-      ownBottomPadding
+      scrollable
+      scrollHint
+      scrollResetKey={letter.id}
+      scrollContentContainerStyle={styles.scrollBody}
       maxHeight="90%"
       showHandle={false}
       bottomInsetExtra={10}
@@ -167,99 +168,85 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
         </SheetHeader>
       }
     >
-      {({ bottomPadding }) => (
-        <ScrollView
-          ref={scrollViewRef}
-          style={styles.scrollView}
-          showsVerticalScrollIndicator
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.scrollBody,
-            { paddingBottom: Math.max(16, bottomPadding) },
-          ]}
-        >
-          <View
-            style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-          >
-            <View style={styles.heroTopRow}>
-              <Text style={[styles.heroGlyph, { color: theme.primaryText }]}>
-                {padSertoText(letter.sertoIsolated)}
-              </Text>
+      <View
+        style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      >
+        <View style={styles.heroTopRow}>
+          <Text style={[styles.heroGlyph, { color: theme.primaryText }]}>
+            {padSertoText(letter.sertoIsolated)}
+          </Text>
 
-              <View style={styles.heroRight}>
-                <View style={styles.badgeRow}>
-                  <Pill
-                    label={
-                      joiningModel.isRightOnly
-                        ? `${formCountLabel} (alleen rechts)`
-                        : `${formCountLabel} (beide kanten)`
-                    }
-                    size="sm"
-                    tone={formCountTone}
-                  />
-                  {letter.isBegadkefat && <Pill label="Hard en zacht paar" size="sm" tone="gold" />}
-                </View>
-
-                {audioTarget ? (
-                  <SuryoyeButton
-                    label={audioTarget.buttonLabelNl}
-                    variant={isHeroPlaying ? "growth" : "primary"}
-                    loading={isHeroLoading}
-                    accessibilityLabel={audioTarget.accessibilityLabelNl}
-                    onPress={() => {
-                      suraytAudio.togglePronunciation(
-                        audioTarget.itemKey,
-                        audioTarget.audioUrl,
-                        1.0,
-                        audioTarget.audioAltUrl
-                      );
-                    }}
-                    icon={<Volume2 size={16} color={listenInk} />}
-                  />
-                ) : (
-                  <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
-                    Geen losse audio-opname beschikbaar.
-                  </Text>
-                )}
-
-                {onOpenWrite && (
-                  <SuryoyeButton
-                    label="Schrijf deze letter"
-                    variant="secondary"
-                    accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
-                    onPress={() => {
-                      suraytAudio.stop();
-                      onOpenWrite(letter);
-                    }}
-                    icon={<PenTool size={15} color={theme.textPrimary} />}
-                  />
-                )}
-              </View>
+          <View style={styles.heroRight}>
+            <View style={styles.badgeRow}>
+              <Pill
+                label={
+                  joiningModel.isRightOnly
+                    ? `${formCountLabel} (alleen rechts)`
+                    : `${formCountLabel} (beide kanten)`
+                }
+                size="sm"
+                tone={formCountTone}
+              />
+              {letter.isBegadkefat && <Pill label="Hard en zacht paar" size="sm" tone="gold" />}
             </View>
 
-            {hasHeroError && (
-              <Text
-                style={[styles.audioErrorBanner, { color: theme.errorText }]}
-                accessibilityLiveRegion="polite"
-              >
-                Audio niet beschikbaar (controleer je internetverbinding)
+            {audioTarget ? (
+              <SuryoyeButton
+                label={audioTarget.buttonLabelNl}
+                variant={isHeroPlaying ? "growth" : "primary"}
+                loading={isHeroLoading}
+                accessibilityLabel={audioTarget.accessibilityLabelNl}
+                onPress={() => {
+                  suraytAudio.togglePronunciation(
+                    audioTarget.itemKey,
+                    audioTarget.audioUrl,
+                    1.0,
+                    audioTarget.audioAltUrl
+                  );
+                }}
+                icon={<Volume2 size={16} color={listenInk} />}
+              />
+            ) : (
+              <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
+                Geen losse audio-opname beschikbaar.
               </Text>
             )}
+
+            {onOpenWrite && (
+              <SuryoyeButton
+                label="Schrijf deze letter"
+                variant="secondary"
+                accessibilityLabel={`Schrijf de letter ${letter.nameLat}`}
+                onPress={() => {
+                  suraytAudio.stop();
+                  onOpenWrite(letter);
+                }}
+                icon={<PenTool size={15} color={theme.textPrimary} />}
+              />
+            )}
           </View>
+        </View>
 
-          <JoiningFormsSection model={joiningModel} showIntro={false} />
+        {hasHeroError && (
+          <Text
+            style={[styles.audioErrorBanner, { color: theme.errorText }]}
+            accessibilityLiveRegion="polite"
+          >
+            Audio niet beschikbaar (controleer je internetverbinding)
+          </Text>
+        )}
+      </View>
 
-          <LetterPronunciationSection
-            letter={letter}
-            allLetters={allLetters}
-            pronunciationNote={pronunciationNote}
-            contrastTwin={contrastTwin}
-            onSelectLetter={onSelectLetter}
-            onOpenVowelsTab={onOpenVowelsTab}
-          />
-        </ScrollView>
-      )}
+      <JoiningFormsSection model={joiningModel} showIntro={false} />
+
+      <LetterPronunciationSection
+        letter={letter}
+        allLetters={allLetters}
+        pronunciationNote={pronunciationNote}
+        contrastTwin={contrastTwin}
+        onSelectLetter={onSelectLetter}
+        onOpenVowelsTab={onOpenVowelsTab}
+      />
     </BottomSheet>
   );
 };
@@ -292,13 +279,8 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  scrollView: {
-    flexGrow: 0,
-    flexShrink: 1,
-  },
   scrollBody: {
     paddingTop: 2,
-    paddingBottom: 16,
   },
   heroCard: {
     borderRadius: 16,

@@ -28,6 +28,7 @@ jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
 
 jest.mock("lucide-react-native", () => ({
   Check: () => null,
+  ChevronDown: () => null,
   X: () => null,
 }));
 
@@ -347,6 +348,219 @@ describe("BottomSheet family", () => {
     expect(StyleSheet.flatten(scroll!.props.contentContainerStyle)).toMatchObject({
       gap: 10,
       paddingBottom: 66,
+    });
+  });
+
+  test("scrollHint derives testIDs, keeps constant paddingBottom, and sets scrollEventThrottle=16", async () => {
+    mockInsets.bottom = 16;
+
+    const { getByTestId, rerender } = await render(
+      <BottomSheet
+        testID="hint-sheet"
+        visible
+        scrollable
+        scrollHint
+        scrollResetKey="item_a"
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Lange inhoud</Text>
+      </BottomSheet>
+    );
+
+    const scroll = getByTestId("hint-sheet-scroll");
+    const hint = getByTestId("hint-sheet-scroll-hint", { includeHiddenElements: true });
+    expect(scroll.props.scrollEventThrottle).toBe(16);
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
+      paddingBottom: 34,
+    });
+    expect(StyleSheet.flatten(hint.props.style)).toMatchObject({ opacity: 0 });
+
+    await fireEvent(scroll, "layout", { nativeEvent: { layout: { height: 200 } } });
+    await fireEvent(scroll, "contentSizeChange", 320, 420);
+    await rerender(
+      <BottomSheet
+        testID="hint-sheet"
+        visible
+        scrollable
+        scrollHint
+        scrollResetKey="item_a"
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Lange inhoud</Text>
+      </BottomSheet>
+    );
+    expect(
+      StyleSheet.flatten(
+        getByTestId("hint-sheet-scroll-hint", { includeHiddenElements: true }).props.style
+      )
+    ).toMatchObject({
+      opacity: 1,
+    });
+    expect(
+      StyleSheet.flatten(getByTestId("hint-sheet-scroll").props.contentContainerStyle)
+    ).toMatchObject({
+      paddingBottom: 34,
+    });
+
+    // Scroll to bottom -> hides cleanly
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 215 } } });
+    await rerender(
+      <BottomSheet
+        testID="hint-sheet"
+        visible
+        scrollable
+        scrollHint
+        scrollResetKey="item_a"
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Lange inhoud</Text>
+      </BottomSheet>
+    );
+    expect(
+      StyleSheet.flatten(
+        getByTestId("hint-sheet-scroll-hint", { includeHiddenElements: true }).props.style
+      )
+    ).toMatchObject({
+      opacity: 0,
+    });
+
+    // Reopening (visible: false -> true) resets scrollOffsetY and restores hint on measure
+    await rerender(
+      <BottomSheet
+        testID="hint-sheet"
+        visible={false}
+        scrollable
+        scrollHint
+        scrollResetKey="item_a"
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Lange inhoud</Text>
+      </BottomSheet>
+    );
+    await rerender(
+      <BottomSheet
+        testID="hint-sheet"
+        visible
+        scrollable
+        scrollHint
+        scrollResetKey="item_a"
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Lange inhoud</Text>
+      </BottomSheet>
+    );
+    const reopenedScroll = getByTestId("hint-sheet-scroll");
+    await fireEvent(reopenedScroll, "layout", { nativeEvent: { layout: { height: 200 } } });
+    await fireEvent(reopenedScroll, "contentSizeChange", 320, 420);
+    await rerender(
+      <BottomSheet
+        testID="hint-sheet"
+        visible
+        scrollable
+        scrollHint
+        scrollResetKey="item_a"
+        bottomInsetExtra={18}
+        minBottomPadding={24}
+        onClose={jest.fn()}
+      >
+        <Text>Lange inhoud</Text>
+      </BottomSheet>
+    );
+    expect(
+      StyleSheet.flatten(
+        getByTestId("hint-sheet-scroll-hint", { includeHiddenElements: true }).props.style
+      )
+    ).toMatchObject({
+      opacity: 1,
+    });
+  });
+
+  test("keyboardAware keeps ScrollView mounted and suppresses scrollHint when keyboard opens", async () => {
+    mockInsets.bottom = 16;
+
+    const { getByTestId, rerender } = await render(
+      <BottomSheet
+        testID="kb-hint-sheet"
+        visible
+        keyboardAware
+        scrollable
+        scrollHint
+        onClose={jest.fn()}
+      >
+        <Text>Formulier</Text>
+      </BottomSheet>
+    );
+
+    const scrollBefore = getByTestId("kb-hint-sheet-scroll");
+    await fireEvent(scrollBefore, "layout", { nativeEvent: { layout: { height: 200 } } });
+    await fireEvent(scrollBefore, "contentSizeChange", 320, 420);
+    await rerender(
+      <BottomSheet
+        testID="kb-hint-sheet"
+        visible
+        keyboardAware
+        scrollable
+        scrollHint
+        onClose={jest.fn()}
+      >
+        <Text>Formulier</Text>
+      </BottomSheet>
+    );
+    expect(
+      StyleSheet.flatten(
+        getByTestId("kb-hint-sheet-scroll-hint", { includeHiddenElements: true }).props.style
+      )
+    ).toMatchObject({
+      opacity: 1,
+    });
+
+    mockKeyboardState.isKeyboardVisible = true;
+    mockKeyboardState.keyboardHeight = 280;
+    mockKeyboardState.keyboardHeightSv.value = 280;
+
+    await rerender(
+      <BottomSheet
+        testID="kb-hint-sheet"
+        visible
+        keyboardAware
+        scrollable
+        scrollHint
+        onClose={jest.fn()}
+      >
+        <Text>Formulier</Text>
+      </BottomSheet>
+    );
+    await rerender(
+      <BottomSheet
+        testID="kb-hint-sheet"
+        visible
+        keyboardAware
+        scrollable
+        scrollHint
+        onClose={jest.fn()}
+      >
+        <Text>Formulier</Text>
+      </BottomSheet>
+    );
+
+    const scrollAfter = getByTestId("kb-hint-sheet-scroll");
+    expect(scrollAfter.parent).toBeDefined();
+    expect(
+      StyleSheet.flatten(
+        getByTestId("kb-hint-sheet-scroll-hint", { includeHiddenElements: true }).props.style
+      )
+    ).toMatchObject({
+      opacity: 0,
     });
   });
 

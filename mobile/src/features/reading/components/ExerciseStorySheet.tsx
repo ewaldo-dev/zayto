@@ -44,6 +44,8 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
       visible={visible}
       onClose={onClose}
       scrollable
+      scrollHint
+      scrollResetKey={storyTitleNl}
       tone="canvas"
       maxHeight="78%"
       showHandle={false}

@@ -60,6 +60,8 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       visible={modalState !== null}
       onClose={handleClose}
       scrollable
+      scrollHint
+      scrollResetKey={sentenceId}
       maxHeight="78%"
       contentPaddingHorizontal={20}
       bottomInsetExtra={14}
