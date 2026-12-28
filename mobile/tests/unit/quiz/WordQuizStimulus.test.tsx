@@ -183,11 +183,7 @@ describe("WordQuizStimulus", () => {
   test("Serto reading tasks and exams stay Serto even with latin_only", async () => {
     useAppStore.setState({ scriptMode: "latin_only" });
     const reading = await render(
-      <WordQuizStimulus
-        mode="serto_only_to_nl"
-        scriptContext="force_serto"
-        word={SAMPLE_WORD}
-      />
+      <WordQuizStimulus mode="serto_only_to_nl" scriptContext="force_serto" word={SAMPLE_WORD} />
     );
     expect(reading.getByText("\u2009ܫܠܳܡܳܐ\u2009")).toBeTruthy();
     expect(reading.queryByText("shlomo")).toBeNull();

@@ -36,9 +36,7 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
       header={<SheetHeader title={title} closeVariant="plain" onClose={onClose} />}
     >
       <View style={styles.content}>
-        {Boolean(hint) && (
-          <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>
-        )}
+        {Boolean(hint) && <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>}
         {children}
       </View>
     </BottomSheet>

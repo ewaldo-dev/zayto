@@ -1,11 +1,4 @@
-import {
-  startTransition,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { startTransition, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import type { FlatList } from "react-native";
 import {
   cancelAnimation,
@@ -78,12 +71,7 @@ export function useDictionaryViewPreferences({
     listTranslateY.set(0);
     setActiveLetter(null);
     onResetListNavigation();
-  }, [
-    cancelPendingModeRaf,
-    listOpacity,
-    listTranslateY,
-    onResetListNavigation,
-  ]);
+  }, [cancelPendingModeRaf, listOpacity, listTranslateY, onResetListNavigation]);
 
   useEffect(() => {
     isModeTransitioningRef.current = false;

@@ -34,7 +34,7 @@ function createHarness() {
 }
 
 describe("useDictionaryViewPreferences", () => {
-  let rafQueue: Array<{ id: number; callback: (time: number) => void }>;
+  let rafQueue: { id: number; callback: (time: number) => void }[];
   let nextRafId: number;
   let rafSpy: jest.SpyInstance;
   let cancelRafSpy: jest.SpyInstance;
@@ -53,12 +53,10 @@ describe("useDictionaryViewPreferences", () => {
       });
     cancelRafSpy = jest.spyOn(global, "cancelAnimationFrame").mockImplementation(() => undefined);
     useAppStore.setState({ dictionarySortMode: "curriculum", dictionaryFilter: "all" });
-    mockUpdateUserPreferences.mockImplementation(
-      (patch: Partial<UserPreferences>) => {
-        useAppStore.getState().applyUserPreferences(patch);
-        return true;
-      }
-    );
+    mockUpdateUserPreferences.mockImplementation((patch: Partial<UserPreferences>) => {
+      useAppStore.getState().applyUserPreferences(patch);
+      return true;
+    });
   });
 
   afterEach(() => {
@@ -81,7 +79,9 @@ describe("useDictionaryViewPreferences", () => {
     expect(result.current.renderedSortMode).toBe("curriculum");
     expect(result.current.isModeTransitioningRef.current).toBe(false);
     expect(readAnimatedStyle(result.current.listAnimatedStyle).opacity).toBe(1);
-    expect(readAnimatedStyle(result.current.listAnimatedStyle).transform).toEqual([{ translateY: 0 }]);
+    expect(readAnimatedStyle(result.current.listAnimatedStyle).transform).toEqual([
+      { translateY: 0 },
+    ]);
   });
 
   test("recovery after an interrupted transition syncs to the canonical store mode", async () => {

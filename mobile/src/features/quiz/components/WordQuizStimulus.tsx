@@ -5,10 +5,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { Pill } from "../../../components/suryoye-ui/Pill";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  QuizScriptContext,
-  resolveWordStimulusScript,
-} from "../model/quizScriptDisplay";
+import { QuizScriptContext, resolveWordStimulusScript } from "../model/quizScriptDisplay";
 
 export interface WordQuizStimulusWord {
   suraytSerto: string;

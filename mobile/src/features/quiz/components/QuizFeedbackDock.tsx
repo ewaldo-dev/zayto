@@ -8,10 +8,7 @@ import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  QuizScriptContext,
-  resolveQuizFeedbackScriptMode,
-} from "../model/quizScriptDisplay";
+import { QuizScriptContext, resolveQuizFeedbackScriptMode } from "../model/quizScriptDisplay";
 
 interface QuizFeedbackDockProps {
   isCorrect: boolean;

@@ -122,9 +122,7 @@ describe("UserPreferencesRepository", () => {
     });
 
     repo.saveUserPreferences(resolved.preferences);
-    expect(JSON.parse(readMetaMap(db)[USER_PREFERENCES_META_KEY]!)).toEqual(
-      resolved.preferences
-    );
+    expect(JSON.parse(readMetaMap(db)[USER_PREFERENCES_META_KEY]!)).toEqual(resolved.preferences);
     expect(repo.resolveInitialUserPreferences().shouldPersistMigrated).toBe(false);
   });
 

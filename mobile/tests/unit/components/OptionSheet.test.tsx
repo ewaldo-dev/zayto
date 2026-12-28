@@ -1,10 +1,7 @@
 import React from "react";
 import { StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import {
-  OptionSheet,
-  OptionSheetSection,
-} from "../../../src/components/suryoye-ui/OptionSheet";
+import { OptionSheet, OptionSheetSection } from "../../../src/components/suryoye-ui/OptionSheet";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
@@ -38,12 +35,7 @@ describe("OptionSheet", () => {
   test("renders title, hint, sections, and children and closes via header and backdrop", async () => {
     const onClose = jest.fn();
     const { getByText, getByLabelText } = await render(
-      <OptionSheet
-        visible
-        title="Kies optie"
-        hint="Korte uitleg bij de opties."
-        onClose={onClose}
-      >
+      <OptionSheet visible title="Kies optie" hint="Korte uitleg bij de opties." onClose={onClose}>
         <OptionSheetSection label="GROEP" hint="Sectie-uitleg">
           <Text>Kindinhoud</Text>
         </OptionSheetSection>
@@ -72,9 +64,7 @@ describe("OptionSheet", () => {
       </OptionSheet>
     );
 
-    const modalNode = container.queryAll(
-      (node) => node.props.statusBarTranslucent === true
-    )[0];
+    const modalNode = container.queryAll((node) => node.props.statusBarTranslucent === true)[0];
     expect(modalNode).toBeDefined();
     expect(modalNode.props.transparent).toBe(true);
     expect(modalNode.props.navigationBarTranslucent).toBe(true);
@@ -82,14 +72,12 @@ describe("OptionSheet", () => {
     const sheetNode = container.queryAll((node) => {
       if (!node.props.style) return false;
       const flat = StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>) as
-        | ViewStyle
-        | undefined;
+        ViewStyle | undefined;
       return flat?.maxWidth === 540;
     })[0];
     expect(sheetNode).toBeDefined();
     const sheetStyle = StyleSheet.flatten(sheetNode.props.style as StyleProp<ViewStyle>) as
-      | (ViewStyle & { paddingHorizontal?: number })
-      | undefined;
+      (ViewStyle & { paddingHorizontal?: number }) | undefined;
     expect(sheetStyle?.maxWidth).toBe(540);
     expect(sheetStyle?.paddingHorizontal).toBe(20);
     expect(sheetStyle?.backgroundColor).toBe(theme.surfaceElevated);

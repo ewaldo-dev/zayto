@@ -69,12 +69,10 @@ describe("useDictionaryController view preference wiring", () => {
     jest.clearAllMocks();
     mockDeferredFilterImpl = null;
     useAppStore.setState({ dictionarySortMode: "curriculum", dictionaryFilter: "all" });
-    mockUpdateUserPreferences.mockImplementation(
-      (patch: Partial<UserPreferences>) => {
-        useAppStore.getState().applyUserPreferences(patch);
-        return true;
-      }
-    );
+    mockUpdateUserPreferences.mockImplementation((patch: Partial<UserPreferences>) => {
+      useAppStore.getState().applyUserPreferences(patch);
+      return true;
+    });
   });
 
   test("keeps heavy filtering on the deferred filter while the sheet sees the persisted filter", async () => {

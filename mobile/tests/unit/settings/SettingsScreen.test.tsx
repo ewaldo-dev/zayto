@@ -270,9 +270,7 @@ describe("SettingsScreen", () => {
     expect(getByText("Geluid automatisch afspelen")).toBeTruthy();
     expect(getByText("Leest nieuwe letters in het schrift automatisch voor")).toBeTruthy();
     expect(getByText("Schrift in lessen")).toBeTruthy();
-    expect(
-      getByText(`Serto + Latijn. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)
-    ).toBeTruthy();
+    expect(getByText(`Serto + Latijn. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)).toBeTruthy();
 
     const section = getByText("Leervoorkeuren").parent;
     expect(section).not.toBeNull();

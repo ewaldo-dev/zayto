@@ -91,7 +91,9 @@ describe("useLessonController writing session lifecycle", () => {
   });
 
   test("keeps writing muted on a refresh-round reload", async () => {
-    const { result } = await renderHook(() => useLessonController("lesson_1", "refresh", undefined));
+    const { result } = await renderHook(() =>
+      useLessonController("lesson_1", "refresh", undefined)
+    );
     await act(async () => {
       result.current.handleSkipWritingSession();
     });

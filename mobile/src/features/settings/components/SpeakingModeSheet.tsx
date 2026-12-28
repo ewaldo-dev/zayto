@@ -57,9 +57,7 @@ export const SpeakingModeSheet: React.FC<SpeakingModeSheetProps> = ({
           return (
             <SheetOptionRow
               key={opt.mode}
-              icon={
-                <Icon size={16} color={isSelected ? theme.primaryText : theme.textSecondary} />
-              }
+              icon={<Icon size={16} color={isSelected ? theme.primaryText : theme.textSecondary} />}
               title={opt.titleNl}
               subtitle={opt.subtitleNl}
               selected={isSelected}

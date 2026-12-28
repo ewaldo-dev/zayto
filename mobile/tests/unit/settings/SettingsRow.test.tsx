@@ -16,10 +16,12 @@ jest.mock("lucide-react-native", () => ({
   ExternalLink: (props: { color?: string; size?: number }) => mockExternalLink(props),
 }));
 
-function expectNoOpacityOnAncestors(start: {
-  props: { style?: unknown };
-  parent: unknown;
-} | null) {
+function expectNoOpacityOnAncestors(
+  start: {
+    props: { style?: unknown };
+    parent: unknown;
+  } | null
+) {
   let current: { props: { style?: unknown }; parent: unknown } | null = start;
   while (current) {
     const flat = current.props.style
@@ -75,8 +77,7 @@ describe("SettingsRow", () => {
       ).toBe(theme.disabledText);
 
       const chevronProps = mockChevronRight.mock.calls.at(-1)?.[0] as
-        | { color?: string; size?: number }
-        | undefined;
+        { color?: string; size?: number } | undefined;
       expect(chevronProps).toMatchObject({ color: theme.disabledText, size: 18 });
       expect(mockExternalLink).not.toHaveBeenCalled();
 
@@ -107,9 +108,7 @@ describe("SettingsRow", () => {
       const toggle = getByLabelText("Geluid automatisch afspelen");
       expect(toggle.props.disabled).toBe(true);
       expect(toggle.props.value ?? toggle.props.on).toBe(true);
-      expect(toggle.props.trackColorForFalse ?? toggle.props.tintColor).toBe(
-        theme.disabledSurface
-      );
+      expect(toggle.props.trackColorForFalse ?? toggle.props.tintColor).toBe(theme.disabledSurface);
       expect(toggle.props.trackColorForTrue ?? toggle.props.onTintColor).toBe(
         theme.disabledSurface
       );
@@ -185,8 +184,7 @@ describe("SettingsRow", () => {
       ).color
     ).toBe(theme.textMuted);
     const chevronProps = mockChevronRight.mock.calls.at(-1)?.[0] as
-      | { color?: string; size?: number }
-      | undefined;
+      { color?: string; size?: number } | undefined;
     expect(chevronProps).toMatchObject({ color: theme.textMuted, size: 18 });
 
     await fireEvent.press(actionRow);

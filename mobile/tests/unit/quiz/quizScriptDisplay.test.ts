@@ -39,9 +39,9 @@ describe("quizScriptDisplay", () => {
     expect(
       resolveWordStimulusScript({ ...base, repetitions: 2, latinHintRevealed: false })
     ).toEqual({ displayMode: "serto_only", canRevealLatinHint: true });
-    expect(
-      resolveWordStimulusScript({ ...base, repetitions: 2, latinHintRevealed: true })
-    ).toEqual({ displayMode: "dual", canRevealLatinHint: false });
+    expect(resolveWordStimulusScript({ ...base, repetitions: 2, latinHintRevealed: true })).toEqual(
+      { displayMode: "dual", canRevealLatinHint: false }
+    );
     expect(
       resolveWordStimulusScript({ ...base, repetitions: 3, latinHintRevealed: false })
     ).toEqual({ displayMode: "serto_only", canRevealLatinHint: false });
@@ -86,9 +86,7 @@ describe("quizScriptDisplay", () => {
     expect(resolveQuizFeedbackContext("serto_tile_build")).toBe("force_serto");
     expect(resolveQuizFeedbackContext("word_write")).toBe("force_serto");
     expect(resolveQuizFeedbackContext("surayt_to_nl", true)).toBe("force_serto");
-    expect(resolveQuizFeedbackScriptMode("follow_preference", "latin_only")).toBe(
-      "latin_only"
-    );
+    expect(resolveQuizFeedbackScriptMode("follow_preference", "latin_only")).toBe("latin_only");
     expect(resolveQuizFeedbackScriptMode("force_serto", "latin_only")).toBe("serto_only");
   });
 });

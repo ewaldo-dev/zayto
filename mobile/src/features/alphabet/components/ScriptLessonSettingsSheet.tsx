@@ -58,11 +58,7 @@ export const ScriptLessonSettingsSheet: React.FC<ScriptLessonSettingsSheetProps>
       : theme.textSecondary;
 
   return (
-    <OptionSheet
-      visible={visible}
-      title={SCRIPT_LESSON_SETTINGS_TITLE_NL}
-      onClose={onClose}
-    >
+    <OptionSheet visible={visible} title={SCRIPT_LESSON_SETTINGS_TITLE_NL} onClose={onClose}>
       {silentMode && (
         <Text style={[styles.pausedStatus, { color: theme.terracottaText }]}>
           {PREFERENCE_PAUSED_STATUS_NL}

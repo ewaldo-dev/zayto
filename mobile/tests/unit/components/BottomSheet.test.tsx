@@ -491,9 +491,9 @@ describe("BottomSheet family", () => {
       expect(unselectedStyle.backgroundColor).toBe(theme.disabledSurface);
       expect(unselectedStyle.borderColor).toBe(theme.border);
       expect(unselectedStyle.opacity).toBe(1);
-      expect(
-        (StyleSheet.flatten(getByText("Uit").props.style) as { color?: string }).color
-      ).toBe(theme.disabledText);
+      expect((StyleSheet.flatten(getByText("Uit").props.style) as { color?: string }).color).toBe(
+        theme.disabledText
+      );
       expect(
         (StyleSheet.flatten(getByText("Niet gekozen").props.style) as { color?: string }).color
       ).toBe(theme.disabledText);
