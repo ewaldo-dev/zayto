@@ -1,13 +1,7 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
-import {
-  Pill,
-  PILL_ICON_SIZE,
-  resolvePillColors,
-  SurfaceCard,
-  SuryoyeButton,
-} from "@suryoye-ui";
+import { Pill, PILL_ICON_SIZE, resolvePillColors, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";

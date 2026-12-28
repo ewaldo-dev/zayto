@@ -37,11 +37,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
 
   return (
     <View style={styles.sectionWrap}>
-      <SectionHeader
-        title="KLANK EN UITSPRAAK"
-        variant="kicker"
-        style={styles.sectionHeader}
-      />
+      <SectionHeader title="KLANK EN UITSPRAAK" variant="kicker" style={styles.sectionHeader} />
 
       <SurfaceCard tone="surface" padding="md" style={styles.noteCard}>
         <Text style={[styles.noteText, { color: theme.textPrimary }]}>{pronunciationNote}</Text>
@@ -65,11 +61,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
 
       {letter.examples.length > 0 && (
         <>
-          <SectionHeader
-            title="VOORBEELDWOORDEN"
-            variant="kicker"
-            style={styles.sectionHeader}
-          />
+          <SectionHeader title="VOORBEELDWOORDEN" variant="kicker" style={styles.sectionHeader} />
           <View style={styles.exampleList}>
             {letter.examples.map((ex, idx) => {
               const key = `${letter.id}_ex_${idx}`;

@@ -1,13 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import {
-  AudioIconButton,
-  Pill,
-  PILL_ICON_SIZE,
-  resolvePillColors,
-  SurfaceCard,
-} from "@suryoye-ui";
+import { AudioIconButton, Pill, PILL_ICON_SIZE, resolvePillColors, SurfaceCard } from "@suryoye-ui";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
