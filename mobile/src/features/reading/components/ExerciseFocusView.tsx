@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react-native";
-import { Pill } from "@suryoye-ui";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { EmptyStateView, Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import type { ExerciseQuestionStatus, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -62,16 +61,9 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
 
   if (!current) {
     return (
-      <View
-        style={[
-          styles.emptyBox,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
-        <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-          Geen oefeningen gevonden in deze weergave.
-        </Text>
-      </View>
+      <SurfaceCard padding="lg">
+        <EmptyStateView variant="inline" message="Geen oefeningen gevonden in deze weergave." />
+      </SurfaceCard>
     );
   }
 
@@ -238,75 +230,59 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         )}
       </View>
 
-      <Pressable
-        onPress={() => {
-          triggerSelectionHaptic();
-          setRevealed((prev) => !prev);
-        }}
-        style={[
-          styles.revealBtn,
-          {
-            backgroundColor: revealed ? theme.surfaceElevated : theme.primary,
-            borderColor: revealed ? theme.border : theme.primary,
-          },
-        ]}
-      >
-        {revealed ? (
-          <EyeOff size={15} color={theme.textPrimary} />
-        ) : (
-          <Eye size={15} color={theme.onPrimary} />
-        )}
-        <Text
-          style={[styles.revealBtnText, { color: revealed ? theme.textPrimary : theme.onPrimary }]}
-        >
-          {revealed ? "Verberg antwoord" : "Toon antwoord"}
-        </Text>
-      </Pressable>
+      <SuryoyeButton
+        label={revealed ? "Verberg antwoord" : "Toon antwoord"}
+        variant={revealed ? "secondary" : "primary"}
+        haptic="selection"
+        icon={
+          revealed ? (
+            <EyeOff size={15} color={theme.textPrimary} />
+          ) : (
+            <Eye size={15} color={theme.onPrimary} />
+          )
+        }
+        onPress={() => setRevealed((prev) => !prev)}
+        labelStyle={styles.revealBtnText}
+      />
 
       <ExerciseEvalRow status={status} onSelect={handleMarkAndAdvance} />
 
       <View style={styles.navRow}>
-        <Pressable
-          onPress={() => {
-            if (safeIdx > 0) {
-              triggerSelectionHaptic();
-              onChangeIndex(safeIdx - 1);
-            }
-          }}
+        <SuryoyeButton
+          label="Vorige"
+          variant="secondary"
+          haptic="selection"
           disabled={safeIdx === 0}
-          style={[
-            styles.navBtn,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              opacity: safeIdx === 0 ? 0.45 : 1,
-            },
-          ]}
-        >
-          <ChevronLeft size={16} color={theme.textPrimary} />
-          <Text style={[styles.navText, { color: theme.textPrimary }]}>Vorige</Text>
-        </Pressable>
-
-        <Pressable
           onPress={() => {
-            if (safeIdx < items.length - 1) {
-              triggerSelectionHaptic();
-              onChangeIndex(safeIdx + 1);
-            }
+            if (safeIdx > 0) onChangeIndex(safeIdx - 1);
           }}
+          icon={
+            <ChevronLeft
+              size={16}
+              color={safeIdx === 0 ? theme.disabledText : theme.textPrimary}
+            />
+          }
+          style={styles.navBtn}
+          labelStyle={styles.navText}
+        />
+
+        <SuryoyeButton
+          label="Volgende"
+          variant="secondary"
+          haptic="selection"
           disabled={safeIdx >= items.length - 1}
-          style={[
-            styles.navBtn,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              opacity: safeIdx >= items.length - 1 ? 0.45 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.navText, { color: theme.textPrimary }]}>Volgende</Text>
-          <ChevronRight size={16} color={theme.textPrimary} />
-        </Pressable>
+          onPress={() => {
+            if (safeIdx < items.length - 1) onChangeIndex(safeIdx + 1);
+          }}
+          trailingIcon={
+            <ChevronRight
+              size={16}
+              color={safeIdx >= items.length - 1 ? theme.disabledText : theme.textPrimary}
+            />
+          }
+          style={styles.navBtn}
+          labelStyle={styles.navText}
+        />
       </View>
     </View>
   );
@@ -314,13 +290,6 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  emptyBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 20,
-    alignItems: "center",
-  },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5 },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -412,26 +381,11 @@ const styles = StyleSheet.create({
   },
   fieldNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   answerText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 20 },
-  revealBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 12,
-  },
-  revealBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
+  revealBtnText: { fontSize: 13.5 },
   navRow: { flexDirection: "row", gap: 10 },
   navBtn: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingVertical: 9,
+    paddingHorizontal: 10,
   },
-  navText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
+  navText: { fontSize: 12.5 },
 });

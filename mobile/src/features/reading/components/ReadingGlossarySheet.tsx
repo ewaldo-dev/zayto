@@ -3,6 +3,7 @@ import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Volume2 } from "lucide-react-native";
 import {
   BottomSheet,
+  EmptyStateView,
   SearchField,
   SegmentedControl,
   SheetHeader,
@@ -243,9 +244,9 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
               keyboardShouldPersistTaps="handled"
               initialNumToRender={16}
               ListEmptyComponent={
-                <Text style={[styles.emptyText, { color: theme.textMuted }]}>
-                  Geen woordverklaringen gevonden.
-                </Text>
+                <View style={styles.emptyListWrap}>
+                  <EmptyStateView variant="inline" message="Geen woordverklaringen gevonden." />
+                </View>
               }
             />
           </View>
@@ -292,10 +293,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   scrollList: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
-  emptyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    textAlign: "center",
+  emptyListWrap: {
     paddingVertical: 24,
   },
   separator: {

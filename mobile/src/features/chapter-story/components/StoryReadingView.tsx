@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -208,74 +208,50 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
             </Pressable>
 
             {ctrl.readingMode === "reading" && (
-              <Pressable
+              <SuryoyeButton
+                label="Vragen"
+                variant="primary"
                 onPress={ctrl.goToQuestions}
-                style={({ pressed }) => [
-                  styles.nextStepBtn,
-                  { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-                ]}
-                accessibilityRole="button"
                 accessibilityLabel="Naar begripsvragen"
-              >
-                <Text style={[styles.nextStepText, { color: theme.onPrimary }]}>Vragen</Text>
-                <ArrowRight size={16} color={theme.onPrimary} />
-              </Pressable>
+                trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+                style={styles.inlineDockBtn}
+                labelStyle={styles.dockBtnLabel}
+              />
             )}
 
             {ctrl.readingMode === "post_completion_review" && (
-              <Pressable
+              <SuryoyeButton
+                label="Opnieuw"
+                variant="secondary"
                 onPress={ctrl.handleRestartStory}
-                style={({ pressed }) => [
-                  styles.restartCompactBtn,
-                  {
-                    backgroundColor: theme.surface,
-                    borderColor: theme.border,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
-                accessibilityRole="button"
                 accessibilityLabel="Verhaal opnieuw oefenen"
-              >
-                <RotateCcw size={14} color={theme.textSecondary} />
-                <Text style={[styles.restartCompactText, { color: theme.textSecondary }]}>
-                  Opnieuw
-                </Text>
-              </Pressable>
+                icon={<RotateCcw size={14} color={theme.textPrimary} />}
+                style={styles.inlineDockBtn}
+                labelStyle={styles.dockBtnLabel}
+              />
             )}
           </View>
 
           {ctrl.readingMode === "question_review" && (
-            <Pressable
+            <SuryoyeButton
+              label="Terug naar vragen"
+              variant="primary"
               onPress={ctrl.goToQuestions}
-              style={({ pressed }) => [
-                styles.fullWidthCta,
-                { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-              ]}
-              accessibilityRole="button"
               accessibilityLabel="Terug naar vragen"
-            >
-              <Text style={[styles.nextStepText, { color: theme.onPrimary }]}>
-                Terug naar vragen
-              </Text>
-              <ArrowRight size={16} color={theme.onPrimary} />
-            </Pressable>
+              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              labelStyle={styles.dockBtnLabel}
+            />
           )}
 
           {ctrl.readingMode === "post_completion_review" && (
-            <Pressable
+            <SuryoyeButton
+              label="Terug naar leerpad"
+              variant="primary"
               onPress={onExitToPath}
-              style={({ pressed }) => [
-                styles.fullWidthCta,
-                { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-              ]}
-              accessibilityRole="button"
               accessibilityLabel="Terug naar leerpad"
-            >
-              <Text style={[styles.nextStepText, { color: theme.onPrimary }]}>
-                Terug naar leerpad
-              </Text>
-              <ArrowRight size={16} color={theme.onPrimary} />
-            </Pressable>
+              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              labelStyle={styles.dockBtnLabel}
+            />
           )}
         </View>
       </View>
@@ -323,53 +299,30 @@ const styles = StyleSheet.create({
   bottomDockStack: { gap: 8 },
   bottomDockInner: {
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
+    alignItems: "stretch",
     gap: 8,
   },
   playAllBtn: {
     flex: 1,
+    minWidth: 112,
+    minHeight: 48,
     flexShrink: 1,
-    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     paddingVertical: 11,
     paddingHorizontal: 10,
   },
   playAllText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5, flexShrink: 1 },
-  restartCompactBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 11,
-    paddingHorizontal: 11,
+  inlineDockBtn: {
+    paddingHorizontal: 12,
     flexShrink: 0,
   },
-  restartCompactText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5, flexShrink: 1 },
-  nextStepBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    paddingVertical: 11,
-    paddingHorizontal: 16,
-    flexShrink: 0,
+  dockBtnLabel: {
+    fontSize: 13.5,
   },
-  fullWidthCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-  },
-  nextStepText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
 });

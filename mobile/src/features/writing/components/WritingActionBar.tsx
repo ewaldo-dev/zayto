@@ -1,9 +1,8 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { RotateCcw } from "lucide-react-native";
 import { SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface WritingActionBarProps {
   hasInk: boolean;
@@ -30,30 +29,16 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
   return (
     <View style={[styles.outerBorder, { borderTopColor: theme.border }]}>
       <View style={styles.innerRow}>
-        <Pressable
-          onPress={onReset}
+        <SuryoyeButton
+          label="Wis"
+          variant="secondary"
           disabled={!hasInk}
-          accessibilityRole="button"
           accessibilityLabel="Wissen"
-          accessibilityState={{ disabled: !hasInk }}
-          style={[
-            styles.secondaryBtn,
-            {
-              backgroundColor: hasInk ? theme.surfaceElevated : theme.disabledSurface,
-              borderColor: theme.border,
-            },
-          ]}
-        >
-          <RotateCcw size={18} color={hasInk ? theme.textPrimary : theme.disabledText} />
-          <Text
-            style={[
-              styles.secondaryBtnText,
-              { color: hasInk ? theme.textPrimary : theme.disabledText },
-            ]}
-          >
-            Wis
-          </Text>
-        </Pressable>
+          icon={<RotateCcw size={18} color={hasInk ? theme.textPrimary : theme.disabledText} />}
+          onPress={onReset}
+          style={styles.secondaryBtn}
+          labelStyle={styles.secondaryBtnText}
+        />
 
         <SuryoyeButton
           label={primaryLabel}
@@ -82,16 +67,9 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   secondaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
     paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: 14,
-    borderWidth: 1,
   },
   secondaryBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },
   primaryBtn: {

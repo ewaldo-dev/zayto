@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { BottomSheet, Pill, SheetHeader, WordListRow } from "@suryoye-ui";
+import { BottomSheet, EmptyStateView, Pill, SheetHeader, WordListRow } from "@suryoye-ui";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -126,9 +126,10 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
           ))}
         </View>
       ) : (
-        <Text style={[styles.emptyWordsText, { color: theme.textSecondary }]}>
-          Voor deze zin zijn nog geen losse woorden gekoppeld.
-        </Text>
+        <EmptyStateView
+          variant="inline"
+          message="Voor deze zin zijn nog geen losse woorden gekoppeld."
+        />
       )}
 
       {showSentenceNlSection && (
@@ -209,12 +210,6 @@ const styles = StyleSheet.create({
   singleLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
   singleNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, marginTop: 4 },
   posTag: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  emptyWordsText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    paddingVertical: 6,
-  },
   sentenceHintWrap: {
     marginTop: 14,
     paddingTop: 12,

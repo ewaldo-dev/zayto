@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Play } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill, SuryoyeButton } from "@suryoye-ui";
+import { EmptyStateView, Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -41,10 +41,10 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
       </View>
 
       {struggleWords.length === 0 ? (
-        <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-          Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de lastigste hier
-          vanzelf zodat je ze gericht kunt herhalen.
-        </Text>
+        <EmptyStateView
+          variant="inline"
+          message="Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de lastigste hier vanzelf zodat je ze gericht kunt herhalen."
+        />
       ) : (
         <View>
           <SuryoyeButton
@@ -120,7 +120,6 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, flexShrink: 1, minWidth: 0 },
   cardMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, flexShrink: 0 },
-  emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 20 },
   practiceBtn: {
     marginBottom: 12,
   },
