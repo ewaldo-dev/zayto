@@ -42,25 +42,15 @@ export const EmptyStateView: React.FC<EmptyStateViewProps> = ({
   const isInline = variant === "inline";
 
   return (
-    <View
-      style={isInline ? styles.inlineContainer : [styles.container, centeredContentStyle]}
-    >
+    <View style={isInline ? styles.inlineContainer : [styles.container, centeredContentStyle]}>
       {icon}
       {Boolean(title) && (
-        <Text
-          style={[
-            isInline ? styles.inlineTitle : styles.title,
-            { color: theme.textPrimary },
-          ]}
-        >
+        <Text style={[isInline ? styles.inlineTitle : styles.title, { color: theme.textPrimary }]}>
           {title}
         </Text>
       )}
       <Text
-        style={[
-          isInline ? styles.inlineMessage : styles.message,
-          { color: theme.textSecondary },
-        ]}
+        style={[isInline ? styles.inlineMessage : styles.message, { color: theme.textSecondary }]}
       >
         {message}
       </Text>

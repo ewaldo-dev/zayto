@@ -91,9 +91,7 @@ describe("AudioIconButton", () => {
   });
 
   it("uses xl (48) and hero (64) dimensions with zero default hitSlop", async () => {
-    const { getByRole, rerender } = await render(
-      <AudioIconButton size="xl" onPress={jest.fn()} />
-    );
+    const { getByRole, rerender } = await render(<AudioIconButton size="xl" onPress={jest.fn()} />);
     const xlBtn = getByRole("button");
     expect(StyleSheet.flatten(xlBtn.props.style)).toMatchObject({
       width: 48,

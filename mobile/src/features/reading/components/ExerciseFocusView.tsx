@@ -257,10 +257,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             if (safeIdx > 0) onChangeIndex(safeIdx - 1);
           }}
           icon={
-            <ChevronLeft
-              size={16}
-              color={safeIdx === 0 ? theme.disabledText : theme.textPrimary}
-            />
+            <ChevronLeft size={16} color={safeIdx === 0 ? theme.disabledText : theme.textPrimary} />
           }
           style={styles.navBtn}
           labelStyle={styles.navText}

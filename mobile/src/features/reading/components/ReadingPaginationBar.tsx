@@ -58,9 +58,7 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
           haptic="selection"
           disabled={isFirst}
           onPress={onPrev}
-          icon={
-            <ChevronLeft size={16} color={isFirst ? theme.disabledText : theme.textPrimary} />
-          }
+          icon={<ChevronLeft size={16} color={isFirst ? theme.disabledText : theme.textPrimary} />}
           style={styles.navBtn}
           labelStyle={styles.navText}
         />
