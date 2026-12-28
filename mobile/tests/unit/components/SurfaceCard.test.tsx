@@ -92,12 +92,7 @@ describe("SurfaceCard", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
 
     await rerender(
-      <SurfaceCard
-        testID="press-card"
-        onPress={onPress}
-        disabled
-        accessibilityLabel="Open sectie"
-      >
+      <SurfaceCard testID="press-card" onPress={onPress} disabled accessibilityLabel="Open sectie">
         <Text>Uitgeschakeld</Text>
       </SurfaceCard>
     );
