@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, MoveLeft } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
+import { Pill, PILL_ICON_SIZE, resolvePillColors, SectionHeader } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -60,22 +60,21 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.headerRow}>
-        <View style={styles.headingGroup}>
-          <Text style={[styles.heading, { color: theme.textMuted }]}>VERBINDINGSVORMEN</Text>
-          <Text style={[styles.progressMeta, { color: theme.textMuted }]}>
-            ({visitedCount}/{cards.length})
-          </Text>
-        </View>
-        <Pill
-          label="Rechts naar links"
-          size="sm"
-          tone="primary"
-          leadingIcon={
-            <MoveLeft size={PILL_ICON_SIZE.sm} color={rtlPillColors.text} strokeWidth={2.2} />
-          }
-        />
-      </View>
+      <SectionHeader
+        title={`Verbindingsvormen (${visitedCount}/${cards.length})`}
+        variant="kicker"
+        right={
+          <Pill
+            label="Rechts naar links"
+            size="sm"
+            tone="primary"
+            leadingIcon={
+              <MoveLeft size={PILL_ICON_SIZE.sm} color={rtlPillColors.text} strokeWidth={2.2} />
+            }
+          />
+        }
+        style={styles.headerRow}
+      />
 
       {/* RTL tab order: Los on the right, Einde on the left */}
       <View
@@ -132,28 +131,7 @@ export const InteractiveJoiningPicker: React.FC<InteractiveJoiningPickerProps> =
 const styles = StyleSheet.create({
   wrapper: { width: "100%" },
   headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
     marginBottom: 8,
-    gap: 8,
-  },
-  headingGroup: {
-    flexDirection: "row",
-    alignItems: "center",
-    minWidth: 0,
-    flexShrink: 1,
-    gap: 5,
-  },
-  heading: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.9,
-  },
-  progressMeta: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 10,
   },
   tabTrack: {
     flexDirection: "row-reverse",

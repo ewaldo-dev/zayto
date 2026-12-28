@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { AudioIconButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
+import { AudioIconButton, Pill, PILL_ICON_SIZE, resolvePillColors, SurfaceCard } from "@suryoye-ui";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -184,21 +184,14 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
 
       {/* Lesson 4 & 5 ONLY: vertically stacked example word (never side-by-side RTL/LTR) */}
       {card.exampleWord && (
-        <Pressable
-          onPress={playExampleAudio}
-          disabled={!hasExampleAudio}
-          accessibilityRole={hasExampleAudio ? "button" : undefined}
+        <SurfaceCard
+          tone="elevated"
+          padding="sm"
+          onPress={hasExampleAudio ? playExampleAudio : undefined}
           accessibilityLabel={
             hasExampleAudio ? `Beluister voorbeeldwoord ${card.exampleWord.latin}` : undefined
           }
-          style={({ pressed }) => [
-            styles.exampleBox,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              opacity: pressed && hasExampleAudio ? 0.84 : 1,
-            },
-          ]}
+          style={styles.exampleBox}
         >
           <View style={styles.exampleCenter}>
             {Boolean(card.exampleWord.serto) && (
@@ -212,7 +205,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
             </Text>
           </View>
           {hasExampleAudio && <AudioIconButton size="md" variant="soft" />}
-        </Pressable>
+        </SurfaceCard>
       )}
     </View>
   );
@@ -308,15 +301,12 @@ const styles = StyleSheet.create({
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
     marginTop: 12,
     gap: 10,
   },
   exampleCenter: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
   },
   exampleSerto: {

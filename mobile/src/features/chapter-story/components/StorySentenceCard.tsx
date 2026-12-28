@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, Eye, EyeOff, HelpCircle } from "lucide-react-native";
-import { AudioIconButton, Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { AudioIconButton, Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode, StoryWordGloss } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -62,214 +62,213 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
     const showActionRow = sentenceGlosses.length > 0 || showHelpPill || canToggleNl;
 
     return (
-      <View
-        onLayout={(e) => onLayoutY(index, e.nativeEvent.layout.y)}
-        style={[
-          styles.card,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: isHighlightedAudio ? theme.primary : theme.border,
-            borderWidth: isHighlightedAudio ? 1.5 : 1,
-          },
-        ]}
-      >
-        <View style={styles.cardHeader}>
-          <Text style={[styles.sentenceNum, { color: theme.textMuted }]}>Zin {index + 1}</Text>
-          {hasAudio && (
-            <AudioIconButton
-              size="md"
-              variant="soft"
-              playing={isPlayingAudio}
-              paused={isPausedAudio}
-              loading={isLoadingAudio}
-              playingIcon="pause"
-              haptic={isPlayingAudio || isPausedAudio}
-              hitSlop={8}
-              onPress={() => onPressPlay(index)}
-              accessibilityLabel={
-                isPlayingAudio || isLoadingAudio
-                  ? `Pauzeer zin ${index + 1}`
-                  : isPausedAudio
-                    ? `Hervat zin ${index + 1}`
-                    : `Speel zin ${index + 1}`
-              }
-            />
-          )}
-        </View>
-
-        {showSerto && (
-          <View style={styles.sertoFlow}>
-            {sertoTokens.map((tok, tIdx) => {
-              const inner = (
-                <View
-                  style={
-                    tok.isUnknownCore
-                      ? [styles.unknownUnderline, { borderBottomColor: theme.primaryText }]
-                      : undefined
-                  }
-                >
-                  <Text
-                    style={[
-                      styles.sertoWord,
-                      { color: tok.isUnknownCore ? theme.primaryText : theme.textPrimary },
-                    ]}
-                  >
-                    {padSertoText(tok.text)}
-                  </Text>
-                </View>
-              );
-
-              if (!tok.gloss) {
-                return <View key={`s_${tIdx}`}>{inner}</View>;
-              }
-
-              const gloss = tok.gloss;
-              return (
-                <Pressable
-                  key={`s_${tIdx}`}
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    onPressWordGloss(sentence.id, gloss, sentenceGlosses, sentence.translationNl);
-                  }}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Woorduitleg voor ${gloss.suraytLat}`}
-                  style={({ pressed }) => [styles.wordPressable, { opacity: pressed ? 0.65 : 1 }]}
-                >
-                  {inner}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        {showLatin && (
-          <View style={styles.latinFlow}>
-            {latinTokens.map((tok, tIdx) => {
-              if (!tok.isWord) {
-                return null;
-              }
-              const inner = (
-                <View
-                  style={
-                    tok.isUnknownCore
-                      ? [styles.unknownUnderline, { borderBottomColor: theme.primaryText }]
-                      : undefined
-                  }
-                >
-                  <Text
-                    style={[
-                      styles.latinWord,
-                      {
-                        color: tok.isUnknownCore ? theme.primaryText : theme.textSecondary,
-                        fontFamily: tok.isUnknownCore
-                          ? SURAYT_FONTS.latinBold
-                          : SURAYT_FONTS.latinRegular,
-                      },
-                    ]}
-                  >
-                    {tok.text}
-                  </Text>
-                </View>
-              );
-
-              if (!tok.gloss) {
-                return <View key={`l_${tIdx}`}>{inner}</View>;
-              }
-
-              const gloss = tok.gloss;
-              return (
-                <Pressable
-                  key={`l_${tIdx}`}
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    onPressWordGloss(sentence.id, gloss, sentenceGlosses, sentence.translationNl);
-                  }}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Woorduitleg voor ${gloss.suraytLat}`}
-                  style={({ pressed }) => [styles.wordPressable, { opacity: pressed ? 0.65 : 1 }]}
-                >
-                  {inner}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        {showActionRow && (
-          <View style={styles.actionRow}>
-            {sentenceGlosses.length > 0 && (
-              <Pill
-                label={`Woorden (${sentenceGlosses.length})`}
-                size="sm"
-                tone="primary"
-                bordered
-                haptic
-                hitSlop={PILL_ROW_HIT_SLOP}
-                accessibilityLabel={`Bekijk ${sentenceGlosses.length} woorden uit zin ${index + 1}`}
-                onPress={() =>
-                  onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl)
-                }
-                leadingIcon={<BookOpen size={12} color={theme.primaryText} />}
-              />
-            )}
-
-            {showHelpPill && (
-              <Pill
-                label="Hulp"
-                size="sm"
-                tone="neutral"
-                bordered
-                haptic
-                hitSlop={PILL_ROW_HIT_SLOP}
-                accessibilityLabel={`Zinshulp voor zin ${index + 1}`}
-                onPress={() =>
-                  onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl)
-                }
-                leadingIcon={<HelpCircle size={12} color={theme.textSecondary} />}
-              />
-            )}
-
-            {canToggleNl && (
-              <Pill
-                label={isSentenceNlVisible ? "Verberg NL" : "Toon NL"}
-                size="sm"
-                tone="neutral"
-                bordered
-                selected={isSentenceNlVisible}
-                haptic
-                hitSlop={PILL_ROW_HIT_SLOP}
+      <View onLayout={(e) => onLayoutY(index, e.nativeEvent.layout.y)}>
+        <SurfaceCard
+          tone="elevated"
+          padding="md"
+          style={[
+            styles.card,
+            isHighlightedAudio && { borderColor: theme.primary, borderWidth: 1.5 },
+          ]}
+        >
+          <View style={styles.cardHeader}>
+            <Text style={[styles.sentenceNum, { color: theme.textMuted }]}>Zin {index + 1}</Text>
+            {hasAudio && (
+              <AudioIconButton
+                size="md"
+                variant="soft"
+                playing={isPlayingAudio}
+                paused={isPausedAudio}
+                loading={isLoadingAudio}
+                playingIcon="pause"
+                haptic={isPlayingAudio || isPausedAudio}
+                hitSlop={8}
+                onPress={() => onPressPlay(index)}
                 accessibilityLabel={
-                  isSentenceNlVisible
-                    ? "Verberg Nederlandse vertaling"
-                    : "Toon Nederlandse vertaling"
-                }
-                onPress={() => onToggleNl(sentence.id)}
-                leadingIcon={
-                  isSentenceNlVisible ? (
-                    <EyeOff size={12} color={theme.textSecondary} />
-                  ) : (
-                    <Eye size={12} color={theme.textSecondary} />
-                  )
+                  isPlayingAudio || isLoadingAudio
+                    ? `Pauzeer zin ${index + 1}`
+                    : isPausedAudio
+                      ? `Hervat zin ${index + 1}`
+                      : `Speel zin ${index + 1}`
                 }
               />
             )}
           </View>
-        )}
 
-        {isSentenceNlVisible && (
-          <View
-            style={[
-              styles.nlBox,
-              { backgroundColor: theme.surface, borderLeftColor: theme.primary },
-            ]}
-          >
-            <Text style={[styles.nlText, { color: theme.textSecondary }]}>
-              {sentence.translationNl}
-            </Text>
-          </View>
-        )}
+          {showSerto && (
+            <View style={styles.sertoFlow}>
+              {sertoTokens.map((tok, tIdx) => {
+                const inner = (
+                  <View
+                    style={
+                      tok.isUnknownCore
+                        ? [styles.unknownUnderline, { borderBottomColor: theme.primaryText }]
+                        : undefined
+                    }
+                  >
+                    <Text
+                      style={[
+                        styles.sertoWord,
+                        { color: tok.isUnknownCore ? theme.primaryText : theme.textPrimary },
+                      ]}
+                    >
+                      {padSertoText(tok.text)}
+                    </Text>
+                  </View>
+                );
+
+                if (!tok.gloss) {
+                  return <View key={`s_${tIdx}`}>{inner}</View>;
+                }
+
+                const gloss = tok.gloss;
+                return (
+                  <Pressable
+                    key={`s_${tIdx}`}
+                    onPress={() => {
+                      triggerSelectionHaptic();
+                      onPressWordGloss(sentence.id, gloss, sentenceGlosses, sentence.translationNl);
+                    }}
+                    hitSlop={4}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Woorduitleg voor ${gloss.suraytLat}`}
+                    style={({ pressed }) => [styles.wordPressable, { opacity: pressed ? 0.65 : 1 }]}
+                  >
+                    {inner}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {showLatin && (
+            <View style={styles.latinFlow}>
+              {latinTokens.map((tok, tIdx) => {
+                if (!tok.isWord) {
+                  return null;
+                }
+                const inner = (
+                  <View
+                    style={
+                      tok.isUnknownCore
+                        ? [styles.unknownUnderline, { borderBottomColor: theme.primaryText }]
+                        : undefined
+                    }
+                  >
+                    <Text
+                      style={[
+                        styles.latinWord,
+                        {
+                          color: tok.isUnknownCore ? theme.primaryText : theme.textSecondary,
+                          fontFamily: tok.isUnknownCore
+                            ? SURAYT_FONTS.latinBold
+                            : SURAYT_FONTS.latinRegular,
+                        },
+                      ]}
+                    >
+                      {tok.text}
+                    </Text>
+                  </View>
+                );
+
+                if (!tok.gloss) {
+                  return <View key={`l_${tIdx}`}>{inner}</View>;
+                }
+
+                const gloss = tok.gloss;
+                return (
+                  <Pressable
+                    key={`l_${tIdx}`}
+                    onPress={() => {
+                      triggerSelectionHaptic();
+                      onPressWordGloss(sentence.id, gloss, sentenceGlosses, sentence.translationNl);
+                    }}
+                    hitSlop={4}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Woorduitleg voor ${gloss.suraytLat}`}
+                    style={({ pressed }) => [styles.wordPressable, { opacity: pressed ? 0.65 : 1 }]}
+                  >
+                    {inner}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {showActionRow && (
+            <View style={styles.actionRow}>
+              {sentenceGlosses.length > 0 && (
+                <Pill
+                  label={`Woorden (${sentenceGlosses.length})`}
+                  size="sm"
+                  tone="primary"
+                  bordered
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  accessibilityLabel={`Bekijk ${sentenceGlosses.length} woorden uit zin ${index + 1}`}
+                  onPress={() =>
+                    onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl)
+                  }
+                  leadingIcon={<BookOpen size={12} color={theme.primaryText} />}
+                />
+              )}
+
+              {showHelpPill && (
+                <Pill
+                  label="Hulp"
+                  size="sm"
+                  tone="neutral"
+                  bordered
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  accessibilityLabel={`Zinshulp voor zin ${index + 1}`}
+                  onPress={() =>
+                    onPressWordGloss(sentence.id, null, sentenceGlosses, sentence.translationNl)
+                  }
+                  leadingIcon={<HelpCircle size={12} color={theme.textSecondary} />}
+                />
+              )}
+
+              {canToggleNl && (
+                <Pill
+                  label={isSentenceNlVisible ? "Verberg NL" : "Toon NL"}
+                  size="sm"
+                  tone="neutral"
+                  bordered
+                  selected={isSentenceNlVisible}
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  accessibilityLabel={
+                    isSentenceNlVisible
+                      ? "Verberg Nederlandse vertaling"
+                      : "Toon Nederlandse vertaling"
+                  }
+                  onPress={() => onToggleNl(sentence.id)}
+                  leadingIcon={
+                    isSentenceNlVisible ? (
+                      <EyeOff size={12} color={theme.textSecondary} />
+                    ) : (
+                      <Eye size={12} color={theme.textSecondary} />
+                    )
+                  }
+                />
+              )}
+            </View>
+          )}
+
+          {isSentenceNlVisible && (
+            <View
+              style={[
+                styles.nlBox,
+                { backgroundColor: theme.surface, borderLeftColor: theme.primary },
+              ]}
+            >
+              <Text style={[styles.nlText, { color: theme.textSecondary }]}>
+                {sentence.translationNl}
+              </Text>
+            </View>
+          )}
+        </SurfaceCard>
       </View>
     );
   }
@@ -277,8 +276,6 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: 14,
     gap: 10,
   },
   cardHeader: {

@@ -1,11 +1,18 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
-import { ResultHero, SmoothProgressBar, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import {
+  ResultHero,
+  SmoothProgressBar,
+  SummaryStatTile,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
+import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 
 interface ScriptLessonSummaryViewProps {
   lessonTitleNl: string;
@@ -42,6 +49,16 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const progressPct =
     totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0;
   const allScriptLessonsDone = totalLessons > 0 && completedLessons >= totalLessons;
+
+  useStoreReviewPrompt({
+    eligible:
+      !isRemediationMode &&
+      !isWeakMode &&
+      !isSpeakingCatchUpMode &&
+      passedThisRun &&
+      allScriptLessonsDone,
+    moment: "script_lesson_s6_passed",
+  });
 
   const title = isSpeakingCatchUpMode
     ? "Uitspraak bijgewerkt"
@@ -81,12 +98,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
       </View>
 
       {showScriptProgress && (
-        <View
-          style={[
-            styles.progressCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.progressCard}>
           <View style={styles.progressHeader}>
             <View style={styles.progressLeft}>
               {allScriptLessonsDone ? (
@@ -109,7 +121,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             fillColor={theme.olive}
             height={7}
           />
-        </View>
+        </SurfaceCard>
       )}
 
       {isSpeakingCatchUpMode ? (
@@ -192,9 +204,6 @@ const styles = StyleSheet.create({
   progressCard: {
     width: "100%",
     maxWidth: 320,
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
     marginVertical: 4,
   },
   progressHeader: {

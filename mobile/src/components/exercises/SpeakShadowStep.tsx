@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { WordRow } from "../../db/schema";
 import { LessonOption } from "../../engine/lessonSession";
 import { extractWordPhoneticTipNl, SpeakingCompletionOutcome } from "../../engine/speakingEngine";
@@ -62,12 +63,11 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   const renderStimulusHeader = (ctx: ShadowHeaderContext) => {
     if (ctx.hasRecording) {
       return (
-        <View
+        <SurfaceCard
           testID="speak-shadow-compact-header"
-          style={[
-            styles.compactWordCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
+          tone="elevated"
+          padding="md"
+          style={styles.compactWordCard}
         >
           <DualScriptText
             serto={word.suraytSerto}
@@ -85,17 +85,12 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           >
             {preventOrphanWrap(word.translationNl)}
           </Text>
-        </View>
+        </SurfaceCard>
       );
     }
 
     return (
-      <View
-        style={[
-          styles.wordCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
+      <SurfaceCard tone="elevated" padding="lg" style={styles.wordCard}>
         <DualScriptText
           serto={word.suraytSerto}
           latin={word.suraytLat}
@@ -112,7 +107,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
         >
           {preventOrphanWrap(word.translationNl)}
         </Text>
-      </View>
+      </SurfaceCard>
     );
   };
 
@@ -156,18 +151,10 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 const styles = StyleSheet.create({
   wordCard: {
     width: "100%",
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 20,
-    paddingHorizontal: 18,
     alignItems: "center",
   },
   compactWordCard: {
     width: "100%",
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
     alignItems: "center",
     gap: 4,
   },

@@ -2,10 +2,19 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
-import { ResultHero, SmoothProgressBar, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import {
+  ResultHero,
+  SectionHeader,
+  SmoothProgressBar,
+  SummaryStatTile,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
+import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
 import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
@@ -51,6 +60,11 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const dailyPct = Math.min(100, Math.round((todayXp / Math.max(1, dailyGoalXp)) * 100));
   const dailyGoalReached = todayXp >= dailyGoalXp;
   const allDueFinished = mode === "due" && remainingDueCount === 0;
+
+  useStoreReviewPrompt({
+    eligible: allDueFinished && accuracy >= 80 && currentStreak >= 5,
+    moment: "srs_all_due_streak",
+  });
   const canContinueDue = mode === "due" && remainingDueCount > 0;
   const nextRoundSize = resolvePlannedReviewCounts(
     remainingWordDueCount,
@@ -90,27 +104,24 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
           <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
         </View>
 
-        <View
-          style={[
-            styles.goalCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <View style={styles.goalHeader}>
-            <View style={styles.goalLeft}>
+        <SurfaceCard tone="elevated" padding="md" style={styles.goalCard}>
+          <SectionHeader
+            variant="title"
+            icon={
               <Flame
                 size={15}
                 color={dailyGoalReached ? theme.oliveText : theme.saffronText}
                 fill={dailyGoalReached ? theme.olive : theme.saffronText}
               />
-              <Text style={[styles.goalTitle, { color: theme.textPrimary }]}>
-                Dagdoel ({currentStreak}d reeks)
+            }
+            title={`Dagdoel (${currentStreak}d reeks)`}
+            right={
+              <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
+                {todayXp} / {dailyGoalXp} XP
               </Text>
-            </View>
-            <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
-              {todayXp} / {dailyGoalXp} XP
-            </Text>
-          </View>
+            }
+            style={styles.goalHeader}
+          />
           <SmoothProgressBar
             fullWidth
             progressPct={Math.max(dailyPct, todayXp > 0 ? 5 : 0)}
@@ -118,7 +129,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
             fillColor={dailyGoalReached ? theme.olive : theme.saffronIndicator}
             height={7}
           />
-        </View>
+        </SurfaceCard>
 
         <View style={styles.actions}>
           {canContinueDue ? (
@@ -177,20 +188,12 @@ const styles = StyleSheet.create({
   kpiRow: { flexDirection: "row", gap: 10, width: "100%", marginBottom: 14 },
   goalCard: {
     width: "100%",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     marginBottom: 22,
   },
   goalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 8,
   },
-  goalLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
-  goalTitle: { fontFamily: "NotoSans-Bold", fontSize: 13 },
-  goalMeta: { fontFamily: "NotoSans-Bold", fontSize: 12 },
+  goalMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   actions: { width: "100%", gap: 10 },
   fullWidthBtn: { width: "100%" },
 });

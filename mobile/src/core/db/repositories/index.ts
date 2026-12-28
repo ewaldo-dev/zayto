@@ -6,6 +6,7 @@ import { FeedbackRepository } from "./FeedbackRepository";
 import { LessonRepository } from "./LessonRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
+import { StoreReviewRepository } from "./StoreReviewRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
 import { TrackerRepository } from "./TrackerRepository";
 import { UserPreferencesRepository } from "./UserPreferencesRepository";
@@ -113,6 +114,11 @@ export {
   ComputeNextDialogueCard,
 } from "./TrackerRepository";
 export {
+  StoreReviewRepository,
+  STORE_REVIEW_META_KEY,
+  StoreReviewState,
+} from "./StoreReviewRepository";
+export {
   UserPreferencesRepository,
   CompleteOnboardingInput,
   CompleteOnboardingResult,
@@ -134,5 +140,6 @@ export const analyticsRepository = new AnalyticsRepository();
 export const chapterStoryRepository = new ChapterStoryRepository();
 export const speakingProgressRepository = new SpeakingProgressRepository();
 export const scriptSpeakingRepository = new ScriptSpeakingRepository();
+export const storeReviewRepository = new StoreReviewRepository();
 export const trackerRepository = new TrackerRepository();
 export const userPreferencesRepository = new UserPreferencesRepository();

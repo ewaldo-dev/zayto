@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SuryoyeButton } from "@suryoye-ui";
+import { SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -37,23 +37,14 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
 
   return (
     <View style={styles.sectionWrap}>
-      <Text style={[styles.sectionTitle, { color: theme.textMuted }]} accessibilityRole="header">
-        KLANK EN UITSPRAAK
-      </Text>
+      <SectionHeader title="Klank en uitspraak" variant="kicker" style={styles.sectionHeader} />
 
-      <View
-        style={[styles.noteCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-      >
+      <SurfaceCard tone="surface" padding="md" style={styles.noteCard}>
         <Text style={[styles.noteText, { color: theme.textPrimary }]}>{pronunciationNote}</Text>
-      </View>
+      </SurfaceCard>
 
       {contrastTwin && (
-        <View
-          style={[
-            styles.contrastCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.contrastCard}>
           <Text style={[styles.contrastSerto, { color: theme.primaryText }]}>
             {padSertoText(contrastTwin.twinSerto)}
           </Text>
@@ -65,17 +56,12 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
               {contrastTwin.tipNl}
             </Text>
           </View>
-        </View>
+        </SurfaceCard>
       )}
 
       {letter.examples.length > 0 && (
         <>
-          <Text
-            style={[styles.sectionTitle, { color: theme.textMuted }]}
-            accessibilityRole="header"
-          >
-            VOORBEELDWOORDEN
-          </Text>
+          <SectionHeader title="Voorbeeldwoorden" variant="kicker" style={styles.sectionHeader} />
           <View style={styles.exampleList}>
             {letter.examples.map((ex, idx) => {
               const key = `${letter.id}_ex_${idx}`;
@@ -87,12 +73,11 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
 
       {letter.begadkefatExamples.length > 0 && (
         <>
-          <Text
-            style={[styles.sectionTitle, { color: theme.textMuted }]}
-            accessibilityRole="header"
-          >
-            HARD EN ZACHT (BEGADKEFAT)
-          </Text>
+          <SectionHeader
+            title="Hard en zacht (Begadkefat)"
+            variant="kicker"
+            style={styles.sectionHeader}
+          />
           <View style={styles.exampleList}>
             {letter.begadkefatExamples.map((ex, idx) => {
               const key = `${letter.id}_beg_${idx}`;
@@ -104,12 +89,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
 
       <View style={styles.bottomPracticeWrap}>
         {isVowelCarrier && onOpenVowelsTab ? (
-          <View
-            style={[
-              styles.vowelBridgeCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
+          <SurfaceCard tone="surface" padding="md" style={styles.vowelBridgeCard}>
             <Text style={[styles.vowelBridgeTitle, { color: theme.textPrimary }]}>
               Olaf werkt samen met klinkertekens
             </Text>
@@ -124,7 +104,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
               onPress={onOpenVowelsTab}
               style={styles.vowelBridgeAction}
             />
-          </View>
+          </SurfaceCard>
         ) : (
           <LetterSpeakStudioCard
             key={letter.id}
@@ -144,17 +124,11 @@ const styles = StyleSheet.create({
   sectionWrap: {
     width: "100%",
   },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
-    marginBottom: 8,
+  sectionHeader: {
     marginTop: 8,
+    marginBottom: 8,
   },
   noteCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
     marginBottom: 10,
   },
   noteText: {
@@ -166,10 +140,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
     marginBottom: 10,
   },
   contrastSerto: {
@@ -202,9 +172,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   vowelBridgeCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     gap: 8,
   },
   vowelBridgeTitle: {

@@ -1,9 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { ArrowDownAZ, BookMarked } from "lucide-react-native";
-import { BottomSheet, SheetHeader, SheetOptionRow } from "@suryoye-ui";
+import { OptionSheet, OptionSheetSection, SheetOptionRow } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 import type { DictionaryFilter, DictionarySortMode } from "../dictionaryModel";
 
 interface DictionaryOptionsSheetProps {
@@ -37,91 +35,62 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
   };
 
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      scrollable
-      minBottomPadding={28}
-      header={<SheetHeader title="Lijstopties" closeVariant="plain" onClose={onClose} />}
-    >
-      <View style={styles.content}>
-        <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>VOLGORDE</Text>
-          <View style={styles.optionGroup}>
-            <SheetOptionRow
-              icon={
-                <BookMarked
-                  size={16}
-                  color={sortMode === "curriculum" ? theme.primaryText : theme.textSecondary}
-                />
-              }
-              title="Leerpad (per les)"
-              subtitle="Huidige les bovenaan"
-              selected={sortMode === "curriculum"}
-              onPress={() => selectSort("curriculum")}
+    <OptionSheet visible={visible} title="Lijstopties" onClose={onClose}>
+      <OptionSheetSection label="Volgorde">
+        <SheetOptionRow
+          icon={
+            <BookMarked
+              size={16}
+              color={sortMode === "curriculum" ? theme.primaryText : theme.textSecondary}
             />
+          }
+          title="Leerpad (per les)"
+          subtitle="Huidige les bovenaan"
+          selected={sortMode === "curriculum"}
+          onPress={() => selectSort("curriculum")}
+        />
 
-            <SheetOptionRow
-              icon={
-                <ArrowDownAZ
-                  size={16}
-                  color={sortMode === "az_nl" ? theme.primaryText : theme.textSecondary}
-                />
-              }
-              title="Alfabetisch: Nederlands"
-              subtitle="Sorteer op Nederlandse beginletter"
-              selected={sortMode === "az_nl"}
-              onPress={() => selectSort("az_nl")}
+        <SheetOptionRow
+          icon={
+            <ArrowDownAZ
+              size={16}
+              color={sortMode === "az_nl" ? theme.primaryText : theme.textSecondary}
             />
+          }
+          title="Alfabetisch: Nederlands"
+          subtitle="Sorteer op Nederlandse beginletter"
+          selected={sortMode === "az_nl"}
+          onPress={() => selectSort("az_nl")}
+        />
 
-            <SheetOptionRow
-              icon={
-                <ArrowDownAZ
-                  size={16}
-                  color={sortMode === "az_surayt" ? theme.primaryText : theme.textSecondary}
-                />
-              }
-              title="Alfabetisch: Surayt"
-              subtitle="Sorteer op Latijnse Surayt-beginletter"
-              selected={sortMode === "az_surayt"}
-              onPress={() => selectSort("az_surayt")}
+        <SheetOptionRow
+          icon={
+            <ArrowDownAZ
+              size={16}
+              color={sortMode === "az_surayt" ? theme.primaryText : theme.textSecondary}
             />
-          </View>
-        </View>
+          }
+          title="Alfabetisch: Surayt"
+          subtitle="Sorteer op Latijnse Surayt-beginletter"
+          selected={sortMode === "az_surayt"}
+          onPress={() => selectSort("az_surayt")}
+        />
+      </OptionSheetSection>
 
-        {learnedCount > 0 && (
-          <View style={styles.section}>
-            <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>FILTER</Text>
-            <SheetOptionRow
-              title={`Alleen geleerde woorden (${learnedCount})`}
-              subtitle="Toon alleen woorden die je al geoefend hebt"
-              selected={activeFilter === "learned"}
-              onPress={() => {
-                const nextFilter: DictionaryFilter = activeFilter === "learned" ? "all" : "learned";
-                onClose();
-                requestAnimationFrame(() => onChangeFilter(nextFilter));
-              }}
-            />
-          </View>
-        )}
-      </View>
-    </BottomSheet>
+      {learnedCount > 0 && (
+        <OptionSheetSection label="Filter">
+          <SheetOptionRow
+            title={`Alleen geleerde woorden (${learnedCount})`}
+            subtitle="Toon alleen woorden die je al geoefend hebt"
+            selected={activeFilter === "learned"}
+            onPress={() => {
+              const nextFilter: DictionaryFilter = activeFilter === "learned" ? "all" : "learned";
+              onClose();
+              requestAnimationFrame(() => onChangeFilter(nextFilter));
+            }}
+          />
+        </OptionSheetSection>
+      )}
+    </OptionSheet>
   );
 };
-
-const styles = StyleSheet.create({
-  content: {
-    gap: 16,
-  },
-  section: {
-    gap: 8,
-  },
-  sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
-  },
-  optionGroup: {
-    gap: 8,
-  },
-});

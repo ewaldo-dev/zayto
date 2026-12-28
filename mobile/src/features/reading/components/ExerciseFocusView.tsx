@@ -98,18 +98,16 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         </Text>
       </View>
 
-      <View
+      <SurfaceCard
+        tone="elevated"
+        padding="md"
         style={[
           styles.focusCard,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor:
-              status === "understood"
-                ? theme.olive
-                : status === "practice"
-                  ? theme.primary
-                  : theme.border,
-          },
+          status === "understood"
+            ? { borderColor: theme.olive }
+            : status === "practice"
+              ? { borderColor: theme.primary }
+              : undefined,
         ]}
       >
         {exercise.layout === "grouped" && showAllNl && Boolean(exercise.instructionNl) && (
@@ -135,12 +133,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         </View>
 
         {row.subPrompts && row.subPrompts.length > 0 && (
-          <View
-            style={[
-              styles.subPromptList,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
+          <SurfaceCard tone="surface" padding="sm" style={styles.subPromptList}>
             {row.subPrompts.map((sp, idx) => (
               <View key={`${qKey}_sp_${idx}`} style={styles.subPromptRow}>
                 {showLatin && Boolean(sp.latin) && (
@@ -155,7 +148,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
                 )}
               </View>
             ))}
-          </View>
+          </SurfaceCard>
         )}
 
         {hasHint && (
@@ -230,7 +223,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             )}
           </View>
         )}
-      </View>
+      </SurfaceCard>
 
       <SuryoyeButton
         label={revealed ? "Verberg antwoord" : "Toon antwoord"}
@@ -299,9 +292,6 @@ const styles = StyleSheet.create({
   counterText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
   taskLabel: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, flexShrink: 1 },
   focusCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     gap: 12,
   },
   hintRow: {
@@ -327,9 +317,6 @@ const styles = StyleSheet.create({
   },
   promptNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 21 },
   subPromptList: {
-    borderRadius: 10,
-    borderWidth: 1,
-    padding: 10,
     gap: 8,
   },
   subPromptRow: { gap: 2 },
@@ -388,5 +375,4 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 10,
   },
-  navText: { fontSize: 12.5 },
 });

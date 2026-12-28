@@ -12,27 +12,18 @@ import { SPEAKING_PRIVACY_HINT_NL } from "../../../src/core/config/speakingModeO
 import SettingsScreen from "../../../src/features/settings/SettingsScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
 
-jest.mock("lucide-react-native", () => ({
-  AlertTriangle: () => null,
-  ArrowLeft: () => null,
-  BookOpen: () => null,
-  Check: () => null,
-  ChevronRight: () => null,
-  CloudUpload: () => null,
-  ExternalLink: () => null,
-  FileText: () => null,
-  Info: () => null,
-  LifeBuoy: () => null,
-  MessageSquarePlus: () => null,
-  Mic: () => null,
-  MicOff: () => null,
-  Scale: () => null,
-  Settings: () => null,
-  ShieldCheck: () => null,
-  Smartphone: () => null,
-  Volume2: () => null,
-  VolumeX: () => null,
-  X: () => null,
+const mockCanOpenManualStoreReview = jest.fn(() => true);
+const mockOpenManualStoreReview = jest.fn<Promise<boolean>, [unknown?]>(async () => true);
+
+jest.mock("../../../src/features/store-review/engine/storeReviewService", () => ({
+  canOpenManualStoreReview: () => mockCanOpenManualStoreReview(),
+  openManualStoreReview: (colors?: unknown) => mockOpenManualStoreReview(colors),
+  getStoreReviewBranding: () => ({
+    storeName: "Google Play",
+    inStorePhrase: "in Google Play",
+    ctaTitle: "Beoordeel Zayto in Google Play",
+    ctaSubtitle: "Helpt anderen om deze gratis Surayt-app te vinden",
+  }),
 }));
 
 jest.mock("react-native-safe-area-context", () => {
@@ -112,6 +103,8 @@ describe("SettingsScreen", () => {
     mockNeedsRestartForCrashReporting.mockReturnValue(false);
     mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
+    mockCanOpenManualStoreReview.mockReturnValue(true);
+    mockOpenManualStoreReview.mockResolvedValue(true);
     mockSaveUserPreferences.mockReset();
     mockSaveUserPreferences.mockImplementation((preferences: unknown) => preferences);
     useAppStore.setState({
@@ -272,7 +265,7 @@ describe("SettingsScreen", () => {
     expect(getByText("Schrift in lessen")).toBeTruthy();
     expect(getByText(`Serto + Latijn. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)).toBeTruthy();
 
-    const section = getByText("Leervoorkeuren").parent;
+    const section = getByText("Leervoorkeuren").parent?.parent?.parent?.parent;
     expect(section).not.toBeNull();
     const sectionText = collectText(section).join("\n");
     const orderedLabels = [
@@ -325,7 +318,7 @@ describe("SettingsScreen", () => {
     expect(getAllByText(PREFERENCE_PAUSED_STATUS_NL)).toHaveLength(2);
     expect(PREFERENCE_PAUSED_STATUS_NL).toBe("Gepauzeerd door stil oefenen");
 
-    const speakRow = getByLabelText("Meespreken");
+    const speakRow = getByLabelText("Meespreken. Focus (kernklanken en woorden)");
     expect(speakRow.props.accessibilityState).toEqual({ disabled: true });
     expect(speakRow.props.accessibilityHint).toBe(PREFERENCE_PAUSED_HINT_NL);
     expect(PREFERENCE_PAUSED_HINT_NL).toBe("Zet eerst stil oefenen uit om dit aan te passen");
@@ -557,5 +550,62 @@ describe("SettingsScreen", () => {
     });
 
     appStateSpy.mockRestore();
+  });
+
+  test("shows manual store review CTA at top of Over Zayto when available and opens store on press", async () => {
+    mockCanOpenManualStoreReview.mockReturnValue(true);
+    const { getByText } = await render(<SettingsScreen />);
+
+    const ctaTitle = "Beoordeel Zayto in Google Play";
+    const ctaSubtitle = "Helpt anderen om deze gratis Surayt-app te vinden";
+    expect(getByText(ctaTitle)).toBeTruthy();
+    expect(getByText(ctaSubtitle)).toBeTruthy();
+
+    const feedbackSectionText = collectText(
+      getByText("Feedback en hulp").parent?.parent?.parent?.parent
+    ).join("\n");
+    expect(feedbackSectionText).not.toContain(ctaTitle);
+
+    const aboutSectionText = collectText(
+      getByText("Over Zayto").parent?.parent?.parent?.parent
+    ).join("\n");
+    expect(aboutSectionText.indexOf(ctaTitle)).toBeGreaterThan(-1);
+    expect(aboutSectionText.indexOf(ctaTitle)).toBeLessThan(
+      aboutSectionText.indexOf("Over Zayto en bronnen")
+    );
+
+    await fireEvent.press(getByText(ctaTitle));
+    expect(mockOpenManualStoreReview).toHaveBeenCalledTimes(1);
+    expect(mockOpenManualStoreReview).toHaveBeenCalledWith(
+      expect.objectContaining({
+        toolbarColor: expect.any(String),
+        controlsColor: expect.any(String),
+      })
+    );
+  });
+
+  test("hides manual store review CTA when canOpenManualStoreReview returns false", async () => {
+    mockCanOpenManualStoreReview.mockReturnValue(false);
+    const { queryByText, getByText } = await render(<SettingsScreen />);
+
+    expect(queryByText(/Beoordeel Zayto/i)).toBeNull();
+    expect(getByText("Over Zayto en bronnen")).toBeTruthy();
+  });
+
+  test("renders settings sections with Over Zayto above Privacy en gegevens", async () => {
+    const { toJSON } = await render(<SettingsScreen />);
+    const screenText = collectText(toJSON()).join("\n");
+    const orderedSections = [
+      "Leervoorkeuren",
+      "Feedback en hulp",
+      "Over Zayto",
+      "Privacy en gegevens",
+    ];
+    let searchFrom = 0;
+    for (const section of orderedSections) {
+      const index = screenText.indexOf(section, searchFrom);
+      expect(index).toBeGreaterThanOrEqual(searchFrom);
+      searchFrom = index + section.length;
+    }
   });
 });

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill, PillTone, resolvePillColors, SuryoyeButton } from "@suryoye-ui";
+import { Pill, PillTone, resolvePillColors, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -121,12 +121,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   return (
     <View style={styles.container}>
       {/* Compact prompt card */}
-      <View
-        style={[
-          styles.promptCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
+      <SurfaceCard tone="elevated" padding="sm" style={styles.promptCard}>
         <View style={styles.promptTextCol}>
           <View style={styles.badgeRow}>
             <Pill label={STAGE_BADGE_NL[stage]} tone="primary" size="xs" />
@@ -136,19 +131,16 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           </Text>
           {Boolean(promptSubtitleNl) &&
             (isSubtitleHidden ? (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  setHintRevealed(true);
-                }}
-                hitSlop={6}
-                accessibilityRole="button"
+              <Pill
+                label="Toon klank"
+                size="sm"
+                tone="neutral"
+                bordered
+                haptic
                 accessibilityLabel="Toon klank"
-                style={styles.hintToggleBtn}
-              >
-                <Eye size={13} color={theme.textMuted} />
-                <Text style={[styles.hintToggleText, { color: theme.textMuted }]}>Toon klank</Text>
-              </Pressable>
+                leadingIcon={<Eye size={13} color={theme.textMuted} />}
+                onPress={() => setHintRevealed(true)}
+              />
             ) : (
               <Text style={[styles.promptSub, { color: theme.textSecondary }]}>
                 {promptSubtitleNl}
@@ -175,7 +167,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             />
           )}
         </View>
-      </View>
+      </SurfaceCard>
 
       {/* Shared interactive Serto canvas */}
       <WritingCanvas
@@ -265,10 +257,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   promptCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -276,6 +264,7 @@ const styles = StyleSheet.create({
   },
   promptTextCol: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   badgeRow: {
@@ -334,18 +323,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  compactSecondaryBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  compactBtnLabel: {
-    fontSize: 13,
-  },
   primaryBtn: {
     flex: 1,
     minWidth: 116,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
   },
   skipLink: {
     flexDirection: "row",

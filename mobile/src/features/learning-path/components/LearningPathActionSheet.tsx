@@ -102,7 +102,6 @@ export const LearningPathActionSheet: React.FC<LearningPathActionSheetProps> = (
       ownBottomPadding={listMode}
       maxHeight="82%"
       contentPaddingHorizontal={20}
-      minBottomPadding={28}
       header={
         listMode ? (
           <SheetHeader

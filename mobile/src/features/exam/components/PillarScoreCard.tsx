@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { CheckCircle2, XCircle } from "lucide-react-native";
-import { SmoothProgressBar } from "@suryoye-ui";
+import { SectionHeader, SmoothProgressBar, SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -37,9 +37,7 @@ export const PillarScoreCard: React.FC<PillarScoreCardProps> = ({
   const theme = useSuryoyeTheme();
 
   return (
-    <View
-      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-    >
+    <SurfaceCard tone="elevated" padding="md" style={styles.card}>
       {headerSummary && (
         <View style={[styles.summaryHeader, { borderBottomColor: theme.border }]}>
           <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
@@ -56,7 +54,7 @@ export const PillarScoreCard: React.FC<PillarScoreCardProps> = ({
         </View>
       )}
 
-      <Text style={[styles.sectionLabel, { color: theme.textMuted }]}>{sectionLabel}</Text>
+      <SectionHeader variant="kicker" title={sectionLabel} style={styles.sectionLabel} />
 
       {pillarScores.map((p, idx) => {
         const isLast = idx === pillarScores.length - 1;
@@ -111,16 +109,13 @@ export const PillarScoreCard: React.FC<PillarScoreCardProps> = ({
           </View>
         );
       })}
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
     width: "100%",
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
     marginBottom: 16,
   },
   summaryHeader: {
@@ -144,9 +139,6 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
     marginBottom: 12,
   },
   pillarRow: {

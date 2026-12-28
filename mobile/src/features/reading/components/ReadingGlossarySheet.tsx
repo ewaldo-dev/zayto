@@ -142,8 +142,6 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
       ownBottomPadding
       maxHeight="82%"
       contentPaddingHorizontal={0}
-      bottomInsetExtra={14}
-      minBottomPadding={24}
       backdropAccessibilityLabel="Sluit woordverklaring"
       header={
         <SheetHeader
@@ -275,14 +273,8 @@ const styles = StyleSheet.create({
   audioBtn: {
     marginTop: 4,
   },
-  audioBtnText: {
-    fontSize: 13,
-  },
   allLinkBtn: {
     marginTop: 6,
-  },
-  allLinkText: {
-    fontSize: 13,
   },
   listWrap: {
     paddingHorizontal: 16,

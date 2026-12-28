@@ -7,7 +7,7 @@ import {
   ShadowSpeakStageSilentCheck,
 } from "../../../components/exercises/ShadowSpeakStage";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { Pill } from "@suryoye-ui";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 import { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -70,12 +70,11 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   const renderStimulusHeader = (ctx: ShadowHeaderContext) => {
     if (ctx.hasRecording) {
       return (
-        <View
+        <SurfaceCard
           testID="script-speak-compact-header"
-          style={[
-            styles.compactHeader,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
+          tone="elevated"
+          padding="md"
+          style={styles.compactHeader}
         >
           <Text style={[styles.sertoCompact, { color: theme.primaryText }]}>
             {padSertoText(prompt.sertoMain)}
@@ -88,19 +87,14 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
               Klank: {prompt.soundDisplay} ({prompt.articulationZoneNl})
             </Text>
           </View>
-        </View>
+        </SurfaceCard>
       );
     }
 
     const showAnchorWord = prompt.audioSourceKind === "anchor_word" && Boolean(prompt.anchorWord);
 
     return (
-      <View
-        style={[
-          styles.heroCard,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
-      >
+      <SurfaceCard tone="elevated" padding="lg" style={styles.heroCard}>
         <Pill label={prompt.articulationZoneNl} tone="primary" size="xs" />
 
         <Pressable
@@ -141,7 +135,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
         )}
 
         {prompt.phoneticMirrorNl && (
-          <Text style={[styles.mirrorText, { color: theme.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.mirrorText, { color: theme.textSecondary }]}>
             {prompt.phoneticMirrorNl}
           </Text>
         )}
@@ -158,7 +152,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
             </Text>
           </View>
         )}
-      </View>
+      </SurfaceCard>
     );
   };
 
@@ -208,10 +202,6 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 const styles = StyleSheet.create({
   heroCard: {
     width: "100%",
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 18,
-    paddingHorizontal: 18,
     alignItems: "center",
     gap: 10,
   },
@@ -259,10 +249,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   sertoCompact: {
     fontFamily: SURAYT_FONTS.sertoRegular,

@@ -124,7 +124,7 @@ describe("ReviewLobbyScreen responsive layout", () => {
     const { getByTestId } = await render(<ReviewLobbyScreen />);
     const cardStyle = StyleSheet.flatten(getByTestId("review-caught-up-card").props.style);
 
-    expect(cardStyle.padding).toBe(22);
+    expect(cardStyle.padding).toBe(20);
     dimsSpy.mockRestore();
   });
 

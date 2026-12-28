@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react-native";
-import { Pill, SuryoyeButton } from "@suryoye-ui";
+import { Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII, SPACING } from "../../../theme/tokens";
 import { formatDueCountsNl } from "../model/reviewDueModel";
@@ -98,13 +98,11 @@ export function ReviewCaughtUpCard({
   const theme = useSuryoyeTheme();
 
   return (
-    <View
+    <SurfaceCard
       testID="review-caught-up-card"
-      style={[
-        styles.card,
-        compact && styles.cardCompact,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
+      tone="elevated"
+      padding={compact ? "md" : "lg"}
+      style={styles.card}
     >
       <View
         style={[
@@ -151,7 +149,7 @@ export function ReviewCaughtUpCard({
           style={[styles.fullWidthBtn, compact && styles.btnCompact]}
         />
       )}
-    </View>
+    </SurfaceCard>
   );
 }
 
@@ -211,14 +209,8 @@ const styles = StyleSheet.create({
   },
   card: {
     ...CARD_SHADOW,
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    padding: 22,
     alignItems: "center",
     marginBottom: SPACING.cardGap,
-  },
-  cardCompact: {
-    padding: 16,
   },
   iconCircle: {
     width: 64,

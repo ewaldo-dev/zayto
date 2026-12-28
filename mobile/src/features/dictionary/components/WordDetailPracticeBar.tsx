@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, ChevronUp, Mic, PenTool, Pin } from "lucide-react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { speakingProgressRepository, type SpeakingStatus } from "../../../core/db/repositories";
 import { ShadowRecorderControl } from "../../../components/exercises/ShadowRecorderControl";
 import type { WordRow } from "../../../db/schema";
@@ -87,9 +88,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
             ]}
           >
             <PenTool size={15} color={theme.primaryText} />
-            <Text style={[styles.writeBtnText, { color: theme.primaryText }]} numberOfLines={1}>
-              Schrijf
-            </Text>
+            <Text style={[styles.writeBtnText, { color: theme.primaryText }]}>Schrijf</Text>
           </Pressable>
         )}
 
@@ -117,7 +116,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
                 {statusDotColor && (
                   <View style={[styles.statusDot, { backgroundColor: statusDotColor }]} />
                 )}
-                <Text style={[styles.speakBtnText, { color: theme.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.speakBtnText, { color: theme.textPrimary }]}>
                   {STATUS_SHORT_NL[itemState.status]}
                 </Text>
               </View>
@@ -130,7 +129,6 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
 
             <Pressable
               onPress={handleTogglePin}
-              hitSlop={6}
               accessibilityRole="button"
               accessibilityState={{ selected: itemState.pinned }}
               accessibilityLabel={
@@ -152,12 +150,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
       </View>
 
       {hasAudio && expanded && (
-        <View
-          style={[
-            styles.studioDrawer,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.studioDrawer}>
           <Text style={[styles.promptLabel, { color: theme.textPrimary }]}>
             {`Spreek "${latinDisplay}" na`}
           </Text>
@@ -178,7 +171,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
             onNeedsPractice={() => handleRecordOutcome("needs_practice")}
             onComplete={() => handleRecordOutcome("confident")}
           />
-        </View>
+        </SurfaceCard>
       )}
     </View>
   );
@@ -190,6 +183,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
   },
@@ -198,7 +192,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    minHeight: 42,
+    minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1.5,
@@ -209,17 +203,19 @@ const styles = StyleSheet.create({
   },
   speakGroup: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
   speakBtn: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 6,
-    minHeight: 42,
+    minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
@@ -242,17 +238,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   pinBtn: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   studioDrawer: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
     gap: 10,
   },
   promptLabel: {

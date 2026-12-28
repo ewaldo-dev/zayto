@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SectionHeader } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -29,7 +30,7 @@ export default function LicensesScreen() {
         </Text>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>Lettertypen</Text>
+          <SectionHeader variant="title" title="Lettertypen" style={styles.sectionHeader} />
           {FONT_LICENSES.map((font) => (
             <LicenseAccordionCard
               key={font.id}
@@ -42,9 +43,7 @@ export default function LicensesScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            Runtime-packages
-          </Text>
+          <SectionHeader variant="title" title="Runtime-packages" style={styles.sectionHeader} />
           {RUNTIME_LICENSE_GROUPS.map((group) => (
             <LicenseAccordionCard
               key={group.id}
@@ -81,9 +80,7 @@ const styles = StyleSheet.create({
   section: {
     gap: 10,
   },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
+  sectionHeader: {
     paddingHorizontal: 4,
   },
 });

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { Pill } from "@suryoye-ui";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -37,15 +37,7 @@ export function LicenseAccordionCard({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderColor: theme.border,
-        },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="none">
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
@@ -118,16 +110,11 @@ export function LicenseAccordionCard({
           ))}
         </View>
       ) : null}
-    </View>
+    </SurfaceCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
   header: {
     padding: 16,
     gap: 8,

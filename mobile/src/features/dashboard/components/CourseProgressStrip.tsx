@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, ChevronRight } from "lucide-react-native";
-import { Pill } from "@suryoye-ui";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../../engine/learningProgress";
@@ -17,19 +17,12 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
   if (progress.isScriptGateActive && progress.scriptPhase) {
     const scriptPhase = progress.scriptPhase;
     return (
-      <Pressable
+      <SurfaceCard
+        tone="elevated"
+        padding="sm"
         onPress={onPress}
-        accessible
-        accessibilityRole="button"
         accessibilityLabel={`Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`}
-        style={({ pressed }) => [
-          styles.container,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderColor: theme.border,
-            opacity: pressed ? 0.88 : 1,
-          },
-        ]}
+        style={styles.container}
       >
         <View style={styles.topRow}>
           <Text style={[styles.phaseTitle, { color: theme.textPrimary }]}>Fase 1: Het schrift</Text>
@@ -87,7 +80,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
             <BookOpen size={11} color={theme.textMuted} />
           </View>
         </View>
-      </Pressable>
+      </SurfaceCard>
     );
   }
 
@@ -111,19 +104,12 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
       : "";
 
   return (
-    <Pressable
+    <SurfaceCard
+      tone="elevated"
+      padding="sm"
       onPress={onPress}
-      accessible
-      accessibilityRole="button"
       accessibilityLabel={`Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${pendingExamA11y}`}
-      style={({ pressed }) => [
-        styles.container,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderColor: theme.border,
-          opacity: pressed ? 0.88 : 1,
-        },
-      ]}
+      style={styles.container}
     >
       <View style={styles.topRow}>
         <Text style={[styles.phaseTitle, { color: theme.textPrimary }]}>
@@ -205,16 +191,12 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
           />
         </View>
       </View>
-    </Pressable>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
     marginBottom: 14,
   },
   topRow: {

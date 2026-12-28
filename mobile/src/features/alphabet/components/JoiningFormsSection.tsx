@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { MoveLeft } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
+import { Pill, PILL_ICON_SIZE, resolvePillColors, SectionHeader } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { LetterJoiningModel } from "../model/alphabetHubModel";
@@ -30,19 +30,21 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.headerRow}>
-        <Text style={[styles.sectionTitle, { color: theme.textMuted }]} accessibilityRole="header">
-          VERBINDINGSVORMEN
-        </Text>
-        <Pill
-          label="Rechts naar links"
-          size="sm"
-          tone="primary"
-          leadingIcon={
-            <MoveLeft size={PILL_ICON_SIZE.sm} color={rtlPillColors.text} strokeWidth={2.2} />
-          }
-        />
-      </View>
+      <SectionHeader
+        title="Verbindingsvormen"
+        variant="kicker"
+        right={
+          <Pill
+            label="Rechts naar links"
+            size="sm"
+            tone="primary"
+            leadingIcon={
+              <MoveLeft size={PILL_ICON_SIZE.sm} color={rtlPillColors.text} strokeWidth={2.2} />
+            }
+          />
+        }
+        style={styles.headerRow}
+      />
 
       {!compact && showIntro && (
         <Text style={[styles.introText, { color: theme.textSecondary }]}>
@@ -111,18 +113,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 6,
     marginTop: 6,
-  },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    marginBottom: 6,
   },
   introText: {
     fontFamily: SURAYT_FONTS.latinRegular,

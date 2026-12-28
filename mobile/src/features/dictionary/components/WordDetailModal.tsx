@@ -1,13 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { ArrowLeft, BookText, ChevronDown, Layers } from "lucide-react-native";
+import React, { useCallback, useEffect } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { ArrowLeft, BookText, Layers } from "lucide-react-native";
 import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
@@ -55,35 +48,10 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   onSelectRelatedWord,
 }) => {
   const theme = useSuryoyeTheme();
-  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-
-  const viewportHeightRef = useRef(0);
-  const contentHeightRef = useRef(0);
-  const scrollOffsetYRef = useRef(0);
-  const [hasMoreBelow, setHasMoreBelow] = useState(false);
-
   const wordId = entry?.word.id ?? null;
   const wordAudioStatus = useAudioItemPlaybackStatus(wordId);
-  const [trackedWordId, setTrackedWordId] = useState<string | null>(wordId);
-
-  if (wordId !== trackedWordId) {
-    setTrackedWordId(wordId);
-    setHasMoreBelow(false);
-  }
-
-  const recomputeHasMoreBelow = useCallback(() => {
-    const viewport = viewportHeightRef.current;
-    const content = contentHeightRef.current;
-    const offset = scrollOffsetYRef.current;
-    const next = content > viewport + 16 && offset + viewport < content - 16;
-    setHasMoreBelow((prev) => (prev === next ? prev : next));
-  }, []);
 
   useEffect(() => {
-    viewportHeightRef.current = 0;
-    contentHeightRef.current = 0;
-    scrollOffsetYRef.current = 0;
-    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     suraytAudio.stop();
     return () => {
       suraytAudio.stop();
@@ -91,37 +59,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   }, [wordId]);
 
   const handleClose = useCallback(() => {
-    viewportHeightRef.current = 0;
-    contentHeightRef.current = 0;
-    scrollOffsetYRef.current = 0;
-    setHasMoreBelow(false);
     suraytAudio.stop();
     onClose();
   }, [onClose]);
-
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollOffsetYRef.current = event.nativeEvent.contentOffset.y;
-      recomputeHasMoreBelow();
-    },
-    [recomputeHasMoreBelow]
-  );
-
-  const handleViewportLayout = useCallback(
-    (height: number) => {
-      viewportHeightRef.current = height;
-      recomputeHasMoreBelow();
-    },
-    [recomputeHasMoreBelow]
-  );
-
-  const handleContentSizeChange = useCallback(
-    (_w: number, h: number) => {
-      contentHeightRef.current = h;
-      recomputeHasMoreBelow();
-    },
-    [recomputeHasMoreBelow]
-  );
 
   if (!entry) return null;
 
@@ -176,12 +116,14 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   return (
     <BottomSheet
+      testID="word-detail"
       visible
       onClose={handleClose}
-      ownBottomPadding
+      scrollable
+      scrollHint
+      scrollResetKey={word.id}
+      scrollContentContainerStyle={styles.body}
       maxHeight="86%"
-      bottomInsetExtra={20}
-      minBottomPadding={28}
       backdropAccessibilityLabel="Sluit woorddetails"
       header={
         <SheetHeader
@@ -190,131 +132,84 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           closeVariant="plain"
           onClose={handleClose}
           style={styles.headerSpacing}
-        />
-      }
-    >
-      {({ bottomPadding }) => (
-        <>
+        >
           {hasWordAudioError && (
             <Text style={[styles.audioErrorBanner, { color: theme.terracottaText }]}>
               Audio niet beschikbaar
             </Text>
           )}
+        </SheetHeader>
+      }
+    >
+      <View style={styles.heroBlock}>
+        {sertoDisplay.length > 0 && (
+          <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
+            {sertoDisplay}
+          </Text>
+        )}
+        <Text style={[styles.heroLatin, { color: theme.textSecondary }]}>{latinDisplay}</Text>
+        <Text style={[styles.heroNl, { color: theme.textPrimary }]}>{word.translationNl}</Text>
+      </View>
 
-          <ScrollView
-            ref={scrollViewRef}
-            testID="word-detail-scroll"
-            style={styles.scrollView}
-            contentContainerStyle={[
-              styles.body,
-              { paddingBottom: hasMoreBelow ? 18 : Math.max(18, bottomPadding) },
-            ]}
-            showsVerticalScrollIndicator
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-            onLayout={(e) => handleViewportLayout(e.nativeEvent.layout.height)}
-            onContentSizeChange={handleContentSizeChange}
-            onScroll={handleScroll}
-            scrollEventThrottle={32}
-          >
-            <View style={styles.heroBlock}>
-              {sertoDisplay.length > 0 && (
-                <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
-                  {sertoDisplay}
-                </Text>
-              )}
-              <Text style={[styles.heroLatin, { color: theme.textSecondary }]}>{latinDisplay}</Text>
-              <Text style={[styles.heroNl, { color: theme.textPrimary }]}>
-                {word.translationNl}
-              </Text>
-            </View>
+      <WordDetailMetaStrip entry={entry} activeLessonOrder={activeLessonOrder} theme={theme} />
 
-            <WordDetailMetaStrip
-              entry={entry}
-              activeLessonOrder={activeLessonOrder}
-              theme={theme}
-            />
+      <WordDetailPracticeBar
+        key={`practice_${word.id}`}
+        word={word}
+        latinDisplay={latinDisplay}
+        hasSerto={sertoDisplay.length > 0}
+        theme={theme}
+        onOpenWrite={onOpenWrite}
+      />
 
-            <WordDetailPracticeBar
-              key={`practice_${word.id}`}
-              word={word}
-              latinDisplay={latinDisplay}
-              hasSerto={sertoDisplay.length > 0}
-              theme={theme}
-              onOpenWrite={onOpenWrite}
-            />
+      {previousEntry && onNavigateBack && (
+        <View style={styles.inlineStatusRow}>
+          <Pill label={statusLabel} tone={statusTone} size="xs" />
+        </View>
+      )}
 
-            {previousEntry && onNavigateBack && (
-              <View style={styles.inlineStatusRow}>
-                <Pill label={statusLabel} tone={statusTone} size="xs" />
-              </View>
-            )}
+      {hasConjugations && (
+        <SuryoyeButton
+          label="Bekijk werkwoordvervoegingen"
+          variant="secondary"
+          haptic="selection"
+          icon={<BookText size={16} color={theme.textPrimary} />}
+          onPress={() => {
+            suraytAudio.stop();
+            onOpenConjugations(word);
+          }}
+        />
+      )}
 
-            {hasConjugations && (
-              <SuryoyeButton
-                label="Bekijk werkwoordvervoegingen"
-                variant="secondary"
-                haptic="selection"
-                icon={<BookText size={16} color={theme.textPrimary} />}
-                onPress={() => {
-                  suraytAudio.stop();
-                  onOpenConjugations(word);
-                }}
-              />
-            )}
+      {context && (
+        <WordDetailChipSection
+          title="Opgebouwd uit"
+          icon={<Layers size={14} color={theme.primaryText} />}
+          entries={context.componentWords}
+          showStatusDot
+          theme={theme}
+          onSelectWord={onSelectRelatedWord}
+        />
+      )}
 
-            {context && (
-              <WordDetailChipSection
-                title="Opgebouwd uit"
-                icon={<Layers size={14} color={theme.primaryText} />}
-                entries={context.componentWords}
-                showStatusDot
-                theme={theme}
-                onSelectWord={onSelectRelatedWord}
-              />
-            )}
+      {context && (
+        <WordDetailExamplesCard
+          key={`examples_${word.id}`}
+          targetWord={word}
+          expressions={context.expressions}
+          sentences={context.exampleSentences}
+          theme={theme}
+          onSelectExpression={onSelectRelatedWord}
+        />
+      )}
 
-            {context && (
-              <WordDetailExamplesCard
-                key={`examples_${word.id}`}
-                targetWord={word}
-                expressions={context.expressions}
-                sentences={context.exampleSentences}
-                theme={theme}
-                onSelectExpression={onSelectRelatedWord}
-              />
-            )}
-
-            {context && (
-              <WordDetailChipSection
-                title="Verwante woorden"
-                entries={context.relatedWords}
-                theme={theme}
-                onSelectWord={onSelectRelatedWord}
-              />
-            )}
-          </ScrollView>
-
-          {hasMoreBelow && (
-            <View
-              pointerEvents="none"
-              testID="word-detail-scroll-hint"
-              style={[
-                styles.scrollHintBar,
-                {
-                  borderTopColor: theme.border,
-                  backgroundColor: theme.surfaceElevated,
-                  paddingBottom: bottomPadding,
-                },
-              ]}
-            >
-              <ChevronDown size={14} color={theme.textMuted} />
-              <Text style={[styles.scrollHintText, { color: theme.textMuted }]}>
-                Scroll voor meer
-              </Text>
-            </View>
-          )}
-        </>
+      {context && (
+        <WordDetailChipSection
+          title="Verwante woorden"
+          entries={context.relatedWords}
+          theme={theme}
+          onSelectWord={onSelectRelatedWord}
+        />
       )}
     </BottomSheet>
   );
@@ -327,15 +222,10 @@ const styles = StyleSheet.create({
   audioErrorBanner: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
-    marginBottom: 6,
+    marginTop: 6,
     textAlign: "right",
   },
-  scrollView: {
-    flexGrow: 0,
-    flexShrink: 1,
-  },
   body: {
-    paddingBottom: 18,
     gap: 14,
   },
   heroBlock: {
@@ -354,19 +244,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 20,
     marginTop: 2,
-  },
-  scrollHintBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 6,
-    marginTop: 4,
-  },
-  scrollHintText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
   },
   inlineStatusRow: {
     flexDirection: "row",

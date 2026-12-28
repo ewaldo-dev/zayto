@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { BookOpen } from "lucide-react-native";
-import { BottomSheet, SheetHeader } from "@suryoye-ui";
+import { BottomSheet, SectionHeader, SheetHeader, SurfaceCard } from "@suryoye-ui";
 import type { ReadingParagraphItem, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -44,12 +44,13 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
       visible={visible}
       onClose={onClose}
       scrollable
+      scrollHint
+      scrollResetKey={`${storyTitleNl}:${highlightedIndex ?? "none"}`}
       tone="canvas"
       maxHeight="78%"
       showHandle={false}
       contentPaddingHorizontal={0}
       contentPaddingTop={0}
-      bottomInsetExtra={16}
       backdropAccessibilityLabel="Sluit verhaal"
       scrollContentContainerStyle={styles.scrollContent}
       header={
@@ -66,25 +67,22 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
         const para = paragraphs[pIdx];
         const isHighlighted = pIdx === highlightedIndex;
         return (
-          <View
+          <SurfaceCard
             key={`sheet_p_${pIdx}`}
+            tone="elevated"
+            padding="sm"
             style={[
               styles.paraCard,
-              {
-                backgroundColor: isHighlighted ? theme.primarySoft : theme.surfaceElevated,
-                borderColor: isHighlighted ? theme.primary : theme.border,
+              isHighlighted && {
+                backgroundColor: theme.primarySoft,
+                borderColor: theme.primary,
               },
             ]}
           >
-            <Text
-              style={[
-                styles.paraLabel,
-                { color: isHighlighted ? theme.primaryText : theme.textMuted },
-              ]}
-            >
-              Deel {pIdx + 1}
-              {isHighlighted ? " (gekoppelde passage)" : ""}
-            </Text>
+            <SectionHeader
+              variant="kicker"
+              title={`Deel ${pIdx + 1}${isHighlighted ? " (gekoppelde passage)" : ""}`}
+            />
             {showSerto && Boolean(para.serto) && (
               <Text style={[styles.paraSerto, { color: theme.textPrimary }]}>
                 {padSertoText(para.serto)}
@@ -96,7 +94,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
             {Boolean(para.nl) && (
               <Text style={[styles.paraNl, { color: theme.textSecondary }]}>{para.nl}</Text>
             )}
-          </View>
+          </SurfaceCard>
         );
       })}
     </BottomSheet>
@@ -106,16 +104,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
 const styles = StyleSheet.create({
   scrollContent: { padding: 16, gap: 12 },
   paraCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 13,
     gap: 6,
-  },
-  paraLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10.5,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   paraSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,

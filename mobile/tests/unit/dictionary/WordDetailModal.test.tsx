@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import type { DictionaryWordEntry } from "../../../src/core/db/repositories/WordRepository";
 import { WordDetailModal } from "../../../src/features/dictionary/components/WordDetailModal";
 
@@ -88,7 +89,7 @@ function makeEntry(id: string, translationNl: string): DictionaryWordEntry {
 }
 
 describe("WordDetailModal", () => {
-  test("updates hasMoreBelow across layout, contentSizeChange, and scroll and resets on entry change", async () => {
+  test("uses layout-stable ScrollOverflowHint with hysteresis, constant paddingBottom, and equal-height reset", async () => {
     const entryA = makeEntry("w_a", "Hallo");
     const entryB = makeEntry("w_b", "Vrede");
     const utils = await render(
@@ -101,31 +102,64 @@ describe("WordDetailModal", () => {
       />
     );
 
-    expect(utils.queryByTestId("word-detail-scroll-hint")).toBeNull();
+    const flush = async (entry: DictionaryWordEntry) => {
+      await utils.rerender(
+        <WordDetailModal
+          entry={entry}
+          context={null}
+          onClose={jest.fn()}
+          onOpenConjugations={jest.fn()}
+          onSelectRelatedWord={jest.fn()}
+        />
+      );
+    };
+
+    const getHintOpacity = () =>
+      StyleSheet.flatten(
+        utils.getByTestId("word-detail-scroll-hint", { includeHiddenElements: true }).props.style
+      ).opacity;
+    const getPaddingBottom = () =>
+      StyleSheet.flatten(utils.getByTestId("word-detail-scroll").props.contentContainerStyle)
+        .paddingBottom;
+
+    const initialPaddingBottom = getPaddingBottom();
+    expect(getHintOpacity()).toBe(0);
 
     const scrollView = utils.getByTestId("word-detail-scroll");
     await fireEvent(scrollView, "layout", { nativeEvent: { layout: { height: 200 } } });
     await fireEvent(scrollView, "contentSizeChange", 320, 400);
-    expect(utils.queryByTestId("word-detail-scroll-hint")).toBeTruthy();
+    await flush(entryA);
+    expect(getHintOpacity()).toBe(1);
+    expect(getPaddingBottom()).toBe(initialPaddingBottom);
 
-    // Scroll within the 16dp bottom threshold -> hint hides
+    // Scroll within 12dp bottom hide threshold -> hint fades out, paddingBottom unchanged
     await fireEvent.scroll(scrollView, { nativeEvent: { contentOffset: { y: 190 } } });
-    expect(utils.queryByTestId("word-detail-scroll-hint")).toBeNull();
+    await flush(entryA);
+    expect(getHintOpacity()).toBe(0);
+    expect(getPaddingBottom()).toBe(initialPaddingBottom);
 
-    // Scroll back up -> hint shows again
-    await fireEvent.scroll(scrollView, { nativeEvent: { contentOffset: { y: 50 } } });
-    expect(utils.queryByTestId("word-detail-scroll-hint")).toBeTruthy();
+    // Small bounce into deadband (distance = 20dp, between 12 and 32) -> stays hidden
+    await fireEvent.scroll(scrollView, { nativeEvent: { contentOffset: { y: 180 } } });
+    await flush(entryA);
+    expect(getHintOpacity()).toBe(0);
 
-    // Switching word resets hasMoreBelow to false
-    await utils.rerender(
-      <WordDetailModal
-        entry={entryB}
-        context={null}
-        onClose={jest.fn()}
-        onOpenConjugations={jest.fn()}
-        onSelectRelatedWord={jest.fn()}
-      />
-    );
-    expect(utils.queryByTestId("word-detail-scroll-hint")).toBeNull();
+    // Scroll further up (distance >= 32dp) -> hint fades back in
+    await fireEvent.scroll(scrollView, { nativeEvent: { contentOffset: { y: 150 } } });
+    await flush(entryA);
+    expect(getHintOpacity()).toBe(1);
+
+    // Scroll to bottom again before switching to equal-height entry B
+    await fireEvent.scroll(scrollView, { nativeEvent: { contentOffset: { y: 195 } } });
+    await flush(entryA);
+    expect(getHintOpacity()).toBe(0);
+
+    // Switching word resets scrollOffsetY to 0 without clearing contentHeight (recomputed on next frame)
+    await flush(entryB);
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 32));
+    });
+    await flush(entryB);
+    expect(getHintOpacity()).toBe(1);
+    expect(getPaddingBottom()).toBe(initialPaddingBottom);
   });
 });

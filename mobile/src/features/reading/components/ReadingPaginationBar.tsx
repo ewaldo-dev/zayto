@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ChevronLeft, ChevronRight, ClipboardList } from "lucide-react-native";
-import { SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import { SmoothProgressBar, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -32,9 +32,7 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
   const progressPct = total > 0 ? ((currentIndex + 1) / total) * 100 : 100;
 
   return (
-    <View
-      style={[styles.wrap, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
-    >
+    <SurfaceCard tone="elevated" padding="md" style={styles.wrap}>
       <View style={styles.progressHeader}>
         <Text style={[styles.counterText, { color: theme.textSecondary }]}>
           Deel {currentIndex + 1} van {total}
@@ -87,15 +85,12 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
           />
         )}
       </View>
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   wrap: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     gap: 10,
   },
   progressHeader: {

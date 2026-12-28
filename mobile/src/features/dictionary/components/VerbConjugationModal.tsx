@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { BottomSheet, SheetHeader } from "@suryoye-ui";
+import { BottomSheet, SectionHeader, SheetHeader, SurfaceCard } from "@suryoye-ui";
 import { VerbConjugationRow, WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -42,8 +42,9 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
       visible
       onClose={onClose}
       scrollable
+      scrollHint
+      scrollResetKey={word.id}
       maxHeight="84%"
-      minBottomPadding={24}
       scrollContentContainerStyle={styles.body}
       header={
         <SheetHeader
@@ -67,15 +68,8 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
     >
       {groupedByTense.map(([tense, rows]) => (
         <View key={tense} style={styles.tenseBlock}>
-          <Text style={[styles.tenseTitle, { color: theme.primaryText }]}>
-            {tense.toUpperCase()}
-          </Text>
-          <View
-            style={[
-              styles.tableCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
+          <SectionHeader variant="kicker" title={tense} />
+          <SurfaceCard tone="surface" padding="none">
             {rows.map((r, idx) => (
               <View
                 key={`${tense}_${r.person}_${idx}`}
@@ -94,7 +88,7 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
                 </Text>
               </View>
             ))}
-          </View>
+          </SurfaceCard>
         </View>
       ))}
     </BottomSheet>
@@ -108,19 +102,9 @@ const styles = StyleSheet.create({
   tenseBlock: {
     gap: 6,
   },
-  tenseTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
-  },
-  tableCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     paddingHorizontal: 12,
     paddingVertical: 8,
     gap: 8,
@@ -132,10 +116,12 @@ const styles = StyleSheet.create({
   },
   latCol: {
     flex: 1,
+    minWidth: 0,
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
   },
   sertoCol: {
+    flexShrink: 1,
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 21,
     lineHeight: 34,

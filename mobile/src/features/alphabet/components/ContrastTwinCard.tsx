@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ContrastTwinHint } from "../engine/scriptLetterMeta";
@@ -23,10 +24,11 @@ export const ContrastTwinCard: React.FC<ContrastTwinCardProps> = ({
   const theme = useSuryoyeTheme();
 
   return (
-    <View
-      accessible
+    <SurfaceCard
+      tone="surface"
+      padding="sm"
       accessibilityLabel={`Vergelijk ${currentNameNl} (${currentSound}) met ${hint.twinNameNl} (${hint.twinSound}). ${hint.tipNl}`}
-      style={[styles.strip, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      style={styles.strip}
     >
       <View style={[styles.twinBadge, { backgroundColor: theme.surfaceElevated }]}>
         <Text style={[styles.twinGlyph, { color: theme.textPrimary }]}>
@@ -43,7 +45,7 @@ export const ContrastTwinCard: React.FC<ContrastTwinCardProps> = ({
         </Text>
         <Text style={[styles.tipText, { color: theme.textSecondary }]}>{hint.tipNl}</Text>
       </View>
-    </View>
+    </SurfaceCard>
   );
 };
 
@@ -53,10 +55,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
     marginTop: 16,
   },
   twinBadge: {
@@ -82,7 +80,7 @@ const styles = StyleSheet.create({
     marginTop: -2,
     textAlign: "center",
   },
-  textCol: { flex: 1 },
+  textCol: { flex: 1, minWidth: 0 },
   kicker: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 10,

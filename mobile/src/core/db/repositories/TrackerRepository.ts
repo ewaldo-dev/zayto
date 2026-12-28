@@ -370,6 +370,21 @@ export class TrackerRepository extends BaseRepository {
     return row?.xpEarned ?? 0;
   }
 
+  public countActiveLearningDays(): number {
+    const row = this.db
+      .select({ count: sql<number>`count(*)` })
+      .from(dailyActivity)
+      .where(
+        or(
+          gt(dailyActivity.xpEarned, 0),
+          gt(dailyActivity.reviewsCompleted, 0),
+          gt(dailyActivity.lessonsCompleted, 0)
+        )
+      )
+      .get();
+    return Number(row?.count ?? 0);
+  }
+
   private readStreaks(
     todayIso: string,
     includeLongest: boolean

@@ -80,6 +80,12 @@ jest.mock("expo-web-browser", () => ({
   },
 }));
 
+jest.mock("expo-store-review", () => ({
+  isAvailableAsync: jest.fn(async () => false),
+  hasAction: jest.fn(async () => false),
+  requestReview: jest.fn(async () => undefined),
+}));
+
 jest.mock("react-native-reanimated", () => {
   const Animated = {
     View: mockView,
@@ -112,8 +118,8 @@ jest.mock("react-native-reanimated", () => {
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
     cancelAnimation: jest.fn(),
-    withTiming: <T>(toValue: T) => toValue,
-    withSpring: <T>(toValue: T) => toValue,
+    withTiming: jest.fn(<T>(toValue: T) => toValue),
+    withSpring: jest.fn(<T>(toValue: T) => toValue),
     withSequence: <T>(...values: T[]) => values[values.length - 1],
     withRepeat: <T>(value: T) => value,
   };

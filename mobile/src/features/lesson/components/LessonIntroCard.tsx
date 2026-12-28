@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
@@ -22,12 +23,7 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
   const isDualStaged = scriptMode === "dual" && !showLatin;
 
   return (
-    <View
-      style={[
-        styles.introCard,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="lg" style={styles.introCard}>
       {isDualStaged ? (
         <View style={styles.stagedScriptWrap}>
           <DualScriptText
@@ -76,21 +72,14 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
       )}
 
       <View style={styles.audioControlsRow}>
-        <Pressable
-          onPress={() => onPlayAudio(0.75)}
-          accessibilityRole="button"
+        <Pill
+          label="0.75x"
+          size="sm"
+          tone="neutral"
+          bordered
           accessibilityLabel="Langzaam afspelen"
-          style={({ pressed }) => [
-            styles.audioCircleSecondary,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              opacity: pressed ? 0.82 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.slowRateLabel, { color: theme.textSecondary }]}>0.75x</Text>
-        </Pressable>
+          onPress={() => onPlayAudio(0.75)}
+        />
 
         <BoundAudioIconButton
           itemId={word.id}
@@ -101,16 +90,12 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
           accessibilityLabel="Beluister uitspraak"
         />
       </View>
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   introCard: {
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingVertical: 32,
-    paddingHorizontal: 22,
     alignItems: "center",
   },
   stagedScriptWrap: {
@@ -136,13 +121,4 @@ const styles = StyleSheet.create({
     gap: 18,
     marginTop: 28,
   },
-  audioCircleSecondary: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  slowRateLabel: { fontFamily: "NotoSans-Bold", fontSize: 11 },
 });

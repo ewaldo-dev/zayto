@@ -1,7 +1,14 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
-import { BottomSheet, EmptyStateView, Pill, SheetHeader, WordListRow } from "@suryoye-ui";
+import {
+  BottomSheet,
+  EmptyStateView,
+  Pill,
+  SheetHeader,
+  SurfaceCard,
+  WordListRow,
+} from "@suryoye-ui";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -60,17 +67,15 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       visible={modalState !== null}
       onClose={handleClose}
       scrollable
+      scrollHint
+      scrollResetKey={`${sentenceId ?? ""}:${selected?.wordId ?? "list"}`}
       maxHeight="78%"
       contentPaddingHorizontal={20}
-      bottomInsetExtra={14}
-      minBottomPadding={22}
       backdropAccessibilityLabel="Sluit woorduitleg"
       header={<SheetHeader title={headerTitle} onClose={handleClose} />}
     >
       {selected ? (
-        <View
-          style={[styles.singleCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
+        <SurfaceCard tone="surface" padding="md" style={styles.singleCard}>
           <View style={styles.singleTopRow}>
             <View style={styles.singleMeta}>
               {Boolean(selected.suraytSerto) && (
@@ -101,7 +106,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
           {Boolean(selected.partOfSpeech) && (
             <Text style={[styles.posTag, { color: theme.textMuted }]}>{selected.partOfSpeech}</Text>
           )}
-        </View>
+        </SurfaceCard>
       ) : listItems.length > 0 ? (
         <View>
           {listItems.map((item, idx) => (
@@ -135,12 +140,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       {showSentenceNlSection && (
         <View style={[styles.sentenceHintWrap, { borderTopColor: theme.border }]}>
           {isSentenceNlExpanded ? (
-            <View
-              style={[
-                styles.sentenceHintCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
+            <SurfaceCard tone="surface" padding="sm" style={styles.sentenceHintCard}>
               <Text style={[styles.sentenceHintLabel, { color: theme.textMuted }]}>
                 Hele zin in het Nederlands
               </Text>
@@ -161,7 +161,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
                   Verberg zin in NL
                 </Text>
               </Pressable>
-            </View>
+            </SurfaceCard>
           ) : (
             <Pressable
               onPress={() => {
@@ -186,18 +186,16 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
 
 const styles = StyleSheet.create({
   singleCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     gap: 8,
   },
   singleTopRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
-  singleMeta: { flex: 1, gap: 2 },
+  singleMeta: { flex: 1, minWidth: 0, gap: 2 },
   singleSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 26,
@@ -225,9 +223,6 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   sentenceHintCard: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
     gap: 6,
   },
   sentenceHintLabel: {

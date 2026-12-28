@@ -13,3 +13,8 @@ export const SOURCE_URLS = {
   ccBy40Nl: "https://creativecommons.org/licenses/by/4.0/deed.nl",
   githubRepo: "https://github.com/ewaldo-dev/zayto",
 } as const;
+
+export const STORE_REVIEW_CONFIG = {
+  androidPackageId: "com.zayto.app",
+  appleAppStoreId: null as string | null,
+} as const;

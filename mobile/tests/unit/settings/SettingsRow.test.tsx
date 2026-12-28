@@ -7,6 +7,7 @@ import {
 } from "../../../src/features/settings/components/SettingsRow";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { SURAYT_FONTS } from "../../../src/theme/typography";
 
 const mockChevronRight = jest.fn((_props: { color?: string; size?: number }) => null);
 const mockExternalLink = jest.fn((_props: { color?: string; size?: number }) => null);
@@ -55,7 +56,7 @@ describe("SettingsRow", () => {
         />
       );
 
-      const row = getByLabelText("Meespreken");
+      const row = getByLabelText("Meespreken. Alle tekens en woorden");
       expect(row.props.accessibilityState).toEqual({ disabled: true });
 
       const rowStyle = StyleSheet.flatten(row.props.style as never) as {
@@ -165,7 +166,7 @@ describe("SettingsRow", () => {
       </>
     );
 
-    const actionRow = getByLabelText("Meespreken");
+    const actionRow = getByLabelText("Meespreken. Alle tekens en woorden");
     expect(actionRow.props.accessibilityState).toEqual({ disabled: false });
     const actionStyle = StyleSheet.flatten(actionRow.props.style as never) as {
       backgroundColor?: string;
@@ -223,4 +224,68 @@ describe("SettingsRow", () => {
     await fireEvent(toggle, "valueChange", true);
     expect(onValueChange).toHaveBeenCalledWith(true);
   });
+
+  test.each(["light", "dark"] as const)(
+    "renders emphasis='accent' row with rounded primarySoft icon wrap, combined accessibilityLabel, and no top divider (%s mode)",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const theme = buildSuryoyeTheme(mode);
+      const onPress = jest.fn();
+
+      const { getByLabelText, getByText, getByTestId } = await render(
+        <SettingsActionRow
+          icon={<View testID="star-icon" />}
+          label="Beoordeel Zayto in Google Play"
+          sublabel="Helpt anderen om deze gratis Surayt-app te vinden"
+          onPress={onPress}
+          trailing="external"
+          accessibilityRole="link"
+          emphasis="accent"
+        />
+      );
+
+      const row = getByLabelText(
+        "Beoordeel Zayto in Google Play. Helpt anderen om deze gratis Surayt-app te vinden"
+      );
+      expect(row.props.accessibilityRole).toBe("link");
+
+      const wrapper = row.parent;
+      const wrapperStyle = StyleSheet.flatten(wrapper?.props.style as never) as {
+        borderTopWidth?: number;
+      };
+      expect(wrapperStyle?.borderTopWidth).toBeUndefined();
+      // No RowDivider sibling rendered before Pressable when showDivider is omitted
+      expect(wrapper?.children?.length).toBe(1);
+
+      const iconContainerStyle = StyleSheet.flatten(
+        getByTestId("star-icon").parent?.props.style as never
+      ) as { backgroundColor?: string; width?: number; height?: number; borderRadius?: number };
+      expect(iconContainerStyle).toMatchObject({
+        backgroundColor: theme.primarySoft,
+        width: 28,
+        height: 28,
+        borderRadius: 8,
+      });
+
+      const titleStyle = StyleSheet.flatten(
+        getByText("Beoordeel Zayto in Google Play").props.style as never
+      ) as { color?: string; fontFamily?: string };
+      expect(titleStyle).toMatchObject({
+        color: theme.primaryText,
+        fontFamily: SURAYT_FONTS.latinBold,
+      });
+
+      const subtitleStyle = StyleSheet.flatten(
+        getByText("Helpt anderen om deze gratis Surayt-app te vinden").props.style as never
+      ) as { color?: string };
+      expect(subtitleStyle.color).toBe(theme.textSecondary);
+
+      const externalIconProps = mockExternalLink.mock.calls.at(-1)?.[0] as
+        { color?: string; size?: number } | undefined;
+      expect(externalIconProps).toMatchObject({ color: theme.primaryText, size: 16 });
+
+      await fireEvent.press(row);
+      expect(onPress).toHaveBeenCalledTimes(1);
+    }
+  );
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, ChevronRight, HelpCircle } from "lucide-react-native";
@@ -9,6 +9,8 @@ import {
   PILL_ROW_HIT_SLOP,
   PILL_SCROLL_ROW_HIT_SLOP,
   ScreenTopBar,
+  SectionHeader,
+  SurfaceCard,
 } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -176,12 +178,7 @@ export default function SurcofoDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {quickSummary && (
-          <View
-            style={[
-              styles.summaryCard,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
+          <SurfaceCard tone="elevated" padding="md" style={styles.summaryCard}>
             <Text style={[styles.summaryKicker, { color: theme.primaryText }]}>IN HET KORT</Text>
             <Text style={[styles.summaryText, { color: theme.textPrimary }]}>
               {quickSummary.summaryNl}
@@ -197,22 +194,16 @@ export default function SurcofoDetailScreen() {
                 {quickSummary.exampleNl}
               </Text>
             </View>
-          </View>
+          </SurfaceCard>
         )}
 
         {/* Interactive legend for common linguistic abbreviations */}
-        <View
-          style={[
-            styles.legendBox,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <View style={styles.legendHeader}>
-            <HelpCircle size={14} color={theme.textSecondary} />
-            <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>
-              Afkortingen (tik voor uitleg)
-            </Text>
-          </View>
+        <SurfaceCard tone="elevated" padding="sm" style={styles.legendBox}>
+          <SectionHeader
+            variant="title"
+            icon={<HelpCircle size={14} color={theme.textSecondary} />}
+            title="Afkortingen (tik voor uitleg)"
+          />
           <View style={styles.abbrRow}>
             {GRAMMAR_ABBREVIATIONS.map((item) => {
               const active = selectedAbbr === item.code;
@@ -238,7 +229,7 @@ export default function SurcofoDetailScreen() {
               {activeAbbrEntry.code}: {activeAbbrEntry.meaningNl}
             </Text>
           )}
-        </View>
+        </SurfaceCard>
 
         {subSections.map((sub, subIdx) => (
           <View
@@ -286,16 +277,14 @@ export default function SurcofoDetailScreen() {
         {(prevSection || nextSection) && (
           <View style={[styles.pagerRow, { borderTopColor: theme.border }]}>
             {prevSection ? (
-              <Pressable
-                accessibilityRole="button"
+              <SurfaceCard
+                tone="elevated"
+                padding="sm"
                 onPress={() => {
                   triggerSelectionHaptic();
                   router.replace({ pathname: "/surcofo/[id]", params: { id: prevSection.id } });
                 }}
-                style={[
-                  styles.pagerBtn,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
+                style={styles.pagerBtn}
               >
                 <ChevronLeft size={16} color={theme.primaryText} />
                 <View style={styles.pagerTextWrap}>
@@ -304,23 +293,20 @@ export default function SurcofoDetailScreen() {
                     {prevSection.titleNl}
                   </Text>
                 </View>
-              </Pressable>
+              </SurfaceCard>
             ) : (
               <View style={styles.pagerSpacer} />
             )}
 
             {nextSection ? (
-              <Pressable
-                accessibilityRole="button"
+              <SurfaceCard
+                tone="elevated"
+                padding="sm"
                 onPress={() => {
                   triggerSelectionHaptic();
                   router.replace({ pathname: "/surcofo/[id]", params: { id: nextSection.id } });
                 }}
-                style={[
-                  styles.pagerBtn,
-                  styles.pagerBtnRight,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
+                style={[styles.pagerBtn, styles.pagerBtnRight]}
               >
                 <View style={[styles.pagerTextWrap, styles.pagerTextRight]}>
                   <Text style={[styles.pagerKicker, { color: theme.textMuted }]}>Volgende</Text>
@@ -329,7 +315,7 @@ export default function SurcofoDetailScreen() {
                   </Text>
                 </View>
                 <ChevronRight size={16} color={theme.primaryText} />
-              </Pressable>
+              </SurfaceCard>
             ) : (
               <View style={styles.pagerSpacer} />
             )}
@@ -360,9 +346,6 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   summaryCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
     gap: 8,
   },
   summaryKicker: {
@@ -398,19 +381,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   legendBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
     gap: 8,
-  },
-  legendHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  legendLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
   abbrRow: {
     flexDirection: "row",
@@ -456,10 +427,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
   },
   pagerBtnRight: {
     justifyContent: "flex-end",

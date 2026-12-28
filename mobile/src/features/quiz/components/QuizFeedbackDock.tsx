@@ -7,7 +7,7 @@ import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { SuryoyeButton } from "@suryoye-ui";
+import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { useAppStore } from "../../../store/useAppStore";
 import { QuizScriptContext, resolveQuizFeedbackScriptMode } from "../model/quizScriptDisplay";
 
@@ -101,12 +101,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
       </View>
 
       {dialogueSentence && (
-        <View
-          style={[
-            styles.dialogueRecapCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="sm" style={styles.dialogueRecapCard}>
           <View style={styles.dialogueRecapRow}>
             <View style={styles.dialogueRecapText}>
               <DualScriptText
@@ -132,7 +127,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
           <Text style={[styles.dialogueNlText, { color: theme.textSecondary }]}>
             {dialogueSentence.translationNl}
           </Text>
-        </View>
+        </SurfaceCard>
       )}
 
       <SuryoyeButton
@@ -167,10 +162,6 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   dialogueRecapCard: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
     marginBottom: 12,
   },
   dialogueRecapRow: {
@@ -180,6 +171,7 @@ const styles = StyleSheet.create({
   },
   dialogueRecapText: {
     flex: 1,
+    minWidth: 0,
   },
   dialogueNlText: {
     fontFamily: "NotoSans-Regular",
@@ -187,11 +179,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   nextBtn: {
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-  },
-  nextBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 16,
+    marginTop: 2,
   },
 });

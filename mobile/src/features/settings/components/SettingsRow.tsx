@@ -1,11 +1,12 @@
 import React, { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { ChevronRight, ExternalLink } from "lucide-react-native";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 const ROW_PADDING_H = 16;
-const ICON_SLOT_WIDTH = 22;
+const ICON_SLOT_WIDTH = 28;
 const ROW_GAP = 12;
 const DIVIDER_INSET = ROW_PADDING_H + ICON_SLOT_WIDTH + ROW_GAP;
 
@@ -13,8 +14,6 @@ interface BaseRowProps {
   icon: ReactNode;
   label: string;
   sublabel?: string;
-  helperText?: string;
-  noticeText?: string;
   statusText?: string;
   accessibilityHint?: string;
   showDivider?: boolean;
@@ -25,11 +24,13 @@ interface SettingsActionRowProps extends BaseRowProps {
   trailing?: "chevron" | "external" | "none";
   accessibilityRole?: "button" | "link";
   accessibilityLabel?: string;
-  labelColor?: string;
   disabled?: boolean;
+  emphasis?: "default" | "accent";
 }
 
 interface SettingsToggleRowProps extends BaseRowProps {
+  helperText?: string;
+  noticeText?: string;
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
   accessibilityLabel?: string;
@@ -56,22 +57,44 @@ export function SettingsActionRow({
   accessibilityRole = "button",
   accessibilityLabel,
   accessibilityHint,
-  labelColor,
   disabled = false,
+  emphasis = "default",
 }: SettingsActionRowProps) {
   const theme = useSuryoyeTheme();
-  const resolvedLabelColor = disabled ? theme.disabledText : (labelColor ?? theme.textPrimary);
-  const resolvedSublabelColor = disabled ? theme.disabledText : theme.textMuted;
-  const trailingColor = disabled ? theme.disabledText : theme.textMuted;
+  const isAccent = emphasis === "accent" && !disabled;
+  const resolvedLabelColor = disabled
+    ? theme.disabledText
+    : isAccent
+      ? theme.primaryText
+      : theme.textPrimary;
+  const resolvedSublabelColor = disabled
+    ? theme.disabledText
+    : isAccent
+      ? theme.textSecondary
+      : theme.textMuted;
+  const trailingColor = disabled
+    ? theme.disabledText
+    : isAccent
+      ? theme.primaryText
+      : theme.textMuted;
+  const resolvedAccessibilityLabel =
+    accessibilityLabel ?? (sublabel ? `${label}. ${sublabel}` : label);
 
   return (
     <View>
       <RowDivider visible={showDivider} />
       <Pressable
-        onPress={disabled ? undefined : onPress}
+        onPress={
+          disabled
+            ? undefined
+            : () => {
+                triggerSelectionHaptic();
+                onPress();
+              }
+        }
         disabled={disabled}
         accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityLabel={resolvedAccessibilityLabel}
         accessibilityHint={accessibilityHint}
         accessibilityState={disabled ? { disabled: true } : undefined}
         style={({ pressed }) => [
@@ -79,9 +102,25 @@ export function SettingsActionRow({
           !disabled && pressed ? { backgroundColor: theme.surface } : undefined,
         ]}
       >
-        <View style={styles.iconSlot}>{icon}</View>
+        <View
+          style={[
+            styles.iconSlot,
+            isAccent ? [styles.accentIconWrap, { backgroundColor: theme.primarySoft }] : undefined,
+            isAccent && sublabel ? styles.iconSlotTop : undefined,
+          ]}
+        >
+          {icon}
+        </View>
         <View style={styles.textCol}>
-          <Text style={[styles.label, { color: resolvedLabelColor }]}>{label}</Text>
+          <Text
+            style={[
+              styles.label,
+              isAccent ? styles.labelAccent : undefined,
+              { color: resolvedLabelColor },
+            ]}
+          >
+            {label}
+          </Text>
           {sublabel ? (
             <Text style={[styles.sublabel, { color: resolvedSublabelColor }]}>{sublabel}</Text>
           ) : null}
@@ -181,6 +220,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  accentIconWrap: {
+    height: ICON_SLOT_WIDTH,
+    borderRadius: 8,
+  },
   iconSlotTop: {
     alignSelf: "flex-start",
     marginTop: 2,
@@ -194,6 +237,9 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 15,
     lineHeight: 20,
+  },
+  labelAccent: {
+    fontFamily: SURAYT_FONTS.latinBold,
   },
   sublabel: {
     fontFamily: SURAYT_FONTS.latinRegular,

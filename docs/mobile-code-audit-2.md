@@ -329,7 +329,16 @@ set `flex: 1`; preserve `SurfaceCard` wrapping only where the current design sho
 `testID` regressions; keep `EmptyStateView` action defaults (`primary`, `impact`) and pass
 `actionVariant="secondary"` for `ScriptExamScreen:88-95`.
 
-### 2.5 `QuizOptionList`: align `StoryComprehensionView` definitively
+### 2.5 `QuizOptionList`: align `StoryComprehensionView` definitively [COMPLETED]
+
+Completed: replaced the hand-rolled option cards in `StoryComprehensionView` with `QuizOptionList`
+(Bold 16 + `CheckCircle2`/`XCircle` icons), added `accessibilityRole="button"`,
+`accessibilityState={{ disabled, selected }}`, real `disabled={!examMode && isAnswered}` tap-blocking,
+omitted hardcoded `accessibilityLabel` so React Native aggregates child `<Text>` nodes
+(`labelSecondary`-safe), kept single-owner haptics in `useChapterStoryController.handleSelectAnswer`,
+and applied Latin-only `lineHeight: 22` while protecting Serto `lineHeight: 38` (ADR-004). Covered by
+`QuizOptionList.test.tsx` and `StoryComprehensionView.test.tsx`. `SilentCheckOptions` stays separate
+to avoid prop soup (ADR-020).
 
 **Evidence:** `StoryComprehensionView.tsx:159-188` (styles 268-278) maps Dutch options into
 hand-rolled Pressables using the shared `getAnswerOptionVisualState` helper (imported line 10), but
@@ -429,7 +438,19 @@ Keyboard-visible layout is unchanged (the bar sits outside `useKeyboardHeight` l
 320dp + large font scale with three right-side pills (`ScriptLessonScreen`), Android back behavior,
 and existing screen tests.
 
-### 3.2 `SurfaceCard` (minimal card shell)
+### 3.2 `SurfaceCard` (minimal card shell) [COMPLETED]
+
+Completed: extended `mobile/src/components/suryoye-ui/layout/SurfaceCard.tsx` with `padding="none"`
+(applying `overflow: "hidden"` automatically only when `padding === "none"`, keeping iOS
+`CARD_SHADOW` intact on padded cards), optional `onPress` via `PressableScale` (`activeScale={0.985}`,
+`accessibilityRole="button"`, `accessibilityState={{ disabled }}`, WCAG `disabledSurface` tokens),
+and safe static `accessibilityLabel` (documented for static cards without interactive children).
+Adopted across confirmed 3.2 files plus 12 uncatalogued files (`SpeakingStudioCard`,
+`ShadowComparePanel`, `ShadowSpeakStage`, `SpeakShadowStep`, `SpeakingQueueBanner`,
+`PhoneticTypeInput`, `SentenceWordBuilder`, `SertoTileBuilder`, `WordWritingScreen`,
+`WritingExerciseStep`, `OnboardingWelcomeStep`, `SurcofoDetailScreen` `legendBox`/`pagerBtn`),
+enforcing `elevated` outer + `surface` inner nesting. Semantic callouts remain deferred to
+`NoticeBox` (3.4).
 
 **Proposal:** `mobile/src/components/suryoye-ui/SurfaceCard.tsx` (about 70 LOC).
 
@@ -471,7 +492,17 @@ values match after migration).
 `ReferenceLibraryPane` story card has no nested pressables; `DictionaryWordRow` stays custom);
 `overflow: "hidden"` needed for some cards (SurfaceCard can set it by default or via style).
 
-### 3.3 `SectionHeader` (minimal heading primitive)
+### 3.3 `SectionHeader` (minimal heading primitive) [COMPLETED]
+
+Completed: added `mobile/src/components/suryoye-ui/layout/SectionHeader.tsx` (`title` 13px bold
+`textPrimary` / `kicker` 11px uppercase bold `textMuted`, verified `>= 4.5:1` in light & dark themes,
+`accessibilityRole="header"`, 320dp wrap safety with `flexShrink: 0` icon slot), exported via
+`@suryoye-ui`, and composed inside `OptionSheetSection`. Adopted across confirmed 3.3 files plus 6
+uncatalogued sites (`ReferenceLibraryPane.groupHeader`, `InteractiveJoiningPicker.headerRow`,
+`SurcofoDetailScreen.legendHeader`, `PassportStageCard`, `PassportStageVisuals`,
+`ScriptInkMosaicSection`). Excluded per hierarchy/ADR-019/020 boundaries: `LearnPathPartSection`,
+`DictionaryListChrome`, `StatsScreen` (20px H2), `SurcofoDetailScreen.subTitle` (16px H2), and
+`ScriptLessonBriefingView` (centered hero kicker).
 
 **Proposal:** `mobile/src/components/suryoye-ui/SectionHeader.tsx` (about 60 LOC).
 
@@ -1120,9 +1151,9 @@ to these files.
 | `AudioIconButton` fixed scale + circular audio migrations (2.3) [COMPLETED] | High | Low to medium | Low to medium | Done: xl/hero/solid/paused/playingIcon="pause", WCAG disabled tokens, 9 call sites |
 | `EmptyStateView` inline variant (2.4) [COMPLETED] | Medium | Low | Low | Done: 8 audit + 2 ReferenceLibraryPane sites; paired with static `SurfaceCard` |
 | `SuryoyeButton` remaining CTAs (2.2) [COMPLETED] | Medium | Low | Low | Done: 3 remaining audit + 3 extra files (PhoneticTypeInput, ExerciseFocusView, WritingActionBar) |
-| `QuizOptionList` for `StoryComprehensionView` (2.5) | Low to medium | Low | Low to medium | Bold 16 + icons; check long Dutch options at 320dp; add a11y state |
-| `SurfaceCard` (3.2) | High | Medium | Low | Canonical radius 16; 30+ adopters across all requested areas |
-| `SectionHeader` (3.3) | Medium | Low to medium | Low | Title/kicker variants; ~20 adopters |
+| `QuizOptionList` for `StoryComprehensionView` (2.5) [COMPLETED] | Low to medium | Low | Low to medium | Done: Bold 16 + icons, a11y state, Latin lineHeight 22 / Serto 38 (ADR-004), tap-blocking, single-owner haptics |
+| `SurfaceCard` (3.2) [COMPLETED] | High | Medium | Low | Done: canonical radius 16, `padding="none"` + conditional `overflow: "hidden"`, `onPress`/`disabled` tokens, confirmed + 12 uncatalogued adopters |
+| `SectionHeader` (3.3) [COMPLETED] | Medium | Low to medium | Low | Done: `title`/`kicker` variants, `OptionSheetSection` composition, confirmed + 6 uncatalogued adopters |
 | `NoticeBox` (3.4) | Medium to high | Low to medium | Low to medium | Replaces outcome/notice boxes; token normalization |
 | `ResultSummaryLayout` (3.5) | Medium | Low | Low | 7 adopters; ExamReportLayout stays |
 | `ProgressSummaryCard` (3.6) | Medium | Low | Low | 3 adopters; remove duplicate goal/progress cards |

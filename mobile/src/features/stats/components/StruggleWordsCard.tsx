@@ -2,9 +2,9 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Play } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { EmptyStateView, Pill, SuryoyeButton } from "@suryoye-ui";
+import { EmptyStateView, Pill, SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { CARD_SHADOW, RADII } from "../../../theme/tokens";
+import { CARD_SHADOW } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { StruggleWordItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -23,22 +23,20 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
-  return (
-    <View
-      style={
-        embedded
-          ? styles.embeddedWrap
-          : [styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]
-      }
-    >
-      <View style={styles.cardHeader}>
-        <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Moeilijke woorden</Text>
-        {struggleWords.length > 0 && (
-          <Text style={[styles.cardMeta, { color: theme.terracottaText }]}>
-            Top {struggleWords.length}
-          </Text>
-        )}
-      </View>
+  const content = (
+    <>
+      <SectionHeader
+        variant="title"
+        title="Moeilijke woorden"
+        right={
+          struggleWords.length > 0 ? (
+            <Text style={[styles.cardMeta, { color: theme.terracottaText }]}>
+              Top {struggleWords.length}
+            </Text>
+          ) : undefined
+        }
+        style={styles.cardHeader}
+      />
 
       {struggleWords.length === 0 ? (
         <EmptyStateView
@@ -95,16 +93,23 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
           ))}
         </View>
       )}
-    </View>
+    </>
+  );
+
+  if (embedded) {
+    return <View style={styles.embeddedWrap}>{content}</View>;
+  }
+
+  return (
+    <SurfaceCard tone="elevated" padding="md" style={styles.card}>
+      {content}
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
     ...CARD_SHADOW,
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    padding: 16,
     marginBottom: 14,
   },
   embeddedWrap: {

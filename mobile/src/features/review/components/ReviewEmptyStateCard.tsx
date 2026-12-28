@@ -9,7 +9,7 @@ import {
   PenLine,
   Volume2,
 } from "lucide-react-native";
-import { SuryoyeButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
+import { SurfaceCard, SuryoyeButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";
@@ -69,13 +69,11 @@ export function ReviewEmptyStateCard({
   };
 
   return (
-    <View
+    <SurfaceCard
       testID="review-empty-card"
-      style={[
-        styles.card,
-        compact && styles.cardCompact,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
+      tone="elevated"
+      padding={compact ? "md" : "lg"}
+      style={styles.card}
     >
       <View
         style={[
@@ -144,9 +142,7 @@ export function ReviewEmptyStateCard({
       </Pressable>
 
       {showHowItWorks && (
-        <View
-          style={[styles.howPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.howPanel}>
           {HOW_IT_WORKS_ITEMS.map(({ key, title, description, Icon }) => (
             <View key={key} style={styles.howRow}>
               <Icon size={14} color={theme.primaryText} style={styles.howRowIcon} />
@@ -156,26 +152,16 @@ export function ReviewEmptyStateCard({
               </Text>
             </View>
           ))}
-        </View>
+        </SurfaceCard>
       )}
-    </View>
+    </SurfaceCard>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingHorizontal: 22,
-    paddingTop: 28,
-    paddingBottom: 22,
     alignItems: "center",
     marginBottom: 14,
-  },
-  cardCompact: {
-    paddingHorizontal: 16,
-    paddingTop: 18,
-    paddingBottom: 16,
   },
   iconCircle: {
     width: 68,
@@ -252,9 +238,6 @@ const styles = StyleSheet.create({
   },
   howPanel: {
     width: "100%",
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
     marginTop: 8,
     gap: 8,
   },

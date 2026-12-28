@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { wordRepository } from "../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
@@ -111,12 +111,7 @@ export default function WordWritingScreen() {
     trainer.ctrl.stage === "freehand" && trainer.ctrl.evaluation === null && !hintRevealed;
 
   const promptSlot = (
-    <View
-      style={[
-        styles.promptCard,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="sm" style={styles.promptCard}>
       {showPromptSerto ? (
         <Text style={[styles.promptWord, { color: theme.primaryText }]}>
           {padSertoText(activePart)}
@@ -168,7 +163,7 @@ export default function WordWritingScreen() {
           })}
         </View>
       )}
-    </View>
+    </SurfaceCard>
   );
 
   return (
@@ -198,10 +193,6 @@ export default function WordWritingScreen() {
 
 const styles = StyleSheet.create({
   promptCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
     alignItems: "center",
     gap: 8,
   },

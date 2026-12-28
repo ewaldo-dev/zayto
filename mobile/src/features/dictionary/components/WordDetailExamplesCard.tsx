@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BookOpen, ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
-import { Pill } from "@suryoye-ui";
+import { Pill, SectionHeader, SurfaceCard } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
@@ -61,14 +61,13 @@ export const WordDetailExamplesCard: React.FC<WordDetailExamplesCardProps> = ({
 
   return (
     <View style={styles.sectionBlock}>
-      <View style={styles.sectionTitleRow}>
-        <BookOpen size={14} color={theme.primaryText} />
-        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-          {items.length > 1 ? `Voorbeelden (${items.length})` : "Voorbeeld"}
-        </Text>
-      </View>
+      <SectionHeader
+        variant="title"
+        icon={<BookOpen size={14} color={theme.primaryText} />}
+        title={items.length > 1 ? `Voorbeelden (${items.length})` : "Voorbeeld"}
+      />
 
-      <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <SurfaceCard tone="surface" padding="none">
         {visibleItems.map((item, idx) => (
           <React.Fragment key={item.key}>
             {idx > 0 && <View style={[styles.divider, { backgroundColor: theme.border }]} />}
@@ -106,7 +105,7 @@ export const WordDetailExamplesCard: React.FC<WordDetailExamplesCardProps> = ({
             </Pressable>
           </>
         )}
-      </View>
+      </SurfaceCard>
     </View>
   );
 };
@@ -289,20 +288,6 @@ const styles = StyleSheet.create({
   sectionBlock: {
     gap: 8,
   },
-  sectionTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  sectionTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  card: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
   divider: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: 12,
@@ -320,6 +305,7 @@ const styles = StyleSheet.create({
   },
   textWrap: {
     flex: 1,
+    minWidth: 0,
     gap: 4,
   },
   badgeRow: {

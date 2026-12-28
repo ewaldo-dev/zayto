@@ -6,7 +6,10 @@ import { feedbackRepository, ScriptSpeakingMode } from "../../../core/db/reposit
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { suraytAudio } from "../../../engine/audio";
-import { openThemedExternalUrl } from "../../../core/utils/openExternalUrl";
+import {
+  getThemedExternalUrlColors,
+  openThemedExternalUrl,
+} from "../../../core/utils/openExternalUrl";
 import { useMicPermission } from "../../../hooks/useMicPermission";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -15,6 +18,11 @@ import {
   needsRestartForCrashReporting,
   syncSentryActivation,
 } from "../../feedback/engine/sentrySetup";
+import {
+  canOpenManualStoreReview,
+  getStoreReviewBranding,
+  openManualStoreReview,
+} from "../../store-review/engine/storeReviewService";
 
 /**
  * Manages state, SQLite persistence, feedback queue retry, and navigation
@@ -192,6 +200,13 @@ export function useSettingsController() {
     void openThemedExternalUrl(url, theme);
   };
 
+  const canReviewInStore = canOpenManualStoreReview();
+  const storeReviewCopy = getStoreReviewBranding();
+
+  const openStoreReview = () => {
+    void openManualStoreReview(getThemedExternalUrlColors(theme));
+  };
+
   const openAbout = () => {
     router.push("/settings/about");
   };
@@ -233,6 +248,9 @@ export function useSettingsController() {
     handleToggleCrashReporting,
     handleRetryFailed,
     openUrl,
+    canReviewInStore,
+    storeReviewCopy,
+    openStoreReview,
     openAbout,
     openLicenses,
   };

@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { StudyTableCell } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -54,187 +55,198 @@ function estimateColumnWidth(rows: StudyTableCell[][], colIdx: number): number {
  * fixed column alignment for wide matrices (5+ columns via horizontal scroll), and
  * independent per-cell tap-to-play audio for interactive study tables (Numbers 1.8.4, Clock 1.8.5).
  */
-export const StudyTableCard: React.FC<StudyTableCardProps> = ({
-  table,
-  tableKey,
-  variant = "card",
-}) => {
-  const theme = useSuryoyeTheme();
+export const StudyTableCard: React.FC<StudyTableCardProps> = React.memo(
+  ({ table, tableKey, variant = "card" }) => {
+    const theme = useSuryoyeTheme();
 
-  const nonEmptyRows = useMemo(
-    () => table.filter((row) => row.some((c) => c.text.trim().length > 0 || c.audios.length > 0)),
-    [table]
-  );
-
-  const maxCols = useMemo(
-    () => nonEmptyRows.reduce((acc, row) => Math.max(acc, row.length), 0),
-    [nonEmptyRows]
-  );
-
-  const hasAnyTableAudio = useMemo(
-    () => nonEmptyRows.some((row) => row.some((c) => c.audios.length > 0)),
-    [nonEmptyRows]
-  );
-
-  const isWideMatrix = maxCols >= 5 && !hasAnyTableAudio;
-
-  const colWidths = useMemo(() => {
-    if (!isWideMatrix) return [];
-    return Array.from({ length: maxCols }, (_, colIdx) =>
-      estimateColumnWidth(nonEmptyRows, colIdx)
-    );
-  }, [isWideMatrix, maxCols, nonEmptyRows]);
-
-  if (nonEmptyRows.length === 0) return null;
-
-  const renderCellContent = (cell: StudyTableCell, isHeaderRow: boolean, cellKey: string) => {
-    const trimmed = cell.text.trim();
-    const isHeaderCell = isHeaderRow || Boolean(cell.isHeader);
-    const primaryAudio = cell.audios[0] ?? null;
-    const altAudio = cell.audios[1] ?? null;
-    const pureSerto = isPureSertoText(trimmed);
-
-    if (!trimmed && !primaryAudio) {
-      return <Text style={[styles.emptyDash, { color: theme.textMuted }]}> </Text>;
-    }
-
-    const textNode = (
-      <MixedScriptText
-        text={trimmed}
-        fontSize={isHeaderCell ? 12 : 13}
-        lineHeight={isHeaderCell ? 17 : 19}
-        bold={isHeaderCell}
-        color={isHeaderCell ? theme.textSecondary : theme.textPrimary}
-        sertoStyle={pureSerto ? styles.pureSertoCell : undefined}
-      />
+    const nonEmptyRows = useMemo(
+      () => table.filter((row) => row.some((c) => c.text.trim().length > 0 || c.audios.length > 0)),
+      [table]
     );
 
-    if (!primaryAudio) {
-      return textNode;
-    }
-
-    return (
-      <Pressable
-        onPress={() => {
-          suraytAudio.playPronunciation(cellKey, primaryAudio, 1.0, altAudio);
-        }}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.audioCell,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            opacity: pressed ? 0.75 : 1,
-          },
-        ]}
-        accessibilityLabel={`Beluister ${trimmed}`}
-      >
-        <View style={styles.audioCellTextWrap}>{textNode}</View>
-        <BoundAudioIconButton itemId={cellKey} size="sm" variant="soft" playingIcon="volume" />
-      </Pressable>
+    const maxCols = useMemo(
+      () => nonEmptyRows.reduce((acc, row) => Math.max(acc, row.length), 0),
+      [nonEmptyRows]
     );
-  };
 
-  const containerStyle =
-    variant === "flat"
-      ? [styles.tableFlat, { borderTopColor: theme.border, borderBottomColor: theme.border }]
-      : [styles.tableCard, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }];
+    const hasAnyTableAudio = useMemo(
+      () => nonEmptyRows.some((row) => row.some((c) => c.audios.length > 0)),
+      [nonEmptyRows]
+    );
 
-  if (isWideMatrix) {
-    return (
-      <View style={containerStyle}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator
-          contentContainerStyle={styles.matrixScrollContent}
+    const isWideMatrix = maxCols >= 5 && !hasAnyTableAudio;
+
+    const colWidths = useMemo(() => {
+      if (!isWideMatrix) return [];
+      return Array.from({ length: maxCols }, (_, colIdx) =>
+        estimateColumnWidth(nonEmptyRows, colIdx)
+      );
+    }, [isWideMatrix, maxCols, nonEmptyRows]);
+
+    if (nonEmptyRows.length === 0) return null;
+
+    const renderCellContent = (
+      cell: StudyTableCell,
+      isHeaderRow: boolean,
+      cellKey: string,
+      pureSerto: boolean
+    ) => {
+      const trimmed = cell.text.trim();
+      const isHeaderCell = isHeaderRow || Boolean(cell.isHeader);
+      const primaryAudio = cell.audios[0] ?? null;
+      const altAudio = cell.audios[1] ?? null;
+
+      if (!trimmed && !primaryAudio) {
+        return <Text style={[styles.emptyDash, { color: theme.textMuted }]}> </Text>;
+      }
+
+      const textNode = (
+        <MixedScriptText
+          text={trimmed}
+          fontSize={isHeaderCell ? 12 : 13}
+          lineHeight={isHeaderCell ? 17 : 19}
+          bold={isHeaderCell}
+          color={isHeaderCell ? theme.textSecondary : theme.textPrimary}
+          sertoStyle={pureSerto ? styles.pureSertoCell : undefined}
+        />
+      );
+
+      if (!primaryAudio) {
+        return textNode;
+      }
+
+      return (
+        <Pressable
+          onPress={() => {
+            suraytAudio.playPronunciation(cellKey, primaryAudio, 1.0, altAudio);
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.audioCell,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              opacity: pressed ? 0.75 : 1,
+            },
+          ]}
+          accessibilityLabel={`Beluister ${trimmed}`}
         >
-          <View>
-            {nonEmptyRows.map((row, rowIdx) => {
-              const isHeaderRow = rowIdx === 0 && isLikelyHeaderRow(row, nonEmptyRows.length);
-              return (
-                <View
-                  key={`${tableKey}_r${rowIdx}`}
-                  style={[
-                    styles.matrixRow,
-                    isHeaderRow && { backgroundColor: theme.surface },
-                    rowIdx < nonEmptyRows.length - 1 && {
-                      borderBottomColor: theme.border,
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  {Array.from({ length: maxCols }, (_, colIdx) => {
-                    const cell = row[colIdx] ?? { text: "", audios: [] };
-                    const cellKey = `${tableKey}_r${rowIdx}_c${colIdx}`;
-                    const pureSerto = isPureSertoText(cell.text);
-                    return (
-                      <View
-                        key={cellKey}
-                        style={[
-                          styles.matrixCell,
-                          { width: colWidths[colIdx] },
-                          pureSerto && styles.matrixCellRight,
-                        ]}
-                      >
-                        {renderCellContent(cell, isHeaderRow, cellKey)}
-                      </View>
-                    );
-                  })}
-                </View>
-              );
-            })}
-          </View>
-        </ScrollView>
-        <Text style={[styles.scrollHint, { color: theme.textMuted }]}>
-          Veeg zijwaarts voor alle kolommen →
-        </Text>
-      </View>
+          <View style={styles.audioCellTextWrap}>{textNode}</View>
+          <BoundAudioIconButton itemId={cellKey} size="sm" variant="soft" playingIcon="volume" />
+        </Pressable>
+      );
+    };
+
+    const renderTableShell = (content: React.ReactNode) =>
+      variant === "flat" ? (
+        <View
+          style={[
+            styles.tableFlat,
+            { borderTopColor: theme.border, borderBottomColor: theme.border },
+          ]}
+        >
+          {content}
+        </View>
+      ) : (
+        <SurfaceCard tone="elevated" padding="none" style={styles.tableCard}>
+          {content}
+        </SurfaceCard>
+      );
+
+    if (isWideMatrix) {
+      return renderTableShell(
+        <>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator
+            contentContainerStyle={styles.matrixScrollContent}
+          >
+            <View>
+              {nonEmptyRows.map((row, rowIdx) => {
+                const isHeaderRow = rowIdx === 0 && isLikelyHeaderRow(row, nonEmptyRows.length);
+                return (
+                  <View
+                    key={`${tableKey}_r${rowIdx}`}
+                    style={[
+                      styles.matrixRow,
+                      isHeaderRow && { backgroundColor: theme.surface },
+                      rowIdx < nonEmptyRows.length - 1 && {
+                        borderBottomColor: theme.border,
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                      },
+                    ]}
+                  >
+                    {Array.from({ length: maxCols }, (_, colIdx) => {
+                      const cell = row[colIdx] ?? { text: "", audios: [] };
+                      const cellKey = `${tableKey}_r${rowIdx}_c${colIdx}`;
+                      const pureSerto = isPureSertoText(cell.text);
+                      return (
+                        <View
+                          key={cellKey}
+                          style={[
+                            styles.matrixCell,
+                            { width: colWidths[colIdx] },
+                            pureSerto && styles.matrixCellRight,
+                          ]}
+                        >
+                          {renderCellContent(cell, isHeaderRow, cellKey, pureSerto)}
+                        </View>
+                      );
+                    })}
+                  </View>
+                );
+              })}
+            </View>
+          </ScrollView>
+          <Text style={[styles.scrollHint, { color: theme.textMuted }]}>
+            Veeg zijwaarts voor alle kolommen →
+          </Text>
+        </>
+      );
+    }
+
+    // Compact table (1 to 4 columns or interactive audio table): fixed flex columns without dropping empty cells
+    return renderTableShell(
+      <>
+        {nonEmptyRows.map((row, rowIdx) => {
+          const isHeaderRow = rowIdx === 0 && isLikelyHeaderRow(row, nonEmptyRows.length);
+
+          return (
+            <View
+              key={`${tableKey}_r${rowIdx}`}
+              style={[
+                styles.compactRow,
+                isHeaderRow && { backgroundColor: theme.surface },
+                rowIdx < nonEmptyRows.length - 1 && {
+                  borderBottomColor: theme.border,
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                },
+              ]}
+            >
+              {Array.from({ length: maxCols }, (_, colIdx) => {
+                const cell = row[colIdx] ?? { text: "", audios: [] };
+                const cellKey = `${tableKey}_r${rowIdx}_c${colIdx}`;
+                const pureSerto = isPureSertoText(cell.text);
+                return (
+                  <View
+                    key={cellKey}
+                    style={[styles.compactCell, pureSerto && styles.compactCellRight]}
+                  >
+                    {renderCellContent(cell, isHeaderRow, cellKey, pureSerto)}
+                  </View>
+                );
+              })}
+            </View>
+          );
+        })}
+      </>
     );
   }
-
-  // Compact table (1 to 4 columns or interactive audio table): fixed flex columns without dropping empty cells
-  return (
-    <View style={containerStyle}>
-      {nonEmptyRows.map((row, rowIdx) => {
-        const isHeaderRow = rowIdx === 0 && isLikelyHeaderRow(row, nonEmptyRows.length);
-
-        return (
-          <View
-            key={`${tableKey}_r${rowIdx}`}
-            style={[
-              styles.compactRow,
-              isHeaderRow && { backgroundColor: theme.surface },
-              rowIdx < nonEmptyRows.length - 1 && {
-                borderBottomColor: theme.border,
-                borderBottomWidth: StyleSheet.hairlineWidth,
-              },
-            ]}
-          >
-            {Array.from({ length: maxCols }, (_, colIdx) => {
-              const cell = row[colIdx] ?? { text: "", audios: [] };
-              const cellKey = `${tableKey}_r${rowIdx}_c${colIdx}`;
-              const pureSerto = isPureSertoText(cell.text);
-              return (
-                <View
-                  key={cellKey}
-                  style={[styles.compactCell, pureSerto && styles.compactCellRight]}
-                >
-                  {renderCellContent(cell, isHeaderRow, cellKey)}
-                </View>
-              );
-            })}
-          </View>
-        );
-      })}
-    </View>
-  );
-};
+);
+StudyTableCard.displayName = "StudyTableCard";
 
 const styles = StyleSheet.create({
   tableCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: "hidden",
     marginTop: 10,
   },
   tableFlat: {
@@ -274,6 +286,7 @@ const styles = StyleSheet.create({
   },
   compactCell: {
     flex: 1,
+    minWidth: 0,
     justifyContent: "center",
   },
   compactCellRight: {
@@ -292,11 +305,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 9,
     paddingVertical: 6,
     gap: 6,
   },
   audioCellTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
 });

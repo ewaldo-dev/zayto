@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookOpen, Eye, EyeOff, HelpCircle, Sparkles } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import type {
   ExerciseQuestionStatus,
   ExerciseRowItem,
@@ -119,12 +119,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
   };
 
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="md" style={styles.container}>
       <View style={styles.headerBlock}>
         <View style={styles.badgeRow}>
           <Pill label={exercise.taskLabelNl || "Grammatica"} size="xs" tone="primary" uppercase />
@@ -175,9 +170,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
       </View>
 
       {exampleRow && (
-        <View
-          style={[styles.exampleBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
+        <SurfaceCard tone="surface" padding="sm" style={styles.exampleBox}>
           <View style={styles.exampleBadgeRow}>
             <Sparkles size={12} color={theme.primaryText} />
             <Text style={[styles.exampleBadgeText, { color: theme.primaryText }]}>Voorbeeld</Text>
@@ -208,7 +201,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               {exampleRow.exampleExplanationNl}
             </Text>
           )}
-        </View>
+        </SurfaceCard>
       )}
 
       <View style={styles.itemsList}>
@@ -220,19 +213,17 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
           const hasHint = typeof row.hintParagraphIndex === "number";
 
           return (
-            <View
+            <SurfaceCard
               key={qKey}
+              tone="surface"
+              padding="sm"
               style={[
                 styles.subCard,
-                {
-                  backgroundColor: theme.surface,
-                  borderColor:
-                    status === "understood"
-                      ? theme.olive
-                      : status === "practice"
-                        ? theme.primary
-                        : theme.border,
-                },
+                status === "understood"
+                  ? { borderColor: theme.olive }
+                  : status === "practice"
+                    ? { borderColor: theme.primary }
+                    : undefined,
               ]}
             >
               <View style={styles.promptPair}>
@@ -293,19 +284,16 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                   <ExerciseEvalRow status={status} onSelect={(next) => onSetStatus(qKey, next)} />
                 </View>
               )}
-            </View>
+            </SurfaceCard>
           );
         })}
       </View>
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     gap: 12,
   },
   headerBlock: { gap: 6 },
@@ -328,9 +316,6 @@ const styles = StyleSheet.create({
   },
   termRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
   exampleBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
     gap: 8,
   },
   exampleBadgeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -347,9 +332,6 @@ const styles = StyleSheet.create({
   },
   itemsList: { gap: 10 },
   subCard: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
     gap: 9,
   },
   promptPair: { gap: 3 },

@@ -1,11 +1,12 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useMemo } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { getAnswerOptionVisualState } from "../../quiz/model/answerOptionVisualState";
+import { QuizOptionItem, QuizOptionList } from "../../quiz/components/QuizOptionList";
+import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import type { ShuffledStoryQuestion } from "../model/chapterStoryModel";
 
 interface StoryComprehensionViewProps {
@@ -45,6 +46,24 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
   onRestartStory,
 }) => {
   const theme = useSuryoyeTheme();
+
+  useStoreReviewPrompt({
+    eligible: isComplete && questions.length > 0 && correctCount === questions.length,
+    moment: "chapter_story_perfect",
+  });
+
+  const current = questions[questionIndex];
+  const optionItems: QuizOptionItem[] = useMemo(
+    () =>
+      current
+        ? current.optionsNl.map((option) => ({
+            id: option,
+            labelPrimary: option,
+            isCorrect: option === current.correctOptionNl,
+          }))
+        : [],
+    [current]
+  );
 
   if (isComplete) {
     const total = questions.length;
@@ -116,7 +135,6 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
     );
   }
 
-  const current = questions[questionIndex];
   if (!current) return null;
 
   const selectedOption = answersByQuestionId[current.id] ?? null;
@@ -146,36 +164,12 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
 
         <Text style={[styles.promptText, { color: theme.textPrimary }]}>{current.promptNl}</Text>
 
-        <View style={styles.optionsList}>
-          {current.optionsNl.map((option) => {
-            const isSelected = selectedOption === option;
-            const isOptionCorrect = option === current.correctOptionNl;
-            const visual = getAnswerOptionVisualState(theme, {
-              isAnswered,
-              isSelected,
-              isCorrect: isOptionCorrect,
-            });
-
-            return (
-              <Pressable
-                key={option}
-                onPress={() => onSelectAnswer(current.id, option)}
-                disabled={isAnswered}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.optionCard,
-                  {
-                    backgroundColor: visual.backgroundColor,
-                    borderColor: visual.borderColor,
-                    opacity: !isAnswered && pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.optionText, { color: visual.textColor }]}>{option}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <QuizOptionList
+          options={optionItems}
+          isAnswered={isAnswered}
+          selectedOptionId={selectedOption}
+          onSelect={(opt) => onSelectAnswer(current.id, opt.labelPrimary)}
+        />
 
         {isAnswered && (
           <View
@@ -228,6 +222,7 @@ const styles = StyleSheet.create({
   },
   topMetaRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
@@ -236,23 +231,12 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   promptText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 19,
     lineHeight: 26,
-  },
-  optionsList: { gap: 10 },
-  optionCard: {
-    borderRadius: 14,
-    borderWidth: 1.5,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-  },
-  optionText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 15,
-    lineHeight: 21,
   },
   feedbackBox: {
     borderRadius: 14,

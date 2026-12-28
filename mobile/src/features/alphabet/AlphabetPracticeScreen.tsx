@@ -3,7 +3,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
-import { EmptyStateView, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import {
+  AudioIconButton,
+  EmptyStateView,
+  Pill,
+  SmoothProgressBar,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -72,7 +79,12 @@ export default function AlphabetPracticeScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Pressable onPress={exitGuard.requestExit} hitSlop={10} accessibilityLabel="Terug">
+        <Pressable
+          onPress={exitGuard.requestExit}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Terug"
+        >
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
         <SmoothProgressBar progressPct={progressPct} height={7} radius={4} />
@@ -83,6 +95,7 @@ export default function AlphabetPracticeScreen() {
           <Pressable
             onPress={ctrl.handleUnmuteWriting}
             hitSlop={8}
+            accessibilityRole="button"
             accessibilityLabel="Schrijven weer aanzetten"
           >
             <PenOff size={18} color={theme.textMuted} />
@@ -91,6 +104,7 @@ export default function AlphabetPracticeScreen() {
         <Pressable
           onPress={ctrl.toggleSilent}
           hitSlop={10}
+          accessibilityRole="button"
           accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen"}
         >
           {ctrl.silentMode ? (
@@ -153,12 +167,7 @@ export default function AlphabetPracticeScreen() {
                   }
                 />
               ) : (
-                <View
-                  style={[
-                    styles.promptCard,
-                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                  ]}
-                >
+                <SurfaceCard tone="elevated" padding="lg" style={styles.promptCard}>
                   {Boolean(current.promptSerto) && (
                     <Text style={[styles.promptSerto, { color: theme.textPrimary }]}>
                       {padSertoText(current.promptSerto)}
@@ -167,26 +176,12 @@ export default function AlphabetPracticeScreen() {
 
                   {Boolean(current.audioUrl || current.audioAltUrl) && (
                     <View style={styles.audioControls}>
-                      <Pressable
-                        onPress={() =>
-                          suraytAudio.playPronunciation(
-                            current.id,
-                            current.audioUrl,
-                            1.0,
-                            current.audioAltUrl
-                          )
-                        }
-                        style={({ pressed }) => [
-                          styles.audioPlayBtn,
-                          { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                        ]}
-                      >
-                        <Volume2 size={20} color={theme.onPrimary} />
-                        <Text style={[styles.audioPlayText, { color: theme.onPrimary }]}>
-                          Luister
-                        </Text>
-                      </Pressable>
-                      <Pressable
+                      <Pill
+                        label="0.75x"
+                        size="sm"
+                        tone="neutral"
+                        bordered
+                        accessibilityLabel="Langzaam afspelen"
                         onPress={() =>
                           suraytAudio.playPronunciation(
                             current.id,
@@ -195,22 +190,23 @@ export default function AlphabetPracticeScreen() {
                             current.audioAltUrl
                           )
                         }
-                        style={({ pressed }) => [
-                          styles.audioSlowBtn,
-                          {
-                            backgroundColor: theme.surface,
-                            borderColor: theme.border,
-                            opacity: pressed ? 0.8 : 1,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.audioSlowText, { color: theme.textPrimary }]}>
-                          0.75x
-                        </Text>
-                      </Pressable>
+                      />
+                      <AudioIconButton
+                        size="lg"
+                        variant="solid"
+                        accessibilityLabel="Beluister uitspraak"
+                        onPress={() =>
+                          suraytAudio.playPronunciation(
+                            current.id,
+                            current.audioUrl,
+                            1.0,
+                            current.audioAltUrl
+                          )
+                        }
+                      />
                     </View>
                   )}
-                </View>
+                </SurfaceCard>
               )}
 
               <ScriptOptionGrid
@@ -303,10 +299,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   promptCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
     alignItems: "center",
     marginTop: 18,
     marginBottom: 20,
@@ -325,29 +317,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-  },
-  audioPlayBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 11,
-    borderRadius: 14,
-  },
-  audioPlayText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-  },
-  audioSlowBtn: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-  },
-  audioSlowText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
+    gap: 12,
   },
   feedbackCard: {
     marginTop: 18,

@@ -38,7 +38,6 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
       ownBottomPadding
       maxHeight="78%"
       contentPaddingHorizontal={16}
-      minBottomPadding={28}
       header={
         <SheetHeader
           title="Spring naar letter"

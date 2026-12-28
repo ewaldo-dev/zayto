@@ -1,6 +1,7 @@
 import { asc, eq, inArray, like } from "drizzle-orm";
 import { LEGAL_VERSION } from "../core/config/legalUrls";
 import { BaseRepository } from "../core/db/repositories/BaseRepository";
+import { STORE_REVIEW_META_KEY } from "../core/db/repositories/StoreReviewRepository";
 import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
 import { buildMergedOnboardingPreferencesJson } from "../core/preferences/onboardingPreferencesModel";
 import {
@@ -44,6 +45,7 @@ const USER_META_KEYS_TO_CLEAR = [
   "script_speaking_state_v1",
   "feedback_shake_enabled",
   "crash_reporting_enabled",
+  STORE_REVIEW_META_KEY,
 ];
 
 export interface DevSeedApplySummary {

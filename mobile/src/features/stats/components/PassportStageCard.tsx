@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react-native";
-import { Pill, PressableScale } from "@suryoye-ui";
+import { Pill, PressableScale, SectionHeader } from "@suryoye-ui";
 import {
   ScriptMasteryBreakdown,
   StruggleWordItem,
@@ -73,148 +73,158 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
         },
       ]}
     >
-      {isActive && <View style={[styles.activeAccentBar, { backgroundColor: theme.primary }]} />}
-
-      <PressableScale
-        onPress={() => {
-          if (isUpcoming) return;
-          triggerSelectionHaptic();
-          onToggleExpand();
-        }}
-        disabled={isUpcoming}
-        showPressTint={!isUpcoming}
-        activeScale={0.99}
-        accessible
-        accessibilityRole={isUpcoming ? "none" : "button"}
-        accessibilityState={isUpcoming ? { disabled: true } : { expanded }}
-        accessibilityLabel={`${stage.titleNl}, ${stage.summaryMetaNl}${
-          isCompleted && stage.stampLabelNl ? `, ${stage.stampLabelNl}` : ""
-        }`}
-        style={styles.headerRow}
+      <View
+        style={[styles.cardClip, { borderRadius: Math.max(0, RADII.card - (isActive ? 1.5 : 1)) }]}
       >
-        <View style={styles.statusSlot}>
-          {isCompleted ? (
-            <PassportSealSvg />
-          ) : isUpcoming ? (
-            <View
-              style={[
-                styles.upcomingIcon,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Lock size={14} color={theme.textMuted} />
-            </View>
-          ) : (
-            <ActiveProgressRingSvg ratio={stage.progressRatio} />
-          )}
-        </View>
+        {isActive && <View style={[styles.activeAccentBar, { backgroundColor: theme.primary }]} />}
 
-        <View style={styles.titleCol}>
-          <Text
-            style={[styles.stageTitle, { color: isUpcoming ? theme.textMuted : theme.textPrimary }]}
-          >
-            {stage.titleNl}
-          </Text>
-          <View style={styles.metaRow}>
-            <Text style={[styles.stageMeta, { color: theme.textMuted }]}>
-              {stage.summaryMetaNl}
-            </Text>
-            {isCompleted && stage.stampLabelNl && (
-              <Pill size="xs" tone="olive" label={stage.stampLabelNl} />
+        <PressableScale
+          onPress={() => {
+            if (isUpcoming) return;
+            triggerSelectionHaptic();
+            onToggleExpand();
+          }}
+          disabled={isUpcoming}
+          showPressTint={!isUpcoming}
+          activeScale={0.99}
+          accessible
+          accessibilityRole={isUpcoming ? "none" : "button"}
+          accessibilityState={isUpcoming ? { disabled: true } : { expanded }}
+          accessibilityLabel={`${stage.titleNl}, ${stage.summaryMetaNl}${
+            isCompleted && stage.stampLabelNl ? `, ${stage.stampLabelNl}` : ""
+          }`}
+          style={styles.headerRow}
+        >
+          <View style={styles.statusSlot}>
+            {isCompleted ? (
+              <PassportSealSvg />
+            ) : isUpcoming ? (
+              <View
+                style={[
+                  styles.upcomingIcon,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                ]}
+              >
+                <Lock size={14} color={theme.textMuted} />
+              </View>
+            ) : (
+              <ActiveProgressRingSvg ratio={stage.progressRatio} />
             )}
           </View>
-        </View>
 
-        {!isUpcoming && (
-          <View style={styles.rightCol}>
-            <ChevronDown
-              size={18}
-              color={theme.textMuted}
-              style={expanded ? styles.chevronExpanded : undefined}
-            />
-          </View>
-        )}
-      </PressableScale>
-
-      {expanded && stage.kind === "script" && (
-        <View style={[styles.body, { borderTopColor: theme.border }]}>
-          <ScriptInkMosaicSection
-            mastery={scriptMastery}
-            groups={inkGroups}
-            lessonsDone={stage.scriptLessonsDone}
-            lessonsTotal={stage.scriptLessonsTotal}
-            shortcutMode={stage.scriptShortcut === true}
-            onPracticeWeakAll={onPracticeWeakAll}
-            onPracticeSingleWeak={onPracticeSingleWeak}
-            onOpenAlphabet={onOpenAlphabet}
-            onOpenAlphabetPractice={onOpenAlphabetPractice}
-          />
-        </View>
-      )}
-
-      {expanded && stage.kind === "phase" && stage.phaseSummary && (
-        <View style={[styles.body, { borderTopColor: theme.border }]}>
-          <View style={styles.sectionBlock}>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.sectionLabel, { color: theme.textPrimary }]}>Hoofdstukken</Text>
-              <Pressable
-                onPress={onOpenLearnPath}
-                hitSlop={14}
-                accessibilityRole="button"
-                accessibilityLabel="Naar leerpad"
-                style={styles.inlineLink}
-              >
-                <Text style={[styles.inlineLinkText, { color: theme.primaryText }]}>
-                  Naar leerpad
-                </Text>
-                <ChevronRight size={14} color={theme.primaryText} />
-              </Pressable>
-            </View>
-
-            <View style={styles.chapterSegments}>
-              {stage.phaseSummary.lessons.map((lesson) => {
-                const passed = lesson.chapterState === "passed";
-                const inProg =
-                  lesson.chapterState === "in_progress" ||
-                  lesson.chapterState === "ready_for_exam" ||
-                  lesson.chapterState === "needs_remediation";
-                return (
-                  <View
-                    key={lesson.id}
-                    style={[
-                      styles.chapterSegment,
-                      {
-                        backgroundColor: passed
-                          ? theme.olive
-                          : inProg
-                            ? theme.saffronIndicator
-                            : theme.surface,
-                      },
-                    ]}
-                  />
-                );
-              })}
+          <View style={styles.titleCol}>
+            <Text
+              style={[
+                styles.stageTitle,
+                { color: isUpcoming ? theme.textMuted : theme.textPrimary },
+              ]}
+            >
+              {stage.titleNl}
+            </Text>
+            <View style={styles.metaRow}>
+              <Text style={[styles.stageMeta, { color: theme.textMuted }]}>
+                {stage.summaryMetaNl}
+              </Text>
+              {isCompleted && stage.stampLabelNl && (
+                <Pill size="xs" tone="olive" label={stage.stampLabelNl} />
+              )}
             </View>
           </View>
 
-          {stage.showVocabOverview && (
-            <PassportVocabOverview
-              breakdown={breakdown}
-              dictionaryWordCount={dictionaryWordCount}
-            />
-          )}
-
-          {stage.showVocabOverview && struggleWords.length > 0 && (
-            <View style={[styles.vocabDivider, { borderTopColor: theme.border }]}>
-              <StruggleWordsCard
-                struggleWords={struggleWords}
-                onPracticeStruggles={onPracticeStruggles}
-                embedded
+          {!isUpcoming && (
+            <View style={styles.rightCol}>
+              <ChevronDown
+                size={18}
+                color={theme.textMuted}
+                style={expanded ? styles.chevronExpanded : undefined}
               />
             </View>
           )}
-        </View>
-      )}
+        </PressableScale>
+
+        {expanded && stage.kind === "script" && (
+          <View style={[styles.body, { borderTopColor: theme.border }]}>
+            <ScriptInkMosaicSection
+              mastery={scriptMastery}
+              groups={inkGroups}
+              lessonsDone={stage.scriptLessonsDone}
+              lessonsTotal={stage.scriptLessonsTotal}
+              shortcutMode={stage.scriptShortcut === true}
+              onPracticeWeakAll={onPracticeWeakAll}
+              onPracticeSingleWeak={onPracticeSingleWeak}
+              onOpenAlphabet={onOpenAlphabet}
+              onOpenAlphabetPractice={onOpenAlphabetPractice}
+            />
+          </View>
+        )}
+
+        {expanded && stage.kind === "phase" && stage.phaseSummary && (
+          <View style={[styles.body, { borderTopColor: theme.border }]}>
+            <View style={styles.sectionBlock}>
+              <SectionHeader
+                variant="title"
+                title="Hoofdstukken"
+                right={
+                  <Pressable
+                    onPress={onOpenLearnPath}
+                    hitSlop={14}
+                    accessibilityRole="button"
+                    accessibilityLabel="Naar leerpad"
+                    style={styles.inlineLink}
+                  >
+                    <Text style={[styles.inlineLinkText, { color: theme.primaryText }]}>
+                      Naar leerpad
+                    </Text>
+                    <ChevronRight size={14} color={theme.primaryText} />
+                  </Pressable>
+                }
+              />
+
+              <View style={styles.chapterSegments}>
+                {stage.phaseSummary.lessons.map((lesson) => {
+                  const passed = lesson.chapterState === "passed";
+                  const inProg =
+                    lesson.chapterState === "in_progress" ||
+                    lesson.chapterState === "ready_for_exam" ||
+                    lesson.chapterState === "needs_remediation";
+                  return (
+                    <View
+                      key={lesson.id}
+                      style={[
+                        styles.chapterSegment,
+                        {
+                          backgroundColor: passed
+                            ? theme.olive
+                            : inProg
+                              ? theme.saffronIndicator
+                              : theme.surface,
+                        },
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            </View>
+
+            {stage.showVocabOverview && (
+              <PassportVocabOverview
+                breakdown={breakdown}
+                dictionaryWordCount={dictionaryWordCount}
+              />
+            )}
+
+            {stage.showVocabOverview && struggleWords.length > 0 && (
+              <View style={[styles.vocabDivider, { borderTopColor: theme.border }]}>
+                <StruggleWordsCard
+                  struggleWords={struggleWords}
+                  onPracticeStruggles={onPracticeStruggles}
+                  embedded
+                />
+              </View>
+            )}
+          </View>
+        )}
+      </View>
     </View>
   );
 };
@@ -222,8 +232,11 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     borderRadius: RADII.card,
-    padding: SPACING.cardPadding,
     marginBottom: SPACING.cardGap,
+    position: "relative",
+  },
+  cardClip: {
+    padding: SPACING.cardPadding,
     overflow: "hidden",
     position: "relative",
   },
@@ -306,17 +319,6 @@ const styles = StyleSheet.create({
   vocabDivider: {
     paddingTop: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  rowBetween: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  },
-  sectionLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
   },
   inlineLink: {
     flexDirection: "row",

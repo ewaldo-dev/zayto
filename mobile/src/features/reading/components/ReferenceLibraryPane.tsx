@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { BookOpen, CheckCircle2, ChevronRight, RotateCcw, Volume2 } from "lucide-react-native";
-import { EmptyStateView, KeyboardScrollSpacer, SearchField, SurfaceCard } from "@suryoye-ui";
+import {
+  EmptyStateView,
+  KeyboardScrollSpacer,
+  SearchField,
+  SectionHeader,
+  SurfaceCard,
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
@@ -11,7 +17,7 @@ import {
 } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { cleanSertoDisplay, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
 export type ReferencePaneMode = "readings" | "surcofo";
 
@@ -198,21 +204,15 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                   story.titleNl.trim().toLowerCase() !== story.titleSuraytLat.trim().toLowerCase();
 
                 return (
-                  <Pressable
+                  <SurfaceCard
                     key={story.id}
-                    accessibilityRole="button"
+                    tone="elevated"
+                    padding="md"
                     onPress={() => {
                       triggerSelectionHaptic();
                       router.push({ pathname: "/reading/[id]", params: { id: story.id } });
                     }}
-                    style={({ pressed }) => [
-                      styles.storyCard,
-                      {
-                        backgroundColor: theme.surfaceElevated,
-                        borderColor: isCompleted ? theme.olive : theme.border,
-                        opacity: pressed ? 0.84 : 1,
-                      },
-                    ]}
+                    style={[styles.storyCard, isCompleted && { borderColor: theme.olive }]}
                   >
                     <View
                       style={[
@@ -231,7 +231,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                     <View style={styles.storyMeta}>
                       {Boolean(story.titleSuraytSerto) && (
                         <Text style={[styles.storySerto, { color: theme.textPrimary }]}>
-                          {padSertoText(story.titleSuraytSerto)}
+                          {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
                         </Text>
                       )}
                       <Text style={[styles.storyLatin, { color: theme.textPrimary }]}>
@@ -273,7 +273,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                       </View>
                     </View>
                     <ChevronRight size={20} color={theme.textMuted} />
-                  </Pressable>
+                  </SurfaceCard>
                 );
               })
             )}
@@ -301,9 +301,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
             ) : (
               surcofoGroups.map((group) => (
                 <View key={group.key} style={styles.groupBlock}>
-                  <Text style={[styles.groupHeader, { color: theme.textSecondary }]}>
-                    {group.labelNl}
-                  </Text>
+                  <SectionHeader variant="kicker" title={group.labelNl} />
                   <View style={styles.groupList}>
                     {group.sections.map((sec) => {
                       const tableCount =
@@ -312,21 +310,15 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                           : sec.blocks.tables.filter((t) => !(t.length === 1 && t[0]?.length === 1))
                               .length;
                       return (
-                        <Pressable
+                        <SurfaceCard
                           key={sec.id}
-                          accessibilityRole="button"
+                          tone="elevated"
+                          padding="md"
                           onPress={() => {
                             triggerSelectionHaptic();
                             router.push({ pathname: "/surcofo/[id]", params: { id: sec.id } });
                           }}
-                          style={({ pressed }) => [
-                            styles.surcofoRowCard,
-                            {
-                              backgroundColor: theme.surfaceElevated,
-                              borderColor: theme.border,
-                              opacity: pressed ? 0.84 : 1,
-                            },
-                          ]}
+                          style={styles.surcofoRowCard}
                         >
                           <View style={styles.surcofoTextWrap}>
                             <Text style={[styles.surcofoTitle, { color: theme.textPrimary }]}>
@@ -337,7 +329,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                             </Text>
                           </View>
                           <ChevronRight size={20} color={theme.textMuted} />
-                        </Pressable>
+                        </SurfaceCard>
                       );
                     })}
                   </View>
@@ -377,9 +369,6 @@ const styles = StyleSheet.create({
   storyCard: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     gap: 12,
   },
   orderBadge: {
@@ -414,10 +403,6 @@ const styles = StyleSheet.create({
   metaChip: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   groupBlock: { gap: 8, marginTop: 4 },
   groupHeader: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
     paddingHorizontal: 2,
   },
   groupList: { gap: 10 },
@@ -425,10 +410,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
     gap: 12,
   },
   surcofoTextWrap: { flex: 1, minWidth: 0 },

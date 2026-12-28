@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 import { ArrowRight, ChevronRight } from "lucide-react-native";
+import { SectionHeader, SuryoyeButton } from "@suryoye-ui";
 import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { ScriptMasteryBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -29,7 +30,7 @@ const GAP_Y = 6;
 const PAD = 2;
 const VIEW_W = COLS * STONE_W + (COLS - 1) * GAP_X + PAD * 2;
 
-const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = ({ group }) => {
+const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = React.memo(({ group }) => {
   const theme = useSuryoyeTheme();
   const rows = Math.max(1, Math.ceil(group.items.length / COLS));
   const viewH = rows * STONE_H + (rows - 1) * GAP_Y + PAD * 2;
@@ -48,12 +49,15 @@ const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = ({ group }) => {
 
   return (
     <View style={styles.groupBlock}>
-      <View style={styles.groupHeader}>
-        <Text style={[styles.groupLabel, { color: theme.textPrimary }]}>{group.labelNl}</Text>
-        <Text style={[styles.groupCount, { color: theme.textSecondary }]}>
-          {group.learned}/{group.total} geleerd
-        </Text>
-      </View>
+      <SectionHeader
+        variant="title"
+        title={group.labelNl}
+        right={
+          <Text style={[styles.groupCount, { color: theme.textSecondary }]}>
+            {group.learned}/{group.total} geleerd
+          </Text>
+        }
+      />
 
       <View style={{ width: "100%", aspectRatio: VIEW_W / viewH }}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${VIEW_W} ${viewH}`}>
@@ -80,7 +84,8 @@ const MosaicGroupRow: React.FC<{ group: InkMosaicGroup }> = ({ group }) => {
       </View>
     </View>
   );
-};
+});
+MosaicGroupRow.displayName = "MosaicGroupRow";
 
 export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
   mastery,
@@ -94,12 +99,15 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
   onOpenAlphabetPractice,
 }) => {
   const theme = useSuryoyeTheme();
-  const weakItemsById = new Map<string, InkMosaicItem>();
-  for (const g of groups) {
-    for (const item of g.items) {
-      if (item.needsAttention) weakItemsById.set(item.id, item);
+  const weakItemsById = useMemo(() => {
+    const map = new Map<string, InkMosaicItem>();
+    for (const g of groups) {
+      for (const item of g.items) {
+        if (item.needsAttention) map.set(item.id, item);
+      }
     }
-  }
+    return map;
+  }, [groups]);
   const hasWeakItems = mastery.weakItems.length > 0;
 
   return (
@@ -200,14 +208,11 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
 
       {hasWeakItems && (
         <View style={[styles.weakSection, { borderTopColor: theme.border }]}>
-          <View style={styles.weakHeader}>
-            <Text style={[styles.weakTitle, { color: theme.textPrimary }]}>
-              {shortcutMode ? "Zwakke tekens" : "Even herhalen"}
-            </Text>
-            <Text style={[styles.weakHint, { color: theme.textMuted }]}>
-              Tik op een teken om direct te oefenen
-            </Text>
-          </View>
+          <SectionHeader
+            variant="title"
+            title={shortcutMode ? "Zwakke tekens" : "Even herhalen"}
+            subtitle="Tik op een teken om direct te oefenen"
+          />
 
           <View style={styles.weakTilesRow}>
             {mastery.weakItems.map((item) => {
@@ -254,22 +259,16 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
             })}
           </View>
 
-          <Pressable
+          <SuryoyeButton
+            label={formatWeakItemsButtonLabel(mastery.weakItems.length)}
+            variant="secondary"
+            size="sm"
+            trailingIcon={<ArrowRight size={15} color={theme.primaryText} />}
             onPress={() => {
               triggerImpactHaptic("light");
               onPracticeWeakAll();
             }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.practiceBtn,
-              { backgroundColor: theme.primarySoft, opacity: pressed ? 0.82 : 1 },
-            ]}
-          >
-            <Text style={[styles.practiceBtnText, { color: theme.primaryText }]}>
-              {formatWeakItemsButtonLabel(mastery.weakItems.length)}
-            </Text>
-            <ArrowRight size={15} color={theme.primaryText} />
-          </Pressable>
+          />
         </View>
       )}
     </View>
@@ -282,6 +281,7 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     gap: 8,
@@ -305,6 +305,7 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     flexShrink: 1,
+    minWidth: 0,
   },
   metricsRow: {
     flexDirection: "row",
@@ -319,6 +320,7 @@ const styles = StyleSheet.create({
   alphabetLink: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 44,
     gap: 2,
     flexShrink: 0,
   },
@@ -331,15 +333,6 @@ const styles = StyleSheet.create({
   },
   groupBlock: {
     gap: 5,
-  },
-  groupHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  groupLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
   groupCount: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -370,22 +363,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 10,
-  },
-  weakHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    gap: 8,
-  },
-  weakTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  weakHint: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    flexShrink: 1,
-    textAlign: "right",
   },
   weakTilesRow: {
     flexDirection: "row",
@@ -423,18 +400,5 @@ const styles = StyleSheet.create({
   tileFill: {
     height: "100%",
     borderRadius: 2,
-  },
-  practiceBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-  },
-  practiceBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
 });

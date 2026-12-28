@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { ExternalLink, MessageSquarePlus } from "lucide-react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { SOURCE_URLS } from "../../core/config/legalUrls";
 import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { useAppStore } from "../../store/useAppStore";
@@ -155,12 +156,7 @@ export default function AboutScreen() {
           </Text>
         </View>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.card}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Over de taalvariant</Text>
           <Text style={[styles.body, { color: theme.textSecondary }]}>
             Zayto volgt de gestandaardiseerde Šlomo Surayt-leergang en de spelling en grammatica van
@@ -181,14 +177,9 @@ export default function AboutScreen() {
               Opmerking over een woord of uitspraak? Geef feedback
             </Text>
           </Pressable>
-        </View>
+        </SurfaceCard>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.card}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Bronvermelding</Text>
           <Text style={[styles.body, { color: theme.textSecondary }]}>
             Een belangrijk deel van de woordenlijsten, dialogen, leesteksten, vertalingen en
@@ -253,14 +244,9 @@ export default function AboutScreen() {
               )
             )}
           </View>
-        </View>
+        </SurfaceCard>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
+        <SurfaceCard tone="elevated" padding="md" style={styles.card}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Open source</Text>
           <Text style={[styles.body, { color: theme.textSecondary }]}>
             De broncode van de Zayto-app is open source (GPL-3.0 met App Store- en Google
@@ -276,7 +262,7 @@ export default function AboutScreen() {
               onPress={() => openUrl(SOURCE_URLS.githubRepo)}
             />
           </View>
-        </View>
+        </SurfaceCard>
       </ScrollView>
     </SafeAreaView>
   );
@@ -314,9 +300,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
     gap: 10,
   },
   cardTitle: {

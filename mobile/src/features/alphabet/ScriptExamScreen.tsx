@@ -16,6 +16,7 @@ import { ExamWarningBanner } from "../exam/components/ExamWarningBanner";
 import { PillarScoreCard } from "../exam/components/PillarScoreCard";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
+import { useStoreReviewPrompt } from "../store-review/hooks/useStoreReviewPrompt";
 import {
   SCRIPT_EXAM_PILLAR_PASS_PCT,
   SCRIPT_PHASE_EXAM_KEY,
@@ -31,6 +32,11 @@ export default function ScriptExamScreen() {
   const mode: ScriptExamMode = params.mode === "placement" ? "placement" : "phase";
 
   const ctrl = useScriptExamController(mode);
+
+  useStoreReviewPrompt({
+    eligible: mode === "phase" && Boolean(ctrl.evaluation?.passed),
+    moment: "script_phase_exam_passed",
+  });
 
   const handleShieldActivated = useCallback(() => {
     Keyboard.dismiss();
