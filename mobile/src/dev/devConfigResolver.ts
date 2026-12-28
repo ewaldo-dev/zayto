@@ -8,10 +8,12 @@ import {
   DevExperienceConfig,
   DevOnboardingMicMode,
   DevPresetConfig,
+  DevReviewDueConfig,
   DevScriptExamState,
   DevScriptMasteryLevel,
   DevScriptPhaseConfig,
   ResolvedDevExperienceProfile,
+  ResolvedReviewDueConfig,
   ResolvedScriptPhase,
 } from "./devProfileTypes";
 
@@ -297,6 +299,24 @@ function cleanChaptersMap(
   return cleaned;
 }
 
+function toSafeCount(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.floor(value))
+    : 0;
+}
+
+function normalizeReviewDue(config: DevReviewDueConfig | undefined): ResolvedReviewDueConfig {
+  if (!config) {
+    return { dueWordCount: 0, struggleWordCount: 0, listeningPassed: false };
+  }
+  const dueWordCount = toSafeCount(config.dueWordCount);
+  return {
+    dueWordCount,
+    struggleWordCount: Math.min(dueWordCount, toSafeCount(config.struggleWordCount)),
+    listeningPassed: Boolean(config.listeningPassed),
+  };
+}
+
 /**
  * Merges preset defaults, `devStartupConfig.ts`, and `EXPO_PUBLIC_DEV_*` environment variables
  * into a fully normalized profile. Precedence: env > fileConfig > preset > safe defaults.
@@ -424,6 +444,11 @@ export function resolveDevExperienceConfig(
   const onboardingMicMode: DevOnboardingMicMode =
     envMicMode ?? parseOptionalMicMode(fileConfig.onboardingMicMode) ?? "system";
 
+  const onboardingCompleted = Boolean(
+    fileConfig.onboardingCompleted ?? presetBase?.onboardingCompleted ?? false
+  );
+  const reviewDue = normalizeReviewDue(fileConfig.reviewDue ?? presetBase?.reviewDue);
+
   return {
     enabled,
     applyMode,
@@ -435,6 +460,8 @@ export function resolveDevExperienceConfig(
     chapters,
     passedPhaseExams,
     onboardingMicMode,
+    onboardingCompleted,
+    reviewDue,
   };
 }
 
@@ -450,5 +477,7 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     scriptPhase: profile.scriptPhase,
     chapters: profile.chapters,
     passedPhaseExams: profile.passedPhaseExams,
+    onboardingCompleted: profile.onboardingCompleted,
+    reviewDue: profile.reviewDue,
   });
 }

@@ -26,6 +26,21 @@ export type DevScriptPhaseConfig =
       mastery?: DevScriptMasteryLevel;
     };
 
+export interface DevReviewDueConfig {
+  /** Learned word cards shifted into the due queue (negative nextReviewAt). */
+  dueWordCount: number;
+  /** Subset of due cards marked with lapses and a failed log ("Moeilijke woorden"). */
+  struggleWordCount?: number;
+  /** Seed a passed listening log on due cards so reviews start with Serto reading. */
+  listeningPassed?: boolean;
+}
+
+export interface ResolvedReviewDueConfig {
+  dueWordCount: number;
+  struggleWordCount: number;
+  listeningPassed: boolean;
+}
+
 export interface DevPresetConfig {
   /**
    * - "on_change" (default): re-seeds only when the resolved config changes (tracks fingerprint in app_meta).
@@ -58,6 +73,10 @@ export interface DevPresetConfig {
    * - "granted" / "denied": forces that UI state directly for quick layout testing.
    */
   onboardingMicMode?: DevOnboardingMicMode;
+  /** Marks onboarding + legal consent complete even when no learning progress is seeded. */
+  onboardingCompleted?: boolean;
+  /** Optional SRS due/struggle seeding for review lobby screenshots and testing. */
+  reviewDue?: DevReviewDueConfig;
 }
 
 export interface DevExperienceConfig<TPreset extends string = string> extends DevPresetConfig {
@@ -85,4 +104,6 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   chapters: Record<number, DevChapterTargetState>;
   passedPhaseExams: number[];
   onboardingMicMode: DevOnboardingMicMode;
+  onboardingCompleted: boolean;
+  reviewDue: ResolvedReviewDueConfig;
 }

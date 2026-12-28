@@ -19,6 +19,7 @@ import {
   DevScriptExamState,
   ResolvedDevExperienceProfile,
 } from "../../../dev/devProfileTypes";
+import { applyReviewDueSeeding, SeededWordReviewMeta } from "../../../dev/devReviewDueSeeder";
 import { SCRIPT_LESSONS } from "../../../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptExamEngine";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
@@ -146,12 +147,16 @@ export class DevSeedRepository extends BaseRepository {
       .all();
 
     const junctionWords = this.db
-      .select({ id: lessonWords.wordId, lessonId: lessonWords.lessonId })
+      .select({
+        id: lessonWords.wordId,
+        lessonId: lessonWords.lessonId,
+        orderIndex: lessonWords.orderIndex,
+      })
       .from(lessonWords)
       .orderBy(asc(lessonWords.wordId))
       .all();
 
-    const allWords =
+    const allWords: { id: string; lessonId: string | null; orderIndex?: number | null }[] =
       junctionWords.length > 0
         ? junctionWords
         : this.db
@@ -160,12 +165,31 @@ export class DevSeedRepository extends BaseRepository {
             .orderBy(asc(words.id))
             .all();
 
+    const lessonOrderById = new Map(
+      allLessons.map((lesson) => [lesson.id, lesson.orderIndex] as const)
+    );
+    const wordPriorityById = new Map(
+      this.db
+        .select({ id: words.id, priorityTier: words.priorityTier })
+        .from(words)
+        .all()
+        .map((word) => [word.id, word.priorityTier ?? 2] as const)
+    );
+
     const wordsByLesson = new Map<string, string[]>();
+    const wordMetaById = new Map<string, SeededWordReviewMeta>();
     for (const w of allWords) {
       if (!w.lessonId) continue;
       const list = wordsByLesson.get(w.lessonId) ?? [];
       list.push(w.id);
       wordsByLesson.set(w.lessonId, list);
+      if (!wordMetaById.has(w.id)) {
+        wordMetaById.set(w.id, {
+          lessonOrderIndex: lessonOrderById.get(w.lessonId) ?? 1000,
+          orderIndex: w.orderIndex ?? 1000,
+          priorityTier: wordPriorityById.get(w.id) ?? 2,
+        });
+      }
     }
 
     let seededChaptersCount = 0;
@@ -375,6 +399,15 @@ export class DevSeedRepository extends BaseRepository {
     }
     const uniqueCardRows = Array.from(dedupedCardsById.values());
 
+    applyReviewDueSeeding({
+      cardRows: uniqueCardRows,
+      logRows,
+      reviewDue: profile.reviewDue,
+      wordMetaById,
+      chapterStates: profile.chapters,
+      nowMs,
+    });
+
     for (let i = 0; i < uniqueCardRows.length; i += INSERT_CHUNK_SIZE) {
       this.db
         .insert(srsCards)
@@ -408,7 +441,7 @@ export class DevSeedRepository extends BaseRepository {
       profile.scriptPhase.completedIds.length > 0 ||
       cardRows.length > 0 ||
       profile.totalXp > 0;
-    if (hasSeededProgress) {
+    if (hasSeededProgress || profile.onboardingCompleted) {
       const onboardingPrefsJson = JSON.stringify({
         completed: true,
         learnerProfile: "beginner",

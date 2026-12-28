@@ -50,6 +50,15 @@ function atChapter(
 export const DEV_PRESETS = {
   // Part 1: Script / alphabet progression
   fresh: { level: 1, totalXp: 0, todayXp: 0, streakDays: 0, scriptPhase: "none" },
+  // Fresh install that already passed onboarding + legal consent (no Start-tab redirect).
+  fresh_onboarded: {
+    level: 1,
+    totalXp: 0,
+    todayXp: 0,
+    streakDays: 0,
+    scriptPhase: "none",
+    onboardingCompleted: true,
+  },
   beginner: scriptPreset({ completedCount: 2 }, { totalXp: 120, todayXp: 35, streakDays: 2 }),
   script_joining_ready: scriptPreset({ completedCount: 3 }, { totalXp: 180 }),
   script_exam_ready: scriptPreset("ready_for_exam"),
@@ -73,6 +82,13 @@ export const DEV_PRESETS = {
 
   // Main course milestones
   mid_phase_1: atChapter(3, "in_progress", { level: 3, todayXp: 55 }),
+  chapter_3_exam_ready: atChapter(3, "ready_for_exam", { level: 3, todayXp: 55 }),
+  // Same profile as mid_phase_1 plus open word reviews and two "Moeilijke woorden".
+  review_due: atChapter(3, "in_progress", {
+    level: 3,
+    todayXp: 55,
+    reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
+  }),
   phase_1_done: chapterPreset(4, { todayXp: 65, streakDays: 7 }),
   phase_2_done: chapterPreset(8, { level: 7, todayXp: 70, streakDays: 10 }),
   mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),

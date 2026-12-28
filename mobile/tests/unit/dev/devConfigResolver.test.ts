@@ -286,6 +286,72 @@ describe("resolveDevExperienceConfig", () => {
     expect(envExamOverride.scriptPhase.examState).toBe("needs_remediation");
   });
 
+  test("expands review_due, chapter_3_exam_ready, and fresh_onboarded presets", () => {
+    const midPhase1 = resolveDevExperienceConfig({ enabled: true, preset: "mid_phase_1" }, {});
+    const reviewDue = resolveDevExperienceConfig({ enabled: true, preset: "review_due" }, {});
+
+    expect(reviewDue.totalXp).toBe(midPhase1.totalXp);
+    expect(reviewDue.todayXp).toBe(midPhase1.todayXp);
+    expect(reviewDue.streakDays).toBe(midPhase1.streakDays);
+    expect(reviewDue.scriptPhase).toEqual(midPhase1.scriptPhase);
+    expect(reviewDue.chapters).toEqual(midPhase1.chapters);
+    expect(reviewDue.passedPhaseExams).toEqual(midPhase1.passedPhaseExams);
+    expect(reviewDue.reviewDue).toEqual({
+      dueWordCount: 8,
+      struggleWordCount: 2,
+      listeningPassed: true,
+    });
+    expect(midPhase1.reviewDue).toEqual({
+      dueWordCount: 0,
+      struggleWordCount: 0,
+      listeningPassed: false,
+    });
+    expect(computeProfileFingerprint(reviewDue)).not.toBe(computeProfileFingerprint(midPhase1));
+
+    const examReady = resolveDevExperienceConfig(
+      { enabled: true, preset: "chapter_3_exam_ready" },
+      {}
+    );
+    expect(examReady.totalXp).toBe(totalXpForLevel(3));
+    expect(examReady.todayXp).toBe(55);
+    expect(examReady.streakDays).toBe(5);
+    expect(examReady.scriptPhase.examState).toBe("passed");
+    expect(examReady.chapters).toEqual({ 1: "passed", 2: "passed", 3: "ready_for_exam" });
+    expect(examReady.passedPhaseExams).toEqual([]);
+    expect(examReady.onboardingCompleted).toBe(false);
+
+    const freshOnboarded = resolveDevExperienceConfig(
+      { enabled: true, preset: "fresh_onboarded" },
+      {}
+    );
+    expect(freshOnboarded.totalXp).toBe(0);
+    expect(freshOnboarded.streakDays).toBe(0);
+    expect(freshOnboarded.scriptPhase).toEqual({
+      completedIds: [],
+      skipped: false,
+      examState: "not_taken",
+      mastery: "none",
+    });
+    expect(freshOnboarded.chapters).toEqual({});
+    expect(freshOnboarded.onboardingCompleted).toBe(true);
+  });
+
+  test("clamps reviewDue counts and lets file config override a preset", () => {
+    const profile = resolveDevExperienceConfig(
+      {
+        enabled: true,
+        preset: "mid_phase_1",
+        reviewDue: { dueWordCount: 4, struggleWordCount: 9 },
+      },
+      {}
+    );
+    expect(profile.reviewDue).toEqual({
+      dueWordCount: 4,
+      struggleWordCount: 4,
+      listeningPassed: false,
+    });
+  });
+
   test("computes identical fingerprints for equivalent profiles and different ones on changes", () => {
     const a = resolveDevExperienceConfig({ enabled: true, preset: "mid_phase_1" }, {});
     const b = resolveDevExperienceConfig(

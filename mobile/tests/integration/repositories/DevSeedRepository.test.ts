@@ -27,6 +27,7 @@ import {
   computeProfileFingerprint,
   resolveDevExperienceConfig,
 } from "../../../src/dev/devConfigResolver";
+import { buildReviewStepForCard } from "../../../src/engine/lessonStepSequencer";
 import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import { getLevelProgress, totalXpForLevel } from "../../../src/engine/levels";
 import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
@@ -386,6 +387,138 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(progress.chapterLocks["lesson_04"]?.isLocked).toBe(true);
     expect(progress.currentPhase?.phase.id).toBe(1);
     expect(progress.primaryAction?.kind).toBe("lesson");
+  });
+
+  test("review_due preset seeds open word reviews and struggle words with listening passed", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleCurriculum(db);
+    seedSampleAlphabet(db);
+
+    const devRepo = new DevSeedRepository(db as any);
+    const analyticsRepo = new AnalyticsRepository(db as any);
+    const lessonRepo = new LessonRepository(db as any);
+    const examRepo = new ExamRepository(db as any);
+    const studyRepo = new StudyContentRepository(db as any);
+
+    const fixedNow = new Date(2026, 11, 20, 12, 0, 0);
+    const nowMs = fixedNow.getTime();
+    const profile = resolveDevExperienceConfig({ enabled: true, preset: "review_due" }, {});
+    devRepo.applyProfile(profile, computeProfileFingerprint(profile), fixedNow);
+
+    expect(analyticsRepo.getVocabularyBreakdown(nowMs).dueNowCount).toBe(8);
+
+    const queue = analyticsRepo.getDueReviewQueue(10, nowMs);
+    expect(queue).toHaveLength(8);
+    expect(queue.filter((card) => card.lapses >= 2)).toHaveLength(2);
+    expect(queue.every((card) => card.passedPillars.includes("vocabulary"))).toBe(true);
+    expect(queue.every((card) => card.passedPillars.includes("listening"))).toBe(true);
+    expect(analyticsRepo.getStruggleWords(10)).toHaveLength(2);
+
+    const dueIds = new Set(queue.map((card) => card.word.id));
+    const nonDueWordCards = db
+      .select()
+      .from(srsCards)
+      .all()
+      .filter((card) => card.itemType === "word" && !dueIds.has(card.itemId));
+    expect(nonDueWordCards.every((card) => card.nextReviewAt > nowMs)).toBe(true);
+
+    const firstStep = buildReviewStepForCard(
+      queue[0],
+      queue.map((card) => card.word),
+      1,
+      false,
+      false
+    );
+    expect(firstStep.type).toBe("serto_only_to_nl");
+
+    const allLessons = lessonRepo.getAllWithProgress();
+    const byOrder = new Map(allLessons.map((lesson) => [lesson.orderIndex, lesson]));
+    expect(byOrder.get(1)?.chapterState).toBe("passed");
+    expect(byOrder.get(2)?.chapterState).toBe("passed");
+    expect(byOrder.get(3)?.chapterState).toBe("in_progress");
+    expect(studyRepo.getOnboardingPreferences().completed).toBe(true);
+
+    const examResults = examRepo.getAllResults();
+    const scriptSummary = resolveScriptPhaseSummary(
+      studyRepo.getScriptLessonProgress(),
+      studyRepo.isScriptPhaseSkipped(),
+      examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+    );
+    const progress = resolveLearningProgress(
+      allLessons,
+      examResults,
+      examRepo.getActiveSessionSummaries(),
+      nowMs,
+      scriptSummary
+    );
+    expect(progress.primaryAction?.kind).toBe("lesson");
+  });
+
+  test("chapter_3_exam_ready preset leaves chapter 3 ready for its exam", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleCurriculum(db);
+    seedSampleAlphabet(db);
+
+    const devRepo = new DevSeedRepository(db as any);
+    const lessonRepo = new LessonRepository(db as any);
+    const examRepo = new ExamRepository(db as any);
+    const studyRepo = new StudyContentRepository(db as any);
+
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "chapter_3_exam_ready" },
+      {}
+    );
+    devRepo.applyProfile(profile, computeProfileFingerprint(profile));
+
+    const allLessons = lessonRepo.getAllWithProgress();
+    const byOrder = new Map(allLessons.map((lesson) => [lesson.orderIndex, lesson]));
+    expect(byOrder.get(1)?.chapterState).toBe("passed");
+    expect(byOrder.get(2)?.chapterState).toBe("passed");
+    expect(byOrder.get(3)?.chapterState).toBe("ready_for_exam");
+    expect(byOrder.get(3)?.learnedWords).toBe(4);
+    expect(byOrder.get(4)?.learnedWords).toBe(0);
+
+    const examResults = examRepo.getAllResults();
+    const scriptSummary = resolveScriptPhaseSummary(
+      studyRepo.getScriptLessonProgress(),
+      studyRepo.isScriptPhaseSkipped(),
+      examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+    );
+    const progress = resolveLearningProgress(
+      allLessons,
+      examResults,
+      examRepo.getActiveSessionSummaries(),
+      Date.now(),
+      scriptSummary
+    );
+    const action = progress.primaryAction;
+    expect(action?.kind).toBe("chapter_exam");
+    if (action?.kind === "chapter_exam") {
+      expect(action.examKey).toBe("chapter_lesson_03");
+    }
+  });
+
+  test("fresh_onboarded preset persists onboarding consent without seeding progress", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleCurriculum(db);
+
+    const devRepo = new DevSeedRepository(db as any);
+    const studyRepo = new StudyContentRepository(db as any);
+
+    const profile = resolveDevExperienceConfig(
+      { enabled: true, preset: "fresh_onboarded" },
+      {}
+    );
+    devRepo.applyProfile(profile, computeProfileFingerprint(profile));
+
+    expect(db.select().from(srsCards).all()).toHaveLength(0);
+    expect(db.select().from(srsReviewLogs).all()).toHaveLength(0);
+    expect(db.select().from(dailyActivity).all()).toHaveLength(0);
+
+    const prefs = studyRepo.getOnboardingPreferences();
+    expect(prefs.completed).toBe(true);
+    expect(prefs.legalAcceptedAt).not.toBeNull();
+    expect(prefs.learnerProfile).toBe("beginner");
   });
 
   test("fresh preset resets persisted onboarding and user preferences so onboarding restarts on reload", async () => {
