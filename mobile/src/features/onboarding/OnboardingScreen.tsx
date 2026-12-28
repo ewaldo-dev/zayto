@@ -56,10 +56,10 @@ function resolveDevOnboardingMicMode(): DevOnboardingMicMode {
   if (typeof __DEV__ === "undefined" || !__DEV__) {
     return "system";
   }
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Lazy dev-only load keeps src/dev out of release bundles.
+
   const { resolveDevExperienceConfig } =
     require("../../dev/devConfigResolver") as typeof import("../../dev/devConfigResolver");
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Lazy dev-only load keeps src/dev out of release bundles.
+
   const { DEV_STARTUP_CONFIG } =
     require("../../dev/devStartupConfig") as typeof import("../../dev/devStartupConfig");
   const profile = resolveDevExperienceConfig(DEV_STARTUP_CONFIG, process.env);
