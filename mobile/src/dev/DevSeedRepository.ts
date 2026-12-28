@@ -23,11 +23,7 @@ import {
   studyMilestones,
   words,
 } from "../db/schema";
-import {
-  DevApplyMode,
-  DevScriptExamState,
-  ResolvedDevExperienceProfile,
-} from "./devProfileTypes";
+import { DevApplyMode, DevScriptExamState, ResolvedDevExperienceProfile } from "./devProfileTypes";
 import {
   applyReviewDueSeeding,
   ReviewDueSeedingSummary,

@@ -858,9 +858,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
         lastPracticedAt: 1000,
       })
       .run();
-    db.insert(appMeta)
-      .values({ key: "speaking_progress_migrated_v1", value: "1" })
-      .run();
+    db.insert(appMeta).values({ key: "speaking_progress_migrated_v1", value: "1" }).run();
 
     const devRepo = new DevSeedRepository(db as any);
     const analyticsRepo = new AnalyticsRepository(db as any);

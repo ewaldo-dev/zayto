@@ -94,7 +94,9 @@ function normalizeReviewDue(config: DevReviewDueConfig | undefined): ResolvedRev
   };
 }
 
-function buildDisabledProfile(applyMode: DevApplyMode): ResolvedDevExperienceProfile<DevPresetName> {
+function buildDisabledProfile(
+  applyMode: DevApplyMode
+): ResolvedDevExperienceProfile<DevPresetName> {
   return {
     enabled: false,
     applyMode,
@@ -177,7 +179,8 @@ export function resolveDevExperienceConfig(
   // Keep streakDays and todayXp mutually consistent: if caller explicitly set todayXp > 0
   // without specifying streakDays === 0, bump streakDays to 1; otherwise zero todayXp when streakDays === 0.
   const explicitZeroStreak =
-    envStreak === 0 || (envStreak === undefined && (fileConfig.streakDays === 0 || presetBase?.streakDays === 0));
+    envStreak === 0 ||
+    (envStreak === undefined && (fileConfig.streakDays === 0 || presetBase?.streakDays === 0));
   const todayXp = explicitZeroStreak ? 0 : clampedTodayXp;
   const effectiveStreakDays = streakDays === 0 && todayXp > 0 ? 1 : streakDays;
 

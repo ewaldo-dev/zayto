@@ -189,9 +189,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({
           disabled={!hasExampleAudio}
           accessibilityRole={hasExampleAudio ? "button" : undefined}
           accessibilityLabel={
-            hasExampleAudio
-              ? `Beluister voorbeeldwoord ${card.exampleWord.latin}`
-              : undefined
+            hasExampleAudio ? `Beluister voorbeeldwoord ${card.exampleWord.latin}` : undefined
           }
           style={({ pressed }) => [
             styles.exampleBox,

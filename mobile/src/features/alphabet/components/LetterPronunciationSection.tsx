@@ -79,9 +79,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
           <View style={styles.exampleList}>
             {letter.examples.map((ex, idx) => {
               const key = `${letter.id}_ex_${idx}`;
-              return (
-                <AlphabetExampleRow key={key} itemKey={key} example={ex} />
-              );
+              return <AlphabetExampleRow key={key} itemKey={key} example={ex} />;
             })}
           </View>
         </>
@@ -98,9 +96,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
           <View style={styles.exampleList}>
             {letter.begadkefatExamples.map((ex, idx) => {
               const key = `${letter.id}_beg_${idx}`;
-              return (
-                <AlphabetExampleRow key={key} itemKey={key} example={ex} />
-              );
+              return <AlphabetExampleRow key={key} itemKey={key} example={ex} />;
             })}
           </View>
         </>

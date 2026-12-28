@@ -271,7 +271,9 @@ export function parseEnvScriptLessons(raw: string | undefined): ResolvedScriptPh
   };
 }
 
-export function parseEnvChapterStates(raw: string | undefined): Record<number, DevChapterTargetState> {
+export function parseEnvChapterStates(
+  raw: string | undefined
+): Record<number, DevChapterTargetState> {
   const result: Record<number, DevChapterTargetState> = {};
   if (!raw || !raw.trim()) return result;
   for (const part of raw.split(",")) {

@@ -8,13 +8,7 @@ import {
   View,
 } from "react-native";
 import { ArrowLeft, BookText, ChevronDown, Layers } from "lucide-react-native";
-import {
-  BottomSheet,
-  Pill,
-  PILL_ROW_HIT_SLOP,
-  SheetHeader,
-  SuryoyeButton,
-} from "@suryoye-ui";
+import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";

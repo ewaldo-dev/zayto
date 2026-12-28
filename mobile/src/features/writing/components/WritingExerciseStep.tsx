@@ -224,12 +224,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
           />
 
           {attempts >= 1 && ctrl.evaluation && ctrl.evaluation.tier !== "pass" && (
-            <SuryoyeButton
-              label="Overslaan"
-              variant="secondary"
-              size="sm"
-              onPress={handleGiveUp}
-            />
+            <SuryoyeButton label="Overslaan" variant="secondary" size="sm" onPress={handleGiveUp} />
           )}
 
           <SuryoyeButton

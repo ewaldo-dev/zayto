@@ -43,7 +43,8 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         if (__DEV__) {
           try {
             // eslint-disable-next-line @typescript-eslint/no-require-imports -- Lazy dev-only load keeps src/dev out of release bundles.
-            const { applyDevExperienceOnStartup } = require("../dev/applyDevExperience") as typeof import("../dev/applyDevExperience");
+            const { applyDevExperienceOnStartup } =
+              require("../dev/applyDevExperience") as typeof import("../dev/applyDevExperience");
             const summary = applyDevExperienceOnStartup();
             hydratedByDevSeed = Boolean(summary);
           } catch (seedErr) {

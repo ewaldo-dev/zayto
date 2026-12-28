@@ -70,9 +70,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
                     {card.stepNumber}
                   </Text>
                 </View>
-                <Text style={[styles.formLabel, { color: theme.textPrimary }]}>
-                  {card.labelNl}
-                </Text>
+                <Text style={[styles.formLabel, { color: theme.textPrimary }]}>{card.labelNl}</Text>
               </View>
 
               <View style={styles.glyphStage}>
