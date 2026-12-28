@@ -111,6 +111,7 @@ jest.mock("react-native-reanimated", () => {
     },
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
+    cancelAnimation: jest.fn(),
     withTiming: <T>(toValue: T) => toValue,
     withSpring: <T>(toValue: T) => toValue,
     withSequence: <T>(...values: T[]) => values[values.length - 1],

@@ -1,9 +1,12 @@
 import { create } from "zustand";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
-import type { ScriptSpeakingMode } from "../core/db/repositories";
+import {
+  DEFAULT_USER_PREFERENCES,
+  UserPreferences,
+} from "../core/preferences/userPreferencesModel";
 import { LevelUpEvent } from "../engine/levels";
 
-export type ScriptDisplayMode = "dual" | "serto_only" | "latin_only";
+export type { ScriptDisplayMode } from "../core/preferences/userPreferencesModel";
 export type ThemeMode = "light" | "dark";
 
 export interface SyncedUserStats {
@@ -22,14 +25,8 @@ export interface XpGainEvent {
 
 let nextXpGainId = 1;
 
-interface AppState {
-  scriptMode: ScriptDisplayMode;
+interface AppState extends UserPreferences {
   themeMode: ThemeMode;
-  reviewSilentMode: boolean;
-  writingMutedForSession: boolean;
-  scriptAutoPlayAudio: boolean;
-  scriptSpeakingEnabled: boolean;
-  scriptSpeakingMode: ScriptSpeakingMode;
 
   // Persistent stats (always synchronized from SQLite daily_activity)
   totalXp: number;
@@ -53,11 +50,7 @@ interface AppState {
   feedbackModalRequestSeq: number;
 
   // Actions
-  setReviewSilentMode: (silent: boolean) => void;
-  setWritingMutedForSession: (muted: boolean) => void;
-  setScriptAutoPlayAudio: (enabled: boolean) => void;
-  setScriptSpeakingEnabled: (enabled: boolean) => void;
-  setScriptSpeakingMode: (mode: ScriptSpeakingMode) => void;
+  applyUserPreferences: (preferences: Partial<UserPreferences>) => void;
   setLegalAccepted: (accepted: boolean) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setCrashReportingEnabled: (enabled: boolean) => void;
@@ -73,13 +66,8 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  scriptMode: "dual",
+  ...DEFAULT_USER_PREFERENCES,
   themeMode: "light",
-  reviewSilentMode: false,
-  writingMutedForSession: false,
-  scriptAutoPlayAudio: false,
-  scriptSpeakingEnabled: true,
-  scriptSpeakingMode: "all",
 
   totalXp: 0,
   todayXp: 0,
@@ -99,9 +87,25 @@ export const useAppStore = create<AppState>((set) => ({
   failedFeedbackCount: 0,
   feedbackModalRequestSeq: 0,
 
-  setReviewSilentMode: (silent) => set({ reviewSilentMode: silent }),
-  setWritingMutedForSession: (muted) => set({ writingMutedForSession: muted }),
-  setScriptAutoPlayAudio: (enabled) => set({ scriptAutoPlayAudio: enabled }),
+  applyUserPreferences: (preferences) =>
+    set({
+      ...(preferences.scriptMode !== undefined ? { scriptMode: preferences.scriptMode } : {}),
+      ...(preferences.reviewSilentMode !== undefined
+        ? { reviewSilentMode: preferences.reviewSilentMode }
+        : {}),
+      ...(preferences.scriptAutoPlayAudio !== undefined
+        ? { scriptAutoPlayAudio: preferences.scriptAutoPlayAudio }
+        : {}),
+      ...(preferences.scriptSpeakingMode !== undefined
+        ? { scriptSpeakingMode: preferences.scriptSpeakingMode }
+        : {}),
+      ...(preferences.dictionarySortMode !== undefined
+        ? { dictionarySortMode: preferences.dictionarySortMode }
+        : {}),
+      ...(preferences.dictionaryFilter !== undefined
+        ? { dictionaryFilter: preferences.dictionaryFilter }
+        : {}),
+    }),
   setLegalAccepted: (accepted) => set({ legalAccepted: accepted }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
@@ -109,20 +113,6 @@ export const useAppStore = create<AppState>((set) => ({
   setFailedFeedbackCount: (count) => set({ failedFeedbackCount: count }),
   requestOpenFeedbackModal: () =>
     set((state) => ({ feedbackModalRequestSeq: state.feedbackModalRequestSeq + 1 })),
-  setScriptSpeakingEnabled: (enabled) =>
-    set((state) => ({
-      scriptSpeakingEnabled: enabled,
-      scriptSpeakingMode: enabled
-        ? state.scriptSpeakingMode === "focus"
-          ? "focus"
-          : "all"
-        : "silent",
-    })),
-  setScriptSpeakingMode: (mode) =>
-    set({
-      scriptSpeakingMode: mode,
-      scriptSpeakingEnabled: mode !== "silent",
-    }),
 
   hydrateStatsFromDb: (stats) =>
     set({

@@ -48,6 +48,7 @@ const mockBreakdown = {
   masteredCount: 0,
 };
 let mockScriptLearnedCount = 0;
+const mockSaveUserPreferences = jest.fn();
 
 jest.mock("../../../src/core/db/repositories", () => ({
   analyticsRepository: {
@@ -66,6 +67,9 @@ jest.mock("../../../src/core/db/repositories", () => ({
     isScriptPhaseSkipped: () => false,
     getScriptLessonProgress: () => ({}),
   },
+  userPreferencesRepository: {
+    saveUserPreferences: (...args: unknown[]) => mockSaveUserPreferences(...args),
+  },
 }));
 
 describe("ReviewLobbyScreen responsive layout", () => {
@@ -77,6 +81,8 @@ describe("ReviewLobbyScreen responsive layout", () => {
     mockBreakdown.reviewCount = 0;
     mockBreakdown.masteredCount = 0;
     mockScriptLearnedCount = 0;
+    mockSaveUserPreferences.mockReset();
+    mockSaveUserPreferences.mockImplementation((preferences: unknown) => preferences);
     useAppStore.setState({ reviewSilentMode: false });
   });
 
@@ -157,7 +163,7 @@ describe("ReviewLobbyScreen responsive layout", () => {
     await combinedMany.unmount();
   });
 
-  test("switches sound pill from elevated (Geluid aan) to primary (Stil oefenen)", async () => {
+  test("switches sound pill from elevated (Geluid aan) to primary (Stil oefenen) and persists", async () => {
     const { getByTestId, getByText } = await render(<ReviewLobbyScreen />);
     const pill = getByTestId("review-sound-pill");
 
@@ -166,9 +172,28 @@ describe("ReviewLobbyScreen responsive layout", () => {
 
     await fireEvent.press(pill);
 
+    expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ reviewSilentMode: true })
+    );
+    expect(useAppStore.getState().reviewSilentMode).toBe(true);
     expect(getByText("Stil oefenen")).toBeTruthy();
     expect(StyleSheet.flatten(getByTestId("review-sound-pill").props.style).backgroundColor).toBe(
       theme.primarySoft
     );
+  });
+
+  test("keeps sound pill unchanged when persisting silent mode fails", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSaveUserPreferences.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+
+    const { getByTestId, getByText } = await render(<ReviewLobbyScreen />);
+    await fireEvent.press(getByTestId("review-sound-pill"));
+
+    expect(useAppStore.getState().reviewSilentMode).toBe(false);
+    expect(getByText("Geluid aan")).toBeTruthy();
+
+    warnSpy.mockRestore();
   });
 });

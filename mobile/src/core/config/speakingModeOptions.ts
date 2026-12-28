@@ -13,7 +13,7 @@ export const SPEAKING_PRIVACY_HINT_NL =
  * Concise global summary label for Settings rows and status indicators.
  */
 export function getSpeakingModeSummaryNl(mode: ScriptSpeakingMode): string {
-  if (mode === "silent") return "Stil oefenen (zonder microfoon)";
+  if (mode === "silent") return "Niet meespreken (zonder microfoon)";
   if (mode === "focus") return "Focus (kernklanken en woorden)";
   return "Alle tekens en woorden";
 }
@@ -41,7 +41,7 @@ export function buildSpeakingModeOptions(totalTargetCount?: number): SpeakingMod
     },
     {
       mode: "silent",
-      titleNl: "Stil oefenen",
+      titleNl: "Niet meespreken",
       subtitleNl: "Zonder microfoon",
     },
   ];

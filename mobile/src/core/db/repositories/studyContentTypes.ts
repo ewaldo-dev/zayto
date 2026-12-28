@@ -1,21 +1,13 @@
 import type { StudyMilestoneStatus } from "../../../db/schema";
-import type { ScriptSpeakingMode } from "./ScriptSpeakingRepository";
+
+export type {
+  LearnerProfile,
+  OnboardingPreferences,
+} from "../../preferences/onboardingPreferencesModel";
 
 export interface ScriptLessonProgressEntry {
   status: StudyMilestoneStatus;
   bestScore: number;
-}
-
-export type LearnerProfile = "beginner" | "heritage" | "reader";
-
-export interface OnboardingPreferences {
-  completed: boolean;
-  learnerProfile: LearnerProfile;
-  scriptAutoPlayAudio: boolean;
-  scriptSpeakingEnabled: boolean;
-  scriptSpeakingMode: ScriptSpeakingMode;
-  legalAcceptedAt: string | null;
-  legalVersion: string | null;
 }
 
 export interface StudyTableCell {

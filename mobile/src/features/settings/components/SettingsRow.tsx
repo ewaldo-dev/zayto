@@ -15,6 +15,8 @@ interface BaseRowProps {
   sublabel?: string;
   helperText?: string;
   noticeText?: string;
+  statusText?: string;
+  accessibilityHint?: string;
   showDivider?: boolean;
 }
 
@@ -24,12 +26,14 @@ interface SettingsActionRowProps extends BaseRowProps {
   accessibilityRole?: "button" | "link";
   accessibilityLabel?: string;
   labelColor?: string;
+  disabled?: boolean;
 }
 
 interface SettingsToggleRowProps extends BaseRowProps {
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
   accessibilityLabel?: string;
+  disabled?: boolean;
 }
 
 function RowDivider({ visible }: { visible?: boolean }) {
@@ -45,36 +49,48 @@ export function SettingsActionRow({
   icon,
   label,
   sublabel,
+  statusText,
   showDivider = false,
   onPress,
   trailing = "chevron",
   accessibilityRole = "button",
   accessibilityLabel,
+  accessibilityHint,
   labelColor,
+  disabled = false,
 }: SettingsActionRowProps) {
   const theme = useSuryoyeTheme();
+  const resolvedLabelColor = disabled ? theme.disabledText : (labelColor ?? theme.textPrimary);
+  const resolvedSublabelColor = disabled ? theme.disabledText : theme.textMuted;
+  const trailingColor = disabled ? theme.disabledText : theme.textMuted;
 
   return (
     <View>
       <RowDivider visible={showDivider} />
       <Pressable
-        onPress={onPress}
+        onPress={disabled ? undefined : onPress}
+        disabled={disabled}
         accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={disabled ? { disabled: true } : undefined}
         style={({ pressed }) => [
           styles.row,
-          pressed ? { backgroundColor: theme.surface } : undefined,
+          !disabled && pressed ? { backgroundColor: theme.surface } : undefined,
         ]}
       >
         <View style={styles.iconSlot}>{icon}</View>
         <View style={styles.textCol}>
-          <Text style={[styles.label, { color: labelColor ?? theme.textPrimary }]}>{label}</Text>
+          <Text style={[styles.label, { color: resolvedLabelColor }]}>{label}</Text>
           {sublabel ? (
-            <Text style={[styles.sublabel, { color: theme.textMuted }]}>{sublabel}</Text>
+            <Text style={[styles.sublabel, { color: resolvedSublabelColor }]}>{sublabel}</Text>
+          ) : null}
+          {statusText ? (
+            <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
           ) : null}
         </View>
-        {trailing === "chevron" ? <ChevronRight size={18} color={theme.textMuted} /> : null}
-        {trailing === "external" ? <ExternalLink size={16} color={theme.textMuted} /> : null}
+        {trailing === "chevron" ? <ChevronRight size={18} color={trailingColor} /> : null}
+        {trailing === "external" ? <ExternalLink size={16} color={trailingColor} /> : null}
       </Pressable>
     </View>
   );
@@ -89,13 +105,18 @@ export function SettingsToggleRow({
   sublabel,
   helperText,
   noticeText,
+  statusText,
   showDivider = false,
   value,
   onValueChange,
   accessibilityLabel,
+  accessibilityHint,
+  disabled = false,
 }: SettingsToggleRowProps) {
   const theme = useSuryoyeTheme();
-  const isMultiline = Boolean(sublabel || helperText || noticeText);
+  const isMultiline = Boolean(sublabel || helperText || noticeText || statusText);
+  const labelColor = disabled ? theme.disabledText : theme.textPrimary;
+  const sublabelColor = disabled ? theme.disabledText : theme.textMuted;
 
   return (
     <View>
@@ -103,23 +124,39 @@ export function SettingsToggleRow({
       <View style={styles.row}>
         <View style={[styles.iconSlot, isMultiline ? styles.iconSlotTop : undefined]}>{icon}</View>
         <View style={styles.textCol}>
-          <Text style={[styles.label, { color: theme.textPrimary }]}>{label}</Text>
+          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
           {sublabel ? (
-            <Text style={[styles.sublabel, { color: theme.textMuted }]}>{sublabel}</Text>
+            <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
           ) : null}
           {helperText ? (
-            <Text style={[styles.helperText, { color: theme.textSecondary }]}>{helperText}</Text>
+            <Text
+              style={[
+                styles.helperText,
+                { color: disabled ? theme.disabledText : theme.textSecondary },
+              ]}
+            >
+              {helperText}
+            </Text>
           ) : null}
           {noticeText ? (
             <Text style={[styles.helperText, { color: theme.terracottaText }]}>{noticeText}</Text>
           ) : null}
+          {statusText ? (
+            <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
+          ) : null}
         </View>
         <Switch
           value={value}
-          onValueChange={onValueChange}
-          trackColor={{ false: theme.border, true: theme.primary }}
-          thumbColor={theme.onPrimary}
+          onValueChange={disabled ? undefined : onValueChange}
+          disabled={disabled}
+          trackColor={{
+            false: disabled ? theme.disabledSurface : theme.border,
+            true: disabled ? theme.disabledSurface : theme.primary,
+          }}
+          thumbColor={disabled ? theme.disabledText : theme.onPrimary}
           accessibilityLabel={accessibilityLabel ?? label}
+          accessibilityHint={accessibilityHint}
+          accessibilityState={{ disabled }}
         />
       </View>
     </View>
@@ -166,6 +203,12 @@ const styles = StyleSheet.create({
   helperText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  statusText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
     lineHeight: 16,
     marginTop: 2,
   },

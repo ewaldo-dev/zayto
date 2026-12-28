@@ -1,6 +1,5 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FlatList } from "react-native";
-import { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useFocusEffect } from "expo-router";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import {
@@ -17,12 +16,12 @@ import {
   DICT_LAYOUT_HEIGHTS,
   DictionaryFilter,
   DictionaryListItem,
-  DictionarySortMode,
   filterPreparedEntries,
   isAlphabeticalSortMode,
   getCachedDictionaryView,
   prepareDictionaryEntries,
 } from "./dictionaryModel";
+import { useDictionaryViewPreferences } from "./hooks/useDictionaryViewPreferences";
 import { buildWordDetailContext, type WordDetailContext } from "./wordContextGraph";
 
 function loadWordDetailContext(word: WordRow, catalog: DictionaryWordEntry[]): WordDetailContext {
@@ -47,27 +46,31 @@ export function useDictionaryController(
 
   const [query, setQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [activeFilter, setActiveFilter] = useState<DictionaryFilter>("all");
-  const [sortMode, setSortMode] = useState<DictionarySortMode>("curriculum");
-  const [visualSortMode, setVisualSortMode] = useState<DictionarySortMode>("curriculum");
   const [optionsVisible, setOptionsVisible] = useState(false);
   const [alphabetPickerVisible, setAlphabetPickerVisible] = useState(false);
-  const [activeLetter, setActiveLetter] = useState<string | null>(null);
-
-  const sortModeRef = useRef<DictionarySortMode>(sortMode);
-  useEffect(() => {
-    sortModeRef.current = sortMode;
-  }, [sortMode]);
   const retryJumpIndexRef = useRef<number | null>(null);
-  const pendingModeRafRef = useRef<number | null>(null);
-  const isModeTransitioningRef = useRef(false);
 
-  const listOpacity = useSharedValue(1);
-  const listTranslateY = useSharedValue(0);
-  const listAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: listOpacity.value,
-    transform: [{ translateY: listTranslateY.value }],
-  }));
+  const resetListNavigation = useCallback(() => {
+    retryJumpIndexRef.current = null;
+  }, []);
+
+  const {
+    activeFilter,
+    deferredFilter,
+    renderedSortMode,
+    visualSortMode,
+    activeLetter,
+    setActiveLetter,
+    sortModeRef,
+    isModeTransitioningRef,
+    listAnimatedStyle,
+    handleChangeSortMode,
+    handleChangeFilter,
+    resetFilter,
+  } = useDictionaryViewPreferences({
+    flatListRef,
+    onResetListNavigation: resetListNavigation,
+  });
 
   const [selectedEntry, setSelectedEntry] = useState<DictionaryWordEntry | null>(null);
   const [detailHistory, setDetailHistory] = useState<DictionaryWordEntry[]>([]);
@@ -110,10 +113,12 @@ export function useDictionaryController(
 
   const effectiveFilter: DictionaryFilter =
     activeFilter === "learned" && counts.learned === 0 ? "all" : activeFilter;
+  const viewFilter: DictionaryFilter =
+    deferredFilter === "learned" && counts.learned === 0 ? "all" : deferredFilter;
 
   const filteredEntries = useMemo(
-    () => filterPreparedEntries(preparedCatalog, query, effectiveFilter),
-    [preparedCatalog, query, effectiveFilter]
+    () => filterPreparedEntries(preparedCatalog, query, viewFilter),
+    [preparedCatalog, query, viewFilter]
   );
 
   const isSearching = query.trim().length > 0;
@@ -122,18 +127,18 @@ export function useDictionaryController(
     () =>
       getCachedDictionaryView(
         filteredEntries,
-        sortMode,
+        renderedSortMode,
         activeLessonOrder,
         !isSearching,
         isSearching
       ),
-    [filteredEntries, sortMode, activeLessonOrder, isSearching]
+    [filteredEntries, renderedSortMode, activeLessonOrder, isSearching]
   );
 
   const { flatResult, itemLayouts } = cachedView;
-  const isAlphaMode = isAlphabeticalSortMode(sortMode);
+  const isAlphaMode = isAlphabeticalSortMode(renderedSortMode);
   const isVisualAlphaMode = isAlphabeticalSortMode(visualSortMode);
-  const primaryRowLanguage: "nl" | "surayt" = sortMode === "az_surayt" ? "surayt" : "nl";
+  const primaryRowLanguage: "nl" | "surayt" = renderedSortMode === "az_surayt" ? "surayt" : "nl";
 
   const alphabetIndex = useMemo(
     () => (isAlphaMode && !isSearching ? flatResult.alphabetIndex : []),
@@ -145,20 +150,6 @@ export function useDictionaryController(
     itemLayoutsRef.current = itemLayouts;
   }, [itemLayouts]);
   const effectiveActiveLetter = activeLetter ?? alphabetIndex[0]?.letter ?? null;
-
-  useEffect(() => {
-    isModeTransitioningRef.current = false;
-    listOpacity.set(withTiming(1, { duration: 170, easing: Easing.out(Easing.cubic) }));
-    listTranslateY.set(withTiming(0, { duration: 170, easing: Easing.out(Easing.cubic) }));
-  }, [sortMode, listOpacity, listTranslateY]);
-
-  useEffect(() => {
-    return () => {
-      if (pendingModeRafRef.current !== null) {
-        cancelAnimationFrame(pendingModeRafRef.current);
-      }
-    };
-  }, []);
 
   const handleChangeQuery = useCallback(
     (nextQuery: string) => {
@@ -180,41 +171,6 @@ export function useDictionaryController(
       recordRecentSearch(term);
     },
     [handleChangeQuery, recordRecentSearch]
-  );
-
-  const handleChangeSortMode = useCallback(
-    (nextMode: DictionarySortMode) => {
-      if (nextMode === visualSortMode && nextMode === sortModeRef.current) return;
-
-      setVisualSortMode(nextMode);
-      setActiveLetter(null);
-      retryJumpIndexRef.current = null;
-      isModeTransitioningRef.current = true;
-
-      listOpacity.set(withTiming(0.35, { duration: 80, easing: Easing.out(Easing.quad) }));
-      listTranslateY.set(withTiming(6, { duration: 80, easing: Easing.out(Easing.quad) }));
-
-      if (pendingModeRafRef.current !== null) {
-        cancelAnimationFrame(pendingModeRafRef.current);
-      }
-      pendingModeRafRef.current = requestAnimationFrame(() => {
-        pendingModeRafRef.current = null;
-        startTransition(() => {
-          setSortMode(nextMode);
-        });
-      });
-    },
-    [visualSortMode, listOpacity, listTranslateY]
-  );
-
-  const handleChangeFilter = useCallback(
-    (nextFilter: DictionaryFilter) => {
-      flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-      startTransition(() => {
-        setActiveFilter(nextFilter);
-      });
-    },
-    [flatListRef]
   );
 
   const handlePlayAudio = useCallback((entry: DictionaryWordEntry) => {
@@ -340,19 +296,17 @@ export function useDictionaryController(
   );
 
   const handleResetFilters = useCallback(() => {
+    if (!resetFilter()) return;
     triggerSelectionHaptic();
     handleChangeQuery("");
-    startTransition(() => {
-      setActiveFilter("all");
-    });
-  }, [handleChangeQuery]);
+  }, [resetFilter, handleChangeQuery]);
 
   return {
     activeLessonOrder,
     query,
     recentSearches,
     effectiveFilter,
-    sortMode,
+    sortMode: renderedSortMode,
     visualSortMode,
     optionsVisible,
     setOptionsVisible,

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
-import { useAppStore } from "../../../store/useAppStore";
 import { QuizOptionItem } from "../components/QuizOptionList";
 
 /**
@@ -48,9 +47,6 @@ export function useQuizStepState({
   onAnswerFinalized,
   persistAnswer,
 }: UseQuizStepStateOptions) {
-  const writingMutedForSession = useAppStore((s) => s.writingMutedForSession);
-  const setWritingMutedForSession = useAppStore((s) => s.setWritingMutedForSession);
-
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isLastCorrect, setIsLastCorrect] = useState<boolean | null>(null);
@@ -208,10 +204,6 @@ export function useQuizStepState({
     [hasActiveStep, finalizeAnswer]
   );
 
-  const handleUnmuteWritingSession = useCallback(() => {
-    setWritingMutedForSession(false);
-  }, [setWritingMutedForSession]);
-
   return {
     selectedOptionId,
     isAnswered,
@@ -221,14 +213,11 @@ export function useQuizStepState({
     sessionXp,
     latinHintRevealed,
     setLatinHintRevealed,
-    writingMutedForSession,
-    setWritingMutedForSession,
     finalizeAnswer,
     handleSelectOption,
     handleTypingSubmit,
     handleTileSubmit,
     handleWritingComplete,
-    handleUnmuteWritingSession,
     waitForInFlightAnswer,
     markStepStarted,
     resetStepAnswerState,

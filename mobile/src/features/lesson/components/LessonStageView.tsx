@@ -133,6 +133,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
           {step.type === "surayt_to_nl" && (
             <WordQuizStimulus
               mode="surayt_to_nl"
+              scriptContext="follow_preference"
               word={step.word}
               repetitions={reps}
               latinHintRevealed={ctrl.latinHintRevealed}
@@ -144,6 +145,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
           {step.type === "serto_only_to_nl" && (
             <WordQuizStimulus
               mode="serto_only_to_nl"
+              scriptContext="force_serto"
               word={step.word}
               useUnvocalizedSerto={step.useUnvocalizedSerto}
             />

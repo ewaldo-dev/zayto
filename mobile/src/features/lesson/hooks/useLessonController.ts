@@ -3,6 +3,7 @@ import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../core/utils/hapticsUtils";
+import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import {
   examRepository,
   lessonRepository,
@@ -51,12 +52,18 @@ export function useLessonController(
   const routeKey = `${id ?? ""}|${sessionMode}|${examKey ?? ""}`;
 
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
-  const setReviewSilentMode = useAppStore((s) => s.setReviewSilentMode);
 
-  const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey));
+  const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey, false));
   const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
   const [currentIdx, setCurrentIdx] = useState(0);
+  const [writingMutedForSession, setWritingMutedForSession] = useState(false);
+  const writingMutedRef = useRef(false);
+
+  const updateWritingMuted = useCallback((muted: boolean) => {
+    writingMutedRef.current = muted;
+    setWritingMutedForSession(muted);
+  }, []);
 
   const [sentenceBuildPicked, setSentenceBuildPicked] = useState<SentenceBuildChip[]>([]);
   const [introLatinStepKey, setIntroLatinStepKey] = useState<string | null>(null);
@@ -166,6 +173,18 @@ export function useLessonController(
     [resetSessionAnswerState]
   );
 
+  const loadRound = useCallback(
+    async (writingMutedOverride?: boolean) => {
+      const writingMuted = writingMutedOverride ?? writingMutedRef.current;
+      const loaded = loadLessonRoundForMode(id, sessionMode, examKey, writingMuted);
+      applyLoadedRound(loaded);
+      if (writingMutedOverride !== undefined) {
+        updateWritingMuted(writingMutedOverride);
+      }
+    },
+    [id, sessionMode, examKey, applyLoadedRound, updateWritingMuted]
+  );
+
   useEffect(() => {
     // Initial mount was already hydrated lazily in useState above.
     if (mountedRouteKeyRef.current === routeKey) {
@@ -173,15 +192,9 @@ export function useLessonController(
       return;
     }
     mountedRouteKeyRef.current = routeKey;
-    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
-    applyLoadedRound(loaded);
+    void loadRound(false);
     suraytAudio.stop();
-  }, [routeKey, id, sessionMode, examKey, applyLoadedRound]);
-
-  const loadRound = useCallback(async () => {
-    const loaded = loadLessonRoundForMode(id, sessionMode, examKey);
-    applyLoadedRound(loaded);
-  }, [id, sessionMode, examKey, applyLoadedRound]);
+  }, [routeKey, id, sessionMode, examKey, loadRound]);
 
   useEffect(() => {
     return () => {
@@ -265,10 +278,14 @@ export function useLessonController(
   };
 
   const handleSkipWritingSession = () => {
-    quizState.setWritingMutedForSession(true);
+    updateWritingMuted(true);
     setSteps((prev) =>
       prev.map((step, idx) => (idx >= currentIdx ? convertWordWriteStepToFallback(step) : step))
     );
+  };
+
+  const handleUnmuteWritingSession = () => {
+    updateWritingMuted(false);
   };
 
   const handleContinue = async (options?: { skipHaptic?: boolean }) => {
@@ -363,10 +380,10 @@ export function useLessonController(
   };
 
   const handleUnmuteSpeakingSession = () => {
-    setSessionSpeakingMuted(false);
-    if (reviewSilentMode) {
-      setReviewSilentMode(false);
+    if (reviewSilentMode && !updateUserPreferences({ reviewSilentMode: false })) {
+      return;
     }
+    setSessionSpeakingMuted(false);
   };
 
   const hasSessionProgress =
@@ -411,7 +428,7 @@ export function useLessonController(
     sessionXp: quizState.sessionXp,
     spokenCountThisRun,
     sessionSpeakingMuted,
-    writingMutedForSession: quizState.writingMutedForSession,
+    writingMutedForSession,
     silentMode: reviewSilentMode,
     isCompleted,
     completionResolution,
@@ -426,7 +443,7 @@ export function useLessonController(
     handleTypingSubmit: quizState.handleTypingSubmit,
     handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
-    handleUnmuteWritingSession: quizState.handleUnmuteWritingSession,
+    handleUnmuteWritingSession,
     handleContinue,
     handleSpeakingComplete,
     handleMuteSpeakingSession,

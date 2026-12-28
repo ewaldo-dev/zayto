@@ -4,6 +4,8 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { BottomSheet } from "../../../src/components/suryoye-ui/BottomSheet";
 import { SheetHeader } from "../../../src/components/suryoye-ui/SheetHeader";
 import { SheetOptionRow } from "../../../src/components/suryoye-ui/SheetRows";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 const mockInsets = { top: 0, bottom: 12, left: 0, right: 0 };
 const mockSafeAreaProvider = jest.fn(({ children }: { children?: React.ReactNode }) => children);
@@ -38,6 +40,7 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
 describe("BottomSheet family", () => {
   beforeEach(() => {
     mockSafeAreaProvider.mockClear();
+    useAppStore.setState({ themeMode: "light" });
     mockInsets.top = 0;
     mockInsets.bottom = 12;
     mockInsets.left = 0;
@@ -118,12 +121,12 @@ describe("BottomSheet family", () => {
     );
 
     const switchRow = getByRole("switch");
-    expect(switchRow.props.accessibilityState).toEqual({ checked: true });
+    expect(switchRow.props.accessibilityState).toEqual({ checked: true, disabled: false });
     await fireEvent.press(switchRow);
     expect(onToggle).toHaveBeenCalledTimes(1);
 
     const radioRow = getByRole("radio");
-    expect(radioRow.props.accessibilityState).toEqual({ selected: false });
+    expect(radioRow.props.accessibilityState).toEqual({ selected: false, disabled: false });
     await fireEvent.press(radioRow);
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
@@ -443,4 +446,83 @@ describe("BottomSheet family", () => {
     await fireEvent.press(closeBtn);
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  test.each(["light", "dark"] as const)(
+    "SheetOptionRow disabled state uses flat disabled tokens without opacity fading (%s mode)",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const theme = buildSuryoyeTheme(mode);
+      const onUnselectedPress = jest.fn();
+      const onSelectedPress = jest.fn();
+
+      const { getByText, getByLabelText } = await render(
+        <>
+          <SheetOptionRow
+            title="Uit"
+            subtitle="Niet gekozen"
+            selected={false}
+            disabled
+            accessibilityRole="radio"
+            accessibilityLabel="Uit"
+            onPress={onUnselectedPress}
+          />
+          <SheetOptionRow
+            title="Gekozen"
+            subtitle="Wel gekozen"
+            selected
+            disabled
+            accessibilityRole="radio"
+            accessibilityLabel="Gekozen"
+            onPress={onSelectedPress}
+          />
+        </>
+      );
+
+      const unselectedRow = getByLabelText("Uit");
+      expect(unselectedRow.props.accessibilityState).toEqual({
+        selected: false,
+        disabled: true,
+      });
+      const unselectedStyle = StyleSheet.flatten(unselectedRow.props.style) as {
+        backgroundColor?: string;
+        borderColor?: string;
+        opacity?: number;
+      };
+      expect(unselectedStyle.backgroundColor).toBe(theme.disabledSurface);
+      expect(unselectedStyle.borderColor).toBe(theme.border);
+      expect(unselectedStyle.opacity).toBe(1);
+      expect((StyleSheet.flatten(getByText("Uit").props.style) as { color?: string }).color).toBe(
+        theme.disabledText
+      );
+      expect(
+        (StyleSheet.flatten(getByText("Niet gekozen").props.style) as { color?: string }).color
+      ).toBe(theme.disabledText);
+
+      await fireEvent.press(unselectedRow);
+      expect(onUnselectedPress).not.toHaveBeenCalled();
+
+      const selectedRow = getByLabelText("Gekozen");
+      expect(selectedRow.props.accessibilityState).toEqual({
+        selected: true,
+        disabled: true,
+      });
+      const selectedStyle = StyleSheet.flatten(selectedRow.props.style) as {
+        backgroundColor?: string;
+        borderColor?: string;
+        opacity?: number;
+      };
+      expect(selectedStyle.backgroundColor).toBe(theme.disabledSurface);
+      expect(selectedStyle.borderColor).toBe(theme.borderStrong);
+      expect(selectedStyle.opacity).toBe(1);
+      expect(
+        (StyleSheet.flatten(getByText("Gekozen").props.style) as { color?: string }).color
+      ).toBe(theme.textSecondary);
+      expect(
+        (StyleSheet.flatten(getByText("Wel gekozen").props.style) as { color?: string }).color
+      ).toBe(theme.textSecondary);
+
+      await fireEvent.press(selectedRow);
+      expect(onSelectedPress).not.toHaveBeenCalled();
+    }
+  );
 });

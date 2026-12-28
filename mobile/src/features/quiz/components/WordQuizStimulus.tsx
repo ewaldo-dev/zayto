@@ -4,6 +4,8 @@ import { Eye, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { Pill } from "../../../components/suryoye-ui/Pill";
+import { useAppStore } from "../../../store/useAppStore";
+import { QuizScriptContext, resolveWordStimulusScript } from "../model/quizScriptDisplay";
 
 export interface WordQuizStimulusWord {
   suraytSerto: string;
@@ -13,6 +15,7 @@ export interface WordQuizStimulusWord {
 
 export interface WordQuizStimulusProps {
   mode: "surayt_to_nl" | "serto_only_to_nl";
+  scriptContext: QuizScriptContext;
   word: WordQuizStimulusWord;
   useUnvocalizedSerto?: boolean;
   repetitions?: number;
@@ -31,6 +34,7 @@ export interface WordQuizStimulusProps {
  */
 export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
   mode,
+  scriptContext,
   word,
   useUnvocalizedSerto = false,
   repetitions = 0,
@@ -40,6 +44,7 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
   examMode = false,
 }) => {
   const theme = useSuryoyeTheme();
+  const preference = useAppStore((s) => s.scriptMode);
 
   if (mode === "serto_only_to_nl") {
     const sertoText =
@@ -69,8 +74,16 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
     );
   }
 
-  const showDual = repetitions <= 1 || latinHintRevealed;
-  const showHintPill = !examMode && repetitions === 2 && !latinHintRevealed && onRevealLatinHint;
+  const resolution = resolveWordStimulusScript({
+    task: mode,
+    scriptContext,
+    preference,
+    examMode,
+    repetitions,
+    latinHintRevealed,
+  });
+  const revealLatinHint =
+    resolution.canRevealLatinHint && onRevealLatinHint ? onRevealLatinHint : null;
   const showAudioPill = !examMode && Boolean(onPlayAudio);
 
   return (
@@ -85,20 +98,20 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
     >
       <DualScriptText
         serto={word.suraytSerto}
-        latin={showDual ? word.suraytLat : undefined}
-        forceMode={showDual ? "dual" : "serto_only"}
+        latin={resolution.displayMode === "serto_only" ? undefined : word.suraytLat}
+        forceMode={resolution.displayMode}
         variant="2xl"
         bold
         align="center"
       />
 
-      {showHintPill && (
+      {revealLatinHint && (
         <Pill
           label="Uitspraak-hint"
           tone="neutral"
           size="md"
           hitSlop={8}
-          onPress={onRevealLatinHint}
+          onPress={revealLatinHint}
           accessibilityLabel="Uitspraak-hint"
           leadingIcon={<Eye size={14} color={theme.textSecondary} />}
           style={styles.inlineAudioPill}

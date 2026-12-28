@@ -17,6 +17,7 @@ interface ScriptLessonBriefingViewProps {
   speakingMode: ScriptSpeakingMode;
   totalTargetCount?: number;
   hasSpeakingSupport: boolean;
+  onToggleSilent: () => void;
   onToggleAutoPlay: () => void;
   onSelectSpeakingMode: (mode: ScriptSpeakingMode) => void;
   onStart: () => void;
@@ -50,6 +51,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
   speakingMode,
   totalTargetCount,
   hasSpeakingSupport,
+  onToggleSilent,
   onToggleAutoPlay,
   onSelectSpeakingMode,
   onStart,
@@ -165,6 +167,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
         speakingMode={speakingMode}
         totalTargetCount={targetCount}
         hasSpeakingSupport={hasSpeakingSupport}
+        onToggleSilent={onToggleSilent}
         onToggleAutoPlay={onToggleAutoPlay}
         onSelectSpeakingMode={onSelectSpeakingMode}
         onClose={() => setSettingsOpen(false)}

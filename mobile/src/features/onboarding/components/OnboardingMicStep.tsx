@@ -79,8 +79,8 @@ export function OnboardingMicStep({
           style={[styles.statusBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           <Text style={[styles.statusText, { color: theme.textSecondary }]}>
-            Geen probleem. Je kunt stil oefenen en de microfoon later altijd aanzetten in je
-            toestelinstellingen.
+            Geen probleem. Je kunt zonder microfoon oefenen en de microfoon later altijd aanzetten
+            in je toestelinstellingen.
           </Text>
           {!canAskAgain && onOpenSettings && (
             <OpenSettingsButton

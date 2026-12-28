@@ -10,6 +10,7 @@ import { suraytAudio } from "../../engine/audio";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { useAppStore } from "../../store/useAppStore";
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
@@ -22,6 +23,7 @@ import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuil
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
+import { resolveQuizFeedbackContext } from "../quiz/model/quizScriptDisplay";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
@@ -37,7 +39,9 @@ export default function ReviewSessionScreen() {
 
   const mode: ReviewSessionMode =
     params.mode === "struggle" ? "struggle" : params.mode === "early" ? "early" : "due";
-  const silentMode = params.silent === "1";
+  const persistedSilentMode = useAppStore((s) => s.reviewSilentMode);
+  const silentMode =
+    params.silent === "1" ? true : params.silent === "0" ? false : persistedSilentMode;
 
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, "/(tabs)/review");
@@ -223,6 +227,7 @@ export default function ReviewSessionScreen() {
               {currentStep.type === "surayt_to_nl" && (
                 <WordQuizStimulus
                   mode="surayt_to_nl"
+                  scriptContext="follow_preference"
                   word={currentStep.word}
                   repetitions={reps}
                   latinHintRevealed={ctrl.latinHintRevealed}
@@ -243,6 +248,7 @@ export default function ReviewSessionScreen() {
               {currentStep.type === "serto_only_to_nl" && (
                 <WordQuizStimulus
                   mode="serto_only_to_nl"
+                  scriptContext="force_serto"
                   word={currentStep.word}
                   useUnvocalizedSerto={currentStep.useUnvocalizedSerto}
                 />
@@ -299,6 +305,10 @@ export default function ReviewSessionScreen() {
                     }
                   : undefined
               }
+              scriptContext={resolveQuizFeedbackContext(
+                currentStep.type,
+                isScriptReviewStep(currentStep)
+              )}
               prefixLabel="Juist: "
               onNext={ctrl.handleNext}
             />

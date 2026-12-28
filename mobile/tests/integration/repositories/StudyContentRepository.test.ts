@@ -1,5 +1,6 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { StudyContentRepository } from "../../../src/core/db/repositories";
+import { ONBOARDING_PREFS_META_KEY } from "../../../src/core/preferences/userPreferencesModel";
 import { appMeta, grammarSections } from "../../../src/db/schema";
 
 describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise progress)", () => {
@@ -112,16 +113,13 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
     expect(repo.getExerciseProgress("read_01")).toEqual({ ex_1_1: "understood" });
   });
 
-  test("onboarding preferences default safely and persist partial updates", async () => {
+  test("onboarding preferences default safely and persist partial updates without script fields", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new StudyContentRepository(db as any);
 
     expect(repo.getOnboardingPreferences()).toEqual({
       completed: false,
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
-      scriptSpeakingEnabled: true,
-      scriptSpeakingMode: "all",
       legalAcceptedAt: null,
       legalVersion: null,
     });
@@ -131,38 +129,66 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
       legalAcceptedAt: acceptedAt,
       legalVersion: "1.0",
     });
+    expect(legalSaved).toEqual({
+      completed: false,
+      learnerProfile: "beginner",
+      legalAcceptedAt: acceptedAt,
+      legalVersion: "1.0",
+    });
     expect(legalSaved.legalAcceptedAt).toBe(acceptedAt);
     expect(legalSaved.legalVersion).toBe("1.0");
 
     const saved = repo.saveOnboardingPreferences({
       completed: true,
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: true,
-      scriptSpeakingEnabled: false,
     });
     expect(saved).toEqual({
       completed: true,
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: true,
-      scriptSpeakingEnabled: false,
-      scriptSpeakingMode: "silent",
       legalAcceptedAt: acceptedAt,
       legalVersion: "1.0",
     });
     expect(repo.getOnboardingPreferences()).toEqual(saved);
+  });
 
-    const toggled = repo.saveOnboardingPreferences({
-      scriptAutoPlayAudio: false,
-      scriptSpeakingEnabled: true,
-    });
-    expect(toggled).toEqual({
+  test("saveOnboardingPreferences preserves raw legacy script and unknown keys in stored JSON", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new StudyContentRepository(db as any);
+    const rawStored = {
       completed: true,
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: false,
-      scriptSpeakingEnabled: true,
-      scriptSpeakingMode: "all",
-      legalAcceptedAt: acceptedAt,
+      legalAcceptedAt: "2026-12-17T10:30:00.000Z",
       legalVersion: "1.0",
+      scriptAutoPlayAudio: true,
+      scriptSpeakingMode: "focus",
+      scriptSpeakingEnabled: false,
+      legacyExtra: "keep-me",
+    };
+    db.insert(appMeta)
+      .values({
+        key: ONBOARDING_PREFS_META_KEY,
+        value: JSON.stringify(rawStored),
+      })
+      .run();
+
+    const updated = repo.saveOnboardingPreferences({
+      legalAcceptedAt: "2026-12-18T08:00:00.000Z",
+    });
+    expect(updated).toEqual({
+      completed: true,
+      learnerProfile: "heritage",
+      legalAcceptedAt: "2026-12-18T08:00:00.000Z",
+      legalVersion: "1.0",
+    });
+
+    const row = db
+      .select()
+      .from(appMeta)
+      .all()
+      .find((entry) => entry.key === ONBOARDING_PREFS_META_KEY);
+    expect(JSON.parse(row!.value)).toEqual({
+      ...rawStored,
+      legalAcceptedAt: "2026-12-18T08:00:00.000Z",
     });
   });
 });

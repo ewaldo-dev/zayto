@@ -7,6 +7,8 @@ import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { SuryoyeButton } from "../../../components/suryoye-ui/SuryoyeButton";
+import { useAppStore } from "../../../store/useAppStore";
+import { QuizScriptContext, resolveQuizFeedbackScriptMode } from "../model/quizScriptDisplay";
 
 interface QuizFeedbackDockProps {
   isCorrect: boolean;
@@ -16,6 +18,7 @@ interface QuizFeedbackDockProps {
   word?: WordRow;
   dialogueSentence?: SentenceRow;
   scriptCorrectAnswer?: { serto: string; sound: string; nameLat: string };
+  scriptContext: QuizScriptContext;
   prefixLabel?: string;
   onReplayAudio?: () => void;
   onNext: () => void;
@@ -29,11 +32,16 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
   word,
   dialogueSentence,
   scriptCorrectAnswer,
+  scriptContext,
   prefixLabel = "Juiste antwoord: ",
   onReplayAudio,
   onNext,
 }) => {
   const theme = useSuryoyeTheme();
+  const preference = useAppStore((s) => s.scriptMode);
+  const scriptMode = resolveQuizFeedbackScriptMode(scriptContext, preference);
+  const showWordSerto = scriptContext === "force_serto" || scriptMode !== "latin_only";
+  const showWordLatin = scriptContext === "force_serto" || scriptMode !== "serto_only";
 
   const scriptMeta = scriptCorrectAnswer
     ? [scriptCorrectAnswer.sound.trim(), scriptCorrectAnswer.nameLat.trim()]
@@ -77,10 +85,15 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
           ) : word ? (
             <>
               {prefixLabel}
-              <Text style={styles.feedbackSerto}>
-                {padSertoText(cleanSertoDisplay(word.suraytSerto))}
-              </Text>
-              {`: ${word.suraytLat} (${word.translationNl})`}
+              {showWordSerto ? (
+                <Text style={styles.feedbackSerto}>
+                  {padSertoText(cleanSertoDisplay(word.suraytSerto))}
+                </Text>
+              ) : null}
+              {showWordSerto && showWordLatin ? ": " : showWordSerto ? " " : null}
+              {showWordLatin ? word.suraytLat : null}
+              {showWordLatin ? " " : null}
+              {`(${word.translationNl})`}
             </>
           ) : null}
         </Text>
@@ -98,7 +111,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
               <DualScriptText
                 serto={dialogueSentence.suraytSerto}
                 latin={dialogueSentence.suraytLat}
-                forceMode="dual"
+                forceMode={scriptMode}
                 variant="md"
                 align="left"
               />

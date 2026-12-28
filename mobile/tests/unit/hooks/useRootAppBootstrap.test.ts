@@ -14,6 +14,10 @@ const mockPurgeTemp = jest.fn(() => {
 const mockSyncUserStats = jest.fn(() => {
   order.push("stats");
 });
+const mockHydrateUserPreferences = jest.fn(() => {
+  order.push("preferences");
+});
+const mockApplyDevExperience = jest.fn();
 const mockInitFeedback = jest.fn(() => {
   order.push("feedback_init");
 });
@@ -32,7 +36,11 @@ jest.mock("../../../src/db/client", () => ({
 }));
 
 jest.mock("../../../src/dev/applyDevExperience", () => ({
-  applyDevExperienceOnStartup: jest.fn(),
+  applyDevExperienceOnStartup: () => mockApplyDevExperience(),
+}));
+
+jest.mock("../../../src/core/preferences/userPreferencesActions", () => ({
+  hydrateUserPreferencesFromDb: () => mockHydrateUserPreferences(),
 }));
 
 jest.mock("../../../src/core/utils/tempRecordingCleanup", () => ({
@@ -76,6 +84,7 @@ describe("useRootAppBootstrap", () => {
     order.length = 0;
     appStateHandler = null;
     jest.clearAllMocks();
+    mockApplyDevExperience.mockReturnValue(null);
     useAppStore.setState({ legalAccepted: false });
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
       appStateHandler = handler as (state: string) => void;
@@ -94,7 +103,14 @@ describe("useRootAppBootstrap", () => {
       expect(result.current.dbReady).toBe(true);
     });
 
-    expect(order).toEqual(["purge", "db", "stats", "feedback_init", "feedback_net_start"]);
+    expect(order).toEqual([
+      "purge",
+      "db",
+      "preferences",
+      "stats",
+      "feedback_init",
+      "feedback_net_start",
+    ]);
     expect(useAppStore.getState().legalAccepted).toBe(true);
     expect(mockSyncSentry).toHaveBeenCalledWith(true, true);
     expect(mockFlushPending).toHaveBeenCalledTimes(1);
@@ -110,6 +126,18 @@ describe("useRootAppBootstrap", () => {
     await unmount();
     expect(mockRemoveAppState).toHaveBeenCalledTimes(1);
     expect(mockStopNetSync).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips a second preference hydration when the dev seed already hydrated", async () => {
+    mockApplyDevExperience.mockReturnValueOnce({ totalXp: 0 });
+
+    const { result, unmount } = await renderHook(() => useRootAppBootstrap());
+    await waitFor(() => {
+      expect(result.current.dbReady).toBe(true);
+    });
+
+    expect(mockHydrateUserPreferences).not.toHaveBeenCalled();
+    await unmount();
   });
 
   it("sets dbError when database initialization fails and recovers on retryInit", async () => {

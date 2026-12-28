@@ -4,6 +4,7 @@ import { Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { useAppStore } from "../../../store/useAppStore";
 
 interface LessonIntroCardProps {
   word: WordRow;
@@ -17,6 +18,8 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
   onPlayAudio,
 }) => {
   const theme = useSuryoyeTheme();
+  const scriptMode = useAppStore((s) => s.scriptMode);
+  const effectiveMode = scriptMode === "dual" ? (showLatin ? "dual" : "serto_only") : scriptMode;
 
   return (
     <View
@@ -27,7 +30,8 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
     >
       <DualScriptText
         serto={word.suraytSerto}
-        latin={showLatin ? word.suraytLat : " "}
+        latin={showLatin || scriptMode === "latin_only" ? word.suraytLat : " "}
+        forceMode={effectiveMode}
         variant="hero"
         bold
         align="center"

@@ -6,6 +6,7 @@ import { ArrowLeft, MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native
 import { EmptyStateView } from "../../components/suryoye-ui/EmptyStateView";
 import { Pill } from "../../components/suryoye-ui/Pill";
 import { SmoothProgressBar } from "../../components/suryoye-ui/SmoothProgressBar";
+import { SILENT_MODE_LABEL_NL } from "../../core/config/learningPreferencesCopy";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -164,8 +165,8 @@ export default function ScriptLessonScreen() {
             bordered
             onPress={ctrl.toggleSilent}
             accessibilityRole="switch"
-            checked={!ctrl.silentMode}
-            accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
+            checked={ctrl.silentMode}
+            accessibilityLabel={SILENT_MODE_LABEL_NL}
             leadingIcon={
               ctrl.silentMode ? (
                 <VolumeX size={14} color={theme.textMuted} />
@@ -188,6 +189,7 @@ export default function ScriptLessonScreen() {
           speakingMode={ctrl.speakingMode}
           totalTargetCount={ctrl.deck.introCards.length}
           hasSpeakingSupport={ctrl.hasSpeakingSupport}
+          onToggleSilent={ctrl.toggleSilent}
           onToggleAutoPlay={ctrl.toggleAutoPlay}
           onSelectSpeakingMode={ctrl.selectSpeakingMode}
           onStart={ctrl.handleStartFromBriefing}

@@ -9,6 +9,7 @@ import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
 import { TrackerRepository } from "./TrackerRepository";
+import { UserPreferencesRepository } from "./UserPreferencesRepository";
 import { WordRepository } from "./WordRepository";
 
 export { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
@@ -113,6 +114,17 @@ export {
   ComputeNextCard,
   ComputeNextDialogueCard,
 } from "./TrackerRepository";
+export {
+  UserPreferencesRepository,
+  CompleteOnboardingInput,
+  CompleteOnboardingResult,
+} from "./UserPreferencesRepository";
+export type {
+  DictionaryFilter,
+  DictionarySortMode,
+  ScriptDisplayMode,
+  UserPreferences,
+} from "../../preferences/userPreferencesModel";
 
 export const alphabetRepository = new AlphabetRepository();
 export const studyContentRepository = new StudyContentRepository();
@@ -126,3 +138,4 @@ export const devSeedRepository = new DevSeedRepository();
 export const speakingProgressRepository = new SpeakingProgressRepository();
 export const scriptSpeakingRepository = new ScriptSpeakingRepository();
 export const trackerRepository = new TrackerRepository();
+export const userPreferencesRepository = new UserPreferencesRepository();

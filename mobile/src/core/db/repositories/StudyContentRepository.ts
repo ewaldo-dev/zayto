@@ -11,7 +11,11 @@ import {
   verbConjugations,
   VerbConjugationRow,
 } from "../../../db/schema";
-import type { ScriptSpeakingMode } from "./ScriptSpeakingRepository";
+import {
+  buildMergedOnboardingPreferencesJson,
+  parseOnboardingPreferences,
+} from "../../preferences/onboardingPreferencesModel";
+import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
 import { BaseRepository } from "./BaseRepository";
 import {
   mapCultureRow,
@@ -24,7 +28,6 @@ import type {
   CultureNoteItem,
   ExerciseQuestionStatus,
   GrammarSectionItem,
-  LearnerProfile,
   LessonExerciseItem,
   OnboardingPreferences,
   ReadingPreferences,
@@ -454,87 +457,29 @@ export class StudyContentRepository extends BaseRepository {
   }
 
   public getOnboardingPreferences(): OnboardingPreferences {
-    const defaults: OnboardingPreferences = {
-      completed: false,
-      learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
-      scriptSpeakingEnabled: true,
-      scriptSpeakingMode: "all",
-      legalAcceptedAt: null,
-      legalVersion: null,
-    };
     const row = this.db
       .select({ value: appMeta.value })
       .from(appMeta)
-      .where(eq(appMeta.key, "user_onboarding_prefs"))
+      .where(eq(appMeta.key, ONBOARDING_PREFS_META_KEY))
       .get();
-    if (!row) return defaults;
-    const parsed = safeJsonParse<Partial<Record<string, unknown>>>(row.value, {});
-    const profile: LearnerProfile =
-      parsed.learnerProfile === "heritage" || parsed.learnerProfile === "reader"
-        ? parsed.learnerProfile
-        : "beginner";
-    const defaultSpeaking = profile !== "heritage";
-    const legacyEnabled =
-      typeof parsed.scriptSpeakingEnabled === "boolean"
-        ? parsed.scriptSpeakingEnabled
-        : defaultSpeaking;
-    const rawMode = parsed.scriptSpeakingMode;
-    const scriptSpeakingMode: ScriptSpeakingMode =
-      rawMode === "silent" || rawMode === "focus" || rawMode === "all"
-        ? rawMode
-        : legacyEnabled
-          ? "all"
-          : "silent";
-    const legalAcceptedAt =
-      typeof parsed.legalAcceptedAt === "string" && parsed.legalAcceptedAt.trim().length > 0
-        ? parsed.legalAcceptedAt
-        : null;
-    const legalVersion =
-      typeof parsed.legalVersion === "string" && parsed.legalVersion.trim().length > 0
-        ? parsed.legalVersion
-        : null;
-    return {
-      completed: Boolean(parsed.completed),
-      learnerProfile: profile,
-      scriptAutoPlayAudio: Boolean(parsed.scriptAutoPlayAudio),
-      scriptSpeakingEnabled: scriptSpeakingMode !== "silent",
-      scriptSpeakingMode,
-      legalAcceptedAt,
-      legalVersion,
-    };
+    return parseOnboardingPreferences(row?.value);
   }
 
   public saveOnboardingPreferences(patch: Partial<OnboardingPreferences>): OnboardingPreferences {
-    const current = this.getOnboardingPreferences();
-    let nextMode: ScriptSpeakingMode = current.scriptSpeakingMode;
-    if (
-      patch.scriptSpeakingMode === "silent" ||
-      patch.scriptSpeakingMode === "focus" ||
-      patch.scriptSpeakingMode === "all"
-    ) {
-      nextMode = patch.scriptSpeakingMode;
-    } else if (typeof patch.scriptSpeakingEnabled === "boolean") {
-      nextMode = patch.scriptSpeakingEnabled
-        ? current.scriptSpeakingMode === "focus"
-          ? "focus"
-          : "all"
-        : "silent";
-    }
-    const next: OnboardingPreferences = {
-      ...current,
-      ...patch,
-      scriptSpeakingMode: nextMode,
-      scriptSpeakingEnabled: nextMode !== "silent",
-    };
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, ONBOARDING_PREFS_META_KEY))
+      .get();
+    const { preferences, valueJson } = buildMergedOnboardingPreferencesJson(row?.value, patch);
     this.db
       .insert(appMeta)
-      .values({ key: "user_onboarding_prefs", value: JSON.stringify(next) })
+      .values({ key: ONBOARDING_PREFS_META_KEY, value: valueJson })
       .onConflictDoUpdate({
         target: appMeta.key,
-        set: { value: JSON.stringify(next) },
+        set: { value: valueJson },
       })
       .run();
-    return next;
+    return preferences;
   }
 }
