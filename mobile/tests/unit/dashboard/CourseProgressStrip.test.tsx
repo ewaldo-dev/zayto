@@ -12,15 +12,14 @@ import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
-  Award: () => null,
-  BookOpen: () => null,
   ChevronRight: () => null,
 }));
 
 function makeLesson(
   id: string,
   orderIndex: number,
-  chapterState: LessonWithProgress["chapterState"]
+  chapterState: LessonWithProgress["chapterState"],
+  progressPercent?: number
 ): LessonWithProgress {
   return {
     id,
@@ -36,11 +35,11 @@ function makeLesson(
     totalWords: 10,
     learnedWords: chapterState === "passed" ? 10 : 0,
     masteredWords: 0,
-    progressPercent: chapterState === "passed" ? 100 : 0,
+    progressPercent: progressPercent ?? (chapterState === "passed" ? 100 : 0),
     examPassed: chapterState === "passed",
     bestExamScore: chapterState === "passed" ? 90 : null,
-    needsRemediation: false,
-    hasAttemptedExam: chapterState === "passed",
+    needsRemediation: chapterState === "needs_remediation",
+    hasAttemptedExam: chapterState === "passed" || chapterState === "needs_remediation",
     chapterState,
   };
 }
@@ -51,15 +50,20 @@ function makeSnapshot(overrides: {
   totalChapters: number;
   pendingExamsCount?: number;
   isScriptGateActive?: boolean;
+  isPhaseExamReady?: boolean;
+  phaseExamPassed?: boolean;
+  customStates?: { state: LessonWithProgress["chapterState"]; pct?: number }[];
 }): LearningProgressSnapshot {
   const phase = LEARNING_PHASES[overrides.phaseIndex];
-  const lessons = Array.from({ length: overrides.totalChapters }, (_, idx) =>
-    makeLesson(
+  const lessons = Array.from({ length: overrides.totalChapters }, (_, idx) => {
+    const custom = overrides.customStates?.[idx];
+    return makeLesson(
       `lesson_${idx + 1}`,
       phase.minOrder + idx,
-      idx < overrides.passedChapters ? "passed" : "upcoming"
-    )
-  );
+      custom ? custom.state : idx < overrides.passedChapters ? "passed" : "upcoming",
+      custom?.pct
+    );
+  });
   const currentPhase: PhaseProgressSummary = {
     phase,
     lessons,
@@ -67,10 +71,10 @@ function makeSnapshot(overrides: {
     totalChapters: overrides.totalChapters,
     allChaptersPassed: overrides.passedChapters === overrides.totalChapters,
     phaseExamKey: `phase_${phase.id}`,
-    phaseExamPassed: false,
+    phaseExamPassed: overrides.phaseExamPassed ?? false,
     phaseExamNeedsRemediation: false,
     phaseExamBestScore: null,
-    isPhaseExamReady: false,
+    isPhaseExamReady: overrides.isPhaseExamReady ?? false,
     isPhaseUnlocked: true,
     phaseLockMessageNl: null,
     isPhaseExamUnlocked: false,
@@ -95,111 +99,150 @@ function makeSnapshot(overrides: {
 }
 
 describe("CourseProgressStrip", () => {
-  test("renders script phase title without numberOfLines clipping and compact ratio counter", async () => {
+  beforeEach(() => {
+    useAppStore.setState({ themeMode: "light" });
+  });
+
+  test("renders full-width mode (compact=false) with full phase title and calm proximity copy", async () => {
     const snapshot = makeSnapshot({
       phaseIndex: 0,
-      passedChapters: 0,
+      passedChapters: 2,
       totalChapters: 4,
-      isScriptGateActive: true,
     });
     const { getByText, getByRole } = await render(
-      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+      <CourseProgressStrip progress={snapshot} compact={false} onPress={jest.fn()} />
     );
 
-    const titleNode = getByText("Fase 1: Het schrift");
+    const titleNode = getByText("Fase 2: Eerste gesprekken", { includeHiddenElements: true });
     expect(titleNode.props.numberOfLines).toBeUndefined();
-    expect(getByText("0/6")).toBeTruthy();
+    expect(getByText("2/4", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      getByText("Nog 2 hoofdstukken tot Fasetoets 2", { includeHiddenElements: true })
+    ).toBeTruthy();
 
-    const card = getByRole("button");
-    expect(card.props.accessible).toBe(true);
-    expect(card.props.accessibilityLabel).toBe("Fase 1: Het schrift, 0 van 6 lessen behaald");
+    expect(getByRole("button").props.accessibilityLabel).toBe(
+      "Fase 2: Eerste gesprekken, 2 van 4 hoofdstukken gehaald"
+    );
   });
 
-  test("renders Fase 3 title in full without numberOfLines clipping and compact counter", async () => {
+  test("renders Option B2 compact mode with no normal-progress subtext and 8px pill segments", async () => {
     const snapshot = makeSnapshot({
-      phaseIndex: 1,
-      passedChapters: 0,
+      phaseIndex: 0,
+      passedChapters: 2,
       totalChapters: 4,
     });
-    const { getByText, getByRole } = await render(
-      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+    const { getByText, queryByText, toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
     );
 
-    const titleNode = getByText("Fase 3: Eerste zinnen & praatjes");
-    expect(titleNode.props.numberOfLines).toBeUndefined();
-    expect(getByText("0/4")).toBeTruthy();
+    expect(getByText("Fase 2", { includeHiddenElements: true })).toBeTruthy();
+    expect(getByText("2/4", { includeHiddenElements: true })).toBeTruthy();
+    expect(queryByText("Eerste gesprekken", { includeHiddenElements: true })).toBeNull();
+    expect(queryByText(/Nog 2/i, { includeHiddenElements: true })).toBeNull();
 
-    const card = getByRole("button");
-    expect(card.props.accessible).toBe(true);
-    expect(card.props.accessibilityLabel).toBe(
-      "Fase 3: Eerste zinnen & praatjes, 0 van 4 hoofdstukken gehaald"
-    );
+    const serialized = JSON.stringify(toJSON());
+    expect(serialized).toContain('"height":8');
+    expect(serialized).toContain('"borderRadius":4');
   });
 
-  test("renders longest phase title and double-digit counts with pending exam badge separately", async () => {
-    const snapshot7 = makeSnapshot({
+  test("renders calm exam status line in compact mode only for pending exams, phase exam ready, or passed", async () => {
+    const pendingSnapshot = makeSnapshot({
       phaseIndex: 5,
       passedChapters: 3,
       totalChapters: 5,
-      pendingExamsCount: 1,
-    });
-    const render7 = await render(<CourseProgressStrip progress={snapshot7} onPress={jest.fn()} />);
-    expect(
-      render7.getByText("Fase 7: Verdieping alledaags leven").props.numberOfLines
-    ).toBeUndefined();
-    expect(render7.getByText("Toets klaar")).toBeTruthy();
-    expect(render7.getByText("3/5")).toBeTruthy();
-    expect(render7.getByText("Nog 2 hoofdstukken tot Fasetoets 7")).toBeTruthy();
-    expect(render7.getByRole("button").props.accessibilityLabel).toBe(
-      "Fase 7: Verdieping alledaags leven, 3 van 5 hoofdstukken gehaald, 1 toets staat klaar"
-    );
-
-    const snapshot10 = makeSnapshot({
-      phaseIndex: 8,
-      passedChapters: 10,
-      totalChapters: 10,
       pendingExamsCount: 2,
     });
-    const render10 = await render(
-      <CourseProgressStrip progress={snapshot10} onPress={jest.fn()} />
+    const pendingRender = await render(
+      <CourseProgressStrip progress={pendingSnapshot} compact onPress={jest.fn()} />
     );
-    expect(render10.getByText("Fase 10: Vloeiend spreken").props.numberOfLines).toBeUndefined();
-    expect(render10.getByText("2 toetsen")).toBeTruthy();
-    expect(render10.getByText("10/10")).toBeTruthy();
-    expect(render10.getByRole("button").props.accessibilityLabel).toBe(
-      "Fase 10: Vloeiend spreken, 10 van 10 hoofdstukken gehaald, 2 toetsen staan klaar"
+    expect(pendingRender.getByText("Fase 7", { includeHiddenElements: true })).toBeTruthy();
+    expect(pendingRender.getByText("2 toetsen klaar", { includeHiddenElements: true })).toBeTruthy();
+    expect(pendingRender.getByRole("button").props.accessibilityLabel).toBe(
+      "Fase 7: Verdieping alledaags leven, 3 van 5 hoofdstukken gehaald, 2 toetsen staan klaar"
     );
+
+    const readySnapshot = makeSnapshot({
+      phaseIndex: 0,
+      passedChapters: 4,
+      totalChapters: 4,
+      isPhaseExamReady: true,
+    });
+    const readyRender = await render(
+      <CourseProgressStrip progress={readySnapshot} compact onPress={jest.fn()} />
+    );
+    expect(readyRender.getByText("Fasetoets klaar", { includeHiddenElements: true })).toBeTruthy();
+
+    const passedSnapshot = makeSnapshot({
+      phaseIndex: 0,
+      passedChapters: 4,
+      totalChapters: 4,
+      phaseExamPassed: true,
+    });
+    const passedRender = await render(
+      <CourseProgressStrip progress={passedSnapshot} compact onPress={jest.fn()} />
+    );
+    expect(passedRender.getByText("Fase behaald", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  test("distinguishes ready_for_exam/needs_remediation (80%) and in_progress (18-68%) honestly within one olive family (Guardrail #8)", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const snapshot = makeSnapshot({
+      phaseIndex: 0,
+      passedChapters: 1,
+      totalChapters: 4,
+      customStates: [
+        { state: "passed", pct: 100 },
+        { state: "ready_for_exam", pct: 100 },
+        { state: "in_progress", pct: 45 },
+        { state: "upcoming", pct: 0 },
+      ],
+    });
+    const { toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
+    );
+
+    const serialized = JSON.stringify(toJSON());
+    expect(serialized).toContain('"width":"80%"');
+    expect(serialized).toContain('"width":"45%"');
+    expect(serialized).toContain(theme.oliveText);
+    expect(serialized).toContain(theme.borderStrong);
+    expect(serialized).not.toContain(theme.primaryText);
   });
 
   test.each(["light", "dark"] as const)(
-    "renders cardless on background with flush-left alignment and WCAG AA rail tokens (%s mode)",
+    "renders elevated Bento SurfaceCard with single-family olive and borderStrong tracks (%s mode)",
     async (mode) => {
       useAppStore.setState({ themeMode: mode });
       const theme = buildSuryoyeTheme(mode);
       const snapshot = makeSnapshot({
         phaseIndex: 0,
-        passedChapters: 2,
+        passedChapters: 0,
         totalChapters: 4,
+        isScriptGateActive: true,
       });
 
-      const { getByRole, toJSON } = await render(
-        <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+      const { getByRole, getByText, toJSON } = await render(
+        <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
       );
 
-      const strip = getByRole("button");
-      const containerStyle = StyleSheet.flatten(strip.props.style as never) as {
+      expect(getByText("Fase 1", { includeHiddenElements: true })).toBeTruthy();
+      expect(getByText("0/6", { includeHiddenElements: true })).toBeTruthy();
+
+      const card = getByRole("button");
+      const cardStyle = StyleSheet.flatten(card.props.style as never) as {
+        flex?: number;
+        minWidth?: number;
+        overflow?: string;
         backgroundColor?: string;
-        marginHorizontal?: number;
-        paddingHorizontal?: number;
-        minHeight?: number;
+        borderColor?: string;
       };
-      expect(containerStyle.backgroundColor).toBe("transparent");
-      expect(containerStyle.marginHorizontal).toBe(-8);
-      expect(containerStyle.paddingHorizontal).toBe(8);
-      expect(containerStyle.minHeight).toBeGreaterThanOrEqual(44);
+      expect(cardStyle.flex).toBe(1);
+      expect(cardStyle.minWidth).toBe(0);
+      expect(cardStyle.overflow).toBe("hidden");
+      expect(cardStyle.backgroundColor).toBe(theme.surfaceElevated);
+      expect(cardStyle.borderColor).toBe(theme.border);
 
       const serialized = JSON.stringify(toJSON());
-      expect(serialized).toContain(theme.railCompleted);
       expect(serialized).toContain(theme.borderStrong);
     }
   );

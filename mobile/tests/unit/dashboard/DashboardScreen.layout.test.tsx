@@ -44,6 +44,11 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
       currentPhase: null,
       totalChaptersCount: 0,
       isScriptGateActive: true,
+      scriptPhase: {
+        completedCount: 1,
+        totalCount: 6,
+        lessons: [],
+      },
     },
     breakdown: {
       learningCount: 0,
@@ -76,8 +81,12 @@ jest.mock("../../../src/features/dashboard/components/DashboardHeroCard", () => 
 }));
 
 jest.mock("../../../src/features/dashboard/components/CourseProgressStrip", () => ({
-  CourseProgressStrip: () =>
-    mockCreateElement(mockText, { testID: "dashboard-course-marker" }, "COURSE"),
+  CourseProgressStrip: ({ compact }: { compact?: boolean }) =>
+    mockCreateElement(
+      mockText,
+      { testID: "dashboard-course-marker" },
+      `COURSE:${compact ? "compact" : "full"}`
+    ),
 }));
 
 jest.mock("../../../src/features/dashboard/components/WordOfTheDayCard", () => ({
@@ -100,30 +109,34 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     });
   });
 
-  test("renders sections in order: Hero -> Backup banner -> CourseProgressStrip -> DailyGoalStrip -> Alphabet overview", async () => {
-    const { toJSON } = await render(<DashboardScreen />);
+  test("renders sections in order: Hero -> Backup banner -> Progress Bento (DailyGoal left, Course compact right) -> Alphabet overview", async () => {
+    const { toJSON, getByTestId } = await render(<DashboardScreen />);
     const serialized = JSON.stringify(toJSON());
 
     const heroIdx = serialized.indexOf("dashboard-hero-marker");
     const backupIdx = serialized.indexOf("dashboard-backup-upgrade-notice");
-    const courseIdx = serialized.indexOf("dashboard-course-marker");
+    const bentoIdx = serialized.indexOf("dashboard-progress-bento");
     const goalIdx = serialized.indexOf("Dagdoel");
+    const courseIdx = serialized.indexOf("dashboard-course-marker");
     const alphabetIdx = serialized.indexOf("Alfabetoverzicht (22 letters)");
 
     expect(heroIdx).toBeGreaterThan(-1);
     expect(backupIdx).toBeGreaterThan(heroIdx);
-    expect(courseIdx).toBeGreaterThan(backupIdx);
-    expect(goalIdx).toBeGreaterThan(courseIdx);
-    expect(alphabetIdx).toBeGreaterThan(goalIdx);
+    expect(bentoIdx).toBeGreaterThan(backupIdx);
+    expect(goalIdx).toBeGreaterThan(bentoIdx);
+    expect(courseIdx).toBeGreaterThan(goalIdx);
+    expect(alphabetIdx).toBeGreaterThan(courseIdx);
+    expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:compact");
   });
 
-  test("omits DailyGoalStrip and backup banner cleanly when inactive (0 XP + seen notice)", async () => {
+  test("omits DailyGoalStrip and renders CourseProgressStrip full-width when todayXp is 0 (Guardrail #1)", async () => {
     mockIsBackupNoticeSeen.mockReturnValue(true);
     useAppStore.setState({ todayXp: 0 });
 
-    const { queryByTestId, queryByText } = await render(<DashboardScreen />);
+    const { queryByTestId, queryByText, getByTestId } = await render(<DashboardScreen />);
     expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
     expect(queryByText("Dagdoel", { includeHiddenElements: true })).toBeNull();
+    expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:full");
   });
 
   test("keeps >= 44x44pt Settings hit area inside safe bounds without overlap", async () => {

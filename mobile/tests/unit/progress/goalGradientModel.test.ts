@@ -99,6 +99,7 @@ describe("goalGradientModel", () => {
       expect(zero.hintNl).toBeUndefined();
       expect(zero.inlineStatusNl).toBe("Vandaag: 0/100 XP");
       expect(zero.compactInlineNl).toBe("Dagdoel: 0 / 100 XP");
+      expect(zero.compactValueNl).toBe("0/100 XP");
 
       const early = formatDailyGoalProgressNl(49, 100);
       expect(early.pct).toBe(49);
@@ -107,6 +108,7 @@ describe("goalGradientModel", () => {
       expect(early.hintNl).toBeUndefined();
       expect(early.inlineStatusNl).toBe("Vandaag: 49/100 XP");
       expect(early.compactInlineNl).toBe("Dagdoel: 49 / 100 XP");
+      expect(early.compactValueNl).toBe("49/100 XP");
     });
 
     it("switches to remaining distance at 50% and above", () => {
@@ -115,11 +117,13 @@ describe("goalGradientModel", () => {
       expect(half.hintNl).toBe("Nog 50 XP tot je dagdoel");
       expect(half.inlineStatusNl).toBe("Vandaag: 50/100 XP (nog 50 XP)");
       expect(half.compactInlineNl).toBe("Dagdoel: 50 / 100 XP (nog 50 XP)");
+      expect(half.compactValueNl).toBe("Nog 50 XP");
 
       const near = formatDailyGoalProgressNl(75, 100);
       expect(near.remainingXp).toBe(25);
       expect(near.hintNl).toBe("Nog 25 XP tot je dagdoel");
       expect(near.inlineStatusNl).toBe("Vandaag: 75/100 XP (nog 25 XP)");
+      expect(near.compactValueNl).toBe("Nog 25 XP");
     });
 
     it("shows honest earned XP above daily goal while clamping bar to 100%", () => {
@@ -131,6 +135,7 @@ describe("goalGradientModel", () => {
       expect(over.hintNl).toBe("Dagdoel behaald");
       expect(over.inlineStatusNl).toBe("Vandaag: 140/100 XP (doel behaald)");
       expect(over.compactInlineNl).toBe("Dagdoel: 140 / 100 XP (behaald)");
+      expect(over.compactValueNl).toBe("140 XP");
     });
 
     it("guards dailyGoalXp <= 0, NaN, and negative values safely", () => {
@@ -144,6 +149,7 @@ describe("goalGradientModel", () => {
         hintNl: undefined,
         inlineStatusNl: "Vandaag: 30 XP",
         compactInlineNl: "Dagdoel: 30 XP",
+        compactValueNl: "30 XP",
       });
 
       const negative = formatDailyGoalProgressNl(-10, -50);

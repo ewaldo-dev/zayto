@@ -6,7 +6,7 @@ import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
-  CheckCircle2: () => null,
+  Check: () => null,
   ChevronRight: () => null,
 }));
 
@@ -20,60 +20,78 @@ describe("DailyGoalStrip", () => {
     expect(toJSON()).toBeNull();
   });
 
-  test("renders interactive GoalProgressCard below 50% without filler hint", async () => {
+  test("renders saffron ring Bento tile with compact fraction below 50%", async () => {
     useAppStore.setState({ todayXp: 30, dailyGoalXp: 100 });
-    const { getByRole, queryByText } = await render(<DailyGoalStrip onPress={jest.fn()} />);
+    const theme = buildSuryoyeTheme("light");
+    const { getByRole, getByText, queryByText, toJSON } = await render(
+      <DailyGoalStrip onPress={jest.fn()} />
+    );
 
-    expect(getByRole("button").props.accessibilityLabel).toBe("Dagdoel: 30 / 100 XP, 30%");
+    const button = getByRole("button");
+    expect(button.props.accessibilityLabel).toBe("Dagdoel: 30 / 100 XP, 30%");
+    expect(getByText("Dagdoel", { includeHiddenElements: true })).toBeTruthy();
+    expect(getByText("30/100 XP", { includeHiddenElements: true })).toBeTruthy();
     expect(queryByText(/Nog \d+ XP/i, { includeHiddenElements: true })).toBeNull();
+
+    const serialized = JSON.stringify(toJSON());
+    expect(serialized).toContain(theme.saffronIndicator);
+    expect(serialized).toContain(theme.borderStrong);
   });
 
-  test("renders interactive GoalProgressCard with Small-Area hint at 50%-99% and invokes onPress", async () => {
-    useAppStore.setState({ todayXp: 75, dailyGoalXp: 100 });
+  test("switches to single Small-Area value at 50%-99% and invokes onPress", async () => {
+    useAppStore.setState({ todayXp: 55, dailyGoalXp: 100 });
     const onPress = jest.fn();
 
-    const { getByText, getByRole } = await render(<DailyGoalStrip onPress={onPress} />);
+    const { getByText, getByRole, queryByText } = await render(
+      <DailyGoalStrip onPress={onPress} />
+    );
     const button = getByRole("button");
     expect(button.props.accessibilityLabel).toBe(
-      "Dagdoel: 75 / 100 XP, 75%. Nog 25 XP tot je dagdoel"
+      "Dagdoel: 55 / 100 XP, 55%. Nog 45 XP tot je dagdoel"
     );
     expect(getByText("Dagdoel", { includeHiddenElements: true })).toBeTruthy();
-    expect(getByText("75 / 100 XP", { includeHiddenElements: true })).toBeTruthy();
-    expect(getByText("Nog 25 XP tot je dagdoel", { includeHiddenElements: true })).toBeTruthy();
+    expect(getByText("Nog 45 XP", { includeHiddenElements: true })).toBeTruthy();
+    expect(queryByText("55 / 100 XP", { includeHiddenElements: true })).toBeNull();
 
     fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   test.each(["light", "dark"] as const)(
-    "collapses to a calm 1-line neutral row at >= 100% with honest XP (%s mode)",
+    "renders closed olive ring with honest earned XP and no duplicate Behaald copy at >= 100% (%s mode)",
     async (mode) => {
       useAppStore.setState({ themeMode: mode, todayXp: 144, dailyGoalXp: 100 });
       const theme = buildSuryoyeTheme(mode);
       const onPress = jest.fn();
 
-      const { getByRole, getByText, queryByText } = await render(
+      const { getByRole, getByText, queryByText, toJSON } = await render(
         <DailyGoalStrip onPress={onPress} />
       );
 
       const button = getByRole("button");
-      expect(button.props.accessible).toBe(true);
       expect(button.props.accessibilityLabel).toBe("Dagdoel behaald, 144 / 100 XP");
 
-      const rowStyle = StyleSheet.flatten(button.props.style as never) as {
-        minHeight?: number;
+      const cardStyle = StyleSheet.flatten(button.props.style as never) as {
+        flex?: number;
+        minWidth?: number;
         overflow?: string;
         backgroundColor?: string;
         borderColor?: string;
       };
-      expect(rowStyle.minHeight).toBeGreaterThanOrEqual(44);
-      expect(rowStyle.overflow).toBe("hidden");
-      expect(rowStyle.backgroundColor).toBe(theme.surface);
-      expect(rowStyle.borderColor).toBe(theme.border);
+      expect(cardStyle.flex).toBe(1);
+      expect(cardStyle.minWidth).toBe(0);
+      expect(cardStyle.overflow).toBe("hidden");
+      expect(cardStyle.backgroundColor).toBe(theme.surfaceElevated);
+      expect(cardStyle.borderColor).toBe(theme.border);
 
-      expect(getByText("Dagdoel behaald", { includeHiddenElements: true })).toBeTruthy();
-      expect(getByText("144 / 100 XP", { includeHiddenElements: true })).toBeTruthy();
-      expect(queryByText("Dagdoel", { includeHiddenElements: true })).toBeNull();
+      expect(getByText("Dagdoel", { includeHiddenElements: true })).toBeTruthy();
+      expect(getByText("144 XP", { includeHiddenElements: true })).toBeTruthy();
+      expect(queryByText("Behaald", { includeHiddenElements: true })).toBeNull();
+      expect(queryByText("Dagdoel behaald", { includeHiddenElements: true })).toBeNull();
+
+      const serialized = JSON.stringify(toJSON());
+      expect(serialized).toContain(theme.oliveText);
+      expect(serialized).toContain(theme.borderStrong);
 
       fireEvent.press(button);
       expect(onPress).toHaveBeenCalledTimes(1);

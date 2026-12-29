@@ -11,6 +11,7 @@ export * from "./overlays/SheetHeader";
 export * from "./overlays/SheetRows";
 export * from "./feedback/EmptyStateView";
 export * from "./feedback/ResultHero";
+export * from "./display/CircularProgressRing";
 export * from "./display/GoalProgressCard";
 export * from "./display/LevelBadge";
 export * from "./display/SmoothProgressBar";

@@ -4,6 +4,7 @@ import * as ui from "@suryoye-ui";
 import type {
   AudioIconButtonProps,
   BottomSheetProps,
+  CircularProgressRingProps,
   PillTone,
   SectionHeaderProps,
   SectionHeaderVariant,
@@ -16,6 +17,7 @@ describe("@suryoye-ui public API", () => {
   test("exposes every pure UI component from the public barrel", () => {
     expect(ui.AudioIconButton).toBeDefined();
     expect(ui.BottomSheet).toBeDefined();
+    expect(ui.CircularProgressRing).toBeDefined();
     expect(ui.EmptyStateView).toBeDefined();
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
@@ -83,6 +85,7 @@ describe("@suryoye-ui public API", () => {
       option?: SegmentedControlOption<string>;
       audioProps?: AudioIconButtonProps;
       sheetProps?: BottomSheetProps;
+      ringProps?: CircularProgressRingProps;
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
       surfaceCardProps?: SurfaceCardProps;

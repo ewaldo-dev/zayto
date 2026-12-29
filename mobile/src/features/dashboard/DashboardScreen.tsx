@@ -133,6 +133,11 @@ export default function DashboardScreen() {
 
   const hasAnyProgress =
     totalXp > 0 || totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped;
+  const showDailyGoalTile = todayXp > 0;
+  const hasCourseProgress = Boolean(
+    (progress.isScriptGateActive && progress.scriptPhase) ||
+      (progress.currentPhase && progress.totalChaptersCount > 0)
+  );
   const showBackupUpgradeNotice =
     Platform.OS !== "web" &&
     onboardingPrefs.completed &&
@@ -321,11 +326,17 @@ export default function DashboardScreen() {
           </SurfaceCard>
         ) : null}
 
-        {/* 4. Compact Cardless Course Progress Strip (Part 1 Script or Active Phase) */}
-        <CourseProgressStrip progress={progress} onPress={openLearnPath} />
-
-        {/* 5. Compact Daily Goal Strip (only once todayXp > 0, Guardrail #1) */}
-        <DailyGoalStrip onPress={openStats} />
+        {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments; full-width at 0 XP) */}
+        {(showDailyGoalTile || hasCourseProgress) && (
+          <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
+            <DailyGoalStrip onPress={openStats} />
+            <CourseProgressStrip
+              progress={progress}
+              compact={showDailyGoalTile}
+              onPress={openLearnPath}
+            />
+          </View>
+        )}
 
         {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
@@ -497,6 +508,11 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     flexWrap: "wrap",
     gap: 8,
+  },
+  progressBentoRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 14,
   },
   bentoRow: {
     flexDirection: "row",

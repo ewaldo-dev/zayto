@@ -29,8 +29,9 @@ export function clampProgressPct(progressPct: number): number {
 
 /**
  * Calm, ease-out animated linear progress bar shared across script, review,
- * vocabulary, and reading exercise flows. Animates via GPU `scaleX` with static
- * `transformOrigin: "left"` so no Yoga layout recalculations or onLayout flashes occur.
+ * vocabulary, exam, and reading flows. Animates percentage width on the UI thread
+ * with an explicit pill cap radius so both ends stay cleanly rounded at every
+ * percentage without first-paint `onLayout` flashes.
  */
 export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   progressPct,
@@ -44,6 +45,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   const theme = useSuryoyeTheme();
   const reducedMotion = Boolean(useReducedMotion());
   const clamped = clampProgressPct(progressPct);
+  const capRadius = Math.min(radius, height / 2);
   const animatedProgress = useSharedValue(clamped);
 
   useEffect(() => {
@@ -57,9 +59,14 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
     );
   }, [clamped, animatedProgress, reducedMotion]);
 
-  const fillStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: animatedProgress.value / 100 }],
-  }));
+  const fillStyle = useAnimatedStyle(() => {
+    const p = animatedProgress.value;
+    return {
+      width: `${p}%`,
+      minWidth: p > 0 ? height : 0,
+      opacity: p <= 0 ? 0 : Math.min(1, p / 2),
+    };
+  }, [animatedProgress, height]);
 
   return (
     <View
@@ -73,7 +80,11 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >
       <Animated.View
-        style={[styles.fill, { backgroundColor: fillColor ?? theme.primary }, fillStyle]}
+        style={[
+          styles.fill,
+          { backgroundColor: fillColor ?? theme.primary, borderRadius: capRadius },
+          fillStyle,
+        ]}
       />
     </View>
   );
@@ -89,8 +100,6 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   fill: {
-    width: "100%",
     height: "100%",
-    transformOrigin: "left",
   },
 });

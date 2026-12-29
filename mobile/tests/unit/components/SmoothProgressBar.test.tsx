@@ -66,9 +66,37 @@ describe("SmoothProgressBar", () => {
 
     await rerender(<SmoothProgressBar progressPct={50} fullWidth style={{ width: "80%" }} />);
     const overriddenStyle = StyleSheet.flatten(toJSON()?.props.style) as {
-      flex?: number;
       width?: string;
     };
     expect(overriddenStyle.width).toBe("80%");
+  });
+
+  test("renders pill-capped percentage width fill without scaleX and hides cleanly at 0%", async () => {
+    const { toJSON } = await render(<SmoothProgressBar progressPct={55} height={6} radius={999} />);
+
+    const tree = toJSON() as { children?: { props?: { style?: unknown } }[] } | null;
+    const fillStyle = StyleSheet.flatten(tree?.children?.[0]?.props?.style as never) as {
+      width?: string;
+      minWidth?: number;
+      opacity?: number;
+      borderRadius?: number;
+      transform?: unknown;
+    };
+    expect(fillStyle.width).toBe("55%");
+    expect(fillStyle.minWidth).toBe(6);
+    expect(fillStyle.opacity).toBe(1);
+    expect(fillStyle.borderRadius).toBe(3);
+    expect(fillStyle.transform).toBeUndefined();
+
+    const zeroRender = await render(<SmoothProgressBar progressPct={0} height={6} radius={999} />);
+    const zeroTree = zeroRender.toJSON() as { children?: { props?: { style?: unknown } }[] } | null;
+    const zeroFillStyle = StyleSheet.flatten(zeroTree?.children?.[0]?.props?.style as never) as {
+      width?: string;
+      minWidth?: number;
+      opacity?: number;
+    };
+    expect(zeroFillStyle.width).toBe("0%");
+    expect(zeroFillStyle.minWidth).toBe(0);
+    expect(zeroFillStyle.opacity).toBe(0);
   });
 });

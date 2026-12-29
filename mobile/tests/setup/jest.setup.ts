@@ -147,6 +147,32 @@ jest.mock("react-native-keyboard-controller", () => ({
   },
 }));
 
+jest.mock("react-native-svg", () => {
+  const SvgMock = ({
+    children,
+    ...props
+  }: {
+    children?: mockReact.ReactNode;
+    [key: string]: unknown;
+  }) => mockReact.createElement(mockView, props, children);
+
+  return {
+    __esModule: true,
+    default: SvgMock,
+    Svg: SvgMock,
+    Circle: SvgMock,
+    G: SvgMock,
+    Path: SvgMock,
+    Polygon: SvgMock,
+    Rect: SvgMock,
+    Ellipse: SvgMock,
+    Line: SvgMock,
+    Defs: SvgMock,
+    LinearGradient: SvgMock,
+    Stop: SvgMock,
+  };
+});
+
 jest.mock("lucide-react-native", () => {
   const iconStubCache = new Map<string, () => null>();
   return new Proxy(

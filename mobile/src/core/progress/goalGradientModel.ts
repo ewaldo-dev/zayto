@@ -11,6 +11,7 @@ export interface DailyGoalProgressNl {
   hintNl: string | undefined;
   inlineStatusNl: string;
   compactInlineNl: string;
+  compactValueNl: string;
 }
 
 export type ChapterRoundMetaContext = "before_round" | "after_round";
@@ -136,6 +137,7 @@ export function formatDailyGoalProgressNl(
       hintNl: undefined,
       inlineStatusNl: `Vandaag: ${safeToday} XP`,
       compactInlineNl: `Dagdoel: ${safeToday} XP`,
+      compactValueNl: `${safeToday} XP`,
     };
   }
 
@@ -155,6 +157,7 @@ export function formatDailyGoalProgressNl(
       hintNl: "Dagdoel behaald",
       inlineStatusNl: `Vandaag: ${safeToday}/${safeGoal} XP (doel behaald)`,
       compactInlineNl: `Dagdoel: ${metaNl} (behaald)`,
+      compactValueNl: `${safeToday} XP`,
     };
   }
 
@@ -169,6 +172,7 @@ export function formatDailyGoalProgressNl(
       hintNl: `Nog ${remainingXp} XP tot je dagdoel`,
       inlineStatusNl: `Vandaag: ${safeToday}/${safeGoal} XP (nog ${remainingXp} XP)`,
       compactInlineNl: `Dagdoel: ${metaNl} (nog ${remainingXp} XP)`,
+      compactValueNl: `Nog ${remainingXp} XP`,
     };
   }
 
@@ -182,6 +186,7 @@ export function formatDailyGoalProgressNl(
     hintNl: undefined,
     inlineStatusNl: `Vandaag: ${safeToday}/${safeGoal} XP`,
     compactInlineNl: `Dagdoel: ${metaNl}`,
+    compactValueNl: `${safeToday}/${safeGoal} XP`,
   };
 }
 
