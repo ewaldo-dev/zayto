@@ -31,6 +31,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
     >
       <Pressable
         onPress={() => onOpenLesson(lesson.id, { mode: "remediation", examKey })}
+        accessibilityRole="button"
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
         <View style={styles.heroTopRow}>
@@ -101,6 +102,7 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
     <View style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}>
       <Pressable
         onPress={() => onOpenExam(examKey)}
+        accessibilityRole="button"
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
         <View style={styles.heroTopRow}>

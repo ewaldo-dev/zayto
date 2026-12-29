@@ -38,6 +38,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
   return (
     <Pressable
       onPress={() => onOpenScriptLesson(lesson.id)}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.heroCard,
         {
@@ -98,6 +99,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
   return (
     <Pressable
       onPress={() => onOpenLesson(lesson.id)}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.heroCard,
         {
@@ -129,6 +131,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
 
       <View style={styles.heroProgressWrap}>
         <SmoothProgressBar
+          fullWidth
           progressPct={computeVisibleProgressPct(lesson.learnedWords, lesson.totalWords)}
           trackColor={withAlpha(theme.onPrimary, 0.25)}
           fillColor={theme.onPrimary}
@@ -144,7 +147,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
           </Text>
           <View style={styles.heroProgressDuration}>
             <Clock size={11} color={theme.onPrimaryMuted} />
-            <Text style={styles.heroProgressMeta}>± {estMinutes} min</Text>
+            <Text style={styles.heroProgressDurationText}>± {estMinutes} min</Text>
           </View>
         </View>
       </View>
@@ -185,7 +188,11 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}>
-      <Pressable onPress={onOpenReview} style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}>
+      <Pressable
+        onPress={onOpenReview}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
+      >
         <View style={styles.heroTopRow}>
           <View style={styles.kickerRow}>
             <Award size={14} color={theme.onOlive} />
@@ -218,7 +225,8 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
       {action.refreshLesson && refreshTitle && (
         <Pressable
           onPress={() => onOpenLesson(action.refreshLesson!.id, { mode: "refresh" })}
-          hitSlop={6}
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8 }}
           style={({ pressed }) => [
             styles.secondaryEscapeRow,
             styles.secondaryEscapeSolidBorder,

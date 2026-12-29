@@ -67,11 +67,16 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
 
     titleNl = compact ? "Fase 1" : "Fase 1: Het schrift";
     ratioNl = `${scriptPhase.completedCount}/${scriptPhase.totalCount}`;
-    a11yLabel = `Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`;
     statusSubtextNl = compact ? (isScriptReady ? "Fasetoets klaar" : undefined) : fullProximityNl;
+    a11yLabel = `Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
     segments = scriptPhase.lessons.map((item) => ({
       key: item.lesson.id,
-      fillPct: item.state === "completed" ? 100 : item.state === "in_progress" ? 50 : 0,
+      fillPct:
+        item.state === "completed"
+          ? 100
+          : item.state === "in_progress" || (item.state === "active" && item.bestScore !== null)
+            ? resolveInProgressPct(item.bestScore ?? 50)
+            : 0,
     }));
   } else {
     const currentPhase = progress.currentPhase;
@@ -82,15 +87,14 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     const displayPhaseNumber = getDisplayPhaseNumber(currentPhase.phase.id);
     const phaseExamPassed = currentPhase.phaseExamPassed;
     const phaseExamReady = currentPhase.isPhaseExamReady;
-    const pendingExamsCount = progress.pendingExamsCount;
+    const phasePendingExamsCount = currentPhase.lessons.filter(
+      (lesson) =>
+        lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation"
+    ).length;
+    const pendingExamsCount =
+      phasePendingExamsCount > 0 ? phasePendingExamsCount : progress.pendingExamsCount;
     const pendingExamLabel =
       pendingExamsCount === 1 ? "Toets klaar" : `${pendingExamsCount} toetsen klaar`;
-    const pendingExamA11y =
-      pendingExamsCount > 0
-        ? pendingExamsCount === 1
-          ? ", 1 toets staat klaar"
-          : `, ${pendingExamsCount} toetsen staan klaar`
-        : "";
 
     const fullProximityNl = phaseExamPassed
       ? undefined
@@ -106,7 +110,6 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
       ? `Fase ${displayPhaseNumber}`
       : `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}`;
     ratioNl = `${currentPhase.passedChapters}/${currentPhase.totalChapters}`;
-    a11yLabel = `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${pendingExamA11y}`;
 
     if (phaseExamPassed) {
       statusSubtextNl = "Fase behaald";
@@ -117,6 +120,8 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     } else if (!compact) {
       statusSubtextNl = fullProximityNl;
     }
+
+    a11yLabel = `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
 
     segments = currentPhase.lessons.map((lesson) => {
       if (lesson.chapterState === "passed") {
@@ -132,7 +137,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     });
   }
 
-  const segmentHeight = compact && !statusSubtextNl ? 8 : 6;
+  const segmentHeight = compact && !statusSubtextNl && segments.length < 5 ? 8 : 6;
   const segmentRadius = segmentHeight / 2;
 
   return (
@@ -170,7 +175,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
                     {
                       height: segmentHeight,
                       borderRadius: segmentRadius,
-                      backgroundColor: isFull ? theme.oliveText : theme.borderStrong,
+                      backgroundColor: isFull ? theme.oliveIndicator : theme.borderStrong,
                     },
                   ]}
                 >
@@ -182,7 +187,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
                           width: `${segment.fillPct}%`,
                           minWidth: segmentHeight,
                           borderRadius: segmentRadius,
-                          backgroundColor: theme.oliveText,
+                          backgroundColor: theme.oliveIndicator,
                         },
                       ]}
                     />
@@ -216,9 +221,11 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    gap: 6,
+    columnGap: 6,
+    rowGap: 2,
   },
   phaseTitle: {
     fontFamily: SURAYT_FONTS.latinBold,

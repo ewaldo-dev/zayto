@@ -10,6 +10,8 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface DailyGoalStripProps {
   onPress: () => void;
+  todayXp?: number;
+  dailyGoalXp?: number;
 }
 
 /**
@@ -18,17 +20,23 @@ interface DailyGoalStripProps {
  * - 1% to 99%: saffron SVG ring + single compact value (`30/100 XP` or `Nog 45 XP`).
  * - >= 100%: closed olive SVG ring with center Check icon + honest earned XP (`144 XP`).
  */
-export const DailyGoalStrip: React.FC<DailyGoalStripProps> = ({ onPress }) => {
+export const DailyGoalStrip: React.FC<DailyGoalStripProps> = ({
+  onPress,
+  todayXp: todayXpProp,
+  dailyGoalXp: dailyGoalXpProp,
+}) => {
   const theme = useSuryoyeTheme();
-  const todayXp = useAppStore((s) => s.todayXp);
-  const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const storeTodayXp = useAppStore((s) => s.todayXp);
+  const storeDailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const todayXp = todayXpProp ?? storeTodayXp;
+  const dailyGoalXp = dailyGoalXpProp ?? storeDailyGoalXp;
 
   if (todayXp <= 0) {
     return null;
   }
 
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
-  const ringFillColor = daily.reached ? theme.oliveText : theme.saffronIndicator;
+  const ringFillColor = daily.reached ? theme.oliveIndicator : theme.saffronIndicator;
   const a11yLabel = daily.reached
     ? `Dagdoel behaald, ${daily.metaNl}`
     : `Dagdoel: ${daily.metaNl}, ${Math.round(daily.pct)}%${daily.hintNl ? `. ${daily.hintNl}` : ""}`;
@@ -95,8 +103,10 @@ const styles = StyleSheet.create({
   },
   bodyRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 10,
+    columnGap: 10,
+    rowGap: 6,
     minHeight: 38,
   },
   value: {
@@ -104,8 +114,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontVariant: [...TABULAR_NUMS],
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
     flexShrink: 1,
+    minWidth: 56,
   },
 });

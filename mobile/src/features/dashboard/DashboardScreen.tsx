@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
@@ -9,11 +9,9 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronRight,
-  Cloud,
   Flame,
   Layers,
   Settings,
-  X,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -34,6 +32,7 @@ import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
 import { DailyGoalStrip } from "./components/DailyGoalStrip";
+import { DashboardBackupNoticeCard } from "./components/DashboardBackupNoticeCard";
 import { formatDueCountsNl } from "../review/model/reviewDueModel";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
@@ -70,9 +69,10 @@ export default function DashboardScreen() {
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
   const cloudBackupEnabled = useAppStore((s) => s.cloudBackupEnabled);
+  const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
   const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
-  const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(() =>
-    progressBackupRepository.isBackupNoticeSeen()
+  const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(
+    () => cloudBackupNoticeSeen || progressBackupRepository.isBackupNoticeSeen()
   );
 
   const {
@@ -84,7 +84,8 @@ export default function DashboardScreen() {
     wordOfTheDay,
     scriptPhase,
     onboardingPrefs,
-  } = useDashboardSnapshot();
+    refreshSnapshot,
+  } = useDashboardSnapshot({ enabled: !welcomeBackPending });
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
 
@@ -138,23 +139,32 @@ export default function DashboardScreen() {
     (progress.isScriptGateActive && progress.scriptPhase) ||
     (progress.currentPhase && progress.totalChaptersCount > 0)
   );
+  const isBackupNoticeSeen = backupNoticeDismissed || cloudBackupNoticeSeen;
   const showBackupUpgradeNotice =
     Platform.OS !== "web" &&
     onboardingPrefs.completed &&
     cloudBackupEnabled &&
-    !backupNoticeDismissed &&
+    !isBackupNoticeSeen &&
     hasAnyProgress;
+
+  const markNoticeDismissed = () => {
+    try {
+      markBackupNoticeSeenAndDirty();
+    } catch {
+      // Non-blocking: still dismiss locally in UI.
+    }
+    useAppStore.getState().setCloudBackupNoticeSeen(true);
+    setBackupNoticeDismissed(true);
+  };
 
   const dismissBackupNotice = () => {
     triggerSelectionHaptic();
-    markBackupNoticeSeenAndDirty();
-    setBackupNoticeDismissed(true);
+    markNoticeDismissed();
   };
 
   const openBackupSettingsFromNotice = () => {
     triggerSelectionHaptic();
-    markBackupNoticeSeenAndDirty();
-    setBackupNoticeDismissed(true);
+    markNoticeDismissed();
     router.push({ pathname: "/settings", params: { focus: "backup" } });
   };
 
@@ -233,15 +243,14 @@ export default function DashboardScreen() {
           </View>
 
           <View style={styles.headerActions}>
-            <Pressable
+            <PressableScale
               onPress={openSettings}
-              hitSlop={{ top: 8, right: 6, bottom: 4, left: 6 }}
               accessibilityRole="button"
               accessibilityLabel="Instellingen"
-              style={({ pressed }) => [styles.settingsBtn, { opacity: pressed ? 0.65 : 1 }]}
+              style={styles.settingsBtn}
             >
               <Settings size={21} color={theme.textSecondary} />
-            </Pressable>
+            </PressableScale>
 
             <View style={styles.headerPills}>
               <Pill
@@ -277,59 +286,24 @@ export default function DashboardScreen() {
             onOpenExam={openExam}
             onOpenReview={openReview}
             onOpenScriptLesson={openScriptLesson}
+            onExamExpired={refreshSnapshot}
           />
         )}
 
         {/* 3. ZAY-34 Backup Upgrade Notice */}
         {showBackupUpgradeNotice ? (
-          <SurfaceCard
-            testID="dashboard-backup-upgrade-notice"
-            tone="elevated"
-            padding="sm"
-            style={styles.backupNoticeCard}
-          >
-            <View
-              testID="dashboard-backup-icon-badge"
-              style={[styles.backupNoticeIconBadge, { backgroundColor: theme.oliveSoft }]}
-            >
-              <Cloud size={18} color={theme.oliveText} />
-            </View>
-            <View style={styles.backupNoticeBody}>
-              <Text style={[styles.backupNoticeText, { color: theme.textPrimary }]}>
-                Voortgang wordt voortaan automatisch bewaard.
-              </Text>
-              <Pressable
-                testID="dashboard-backup-notice-settings"
-                onPress={openBackupSettingsFromNotice}
-                accessibilityRole="button"
-                accessibilityLabel="Aanpassen"
-                style={({ pressed }) => [styles.backupNoticeLink, { opacity: pressed ? 0.65 : 1 }]}
-              >
-                <Text style={[styles.backupNoticeLinkText, { color: theme.primaryText }]}>
-                  Aanpassen
-                </Text>
-                <ChevronRight size={14} color={theme.primaryText} />
-              </Pressable>
-            </View>
-            <Pressable
-              testID="dashboard-backup-notice-dismiss"
-              onPress={dismissBackupNotice}
-              accessibilityRole="button"
-              accessibilityLabel="Melding sluiten"
-              style={({ pressed }) => [
-                styles.backupNoticeDismissBtn,
-                { opacity: pressed ? 0.65 : 1 },
-              ]}
-            >
-              <X size={18} color={theme.textMuted} />
-            </Pressable>
-          </SurfaceCard>
+          <DashboardBackupNoticeCard
+            onOpenSettings={openBackupSettingsFromNotice}
+            onDismiss={dismissBackupNotice}
+          />
         ) : null}
 
         {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments; full-width at 0 XP) */}
         {(showDailyGoalTile || hasCourseProgress) && (
           <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
-            <DailyGoalStrip onPress={openStats} />
+            {showDailyGoalTile && (
+              <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
+            )}
             <CourseProgressStrip
               progress={progress}
               compact={showDailyGoalTile}
@@ -474,14 +448,15 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   settingsBtn: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
+    borderRadius: 10,
   },
   heroHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "flex-start",
     gap: 10,
@@ -492,7 +467,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   greetingNl: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     lineHeight: 15,
     letterSpacing: 1.1,
@@ -578,53 +553,5 @@ const styles = StyleSheet.create({
   placementActionText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-  },
-  backupNoticeCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    marginBottom: 14,
-  },
-  backupNoticeIconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  backupNoticeBody: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  backupNoticeText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
-    flexShrink: 1,
-  },
-  backupNoticeLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    justifyContent: "center",
-    minHeight: 44,
-    marginTop: -4,
-    marginBottom: -8,
-    gap: 2,
-  },
-  backupNoticeLinkText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  backupNoticeDismissBtn: {
-    minWidth: 44,
-    minHeight: 44,
-    marginTop: -8,
-    marginRight: -8,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
   },
 });

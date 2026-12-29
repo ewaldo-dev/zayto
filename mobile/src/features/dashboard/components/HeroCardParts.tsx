@@ -13,6 +13,7 @@ export interface DashboardHeroActionHandlers {
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
+  onExamExpired?: () => void;
 }
 
 interface HeroSecondaryLessonLinkProps {
@@ -55,7 +56,8 @@ export const HeroSecondaryLessonLink: React.FC<HeroSecondaryLessonLinkProps> = (
   return (
     <Pressable
       onPress={() => onOpenLesson(lesson.id)}
-      hitSlop={6}
+      accessibilityRole="button"
+      hitSlop={{ top: 8, bottom: 8 }}
       style={({ pressed }) => [
         styles.secondaryEscapeRow,
         borderStyle,

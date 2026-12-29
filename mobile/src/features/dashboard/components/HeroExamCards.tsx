@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { AlertTriangle, ArrowRight, Clock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -14,13 +14,37 @@ interface ResumeExamHeroCardProps extends DashboardHeroActionHandlers {
   action: ResumeExamAction;
 }
 
-export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({ action, onOpenExam }) => {
+export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({
+  action,
+  onOpenExam,
+  onExamExpired,
+}) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
+  const [tickNowMs, setTickNowMs] = useState<number | null>(null);
+  const notifiedExpiryRef = useRef<string | null>(null);
+  const deadlineMs = action.session.startedAt + action.session.timeLimitSec * 1000;
+  const remainingSec =
+    tickNowMs === null ? action.remainingSec : Math.max(0, Math.ceil((deadlineMs - tickNowMs) / 1000));
+
+  useEffect(() => {
+    notifiedExpiryRef.current = null;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setTickNowMs(now);
+      if (now >= deadlineMs && notifiedExpiryRef.current !== action.session.examKey) {
+        notifiedExpiryRef.current = action.session.examKey;
+        onExamExpired?.();
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [action.session.examKey, deadlineMs, onExamExpired]);
+
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.error, shadowColor: theme.error }]}>
       <Pressable
         onPress={() => onOpenExam(action.session.examKey)}
+        accessibilityRole="button"
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
         <View style={styles.heroTopRow}>
@@ -29,7 +53,7 @@ export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({ action, 
             <Text style={styles.heroKicker}>TOETS LOOPT</Text>
           </View>
           <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>{formatClockDuration(action.remainingSec)} over</Text>
+            <Text style={styles.heroPillText}>{formatClockDuration(remainingSec)} over</Text>
           </View>
         </View>
 
@@ -69,6 +93,7 @@ export const ExpiredExamHeroCard: React.FC<ExpiredExamHeroCardProps> = ({ action
     >
       <Pressable
         onPress={() => onOpenExam(action.session.examKey)}
+        accessibilityRole="button"
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
         <View style={styles.heroTopRow}>

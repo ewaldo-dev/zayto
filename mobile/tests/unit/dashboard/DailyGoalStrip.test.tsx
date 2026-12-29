@@ -90,7 +90,7 @@ describe("DailyGoalStrip", () => {
       expect(queryByText("Dagdoel behaald", { includeHiddenElements: true })).toBeNull();
 
       const serialized = JSON.stringify(toJSON());
-      expect(serialized).toContain(theme.oliveText);
+      expect(serialized).toContain(theme.oliveIndicator);
       expect(serialized).toContain(theme.borderStrong);
 
       fireEvent.press(button);

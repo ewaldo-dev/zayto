@@ -100,6 +100,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     useAppStore.setState({
       themeMode: "light",
       cloudBackupEnabled: true,
+      cloudBackupNoticeSeen: false,
       totalXp: 120,
       todayXp: 60,
       dailyGoalXp: 100,
@@ -146,16 +147,8 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
       width?: number;
       height?: number;
     };
-    const hitSlop = settingsBtn.props.hitSlop as {
-      top: number;
-      right: number;
-      bottom: number;
-      left: number;
-    };
 
-    expect((style.width ?? 0) + hitSlop.left + hitSlop.right).toBeGreaterThanOrEqual(44);
-    expect((style.height ?? 0) + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(44);
-    expect(hitSlop.top).toBeLessThanOrEqual(10);
-    expect(hitSlop.bottom).toBeLessThan(8);
+    expect(style.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(style.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 });

@@ -99,6 +99,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
 
   return (
     <View
+      accessible
       onLayout={handleTrackLayout}
       style={[
         styles.track,

@@ -1,5 +1,4 @@
 import {
-  computeMonotonicProgressPct,
   computeOnboardingProgressPct,
   computeStoryProgressPct,
   computeUniqueStepProgressPct,
@@ -50,16 +49,12 @@ describe("goalGradientModel", () => {
       expect(afterFinishingAll).toBe(100);
     });
 
-    it("handles zero, negative, and NaN inputs safely", () => {
+    it("handles zero, negative, and NaN inputs safely and caps incomplete progress at 99%", () => {
       expect(computeUniqueStepProgressPct(0, 0)).toBe(0);
       expect(computeUniqueStepProgressPct(2, -3)).toBe(0);
       expect(computeUniqueStepProgressPct(Number.NaN, 10)).toBe(MIN_VISIBLE_PROGRESS_PCT);
-    });
-
-    it("computeMonotonicProgressPct never returns less than previousPct", () => {
-      expect(computeMonotonicProgressPct(80, 73)).toBe(80);
-      expect(computeMonotonicProgressPct(80, 90)).toBe(90);
-      expect(computeMonotonicProgressPct(Number.NaN, 40)).toBe(40);
+      expect(computeUniqueStepProgressPct(199, 200)).toBe(99);
+      expect(computeVisibleProgressPct(199, 200)).toBe(99);
     });
   });
 
@@ -103,7 +98,6 @@ describe("goalGradientModel", () => {
 
       const early = formatDailyGoalProgressNl(49, 100);
       expect(early.pct).toBe(49);
-      expect(early.remainingXp).toBe(51);
       expect(early.reached).toBe(false);
       expect(early.hintNl).toBeUndefined();
       expect(early.inlineStatusNl).toBe("Vandaag: 49/100 XP");
@@ -113,14 +107,12 @@ describe("goalGradientModel", () => {
 
     it("switches to remaining distance at 50% and above", () => {
       const half = formatDailyGoalProgressNl(50, 100);
-      expect(half.remainingXp).toBe(50);
       expect(half.hintNl).toBe("Nog 50 XP tot je dagdoel");
       expect(half.inlineStatusNl).toBe("Vandaag: 50/100 XP (nog 50 XP)");
       expect(half.compactInlineNl).toBe("Dagdoel: 50 / 100 XP (nog 50 XP)");
       expect(half.compactValueNl).toBe("Nog 50 XP");
 
       const near = formatDailyGoalProgressNl(75, 100);
-      expect(near.remainingXp).toBe(25);
       expect(near.hintNl).toBe("Nog 25 XP tot je dagdoel");
       expect(near.inlineStatusNl).toBe("Vandaag: 75/100 XP (nog 25 XP)");
       expect(near.compactValueNl).toBe("Nog 25 XP");
@@ -129,7 +121,6 @@ describe("goalGradientModel", () => {
     it("shows honest earned XP above daily goal while clamping bar to 100%", () => {
       const over = formatDailyGoalProgressNl(140, 100);
       expect(over.reached).toBe(true);
-      expect(over.remainingXp).toBe(0);
       expect(over.pct).toBe(100);
       expect(over.metaNl).toBe("140 / 100 XP");
       expect(over.hintNl).toBe("Dagdoel behaald");
@@ -142,7 +133,6 @@ describe("goalGradientModel", () => {
       expect(formatDailyGoalProgressNl(30, 0)).toEqual({
         todayXp: 30,
         dailyGoalXp: 0,
-        remainingXp: 0,
         reached: false,
         pct: 0,
         metaNl: "30 XP",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
   ActiveExamSessionSummary,
@@ -8,6 +8,7 @@ import {
   lessonRepository,
   LessonWithProgress,
   OnboardingPreferences,
+  progressBackupRepository,
   studyContentRepository,
   VocabularyBreakdown,
   wordRepository,
@@ -18,6 +19,7 @@ import {
   resolveLearningProgress,
 } from "../../../engine/learningProgress";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
+import { useAppStore } from "../../../store/useAppStore";
 import {
   resolveScriptPhaseSummary,
   ScriptPhaseSummary,
@@ -33,6 +35,7 @@ export interface DashboardSnapshot {
   wordOfTheDay: WordRow | null;
   scriptPhase: ScriptPhaseSummary;
   onboardingPrefs: OnboardingPreferences;
+  refreshSnapshot: () => void;
 }
 
 interface RawDashboardData {
@@ -47,6 +50,40 @@ interface RawDashboardData {
   scriptPhase: ScriptPhaseSummary;
   onboardingPrefs: OnboardingPreferences;
   fetchedAtMs: number;
+}
+
+const EMPTY_BREAKDOWN: VocabularyBreakdown = {
+  total: 0,
+  newCount: 0,
+  learningCount: 0,
+  reviewCount: 0,
+  masteredCount: 0,
+  dueNowCount: 0,
+};
+
+const EMPTY_ONBOARDING_PREFS: OnboardingPreferences = {
+  completed: false,
+  learnerProfile: "beginner",
+  scriptAutoPlayAudio: true,
+  scriptSpeakingMode: "all",
+  legalAcceptedAt: null,
+  legalVersion: null,
+};
+
+function createEmptyRawDashboardData(nowMs = Date.now()): RawDashboardData {
+  return {
+    lessons: [],
+    examResults: {},
+    activeSessions: [],
+    breakdown: EMPTY_BREAKDOWN,
+    scriptDueCount: 0,
+    scriptLearnedCount: 0,
+    dictionaryWordCount: 0,
+    wordOfTheDay: null,
+    scriptPhase: resolveScriptPhaseSummary({}, false, null),
+    onboardingPrefs: EMPTY_ONBOARDING_PREFS,
+    fetchedAtMs: nowMs,
+  };
 }
 
 function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
@@ -80,35 +117,44 @@ function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
   };
 }
 
+export interface UseDashboardSnapshotOptions {
+  enabled?: boolean;
+}
+
 /**
- * Synchronously hydrates the dashboard snapshot on initial mount and refreshes on tab focus.
- * During an active exam session, ticks only `nowMs` in memory every second and triggers at most
- * one DB refresh when the timer reaches 0:00 (avoiding per-second SQLite polling).
+ * Synchronously hydrates the dashboard snapshot on initial mount (when `enabled`)
+ * and refreshes on tab focus. Live exam countdown ticking is owned locally by
+ * `ResumeExamHeroCard`, which invokes `refreshSnapshot()` once on timer expiry.
  */
-export function useDashboardSnapshot(): DashboardSnapshot {
-  const [raw, setRaw] = useState<RawDashboardData>(() => readRawDashboardData());
-  const [nowMs, setNowMs] = useState<number>(() => raw.fetchedAtMs);
+export function useDashboardSnapshot(
+  options: UseDashboardSnapshotOptions = {}
+): DashboardSnapshot {
+  const enabled = options.enabled ?? true;
+  const [raw, setRaw] = useState<RawDashboardData>(() =>
+    enabled ? readRawDashboardData() : createEmptyRawDashboardData()
+  );
   const hasFocusedOnceRef = useRef(false);
-  const wasLiveExamKeyRef = useRef<string | null>(null);
-  const expiredRefreshDoneForKeyRef = useRef<string | null>(null);
+
+  const refreshSnapshot = useCallback(() => {
+    if (!enabled) return;
+    try {
+      syncUserStatsFromDb();
+      useAppStore.getState().setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
+    } catch {
+      // Ignore transient sync errors on initial DB bootstrap
+    }
+    setRaw(readRawDashboardData());
+  }, [enabled]);
 
   useFocusEffect(
     useCallback(() => {
+      if (!enabled) return;
       if (!hasFocusedOnceRef.current) {
         hasFocusedOnceRef.current = true;
         return;
       }
-      try {
-        syncUserStatsFromDb();
-      } catch {
-        // Ignore transient sync errors on initial DB bootstrap
-      }
-      const next = readRawDashboardData();
-      wasLiveExamKeyRef.current = null;
-      expiredRefreshDoneForKeyRef.current = null;
-      setRaw(next);
-      setNowMs(next.fetchedAtMs);
-    }, [])
+      refreshSnapshot();
+    }, [enabled, refreshSnapshot])
   );
 
   const progress = useMemo(
@@ -117,39 +163,11 @@ export function useDashboardSnapshot(): DashboardSnapshot {
         raw.lessons,
         raw.examResults,
         raw.activeSessions,
-        nowMs,
+        raw.fetchedAtMs,
         raw.scriptPhase
       ),
-    [raw.lessons, raw.examResults, raw.activeSessions, nowMs, raw.scriptPhase]
+    [raw.lessons, raw.examResults, raw.activeSessions, raw.fetchedAtMs, raw.scriptPhase]
   );
-
-  const liveExamKey =
-    progress.primaryAction?.kind === "resume_exam" ? progress.primaryAction.session.examKey : null;
-  const expiredExamKey =
-    progress.primaryAction?.kind === "expired_exam" ? progress.primaryAction.session.examKey : null;
-
-  useEffect(() => {
-    if (!liveExamKey) return;
-    wasLiveExamKeyRef.current = liveExamKey;
-    const timer = setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [liveExamKey]);
-
-  useEffect(() => {
-    if (
-      !expiredExamKey ||
-      wasLiveExamKeyRef.current !== expiredExamKey ||
-      expiredRefreshDoneForKeyRef.current === expiredExamKey
-    ) {
-      return;
-    }
-    expiredRefreshDoneForKeyRef.current = expiredExamKey;
-    const next = readRawDashboardData();
-    setRaw(next);
-    setNowMs(next.fetchedAtMs);
-  }, [expiredExamKey]);
 
   return {
     progress,
@@ -160,5 +178,6 @@ export function useDashboardSnapshot(): DashboardSnapshot {
     wordOfTheDay: raw.wordOfTheDay,
     scriptPhase: raw.scriptPhase,
     onboardingPrefs: raw.onboardingPrefs,
+    refreshSnapshot,
   };
 }

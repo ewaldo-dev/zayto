@@ -121,7 +121,7 @@ describe("CourseProgressStrip", () => {
     ).toBeTruthy();
 
     expect(getByRole("button").props.accessibilityLabel).toBe(
-      "Fase 2: Eerste gesprekken, 2 van 4 hoofdstukken gehaald"
+      "Fase 2: Eerste gesprekken, 2 van 4 hoofdstukken gehaald, Nog 2 hoofdstukken tot Fasetoets 2"
     );
   });
 
@@ -160,7 +160,7 @@ describe("CourseProgressStrip", () => {
       pendingRender.getByText("2 toetsen klaar", { includeHiddenElements: true })
     ).toBeTruthy();
     expect(pendingRender.getByRole("button").props.accessibilityLabel).toBe(
-      "Fase 7: Verdieping alledaags leven, 3 van 5 hoofdstukken gehaald, 2 toetsen staan klaar"
+      "Fase 7: Verdieping alledaags leven, 3 van 5 hoofdstukken gehaald, 2 toetsen klaar"
     );
 
     const readySnapshot = makeSnapshot({
@@ -206,7 +206,7 @@ describe("CourseProgressStrip", () => {
     const serialized = JSON.stringify(toJSON());
     expect(serialized).toContain('"width":"80%"');
     expect(serialized).toContain('"width":"45%"');
-    expect(serialized).toContain(theme.oliveText);
+    expect(serialized).toContain(theme.oliveIndicator);
     expect(serialized).toContain(theme.borderStrong);
     expect(serialized).not.toContain(theme.primaryText);
   });

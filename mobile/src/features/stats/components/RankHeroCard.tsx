@@ -3,18 +3,17 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedProps,
-  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 import { BookCheck, Flame, Target } from "lucide-react-native";
-import { LevelBadge, Pill } from "@suryoye-ui";
+import { clampProgressPct, LevelBadge, Pill, SmoothProgressBar, SurfaceCard } from "@suryoye-ui";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { LevelProgress } from "../../../engine/levels";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
+import { RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { formatRankTitle, PhaseAwareLearnedKpi } from "../model/statsModel";
 
@@ -48,10 +47,8 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
   const theme = useSuryoyeTheme();
   const reduceMotion = Boolean(useReducedMotion());
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
-  const safeGoal = Math.max(1, dailyGoalXp);
-  const dailyRatio = daily.dailyGoalXp > 0 ? Math.max(0, Math.min(1, daily.todayXp / safeGoal)) : 0;
-  const levelRatio = Math.max(0, Math.min(1, levelProgress.progressPercent / 100));
-  const dailyPct = Math.round(dailyRatio * 100);
+  const dailyRatio = daily.pct / 100;
+  const levelRatio = clampProgressPct(levelProgress.progressPercent) / 100;
   const dailyGoalReached = daily.reached;
 
   const animLevel = useSharedValue(reduceMotion ? levelRatio : 0);
@@ -79,21 +76,11 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
     strokeDashoffset: INNER_CIRCUMFERENCE * (1 - animDaily.value),
   }));
 
-  const dailyBarFillStyle = useAnimatedStyle(() => ({
-    width: `${Math.max(0, Math.min(100, animDaily.value * 100))}%`,
-  }));
-
   const streakValue = currentStreak === 1 ? "1 dag" : `${currentStreak} dagen`;
   const streakCaption = longestStreak > currentStreak ? `Reeks (max ${longestStreak}d)` : "Reeks";
 
   return (
-    <View
-      style={[
-        styles.card,
-        CARD_SHADOW,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard tone="elevated" padding="md" style={styles.card}>
       <View style={styles.topRow}>
         <View style={styles.ringWrap}>
           <Svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}>
@@ -111,7 +98,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 cx={CENTER}
                 cy={CENTER}
                 r={OUTER_R}
-                stroke={theme.olive}
+                stroke={theme.oliveIndicator}
                 strokeWidth={4.5}
                 strokeLinecap="round"
                 strokeDasharray={`${OUTER_CIRCUMFERENCE} ${OUTER_CIRCUMFERENCE}`}
@@ -136,7 +123,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 cx={CENTER}
                 cy={CENTER}
                 r={INNER_R}
-                stroke={dailyGoalReached ? theme.primary : theme.saffronIndicator}
+                stroke={dailyGoalReached ? theme.primaryIndicator : theme.saffronIndicator}
                 strokeWidth={3.5}
                 strokeLinecap="round"
                 strokeDasharray={`${INNER_CIRCUMFERENCE} ${INNER_CIRCUMFERENCE}`}
@@ -179,23 +166,13 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 {daily.inlineStatusNl}
               </Text>
             </View>
-            <View
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel="Voortgang dagdoel"
-              accessibilityValue={{ min: 0, max: 100, now: dailyPct }}
-              style={[styles.dailyTrack, { backgroundColor: theme.border }]}
-            >
-              <Animated.View
-                style={[
-                  styles.dailyFill,
-                  {
-                    backgroundColor: dailyGoalReached ? theme.primary : theme.saffronIndicator,
-                  },
-                  dailyBarFillStyle,
-                ]}
-              />
-            </View>
+            <SmoothProgressBar
+              fullWidth
+              progressPct={daily.pct}
+              trackColor={theme.borderStrong}
+              fillColor={dailyGoalReached ? theme.primaryIndicator : theme.saffronIndicator}
+              height={4}
+            />
           </View>
         </View>
       </View>
@@ -221,15 +198,12 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
           </Text>
         </View>
       </View>
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    padding: SPACING.cardPadding,
     marginBottom: SPACING.cardGap,
   },
   topRow: {
@@ -292,16 +266,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     fontVariant: [...TABULAR_NUMS],
-  },
-  dailyTrack: {
-    height: 4,
-    borderRadius: RADII.pill,
-    overflow: "hidden",
-    width: "100%",
-  },
-  dailyFill: {
-    height: "100%",
-    borderRadius: RADII.pill,
   },
   statsFooter: {
     flexDirection: "row",

@@ -1,10 +1,9 @@
 export const MIN_VISIBLE_PROGRESS_PCT = 6;
-export const DEFAULT_MIN_SEGMENT_PCT = 3;
+const DEFAULT_MIN_SEGMENT_PCT = 3;
 
 export interface DailyGoalProgressNl {
   todayXp: number;
   dailyGoalXp: number;
-  remainingXp: number;
   reached: boolean;
   pct: number;
   metaNl: string;
@@ -40,9 +39,12 @@ export function computeVisibleProgressPct(
   if (!Number.isFinite(current) || !Number.isFinite(total) || total <= 0 || current <= 0) {
     return 0;
   }
+  if (current >= total) {
+    return 100;
+  }
   const safeMin = clampPct(minNonZeroPct);
   const raw = Math.round((current / total) * 100);
-  return Math.max(safeMin, Math.min(100, raw));
+  return Math.max(safeMin, Math.min(99, raw));
 }
 
 /**
@@ -60,16 +62,12 @@ export function computeUniqueStepProgressPct(
   }
   const safeCompleted =
     Number.isFinite(completedUniqueCount) && completedUniqueCount > 0 ? completedUniqueCount : 0;
+  if (safeCompleted >= initialTotalCount) {
+    return 100;
+  }
   const safeMin = clampPct(minStartedPct);
   const raw = Math.round((safeCompleted / initialTotalCount) * 100);
-  return Math.max(safeMin, Math.min(100, raw));
-}
-
-/**
- * Monotonic guard ensuring a next progress percentage never regresses below a prior value.
- */
-export function computeMonotonicProgressPct(previousPct: number, nextPct: number): number {
-  return Math.max(clampPct(previousPct), clampPct(nextPct));
+  return Math.max(safeMin, Math.min(99, raw));
 }
 
 /**
@@ -96,11 +94,12 @@ export function computeStoryProgressPct(
   phase: StoryProgressPhase,
   questionIndex: number,
   totalQuestions: number,
-  isCurrentQuestionAnswered: boolean
+  isCurrentQuestionAnswered: boolean,
+  isQuestionReview = false
 ): number {
   if (phase === "intro") return 33;
-  if (phase === "read") return 67;
   if (phase === "complete") return 100;
+  if (phase === "read" && !isQuestionReview) return 67;
 
   if (!Number.isFinite(totalQuestions) || totalQuestions <= 0) {
     return 67;
@@ -130,7 +129,6 @@ export function formatDailyGoalProgressNl(
     return {
       todayXp: safeToday,
       dailyGoalXp: 0,
-      remainingXp: 0,
       reached: false,
       pct: 0,
       metaNl: `${safeToday} XP`,
@@ -150,7 +148,6 @@ export function formatDailyGoalProgressNl(
     return {
       todayXp: safeToday,
       dailyGoalXp: safeGoal,
-      remainingXp: 0,
       reached: true,
       pct: 100,
       metaNl,
@@ -165,7 +162,6 @@ export function formatDailyGoalProgressNl(
     return {
       todayXp: safeToday,
       dailyGoalXp: safeGoal,
-      remainingXp,
       reached: false,
       pct,
       metaNl,
@@ -179,7 +175,6 @@ export function formatDailyGoalProgressNl(
   return {
     todayXp: safeToday,
     dailyGoalXp: safeGoal,
-    remainingXp,
     reached: false,
     pct,
     metaNl,
@@ -201,10 +196,13 @@ export function formatMilestoneProximityNl(
   unitPluralNl: string,
   milestoneLabelNl: string
 ): string | undefined {
-  if (!Number.isFinite(completed) || !Number.isFinite(total) || total <= 0) {
+  if (!Number.isFinite(completed) || !Number.isFinite(total)) {
     return undefined;
   }
   const safeTotal = Math.round(total);
+  if (safeTotal <= 0) {
+    return undefined;
+  }
   const safeCompleted = Math.max(0, Math.round(completed));
   if (safeCompleted >= safeTotal) {
     return `Klaar voor ${milestoneLabelNl}`;
@@ -219,11 +217,15 @@ export function formatMilestoneProximityNl(
 
 /**
  * Formats chapter round progress before starting a round or after completing one.
+ * Pass `remainingRoundsOverride` in `after_round` context when derived directly from
+ * unlearned words (`Math.ceil(unlearnedWords / batchSize)`) so partial final rounds
+ * never prematurely claim "Klaar voor de hoofdstuktoets".
  */
 export function formatChapterRoundMetaNl(
   currentRound: number,
   totalRounds: number,
-  context: ChapterRoundMetaContext
+  context: ChapterRoundMetaContext,
+  remainingRoundsOverride?: number
 ): string {
   const safeTotal = Number.isFinite(totalRounds) && totalRounds > 0 ? Math.round(totalRounds) : 1;
   const safeCurrent = Number.isFinite(currentRound)
@@ -237,7 +239,10 @@ export function formatChapterRoundMetaNl(
     return `Ronde ${safeCurrent} van ${safeTotal}`;
   }
 
-  const remaining = Math.max(0, safeTotal - safeCurrent);
+  const remaining =
+    remainingRoundsOverride !== undefined && Number.isFinite(remainingRoundsOverride)
+      ? Math.max(0, Math.round(remainingRoundsOverride))
+      : Math.max(0, safeTotal - safeCurrent);
   if (remaining === 0) {
     return "Klaar voor de hoofdstuktoets";
   }
