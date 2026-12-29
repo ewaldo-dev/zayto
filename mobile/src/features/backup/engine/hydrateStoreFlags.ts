@@ -21,6 +21,7 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   store.setCloudBackupLastSyncedAtMs(progressBackupRepository.getLastSyncedAtMs());
   store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
   store.setLastManualExportAtMs(progressBackupRepository.getLastManualExportAtMs());
+  store.setLinkedProgressFile(progressBackupRepository.getLinkedProgressFile());
   store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
   store.setCrashReportingEnabled(crashReportingEnabled);
   syncSentryActivation(legalAccepted, crashReportingEnabled);

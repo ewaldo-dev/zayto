@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { consumeFreshDatabaseImportFlag, initializeDatabase } from "../db/client";
+import { setLinkedFileListener, syncLinkedProgressFile } from "../core/backup/linkedProgressFile";
 import {
   reconcileBackupOnStartup,
   resetProgressBackupRuntimeState,
   setBackupWriteStatusListener,
+  setAfterSyncListener,
   syncProgressBackupSnapshot,
 } from "../core/backup/progressBackupService";
 import { progressBackupRepository } from "../core/db/repositories";
@@ -86,6 +88,9 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         try {
           syncUserStatsFromDb();
           const { legalAccepted } = hydrateStoreFlagsFromDb();
+          setLinkedFileListener((link) => useAppStore.getState().setLinkedProgressFile(link));
+          setAfterSyncListener(() => void syncLinkedProgressFile());
+          void syncLinkedProgressFile();
           const store = useAppStore.getState();
           store.setCloudBackupEnabled(backupStartup.backupEnabled);
           store.setCloudBackupLastSyncedAtMs(backupStartup.lastSyncedAtMs);

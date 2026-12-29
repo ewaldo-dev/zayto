@@ -58,8 +58,15 @@ jest.mock("../../../src/db/client", () => ({
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   reconcileBackupOnStartup: (wasFresh: boolean) => mockReconcileBackupOnStartup(wasFresh),
   setBackupWriteStatusListener: jest.fn(),
+  setAfterSyncListener: jest.fn(),
   resetProgressBackupRuntimeState: () => mockResetProgressBackupRuntimeState(),
   syncProgressBackupSnapshot: (opts: unknown) => mockSyncProgressBackupSnapshot(opts),
+}));
+
+const mockSyncLinkedFile = jest.fn().mockResolvedValue(undefined);
+jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
+  setLinkedFileListener: jest.fn(),
+  syncLinkedProgressFile: () => mockSyncLinkedFile(),
 }));
 
 jest.mock("../../../src/dev/applyDevExperience", () => ({
@@ -96,6 +103,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getBackupEnabled: () => true,
     getLastSyncedAtMs: () => null,
     getLastManualExportAtMs: () => null,
+    getLinkedProgressFile: () => null,
   },
 }));
 
@@ -137,6 +145,7 @@ describe("useRootAppBootstrap", () => {
       expect(result.current.dbReady).toBe(true);
     });
 
+    expect(mockSyncLinkedFile).toHaveBeenCalledTimes(1);
     expect(order).toEqual([
       "purge",
       "db",

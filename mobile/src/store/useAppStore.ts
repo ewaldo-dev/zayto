@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { LinkedProgressFile } from "../core/backup/progressBackupModel";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
 import {
   DEFAULT_USER_PREFERENCES,
@@ -49,6 +50,7 @@ interface AppState extends UserPreferences {
   cloudBackupNoticeSeen: boolean;
   cloudBackupWriteFailed: boolean;
   lastManualExportAtMs: number | null;
+  linkedProgressFile: LinkedProgressFile | null;
   feedbackShakeEnabled: boolean;
   crashReportingEnabled: boolean;
   pendingFeedbackCount: number;
@@ -65,6 +67,7 @@ interface AppState extends UserPreferences {
   setCloudBackupNoticeSeen: (seen: boolean) => void;
   setCloudBackupWriteFailed: (failed: boolean) => void;
   setLastManualExportAtMs: (timestampMs: number | null) => void;
+  setLinkedProgressFile: (link: LinkedProgressFile | null) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setCrashReportingEnabled: (enabled: boolean) => void;
   setPendingFeedbackCount: (count: number) => void;
@@ -102,6 +105,7 @@ export const useAppStore = create<AppState>((set) => ({
   cloudBackupNoticeSeen: false,
   cloudBackupWriteFailed: false,
   lastManualExportAtMs: null,
+  linkedProgressFile: null,
   feedbackShakeEnabled: true,
   crashReportingEnabled: DEFAULT_CRASH_REPORTING_ENABLED,
   pendingFeedbackCount: 0,
@@ -135,6 +139,7 @@ export const useAppStore = create<AppState>((set) => ({
   setCloudBackupNoticeSeen: (seen) => set({ cloudBackupNoticeSeen: seen }),
   setCloudBackupWriteFailed: (failed) => set({ cloudBackupWriteFailed: failed }),
   setLastManualExportAtMs: (timestampMs) => set({ lastManualExportAtMs: timestampMs }),
+  setLinkedProgressFile: (link) => set({ linkedProgressFile: link }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),

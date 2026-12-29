@@ -40,6 +40,7 @@ let lastSyncedSignature: string | null = null;
 let isSyncInFlight = false;
 let pendingSyncOptions: SyncProgressBackupOptions | null = null;
 let deferredHandle: { cancel?: () => void } | null = null;
+let afterSyncListener: (() => void) | null = null;
 let writeStatusListener: ((failed: boolean) => void) | null = null;
 
 /**
@@ -47,6 +48,11 @@ let writeStatusListener: ((failed: boolean) => void) | null = null;
  */
 export function setBackupWriteStatusListener(listener: ((failed: boolean) => void) | null): void {
   writeStatusListener = listener;
+}
+
+/** Registers follow-up work for every save point, whether or not the snapshot changed. */
+export function setAfterSyncListener(listener: (() => void) | null): void {
+  afterSyncListener = listener;
 }
 
 /**
@@ -297,6 +303,7 @@ export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = 
     }
   } finally {
     isSyncInFlight = false;
+    afterSyncListener?.();
   }
   return lastResult;
 }
