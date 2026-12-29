@@ -145,7 +145,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     const scriptSpeakingMode = resolveOnboardingSpeakingMode({
       isWeb: Platform.OS === "web",
       micChoice,
-      profile: selectedProfile,
     });
     const completed = completeOnboardingWithPreferences({
       learnerProfile: selectedProfile,

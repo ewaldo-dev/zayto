@@ -19,6 +19,13 @@ import {
   scheduleDeferredProgressBackupSync,
 } from "../core/backup/progressBackupService";
 
+let sessionCompletedListener: (() => void) | null = null;
+
+/** Lets the app shell react to every completed session without the engine knowing features. */
+export function setSessionCompletedListener(listener: (() => void) | null): void {
+  sessionCompletedListener = listener;
+}
+
 function getTodayIsoDate(): string {
   const now = new Date();
   const year = now.getFullYear();
@@ -340,6 +347,7 @@ export function recordStoryCompletionRewards(xpAwarded: number): void {
   if (xpAwarded > 0) {
     useAppStore.getState().emitXpGain(xpAwarded);
   }
+  sessionCompletedListener?.();
   markProgressBackupDirty();
   scheduleDeferredProgressBackupSync((syncedAtMs) => {
     useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
@@ -348,10 +356,10 @@ export function recordStoryCompletionRewards(xpAwarded: number): void {
 
 /**
  * Records a completed lesson round or exam and awards a balanced XP bonus (+15 XP default).
- * Pass `armSaveOffer = false` for a failed session, so the save offer only follows a success
- * and an offer that was still waiting is dropped.
+ * Pass `armOffers = false` for a failed session, so the reminder and save offers only follow a
+ * success and an offer that was still waiting is dropped.
  */
-export async function recordLessonCompletion(bonusXp = 15, armSaveOffer = true): Promise<void> {
+export async function recordLessonCompletion(bonusXp = 15, armOffers = true): Promise<void> {
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({
@@ -364,7 +372,8 @@ export async function recordLessonCompletion(bonusXp = 15, armSaveOffer = true):
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
-  useAppStore.getState().setSaveOfferArmed(armSaveOffer);
+  useAppStore.getState().setPostSessionOffersArmed(armOffers);
+  sessionCompletedListener?.();
   markProgressBackupDirty();
   scheduleDeferredProgressBackupSync((syncedAtMs) => {
     useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);

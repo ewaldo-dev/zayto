@@ -1,4 +1,4 @@
-import type { LearnerProfile, ScriptSpeakingMode } from "../../../core/db/repositories";
+import type { ScriptSpeakingMode } from "../../../core/db/repositories";
 import type { OnboardingMicStatus } from "../components/OnboardingMicStep";
 
 export type OnboardingMicChoice = "undecided" | "granted" | "denied" | "silent";
@@ -19,17 +19,14 @@ export function resolveOnboardingMicChoice(params: {
 }
 
 /**
- * Resolves the initial canonical ScriptSpeakingMode from platform, Step 2 mic outcome,
- * and Step 3 learner profile.
- * Heritage speakers default to "silent" (they already speak Surayt and can enable speaking
- * anytime in Lesinstellingen).
+ * Resolves the initial canonical ScriptSpeakingMode from platform and Step 2 mic outcome.
+ * The learner profile plays no part: heritage learners often understand Surayt but speak it
+ * haltingly, so private speaking practice is on for them too once the microphone is granted.
  */
 export function resolveOnboardingSpeakingMode(params: {
   isWeb: boolean;
   micChoice: OnboardingMicChoice;
-  profile: LearnerProfile;
 }): ScriptSpeakingMode {
-  if (params.profile === "heritage") return "silent";
   if (params.isWeb) return "all";
   return params.micChoice === "granted" ? "all" : "silent";
 }

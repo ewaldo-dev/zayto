@@ -5,6 +5,8 @@ interface ExpoPluginTupleOptions {
   enableBackgroundPlayback?: boolean;
   enableBackgroundRecording?: boolean;
   microphonePermission?: string | boolean;
+  enableRemoteNotifications?: boolean;
+  icon?: string;
 }
 
 type ExpoPluginEntry = string | [string, ExpoPluginTupleOptions];
@@ -90,6 +92,29 @@ describe("mobile/app.json Android permission and plugin policy", () => {
     expect(audioEntry?.[1].enableBackgroundRecording).toBe(false);
     expect(typeof audioEntry?.[1].microphonePermission).toBe("string");
     expect(String(audioEntry?.[1].microphonePermission).trim().length).toBeGreaterThan(0);
+  });
+
+  it("allows local reminders to survive a restart without exact alarms, push, or ad IDs", () => {
+    const expo = readAppJson().expo;
+    const blocked = expo?.android?.blockedPermissions ?? [];
+    expect(blocked).not.toContain("android.permission.RECEIVE_BOOT_COMPLETED");
+    expect(blocked).not.toContain("android.permission.POST_NOTIFICATIONS");
+    expect(blocked).toEqual(
+      expect.arrayContaining([
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM",
+        "com.google.android.c2dm.permission.RECEIVE",
+        "com.google.android.gms.permission.AD_ID",
+        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+      ])
+    );
+    const entry = (expo?.plugins ?? []).find(
+      (plugin): plugin is [string, ExpoPluginTupleOptions] =>
+        Array.isArray(plugin) && plugin[0] === "expo-notifications"
+    );
+    expect(entry?.[1].enableRemoteNotifications).toBe(false);
+    const icon = fs.readFileSync(path.resolve(__dirname, "../../..", entry?.[1].icon ?? ""));
+    expect([icon.readUInt32BE(16), icon.readUInt32BE(20)]).toEqual([96, 96]);
   });
 
   it("omits legacy SDK 58 disallowed top-level expo properties", () => {

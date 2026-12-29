@@ -1,10 +1,10 @@
 import { useCallback } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAppStore } from "../../../store/useAppStore";
-import { claimSaveOffer } from "../engine/saveOfferEngine";
+import { claimPostSessionOffer } from "../../reminders/engine/postSessionOfferEngine";
 
 /**
- * Opens the save offer when the learner returns to the tabs after a completed session, or right
+ * Opens the reminder or save offer when the learner returns to the tabs after a completed session, or right
  * after closing the level-up that was covering those tabs.
  */
 export function useSaveOfferGate(): void {
@@ -13,7 +13,9 @@ export function useSaveOfferGate(): void {
 
   useFocusEffect(
     useCallback(() => {
-      if (!isLevelUpActive && claimSaveOffer()) router.push("/save-progress");
+      if (isLevelUpActive) return;
+      const offer = claimPostSessionOffer();
+      if (offer) router.push(offer === "reminder" ? "/reminder-offer" : "/save-progress");
     }, [isLevelUpActive, router])
   );
 }

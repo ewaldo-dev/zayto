@@ -16,6 +16,12 @@ type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
 const STREAK_BATCH_SIZE = 60;
 
+const ACTIVE_DAY_WHERE = or(
+  gt(dailyActivity.xpEarned, 0),
+  gt(dailyActivity.reviewsCompleted, 0),
+  gt(dailyActivity.lessonsCompleted, 0)
+);
+
 export interface TrackerAttemptInput {
   itemId: string;
   itemType?: SrsItemType;
@@ -86,14 +92,18 @@ export interface TrackerStats {
   lastActiveDateIso: string | null;
 }
 
+export function toLocalIsoDate(date: Date): string {
+  const yy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
 function addDaysIso(iso: string, deltaDays: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
   dt.setDate(dt.getDate() + deltaDays);
-  const yy = dt.getFullYear();
-  const mm = String(dt.getMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
+  return toLocalIsoDate(dt);
 }
 
 function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
@@ -371,16 +381,19 @@ export class TrackerRepository extends BaseRepository {
   }
 
   public countActiveLearningDays(): number {
+    return this.countDays(ACTIVE_DAY_WHERE);
+  }
+
+  /** Counts distinct active days after the local day of `moment`; that day itself is excluded. */
+  public countActiveLearningDaysAfter(moment: Date): number {
+    return this.countDays(and(gt(dailyActivity.dateIso, toLocalIsoDate(moment)), ACTIVE_DAY_WHERE));
+  }
+
+  private countDays(where: SQL | undefined): number {
     const row = this.db
       .select({ count: sql<number>`count(*)` })
       .from(dailyActivity)
-      .where(
-        or(
-          gt(dailyActivity.xpEarned, 0),
-          gt(dailyActivity.reviewsCompleted, 0),
-          gt(dailyActivity.lessonsCompleted, 0)
-        )
-      )
+      .where(where)
       .get();
     return Number(row?.count ?? 0);
   }
@@ -389,11 +402,6 @@ export class TrackerRepository extends BaseRepository {
     todayIso: string,
     includeLongest: boolean
   ): { currentStreak: number; longestStreak: number; lastActiveDateIso: string | null } {
-    const activeCond = or(
-      gt(dailyActivity.xpEarned, 0),
-      gt(dailyActivity.reviewsCompleted, 0),
-      gt(dailyActivity.lessonsCompleted, 0)
-    );
     const yesterdayIso = addDaysIso(todayIso, -1);
 
     let cursorIso: string | null = null;
@@ -406,7 +414,9 @@ export class TrackerRepository extends BaseRepository {
 
     scan: for (;;) {
       const whereCond: SQL | undefined =
-        cursorIso === null ? activeCond : and(activeCond, lt(dailyActivity.dateIso, cursorIso));
+        cursorIso === null
+          ? ACTIVE_DAY_WHERE
+          : and(ACTIVE_DAY_WHERE, lt(dailyActivity.dateIso, cursorIso));
       const rows: { dateIso: string }[] = this.db
         .select({ dateIso: dailyActivity.dateIso })
         .from(dailyActivity)

@@ -388,6 +388,7 @@ describe("DevSeedRepository edge cases, invariants & backup metadata (in-memory 
 
     const saveStepKeys = [
       "backup_save_offer_state",
+      "practice_reminder_state",
       "backup_linked_progress_file",
       "backup_last_manual_export_at",
     ];

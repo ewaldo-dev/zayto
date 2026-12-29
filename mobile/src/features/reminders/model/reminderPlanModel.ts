@@ -1,0 +1,56 @@
+import type { ReminderPreset } from "../../../core/db/repositories/ReminderRepository";
+import { SCRIPT_REMINDERS_NL, WORD_REMINDERS_NL } from "./reminderMessages";
+import { REMINDER_PRESETS } from "./reminderPresets";
+
+/** Reminders stop by themselves when the app is not opened for this long. */
+export const REMINDER_HORIZON_DAYS = 14;
+export const REMINDER_ID_PREFIX = "practice-reminder-";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface ReminderPlanInput {
+  preset: ReminderPreset;
+  now: Date;
+  hasPracticedToday: boolean;
+  hasLearnedWords: boolean;
+  isSpeakingEnabled: boolean;
+}
+
+export interface PlannedReminder {
+  id: string;
+  date: Date;
+  title: string;
+  body: string;
+}
+
+/** Local calendar day as a running number, so rotation ignores daylight saving time. */
+function toDayNumber(date: Date): number {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
+}
+
+/**
+ * Lists the separate reminders for the coming two weeks in local time. Separate dates let the
+ * text rotate and let today drop out once the learner has practiced.
+ */
+export function buildReminderPlan(input: ReminderPlanInput): PlannedReminder[] {
+  const { preset, now } = input;
+  if (preset === "off") return [];
+  const { hour, minute, sundayOnly } = REMINDER_PRESETS[preset];
+  const messages = (input.hasLearnedWords ? WORD_REMINDERS_NL : SCRIPT_REMINDERS_NL).filter(
+    (message) => input.isSpeakingEnabled || !message.needsSpeaking
+  );
+  const horizon = new Date(now);
+  horizon.setDate(horizon.getDate() + REMINDER_HORIZON_DAYS);
+
+  const plan: PlannedReminder[] = [];
+  for (let offset = input.hasPracticedToday ? 1 : 0; offset <= REMINDER_HORIZON_DAYS; offset++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute);
+    if (date <= now || date > horizon || (sundayOnly && date.getDay() !== 0)) continue;
+    const dayNumber = toDayNumber(date);
+    // Seven texts would repeat the same one every Sunday when counting days.
+    const turn = sundayOnly ? Math.floor(dayNumber / 7) : dayNumber;
+    const { title, body } = messages[turn % messages.length];
+    plan.push({ id: `${REMINDER_ID_PREFIX}${dayNumber}`, date, title, body });
+  }
+  return plan;
+}

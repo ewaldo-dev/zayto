@@ -54,9 +54,18 @@ describe("saveOfferPolicy", () => {
 
   test("holds the dashboard notice only for an offer that is coming up or was just shown", () => {
     const never = { shownCount: 0, lastShownAtMs: null };
-    expect(isBackupNoticeOnHold(never, true, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold(never, false, NOW)).toBe(false);
-    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: NOW - 1 }, false, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: DAY_AGO }, true, NOW)).toBe(false);
+    expect(isBackupNoticeOnHold(never, true, null, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold(never, false, null, NOW)).toBe(false);
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: NOW - 1 }, false, null, NOW)).toBe(
+      true
+    );
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: DAY_AGO }, true, null, NOW)).toBe(
+      false
+    );
+  });
+  test("holds the dashboard notice for a day after the reminder offer", () => {
+    const never = { shownCount: 0, lastShownAtMs: null };
+    expect(isBackupNoticeOnHold(never, false, NOW - 1, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold(never, false, DAY_AGO, NOW)).toBe(false);
   });
 });

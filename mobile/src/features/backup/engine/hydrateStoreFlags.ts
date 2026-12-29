@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import {
   feedbackRepository,
   progressBackupRepository,
+  reminderRepository,
   saveOfferRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
@@ -26,6 +27,7 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   store.setLastManualExportAtMs(progressBackupRepository.getLastManualExportAtMs());
   store.setLinkedProgressFile(progressBackupRepository.getLinkedProgressFile());
   store.setSaveOffer(saveOfferRepository.getState());
+  store.setReminder(reminderRepository.getState());
   store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
   store.setCrashReportingEnabled(crashReportingEnabled);
   syncSentryActivation(legalAccepted, crashReportingEnabled);

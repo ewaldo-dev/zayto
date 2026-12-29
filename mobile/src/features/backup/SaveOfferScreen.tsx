@@ -12,7 +12,7 @@ import { useSaveOfferController } from "./hooks/useSaveOfferController";
 import { describeSaveOffer, SAVE_OFFER_FOOTNOTE_NL } from "./model/backupCopy";
 
 /**
- * Optional full-screen offer (/save-progress) after the first passed lesson: Android links a
+ * Optional full-screen offer (/save-progress) after a passed session: Android links a
  * file that Zayto keeps up to date, iOS saves a file once. The outcome appears on the same
  * screen, so the learner always continues from a clear end state.
  */

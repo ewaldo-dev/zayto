@@ -48,6 +48,8 @@ jest.mock("../../../src/core/backup/progressBackupStorage", () => ({
 }));
 jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: { getAllResults: () => ({}) },
+  reminderRepository: {},
+  trackerRepository: {},
   saveOfferRepository: { recordShown: () => ({ shownCount: 1, lastShownAtMs: 5 }) },
   storeReviewRepository: { getState: () => ({ lastPromptedAtMs: mockLastReviewPromptAtMs }) },
 }));
@@ -73,6 +75,7 @@ describe("save offer", () => {
       linkedProgressFile: null,
       lastManualExportAtMs: null,
       saveOfferArmed: true,
+      reminderOfferArmed: false,
       saveOffer: { shownCount: 0, lastShownAtMs: null },
       showLevelUpModal: false,
       pendingLevelUp: null,

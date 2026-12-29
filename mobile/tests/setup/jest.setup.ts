@@ -80,6 +80,23 @@ jest.mock("expo-web-browser", () => ({
   },
 }));
 
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  getNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: false })),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  scheduleNotificationAsync: jest.fn(async () => "id"),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn(),
+  DEFAULT_ACTION_IDENTIFIER: "default",
+  AndroidImportance: { NONE: 2, DEFAULT: 5 },
+  IosAuthorizationStatus: { AUTHORIZED: 2, PROVISIONAL: 3 },
+  SchedulableTriggerInputTypes: { DATE: "date" },
+}));
+
 jest.mock("expo-store-review", () => ({
   isAvailableAsync: jest.fn(async () => false),
   hasAction: jest.fn(async () => false),

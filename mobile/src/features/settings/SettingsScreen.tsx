@@ -36,6 +36,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
+import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
@@ -121,6 +122,7 @@ export default function SettingsScreen() {
             onPress={ctrl.openScriptModeSheet}
             showDivider
           />
+          {!ctrl.isWeb ? <ReminderSettingsRow /> : null}
         </SettingsSection>
 
         {ctrl.micRevokedNotice ? (

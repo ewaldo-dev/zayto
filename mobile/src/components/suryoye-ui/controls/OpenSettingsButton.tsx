@@ -6,7 +6,7 @@ export interface OpenSettingsButtonProps {
   onPress: () => void;
 }
 
-/** Shared "Open instellingen" button shown when the OS blocks further microphone prompts. */
+/** Shared "Open instellingen" button shown when the OS blocks further permission prompts. */
 export function OpenSettingsButton({ onPress }: OpenSettingsButtonProps) {
   const theme = useSuryoyeTheme();
   return (

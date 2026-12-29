@@ -8,7 +8,7 @@ const mockCanGoBack = jest.fn(() => true);
 const mockSetOptions = jest.fn();
 const mockUseScriptLessonController = jest.fn();
 const mockSummaryProps = jest.fn();
-const mockClaimSaveOffer = jest.fn(() => false);
+const mockClaimOffer = jest.fn<"reminder" | "save" | null, []>(() => null);
 
 jest.mock("lucide-react-native", () => ({
   ArrowLeft: () => null,
@@ -61,8 +61,8 @@ jest.mock("../../../src/features/alphabet/components/ScriptLessonSummaryView", (
     return null;
   },
 }));
-jest.mock("../../../src/features/backup/engine/saveOfferEngine", () => ({
-  claimSaveOffer: () => mockClaimSaveOffer(),
+jest.mock("../../../src/features/reminders/engine/postSessionOfferEngine", () => ({
+  claimPostSessionOffer: () => mockClaimOffer(),
 }));
 jest.mock("../../../src/features/alphabet/components/ScriptSpeakStage", () => ({
   ScriptSpeakStage: () => null,
@@ -133,11 +133,12 @@ function makeControllerState(overrides: Record<string, unknown> = {}) {
 
 describe("ScriptLessonScreen next lesson", () => {
   test.each([
-    [true, { pathname: "/save-progress", params: { nextScriptLessonId: "script_02" } }],
-    [false, { pathname: "/alphabet/lesson/[id]", params: { id: "script_02" } }],
-  ])("save offer due: %s, and a second tap is ignored", async (isDue, destination) => {
+    ["reminder", { pathname: "/reminder-offer", params: { nextScriptLessonId: "script_02" } }],
+    ["save", { pathname: "/save-progress", params: { nextScriptLessonId: "script_02" } }],
+    [null, { pathname: "/alphabet/lesson/[id]", params: { id: "script_02" } }],
+  ] as const)("offer due: %s, and a second tap is ignored", async (offer, destination) => {
     mockReplace.mockReset();
-    mockClaimSaveOffer.mockReturnValueOnce(isDue);
+    mockClaimOffer.mockReturnValueOnce(offer);
     mockUseScriptLessonController.mockReturnValue(
       makeControllerState({ summaryMeta: { passed: true } })
     );

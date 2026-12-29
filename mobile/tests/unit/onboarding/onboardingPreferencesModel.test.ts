@@ -49,74 +49,19 @@ describe("onboardingPreferencesModel", () => {
   });
 
   describe("resolveOnboardingSpeakingMode", () => {
-    test("returns silent for heritage profile regardless of mic choice or platform", () => {
-      expect(
-        resolveOnboardingSpeakingMode({
-          isWeb: false,
-          micChoice: "granted",
-          profile: "heritage",
-        })
-      ).toBe("silent");
-      expect(
-        resolveOnboardingSpeakingMode({
-          isWeb: true,
-          micChoice: "undecided",
-          profile: "heritage",
-        })
-      ).toBe("silent");
+    test("turns speaking on for every learner who granted the microphone", () => {
+      expect(resolveOnboardingSpeakingMode({ isWeb: false, micChoice: "granted" })).toBe("all");
     });
 
-    test("returns all on native only when microphone was granted for beginner or reader", () => {
-      expect(
-        resolveOnboardingSpeakingMode({
-          isWeb: false,
-          micChoice: "granted",
-          profile: "beginner",
-        })
-      ).toBe("all");
-      expect(
-        resolveOnboardingSpeakingMode({
-          isWeb: false,
-          micChoice: "granted",
-          profile: "reader",
-        })
-      ).toBe("all");
-    });
-
-    test("returns silent on native when user opted silent, denied mic, or skipped undecided", () => {
-      for (const micChoice of ["silent", "denied", "undecided"] as const) {
-        expect(
-          resolveOnboardingSpeakingMode({
-            isWeb: false,
-            micChoice,
-            profile: "beginner",
-          })
-        ).toBe("silent");
-        expect(
-          resolveOnboardingSpeakingMode({
-            isWeb: false,
-            micChoice,
-            profile: "reader",
-          })
-        ).toBe("silent");
+    test.each(["silent", "denied", "undecided"] as const)(
+      "stays silent on native when the mic choice is %s",
+      (micChoice) => {
+        expect(resolveOnboardingSpeakingMode({ isWeb: false, micChoice })).toBe("silent");
       }
-    });
+    );
 
-    test("returns all on web for beginner and reader since native mic step is skipped", () => {
-      expect(
-        resolveOnboardingSpeakingMode({
-          isWeb: true,
-          micChoice: "undecided",
-          profile: "beginner",
-        })
-      ).toBe("all");
-      expect(
-        resolveOnboardingSpeakingMode({
-          isWeb: true,
-          micChoice: "undecided",
-          profile: "reader",
-        })
-      ).toBe("all");
+    test("returns all on web since the native mic step is skipped", () => {
+      expect(resolveOnboardingSpeakingMode({ isWeb: true, micChoice: "undecided" })).toBe("all");
     });
   });
 });

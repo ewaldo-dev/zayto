@@ -13,6 +13,7 @@ import { XpGainToast } from "../components/shell/XpGainToast";
 import { AppErrorView } from "../components/errors/AppErrorView";
 import { RootErrorCatcher } from "../components/errors/RootErrorBoundary";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
+import { useReminderResponse } from "../features/reminders/hooks/useReminderResponse";
 
 export { RootErrorBoundary as ErrorBoundary } from "../components/errors/RootErrorBoundary";
 
@@ -22,16 +23,21 @@ if (I18nManager.isRTL) {
   I18nManager.forceRTL(false);
 }
 
+/** Swipe-back is off where leaving has its own rules. */
+const LOCKED_SCREEN = { headerShown: false, gestureEnabled: false };
+
 function RootLayout() {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
-  const { dbReady, dbError, retryInit } = useRootAppBootstrap();
+  const { dbReady, storeHydrated, dbError, retryInit } = useRootAppBootstrap();
 
   const [fontsLoaded] = useFonts({
     "NotoSansSyriacWestern-Regular": require("../../assets/fonts/NotoSansSyriacWestern-Regular.ttf"),
     "NotoSans-Regular": require("../../assets/fonts/NotoSans-Regular.ttf"),
     "NotoSans-Bold": require("../../assets/fonts/NotoSans-Bold.ttf"),
   });
+
+  useReminderResponse(dbReady && storeHydrated && fontsLoaded);
 
   if (dbError) {
     return (
@@ -86,26 +92,12 @@ function RootLayout() {
                   contentStyle: { backgroundColor: theme.background },
                 }}
               />
-              <Stack.Screen
-                name="onboarding"
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-              <Stack.Screen
-                name="welcome-back"
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-              <Stack.Screen
-                name="save-progress"
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-              <Stack.Screen
-                name="exam/[key]"
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
-              <Stack.Screen
-                name="alphabet/exam"
-                options={{ headerShown: false, gestureEnabled: false }}
-              />
+              <Stack.Screen name="onboarding" options={LOCKED_SCREEN} />
+              <Stack.Screen name="welcome-back" options={LOCKED_SCREEN} />
+              <Stack.Screen name="reminder-offer" options={LOCKED_SCREEN} />
+              <Stack.Screen name="save-progress" options={LOCKED_SCREEN} />
+              <Stack.Screen name="exam/[key]" options={LOCKED_SCREEN} />
+              <Stack.Screen name="alphabet/exam" options={LOCKED_SCREEN} />
               <Stack.Screen
                 name="settings/index"
                 options={{ headerShown: false, animation: "slide_from_right" }}

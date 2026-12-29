@@ -280,7 +280,7 @@ describe("OnboardingScreen", () => {
     });
     expect(
       getByText(
-        "Geen probleem. Je kunt zonder microfoon oefenen en de microfoon later altijd aanzetten in je toestelinstellingen."
+        "Geen probleem. Je begint zonder meespreken. Later aanzetten kan bij Instellingen, onder Meespreken."
       )
     ).toBeTruthy();
 
@@ -479,7 +479,7 @@ describe("OnboardingScreen", () => {
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
   });
 
-  test("keeps heritage profile silent by default even after granting microphone", async () => {
+  test("turns speaking on for the heritage profile after granting microphone", async () => {
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
@@ -497,7 +497,7 @@ describe("OnboardingScreen", () => {
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "heritage",
       scriptAutoPlayAudio: true,
-      scriptSpeakingMode: "silent",
+      scriptSpeakingMode: "all",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
   });

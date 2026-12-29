@@ -19,8 +19,8 @@ export interface SaveOfferInput {
 }
 
 /**
- * Decides whether the full-screen save offer may open now: once after the first completed
- * session, and once more after "Later" when a day has passed and an exam was passed.
+ * Decides whether the full-screen save offer may open now: once after a completed session
+ * that did not already open the reminder offer, and once more after "Later" when a day has passed and an exam was passed.
  */
 export function shouldShowSaveOffer(input: SaveOfferInput): boolean {
   const { state, nowMs, lastReviewPromptAtMs } = input;
@@ -35,12 +35,18 @@ export function shouldShowSaveOffer(input: SaveOfferInput): boolean {
   return input.hasPassedExam && nowMs - (state.lastShownAtMs ?? 0) >= SAVE_OFFER_REPEAT_MS;
 }
 
-/** Keeps the dashboard notice quiet while the first offer is coming up or was just shown. */
+/**
+ * Keeps the dashboard notice quiet while the first offer is coming up or was just shown, and for
+ * a day after the reminder offer, because the save offer normally follows the next session.
+ */
 export function isBackupNoticeOnHold(
   state: SaveOfferState,
   isArmed: boolean,
+  lastReminderOfferAtMs: number | null,
   nowMs: number = Date.now()
 ): boolean {
-  if (state.shownCount === 0) return isArmed;
+  if (state.shownCount === 0) {
+    return isArmed || nowMs - (lastReminderOfferAtMs ?? 0) < SAVE_OFFER_REPEAT_MS;
+  }
   return nowMs - (state.lastShownAtMs ?? 0) < SAVE_OFFER_REPEAT_MS;
 }

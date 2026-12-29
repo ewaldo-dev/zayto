@@ -1,8 +1,5 @@
-import { useCallback, useEffect, useRef } from "react";
-import { BackHandler } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
 import { isLinkedProgressFileSupported } from "../../../core/backup/linkedProgressFile";
-import { navigateBackOrReplace } from "../../../engine/backNavigation";
+import { usePostSessionExit } from "../../../hooks/usePostSessionExit";
 import { useAppStore } from "../../../store/useAppStore";
 import { describeLinkedFile, EXPORT_MESSAGES_NL, LINKED_FILE_ERRORS_NL } from "../model/backupCopy";
 import { useLinkedFileController } from "./useLinkedFileController";
@@ -20,34 +17,13 @@ export interface SaveOfferOutcome {
  * learner was heading: the next script lesson when one was requested, otherwise back.
  */
 export function useSaveOfferController() {
-  const router = useRouter();
-  const { nextScriptLessonId } = useLocalSearchParams<{ nextScriptLessonId?: string }>();
   const canLinkFile = isLinkedProgressFileSupported();
   const task = useExclusiveTask();
   const linked = useLinkedFileController(task);
   const transfer = useProgressTransferController(task);
   const lastExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
   const busy = task.running !== null;
-  const leavingRef = useRef(false);
-
-  const leave = useCallback(() => {
-    if (busy || leavingRef.current) return;
-    leavingRef.current = true;
-    if (nextScriptLessonId) {
-      router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextScriptLessonId } });
-      return;
-    }
-    navigateBackOrReplace(router, "/(tabs)");
-  }, [busy, nextScriptLessonId, router]);
-
-  useEffect(() => {
-    // Right after onboarding there is no previous screen, so back would close the app.
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      leave();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [leave]);
+  const { leave, hasNextLesson } = usePostSessionExit(busy);
 
   let outcome: SaveOfferOutcome | null = null;
   if (canLinkFile && linked.link) {
@@ -67,7 +43,7 @@ export function useSaveOfferController() {
 
   return {
     canLinkFile,
-    hasNextLesson: Boolean(nextScriptLessonId),
+    hasNextLesson,
     busy,
     message: task.message,
     outcome,
