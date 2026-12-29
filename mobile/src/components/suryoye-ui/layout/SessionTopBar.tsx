@@ -44,6 +44,7 @@ export const SessionTopBar: React.FC<SessionTopBarProps> = ({
 
         <View style={styles.progressWrap}>
           <SmoothProgressBar
+            fullWidth
             progressPct={progressPct}
             trackColor={theme.borderStrong}
             fillColor={theme.primaryIndicator}

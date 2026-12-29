@@ -30,10 +30,14 @@ describe("SmoothProgressBar", () => {
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 0 });
     const flatStyle = StyleSheet.flatten(bar.props.style) as {
       height?: number;
+      minHeight?: number;
+      maxHeight?: number;
       borderRadius?: number;
       flex?: number;
     };
     expect(flatStyle.height).toBe(6);
+    expect(flatStyle.minHeight).toBe(6);
+    expect(flatStyle.maxHeight).toBe(6);
     expect(flatStyle.borderRadius).toBe(3);
     expect(flatStyle.flex).toBe(0);
 

@@ -114,7 +114,13 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
       onLayout={handleTrackLayout}
       style={[
         styles.track,
-        { backgroundColor: trackColor ?? theme.border, height, borderRadius: radius },
+        {
+          backgroundColor: trackColor ?? theme.border,
+          height,
+          minHeight: height,
+          maxHeight: height,
+          borderRadius: radius,
+        },
         fullWidth && styles.fullWidth,
         style,
       ]}
