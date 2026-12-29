@@ -1,13 +1,7 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
-import {
-  Pill,
-  PILL_ROW_HIT_SLOP,
-  SmoothProgressBar,
-  SurfaceCard,
-  SuryoyeButton,
-} from "@suryoye-ui";
+import { GoalProgressCard, Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -38,6 +32,8 @@ interface ExerciseSummaryHeaderProps {
   onResume: () => void;
 }
 
+const TAB_MIN_WIDTH = 84;
+
 const SCRIPT_LABELS: Record<ReadingScriptMode, string> = {
   both: "Beide schriften",
   serto: "Alleen Serto",
@@ -66,45 +62,33 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
   onResume,
 }) => {
   const theme = useSuryoyeTheme();
+  const { fontScale } = useWindowDimensions();
+  // Three tabs fit side by side at normal text size and wrap once large text needs the room.
+  const tabMinWidth = TAB_MIN_WIDTH * Math.max(1, fontScale);
 
   return (
     <View style={styles.wrap}>
-      <SurfaceCard tone="elevated" padding="md" style={styles.summaryCard}>
-        <View style={styles.summaryTopRow}>
-          <View style={styles.summaryTitleCol}>
-            <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-              Voortgang: {overall.understoodCount} van {overall.totalItems} begrepen
-            </Text>
-            {overall.practiceCount > 0 && (
-              <Text style={[styles.summarySub, { color: theme.primaryText }]}>
-                {overall.practiceCount} gemarkeerd als nog oefenen
-              </Text>
-            )}
-          </View>
-          <Text style={[styles.summaryPct, { color: theme.primaryText }]}>
-            {overall.progressPct}%
-          </Text>
-        </View>
+      <GoalProgressCard
+        title={`Voortgang: ${overall.understoodCount} van ${overall.totalItems} begrepen`}
+        meta={`${overall.progressPct}%`}
+        progressPct={overall.progressPct}
+        hint={
+          overall.practiceCount > 0
+            ? `${overall.practiceCount} gemarkeerd als nog oefenen`
+            : undefined
+        }
+        tone="olive"
+      />
 
-        <SmoothProgressBar
-          fullWidth
-          progressPct={overall.progressPct}
-          trackColor={theme.surface}
-          fillColor={theme.olive}
-          height={6}
-          radius={3}
+      {canResume && (
+        <SuryoyeButton
+          label="Ga verder waar je was"
+          variant="primary"
+          haptic="selection"
+          icon={<Play size={14} color={theme.onPrimary} />}
+          onPress={onResume}
         />
-
-        {canResume && (
-          <SuryoyeButton
-            label="Ga verder waar je was"
-            variant="primary"
-            haptic="selection"
-            icon={<Play size={14} color={theme.onPrimary} />}
-            onPress={onResume}
-          />
-        )}
-      </SurfaceCard>
+      )}
 
       <View style={styles.tabRow}>
         {tabs.map((tab) => {
@@ -122,6 +106,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
               style={[
                 styles.tabBtn,
                 {
+                  minWidth: tabMinWidth,
                   backgroundColor: isActive ? theme.primarySoft : theme.surfaceElevated,
                   borderColor: isActive ? theme.primary : isDone ? theme.olive : theme.border,
                 },
@@ -207,7 +192,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
         <Pill
           label={
-            filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"
+            filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: alle"
           }
           size="sm"
           tone={filterMode === "practice" ? "primary" : "elevated"}
@@ -230,21 +215,9 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  summaryCard: {
-    gap: 10,
-  },
-  summaryTopRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  summaryTitleCol: { flex: 1, minWidth: 0, gap: 2 },
-  summaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
-  summarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
-  summaryPct: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   tabRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   tabBtn: {
@@ -256,8 +229,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 2,
   },
-  tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
-  tabMeta: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 10.5 },
+  tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5, textAlign: "center" },
+  tabMeta: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 10.5, textAlign: "center" },
   tabDuration: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 10 },
   controlsRow: {
     flexDirection: "row",

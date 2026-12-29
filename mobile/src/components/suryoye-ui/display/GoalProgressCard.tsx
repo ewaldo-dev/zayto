@@ -51,7 +51,7 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
         <SmoothProgressBar
           fullWidth
           progressPct={clamped}
-          trackColor={theme.borderStrong}
+          trackColor={tone === "saffron" ? theme.surface : theme.borderStrong}
           fillColor={fillColor}
           height={6}
         />

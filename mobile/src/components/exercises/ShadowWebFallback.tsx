@@ -79,7 +79,7 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
               : doneLabelNl
         }
         variant={webStep === 2 ? "growth" : "primary"}
-        haptic="selection"
+        haptic={webStep === 2 ? "selection" : "none"}
         onPress={handleAdvance}
         icon={
           webStep === 2 ? (

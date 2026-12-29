@@ -12,13 +12,15 @@ export interface ResultSummaryLayoutProps {
   progress?: React.ReactNode;
   dailyInlineStatus?: string;
   actions: React.ReactNode;
+  embedded?: boolean;
   testID?: string;
 }
 
 /**
  * Shared pure UI layout for post-session summary screens (lesson, script lesson,
- * alphabet practice, review, and chapter story). Provides consistent SafeArea insets,
- * 320dp/tablet width centering, optional compact daily-goal strip, and bottom CTA stack.
+ * alphabet practice, review, exam gate, chapter story, and embedded sheet confirmations).
+ * Provides consistent SafeArea insets, 320dp/tablet width centering, optional compact
+ * daily-goal strip, and bottom CTA stack.
  */
 export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   hero,
@@ -26,9 +28,35 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   progress,
   dailyInlineStatus,
   actions,
+  embedded = false,
   testID,
 }) => {
   const theme = useSuryoyeTheme();
+
+  const innerContent = (
+    <>
+      {hero}
+      {stats ? <View style={styles.statsWrap}>{stats}</View> : null}
+      {progress ? <View style={styles.progressWrap}>{progress}</View> : null}
+      {dailyInlineStatus ? (
+        <View style={styles.dailyInlineRow}>
+          <Flame size={14} color={theme.saffronText} strokeWidth={2.2} />
+          <Text style={[styles.dailyInlineText, { color: theme.textSecondary }]}>
+            {dailyInlineStatus}
+          </Text>
+        </View>
+      ) : null}
+      <View style={styles.actionsWrap}>{actions}</View>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <View testID={testID} style={styles.embeddedWrap}>
+        {innerContent}
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView
@@ -40,20 +68,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
         contentContainerStyle={[styles.scrollContent, centeredContentStyle]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.body}>
-          {hero}
-          {stats ? <View style={styles.statsWrap}>{stats}</View> : null}
-          {progress ? <View style={styles.progressWrap}>{progress}</View> : null}
-          {dailyInlineStatus ? (
-            <View style={styles.dailyInlineRow}>
-              <Flame size={14} color={theme.saffronText} strokeWidth={2.2} />
-              <Text style={[styles.dailyInlineText, { color: theme.textSecondary }]}>
-                {dailyInlineStatus}
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.actionsWrap}>{actions}</View>
-        </View>
+        <View style={styles.body}>{innerContent}</View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -62,6 +77,12 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+  },
+  embeddedWrap: {
+    width: "100%",
+    alignItems: "center",
+    paddingVertical: 12,
+    gap: 16,
   },
   scrollContent: {
     flexGrow: 1,

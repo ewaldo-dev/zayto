@@ -6,6 +6,7 @@ import type { WritingTarget } from "../../../src/features/writing/model/writingT
 
 const mockUseAudioPlaybackState = jest.fn<AudioPlaybackSnapshot, []>();
 const mockTogglePronunciation = jest.fn();
+let mockEvaluation: Record<string, unknown> | null = null;
 
 jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
   useAudioPlaybackState: () => mockUseAudioPlaybackState(),
@@ -39,7 +40,7 @@ jest.mock("../../../src/features/writing/hooks/useWritingController", () => ({
     activeStroke: null,
     isActiveOnGlyph: false,
     hasInk: false,
-    evaluation: null,
+    evaluation: mockEvaluation,
     checkDrawing: jest.fn(() => null),
     resetCanvas: jest.fn(),
     handleStrokeStart: jest.fn(),
@@ -64,6 +65,31 @@ const MOCK_TARGET: WritingTarget = {
   diacritics: [],
   baselineY: 0.68,
 } as unknown as WritingTarget;
+
+describe("WritingExerciseStep retry feedback", () => {
+  afterEach(() => {
+    mockEvaluation = null;
+  });
+
+  test("announces the score exactly once together with the feedback", async () => {
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: null,
+      status: "idle",
+      errorItemId: null,
+    });
+    mockEvaluation = { tier: "close", totalScore: 65, feedbackNl: "Bijna goed." };
+    const { getByLabelText, queryByText } = await render(
+      <WritingExerciseStep
+        target={MOCK_TARGET}
+        stage="guided"
+        promptTitleNl="Hallo"
+        onComplete={jest.fn()}
+      />
+    );
+    expect(getByLabelText("65%, Bijna goed.")).toBeTruthy();
+    expect(queryByText("65%")).toBeNull();
+  });
+});
 
 describe("WritingExerciseStep audio button", () => {
   beforeEach(() => {

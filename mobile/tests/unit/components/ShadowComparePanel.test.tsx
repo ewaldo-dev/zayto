@@ -100,6 +100,9 @@ describe("ShadowComparePanel", () => {
 
     await fireEvent.press(getByTestId("shadow-rail-native"));
     expect(onPlayNative).toHaveBeenCalledTimes(1);
+    // The audio manager already gives haptic feedback for the native clip.
+    expect(haptics.triggerSelectionHaptic).not.toHaveBeenCalled();
+    expect(getByText("Jouw stem").props.numberOfLines).toBeUndefined();
 
     await fireEvent.press(getByTestId("shadow-rail-user"));
     expect(onPlayUser).toHaveBeenCalledTimes(1);
@@ -110,7 +113,7 @@ describe("ShadowComparePanel", () => {
     await fireEvent.press(getByTestId("shadow-eval-save-btn"));
     expect(onNeedsPractice).toHaveBeenCalledTimes(1);
 
-    expect(haptics.triggerSelectionHaptic).toHaveBeenCalledTimes(4);
+    expect(haptics.triggerSelectionHaptic).toHaveBeenCalledTimes(3);
 
     await fireEvent.press(getByTestId("shadow-eval-complete-btn"));
     expect(onComplete).toHaveBeenCalledTimes(1);

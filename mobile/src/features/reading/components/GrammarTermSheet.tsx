@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookMarked } from "lucide-react-native";
-import { BottomSheet, SheetHeader } from "@suryoye-ui";
+import { BottomSheet, NoticeBox, SheetHeader } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { getGrammarTermDefinition } from "../model/grammarTermGlossary";
@@ -46,15 +46,9 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
           {padSertoText(def.suraytSerto)}
         </Text>
         <Text style={[styles.explanation, { color: theme.textPrimary }]}>{def.explanationNl}</Text>
-        <View
-          style={[
-            styles.exampleBox,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.exampleLabel, { color: theme.primaryText }]}>Voorbeeld</Text>
-          <Text style={[styles.exampleText, { color: theme.textSecondary }]}>{def.exampleNl}</Text>
-        </View>
+        <NoticeBox tone="neutral" title="Voorbeeld">
+          {def.exampleNl}
+        </NoticeBox>
       </View>
     </BottomSheet>
   );
@@ -72,17 +66,4 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   explanation: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 21 },
-  exampleBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
-    gap: 4,
-  },
-  exampleLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10.5,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  exampleText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
 });

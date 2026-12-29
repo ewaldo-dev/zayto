@@ -94,27 +94,22 @@ export default function ScriptLessonScreen() {
 
   if (ctrl.summaryMeta) {
     return (
-      <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: theme.background }]}
-        edges={["top", "bottom"]}
-      >
-        <ScriptLessonSummaryView
-          lessonTitleNl={ctrl.deck.lesson.dashboardTitleNl}
-          summaryMeta={ctrl.summaryMeta}
-          isRemediationMode={ctrl.isRemediationMode}
-          isWeakMode={ctrl.isWeakMode}
-          isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
-          nextScriptLesson={ctrl.nextScriptLesson}
-          onStartPhaseExam={() =>
-            router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
-          }
-          onOpenNextLesson={(nextId) =>
-            router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextId } })
-          }
-          onRestart={ctrl.handleRestart}
-          onBack={handleExit}
-        />
-      </SafeAreaView>
+      <ScriptLessonSummaryView
+        lessonTitleNl={ctrl.deck.lesson.dashboardTitleNl}
+        summaryMeta={ctrl.summaryMeta}
+        isRemediationMode={ctrl.isRemediationMode}
+        isWeakMode={ctrl.isWeakMode}
+        isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
+        nextScriptLesson={ctrl.nextScriptLesson}
+        onStartPhaseExam={() =>
+          router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
+        }
+        onOpenNextLesson={(nextId) =>
+          router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextId } })
+        }
+        onRestart={ctrl.handleRestart}
+        onBack={handleExit}
+      />
     );
   }
 

@@ -1,9 +1,10 @@
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
+import { AlertCircle, ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
 import {
   BottomSheet,
   LevelBadge,
+  NoticeBox,
   Pill,
   SheetHeader,
   SummaryStatTile,
@@ -13,7 +14,6 @@ import {
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import { OnboardingErrorNotice } from "./components/OnboardingErrorNotice";
 import { useWelcomeBackController } from "./hooks/useWelcomeBackController";
 
 /**
@@ -142,7 +142,16 @@ export default function WelcomeBackScreen() {
       </ScrollView>
 
       <View style={[styles.bottomDock, { backgroundColor: theme.background }]}>
-        {ctrl.errorMessage ? <OnboardingErrorNotice message={ctrl.errorMessage} /> : null}
+        {ctrl.errorMessage ? (
+          <NoticeBox
+            tone="error"
+            live
+            icon={<AlertCircle size={17} color={theme.errorText} />}
+            style={styles.errorNotice}
+          >
+            {ctrl.errorMessage}
+          </NoticeBox>
+        ) : null}
 
         <SuryoyeButton
           testID="welcome-back-continue-btn"
@@ -301,6 +310,10 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: "center",
     alignItems: "center",
+  },
+  errorNotice: {
+    width: "100%",
+    marginBottom: 8,
   },
   primaryBtn: { width: "100%" },
   resetBtn: {

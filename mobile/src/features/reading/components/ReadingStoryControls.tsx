@@ -1,12 +1,16 @@
 import type React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Languages, Layers, List } from "lucide-react-native";
-import { SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
+import {
+  Pill,
+  PILL_ICON_SIZE,
+  PILL_ROW_HIT_SLOP,
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "@suryoye-ui";
 import type { ReadingScriptMode, ReadingViewMode } from "../../../core/db/repositories";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface ReadingStoryControlsProps {
   scriptMode: ReadingScriptMode;
@@ -51,56 +55,42 @@ export const ReadingStoryControls: React.FC<ReadingStoryControlsProps> = ({
       />
 
       <View style={styles.subControlRow}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            triggerSelectionHaptic();
-            onToggleViewMode();
-          }}
-          style={[
-            styles.subControlBtn,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          {viewMode === "paged" ? (
-            <Layers size={13} color={theme.primaryText} />
-          ) : (
-            <List size={13} color={theme.primaryText} />
-          )}
-          <Text style={[styles.subControlText, { color: theme.textPrimary }]}>
-            {viewMode === "paged" ? "Deel voor deel" : "Volledig verhaal"}
-          </Text>
-        </Pressable>
+        <Pill
+          label={viewMode === "paged" ? "Deel voor deel" : "Volledig verhaal"}
+          size="md"
+          tone="elevated"
+          bordered
+          haptic
+          hitSlop={PILL_ROW_HIT_SLOP}
+          onPress={onToggleViewMode}
+          leadingIcon={
+            viewMode === "paged" ? (
+              <Layers size={PILL_ICON_SIZE.md} color={theme.textSecondary} />
+            ) : (
+              <List size={PILL_ICON_SIZE.md} color={theme.textSecondary} />
+            )
+          }
+          style={styles.subControlPill}
+        />
 
         {hasAnyNlTranslation && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: showAllTranslations }}
-            onPress={() => {
-              triggerSelectionHaptic();
-              onToggleShowAllTranslations();
-            }}
-            style={[
-              styles.subControlBtn,
-              {
-                backgroundColor: showAllTranslations ? theme.primarySoft : theme.surfaceElevated,
-                borderColor: showAllTranslations ? theme.primary : theme.border,
-              },
-            ]}
-          >
-            <Languages
-              size={13}
-              color={showAllTranslations ? theme.primaryText : theme.textSecondary}
-            />
-            <Text
-              style={[
-                styles.subControlText,
-                { color: showAllTranslations ? theme.primaryText : theme.textSecondary },
-              ]}
-            >
-              {showAllTranslations ? "Verberg NL" : "Alles in NL"}
-            </Text>
-          </Pressable>
+          <Pill
+            label={showAllTranslations ? "Verberg NL" : "Alles in NL"}
+            size="md"
+            tone={showAllTranslations ? "primary" : "elevated"}
+            bordered
+            selected={showAllTranslations}
+            haptic
+            hitSlop={PILL_ROW_HIT_SLOP}
+            onPress={onToggleShowAllTranslations}
+            leadingIcon={
+              <Languages
+                size={PILL_ICON_SIZE.md}
+                color={showAllTranslations ? theme.primaryText : theme.textSecondary}
+              />
+            }
+            style={styles.subControlPill}
+          />
         )}
       </View>
     </View>
@@ -116,21 +106,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   subControlRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  subControlBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-  },
-  subControlText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    flexShrink: 1,
-    textAlign: "center",
-  },
+  subControlPill: { flexGrow: 1 },
 });

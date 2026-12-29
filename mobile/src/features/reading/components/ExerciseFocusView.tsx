@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookOpen, ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react-native";
-import { EmptyStateView, Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { EmptyStateView, NoticeBox, Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import type { ExerciseQuestionStatus, ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -111,11 +111,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         ]}
       >
         {exercise.layout === "grouped" && showAllNl && Boolean(exercise.instructionNl) && (
-          <View style={[styles.contextBanner, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.contextText, { color: theme.textSecondary }]}>
-              {exercise.instructionNl}
-            </Text>
-          </View>
+          <NoticeBox tone="neutral">{exercise.instructionNl}</NoticeBox>
         )}
 
         <View style={styles.promptBlock}>
@@ -211,17 +207,13 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
             {Boolean(row.answerNl) && (
               <Text style={[styles.answerText, { color: theme.textPrimary }]}>{row.answerNl}</Text>
             )}
-            {Boolean(row.backgroundNoteNl) && (
-              <View style={[styles.noteBox, { borderTopColor: theme.border }]}>
-                <Text style={[styles.noteLabel, { color: theme.primaryText }]}>
-                  Achtergrondinformatie
-                </Text>
-                <Text style={[styles.noteText, { color: theme.textSecondary }]}>
-                  {row.backgroundNoteNl}
-                </Text>
-              </View>
-            )}
           </View>
+        )}
+
+        {revealed && Boolean(row.backgroundNoteNl) && (
+          <NoticeBox tone="info" title="Achtergrondinformatie">
+            {row.backgroundNoteNl}
+          </NoticeBox>
         )}
       </SurfaceCard>
 
@@ -237,7 +229,6 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
           )
         }
         onPress={() => setRevealed((prev) => !prev)}
-        labelStyle={styles.revealBtnText}
       />
 
       <ExerciseEvalRow status={status} onSelect={handleMarkAndAdvance} />
@@ -298,12 +289,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
   },
-  contextBanner: {
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  contextText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5, lineHeight: 18 },
   promptBlock: { gap: 6 },
   promptLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15.5, lineHeight: 22 },
   promptSerto: {
@@ -330,19 +315,6 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "right",
   },
-  noteBox: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 8,
-    marginTop: 4,
-    gap: 3,
-  },
-  noteLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10.5,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  noteText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5, lineHeight: 19 },
   answerBox: {
     borderRadius: 12,
     borderWidth: 1,
@@ -369,7 +341,6 @@ const styles = StyleSheet.create({
   },
   fieldNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   answerText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 20 },
-  revealBtnText: { fontSize: 13.5 },
   navRow: { flexDirection: "row", gap: 10 },
   navBtn: {
     flex: 1,

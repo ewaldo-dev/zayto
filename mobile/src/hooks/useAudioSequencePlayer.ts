@@ -1,48 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AudioPlaybackSnapshot, suraytAudio } from "../engine/audio";
+import { suraytAudio } from "../engine/audio";
 import { useAudioPlaybackState } from "../engine/useAudioPlaybackState";
 import {
+  type AudioItemStartMode,
+  type AudioSequenceItem,
+  type AudioSequencePlayer,
+  type UseAudioSequencePlayerOptions,
+  findNextPlayableAudioIndex,
+  hasPlayableAudio,
+  resolveExternalPlaybackSync,
+  resolvePlayableAudioUrls,
   resolveSequenceToggleAction,
   resolveSingleItemToggleAction,
 } from "../engine/audioSequenceModel";
 
-export interface AudioSequenceItem {
-  itemId: string;
-  audioUrl: string | null | undefined;
-  audioAltUrl?: string | null;
-}
-
-export type AudioItemStartMode = "fresh" | "resume";
-
-export interface UseAudioSequencePlayerOptions {
-  items: readonly AudioSequenceItem[];
-  /** Identity of the current sequence (story, reading text). Changing it stops audio. */
-  resetKey?: string | null;
-  initialRate?: number;
-  /** Persists a rate change; the hook already applied it to the audio engine. */
-  onRateChange?: (rate: number) => void;
-  /** Domain side effects when an item starts or resumes: scrolling, paging, indicator state. */
-  onItemStart?: (index: number, mode: AudioItemStartMode, autoAdvance: boolean) => void;
-  /** Called when auto-advance ran out of playable items after the last clip finished. */
-  onSequenceEnd?: () => void;
-}
-
-export interface AudioSequencePlayer {
-  playbackSnapshot: AudioPlaybackSnapshot;
-  activeIdx: number | null;
-  pausedIdx: number | null;
-  isAutoPlaying: boolean;
-  rate: number;
-  /** Toggles one item. Auto-advance after finishing only when `autoAdvance` is true. */
-  toggleSingle: (index: number, autoAdvance?: boolean) => void;
-  /** Play all / pause / resume with auto-advance. */
-  toggleSequence: () => void;
-  /** Pauses this sequence's playing clip; returns the paused index or null. */
-  pauseActive: () => number | null;
-  toggleRate: () => void;
-  stopPreview: () => void;
-  stop: () => void;
-}
+export type {
+  AudioItemStartMode,
+  AudioSequenceItem,
+  AudioSequencePlayer,
+  UseAudioSequencePlayerOptions,
+};
 
 type StartFreshFn = (index: number, autoAdvance: boolean) => void;
 type ItemFinishedFn = (index: number) => void;
@@ -73,7 +50,8 @@ export function useAudioSequencePlayer(
   const startFreshRef = useRef<StartFreshFn | null>(null);
   const finishedRef = useRef<ItemFinishedFn | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
-  const playGenRef = useRef(0);
+  const playbackGenRef = useRef(0);
+  const opGenRef = useRef(0);
   const ownerTokenRef = useRef<symbol>(Symbol("audio_sequence_player"));
 
   // Keep refs fresh without touching them during render.
@@ -101,21 +79,18 @@ export function useAudioSequencePlayer(
     setIsAutoPlaying(next);
   }, []);
 
-  const findNextPlayableIndex = useCallback((index: number): number | null => {
-    const list = itemsRef.current;
-    for (let i = index + 1; i < list.length; i += 1) {
-      if (list[i]?.audioUrl) return i;
-    }
-    return null;
-  }, []);
-
-  const stop = useCallback(() => {
-    playGenRef.current += 1;
+  const clearState = useCallback(() => {
     setAutoPlaying(false);
     setActiveIdx(null);
     setPausedIdx(null);
-    suraytAudio.stop();
   }, [setActiveIdx, setAutoPlaying, setPausedIdx]);
+
+  const stop = useCallback(() => {
+    playbackGenRef.current += 1;
+    opGenRef.current += 1;
+    clearState();
+    suraytAudio.stopOwned(ownerTokenRef.current);
+  }, [clearState]);
 
   const stopPreview = useCallback(() => {
     suraytAudio.stopPreview();
@@ -129,45 +104,44 @@ export function useAudioSequencePlayer(
         return;
       }
 
-      const nextIdx = findNextPlayableIndex(index);
+      const nextIdx = findNextPlayableAudioIndex(itemsRef.current, index);
       if (nextIdx !== null) {
         startFreshRef.current?.(nextIdx, true);
         return;
       }
 
-      setAutoPlaying(false);
-      setActiveIdx(null);
-      setPausedIdx(null);
+      clearState();
       optionsRef.current.onSequenceEnd?.();
     },
-    [findNextPlayableIndex, setActiveIdx, setAutoPlaying, setPausedIdx]
+    [clearState, setActiveIdx, setPausedIdx]
   );
 
   const startFresh = useCallback<StartFreshFn>(
     (index, autoAdvance) => {
       const item = itemsRef.current[index];
 
-      if (!item?.audioUrl) {
-        const nextIdx = autoAdvance ? findNextPlayableIndex(index) : null;
+      if (!hasPlayableAudio(item)) {
+        const nextIdx = autoAdvance ? findNextPlayableAudioIndex(itemsRef.current, index) : null;
         if (nextIdx !== null) {
           startFreshRef.current?.(nextIdx, true);
           return;
         }
-        setAutoPlaying(false);
-        setActiveIdx(null);
-        setPausedIdx(null);
+        clearState();
         return;
       }
 
-      const gen = ++playGenRef.current;
+      const playbackGen = ++playbackGenRef.current;
+      const opGen = ++opGenRef.current;
+      const { primaryUrl, altUrl } = resolvePlayableAudioUrls(item);
       setPausedIdx(null);
       setActiveIdx(index);
       optionsRef.current.onItemStart?.(index, "fresh", autoAdvance);
 
       void suraytAudio
-        .playPronunciation(item.itemId, item.audioUrl, rateRef.current, item.audioAltUrl ?? null, {
+        .playPronunciation(item.itemId, primaryUrl, rateRef.current, altUrl, {
           ownerToken: ownerTokenRef.current,
           onFinished: () => {
+            if (playbackGenRef.current !== playbackGen) return;
             finishedRef.current?.(index);
           },
         })
@@ -175,7 +149,7 @@ export function useAudioSequencePlayer(
           const state = suraytAudio.getPlaybackState();
           if (
             !started &&
-            playGenRef.current === gen &&
+            opGenRef.current === opGen &&
             state.status === "error" &&
             state.errorItemId === item.itemId
           ) {
@@ -185,7 +159,7 @@ export function useAudioSequencePlayer(
           }
         });
     },
-    [findNextPlayableIndex, setActiveIdx, setAutoPlaying, setPausedIdx]
+    [clearState, setActiveIdx, setAutoPlaying, setPausedIdx]
   );
 
   useEffect(() => {
@@ -193,6 +167,38 @@ export function useAudioSequencePlayer(
     finishedRef.current = handleItemFinished;
     stopRef.current = stop;
   });
+
+  const resumeExact = useCallback(
+    (index: number, autoAdvance: boolean, requireAutoPlaying: boolean) => {
+      const opGen = ++opGenRef.current;
+      setAutoPlaying(autoAdvance);
+      setPausedIdx(null);
+      setActiveIdx(index);
+      optionsRef.current.onItemStart?.(index, "resume", autoAdvance);
+      void suraytAudio.resume(rateRef.current).then((ok) => {
+        if (
+          !ok &&
+          opGenRef.current === opGen &&
+          (!requireAutoPlaying || isAutoPlayingRef.current)
+        ) {
+          startFreshRef.current?.(index, autoAdvance);
+        }
+      });
+    },
+    [setActiveIdx, setAutoPlaying, setPausedIdx]
+  );
+
+  const pauseItem = useCallback(
+    (index: number | null) => {
+      opGenRef.current += 1;
+      setAutoPlaying(false);
+      const paused = suraytAudio.pause();
+      setPausedIdx(paused && index !== null ? index : null);
+      setActiveIdx(paused && index !== null ? index : null);
+      return paused;
+    },
+    [setActiveIdx, setAutoPlaying, setPausedIdx]
+  );
 
   const toggleSingle = useCallback(
     (index: number, autoAdvance = false) => {
@@ -207,11 +213,7 @@ export function useAudioSequencePlayer(
       });
 
       if (action === "pause") {
-        playGenRef.current += 1;
-        setAutoPlaying(false);
-        const paused = suraytAudio.pause();
-        setPausedIdx(paused ? index : null);
-        setActiveIdx(paused ? index : null);
+        pauseItem(index);
         return;
       }
 
@@ -221,23 +223,14 @@ export function useAudioSequencePlayer(
       }
 
       if (action === "resume_exact") {
-        const gen = ++playGenRef.current;
-        setAutoPlaying(autoAdvance);
-        setPausedIdx(null);
-        setActiveIdx(index);
-        optionsRef.current.onItemStart?.(index, "resume", autoAdvance);
-        void suraytAudio.resume(rateRef.current).then((ok) => {
-          if (!ok && playGenRef.current === gen) {
-            startFreshRef.current?.(index, autoAdvance);
-          }
-        });
+        resumeExact(index, autoAdvance, false);
         return;
       }
 
       setAutoPlaying(autoAdvance);
       startFreshRef.current?.(index, autoAdvance);
     },
-    [setActiveIdx, setAutoPlaying, setPausedIdx]
+    [pauseItem, resumeExact, setAutoPlaying]
   );
 
   const toggleSequence = useCallback(() => {
@@ -248,11 +241,15 @@ export function useAudioSequencePlayer(
     const pausedIndex = pausedIdxRef.current;
     const pausedItemId = pausedIndex !== null ? (list[pausedIndex]?.itemId ?? null) : null;
     const currentActiveIdx = activeIdxRef.current;
+    const currentActiveItemId =
+      currentActiveIdx !== null ? (list[currentActiveIdx]?.itemId ?? null) : null;
 
     const action = resolveSequenceToggleAction({
       isAutoPlaying: isAutoPlayingRef.current,
       audioStatus: snapshot.status,
       activeAudioItemId: snapshot.activeItemId,
+      activeIndex: currentActiveIdx,
+      activeItemId: currentActiveItemId,
       pausedIndex,
       pausedItemId,
       fallbackStartIndex: currentActiveIdx ?? 0,
@@ -260,15 +257,7 @@ export function useAudioSequencePlayer(
     });
 
     if (action.type === "pause") {
-      playGenRef.current += 1;
-      setAutoPlaying(false);
-      const paused = suraytAudio.pause();
-      if (paused && currentActiveIdx !== null) {
-        setPausedIdx(currentActiveIdx);
-      } else {
-        setPausedIdx(null);
-        setActiveIdx(null);
-      }
+      pauseItem(currentActiveIdx);
       return;
     }
 
@@ -277,17 +266,16 @@ export function useAudioSequencePlayer(
       return;
     }
 
-    if (action.type === "resume_exact" && pausedIndex !== null) {
-      const gen = ++playGenRef.current;
+    if (action.type === "continue_playing") {
       setAutoPlaying(true);
       setPausedIdx(null);
-      setActiveIdx(pausedIndex);
-      optionsRef.current.onItemStart?.(pausedIndex, "resume", true);
-      void suraytAudio.resume(rateRef.current).then((ok) => {
-        if (!ok && playGenRef.current === gen && isAutoPlayingRef.current) {
-          startFreshRef.current?.(pausedIndex, true);
-        }
-      });
+      setActiveIdx(action.index);
+      optionsRef.current.onItemStart?.(action.index, "resume", true);
+      return;
+    }
+
+    if (action.type === "resume_exact" && pausedIndex !== null) {
+      resumeExact(pausedIndex, true, true);
       return;
     }
 
@@ -295,7 +283,7 @@ export function useAudioSequencePlayer(
       setAutoPlaying(true);
       startFreshRef.current?.(action.index, true);
     }
-  }, [setActiveIdx, setAutoPlaying, setPausedIdx]);
+  }, [pauseItem, resumeExact, setActiveIdx, setAutoPlaying, setPausedIdx]);
 
   const pauseActive = useCallback((): number | null => {
     const snapshot = suraytAudio.getPlaybackState();
@@ -303,19 +291,14 @@ export function useAudioSequencePlayer(
     if (index < 0) return null;
 
     if (snapshot.status === "playing") {
-      setAutoPlaying(false);
-      const paused = suraytAudio.pause();
-      if (!paused) return null;
-      setPausedIdx(index);
-      setActiveIdx(index);
-      return index;
+      return pauseItem(index) ? index : null;
     }
 
     if (snapshot.status === "loading") {
       stopRef.current?.();
     }
     return null;
-  }, [setActiveIdx, setAutoPlaying, setPausedIdx]);
+  }, [pauseItem]);
 
   const toggleRate = useCallback(() => {
     const nextRate = rateRef.current === 1 ? 0.75 : 1;
@@ -325,38 +308,36 @@ export function useAudioSequencePlayer(
     optionsRef.current.onRateChange?.(nextRate);
   }, []);
 
-  // Clear paused/active indices when the main player moves away, errors on this item,
-  // or returns to idle. One-shot previews use a separate player and must not clear them.
+  // Clear stale or out-of-bounds indices when items shrink or the main player moves away.
   useEffect(() => {
+    const currentActiveIndex = activeIdxRef.current;
     const pausedIndex = pausedIdxRef.current;
-    if (pausedIndex !== null) {
-      const pausedItemId = itemsRef.current[pausedIndex]?.itemId ?? null;
-      const isPausedError =
-        playbackSnapshot.status === "error" && playbackSnapshot.errorItemId === pausedItemId;
-      if (
-        playbackSnapshot.activeItemId !== pausedItemId ||
-        playbackSnapshot.status === "idle" ||
-        isPausedError
-      ) {
-        setPausedIdx(null);
-      }
+    const sync = resolveExternalPlaybackSync({
+      itemCount: items.length,
+      activeIndex: currentActiveIndex,
+      activeItemId:
+        currentActiveIndex !== null ? (itemsRef.current[currentActiveIndex]?.itemId ?? null) : null,
+      pausedIndex,
+      pausedItemId: pausedIndex !== null ? (itemsRef.current[pausedIndex]?.itemId ?? null) : null,
+      audioStatus: playbackSnapshot.status,
+      activeAudioItemId: playbackSnapshot.activeItemId,
+      errorItemId: playbackSnapshot.errorItemId,
+    });
+
+    if (sync.stopOrphaned) {
+      stopRef.current?.();
+      return;
     }
 
-    const currentActiveIndex = activeIdxRef.current;
-    if (currentActiveIndex !== null) {
-      const activeItemId = itemsRef.current[currentActiveIndex]?.itemId ?? null;
-      const isActiveError =
-        playbackSnapshot.status === "error" && playbackSnapshot.errorItemId === activeItemId;
-      if (
-        playbackSnapshot.status === "idle" ||
-        isActiveError ||
-        (playbackSnapshot.activeItemId !== null && playbackSnapshot.activeItemId !== activeItemId)
-      ) {
-        setActiveIdx(null);
-        setAutoPlaying(false);
-      }
+    if (sync.clearPaused) {
+      setPausedIdx(null);
+    }
+    if (sync.clearActive) {
+      setActiveIdx(null);
+      setAutoPlaying(false);
     }
   }, [
+    items.length,
     playbackSnapshot.activeItemId,
     playbackSnapshot.errorItemId,
     playbackSnapshot.status,
@@ -375,6 +356,9 @@ export function useAudioSequencePlayer(
   useEffect(() => {
     const ownerToken = ownerTokenRef.current;
     return () => {
+      // Invalidate pending resume() and finish callbacks so nothing restarts after unmount.
+      playbackGenRef.current += 1;
+      opGenRef.current += 1;
       suraytAudio.stopOwned(ownerToken);
       isAutoPlayingRef.current = false;
       activeIdxRef.current = null;

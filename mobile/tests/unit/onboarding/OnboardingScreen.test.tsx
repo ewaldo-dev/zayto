@@ -620,7 +620,7 @@ describe("OnboardingScreen", () => {
 
     const privacyStyle = StyleSheet.flatten(getByTestId("onboarding-mic-privacy-box").props.style);
     expect(privacyStyle.marginTop).toBe(12);
-    expect(privacyStyle.padding).toBe(12);
+    expect(privacyStyle.padding).toBeUndefined();
 
     await fireEvent.press(getByText("Oefen zonder microfoon"));
     expect(getByTestId("onboarding-profile-step")).toBeTruthy();

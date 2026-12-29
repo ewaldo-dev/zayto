@@ -3,7 +3,7 @@
 Date: 2026-12-26 (second research round)
 Scope: Shared UI components in `mobile/src/` (React Native / Expo). Read-only audit. No application
 code was changed.
-Baseline: `docs/mobile-code-audit.md` items are treated as completed and are not re-audited.
+Baseline: `docs/completed/mobile-code-audit.md` items are treated as completed and are not re-audited.
 
 ## 1. Summary
 
@@ -23,8 +23,8 @@ Baseline: `docs/mobile-code-audit.md` items are treated as completed and are not
 
 | Layer | Exports |
 |---|---|
-| `mobile/src/components/suryoye-ui/` (pure UI barrel via `@suryoye-ui`) | `SuryoyeButton`, `Pill`, `AudioIconButton`, `PressableScale`, `BottomSheet`, `OptionSheet`, `SheetHeader`, `SheetRows` (`SheetOptionRow`, `SheetActionRow`), `ScreenTopBar`, `SearchField`, `SegmentedControl`, `SmoothProgressBar`, `SummaryStatTile`, `ResultHero`, `EmptyStateView`, `WordListRow`, `LevelBadge`, `OpenSettingsButton`, `KeyboardScrollSpacer`, `SurfaceCard` |
-| `mobile/src/components/shell/` (global overlays) | `AudioErrorBanner`, `LevelUpModal`, `XpGainToast` |
+| `mobile/src/components/suryoye-ui/` (pure UI barrel via `@suryoye-ui`) | `SuryoyeButton`, `Pill`, `AudioIconButton`, `PressableScale`, `BottomSheet`, `OptionSheet`, `SheetHeader`, `SheetRows` (`SheetOptionRow`, `SheetActionRow`), `ScreenTopBar`, `SearchField`, `SegmentedControl`, `SmoothProgressBar`, `GoalProgressCard`, `CircularProgressRing`, `SummaryStatTile`, `ResultHero`, `ResultSummaryLayout`, `EmptyStateView`, `NoticeBox`, `SectionHeader`, `SessionTopBar`, `ScrollOverflowHint`, `WordListRow`, `LevelBadge`, `OpenSettingsButton`, `KeyboardScrollSpacer`, `SurfaceCard` |
+| `mobile/src/components/shell/` (app shell: navigation and global overlays) | `AdaptiveTabBar`, `AdaptiveTabItem`, `AudioErrorBanner`, `LevelUpModal`, `XpGainToast` |
 | `mobile/src/components/errors/` (isolated error UI) | `AppErrorView`, `RootErrorBoundary` |
 | `mobile/src/components/audio/` | `BoundAudioIconButton` |
 | `mobile/src/components/exercises/` | `ExerciseBuilderPrimitives`, `PhoneticTypeInput`, `SentenceWordBuilder`, `SertoTileBuilder`, `ShadowComparePanel`, `ShadowRecorderControl`, `ShadowSpeakStage`, `ShadowWebFallback`, `SilentCheckOptions`, `SpeakShadowStep`, `SpeakingQueueBanner`, `SpeakingStudioCard` |
@@ -382,61 +382,31 @@ optional variation (old Section 4 entry removed).
 
 ## 3. New Shared Component Candidates (Highest Value First)
 
-### 3.1 `SessionTopBar` for lesson, review, script lesson, and alphabet practice sessions
+### 3.1 `SessionTopBar` for lesson, review, script lesson, and alphabet practice sessions [COMPLETED]
 
-**Location (definitive):** `mobile/src/components/suryoye-ui/SessionTopBar.tsx`.
+Completed: added `mobile/src/components/suryoye-ui/layout/SessionTopBar.tsx`, exported via
+`@suryoye-ui`, and migrated `LessonScreen`, `ReviewSessionScreen`, `ScriptLessonScreen`, and
+`AlphabetPracticeScreen`.
 
-| File (LOC) | Role | Top bar lines | Styles |
-|---|---|---|---|
-| `mobile/src/features/lesson/LessonScreen.tsx` (258) | Word lesson session | 163-200 | 230-238 |
-| `mobile/src/features/review/ReviewSessionScreen.tsx` (355) | Review session | 129-166 | 315-325 |
-| `mobile/src/features/alphabet/ScriptLessonScreen.tsx` (294) | Script lesson session | 127-179 | 275-284 |
-| `mobile/src/features/alphabet/AlphabetPracticeScreen.tsx` (373) | Alphabet practice session | 76-104 | 278-289 |
-
-**Similarities vs. differences**
-
-- Shared: exit control (`X` or `ArrowLeft`) + `SmoothProgressBar` + right session meta in one
-  horizontal row with 16px horizontal padding.
-- Exit icon: Lesson and Review use `X` size 22 (`LessonScreen.tsx:164-172`,
-  `ReviewSessionScreen.tsx:130-138`); ScriptLesson and AlphabetPractice use `ArrowLeft`
-  (`ScriptLessonScreen.tsx:129-131`, `AlphabetPracticeScreen.tsx:77-79`); `ExamTopBar` uses `X`
-  (`ExamTopBar.tsx:109-116`). **Decision: standardize all sessions on `X`** and drop the
-  `exitIcon` prop. Sessions are modal, exit-guarded flows; `X` matches Lesson, Review, and Exam.
-- Right controls drift: Lesson/ScriptLesson use `Pill` mute toggles; Review uses a bare `PenOff`
-  Pressable (`hitSlop={8}`) + static `VolumeX` + counter (`ReviewSessionScreen.tsx:147-165`);
-  AlphabetPractice uses bare `PenOff`/`Volume2` Pressables (`AlphabetPracticeScreen.tsx:84-103`).
-  Migrate Review/AlphabetPractice writing/silent toggles to `Pill` (2.1a/b) for 44dp targets.
-- Progress bar drift: fill primary vs olive (Review), `trackColor={theme.surface}` only in
-  Lesson/Review, height 7 vs 8, radius 4 in AlphabetPractice. Standardize to `trackColor={theme.surface}`,
-  height 7, radius 999; allow `progressFillColor` override (`theme.olive` for Review) only.
-- Layout drift: padding top/bottom 8/12 vs 12/12, gap 12 vs 14, `centeredContentStyle` on parent
-  container vs inner row. Standardize: inner row with `centeredContentStyle`, padding 16/8/12, gap 12.
-
-**Minimal API (5 props):**
+**API (6 props):**
 
 ```tsx
 interface SessionTopBarProps {
-  onExit: () => void;
-  exitAccessibilityLabel?: string; // default "Sluiten"
   progressPct: number;
-  progressFillColor?: string; // default theme.primary
-  right?: React.ReactNode;
+  onClose: () => void;
+  closeAccessibilityLabel?: string; // default "Sessie sluiten"
+  closeIcon?: "close" | "back"; // default "close"
+  rightSlot?: React.ReactNode;
+  statusStrip?: React.ReactNode;
 }
 ```
 
-- Renders: centered row, exit Pressable (`hitSlop={10}`, `X` size 22, `accessibilityRole="button"`),
-  `SmoothProgressBar` with `style={styles.progress}` and `trackColor={theme.surface}`, height 7, and
-  the `right` slot (`flexDirection: "row"`, `flexWrap: "wrap"`, `justifyContent: "flex-end"`,
-  `rowGap: 6`, `gap: 8`, `flexShrink: 1`).
-- **320dp guarantee:** `styles.progress = { flex: 1, minWidth: 56 }`. `SmoothProgressBar`'s track is
-  `flex: 1` (`SmoothProgressBar.tsx:80-83`), so `minWidth: 56` prevents collapse when the right side
-  holds both mute pills and a counter; right-side controls wrap instead of squeezing the bar.
-- Callers keep exit guards (`exitGuard.requestExit` or `handleBack`); `SessionTopBar` adds no haptic.
-
-**Risks and edge cases:** `ExamTopBar` stays separate (timer pill, strike pill, two-tier title).
-Keyboard-visible layout is unchanged (the bar sits outside `useKeyboardHeight` lift containers). Verify
-320dp + large font scale with three right-side pills (`ScriptLessonScreen`), Android back behavior,
-and existing screen tests.
+- One fixed progress style: `SmoothProgressBar` with `primaryIndicator` on `borderStrong`, height 8.
+  There is no per-screen fill override.
+- The close button is a 44x44 `PressableScale` without its own haptic; callers keep their exit guards.
+- Mute and status pills go in the wrapping `statusStrip` below the main row, so the progress bar
+  keeps its width on 320dp screens.
+- `ExamTopBar` stays separate (timer pill, strike pill, two-tier title).
 
 ### 3.2 `SurfaceCard` (minimal card shell) [COMPLETED]
 
@@ -540,7 +510,26 @@ safely (uppercase of uppercase is unchanged); `right` content wraps at 320dp; ke
 optional via Text prop (not a new prop: set on title Text internally, matching
 `LetterPronunciationSection.tsx:43`).
 
-### 3.4 `NoticeBox` (minimal inline callout)
+### 3.4 `NoticeBox` (minimal inline callout) [COMPLETED]
+
+Completed: added `mobile/src/components/suryoye-ui/feedback/NoticeBox.tsx` (`<= 6` functional props:
+`tone`, `icon`, `title`, `children`, `action`, `live`; exports `resolveNoticeBoxColors`), exported via
+`@suryoye-ui`. Fixed dark-mode contrast for `warning` by using `warningText` on `goldSoft` (`>= 5.3:1`
+over `background` and `surfaceElevated`), gave `info` opaque `surface`/`borderStrong`/`primaryText`
+(visually distinct from `error`), avoided `overflow: "hidden"` (ADR-004 Serto safety), and kept the
+outer container non-accessible by default. A `live` notice without `action` is one accessible unit;
+with `action` the container stays non-accessible so the button remains focusable. `icon` is hidden
+from screen readers, so its meaning must also be in the text. Loose strings and numbers are always
+wrapped in `<Text>`. Borders of `success`, `warning`, and `error` reach `>= 3:1` in both themes;
+`neutral` and `info` borders are decorative. Opt-in `live` adds announcements (`accessibilityLiveRegion="polite"` and
+`accessibilityRole="alert"` on `warning`/`error`). Migrated confirmed inline notice/feedback boxes
+plus uncatalogued `OnboardingErrorNotice.tsx` (deleted, replaced in `OnboardingScreen` and
+`WelcomeBackScreen`) and `WritingFeedbackStrip.tsx`. `SettingsScreen.failedBanner` keeps `live` on
+while static notices stay quiet. Excluded per ADR-020 / Batch 3.2: `DashboardBackupNoticeCard.tsx`
+and existing `SurfaceCard` editorial content blocks (`StoryIntroView.contextCard`,
+`SurcofoDetailScreen.summaryCard`, `ReviewEmptyStateCard.howPanel`,
+`StoryWordGlossModal.sentenceHintCard`, `GroupedGrammarCard.exampleBox`,
+`LetterPronunciationSection.noteCard`).
 
 **Proposal:** `mobile/src/components/suryoye-ui/NoticeBox.tsx` (about 80 LOC; replaces the planned
 "Callout" name).
@@ -590,7 +579,14 @@ chevron), `ExamGateView`/`ResultHero` (full views), `FeedbackSheetModal.screensh
 warning/error should be verified with screen reader; accessibilityRole on `NoticeBox` warning/error
 must not double-announce nested live regions.
 
-### 3.5 `ResultSummaryLayout` for result and summary screens
+### 3.5 `ResultSummaryLayout` for result and summary screens [COMPLETED]
+
+Completed: added `embedded?: boolean` to `mobile/src/components/suryoye-ui/layout/ResultSummaryLayout.tsx`
+with compact `embeddedWrap` padding for `BottomSheet` confirmations. Migrated remaining adopters
+`ExamGateView`, `FeedbackConfirmationView` (`embedded`), and `StoryComprehensionView` (rendered
+fullscreen in `ChapterStoryScreen` when `phase === "complete"`, outside `ScreenTopBar`). Removed the
+redundant outer `SafeAreaView` around `ScriptLessonSummaryView` in `ScriptLessonScreen.tsx`.
+`ExamReportView` and `ScriptExamScreen` remain on `ExamReportLayout`.
 
 **Proposal:** `mobile/src/components/suryoye-ui/ResultSummaryLayout.tsx` (about 70 LOC).
 
@@ -640,7 +636,12 @@ style; `StoryComprehensionView` actions move inside the scroll (check 320dp shor
 `FeedbackConfirmationView` embedded spacing 16/18 vs 16/12; remove duplicate SafeAreaViews; verify
 summary tests.
 
-### 3.6 `ProgressSummaryCard`
+### 3.6 `ProgressSummaryCard` [COMPLETED via `GoalProgressCard`]
+
+Completed by reusing the existing `@suryoye-ui` `GoalProgressCard` instead of introducing a duplicate
+`ProgressSummaryCard` (ADR-020). Migrated the single remaining duplicate card in
+`ExerciseSummaryHeader.tsx` to `GoalProgressCard` (`tone="olive"`, `practiceCount` mapped to `hint`)
+and moved `Ga verder waar je was` directly below the card.
 
 **Proposal:** `mobile/src/components/suryoye-ui/ProgressSummaryCard.tsx` (about 60 LOC), built on
 `SurfaceCard`.
@@ -1065,13 +1066,13 @@ dictionary/example/rail/sheet-rows/settings rows remain distinct contracts and s
 | `ReviewLobbyScreen.tsx` (323) | Custom title 24 + right sound Pill + subtitle 13 | 152-179 (271-294) | `TabScreenHeader` |
 | `DictionaryScreen.tsx` (314) | Custom `naslagBar`: title 22 + `NaslagSectionTabs` + bottom hairline | 166-171 (290-304) | `TabScreenHeader` with `children` + `bordered` |
 | `DashboardScreen.tsx` (488) | Greeting kicker + `DualScriptText` + streak/level pills | 147-212 (371-419) | Keep custom (Surayt greeting + KPI pills) |
-| Session screens (`LessonScreen`, `ReviewSessionScreen`, `ScriptLessonScreen`, `AlphabetPracticeScreen`) | Custom session top bars | 3.1 table | `SessionTopBar` (3.1) |
+| Session screens (`LessonScreen`, `ReviewSessionScreen`, `ScriptLessonScreen`, `AlphabetPracticeScreen`) | Custom session top bars | 3.1 table | `SessionTopBar` (3.1) [COMPLETED] |
 | Settings sub-screens (`SettingsScreen`, `AboutScreen`, `LicensesScreen`) | `SettingsTopBar` -> `ScreenTopBar` | - | Keep |
 
 **Findings:** all detail screens already use `ScreenTopBar` (the round 1 list is verified: ReadingDetail,
 Surcofo, ReadingExercises, WritingTrainer, AlphabetHub, ChapterStory). Four tab screens share a
 minimal title/subtitle/right/tabs header (`TabScreenHeader`); Dashboard's greeting header stays
-bespoke; sessions move to `SessionTopBar`.
+bespoke; sessions use `SessionTopBar`.
 
 ## 5. Intentionally Do Not Extract
 
@@ -1118,28 +1119,37 @@ bespoke; sessions move to `SessionTopBar`.
   and cards adopt `BottomSheet`, `Pill`, `SurfaceCard`.
 - **`AudioPromptCard` wrapper.** Stays the quiz-specific stimulus card (uses `SurfaceCard`,
   `AudioPlaybackControls`, exam `playsLeft` text).
-- **Previously excluded items** from `docs/mobile-code-audit.md` Section 4 (`LevelUpModal`,
+- **Previously excluded items** from `docs/completed/mobile-code-audit.md` Section 4 (`LevelUpModal`,
   `FeedbackSheetModal` interior, detail modal interiors, phase sections, reader screens, typography
   primitives, builders, hooks, exam stage merge, hero CTAs) remain excluded.
 
 ## 6. ADR-012 Module-Size Impact
 
 ADR-012 targets 150-400 LOC per cohesive module with a soft split above 400 and review ceiling 500.
-Only three files exceed 500 LOC today (`wc -l` verified):
+The files this audit listed above 500 LOC are now below it: `GroupedGrammarCard.tsx` (381),
+`ExerciseFocusView.tsx` (349), and `SurcofoDetailScreen.tsx` (453).
 
-| File | Current LOC | Removing | Expected LOC |
+Splits made on 2026-12-29, because each file mixed separate responsibilities:
+
+| File | Before | After | Extracted to |
 |---|---|---|---|
-| `mobile/src/features/reading/components/GroupedGrammarCard.tsx` | 522 | `ExerciseEvalButtons` markup + styles (322-372, 505-521, about 70 lines), `ExerciseAnswerBlock` (72-126, 478-504, about 90 lines), Pill chips (165-189, 272-317, 420-429, 468-477, about 45 lines), SectionHeader/Pill style cleanup (about 10) | about 310-340 (under 400 and 500) |
-| `mobile/src/features/reading/components/ExerciseFocusView.tsx` | 503 | `ExerciseEvalButtons` (265-313, 479-490, about 70), `ExerciseAnswerBlock` (180-234, 443-468, about 90), inline empty state via EmptyStateView + SurfaceCard (64-77, 364-370, about 20), Pill hint (165-178, 432-442, about 20) | about 300-330 (under 400 and 500) |
-| `mobile/src/features/reading/SurcofoDetailScreen.tsx` | 516 | Pill jump/abbr chips (145-170, 225-248, 366-376, 441-451, about 75), SectionHeader/SurfaceCard summary (266-273, 383-388, about 15), EmptyStateView unchanged | about 420-440 (under 500; still slightly above 400, split summary/legend into a subcomponent if desired) |
+| `components/shell/AdaptiveTabBar.tsx` | 524 | 284 | `AdaptiveTabItem.tsx` (237) |
+| `features/dashboard/DashboardScreen.tsx` | 550 | 339 | `DashboardHeader.tsx` (145), `DashboardQuickTiles.tsx` (137) |
+| `features/alphabet/engine/scriptLessonDeckBuilder.ts` | 782 | 479 | `scriptPracticeDeckBuilder.ts` (244), `scriptDeckTransforms.ts` (100) |
+| `app/+native-intent.tsx` | 81 | 2 | `core/utils/nativeIntentPath.ts` (81) |
 
-Files near the ceiling that also shrink or stay flat: `DashboardScreen.tsx` 488 (SurfaceCard/NavRowCard
-adoptions), `AlphabetHubScreen.tsx` 453 (Pill/EmptyState/SectionHeader), `ReferenceLibraryPane.tsx` 446
-(NavRowCard/SectionHeader), `StoryReadingView.tsx` 443 (Pill/BottomDock/SuryoyeButton),
-`WordDetailModal.tsx` 431 (Pill/SurfaceCard), `LetterDetailModal.tsx` 425 (Pill/SurfaceCard), and
-`ShadowRecorderControl.tsx` 421 (AudioPlaybackControls). New primitives live in
-`mobile/src/components/suryoye-ui/` (or feature `components/` for reading/quiz) and must not be added
-to these files.
+Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI blocks above 1000):
+
+| File | LOC | Reason |
+|---|---|---|
+| `core/db/repositories/AnalyticsRepository.ts` | 674 | Read queries with shared helpers |
+| `features/alphabet/hooks/useScriptLessonController.ts` | 612 | One state machine with shared state |
+| `features/alphabet/engine/alphabetQuiz.ts` | 550 | One cohesive question domain |
+| `features/writing/engine/writingEvaluatorEngine.ts` | 526 | One algorithm |
+| `features/dictionary/dictionaryModel.ts` | 524 | One cohesive domain |
+| `features/writing/engine/writingDiacriticEvaluator.ts` | 520 | One algorithm |
+| `components/suryoye-ui/overlays/BottomSheet.tsx` | 512 | One modal shell; every extra `.tsx` part would become public API |
+| `dev/devSeedRowBuilders.ts` | 502 | Development only |
 
 ## 7. Priority Matrix
 
@@ -1152,11 +1162,12 @@ to these files.
 | `EmptyStateView` inline variant (2.4) [COMPLETED] | Medium | Low | Low | Done: 8 audit + 2 ReferenceLibraryPane sites; paired with static `SurfaceCard` |
 | `SuryoyeButton` remaining CTAs (2.2) [COMPLETED] | Medium | Low | Low | Done: 3 remaining audit + 3 extra files (PhoneticTypeInput, ExerciseFocusView, WritingActionBar) |
 | `QuizOptionList` for `StoryComprehensionView` (2.5) [COMPLETED] | Low to medium | Low | Low to medium | Done: Bold 16 + icons, a11y state, Latin lineHeight 22 / Serto 38 (ADR-004), tap-blocking, single-owner haptics |
+| `SessionTopBar` (3.1) [COMPLETED] | Medium | Medium | Low to medium | Done: 4 session screens migrated; `closeIcon`, `rightSlot`, and wrapping `statusStrip` |
 | `SurfaceCard` (3.2) [COMPLETED] | High | Medium | Low | Done: canonical radius 16, `padding="none"` + conditional `overflow: "hidden"`, `onPress`/`disabled` tokens, confirmed + 12 uncatalogued adopters |
 | `SectionHeader` (3.3) [COMPLETED] | Medium | Low to medium | Low | Done: `title`/`kicker` variants, `OptionSheetSection` composition, confirmed + 6 uncatalogued adopters |
-| `NoticeBox` (3.4) | Medium to high | Low to medium | Low to medium | Replaces outcome/notice boxes; token normalization |
-| `ResultSummaryLayout` (3.5) | Medium | Low | Low | 7 adopters; ExamReportLayout stays |
-| `ProgressSummaryCard` (3.6) | Medium | Low | Low | 3 adopters; remove duplicate goal/progress cards |
+| `NoticeBox` (3.4) [COMPLETED] | Medium to high | Low to medium | Low to medium | Done: `warningText` on `goldSoft`, distinct `info`, opt-in `live`, ADR-004 Serto safe; deleted `OnboardingErrorNotice`, migrated `WritingFeedbackStrip` |
+| `ResultSummaryLayout` (3.5) [COMPLETED] | Medium | Low | Low | Done: `embedded` mode, all 7 adopters migrated, `ScriptLessonScreen` double `SafeAreaView` removed; `ExamReportLayout` stays |
+| `ProgressSummaryCard` (3.6) [COMPLETED] | Medium | Low | Low | Done: consolidated onto existing `GoalProgressCard` (`ExerciseSummaryHeader` migrated, no duplicate primitive) |
 | `ExerciseEvalButtons` (3.7) | Medium | Low | Low | Order `[Nog oefenen \| Begrepen]`; ADR-012 win |
 | `ExerciseAnswerBlock` (3.8) | Medium | Low | Low | 3 reading cards; ADR-012 win |
 | `AudioPlaybackControls` (3.9) | Medium | Medium | Medium | Speaking flow; hero 64/compact icon; speed Pills |
@@ -1193,9 +1204,8 @@ to these files.
 8. **PR-8: Reading cleanup `ExerciseEvalButtons` + `ExerciseAnswerBlock` (3.7-3.8).** Standardize
    order to `[Nog oefenen | Begrepen]`; replaces GroupedGrammarCard/ExerciseFocusView answer and eval
    blocks and OpenQuestionCard answer block; confirm ADR-012 sizes below 500.
-9. **PR-9: `SessionTopBar` (3.1).** New `suryoye-ui/SessionTopBar.tsx` with `X` exit, centered row,
-   `minWidth: 56` progress bar, wrapping right slot; migrate 4 session screens; move mute toggles to
-   `Pill`; verify 320dp and Android back.
+9. **PR-9: `SessionTopBar` (3.1) [COMPLETED].** Added `layout/SessionTopBar.tsx`, migrated the 4
+   session screens, and moved mute pills to the wrapping `statusStrip`.
 10. **PR-10: `AudioPlaybackControls` (3.9).** Migrate `AudioPromptCard`, `LessonIntroCard`,
     `AlphabetPracticeScreen` prompt card, `ShadowRecorderControl` Phase 1; speed toggles in
     `StoryReadingView` and `ReadingAudioBar` to `Pill`; run speaking/audio tests.

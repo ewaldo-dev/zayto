@@ -11,11 +11,12 @@ import {
   PhoneticTypingResult,
   TypingVerdict,
 } from "../../engine/suraytLinguistics";
-import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 
 interface PhoneticTypeInputProps {
   word: WordRow;
   disabled: boolean;
+  /** Passed by the screen, which already tracks the keyboard for its own layout. */
+  isKeyboardVisible: boolean;
   onSubmit: (result: PhoneticTypingResult) => void;
   examMode?: boolean;
   keepKeyboardOpen?: boolean;
@@ -24,12 +25,12 @@ interface PhoneticTypeInputProps {
 export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
   word,
   disabled,
+  isKeyboardVisible,
   onSubmit,
   examMode = false,
   keepKeyboardOpen = false,
 }) => {
   const theme = useSuryoyeTheme();
-  const { isKeyboardVisible } = useKeyboardHeight();
   const [value, setValue] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [verdict, setVerdict] = useState<TypingVerdict | null>(null);

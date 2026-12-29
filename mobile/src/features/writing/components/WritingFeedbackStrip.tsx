@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Pill, PillTone, resolvePillColors } from "@suryoye-ui";
+import { NoticeBox, NoticeBoxTone, Pill, PillTone } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { WritingEvaluationResult } from "../model/writingTypes";
@@ -13,7 +13,7 @@ interface WritingFeedbackStripProps {
 
 /**
  * Displays a calm, borderless helper hint while idle or drawing, and upgrades
- * into an elevated, status-accented score banner once the learner checks their stroke.
+ * into a shared NoticeBox score banner once the learner checks their stroke.
  */
 export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
   evaluation,
@@ -36,7 +36,8 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
       : evaluation.tier === "close"
         ? "solidTerracotta"
         : "solidError";
-  const scoreColors = resolvePillColors(scoreTone, theme);
+  const noticeTone: NoticeBoxTone =
+    evaluation.tier === "pass" ? "success" : evaluation.tier === "close" ? "warning" : "error";
 
   const accessibilityLabel =
     evaluation.tier === "pass" && earnedXp > 0
@@ -44,22 +45,18 @@ export const WritingFeedbackStrip: React.FC<WritingFeedbackStripProps> = ({
       : `${evaluation.totalScore}%, ${evaluation.feedbackNl}`;
 
   return (
-    <View
-      accessible
-      accessibilityLabel={accessibilityLabel}
-      style={[
-        styles.evaluatedCard,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderColor: scoreColors.bg,
-        },
-      ]}
+    <NoticeBox
+      tone={noticeTone}
+      live
+      icon={<Pill label={`${evaluation.totalScore}%`} tone={scoreTone} size="sm" />}
     >
-      <Pill label={`${evaluation.totalScore}%`} tone={scoreTone} size="sm" />
-      <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
+      <Text
+        accessibilityLabel={accessibilityLabel}
+        style={[styles.feedbackText, { color: theme.textPrimary }]}
+      >
         {evaluation.feedbackNl}
       </Text>
-    </View>
+    </NoticeBox>
   );
 };
 
@@ -77,19 +74,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 18,
   },
-  evaluatedCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 14,
-    borderWidth: 1.25,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    minHeight: 48,
-  },
   feedbackText: {
-    flex: 1,
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+    lineHeight: 18,
+    flexShrink: 1,
   },
 });

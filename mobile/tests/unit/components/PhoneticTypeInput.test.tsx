@@ -10,14 +10,6 @@ jest.mock("lucide-react-native", () => ({
   X: () => null,
 }));
 
-jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
-  useKeyboardHeight: () => ({
-    keyboardHeight: 0,
-    isKeyboardVisible: false,
-    keyboardHeightSv: { value: 0 },
-  }),
-}));
-
 describe("PhoneticTypeInput", () => {
   afterEach(async () => {
     await act(async () => {
@@ -35,7 +27,12 @@ describe("PhoneticTypeInput", () => {
 
   test("renders prompt text full-width, non-selectable, and with explicit Android-safe lineHeight", async () => {
     const { getByText } = await render(
-      <PhoneticTypeInput word={promptWord} disabled={false} onSubmit={jest.fn()} />
+      <PhoneticTypeInput
+        word={promptWord}
+        isKeyboardVisible={false}
+        disabled={false}
+        onSubmit={jest.fn()}
+      />
     );
 
     const promptNode = getByText("jij komt");
@@ -50,14 +47,25 @@ describe("PhoneticTypeInput", () => {
 
   test("renders helper text without em dashes or middle dots in practice mode and hides it in exam mode", async () => {
     const practice = await render(
-      <PhoneticTypeInput word={promptWord} disabled={false} onSubmit={jest.fn()} />
+      <PhoneticTypeInput
+        word={promptWord}
+        isKeyboardVisible={false}
+        disabled={false}
+        onSubmit={jest.fn()}
+      />
     );
     const helper = practice.getByText("Bijv. slomo of shlomo (accenten niet nodig)");
     expect(helper.props.children).not.toContain("\u2014");
     expect(helper.props.children).not.toContain("\u00B7");
 
     const exam = await render(
-      <PhoneticTypeInput word={promptWord} disabled={false} examMode onSubmit={jest.fn()} />
+      <PhoneticTypeInput
+        word={promptWord}
+        isKeyboardVisible={false}
+        disabled={false}
+        examMode
+        onSubmit={jest.fn()}
+      />
     );
     expect(exam.queryByText(/accenten niet nodig/)).toBeNull();
   });
@@ -65,7 +73,12 @@ describe("PhoneticTypeInput", () => {
   test("evaluates and submits typed phonetic answer", async () => {
     const onSubmit = jest.fn();
     const { getByPlaceholderText, getByText } = await render(
-      <PhoneticTypeInput word={promptWord} disabled={false} onSubmit={onSubmit} />
+      <PhoneticTypeInput
+        word={promptWord}
+        isKeyboardVisible={false}
+        disabled={false}
+        onSubmit={onSubmit}
+      />
     );
 
     await fireEvent.changeText(getByPlaceholderText("Typ in Surayt..."), "kotat");
@@ -84,7 +97,12 @@ describe("PhoneticTypeInput", () => {
       useAppStore.setState({ themeMode: mode });
       const theme = buildSuryoyeTheme(mode);
       const { getByPlaceholderText } = await render(
-        <PhoneticTypeInput word={promptWord} disabled={false} onSubmit={jest.fn()} />
+        <PhoneticTypeInput
+          word={promptWord}
+          isKeyboardVisible={false}
+          disabled={false}
+          onSubmit={jest.fn()}
+        />
       );
 
       const input = getByPlaceholderText("Typ in Surayt...");
@@ -110,4 +128,15 @@ describe("PhoneticTypeInput", () => {
       expect(rowStyle().borderColor).toBe(theme.inputBorder);
     }
   );
+
+  test("compacts the prompt card when the screen reports an open keyboard", async () => {
+    const baseProps = { word: promptWord, disabled: false, onSubmit: jest.fn() };
+    const { getByText, rerender } = await render(
+      <PhoneticTypeInput {...baseProps} isKeyboardVisible={false} />
+    );
+    const cardStyle = () => StyleSheet.flatten(getByText("jij komt").parent?.props.style);
+    expect(cardStyle().marginBottom).toBe(16);
+    await rerender(<PhoneticTypeInput {...baseProps} isKeyboardVisible />);
+    expect(cardStyle().marginBottom).toBe(10);
+  });
 });

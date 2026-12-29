@@ -82,12 +82,10 @@ const VowelSymbolCard: React.FC<{
         )}
       </View>
 
-      <Text style={[styles.soundLabel, { color: theme.primaryText }]} numberOfLines={2}>
-        {item.plainSoundNl}
-      </Text>
+      <Text style={[styles.soundLabel, { color: theme.primaryText }]}>{item.plainSoundNl}</Text>
       <Text style={[styles.vowelName, { color: theme.textSecondary }]}>{item.nameLat}</Text>
       {item.audioExample && (
-        <Text style={[styles.sampleHint, { color: theme.textMuted }]} numberOfLines={1}>
+        <Text style={[styles.sampleHint, { color: theme.textMuted }]}>
           Bijv. {item.audioExample.suraytLat} ({item.audioExample.translationNl})
         </Text>
       )}
@@ -157,7 +155,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
           >
             <View style={styles.accordionTitleWrap}>
               <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
-                Achtergrond: Klassieke Zow&apos;e ({model.classicalVowels.length})
+                Achtergrond: klassieke Zow&apos;e ({model.classicalVowels.length})
               </Text>
               <Text style={[styles.accordionSub, { color: theme.textSecondary }]}>
                 In klassiek Syrisch zijn i en oe tekens boven de letter in plaats van losse letters.
@@ -186,10 +184,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                   <Text style={[styles.classicalLatin, { color: theme.primaryText }]}>
                     {v.latinValue}
                   </Text>
-                  <Text
-                    style={[styles.classicalName, { color: theme.textMuted }]}
-                    numberOfLines={1}
-                  >
+                  <Text style={[styles.classicalName, { color: theme.textMuted }]}>
                     {v.nameLat}
                   </Text>
                 </View>
@@ -320,6 +315,7 @@ const styles = StyleSheet.create({
   },
   accordionTitleWrap: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   accordionTitle: {
@@ -361,6 +357,7 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 10,
     marginTop: 1,
+    textAlign: "center",
   },
   phoneticList: {
     gap: 12,

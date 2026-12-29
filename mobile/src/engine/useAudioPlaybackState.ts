@@ -35,3 +35,13 @@ export function useAudioItemPlaybackStatus(
     () => "idle"
   );
 }
+
+function getAudioErrorItemId(): string | null {
+  const state = suraytAudio.getPlaybackState();
+  return state.status === "error" ? state.errorItemId : null;
+}
+
+/** Subscribes to playback errors only, so loading and playing never re-render the caller. */
+export function useAudioErrorItemId(): string | null {
+  return useSyncExternalStore(suraytAudio.subscribe, getAudioErrorItemId, () => null);
+}

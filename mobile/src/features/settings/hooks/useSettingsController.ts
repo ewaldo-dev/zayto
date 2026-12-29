@@ -178,7 +178,9 @@ export function useSettingsController() {
   };
 
   const micDenied = !isWeb && mic.state === "denied";
-  const micRevokedNotice = Boolean(!isWeb && scriptSpeakingMode !== "silent" && micDenied);
+  const micRevokedNotice = Boolean(
+    !isWeb && !reviewSilentMode && scriptSpeakingMode !== "silent" && micDenied
+  );
 
   const handleToggleCloudBackup = (nextValue: boolean) => {
     setBackupErrorNotice(null);

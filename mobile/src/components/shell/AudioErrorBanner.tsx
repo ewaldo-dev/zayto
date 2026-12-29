@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VolumeX, X } from "lucide-react-native";
 import { isRemoteAudioFallbackAllowed } from "@/engine/audio";
-import { useAudioPlaybackState } from "@/engine/useAudioPlaybackState";
+import { useAudioErrorItemId } from "@/engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "@/theme/colors";
-import { getTabBarHeight } from "@/theme/layout";
+import {
+  getNavigationLayoutMode,
+  getSideNavWidth,
+  getTabBarHeight,
+  isSideNavigationMode,
+} from "@/theme/layout";
 import { CARD_SHADOW } from "@/theme/tokens";
 import { SURAYT_FONTS } from "@/theme/typography";
 
@@ -16,32 +22,41 @@ const AUTO_DISMISS_MS = 4500;
  * SuraytAudioManager enters the "error" state instead of failing silently.
  */
 export function AudioErrorBanner() {
+  const errorItemId = useAudioErrorItemId();
+  // Every playback attempt clears the error first, so a repeated failure mounts a fresh banner.
+  return errorItemId ? <AudioErrorBannerContent key={errorItemId} /> : null;
+}
+
+function AudioErrorBannerContent() {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
-  const audioState = useAudioPlaybackState();
-  const [dismissedErrorKey, setDismissedErrorKey] = useState<string | null>(null);
-  const errorKey =
-    audioState.status === "error" && audioState.errorItemId ? audioState.errorItemId : null;
-
-  if (!errorKey && dismissedErrorKey !== null) {
-    setDismissedErrorKey(null);
-  }
+  const { width, height } = useWindowDimensions();
+  const segments = useSegments();
+  const [dismissed, setDismissed] = useState(false);
+  const isTabRoute = segments[0] === "(tabs)";
+  const navMode = getNavigationLayoutMode(width, height);
+  const isSideNav = isSideNavigationMode(navMode);
+  const bottomOffset =
+    isTabRoute && !isSideNav
+      ? getTabBarHeight(insets.bottom, navMode) + 12
+      : Math.max(insets.bottom, 12) + 12;
+  const leftOffset =
+    isTabRoute && isSideNav
+      ? getSideNavWidth(insets.left, navMode) + 16
+      : Math.max(insets.left + 12, 16);
+  const rightOffset = Math.max(insets.right + 12, 16);
 
   useEffect(() => {
-    if (!errorKey) {
-      return;
-    }
-
     const timer = setTimeout(() => {
-      setDismissedErrorKey(errorKey);
+      setDismissed(true);
     }, AUTO_DISMISS_MS);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [errorKey]);
+  }, []);
 
-  if (!errorKey || dismissedErrorKey === errorKey) {
+  if (dismissed) {
     return null;
   }
 
@@ -55,9 +70,9 @@ export function AudioErrorBanner() {
       style={[
         styles.overlay,
         {
-          bottom: getTabBarHeight(insets.bottom) + 12,
-          left: Math.max(insets.left + 12, 16),
-          right: Math.max(insets.right + 12, 16),
+          bottom: bottomOffset,
+          left: leftOffset,
+          right: rightOffset,
         },
       ]}
     >
@@ -87,7 +102,7 @@ export function AudioErrorBanner() {
           accessibilityRole="button"
           accessibilityLabel="Sluit audiomelding"
           hitSlop={10}
-          onPress={() => setDismissedErrorKey(errorKey)}
+          onPress={() => setDismissed(true)}
           style={styles.closeButton}
         >
           <X size={18} color={theme.textMuted} strokeWidth={2} />

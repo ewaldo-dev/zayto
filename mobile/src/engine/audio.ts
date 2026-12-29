@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 import { triggerSelectionHaptic } from "../core/utils/hapticsUtils";
 import {
   createAndStartManagedPlayer,
+  disposeCreatedPlayer,
   disposeManagedAudioPlayer,
   type ManagedAudioPlayer,
   releaseWebAudioElement,
@@ -167,6 +168,10 @@ export class SuraytAudioManager {
         onError: () => this.disposePreviewPlayer(),
       });
       if (!created) return false;
+      if (requestId !== this.previewRequestId) {
+        disposeCreatedPlayer(created);
+        return false;
+      }
       this.previewPlayer = created.managed;
       this.previewSubscription = created.subscription;
       return true;
@@ -424,7 +429,9 @@ export class SuraytAudioManager {
         return false;
       }
 
-      const created = await createAndStartManagedPlayer(sourceUri, playbackRate, {
+      // The learner may have changed the speed while the source was loading.
+      const startRate = this.currentPlaybackRate;
+      const created = await createAndStartManagedPlayer(sourceUri, startRate, {
         isCurrent: () => requestId === this.activeRequestId,
         onFinished: () => {
           this.disposeCurrentPlayer();
@@ -446,10 +453,18 @@ export class SuraytAudioManager {
         return false;
       }
 
-      this.appliedPlaybackRate = playbackRate;
+      if (requestId !== this.activeRequestId) {
+        disposeCreatedPlayer(created);
+        return false;
+      }
+
+      this.appliedPlaybackRate = startRate;
       this.currentPlayer = created.managed;
       this.playerSubscription = created.subscription;
       this.setState({ activeItemId: itemId, status: "playing", errorItemId: null });
+      if (requestId === this.activeRequestId && this.currentPlaybackRate !== startRate) {
+        this.setPlaybackRate(this.currentPlaybackRate);
+      }
       return true;
     } catch (error) {
       console.warn(`Failed to play audio for '${itemId}':`, error);

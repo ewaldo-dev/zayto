@@ -4,7 +4,8 @@ import { BlurView } from "expo-blur";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Camera, X } from "lucide-react-native";
-import { useSuryoyeTheme } from "../../../theme/colors";
+import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
+import { CARD_SHADOW } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface FeedbackPromptBannerProps {
@@ -27,8 +28,7 @@ export function FeedbackPromptBanner({
 
   if (!visible) return null;
 
-  const glassOverlay = theme.isDark ? "rgba(33, 30, 26, 0.72)" : "rgba(250, 246, 240, 0.74)";
-  const glassBorder = theme.isDark ? "rgba(255, 255, 255, 0.18)" : "rgba(255, 255, 255, 0.65)";
+  const glassOverlay = withAlpha(theme.surfaceElevated, theme.isDark ? 0.72 : 0.74);
 
   return (
     <Animated.View
@@ -47,7 +47,7 @@ export function FeedbackPromptBanner({
         style={[
           styles.shadowFrame,
           {
-            borderColor: glassBorder,
+            borderColor: theme.borderStrong,
           },
         ]}
       >
@@ -67,16 +67,13 @@ export function FeedbackPromptBanner({
               <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
                 <Camera size={15} color={theme.primaryText} />
               </View>
-              <Text style={[styles.promptText, { color: theme.textPrimary }]} numberOfLines={1}>
-                Scherm melden
-              </Text>
+              <Text style={[styles.promptText, { color: theme.textPrimary }]}>Scherm melden</Text>
             </Pressable>
 
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
             <Pressable
               onPress={onDismiss}
-              hitSlop={10}
               style={styles.dismissBtn}
               accessibilityRole="button"
               accessibilityLabel="Sluit melding"
@@ -97,33 +94,31 @@ const styles = StyleSheet.create({
     maxWidth: 260,
   },
   shadowFrame: {
-    borderRadius: 999,
+    borderRadius: 24,
     borderWidth: 1,
     overflow: "hidden",
-    shadowColor: "#000000",
-    shadowOpacity: 0.16,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
+    ...CARD_SHADOW,
   },
   blurFill: {
-    borderRadius: 999,
+    borderRadius: 24,
     overflow: "hidden",
   },
   glassContent: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
     paddingLeft: 8,
-    paddingRight: 8,
-    gap: 8,
+    paddingRight: 2,
+    gap: 4,
   },
   reportTrigger: {
+    flexShrink: 1,
+    minWidth: 0,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingVertical: 2,
-    paddingRight: 2,
+    paddingVertical: 6,
+    paddingRight: 4,
   },
   iconBadge: {
     width: 28,
@@ -133,6 +128,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   promptText: {
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },
@@ -142,9 +139,9 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   dismissBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },

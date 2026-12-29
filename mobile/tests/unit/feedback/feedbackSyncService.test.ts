@@ -102,6 +102,53 @@ describe("FeedbackSyncService", () => {
     expect(sendToSentry.mock.calls[0]?.[0].screenshotBytes).toBe(cachedBytes);
   });
 
+  it.each([true, false])(
+    "removes the temp screenshot only after enqueue succeeds (include=%s)",
+    async (includeScreenshot) => {
+      const { db } = await createTestDrizzleDb();
+      const repo = new FeedbackRepository(db as any);
+      const tempUri = "file:///tmp/shot.jpg";
+      const deleteScreenshot = jest.fn();
+      const enqueue = jest.fn<ReturnType<typeof repo.enqueue>, Parameters<typeof repo.enqueue>>(
+        () => {
+          throw new Error("disk full");
+        }
+      );
+      const service = new FeedbackSyncService({
+        repository: new Proxy(repo, {
+          get: (target, key) => {
+            if (key === "enqueue") return enqueue;
+            const value = Reflect.get(target, key) as unknown;
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        }),
+        getReadiness: () => "ready",
+        isOnline: async () => false,
+        sendToSentry: jest.fn(),
+        persistScreenshot: (_tmp, id) => `file:///feedback/${id}.jpg`,
+        readScreenshotBytes: jest.fn(async () => null),
+        deleteScreenshot,
+      });
+      const input = {
+        category: "bug" as const,
+        message: "Opslaan faalt",
+        route: "/learn",
+        context: baseContext,
+        breadcrumbs: [],
+        tempScreenshotUri: tempUri,
+        includeScreenshot,
+      };
+
+      await expect(service.submit(input)).rejects.toThrow("disk full");
+      expect(deleteScreenshot).not.toHaveBeenCalledWith(tempUri);
+      expect(deleteScreenshot).toHaveBeenCalledTimes(includeScreenshot ? 1 : 0);
+
+      enqueue.mockImplementation((entry) => repo.enqueue(entry));
+      await service.submit(input);
+      expect(deleteScreenshot).toHaveBeenCalledWith(tempUri);
+    }
+  );
+
   it("keeps items queued without burning attempts before legal consent or when DSN is missing", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new FeedbackRepository(db as any);

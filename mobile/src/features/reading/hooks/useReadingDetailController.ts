@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
 import {
@@ -14,6 +14,7 @@ import {
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
 import {
   AlignedSentencePair,
@@ -25,6 +26,17 @@ export interface AlignedParagraphEntry {
   pIdx: number;
   para: ReadingParagraphItem;
   sentences: AlignedSentencePair[];
+}
+
+/** Sentence flags grouped per part, so toggling one part keeps the others referentially equal. */
+type SentenceFlagsByParagraph = Record<number, Record<number, boolean>>;
+
+function toggleSentenceFlag(
+  prev: SentenceFlagsByParagraph,
+  pIdx: number,
+  sIdx: number
+): SentenceFlagsByParagraph {
+  return { ...prev, [pIdx]: { ...prev[pIdx], [sIdx]: !prev[pIdx]?.[sIdx] } };
 }
 
 /**
@@ -61,7 +73,7 @@ export function useReadingDetailController(
 
   const audioParaIndices = useMemo(
     () =>
-      alignedParagraphs.filter((entry) => Boolean(entry.para.audioUrl)).map((entry) => entry.pIdx),
+      alignedParagraphs.filter((entry) => hasPlayableAudio(entry.para)).map((entry) => entry.pIdx),
     [alignedParagraphs]
   );
 
@@ -79,8 +91,8 @@ export function useReadingDetailController(
     audioParaIndices.includes(initialBookmark) ? initialBookmark : (audioParaIndices[0] ?? 0)
   );
   const [showAllTranslations, setShowAllTranslations] = useState(false);
-  const [revealedSentNl, setRevealedSentNl] = useState<Record<string, boolean>>({});
-  const [peekedSentences, setPeekedSentences] = useState<Record<string, boolean>>({});
+  const [revealedSentNl, setRevealedSentNl] = useState<SentenceFlagsByParagraph>({});
+  const [peekedSentences, setPeekedSentences] = useState<SentenceFlagsByParagraph>({});
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [selectedGlossary, setSelectedGlossary] = useState<ReadingGlossaryItem | null>(null);
   const [activeParaNums, setActiveParaNums] = useState<number[] | null>(null);
@@ -105,7 +117,18 @@ export function useReadingDetailController(
     [story, alignedParagraphs]
   );
 
-  const goToParagraphRef = useRef<(nextIdx: number) => void>(() => {});
+  /** Shows a part without touching audio; auto-advance relies on this. */
+  const showParagraph = useCallback(
+    (nextIdx: number): number => {
+      const clamped = Math.max(0, Math.min(alignedParagraphs.length - 1, nextIdx));
+      if (!story) return clamped;
+      setCurrentParaIdx(clamped);
+      studyContentRepository.setReadingBookmark(story.id, clamped);
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      return clamped;
+    },
+    [story, alignedParagraphs.length, scrollRef]
+  );
 
   const player = useAudioSequencePlayer({
     items: audioItems,
@@ -117,7 +140,7 @@ export function useReadingDetailController(
     onItemStart: (index, mode) => {
       setActiveAudioParaIdx(index);
       if (mode === "fresh" && viewMode === "paged" && index !== currentParaIdx) {
-        goToParagraphRef.current(index);
+        showParagraph(index);
       }
     },
     onSequenceEnd: () => {
@@ -127,7 +150,12 @@ export function useReadingDetailController(
 
   const stopAudio = player.stop;
   const { toggleSingle, toggleRate: handleToggleSpeed, pauseActive, stopPreview } = player;
-  const { playbackSnapshot, pausedIdx: pausedParaIdx, rate: playbackRate } = player;
+  const {
+    playbackSnapshot,
+    activeIdx: playerParaIdx,
+    pausedIdx: pausedParaIdx,
+    rate: playbackRate,
+  } = player;
 
   useFocusEffect(
     useCallback(() => {
@@ -155,29 +183,23 @@ export function useReadingDetailController(
   const goToParagraph = useCallback(
     (nextIdx: number) => {
       if (!story) return;
-      const clamped = Math.max(0, Math.min(alignedParagraphs.length - 1, nextIdx));
-      setCurrentParaIdx(clamped);
-      studyContentRepository.setReadingBookmark(story.id, clamped);
-      if (alignedParagraphs[clamped]?.para.audioUrl) {
-        if (pausedParaIdx !== null && pausedParaIdx !== clamped) {
-          stopAudio();
-        }
-        setActiveAudioParaIdx(clamped);
+      const target = showParagraph(nextIdx);
+      const ownedIdx = playerParaIdx ?? pausedParaIdx;
+      if (ownedIdx !== null && ownedIdx !== target) {
+        stopAudio();
       }
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      if (hasPlayableAudio(alignedParagraphs[target]?.para)) {
+        setActiveAudioParaIdx(target);
+      }
     },
-    [story, alignedParagraphs, scrollRef, pausedParaIdx, stopAudio]
+    [story, alignedParagraphs, showParagraph, playerParaIdx, pausedParaIdx, stopAudio]
   );
-
-  useEffect(() => {
-    goToParagraphRef.current = goToParagraph;
-  }, [goToParagraph]);
 
   const playParagraphAudio = useCallback(
     (pIdx: number) => {
       if (!story) return;
       const entry = alignedParagraphs[pIdx];
-      if (!entry?.para.audioUrl) return;
+      if (!hasPlayableAudio(entry?.para)) return;
       toggleSingle(pIdx, true);
     },
     [story, alignedParagraphs, toggleSingle]
@@ -194,12 +216,12 @@ export function useReadingDetailController(
     }
   };
 
-  const toggleSentenceNl = useCallback((sentKey: string) => {
-    setRevealedSentNl((prev) => ({ ...prev, [sentKey]: !prev[sentKey] }));
+  const toggleSentenceNl = useCallback((pIdx: number, sIdx: number) => {
+    setRevealedSentNl((prev) => toggleSentenceFlag(prev, pIdx, sIdx));
   }, []);
 
-  const toggleSentencePeek = useCallback((sentKey: string) => {
-    setPeekedSentences((prev) => ({ ...prev, [sentKey]: !prev[sentKey] }));
+  const toggleSentencePeek = useCallback((pIdx: number, sIdx: number) => {
+    setPeekedSentences((prev) => toggleSentenceFlag(prev, pIdx, sIdx));
   }, []);
 
   const openGlossary = useCallback(

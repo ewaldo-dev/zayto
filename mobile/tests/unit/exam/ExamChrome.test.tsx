@@ -21,7 +21,7 @@ describe("ExamChrome components", () => {
   const lightTheme = buildSuryoyeTheme("light");
 
   describe("ExamWarningBanner", () => {
-    it("uses opaque surfaceElevated + errorText for error tone and disables selection", async () => {
+    it("uses NoticeBox error tokens for error tone and disables selection", async () => {
       const { getByRole, getByText } = await render(
         <ExamWarningBanner message="Waarschuwing: app verlaten" />
       );
@@ -30,8 +30,8 @@ describe("ExamChrome components", () => {
         backgroundColor?: string;
         borderColor?: string;
       };
-      expect(bannerStyle.backgroundColor).toBe(lightTheme.surfaceElevated);
-      expect(bannerStyle.borderColor).toBe(lightTheme.errorText);
+      expect(bannerStyle.backgroundColor).toBe(lightTheme.primarySoft);
+      expect(bannerStyle.borderColor).toBe(lightTheme.primaryIndicator);
 
       const textNode = getByText("Waarschuwing: app verlaten");
       expect(textNode.props.selectable).toBe(false);
@@ -40,14 +40,15 @@ describe("ExamChrome components", () => {
       );
     });
 
-    it("supports terracotta tone", async () => {
-      const { getByRole } = await render(<ExamWarningBanner message="Let op" tone="terracotta" />);
+    it("supports warning tone via NoticeBox warning tokens", async () => {
+      const { getByRole } = await render(<ExamWarningBanner message="Let op" tone="warning" />);
       const bannerStyle = StyleSheet.flatten(getByRole("alert").props.style) as {
         backgroundColor?: string;
         borderColor?: string;
       };
-      expect(bannerStyle.backgroundColor).toBe(lightTheme.terracottaSoft);
-      expect(bannerStyle.borderColor).toBe(lightTheme.terracotta);
+      expect(StyleSheet.flatten(getByRole("alert").props.style).paddingVertical).toBe(12);
+      expect(bannerStyle.backgroundColor).toBe(lightTheme.goldSoft);
+      expect(bannerStyle.borderColor).toBe(lightTheme.goldBorder);
     });
   });
 

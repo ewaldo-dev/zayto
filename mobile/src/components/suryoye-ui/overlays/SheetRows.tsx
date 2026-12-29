@@ -52,7 +52,7 @@ export const SheetOptionRow: React.FC<SheetOptionRowProps> = ({
       ? theme.borderStrong
       : theme.border
     : selected
-      ? theme.primary
+      ? theme.primaryIndicator
       : theme.border;
 
   return (

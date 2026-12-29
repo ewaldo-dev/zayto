@@ -1,5 +1,7 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
+import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { ReadingAudioBar } from "../../../src/features/reading/components/ReadingAudioBar";
 
@@ -85,5 +87,38 @@ describe("ReadingAudioBar", () => {
 
     await fireEvent.press(getByLabelText("Volgende audio-alinea"));
     expect(onNextAudio).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ["fresh start", {}, "Speel audio af", 0],
+    ["pause", { isPlaying: true }, "Pauzeer audio", 1],
+    ["resume", { isPaused: true }, "Hervat audio", 1],
+    ["next part", {}, "Volgende audio-alinea", 0],
+    ["previous part", {}, "Vorige audio-alinea", 0],
+  ])("gives one haptic in total for %s", async (_label, state, buttonLabel, barHaptics) => {
+    jest.mocked(triggerSelectionHaptic).mockClear();
+    const { getByLabelText } = await render(
+      <ReadingAudioBar
+        activeParagraphIndex={1}
+        totalParagraphs={3}
+        hasPrevAudio
+        hasNextAudio
+        isPlaying={false}
+        isLoading={false}
+        playbackRate={1.0}
+        onTogglePlay={jest.fn()}
+        onPrevAudio={jest.fn()}
+        onNextAudio={jest.fn()}
+        onToggleSpeed={jest.fn()}
+        {...state}
+      />
+    );
+    const button = getByLabelText(buttonLabel);
+    await fireEvent.press(button);
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(barHaptics);
+
+    const style = StyleSheet.flatten(button.props.style);
+    expect(style).toMatchObject({ width: 44, height: 44 });
+    expect(button.props.hitSlop).toBeUndefined();
   });
 });

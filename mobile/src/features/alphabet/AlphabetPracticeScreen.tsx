@@ -6,6 +6,7 @@ import { CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-na
 import {
   AudioIconButton,
   EmptyStateView,
+  NoticeBox,
   Pill,
   PressableScale,
   SessionTopBar,
@@ -82,7 +83,10 @@ export default function AlphabetPracticeScreen() {
   const isCorrect = ctrl.selectedId === current?.correctOptionId;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.background }]}
+      edges={["top", "bottom"]}
+    >
       <View style={styles.headerRow}>
         <SessionTopBar
           progressPct={progressPct}
@@ -223,47 +227,38 @@ export default function AlphabetPracticeScreen() {
               />
 
               {isAnswered && (
-                <View
-                  style={[
-                    styles.feedbackCard,
-                    {
-                      backgroundColor: isCorrect ? theme.oliveSoft : theme.primarySoft,
-                      borderColor: isCorrect ? theme.success : theme.error,
-                    },
-                  ]}
-                >
-                  <View style={styles.feedbackHeader}>
-                    {isCorrect ? (
-                      <CheckCircle2 size={18} color={theme.successText} />
+                <NoticeBox
+                  tone={isCorrect ? "success" : "error"}
+                  live
+                  title={isCorrect ? "Goed!" : "Nog even oefenen"}
+                  icon={
+                    isCorrect ? (
+                      <CheckCircle2 size={18} color={theme.oliveText} />
                     ) : (
                       <XCircle size={18} color={theme.errorText} />
-                    )}
-                    <Text
-                      style={[
-                        styles.feedbackTitle,
-                        { color: isCorrect ? theme.successText : theme.errorText },
-                      ]}
-                    >
-                      {isCorrect ? "Goed!" : "Nog even oefenen"}
-                    </Text>
-                  </View>
+                    )
+                  }
+                  style={styles.feedbackCard}
+                  action={
+                    <SuryoyeButton
+                      label={
+                        ctrl.currentIndex + 1 >= ctrl.questions.length
+                          ? "Bekijk resultaat"
+                          : "Volgende"
+                      }
+                      variant={isCorrect ? "growth" : "primary"}
+                      onPress={() => ctrl.handleNext()}
+                      style={styles.nextBtn}
+                    />
+                  }
+                >
                   <MixedScriptText
                     text={current.explanationNl}
                     fontSize={14}
                     lineHeight={20}
                     color={theme.textPrimary}
                   />
-                  <SuryoyeButton
-                    label={
-                      ctrl.currentIndex + 1 >= ctrl.questions.length
-                        ? "Bekijk resultaat"
-                        : "Volgende"
-                    }
-                    variant={isCorrect ? "growth" : "primary"}
-                    onPress={() => ctrl.handleNext()}
-                    style={styles.nextBtn}
-                  />
-                </View>
+                </NoticeBox>
               )}
             </>
           )}
@@ -296,7 +291,7 @@ const styles = StyleSheet.create({
   body: {
     paddingHorizontal: 18,
     paddingTop: 10,
-    paddingBottom: 36,
+    paddingBottom: 24,
     ...centeredContentStyle,
   },
   promptTitle: {
@@ -333,21 +328,9 @@ const styles = StyleSheet.create({
   },
   feedbackCard: {
     marginTop: 18,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    gap: 8,
-  },
-  feedbackHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  feedbackTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
   },
   nextBtn: {
-    marginTop: 6,
+    width: "100%",
+    marginTop: 4,
   },
 });

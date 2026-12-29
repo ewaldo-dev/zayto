@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import { File } from "expo-file-system";
 import * as hapticsUtils from "../../../src/core/utils/hapticsUtils";
 import { AudioSettlementReason, SuraytAudioManager } from "../../../src/engine/audio";
+import { disposeManagedAudioPlayer } from "../../../src/engine/audioPlayerAdapter";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -829,6 +830,85 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
       expect(ok).toBe(false);
       expect(onSettled).toHaveBeenCalledWith("error");
       expect(manager.stopOwned(owner)).toBe(false);
+    });
+  });
+
+  describe("start races and cleanup", () => {
+    const OK_URL = "https://textbook.surayt.com/ok1.mp3";
+    const buildPlayer = () => {
+      const subRemove = jest.fn();
+      return {
+        play: jest.fn(),
+        pause: jest.fn(),
+        remove: jest.fn(),
+        setPlaybackRate: jest.fn(),
+        addListener: jest.fn(() => ({ remove: subRemove })),
+        subRemove,
+      };
+    };
+
+    test("applies a rate change made while loading or starting", async () => {
+      const manager = new SuraytAudioManager();
+      const loading = buildPlayer();
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(loading);
+      const pending = manager.playPronunciation("w_loading", OK_URL, 1.0);
+      manager.setPlaybackRate(0.75);
+      await pending;
+      expect(loading.setPlaybackRate).toHaveBeenCalledTimes(1);
+      expect(loading.setPlaybackRate).toHaveBeenCalledWith(0.75);
+
+      const starting = buildPlayer();
+      starting.play.mockImplementation(() => manager.setPlaybackRate(0.75));
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(starting);
+      await manager.playPronunciation("w_starting", OK_URL, 1.0);
+      expect(starting.setPlaybackRate).toHaveBeenLastCalledWith(0.75);
+      expect(manager.getPlaybackState().status).toBe("playing");
+    });
+
+    test("releases a player that was stopped while it was starting", async () => {
+      const manager = new SuraytAudioManager();
+      const player = buildPlayer();
+      player.play.mockImplementation(() => manager.stop());
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(player);
+      expect(await manager.playPronunciation("w_stop", OK_URL)).toBe(false);
+      expect(player.remove).toHaveBeenCalledTimes(1);
+      expect(player.subRemove).toHaveBeenCalledTimes(1);
+      expect(manager.getPlaybackState().status).toBe("idle");
+
+      const preview = buildPlayer();
+      preview.play.mockImplementation(() => manager.stopPreview());
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(preview);
+      expect(await manager.playPreview("w_preview", OK_URL)).toBe(false);
+      expect(preview.remove).toHaveBeenCalledTimes(1);
+      expect(preview.subRemove).toHaveBeenCalledTimes(1);
+    });
+
+    test("releases the listener and player once when play() throws", async () => {
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const manager = new SuraytAudioManager();
+      const player = buildPlayer();
+      player.play.mockImplementation(() => {
+        throw new Error("play failed");
+      });
+      (createAudioPlayer as jest.Mock).mockReturnValueOnce(player);
+      expect(await manager.playPronunciation("w_throw", OK_URL)).toBe(false);
+      manager.stop();
+      expect(player.remove).toHaveBeenCalledTimes(1);
+      expect(player.subRemove).toHaveBeenCalledTimes(1);
+      warnSpy.mockRestore();
+    });
+
+    test("disposes a managed player once and still removes it when pause() throws", () => {
+      const player = buildPlayer();
+      player.pause.mockImplementation(() => {
+        throw new Error("already released");
+      });
+      const managed = { kind: "native", player } as unknown as Parameters<
+        typeof disposeManagedAudioPlayer
+      >[0];
+      disposeManagedAudioPlayer(managed);
+      disposeManagedAudioPlayer(managed);
+      expect(player.remove).toHaveBeenCalledTimes(1);
     });
   });
 });

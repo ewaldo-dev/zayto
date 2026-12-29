@@ -4,6 +4,7 @@ import { BookOpen, Eye, EyeOff, HelpCircle } from "lucide-react-native";
 import { AudioIconButton, Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode, StoryWordGloss } from "../../../core/db/repositories";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import type { StorySentenceViewModel } from "../model/chapterStoryModel";
@@ -56,7 +57,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
 
     const showSerto = (scriptMode === "both" || scriptMode === "serto") && sertoTokens.length > 0;
     const showLatin = (scriptMode === "both" || scriptMode === "latin") && latinTokens.length > 0;
-    const hasAudio = Boolean(sentence.audioUrl);
+    const hasAudio = hasPlayableAudio(sentence);
     const isHighlightedAudio = isPlayingAudio || isLoadingAudio || isPausedAudio;
     const showHelpPill = sentenceGlosses.length === 0 && canOpenSentenceHelp;
     const showActionRow = sentenceGlosses.length > 0 || showHelpPill || canToggleNl;
@@ -85,11 +86,13 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
                 hitSlop={8}
                 onPress={() => onPressPlay(index)}
                 accessibilityLabel={
-                  isPlayingAudio || isLoadingAudio
-                    ? `Pauzeer zin ${index + 1}`
-                    : isPausedAudio
-                      ? `Hervat zin ${index + 1}`
-                      : `Speel zin ${index + 1}`
+                  isLoadingAudio
+                    ? `Zin ${index + 1} wordt geladen`
+                    : isPlayingAudio
+                      ? `Pauzeer zin ${index + 1}`
+                      : isPausedAudio
+                        ? `Hervat zin ${index + 1}`
+                        : `Speel zin ${index + 1}`
                 }
               />
             )}

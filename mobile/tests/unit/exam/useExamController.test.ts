@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { suraytAudio } from "../../../src/engine/audio";
 import { useExamController } from "../../../src/features/exam/hooks/useExamController";
 
 const mockGetResult = jest.fn();
@@ -177,5 +178,42 @@ describe("useExamController fallback phase exam titles", () => {
       expect.objectContaining({ itemId: "w1", skillPillar: "listening", isCorrect: true }),
       expect.objectContaining({ itemId: "w2", skillPillar: "serto_reading", isCorrect: false }),
     ]);
+  });
+
+  test.each([
+    {
+      label: "word",
+      question: {
+        id: "q1",
+        type: "audio_only",
+        pillar: "listening",
+        word: { id: "w1", audioUrl: null, audioAltUrl: "https://example.com/alt.mp3" },
+      },
+      itemId: "w1",
+    },
+    {
+      label: "dialogue sentence",
+      question: {
+        id: "q1",
+        type: "dialogue_listen",
+        pillar: "listening",
+        sentence: { id: "s1", audioUrl: null, audioAltUrl: "https://example.com/alt.mp3" },
+      },
+      itemId: "s1",
+    },
+  ])("plays alt-only $label audio automatically and on request", async ({ question, itemId }) => {
+    mockGetResult.mockReturnValue(null);
+    mockGetActiveSession.mockReturnValue({
+      ...makeActiveSession("chapter_lesson_1"),
+      questionsJson: JSON.stringify([question]),
+    });
+    const { result } = await renderHook(() => useExamController("chapter_lesson_1"));
+    const expectedArgs = [itemId, null, 1.0, "https://example.com/alt.mp3"];
+    expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(1);
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs);
+
+    await act(async () => result.current.handlePlayExamAudio());
+    expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(2);
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs);
   });
 });

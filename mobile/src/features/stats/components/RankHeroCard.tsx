@@ -169,7 +169,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
             <SmoothProgressBar
               fullWidth
               progressPct={daily.pct}
-              trackColor={theme.borderStrong}
+              trackColor={dailyGoalReached ? theme.borderStrong : theme.surface}
               fillColor={dailyGoalReached ? theme.primaryIndicator : theme.saffronIndicator}
               height={4}
             />

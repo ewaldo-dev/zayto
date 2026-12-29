@@ -12,6 +12,34 @@ export type { NativePlaybackRate, PlaybackPhase };
 const BLOCKED_HINT_NL =
   "Microfoon is geblokkeerd. Zet deze aan via instellingen of oefen stil verder.";
 
+const MIC_START_FAILED_HINT_NL =
+  "Kon microfoon niet starten. Probeer opnieuw of oefen stil verder.";
+const HOLD_LONGER_HINT_NL = "Houd de knop iets langer ingedrukt tijdens het spreken";
+/** Longest wait for a previous `recorder.stop()` before a new press gives up. */
+const FINALIZE_WAIT_TIMEOUT_MS = 1500;
+
+interface PendingFinalize {
+  generation: number;
+  done: Promise<void>;
+}
+
+async function waitForFinalize(done: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      done,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Previous recording did not stop in time")),
+          FINALIZE_WAIT_TIMEOUT_MS
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface UseShadowRecorderOptions {
   autoPlayNative?: boolean;
 }
@@ -41,6 +69,8 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const recordStartRef = useRef<number>(0);
   const prevPromptIdRef = useRef<string>(prompt.id);
   const promptGenerationRef = useRef<number>(0);
+  const recordingAttemptRef = useRef<number>(0);
+  const pendingFinalizeRef = useRef<PendingFinalize | null>(null);
 
   const playback = useShadowPlayback({
     prompt,
@@ -73,12 +103,15 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const isGenerationActive = (gen: number) =>
     isMountedRef.current && promptGenerationRef.current === gen;
 
+  const isAttemptActive = (gen: number, attempt: number) =>
+    isGenerationActive(gen) && recordingAttemptRef.current === attempt;
+
+  /** True once a newer prompt took over the recorder, including its `uri` and audio mode. */
+  const isRecorderTakenOver = (gen: number) =>
+    promptGenerationRef.current !== gen && (isPreparingRef.current || activeRecordingRef.current);
+
   const restorePlaybackAudioModeIfIdle = (gen: number) => {
-    // Do not clobber recording audio mode if a newer prompt generation already started recording.
-    if (
-      promptGenerationRef.current !== gen &&
-      (isPreparingRef.current || activeRecordingRef.current)
-    ) {
+    if (isRecorderTakenOver(gen)) {
       return Promise.resolve();
     }
     return restorePlaybackAudioMode();
@@ -125,11 +158,13 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const stopAndDiscardActiveRecording = () => {
     if (!activeRecordingRef.current) return;
     activeRecordingRef.current = false;
+    const attempt = recordingAttemptRef.current;
     const activeUri = readRecorderUriSafely();
     void trackRecorderStop()
       .catch(() => {})
       .finally(() => {
         deleteTempRecordingFile(activeUri);
+        if (recordingAttemptRef.current !== attempt) return;
         const postUri = readRecorderUriSafely();
         if (postUri && postUri !== activeUri) {
           deleteTempRecordingFile(postUri);
@@ -206,6 +241,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       return;
     }
     const gen = promptGenerationRef.current;
+    const attempt = ++recordingAttemptRef.current;
     isPressingRef.current = true;
     isPreparingRef.current = true;
     let audioModeActivated = false;
@@ -221,10 +257,21 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
           return;
         }
         const granted = await requestPermission();
-        if (granted && isGenerationActive(gen)) {
+        if (granted && isAttemptActive(gen, attempt)) {
           setHintText("Microfoon ingeschakeld. Houd opnieuw ingedrukt om in te spreken.");
         }
         return;
+      }
+
+      // The recorder is shared: let the previous clip on this prompt finish stopping first.
+      const pendingFinalize = pendingFinalizeRef.current;
+      if (pendingFinalize?.generation === gen) {
+        await waitForFinalize(pendingFinalize.done);
+        if (!isAttemptActive(gen, attempt)) return;
+        if (!isPressingRef.current) {
+          setHintText(HOLD_LONGER_HINT_NL);
+          return;
+        }
       }
 
       await setAudioModeAsync({
@@ -232,13 +279,13 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
         playsInSilentMode: true,
       });
       audioModeActivated = true;
-      if (!isPressingRef.current || !isGenerationActive(gen)) {
+      if (!isPressingRef.current || !isAttemptActive(gen, attempt)) {
         await restorePlaybackAudioModeIfIdle(gen);
         return;
       }
 
       await recorder.prepareToRecordAsync();
-      if (!isPressingRef.current || !isGenerationActive(gen)) {
+      if (!isPressingRef.current || !isAttemptActive(gen, attempt)) {
         const preparedUri = readRecorderUriSafely();
         await trackRecorderStop().catch(() => {});
         await restorePlaybackAudioModeIfIdle(gen);
@@ -265,9 +312,9 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       if (audioModeActivated) {
         await restorePlaybackAudioModeIfIdle(gen);
       }
-      if (isGenerationActive(gen)) {
+      if (isAttemptActive(gen, attempt)) {
         setIsRecording(false);
-        setHintText("Kon microfoon niet starten. Probeer opnieuw of oefen stil verder.");
+        setHintText(MIC_START_FAILED_HINT_NL);
       }
     } finally {
       isPreparingRef.current = false;
@@ -278,6 +325,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     isPressingRef.current = false;
     if (!activeRecordingRef.current) return;
     const gen = promptGenerationRef.current;
+    const attempt = recordingAttemptRef.current;
     activeRecordingRef.current = false;
     const elapsedMs = Date.now() - recordStartRef.current;
     const minMs = resolveMinRecordMs(prompt);
@@ -286,62 +334,71 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       setIsRecording(false);
     }
 
-    let audioModeRestored = false;
-    const ensureAudioModeRestored = async () => {
-      if (audioModeRestored) return;
-      audioModeRestored = true;
-      await restorePlaybackAudioModeIfIdle(gen);
+    let stopFailed = false;
+    let stoppedUri: string | null = null;
+
+    // Never rejects. A/B playback stays outside so a new press does not wait for it.
+    const finalizeRecorder = async () => {
+      try {
+        await trackRecorderStop();
+      } catch {
+        stopFailed = true;
+      } finally {
+        stoppedUri = isRecorderTakenOver(gen) ? null : readRecorderUriSafely();
+        await restorePlaybackAudioModeIfIdle(gen);
+      }
     };
-
+    const pendingFinalize: PendingFinalize = { generation: gen, done: finalizeRecorder() };
+    pendingFinalizeRef.current = pendingFinalize;
     try {
-      await trackRecorderStop();
-      await ensureAudioModeRestored();
-      const uri = readRecorderUriSafely() ?? activeUri;
-
-      if (!isGenerationActive(gen)) {
-        if (uri) {
-          deleteTempRecordingFile(uri);
-        }
-        if (activeUri && activeUri !== uri) {
-          deleteTempRecordingFile(activeUri);
-        }
-        return;
+      await pendingFinalize.done;
+    } finally {
+      if (pendingFinalizeRef.current === pendingFinalize) {
+        pendingFinalizeRef.current = null;
       }
+    }
 
-      if (elapsedMs < minMs) {
-        if (uri) {
-          deleteTempRecordingFile(uri);
-        }
-        if (activeUri && activeUri !== uri) {
-          deleteTempRecordingFile(activeUri);
-        }
-        setHintText("Houd de knop iets langer ingedrukt tijdens het spreken");
-        return;
-      }
-
+    const uri = stoppedUri ?? activeUri;
+    const discardOwnFiles = () => {
       if (uri) {
-        const prevUri = recordedUriRef.current;
-        if (prevUri && prevUri !== uri) {
-          deleteTempRecordingFile(prevUri);
-        }
-        setRecordedDurationMs(elapsedMs);
-        setHasHeardOwnVoice(false);
-        setTrackedRecordedUri(uri);
-        await playABComparison(uri, elapsedMs);
+        deleteTempRecordingFile(uri);
       }
-    } catch {
-      const fallbackUri = readRecorderUriSafely() ?? activeUri;
-      if (fallbackUri && fallbackUri !== recordedUriRef.current) {
-        deleteTempRecordingFile(fallbackUri);
-      }
-      if (activeUri && activeUri !== fallbackUri && activeUri !== recordedUriRef.current) {
+      if (activeUri && activeUri !== uri) {
         deleteTempRecordingFile(activeUri);
       }
-      if (isGenerationActive(gen)) {
+    };
+
+    if (!isAttemptActive(gen, attempt)) {
+      discardOwnFiles();
+      return;
+    }
+
+    if (stopFailed) {
+      discardOwnFiles();
+      setHintText("Opname kon niet worden verwerkt. Probeer het nog eens.");
+      return;
+    }
+
+    if (elapsedMs < minMs) {
+      discardOwnFiles();
+      setHintText(HOLD_LONGER_HINT_NL);
+      return;
+    }
+
+    if (!uri) return;
+    const prevUri = recordedUriRef.current;
+    if (prevUri && prevUri !== uri) {
+      deleteTempRecordingFile(prevUri);
+    }
+    setRecordedDurationMs(elapsedMs);
+    setHasHeardOwnVoice(false);
+    setTrackedRecordedUri(uri);
+    try {
+      await playABComparison(uri, elapsedMs);
+    } catch {
+      if (isAttemptActive(gen, attempt)) {
         setHintText("Opname kon niet worden verwerkt. Probeer het nog eens.");
       }
-    } finally {
-      await ensureAudioModeRestored();
     }
   };
 

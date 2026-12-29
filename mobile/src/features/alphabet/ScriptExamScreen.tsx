@@ -228,7 +228,7 @@ export default function ScriptExamScreen() {
       {ctrl.warningBanner && (
         <ExamWarningBanner
           message={ctrl.warningBanner}
-          tone="terracotta"
+          tone="warning"
           style={styles.warningBanner}
         />
       )}

@@ -31,11 +31,16 @@ import { useReadingDetailController } from "./hooks/useReadingDetailController";
  * Fušoqe glosses, per-sentence Dutch toggles, and instant header access to exercises.
  */
 export default function ReadingDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  // Remount per story so bookmark, toggles, and scroll position never leak into the next one.
+  return <ReadingDetailContent key={id} id={id} />;
+}
+
+function ReadingDetailContent({ id }: { id: string }) {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const { id } = useLocalSearchParams<{ id: string }>();
 
   const ctrl = useReadingDetailController(id, scrollRef);
 
@@ -189,8 +194,8 @@ export default function ReadingDetailScreen() {
               isPlaying={isThisParaPlaying}
               isPaused={isThisParaPaused}
               showAllTranslations={ctrl.showAllTranslations}
-              revealedSentNl={ctrl.revealedSentNl}
-              peekedSentences={ctrl.peekedSentences}
+              revealedSentNl={ctrl.revealedSentNl[pIdx]}
+              peekedSentences={ctrl.peekedSentences[pIdx]}
               onPlayAudio={ctrl.playParagraphAudio}
               onOpenParagraphGlossary={ctrl.openParagraphGlossary}
               onPressGlossaryWord={ctrl.openGlossary}

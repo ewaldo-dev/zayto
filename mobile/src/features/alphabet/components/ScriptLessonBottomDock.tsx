@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from "lucide-react-native";
-import { SuryoyeButton } from "@suryoye-ui";
+import { NoticeBox, SuryoyeButton } from "@suryoye-ui";
 import { MixedScriptText } from "../../../components/typography/MixedScriptText";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
@@ -72,29 +72,25 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
             const isCorrectAnswer = selectedId === correctOptionId;
             return (
               <View style={styles.feedbackDock}>
-                <View
-                  style={[
-                    styles.feedbackBanner,
-                    {
-                      backgroundColor: isCorrectAnswer ? theme.oliveSoft : theme.primarySoft,
-                      borderColor: isCorrectAnswer ? theme.olive : theme.error,
-                    },
-                  ]}
+                <NoticeBox
+                  tone={isCorrectAnswer ? "success" : "error"}
+                  title={isCorrectAnswer ? "Goed!" : "Nog even oefenen"}
+                  live
+                  icon={
+                    isCorrectAnswer ? (
+                      <CheckCircle2 size={18} color={theme.oliveText} />
+                    ) : (
+                      <XCircle size={18} color={theme.errorText} />
+                    )
+                  }
                 >
-                  {isCorrectAnswer ? (
-                    <CheckCircle2 size={18} color={theme.oliveText} />
-                  ) : (
-                    <XCircle size={18} color={theme.errorText} />
-                  )}
-                  <View style={styles.feedbackLineWrap}>
-                    <MixedScriptText
-                      text={explanationNl}
-                      fontSize={13}
-                      lineHeight={18}
-                      color={theme.textPrimary}
-                    />
-                  </View>
-                </View>
+                  <MixedScriptText
+                    text={explanationNl}
+                    fontSize={13}
+                    lineHeight={18}
+                    color={theme.textPrimary}
+                  />
+                </NoticeBox>
                 <SuryoyeButton
                   label={isLastStep ? "Bekijk resultaat" : "Volgende"}
                   onPress={onAdvance}
@@ -150,19 +146,6 @@ const styles = StyleSheet.create({
   },
   feedbackDock: {
     gap: 10,
-  },
-  feedbackBanner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  feedbackLineWrap: {
-    flex: 1,
-    minWidth: 0,
   },
   dockHintWrap: {
     minHeight: 48,

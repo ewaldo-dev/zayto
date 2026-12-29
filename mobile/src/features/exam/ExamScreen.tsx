@@ -229,6 +229,7 @@ export default function ExamScreen() {
               key={q.id}
               word={q.word}
               disabled={false}
+              isKeyboardVisible={isKeyboardVisible}
               examMode
               keepKeyboardOpen={ctrl.questions[ctrl.currentIndex + 1]?.type === "nl_to_surayt_type"}
               onSubmit={(res) => ctrl.submitAnswer(res.isCorrect)}

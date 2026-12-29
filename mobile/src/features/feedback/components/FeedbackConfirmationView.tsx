@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { AlertTriangle, CheckCircle2, CloudUpload } from "lucide-react-native";
-import { ResultHero, ResultHeroTone, SuryoyeButton } from "@suryoye-ui";
+import { ResultHero, ResultHeroTone, ResultSummaryLayout, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { FeedbackSubmitResult } from "../model/feedbackTypes";
 
@@ -46,38 +46,38 @@ export function FeedbackConfirmationView({
           : "Je melding staat veilig opgeslagen en wordt automatisch verstuurd zodra je internet hebt.";
 
   return (
-    <View style={styles.confirmationBox}>
-      <ResultHero
-        icon={
-          isSent ? (
-            <CheckCircle2 size={32} color={theme.successText} />
-          ) : isError ? (
-            <AlertTriangle size={32} color={theme.errorText} />
-          ) : (
-            <CloudUpload size={32} color={theme.terracottaText} />
-          )
-        }
-        title={title}
-        subtitle={body}
-        tone={heroTone}
-        size="sm"
-      />
-      <SuryoyeButton
-        label={isError ? "Probeer opnieuw" : "Sluiten"}
-        variant="primary"
-        onPress={isError ? onRetry : onClose}
-        style={styles.fullWidthBtn}
-      />
-    </View>
+    <ResultSummaryLayout
+      embedded
+      hero={
+        <ResultHero
+          icon={
+            isSent ? (
+              <CheckCircle2 size={32} color={theme.successText} />
+            ) : isError ? (
+              <AlertTriangle size={32} color={theme.errorText} />
+            ) : (
+              <CloudUpload size={32} color={theme.terracottaText} />
+            )
+          }
+          title={title}
+          subtitle={body}
+          tone={heroTone}
+          size="sm"
+        />
+      }
+      actions={
+        <SuryoyeButton
+          label={isError ? "Probeer opnieuw" : "Sluiten"}
+          variant="primary"
+          onPress={isError ? onRetry : onClose}
+          style={styles.fullWidthBtn}
+        />
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  confirmationBox: {
-    alignItems: "center",
-    paddingVertical: 16,
-    gap: 18,
-  },
   fullWidthBtn: {
     width: "100%",
   },

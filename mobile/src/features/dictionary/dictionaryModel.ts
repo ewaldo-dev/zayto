@@ -15,6 +15,9 @@ import {
   formatWordCountLabel,
   formatWordTypeNl,
   resolveAlphabetIndexFromY,
+  resolveNearestRailIndex,
+  resolveRailLetterCenterY,
+  resolveVisibleRailIndices,
   shouldStackSertoRow,
 } from "./dictionaryFormatters";
 import {
@@ -32,6 +35,9 @@ export {
   formatLessonSectionTitleDetails,
   formatWordTypeNl,
   resolveAlphabetIndexFromY,
+  resolveNearestRailIndex,
+  resolveRailLetterCenterY,
+  resolveVisibleRailIndices,
   shouldStackSertoRow,
 };
 

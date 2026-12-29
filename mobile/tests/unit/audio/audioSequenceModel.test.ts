@@ -1,4 +1,7 @@
 import {
+  findNextPlayableAudioIndex,
+  hasPlayableAudio,
+  resolveExternalPlaybackSync,
   resolveSequenceToggleAction,
   resolveSingleItemToggleAction,
 } from "../../../src/engine/audioSequenceModel";
@@ -125,5 +128,104 @@ describe("audioSequenceModel", () => {
         audioStatus: "playing",
       })
     ).toBe("play_fresh");
+  });
+
+  test("T1: hasPlayableAudio and findNextPlayableAudioIndex handle primary, alt, empty, and whitespace URLs", () => {
+    expect(hasPlayableAudio({ audioUrl: "https://example.com/a.mp3" })).toBe(true);
+    expect(hasPlayableAudio({ audioUrl: null, audioAltUrl: "https://example.com/alt.mp3" })).toBe(
+      true
+    );
+    expect(hasPlayableAudio({ audioUrl: "   ", audioAltUrl: "https://example.com/alt.mp3" })).toBe(
+      true
+    );
+    expect(hasPlayableAudio({ audioUrl: "   ", audioAltUrl: "  \t " })).toBe(false);
+    expect(hasPlayableAudio({ audioUrl: "", audioAltUrl: null })).toBe(false);
+    expect(hasPlayableAudio(null)).toBe(false);
+    expect(hasPlayableAudio(undefined)).toBe(false);
+
+    const list = [
+      { audioUrl: "https://example.com/0.mp3" },
+      { audioUrl: "   ", audioAltUrl: null },
+      { audioUrl: null, audioAltUrl: "https://example.com/2-alt.mp3" },
+      { audioUrl: null, audioAltUrl: "" },
+    ];
+    expect(findNextPlayableAudioIndex(list, 0)).toBe(2);
+    expect(findNextPlayableAudioIndex(list, 2)).toBeNull();
+  });
+
+  test("T2: resolveSequenceToggleAction promotes already-playing sequence item without restarting", () => {
+    expect(
+      resolveSequenceToggleAction({
+        isAutoPlaying: false,
+        audioStatus: "playing",
+        activeAudioItemId: "story_sent_2",
+        activeIndex: 2,
+        activeItemId: "story_sent_2",
+        pausedIndex: null,
+        pausedItemId: null,
+        fallbackStartIndex: 2,
+        itemCount: 5,
+      })
+    ).toEqual({ type: "continue_playing", index: 2 });
+
+    // Foreign audio clip must NOT be adopted
+    expect(
+      resolveSequenceToggleAction({
+        isAutoPlaying: false,
+        audioStatus: "playing",
+        activeAudioItemId: "story_gloss_bayto",
+        activeIndex: 2,
+        activeItemId: "story_sent_2",
+        pausedIndex: null,
+        pausedItemId: null,
+        fallbackStartIndex: 2,
+        itemCount: 5,
+      })
+    ).toEqual({ type: "play_from_index", index: 2 });
+
+    // Out-of-bounds activeIndex must NOT be adopted
+    expect(
+      resolveSequenceToggleAction({
+        isAutoPlaying: false,
+        audioStatus: "playing",
+        activeAudioItemId: "story_sent_5",
+        activeIndex: 5,
+        activeItemId: "story_sent_5",
+        pausedIndex: null,
+        pausedItemId: null,
+        fallbackStartIndex: 0,
+        itemCount: 5,
+      })
+    ).toEqual({ type: "play_from_index", index: 0 });
+  });
+
+  test("resolveExternalPlaybackSync flags orphan teardown when indices exceed shrunk itemCount", () => {
+    expect(
+      resolveExternalPlaybackSync({
+        itemCount: 1,
+        activeIndex: 2,
+        activeItemId: null,
+        pausedIndex: null,
+        pausedItemId: null,
+        audioStatus: "playing",
+        activeAudioItemId: "item_2",
+        errorItemId: null,
+      })
+    ).toEqual({ stopOrphaned: true, clearPaused: true, clearActive: true });
+  });
+
+  test("resolveExternalPlaybackSync clears the active item on any playback error", () => {
+    expect(
+      resolveExternalPlaybackSync({
+        itemCount: 3,
+        activeIndex: 0,
+        activeItemId: "item_0",
+        pausedIndex: null,
+        pausedItemId: null,
+        audioStatus: "error",
+        activeAudioItemId: null,
+        errorItemId: "other_item",
+      })
+    ).toEqual({ stopOrphaned: false, clearPaused: false, clearActive: true });
   });
 });

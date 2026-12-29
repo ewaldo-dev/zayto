@@ -1,5 +1,5 @@
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../src/core/db/repositories";
-import { buildSingleItemWeakDeck } from "../../../src/features/alphabet/engine/scriptLessonDeckBuilder";
+import { buildSingleItemWeakDeck } from "../../../src/features/alphabet/engine/scriptPracticeDeckBuilder";
 
 function makeLetter(
   id: string,

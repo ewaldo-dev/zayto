@@ -630,4 +630,172 @@ describe("useShadowRecorder (recording and permissions)", () => {
     });
     expect(shadowRecorderMocks.recorder.stop).toHaveBeenCalledTimes(1);
   });
+
+  describe("quick release and re-press on the same prompt", () => {
+    const OLD_URI = "file:///cache/Audio/recording-old.m4a";
+    const NEW_URI = "file:///cache/Audio/recording-new.m4a";
+
+    afterEach(() => {
+      // Drop unused one-shot implementations; resetShadowRecorderMocks only clears calls.
+      shadowRecorderMocks.recorder.prepareToRecordAsync.mockReset();
+    });
+
+    async function startAndReleaseWithPendingStop(elapsedMs: number) {
+      const nowSpy = jest.spyOn(Date, "now");
+      const stopDeferred = createDeferred<void>();
+      shadowRecorderMocks.recorder.uri = OLD_URI;
+      shadowRecorderMocks.recorder.prepareToRecordAsync.mockResolvedValueOnce(undefined);
+      const hook = await renderHook(() =>
+        useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+      );
+      nowSpy.mockReturnValue(1000);
+      await act(async () => {
+        await hook.result.current.handlePressIn();
+      });
+      shadowRecorderMocks.recorder.stop.mockReturnValueOnce(stopDeferred.promise);
+      shadowRecorderMocks.recorder.prepareToRecordAsync.mockImplementationOnce(async () => {
+        shadowRecorderMocks.recorder.uri = NEW_URI;
+      });
+      nowSpy.mockReturnValue(1000 + elapsedMs);
+      let release!: Promise<void>;
+      await act(async () => {
+        release = hook.result.current.handlePressOut();
+      });
+      return { ...hook, stopDeferred, release: () => release };
+    }
+
+    test.each([
+      ["short", 50],
+      ["long", 1500],
+    ])("waits for a pending stop after a %s clip", async (_label, elapsedMs) => {
+      const { result, stopDeferred, release } = await startAndReleaseWithPendingStop(elapsedMs);
+      shadowRecorderMocks.setAudioModeAsync.mockClear();
+
+      let secondPress!: Promise<void>;
+      await act(async () => {
+        secondPress = result.current.handlePressIn();
+      });
+      expect(shadowRecorderMocks.recorder.prepareToRecordAsync).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        stopDeferred.resolve();
+        await release();
+        await secondPress;
+      });
+
+      expect(result.current.isRecording).toBe(true);
+      expect(result.current.recordedUri).toBeNull();
+      expect(result.current.hintText).toBeNull();
+      expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
+        allowsRecording: true,
+        playsInSilentMode: true,
+      });
+      expect(shadowRecorderMocks.deleteTempRecordingFile).toHaveBeenCalledWith(OLD_URI);
+      expect(shadowRecorderMocks.deleteTempRecordingFile).not.toHaveBeenCalledWith(NEW_URI);
+      expect(shadowRecorderMocks.createAudioPlayer).not.toHaveBeenCalled();
+    });
+
+    test("does not start when released or unmounted while waiting", async () => {
+      const first = await startAndReleaseWithPendingStop(1500);
+      let secondPress!: Promise<void>;
+      await act(async () => {
+        secondPress = first.result.current.handlePressIn();
+      });
+      await act(async () => {
+        await first.result.current.handlePressOut();
+        first.stopDeferred.resolve();
+        await secondPress;
+      });
+      expect(shadowRecorderMocks.recorder.record).toHaveBeenCalledTimes(1);
+      expect(first.result.current.isRecording).toBe(false);
+      expect(first.result.current.hintText).toBe(
+        "Houd de knop iets langer ingedrukt tijdens het spreken"
+      );
+      await first.unmount();
+
+      shadowRecorderMocks.recorder.record.mockClear();
+      const second = await startAndReleaseWithPendingStop(1500);
+      let pendingPress!: Promise<void>;
+      await act(async () => {
+        pendingPress = second.result.current.handlePressIn();
+      });
+      await second.unmount();
+      await act(async () => {
+        second.stopDeferred.resolve();
+        await pendingPress;
+      });
+      expect(shadowRecorderMocks.recorder.record).toHaveBeenCalledTimes(1);
+    });
+
+    test("records again after stop() rejects on a very short clip", async () => {
+      const { result } = await renderHook(() =>
+        useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+      );
+      await act(async () => {
+        await result.current.handlePressIn();
+      });
+      shadowRecorderMocks.recorder.stop.mockRejectedValueOnce(new Error("stop failed"));
+      let release!: Promise<void>;
+      let secondPress!: Promise<void>;
+      await act(async () => {
+        release = result.current.handlePressOut();
+        secondPress = result.current.handlePressIn();
+        await release;
+        await secondPress;
+      });
+      expect(shadowRecorderMocks.recorder.record).toHaveBeenCalledTimes(2);
+      expect(result.current.isRecording).toBe(true);
+    });
+
+    test("gives up with a hint when stop() never answers", async () => {
+      const { result } = await startAndReleaseWithPendingStop(1500);
+      jest.useFakeTimers();
+      let secondPress!: Promise<void>;
+      await act(async () => {
+        secondPress = result.current.handlePressIn();
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1500);
+        await secondPress;
+      });
+      expect(shadowRecorderMocks.recorder.record).toHaveBeenCalledTimes(1);
+      expect(result.current.isRecording).toBe(false);
+      expect(result.current.hintText).toBe(
+        "Kon microfoon niet starten. Probeer opnieuw of oefen stil verder."
+      );
+    });
+  });
+
+  test("never deletes the newer prompt's file when a stale stop resolves", async () => {
+    const stopDeferred = createDeferred<void>();
+    shadowRecorderMocks.recorder.uri = "file:///cache/Audio/recording-a.m4a";
+    const { result, rerender } = await renderHook(
+      ({ prompt }: { prompt: ShadowPrompt }) =>
+        useShadowRecorder(prompt, { autoPlayNative: false }),
+      { initialProps: { prompt: BASE_PROMPT } }
+    );
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+    shadowRecorderMocks.recorder.stop.mockReturnValueOnce(stopDeferred.promise);
+    let release!: Promise<void>;
+    await act(async () => {
+      release = result.current.handlePressOut();
+    });
+    await rerender({ prompt: { ...BASE_PROMPT, id: "speak_letter_b" } });
+    shadowRecorderMocks.recorder.uri = "file:///cache/Audio/recording-b.m4a";
+    await act(async () => {
+      await result.current.handlePressIn();
+    });
+    await act(async () => {
+      stopDeferred.resolve();
+      await release;
+    });
+    expect(shadowRecorderMocks.deleteTempRecordingFile).toHaveBeenCalledWith(
+      "file:///cache/Audio/recording-a.m4a"
+    );
+    expect(shadowRecorderMocks.deleteTempRecordingFile).not.toHaveBeenCalledWith(
+      "file:///cache/Audio/recording-b.m4a"
+    );
+  });
 });

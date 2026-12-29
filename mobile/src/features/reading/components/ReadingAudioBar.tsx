@@ -84,13 +84,8 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
           />
 
           <Pressable
-            onPress={() => {
-              if (!hasPrevAudio) return;
-              triggerSelectionHaptic();
-              onPrevAudio();
-            }}
+            onPress={onPrevAudio}
             disabled={!hasPrevAudio}
-            hitSlop={6}
             style={[styles.stepBtn, { opacity: hasPrevAudio ? 1 : 0.35 }]}
             accessibilityRole="button"
             accessibilityLabel="Vorige audio-alinea"
@@ -100,10 +95,10 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
 
           <Pressable
             onPress={() => {
-              triggerSelectionHaptic();
+              // A fresh start already gets its haptic from the audio manager.
+              if (isPlaying || isPaused || isLoading) triggerSelectionHaptic();
               onTogglePlay();
             }}
-            hitSlop={6}
             style={[styles.playBtn, { backgroundColor: theme.primary }]}
             accessibilityRole="button"
             accessibilityLabel={
@@ -120,13 +115,8 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
           </Pressable>
 
           <Pressable
-            onPress={() => {
-              if (!hasNextAudio) return;
-              triggerSelectionHaptic();
-              onNextAudio();
-            }}
+            onPress={onNextAudio}
             disabled={!hasNextAudio}
-            hitSlop={6}
             style={[styles.stepBtn, { opacity: hasNextAudio ? 1 : 0.35 }]}
             accessibilityRole="button"
             accessibilityLabel="Volgende audio-alinea"
@@ -173,19 +163,19 @@ const styles = StyleSheet.create({
   controlsRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 4,
     flexShrink: 0,
   },
   stepBtn: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
   playBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },

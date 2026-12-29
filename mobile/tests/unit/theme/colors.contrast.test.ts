@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
-import { resolvePillColors } from "@suryoye-ui";
+import { resolveNoticeBoxColors, resolvePillColors } from "@suryoye-ui";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
 import { contrastRatio, parseColorOver } from "../../helpers/contrast";
 
@@ -111,8 +111,31 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     }
   });
 
+  test("progress fills achieve >= 3.0:1 on the tracks they are used with", () => {
+    const pairs = [
+      ["primary on border", theme.primaryIndicator, theme.border],
+      ["primary on borderStrong", theme.primaryIndicator, theme.borderStrong],
+      ["primary on surface", theme.primaryIndicator, theme.surface],
+      ["olive on borderStrong", theme.oliveIndicator, theme.borderStrong],
+      ["olive on surface", theme.oliveIndicator, theme.surface],
+      // Saffron fails on borderStrong in light mode, so it always gets a surface track.
+      ["saffron on surface", theme.saffronIndicator, theme.surface],
+    ] as const;
+    for (const [name, fill, track] of pairs) {
+      const ratio = contrastRatio(fill, track);
+      expect([name, ratio >= WCAG_AA_NON_TEXT_RATIO]).toEqual([name, true]);
+    }
+  });
+
   test("locked card textMuted achieves >= 4.5:1 on disabledSurface", () => {
     expect(contrastRatio(theme.textMuted, theme.disabledSurface)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+  });
+
+  test("active navigation pill primaryText achieves >= 4.5:1 on primarySoft over surfaceElevated", () => {
+    const compositedPillBg = compositeToHex(theme.primarySoft, theme.surfaceElevated);
+    expect(contrastRatio(theme.primaryText, compositedPillBg)).toBeGreaterThanOrEqual(
       WCAG_AA_TEXT_RATIO
     );
   });
@@ -144,9 +167,11 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     expect(contrastRatio(theme.onPrimary, theme.primary)).toBeGreaterThanOrEqual(
       WCAG_AA_NON_TEXT_RATIO
     );
-    expect(contrastRatio(theme.switchTrackOff, theme.surface)).toBeGreaterThanOrEqual(
-      WCAG_AA_NON_TEXT_RATIO
-    );
+    for (const cardSurface of [theme.surface, theme.surfaceElevated]) {
+      expect(contrastRatio(theme.switchTrackOff, cardSurface)).toBeGreaterThanOrEqual(
+        WCAG_AA_NON_TEXT_RATIO
+      );
+    }
   });
 });
 
@@ -192,6 +217,39 @@ describe.each<ThemeMode>(["light", "dark"])(
       expect(contrastRatio(theme.oliveText, oliveSoftOnElevated)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
+    });
+
+    // neutral and info keep a quiet decorative border: their text carries the meaning.
+    test("status NoticeBox borders reach >= 3.0:1 against both sides on every base surface", () => {
+      const theme = buildSuryoyeTheme(mode);
+      for (const tone of ["success", "warning", "error"] as const) {
+        const colors = resolveNoticeBoxColors(tone, theme);
+        for (const base of [theme.background, theme.surface, theme.surfaceElevated]) {
+          for (const side of [base, compositeToHex(colors.background, base)]) {
+            expect(contrastRatio(colors.border, side)).toBeGreaterThanOrEqual(
+              WCAG_AA_NON_TEXT_RATIO
+            );
+          }
+        }
+      }
+    });
+
+    test("NoticeBox tones achieve >= 4.5:1 title and body contrast over background and surfaceElevated", () => {
+      const theme = buildSuryoyeTheme(mode);
+      const tones = ["neutral", "info", "success", "warning", "error"] as const;
+
+      for (const tone of tones) {
+        const colors = resolveNoticeBoxColors(tone, theme);
+        for (const baseBg of [theme.background, theme.surfaceElevated]) {
+          const composited = colors.background.startsWith("rgb")
+            ? compositeToHex(colors.background, baseBg)
+            : colors.background;
+          expect(contrastRatio(colors.title, composited)).toBeGreaterThanOrEqual(
+            WCAG_AA_TEXT_RATIO
+          );
+          expect(contrastRatio(colors.body, composited)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+        }
+      }
     });
   }
 );

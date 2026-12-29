@@ -10,6 +10,7 @@ export * from "./overlays/OptionSheet";
 export * from "./overlays/SheetHeader";
 export * from "./overlays/SheetRows";
 export * from "./feedback/EmptyStateView";
+export * from "./feedback/NoticeBox";
 export * from "./feedback/ResultHero";
 export * from "./display/CircularProgressRing";
 export * from "./display/GoalProgressCard";

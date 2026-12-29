@@ -1,7 +1,12 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
 import { Mic, MicOff } from "lucide-react-native";
-import { OpenSettingsButton, OptionSheet, OptionSheetSection, SheetOptionRow } from "@suryoye-ui";
+import {
+  NoticeBox,
+  OpenSettingsButton,
+  OptionSheet,
+  OptionSheetSection,
+  SheetOptionRow,
+} from "@suryoye-ui";
 import { SPEAKING_SETTINGS_TITLE_NL } from "../../../core/config/learningPreferencesCopy";
 import {
   buildSpeakingModeOptions,
@@ -9,7 +14,6 @@ import {
 } from "../../../core/config/speakingModeOptions";
 import type { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface SpeakingModeSheetProps {
   visible: boolean;
@@ -71,42 +75,15 @@ export const SpeakingModeSheet: React.FC<SpeakingModeSheetProps> = ({
       </OptionSheetSection>
 
       {!isWeb && micDenied ? (
-        <View
-          style={[styles.noticeBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        <NoticeBox
+          tone={!canAskAgain ? "warning" : "neutral"}
+          action={!canAskAgain ? <OpenSettingsButton onPress={onOpenSettings} /> : undefined}
         >
-          {!canAskAgain ? (
-            <>
-              <Text style={[styles.noticeText, { color: theme.textPrimary }]}>
-                Microfoontoegang staat uit in je toestelinstellingen.
-              </Text>
-              <View style={{ marginTop: 12 }}>
-                <OpenSettingsButton onPress={onOpenSettings} />
-              </View>
-            </>
-          ) : (
-            <Text style={[styles.noticeText, { color: theme.textSecondary }]}>
-              Microfoontoegang is nog niet verleend. Tik nogmaals op een spreekstand om de vraag
-              opnieuw te openen.
-            </Text>
-          )}
-        </View>
+          {!canAskAgain
+            ? "Microfoontoegang staat uit in je toestelinstellingen."
+            : "Microfoontoegang is nog niet verleend. Tik nogmaals op een spreekstand om de vraag opnieuw te openen."}
+        </NoticeBox>
       ) : null}
     </OptionSheet>
   );
 };
-
-const styles = StyleSheet.create({
-  noticeBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 6,
-  },
-  noticeText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: "center",
-  },
-});

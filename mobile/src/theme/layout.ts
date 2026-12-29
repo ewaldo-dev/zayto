@@ -1,15 +1,61 @@
 import { PixelRatio } from "react-native";
 
+export type NavigationLayoutMode = "bottom" | "rail" | "sidebar";
+
 export const CONTENT_MAX_WIDTH = 640;
 
 export const COMPACT_WIDTH_BREAKPOINT = 360;
 export const COMPACT_HEIGHT_BREAKPOINT = 620;
 
-export const TAB_BAR_BASE_HEIGHT = 66;
+const NAV_RAIL_MIN_WIDTH = 600;
+const NAV_LANDSCAPE_RAIL_MIN_WIDTH = 540;
+const NAV_SIDEBAR_MIN_WIDTH = 1024;
+const NAV_SIDEBAR_MIN_HEIGHT = 540;
+
+export const NAV_RAIL_WIDTH = 88;
+export const NAV_SIDEBAR_WIDTH = 228;
+
+const TAB_BAR_BASE_HEIGHT = 66;
 export const MIN_TAB_BAR_BOTTOM_INSET = 10;
 
-export function getTabBarHeight(insetsBottom: number): number {
+/**
+ * Resolves the responsive navigation shell mode from Window Size Classes:
+ * compact portrait phones use the bottom bar, landscape phones and portrait
+ * tablets use the left navigation rail, and expanded tablets/desktops use the
+ * left sidebar.
+ */
+export function getNavigationLayoutMode(width: number, height: number): NavigationLayoutMode {
+  if (width >= NAV_SIDEBAR_MIN_WIDTH && height >= NAV_SIDEBAR_MIN_HEIGHT) {
+    return "sidebar";
+  }
+  if (width >= NAV_RAIL_MIN_WIDTH || (width > height && width >= NAV_LANDSCAPE_RAIL_MIN_WIDTH)) {
+    return "rail";
+  }
+  return "bottom";
+}
+
+export function isSideNavigationMode(mode: NavigationLayoutMode): boolean {
+  return mode !== "bottom";
+}
+
+export function getTabBarHeight(
+  insetsBottom: number,
+  mode: NavigationLayoutMode = "bottom"
+): number {
+  if (mode !== "bottom") {
+    return 0;
+  }
   return TAB_BAR_BASE_HEIGHT + Math.max(insetsBottom, MIN_TAB_BAR_BOTTOM_INSET);
+}
+
+export function getSideNavWidth(insetsLeft: number, mode: NavigationLayoutMode): number {
+  if (mode === "sidebar") {
+    return NAV_SIDEBAR_WIDTH + insetsLeft;
+  }
+  if (mode === "rail") {
+    return NAV_RAIL_WIDTH + insetsLeft;
+  }
+  return 0;
 }
 
 /**

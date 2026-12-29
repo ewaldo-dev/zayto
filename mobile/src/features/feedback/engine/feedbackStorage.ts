@@ -29,7 +29,8 @@ export interface PersistedScreenshotResult {
 /**
  * Persists a temporary captured JPEG file into the app's document/feedback folder
  * and returns both the saved URI and raw bytes so immediate online uploads avoid
- * re-reading the file from disk.
+ * re-reading the file from disk. The caller deletes the temporary file once the report is
+ * safely queued, so a failed save can be retried with the same screenshot.
  * Uses byte read/write instead of File.copy() to avoid Android Scoped Storage rejections.
  */
 export async function persistFeedbackScreenshotWithBytes(
@@ -46,11 +47,6 @@ export async function persistFeedbackScreenshotWithBytes(
     const target = new File(dir, `${feedbackId}.jpg`);
     target.create({ overwrite: true });
     await target.write(bytes);
-    try {
-      if (source.exists) source.delete();
-    } catch {
-      // Best-effort cleanup of temp file
-    }
     return { uri: target.uri, bytes };
   } catch (err) {
     console.warn("Failed to persist feedback screenshot:", err);

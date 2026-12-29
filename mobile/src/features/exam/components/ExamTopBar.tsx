@@ -112,7 +112,7 @@ export const ExamTopBar: React.FC<ExamTopBarProps> = ({
           <SmoothProgressBar
             progressPct={progressPct}
             trackColor={theme.surface}
-            fillColor={progressFillColor ?? theme.primary}
+            fillColor={progressFillColor}
             height={7}
           />
 

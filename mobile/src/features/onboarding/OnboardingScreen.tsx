@@ -1,14 +1,13 @@
 import { ComponentRef, useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
-import { PressableScale, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import { AlertCircle, ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
+import { NoticeBox, PressableScale, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
 import { LEGAL_URLS } from "../../core/config/legalUrls";
 import { computeOnboardingProgressPct } from "../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { OnboardingErrorNotice } from "./components/OnboardingErrorNotice";
 import { OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingReadyStep } from "./components/OnboardingReadyStep";
@@ -178,7 +177,14 @@ export default function OnboardingScreen() {
         ]}
       >
         {ctrl.saveError ? (
-          <OnboardingErrorNotice message={ONBOARDING_SAVE_ERROR_MESSAGES[ctrl.saveError]} />
+          <NoticeBox
+            tone="error"
+            live
+            icon={<AlertCircle size={17} color={theme.errorText} />}
+            style={styles.errorNotice}
+          >
+            {ONBOARDING_SAVE_ERROR_MESSAGES[ctrl.saveError]}
+          </NoticeBox>
         ) : null}
 
         <SuryoyeButton
@@ -290,6 +296,9 @@ const styles = StyleSheet.create({
   bottomDockCompact: {
     paddingTop: 8,
     paddingBottom: 10,
+  },
+  errorNotice: {
+    marginBottom: 8,
   },
   primaryBtn: {
     width: "100%",

@@ -19,12 +19,21 @@ import Animated, {
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { type AlphabetIndexEntry, resolveAlphabetIndexFromY } from "../dictionaryModel";
+import {
+  type AlphabetIndexEntry,
+  resolveAlphabetIndexFromY,
+  resolveNearestRailIndex,
+  resolveRailLetterCenterY,
+  resolveVisibleRailIndices,
+} from "../dictionaryModel";
 
 export { resolveAlphabetIndexFromY };
 
 const RAIL_PADDING_VERTICAL = 6;
 const CALLOUT_SIZE = 54;
+const LETTER_SLOT_HEIGHT = 16;
+/** Finger travel before a tap on a letter turns into scrubbing over every letter. */
+const DRAG_SLOP_DP = 4;
 
 interface AlphabetIndexRailProps {
   items: AlphabetIndexEntry[];
@@ -47,6 +56,9 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
     onSelectRef.current = onSelectEntry;
 
     const lastIndexRef = useRef<number>(-1);
+    const grantPageYRef = useRef(0);
+    const isScrubbingRef = useRef(false);
+    const [railHeight, setRailHeight] = useState(0);
     const [dragIndex, setDragIndex] = useState<number | null>(null);
     const [lastDraggedEntry, setLastDraggedEntry] = useState<AlphabetIndexEntry | null>(null);
 
@@ -67,11 +79,27 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
         const { height } = event.nativeEvent.layout;
         if (height > 0) {
           railMetricsRef.current.height = height;
+          setRailHeight(height);
         }
         measureRailWindowY();
       },
       [measureRailWindowY]
     );
+
+    const activeIndex = dragIndex ?? items.findIndex((item) => item.letter === activeLetter);
+    const visibleIndices = useMemo(
+      () =>
+        resolveVisibleRailIndices(
+          items.length,
+          railHeight,
+          LETTER_SLOT_HEIGHT,
+          activeIndex,
+          RAIL_PADDING_VERTICAL
+        ),
+      [items.length, railHeight, activeIndex]
+    );
+    const visibleIndicesRef = useRef(visibleIndices);
+    visibleIndicesRef.current = visibleIndices;
 
     const selectFromEvent = useCallback(
       (evt: GestureResponderEvent, isInitialGrant: boolean) => {
@@ -81,12 +109,28 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
 
         const touchPageY = evt.nativeEvent.pageY;
         const relativeY = pageY > 0 ? touchPageY - pageY : evt.nativeEvent.locationY;
-        const nextIdx = resolveAlphabetIndexFromY(
-          relativeY,
-          height,
-          currentItems.length,
-          RAIL_PADDING_VERTICAL
-        );
+        if (isInitialGrant) {
+          grantPageYRef.current = touchPageY;
+          isScrubbingRef.current = false;
+        } else if (!isScrubbingRef.current) {
+          if (Math.abs(touchPageY - grantPageYRef.current) < DRAG_SLOP_DP) return;
+          isScrubbingRef.current = true;
+        }
+        const nextIdx = isInitialGrant
+          ? resolveNearestRailIndex(
+              relativeY,
+              visibleIndicesRef.current,
+              currentItems.length,
+              height,
+              LETTER_SLOT_HEIGHT,
+              RAIL_PADDING_VERTICAL
+            )
+          : resolveAlphabetIndexFromY(
+              relativeY,
+              height,
+              currentItems.length,
+              RAIL_PADDING_VERTICAL
+            );
         if (nextIdx < 0) return;
 
         const targetTop = Math.max(
@@ -201,18 +245,27 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
               },
             ]}
           >
-            {items.map((item, idx) => {
-              const isSelected =
-                dragIndex !== null ? dragIndex === idx : activeLetter === item.letter;
+            {visibleIndices.map((idx) => {
+              const item = items[idx];
+              const isSelected = idx === activeIndex;
+              const centerY = resolveRailLetterCenterY(
+                idx,
+                items.length,
+                railHeight,
+                LETTER_SLOT_HEIGHT,
+                RAIL_PADDING_VERTICAL
+              );
               return (
                 <View
                   key={item.letter}
                   style={[
                     styles.letterSlot,
-                    isSelected && [styles.letterSlotActive, { backgroundColor: theme.primary }],
+                    { top: centerY - RAIL_PADDING_VERTICAL - LETTER_SLOT_HEIGHT / 2 },
+                    isSelected && { backgroundColor: theme.primary },
                   ]}
                 >
                   <Text
+                    maxFontSizeMultiplier={1.2}
                     style={[
                       styles.letterText,
                       { color: isSelected ? theme.onPrimary : theme.primaryText },
@@ -254,20 +307,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
-    justifyContent: "space-evenly",
-    paddingVertical: 4,
   },
   letterSlot: {
+    position: "absolute",
     width: 18,
-    height: 16,
+    height: LETTER_SLOT_HEIGHT,
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-  },
-  letterSlotActive: {
-    width: 18,
-    height: 16,
-    borderRadius: 9,
   },
   letterText: {
     fontSize: 10,
