@@ -1,0 +1,28 @@
+# The save step after "Welkom terug", without playing a lesson.
+# Run: npm run device -- run save-offer
+appId: com.zayto.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "welcome-back-continue-btn"
+    timeout: 20000
+- tapOn:
+    id: "welcome-back-continue-btn"
+- extendedWaitUntil:
+    visible:
+      id: "save-offer-choose"
+    timeout: 10000
+- takeScreenshot: "save_offer"
+- tapOn:
+    id: "save-offer-later"
+- extendedWaitUntil:
+    visible: "Leerpad"
+    timeout: 10000
+# A declined offer must not come back after a visit to settings.
+- openLink: "zayto://settings"
+- assertVisible: "Leervoorkeuren"
+- back
+- assertVisible: "Leerpad"
+- assertNotVisible:
+    id: "save-offer-choose"

@@ -1,0 +1,27 @@
+# Part 2 of: npm run device -- run backup-roundtrip
+# The seed in between wiped the progress and the internal copies, so only the exported file is left.
+appId: com.zayto.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Leerpad"
+    timeout: 20000
+- openLink: "zayto://settings/backup"
+- tapOn:
+    id: "backup-import"
+- extendedWaitUntil:
+    visible: "zayto-voortgang.*"
+    timeout: 10000
+- tapOn: "zayto-voortgang.*"
+- extendedWaitUntil:
+    visible:
+      id: "restore-preview-confirm"
+    timeout: 10000
+- assertVisible: ".*${XP} XP.*"
+- tapOn:
+    id: "restore-preview-confirm"
+- extendedWaitUntil:
+    visible:
+      id: "welcome-back-continue-btn"
+    timeout: 15000
+- assertVisible: ".*${XP} XP.*"

@@ -1,22 +1,20 @@
-# Optional Maestro smoke flow for Zayto (Android emulator)
-# Run via: npm run verify:devices -- --flow scripts/verify/maestro/smoke-nav.yaml
+# Opens all five tabs. Run: npm run device -- run smoke-nav
 appId: com.zayto.app
 ---
 - launchApp
-- waitForAnimationToEnd
-- takeScreenshot: "01_home"
-- tapOn:
-    text: "Leren"
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: "02_learn"
-- tapOn:
-    text: "Naslag"
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: "03_dictionary"
-- tapOn:
-    text: "Statistieken"
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: "04_stats"
+- extendedWaitUntil:
+    visible: "GA VERDER"
+    timeout: 20000
+- takeScreenshot: "01_start"
+- tapOn: "Leerpad"
+- assertVisible: ".*hoofdstukken behaald"
+- takeScreenshot: "02_leerpad"
+- tapOn: "Oefenen"
+- assertVisible: "Herhaal en onthoud.*"
+- takeScreenshot: "03_oefenen"
+- tapOn: "Naslag"
+- assertVisible: "Woordenboek"
+- takeScreenshot: "04_naslag"
+- tapOn: "Voortgang"
+- assertVisible: "Jouw leerpaspoort"
+- takeScreenshot: "05_voortgang"
