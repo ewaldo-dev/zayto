@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { Image, Keyboard, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Image, Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import { History, Send } from "lucide-react-native";
 import {
   BottomSheet,
   Pill,
   PILL_ROW_HIT_SLOP,
   SectionHeader,
+  SettingsToggleRow,
   SheetHeader,
   SurfaceCard,
   SuryoyeButton,
@@ -126,54 +127,42 @@ function FeedbackFormContent({
       </View>
 
       {screenshotUri ? (
-        <SurfaceCard tone="surface" padding="sm" style={styles.toggleCard}>
-          <Image
-            source={{ uri: screenshotUri }}
-            style={[
-              styles.screenshotThumb,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              !includeScreenshot && styles.screenshotThumbDimmed,
-            ]}
-            resizeMode="cover"
-          />
-          <View style={styles.screenshotMeta}>
-            <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>
-              Screenshot meesturen
-            </Text>
-            <Text style={[styles.screenshotSub, { color: theme.textMuted }]}>
-              Scherm: {routeLabel}
-            </Text>
-          </View>
-          <Switch
+        <SurfaceCard tone="surface" padding="none">
+          <SettingsToggleRow
+            icon={
+              <View style={styles.toggleIcon}>
+                <Image
+                  source={{ uri: screenshotUri }}
+                  style={[
+                    styles.screenshotThumb,
+                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                    !includeScreenshot && styles.screenshotThumbDimmed,
+                  ]}
+                  resizeMode="cover"
+                />
+              </View>
+            }
+            label="Screenshot meesturen"
+            sublabel={`Scherm: ${routeLabel}`}
             value={includeScreenshot}
             onValueChange={setIncludeScreenshot}
             disabled={submitting}
-            accessibilityLabel="Screenshot meesturen"
-            trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
-            thumbColor={theme.onPrimary}
           />
         </SurfaceCard>
       ) : null}
 
-      <SurfaceCard tone="surface" padding="sm" style={styles.toggleCard}>
-        <View style={[styles.consentIconWrap, { backgroundColor: theme.primarySoft }]}>
-          <History size={18} color={theme.primaryText} />
-        </View>
-        <View style={styles.screenshotMeta}>
-          <Text style={[styles.screenshotTitle, { color: theme.textPrimary }]}>
-            Laatste schermen en acties meesturen
-          </Text>
-          <Text style={[styles.screenshotSub, { color: theme.textMuted }]}>
-            Helpt om fouten sneller op te lossen
-          </Text>
-        </View>
-        <Switch
+      <SurfaceCard tone="surface" padding="none">
+        <SettingsToggleRow
+          icon={
+            <View style={styles.toggleIcon}>
+              <History size={18} color={submitting ? theme.disabledText : theme.primaryText} />
+            </View>
+          }
+          label="Laatste schermen en acties meesturen"
+          sublabel="Helpt om fouten sneller op te lossen"
           value={includeActivityTrail}
           onValueChange={setIncludeActivityTrail}
           disabled={submitting}
-          accessibilityLabel="Laatste schermen en acties meesturen"
-          trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
-          thumbColor={theme.onPrimary}
         />
       </SurfaceCard>
 
@@ -287,17 +276,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  toggleCard: {
-    flexDirection: "row",
+  /** Same width for the thumbnail and the icon, so both text columns line up. */
+  toggleIcon: {
+    width: 44,
     alignItems: "center",
-    gap: 12,
-  },
-  consentIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
   },
   screenshotThumb: {
     width: 44,
@@ -307,19 +289,6 @@ const styles = StyleSheet.create({
   },
   screenshotThumbDimmed: {
     opacity: 0.35,
-  },
-  screenshotMeta: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  screenshotTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  screenshotSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
   },
   privacyHint: {
     fontFamily: SURAYT_FONTS.latinRegular,

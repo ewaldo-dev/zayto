@@ -26,7 +26,7 @@ describe("OnboardingReadyStep", () => {
         theme={LIGHT_THEME}
         profile="beginner"
         autoPlay={true}
-        onToggleAutoPlay={noop}
+        onAutoPlayChange={noop}
       />
     );
     expect(beginner.getByText("JE BENT ER BIJNA")).toBeTruthy();
@@ -42,7 +42,7 @@ describe("OnboardingReadyStep", () => {
         theme={LIGHT_THEME}
         profile="heritage"
         autoPlay={true}
-        onToggleAutoPlay={noop}
+        onAutoPlayChange={noop}
       />
     );
     expect(heritage.getByText("Klaar voor je eerste les")).toBeTruthy();
@@ -57,7 +57,7 @@ describe("OnboardingReadyStep", () => {
         theme={LIGHT_THEME}
         profile="reader"
         autoPlay={true}
-        onToggleAutoPlay={noop}
+        onAutoPlayChange={noop}
       />
     );
     expect(reader.getByText("Klaar voor je leestest")).toBeTruthy();
@@ -68,39 +68,29 @@ describe("OnboardingReadyStep", () => {
     ).toBeTruthy();
   });
 
-  test("renders full-row switches with fixed labels, sublabels, and non-disabled Switch visuals", async () => {
+  test("renders a full-row switch with a fixed label and sublabel, and reports the new value", async () => {
     Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
-    const onToggleAutoPlay = jest.fn();
+    const onAutoPlayChange = jest.fn();
 
     const { getByTestId, getByText } = await render(
       <OnboardingReadyStep
         theme={LIGHT_THEME}
         profile="beginner"
         autoPlay={true}
-        onToggleAutoPlay={onToggleAutoPlay}
+        onAutoPlayChange={onAutoPlayChange}
       />
     );
 
     const audioRow = getByTestId("onboarding-audio-toggle");
     expect(audioRow.props.accessibilityRole).toBe("switch");
-    expect(audioRow.props.accessibilityState).toEqual({ checked: true });
+    expect(audioRow.props.accessibilityState).toMatchObject({ checked: true });
 
     expect(getByText("Geluid automatisch")).toBeTruthy();
     expect(getByText("Spreekt woorden direct uit")).toBeTruthy();
 
-    const switches = [getByTestId("onboarding-audio-switch", { includeHiddenElements: true })];
-    for (const sw of switches) {
-      expect(sw.props.disabled).toBeFalsy();
-      expect(sw.props.enabled).not.toBe(false);
-      expect(sw.props.trackColorForFalse ?? sw.props.trackColor?.false).toBe(
-        LIGHT_THEME.switchTrackOff
-      );
-      expect(sw.props.trackColorForTrue ?? sw.props.trackColor?.true).toBe(LIGHT_THEME.primary);
-      expect(sw.props.thumbTintColor ?? sw.props.thumbColor).toBe(LIGHT_THEME.onPrimary);
-    }
-
     await fireEvent.press(audioRow);
-    expect(onToggleAutoPlay).toHaveBeenCalledTimes(1);
+    expect(onAutoPlayChange).toHaveBeenCalledTimes(1);
+    expect(onAutoPlayChange).toHaveBeenCalledWith(false);
   });
 
   test("keeps the fixed primary label when OFF", async () => {
@@ -112,7 +102,7 @@ describe("OnboardingReadyStep", () => {
         theme={LIGHT_THEME}
         profile="beginner"
         autoPlay={false}
-        onToggleAutoPlay={noop}
+        onAutoPlayChange={noop}
       />
     );
     expect(iosOn.getByText("Geluid automatisch")).toBeTruthy();
@@ -126,7 +116,7 @@ describe("OnboardingReadyStep", () => {
         theme={LIGHT_THEME}
         profile="beginner"
         autoPlay={true}
-        onToggleAutoPlay={jest.fn()}
+        onAutoPlayChange={jest.fn()}
       />
     );
     expect(view.getByTestId("onboarding-audio-toggle")).toBeTruthy();

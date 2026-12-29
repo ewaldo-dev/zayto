@@ -162,7 +162,7 @@ export default function OnboardingScreen() {
             compact={isCompactHeight}
             profile={ctrl.profile}
             autoPlay={ctrl.autoPlay}
-            onToggleAutoPlay={ctrl.toggleAutoPlay}
+            onAutoPlayChange={ctrl.setAutoPlay}
           />
         )}
       </ScrollView>
@@ -201,10 +201,7 @@ export default function OnboardingScreen() {
           }
           trailingIcon={
             !(ctrl.currentStep === "microphone" && ctrl.micStatus === "idle") ? (
-              <ArrowRight
-                size={17}
-                color={isPrimaryDisabled ? theme.textMuted : theme.onPrimary}
-              />
+              <ArrowRight size={17} color={isPrimaryDisabled ? theme.textMuted : theme.onPrimary} />
             ) : undefined
           }
           style={styles.primaryBtn}

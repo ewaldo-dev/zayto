@@ -18,6 +18,8 @@ import type {
   SectionHeaderProps,
   SectionHeaderVariant,
   SegmentedControlOption,
+  SettingsActionRowProps,
+  SettingsToggleRowProps,
   SurfaceCardProps,
   SuryoyeButtonVariant,
 } from "@suryoye-ui";
@@ -47,6 +49,8 @@ describe("@suryoye-ui public API", () => {
     expect(ui.SearchField).toBeDefined();
     expect(ui.SegmentedControl).toBeDefined();
     expect(ui.SessionTopBar).toBeDefined();
+    expect(ui.SettingsActionRow).toBeDefined();
+    expect(ui.SettingsToggleRow).toBeDefined();
     expect(ui.SheetActionRow).toBeDefined();
     expect(ui.SheetHeader).toBeDefined();
     expect(ui.SheetOptionRow).toBeDefined();
@@ -108,6 +112,8 @@ describe("@suryoye-ui public API", () => {
       noticeBoxTone?: NoticeBoxTone;
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
+      settingsActionRowProps?: SettingsActionRowProps;
+      settingsToggleRowProps?: SettingsToggleRowProps;
       surfaceCardProps?: SurfaceCardProps;
       bottomDockProps?: BottomDockProps;
       glossaryWordDetailProps?: GlossaryWordDetailProps;

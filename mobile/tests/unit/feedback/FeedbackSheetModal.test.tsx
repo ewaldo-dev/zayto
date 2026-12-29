@@ -114,8 +114,8 @@ describe("FeedbackSheetModal", () => {
 
     await fireEvent.press(getByText("Taal of vertaling"));
     await fireEvent.changeText(getByPlaceholderText(placeholder), "Belangrijk bericht");
-    await fireEvent(getByLabelText("Screenshot meesturen"), "valueChange", false);
-    await fireEvent(getByLabelText("Laatste schermen en acties meesturen"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Screenshot meesturen"));
+    await fireEvent.press(getByLabelText("Laatste schermen en acties meesturen"));
     await fireEvent.press(getByText("Verstuur feedback"));
     expect(dismissSpy).toHaveBeenCalled();
 
@@ -163,6 +163,32 @@ describe("FeedbackSheetModal", () => {
       expect(tracks).toEqual([theme.switchTrackOff, theme.switchTrackOff]);
     }
   );
+
+  test("blocks both choices while sending and lines up their text columns", async () => {
+    const onSubmit = jest.fn();
+    const props = { ...baseProps, screenshotUri: "file:///tmp/shot.jpg", onSubmit };
+    const { getAllByRole, getByPlaceholderText, getByText, rerender } = await render(
+      <FeedbackSheetModal {...props} submitting />
+    );
+    for (const row of getAllByRole("switch")) {
+      expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+      const iconBox = row.children[0] as { children: { props: { style?: unknown } }[] };
+      expect(StyleSheet.flatten(iconBox.children[0].props.style as never)).toMatchObject({
+        width: 44,
+      });
+      await fireEvent.press(row);
+    }
+
+    await rerender(<FeedbackSheetModal {...props} />);
+    await fireEvent.changeText(
+      getByPlaceholderText("Vertel kort wat er niet klopt of beter kan"),
+      "Bericht"
+    );
+    await fireEvent.press(getByText("Verstuur feedback"));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ includeScreenshot: true, includeActivityTrail: false })
+    );
+  });
 
   test("shows distinct copy for offline, unconfigured, and missing consent states", async () => {
     const offline = await render(

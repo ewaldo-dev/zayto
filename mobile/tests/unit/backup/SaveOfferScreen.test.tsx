@@ -142,7 +142,7 @@ describe("save offer", () => {
 
   test("turns the device copy off from the offer", async () => {
     const view = await render(<SaveOfferScreen />);
-    await fireEvent(view.getByLabelText("Automatische kopie via je toestel"), "valueChange", false);
+    await fireEvent.press(view.getByLabelText("Automatische kopie via je toestel"));
     expect(mockToggleCopy).toHaveBeenCalledWith(false);
     expect(mockReadOldCopies).not.toHaveBeenCalled();
   });
@@ -212,6 +212,9 @@ describe("save offer", () => {
     mockLink.mockReturnValue(new Promise(() => undefined));
     const view = await render(<SaveOfferScreen />);
     await fireEvent.press(view.getByTestId("save-offer-choose"));
-    expect(view.getByLabelText("Automatische kopie via je toestel").props.disabled).toBe(true);
+    const row = view.getByLabelText("Automatische kopie via je toestel");
+    expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(row);
+    expect(mockToggleCopy).not.toHaveBeenCalled();
   });
 });

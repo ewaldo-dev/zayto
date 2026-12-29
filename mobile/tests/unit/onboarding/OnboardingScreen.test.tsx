@@ -1,5 +1,6 @@
 import { Dimensions, Linking, StyleSheet } from "react-native";
 import * as WebBrowser from "expo-web-browser";
+import * as Haptics from "expo-haptics";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../../src/core/config/legalUrls";
 import {
@@ -370,8 +371,10 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Ik spreek of versta al Surayt"));
     await fireEvent.press(getByText("Volgende"));
 
+    jest.mocked(Haptics.selectionAsync).mockClear();
     await fireEvent.press(getByTestId("onboarding-audio-toggle"));
-    expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toEqual({
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toMatchObject({
       checked: false,
     });
 
@@ -379,7 +382,7 @@ describe("OnboardingScreen", () => {
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
     await fireEvent.press(getByText("Volgende"));
-    expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toEqual({
+    expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toMatchObject({
       checked: false,
     });
 
@@ -618,7 +621,7 @@ describe("OnboardingScreen", () => {
     );
     expect(prefsCardStyle.marginTop).toBe(12);
     const audioToggleStyle = StyleSheet.flatten(getByTestId("onboarding-audio-toggle").props.style);
-    expect(audioToggleStyle.paddingVertical).toBe(10);
+    expect(audioToggleStyle.minHeight).toBeGreaterThanOrEqual(52);
     dimsSpy.mockRestore();
   });
 });

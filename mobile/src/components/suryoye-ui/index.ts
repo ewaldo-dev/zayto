@@ -4,6 +4,7 @@ export * from "./controls/Pill";
 export * from "./controls/PressableScale";
 export * from "./controls/SearchField";
 export * from "./controls/SegmentedControl";
+export * from "./controls/SettingsRow";
 export * from "./controls/SuryoyeButton";
 export * from "./overlays/BottomSheet";
 export * from "./overlays/OptionSheet";

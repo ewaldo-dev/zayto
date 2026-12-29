@@ -19,7 +19,13 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react-native";
-import { NoticeBox, OpenSettingsButton, Pill } from "@suryoye-ui";
+import {
+  NoticeBox,
+  OpenSettingsButton,
+  Pill,
+  SettingsActionRow,
+  SettingsToggleRow,
+} from "@suryoye-ui";
 import {
   PREFERENCE_PAUSED_HINT_NL,
   PREFERENCE_PAUSED_STATUS_NL,
@@ -39,7 +45,6 @@ import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
 import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
-import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";

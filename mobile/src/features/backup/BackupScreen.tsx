@@ -7,6 +7,8 @@ import {
   Pill,
   PILL_ROW_HIT_SLOP,
   SectionHeader,
+  SettingsActionRow,
+  SettingsToggleRow,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
@@ -16,7 +18,6 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { SettingsActionRow, SettingsToggleRow } from "../settings/components/SettingsRow";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { SettingsTopBar } from "../settings/components/SettingsTopBar";
 import { LinkedFileSection } from "./components/LinkedFileSection";

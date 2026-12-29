@@ -281,10 +281,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       triggerSelectionHaptic();
       setProfile(nextProfile);
     },
-    toggleAutoPlay: () => {
-      triggerSelectionHaptic();
-      setAutoPlay((prev) => !prev);
-    },
+    setAutoPlay,
     handleBack,
     handleSkip,
     handleOptSilentOnMicStep,

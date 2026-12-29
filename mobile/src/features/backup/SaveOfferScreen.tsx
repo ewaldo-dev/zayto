@@ -1,11 +1,16 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Check, Download, FileCheck, FolderOpen, HardDrive } from "lucide-react-native";
-import { ResultHero, ResultSummaryLayout, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import {
+  ResultHero,
+  ResultSummaryLayout,
+  SettingsToggleRow,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { SettingsToggleRow } from "../settings/components/SettingsRow";
 import { TransferMessageBox } from "./components/TransferMessageBox";
 import { useAutomaticCopyToggle } from "./hooks/useAutomaticCopyController";
 import { useSaveOfferController } from "./hooks/useSaveOfferController";

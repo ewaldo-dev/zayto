@@ -4,10 +4,10 @@ import {
   OpenSettingsButton,
   OptionSheet,
   OptionSheetSection,
+  SettingsActionRow,
   SheetOptionRow,
 } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SettingsActionRow } from "../../settings/components/SettingsRow";
 import { useReminderSettings } from "../hooks/useReminderSettings";
 import {
   ACTIVE_REMINDER_PRESETS,

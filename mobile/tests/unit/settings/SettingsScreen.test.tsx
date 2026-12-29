@@ -132,13 +132,13 @@ describe("SettingsScreen", () => {
       getByText("Ben je jonger dan 16 jaar? Vraag eerst toestemming aan een ouder of verzorger.")
     ).toBeTruthy();
 
-    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Anonieme crashrapporten"));
     expect(useAppStore.getState().crashReportingEnabled).toBe(true);
     expect(mockSetCrashReportingEnabled).toHaveBeenCalledWith(true);
     expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, true);
 
     mockSyncSentryActivation.mockReturnValueOnce(false);
-    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", false);
+    await fireEvent.press(getByLabelText("Anonieme crashrapporten"));
     expect(useAppStore.getState().crashReportingEnabled).toBe(false);
     expect(mockSetCrashReportingEnabled).toHaveBeenCalledWith(false);
     expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, false);
@@ -149,7 +149,7 @@ describe("SettingsScreen", () => {
 
     mockSyncSentryActivation.mockReturnValueOnce(false);
     mockNeedsRestartForCrashReporting.mockReturnValueOnce(true);
-    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Anonieme crashrapporten"));
 
     expect(
       getByText("Volledige crashrapportage is actief na opnieuw opstarten van de app.")
@@ -163,7 +163,7 @@ describe("SettingsScreen", () => {
     });
 
     const { getByLabelText } = await render(<SettingsScreen />);
-    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Anonieme crashrapporten"));
     expect(useAppStore.getState().crashReportingEnabled).toBe(false);
     expect(mockSyncSentryActivation).not.toHaveBeenCalled();
 
@@ -173,7 +173,7 @@ describe("SettingsScreen", () => {
     mockSetCrashReportingEnabled.mockImplementationOnce(() => {
       throw new Error("disk full");
     });
-    await fireEvent(getByLabelText("Anonieme crashrapporten"), "valueChange", false);
+    await fireEvent.press(getByLabelText("Anonieme crashrapporten"));
     expect(useAppStore.getState().crashReportingEnabled).toBe(false);
     expect(mockSyncSentryActivation).toHaveBeenCalledWith(true, false);
 
@@ -187,7 +187,7 @@ describe("SettingsScreen", () => {
     });
 
     const { getByLabelText } = await render(<SettingsScreen />);
-    await fireEvent(getByLabelText("Schudden voor feedback"), "valueChange", false);
+    await fireEvent.press(getByLabelText("Schudden voor feedback"));
     expect(useAppStore.getState().feedbackShakeEnabled).toBe(true);
     expect(mockSetShakeEnabled).toHaveBeenCalledWith(false);
     expect(warnSpy).toHaveBeenCalledTimes(1);
@@ -287,20 +287,20 @@ describe("SettingsScreen", () => {
   test("toggles Stil oefenen via the preference action and leaves store unchanged on failure", async () => {
     const { getByLabelText } = await render(<SettingsScreen />);
 
-    await fireEvent(getByLabelText("Stil oefenen"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Stil oefenen"));
     expect(mockSaveUserPreferences).toHaveBeenCalledWith(
       expect.objectContaining({ reviewSilentMode: true })
     );
     expect(useAppStore.getState().reviewSilentMode).toBe(true);
 
-    await fireEvent(getByLabelText("Stil oefenen"), "valueChange", false);
+    await fireEvent.press(getByLabelText("Stil oefenen"));
     expect(useAppStore.getState().reviewSilentMode).toBe(false);
 
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     mockSaveUserPreferences.mockImplementationOnce(() => {
       throw new Error("disk full");
     });
-    await fireEvent(getByLabelText("Stil oefenen"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Stil oefenen"));
     expect(useAppStore.getState().reviewSilentMode).toBe(false);
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
@@ -326,15 +326,13 @@ describe("SettingsScreen", () => {
     expect(PREFERENCE_PAUSED_HINT_NL).toBe("Zet eerst stil oefenen uit om dit aan te passen");
 
     const autoPlayRow = getByLabelText("Geluid automatisch afspelen");
-    expect(autoPlayRow.props.value).toBe(true);
-    expect(autoPlayRow.props.disabled).toBe(true);
-    expect(autoPlayRow.props.accessibilityState).toEqual({ disabled: true });
+    expect(autoPlayRow.props.accessibilityState).toMatchObject({ checked: true, disabled: true });
     expect(autoPlayRow.props.accessibilityHint).toBe(PREFERENCE_PAUSED_HINT_NL);
 
     await fireEvent.press(speakRow);
     expect(queryByText(SPEAKING_PRIVACY_HINT_NL)).toBeNull();
 
-    await fireEvent(autoPlayRow, "valueChange", false);
+    await fireEvent.press(autoPlayRow);
     expect(mockSaveUserPreferences).not.toHaveBeenCalled();
     expect(useAppStore.getState().scriptAutoPlayAudio).toBe(true);
   });
@@ -342,7 +340,7 @@ describe("SettingsScreen", () => {
   test("toggles auto-play audio and leaves store unchanged on failure", async () => {
     const { getByLabelText } = await render(<SettingsScreen />);
 
-    await fireEvent(getByLabelText("Geluid automatisch afspelen"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Geluid automatisch afspelen"));
     expect(mockSaveUserPreferences).toHaveBeenCalledWith(
       expect.objectContaining({ scriptAutoPlayAudio: true })
     );
@@ -352,7 +350,7 @@ describe("SettingsScreen", () => {
     mockSaveUserPreferences.mockImplementationOnce(() => {
       throw new Error("disk full");
     });
-    await fireEvent(getByLabelText("Geluid automatisch afspelen"), "valueChange", false);
+    await fireEvent.press(getByLabelText("Geluid automatisch afspelen"));
     expect(useAppStore.getState().scriptAutoPlayAudio).toBe(true);
     warnSpy.mockRestore();
   });
