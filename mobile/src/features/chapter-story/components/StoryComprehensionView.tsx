@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight } from "lucide-react-native";
-import { NoticeBox, Pill, SuryoyeButton } from "@suryoye-ui";
+import { BottomDock, NoticeBox, Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { QuizOptionItem, QuizOptionList } from "../../quiz/components/QuizOptionList";
@@ -91,7 +91,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
       </ScrollView>
 
       {isAnswered && (
-        <View style={[styles.footerDock, { borderTopColor: theme.border }]}>
+        <BottomDock>
           <SuryoyeButton
             label={isLast ? "Afronden" : "Volgende vraag"}
             variant="primary"
@@ -100,7 +100,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
             onPress={onAdvance}
             style={styles.fullWidthBtn}
           />
-        </View>
+        </BottomDock>
       )}
     </View>
   );
@@ -134,11 +134,6 @@ const styles = StyleSheet.create({
   },
   feedbackBox: {
     marginTop: 4,
-  },
-  footerDock: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
   },
   fullWidthBtn: { width: "100%" },
 });

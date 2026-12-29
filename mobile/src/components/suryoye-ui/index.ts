@@ -18,6 +18,7 @@ export * from "./display/LevelBadge";
 export * from "./display/SmoothProgressBar";
 export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";
+export * from "./layout/BottomDock";
 export * from "./layout/KeyboardScrollSpacer";
 export * from "./layout/ResultSummaryLayout";
 export * from "./layout/ScreenTopBar";

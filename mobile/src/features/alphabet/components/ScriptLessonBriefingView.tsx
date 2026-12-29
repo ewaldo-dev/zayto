@@ -1,7 +1,14 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Clock, Layers, SlidersHorizontal } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE, resolvePillColors, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import {
+  BottomDock,
+  Pill,
+  PILL_ICON_SIZE,
+  resolvePillColors,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -143,7 +150,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
         </View>
       </ScrollView>
 
-      <View style={styles.dock}>
+      <BottomDock>
         <SuryoyeButton
           label="Start les"
           variant="primary"
@@ -151,7 +158,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
           onPress={onStart}
           style={styles.startBtn}
         />
-      </View>
+      </BottomDock>
 
       <ScriptLessonSettingsSheet
         visible={settingsOpen}
@@ -251,14 +258,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-  },
-  dock: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 14,
-    width: "100%",
-    maxWidth: 540,
-    alignSelf: "center",
   },
   startBtn: {
     width: "100%",

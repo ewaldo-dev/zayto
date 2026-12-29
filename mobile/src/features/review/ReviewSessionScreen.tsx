@@ -13,7 +13,7 @@ import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientMo
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useAppStore } from "../../store/useAppStore";
-import { EmptyStateView, Pill, PressableScale, SessionTopBar } from "@suryoye-ui";
+import { BottomDock, EmptyStateView, Pill, PressableScale, SessionTopBar } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
@@ -269,12 +269,7 @@ export default function ReviewSessionScreen() {
         </ScrollView>
 
         {ctrl.isAnswered && (
-          <View
-            style={[
-              styles.bottomDock,
-              { borderTopColor: theme.border, backgroundColor: theme.background },
-            ]}
-          >
+          <BottomDock>
             <QuizFeedbackDock
               isCorrect={Boolean(ctrl.isLastCorrect)}
               isRetry={Boolean(currentStep.isRetry)}
@@ -297,7 +292,7 @@ export default function ReviewSessionScreen() {
               prefixLabel="Juist: "
               onNext={ctrl.handleNext}
             />
-          </View>
+          </BottomDock>
         )}
       </Animated.View>
     </SafeAreaView>
@@ -343,13 +338,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "center",
     marginBottom: 16,
-  },
-  bottomDock: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-    borderTopWidth: 1,
-    minHeight: 74,
-    justifyContent: "center",
   },
 });

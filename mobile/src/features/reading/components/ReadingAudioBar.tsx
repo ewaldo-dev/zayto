@@ -2,10 +2,9 @@ import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { BottomDock, Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface ReadingAudioBarProps {
@@ -45,16 +44,7 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
   const insets = useSafeAreaInsets();
 
   return (
-    <View
-      style={[
-        styles.barWrap,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderTopColor: theme.border,
-          paddingBottom: Math.max(insets.bottom + 8, 14),
-        },
-      ]}
-    >
+    <BottomDock tone="elevated" bottomInset={insets.bottom}>
       <View style={styles.barInner}>
         <View style={styles.metaWrap}>
           <View style={[styles.iconBadge, { backgroundColor: theme.primarySoft }]}>
@@ -125,18 +115,12 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
           </Pressable>
         </View>
       </View>
-    </View>
+    </BottomDock>
   );
 };
 
 const styles = StyleSheet.create({
-  barWrap: {
-    borderTopWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
   barInner: {
-    ...centeredContentStyle,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

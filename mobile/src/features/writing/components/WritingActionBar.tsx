@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { RotateCcw } from "lucide-react-native";
-import { SuryoyeButton } from "@suryoye-ui";
+import { BottomDock, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
 interface WritingActionBarProps {
@@ -27,8 +27,8 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
   const theme = useSuryoyeTheme();
 
   return (
-    <View style={[styles.outerBorder, { borderTopColor: theme.border }]}>
-      <View style={styles.innerRow}>
+    <BottomDock>
+      <View style={styles.row}>
         <SuryoyeButton
           label="Wis"
           variant="secondary"
@@ -48,23 +48,15 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
           style={styles.primaryBtn}
         />
       </View>
-    </View>
+    </BottomDock>
   );
 };
 
 const styles = StyleSheet.create({
-  outerBorder: {
-    borderTopWidth: 1,
-  },
-  innerRow: {
+  row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    width: "100%",
-    maxWidth: 660,
-    alignSelf: "center",
   },
   primaryBtn: {
     flex: 1,

@@ -19,6 +19,7 @@ import type {
 describe("@suryoye-ui public API", () => {
   test("exposes every pure UI component from the public barrel", () => {
     expect(ui.AudioIconButton).toBeDefined();
+    expect(ui.BottomDock).toBeDefined();
     expect(ui.BottomSheet).toBeDefined();
     expect(ui.CircularProgressRing).toBeDefined();
     expect(ui.EmptyStateView).toBeDefined();
