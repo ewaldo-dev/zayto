@@ -59,7 +59,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
       ? "growth"
       : "primary";
   const primaryInk = isTransitioning
-    ? theme.disabledText
+    ? theme.textMuted
     : isSaffron
       ? theme.onSaffron
       : isOlive

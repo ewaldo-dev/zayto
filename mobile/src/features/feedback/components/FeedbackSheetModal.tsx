@@ -188,7 +188,7 @@ function FeedbackFormContent({
         onPress={handleSubmit}
         disabled={!canSubmit}
         loading={submitting}
-        icon={<Send size={16} color={canSubmit ? theme.onPrimary : theme.disabledText} />}
+        icon={<Send size={16} color={canSubmit ? theme.onPrimary : theme.textMuted} />}
         style={styles.submitBtn}
       />
     </View>

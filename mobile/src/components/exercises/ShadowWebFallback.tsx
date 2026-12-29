@@ -89,7 +89,6 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
           )
         }
         style={styles.webActionBtn}
-        labelStyle={styles.doneText}
       />
     </View>
   );
@@ -113,5 +112,4 @@ const styles = StyleSheet.create({
   webActionBtn: {
     width: "100%",
   },
-  doneText: { fontSize: 14 },
 });

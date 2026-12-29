@@ -78,7 +78,7 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
             disabled={isLast}
             onPress={onNext}
             trailingIcon={
-              <ChevronRight size={16} color={isLast ? theme.disabledText : theme.onPrimary} />
+              <ChevronRight size={16} color={isLast ? theme.textMuted : theme.onPrimary} />
             }
             style={styles.navBtnPrimary}
           />

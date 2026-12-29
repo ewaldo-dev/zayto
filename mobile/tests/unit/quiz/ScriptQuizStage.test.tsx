@@ -1,4 +1,5 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import {
   ScriptQuizQuestionModel,
@@ -89,6 +90,7 @@ describe("ScriptQuizStage", () => {
 
     const audioBtn = getByLabelText("Opnieuw afspelen");
     expect(audioBtn.props.hitSlop).toBe(8);
+    expect(StyleSheet.flatten(audioBtn.props.style).minHeight).toBeGreaterThanOrEqual(44);
     await fireEvent.press(audioBtn);
     expect(onPlayAudio).toHaveBeenCalledTimes(1);
     expect(mockPlayPronunciation).not.toHaveBeenCalled();

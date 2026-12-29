@@ -27,7 +27,6 @@ import { LevelBadge, SuryoyeButton } from "@suryoye-ui";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "@/core/utils/hapticsUtils";
 import { useAppStore } from "@/store/useAppStore";
 import { SURYOYE_PALETTE, useSuryoyeTheme } from "@/theme/colors";
-import { RADII } from "@/theme/tokens";
 import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
 
 const CONFETTI_COLORS = [
@@ -332,6 +331,8 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
             <SuryoyeButton
               testID="level-up-continue-btn"
               label="Doorgaan"
+              // Dark ink stays readable on every tier color.
+              variant="saffron"
               onPress={dismissLevelUp}
               haptic="selection"
               style={[
@@ -341,7 +342,6 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
                   borderColor: tier.secondaryColor,
                 },
               ]}
-              labelStyle={[styles.continueText, { color: theme.onGold }]}
             />
           </Animated.View>
         </View>
@@ -443,10 +443,5 @@ const styles = StyleSheet.create({
   continueBtn: {
     width: "100%",
     paddingVertical: 16,
-    borderRadius: RADII.inner,
-  },
-  continueText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 16,
   },
 });

@@ -9,7 +9,8 @@ import {
 } from "../../../src/core/utils/hapticsUtils";
 import { SuryoyeButton, SuryoyeButtonVariant } from "@suryoye-ui";
 import { useAppStore } from "../../../src/store/useAppStore";
-import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
+import { contrastRatio } from "../../helpers/contrast";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerImpactHaptic: jest.fn(),
@@ -100,31 +101,62 @@ describe("SuryoyeButton", () => {
     });
   });
 
-  test("scales lineHeight from custom labelStyle fontSize while preserving explicit lineHeight", async () => {
-    const { getByText, rerender } = await render(
-      <SuryoyeButton label="Klein" labelStyle={{ fontSize: 13 }} onPress={jest.fn()} />
+  test("uses a proportional line height for both sizes", async () => {
+    const { getByText } = await render(
+      <>
+        <SuryoyeButton label="Normaal" onPress={jest.fn()} />
+        <SuryoyeButton label="Klein" size="sm" onPress={jest.fn()} />
+      </>
     );
-    expect(
-      (StyleSheet.flatten(getByText("Klein").props.style) as { lineHeight?: number }).lineHeight
-    ).toBe(17);
+    expect(StyleSheet.flatten(getByText("Normaal").props.style).lineHeight).toBe(20);
+    expect(StyleSheet.flatten(getByText("Klein").props.style).lineHeight).toBe(18);
+  });
 
-    await rerender(
-      <SuryoyeButton label="Groot" labelStyle={{ fontSize: 16 }} onPress={jest.fn()} />
-    );
-    expect(
-      (StyleSheet.flatten(getByText("Groot").props.style) as { lineHeight?: number }).lineHeight
-    ).toBe(21);
+  describe.each<ThemeMode>(["light", "dark"])("disabled tokens (%s mode)", (mode) => {
+    const modeTheme = buildSuryoyeTheme(mode);
 
-    await rerender(
-      <SuryoyeButton
-        label="Aangepast"
-        labelStyle={{ fontSize: 16, lineHeight: 26 }}
-        onPress={jest.fn()}
-      />
+    beforeEach(() => useAppStore.setState({ themeMode: mode }));
+    afterEach(() => useAppStore.setState({ themeMode: "light" }));
+
+    test.each<SuryoyeButtonVariant>(["primary", "growth", "saffron", "terracotta", "error"])(
+      "keeps the label of a disabled %s button readable",
+      async (variant) => {
+        const { getByRole, getByText } = await render(
+          <SuryoyeButton label="Actie" variant={variant} disabled onPress={jest.fn()} />
+        );
+        const surface = StyleSheet.flatten(getByRole("button").props.style).backgroundColor;
+        const ink = StyleSheet.flatten(getByText("Actie").props.style).color;
+
+        expect(surface).toBe(modeTheme.disabledSurface);
+        expect(ink).toBe(modeTheme.textMuted);
+        expect(contrastRatio(String(ink), String(surface))).toBeGreaterThanOrEqual(4.5);
+      }
     );
-    expect(
-      (StyleSheet.flatten(getByText("Aangepast").props.style) as { lineHeight?: number }).lineHeight
-    ).toBe(26);
+
+    test.each<SuryoyeButtonVariant>(["secondary", "ghost"])(
+      "keeps a disabled %s button distinct from the enabled one",
+      async (variant) => {
+        const { getByRole, getByText, rerender } = await render(
+          <SuryoyeButton label="Actie" variant={variant} onPress={jest.fn()} />
+        );
+        const enabledBorder = StyleSheet.flatten(getByRole("button").props.style).borderColor;
+        const enabledInk = StyleSheet.flatten(getByText("Actie").props.style).color;
+
+        await rerender(
+          <SuryoyeButton label="Actie" variant={variant} disabled onPress={jest.fn()} />
+        );
+        const button = StyleSheet.flatten(getByRole("button").props.style);
+        const ink = StyleSheet.flatten(getByText("Actie").props.style).color;
+
+        expect(button.backgroundColor).toBe(modeTheme.disabledSurface);
+        expect(ink).toBe(modeTheme.disabledText);
+        expect(ink).not.toBe(enabledInk);
+        if (variant === "secondary") {
+          expect(button.borderColor).toBe(modeTheme.border);
+          expect(button.borderColor).not.toBe(enabledBorder);
+        }
+      }
+    );
   });
 
   test("uses the natural line height on Android with enlarged system fonts", async () => {

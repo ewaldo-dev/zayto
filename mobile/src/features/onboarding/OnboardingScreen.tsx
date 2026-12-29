@@ -196,14 +196,14 @@ export default function OnboardingScreen() {
           disabled={isPrimaryDisabled}
           icon={
             ctrl.currentStep === "microphone" && ctrl.micStatus === "idle" ? (
-              <Mic size={17} color={isPrimaryDisabled ? theme.disabledText : theme.onPrimary} />
+              <Mic size={17} color={isPrimaryDisabled ? theme.textMuted : theme.onPrimary} />
             ) : undefined
           }
           trailingIcon={
             !(ctrl.currentStep === "microphone" && ctrl.micStatus === "idle") ? (
               <ArrowRight
                 size={17}
-                color={isPrimaryDisabled ? theme.disabledText : theme.onPrimary}
+                color={isPrimaryDisabled ? theme.textMuted : theme.onPrimary}
               />
             ) : undefined
           }

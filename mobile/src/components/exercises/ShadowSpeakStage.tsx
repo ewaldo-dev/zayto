@@ -160,11 +160,10 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
             icon={
               <Check
                 size={17}
-                color={isSaveDisabled ? theme.disabledText : theme.onPrimary}
+                color={isSaveDisabled ? theme.textMuted : theme.onPrimary}
                 strokeWidth={2.8}
               />
             }
-            labelStyle={styles.quietActionLabel}
           />
 
           {canReturnToSpeaking && (
@@ -174,8 +173,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
               haptic="selection"
               accessibilityLabel="Ik kan weer spreken, oefen hardop"
               onPress={handleCanSpeakAgain}
-              icon={<Mic size={15} color={theme.primaryText} />}
-              labelStyle={[styles.quietActionLabel, { color: theme.primaryText }]}
+              icon={<Mic size={15} color={theme.textPrimary} />}
             />
           )}
         </SurfaceCard>
@@ -236,5 +234,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: "center",
   },
-  quietActionLabel: { fontSize: 14 },
 });

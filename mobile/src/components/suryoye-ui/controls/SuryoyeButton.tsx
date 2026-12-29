@@ -5,7 +5,6 @@ import {
   StyleProp,
   StyleSheet,
   Text,
-  TextStyle,
   useWindowDimensions,
   View,
   ViewStyle,
@@ -39,13 +38,14 @@ export interface SuryoyeButtonProps {
   accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
-  labelStyle?: StyleProp<TextStyle>;
 }
 
 /**
  * Shared action button matching Zayto's parchment design system:
  * 48px minimum height (`md`) or 44px compact dock height (`sm`), 14px radius,
  * press scale feedback, loading spinner support, and explicit disabled surface/text tokens.
+ * Disabled filled variants keep a readable label because it can carry an instruction. Disabled
+ * `secondary` and `ghost` have no fill to lose, so their dimmer label signals the state.
  */
 export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   label,
@@ -61,7 +61,6 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   accessibilityHint,
   testID,
   style,
-  labelStyle,
 }) => {
   const theme = useSuryoyeTheme();
   const { fontScale } = useWindowDimensions();
@@ -101,10 +100,13 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   const borderWidth =
     variant === "ghost" ? 0 : variant === "secondary" || variant === "growth" ? 1.5 : 1;
 
+  const isUnfilled = variant === "secondary" || variant === "ghost";
   const textColor =
     disabled && !loading
-      ? theme.disabledText
-      : variant === "secondary" || variant === "ghost"
+      ? isUnfilled
+        ? theme.disabledText
+        : theme.textMuted
+      : isUnfilled
         ? theme.textPrimary
         : variant === "growth"
           ? theme.onOlive
@@ -116,17 +118,11 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
                 ? theme.onError
                 : theme.onPrimary;
 
-  const showPressTint = variant === "secondary" || variant === "ghost";
   const baseFontSize = isSmall ? 13.5 : 15;
-  const flattenedLabel = StyleSheet.flatten(labelStyle);
   // Android enlarges line heights less than small text, which cuts off descenders ("g"). With
   // enlarged system fonts the natural line height of the font is used instead.
   const usesNaturalLineHeight = Platform.OS === "android" && fontScale > 1;
-  const resolvedLineHeight =
-    flattenedLabel?.lineHeight ??
-    (usesNaturalLineHeight
-      ? undefined
-      : Math.round((flattenedLabel?.fontSize ?? baseFontSize) * 1.33));
+  const lineHeight = usesNaturalLineHeight ? undefined : Math.round(baseFontSize * 1.33);
 
   return (
     <PressableScale
@@ -143,7 +139,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
         onPress();
       }}
       disabled={isDisabled}
-      showPressTint={showPressTint}
+      showPressTint={isUnfilled}
       borderRadius={RADII.inner}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
@@ -174,9 +170,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
             style={[
               styles.label,
               isSmall && styles.labelSmall,
-              { color: textColor },
-              labelStyle,
-              { lineHeight: resolvedLineHeight },
+              { color: textColor, lineHeight },
             ]}
           >
             {label}

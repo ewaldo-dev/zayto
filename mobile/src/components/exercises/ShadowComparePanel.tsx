@@ -273,8 +273,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             accessibilityHint={isCompleteDisabled ? "Luister eerst naar je eigen stem" : undefined}
             onPress={onComplete}
             icon={completeIcon}
-            style={styles.primaryEvalBtn}
-            labelStyle={[styles.primaryEvalLabel, isCompleteDisabled && { color: theme.textMuted }]}
+            style={styles.fullWidthBtn}
           />
         </Animated.View>
 
@@ -286,8 +285,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             haptic="selection"
             onPress={onNeedsPractice}
             icon={<Bookmark size={15} color={theme.textPrimary} />}
-            style={styles.secondaryEvalBtn}
-            labelStyle={styles.secondaryEvalLabel}
+            style={styles.fullWidthBtn}
           />
         ) : (
           <SuryoyeButton
@@ -297,8 +295,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             haptic="selection"
             onPress={onRetry}
             icon={<RotateCcw size={15} color={theme.textPrimary} />}
-            style={styles.secondaryEvalBtn}
-            labelStyle={styles.secondaryEvalLabel}
+            style={styles.fullWidthBtn}
           />
         )}
       </View>
@@ -380,22 +377,7 @@ const styles = StyleSheet.create({
   ctaWrap: {
     width: "100%",
   },
-  primaryEvalBtn: {
+  fullWidthBtn: {
     width: "100%",
-    minHeight: 48,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  primaryEvalLabel: {
-    fontSize: 15,
-  },
-  secondaryEvalBtn: {
-    width: "100%",
-    minHeight: 48,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  secondaryEvalLabel: {
-    fontSize: 14,
   },
 });
