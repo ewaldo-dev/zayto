@@ -191,6 +191,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
         } catch {}
       } else {
         triggerNotificationHaptic("error");
+        useAppStore.getState().setSaveOfferArmed(false);
         markProgressBackupDirty();
         scheduleDeferredProgressBackupSync();
       }

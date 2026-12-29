@@ -15,13 +15,19 @@ import { shouldShowSaveOffer } from "../model/saveOfferPolicy";
 export function claimSaveOffer(nowMs: number = Date.now()): boolean {
   const store = useAppStore.getState();
   if (!store.saveOfferArmed) return false;
+  const hasSavedFile = isLinkedProgressFileSupported()
+    ? store.linkedProgressFile !== null
+    : store.lastManualExportAtMs !== null;
+  if (hasSavedFile) {
+    // Nothing left to offer, so the dashboard must not keep waiting for this screen.
+    store.setSaveOfferArmed(false);
+    return false;
+  }
   try {
     const isDue = shouldShowSaveOffer({
       supported: Platform.OS !== "web",
       armed: true,
-      hasSavedFile: isLinkedProgressFileSupported()
-        ? store.linkedProgressFile !== null
-        : store.lastManualExportAtMs !== null,
+      hasSavedFile,
       isLevelUpActive: store.showLevelUpModal || store.pendingLevelUp !== null,
       lastReviewPromptAtMs: storeReviewRepository.getState().lastPromptedAtMs,
       hasPassedExam: Object.values(examRepository.getAllResults()).some((r) => r.passed),

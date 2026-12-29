@@ -40,6 +40,7 @@ export default function DashboardScreen() {
   const lastManualExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
   const linkedProgressFile = useAppStore((s) => s.linkedProgressFile);
   const saveOffer = useAppStore((s) => s.saveOffer);
+  const saveOfferArmed = useAppStore((s) => s.saveOfferArmed);
   const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
   const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
   const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(
@@ -103,8 +104,10 @@ export default function DashboardScreen() {
     (progress.currentPhase && progress.totalChaptersCount > 0)
   );
   const isBackupNoticeSeen = backupNoticeDismissed || cloudBackupNoticeSeen;
+  const isLinkedFileVerified =
+    linkedProgressFile?.error === null && linkedProgressFile.writtenAtMs !== null;
   const isBetaExportRequired =
-    isBetaRequiringReinstall() && lastManualExportAtMs === null && linkedProgressFile === null;
+    isBetaRequiringReinstall() && lastManualExportAtMs === null && !isLinkedFileVerified;
   const hasLinkedFileError =
     linkedProgressFile?.error === "no_access" || linkedProgressFile?.error === "failed";
   const showBackupUpgradeNotice =
@@ -113,7 +116,9 @@ export default function DashboardScreen() {
     hasAnyProgress &&
     (hasLinkedFileError ||
       isBetaExportRequired ||
-      (!isBackupNoticeSeen && linkedProgressFile === null && !isBackupNoticeOnHold(saveOffer)));
+      (!isBackupNoticeSeen &&
+        linkedProgressFile === null &&
+        !isBackupNoticeOnHold(saveOffer, saveOfferArmed)));
 
   const markNoticeDismissed = () => {
     try {

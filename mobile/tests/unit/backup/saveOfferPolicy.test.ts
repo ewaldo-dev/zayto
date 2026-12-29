@@ -52,9 +52,11 @@ describe("saveOfferPolicy", () => {
     ).toBe(false);
   });
 
-  test("holds the dashboard notice until a day after the offer", () => {
-    expect(isBackupNoticeOnHold({ shownCount: 0, lastShownAtMs: null }, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: NOW - 1 }, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: DAY_AGO }, NOW)).toBe(false);
+  test("holds the dashboard notice only for an offer that is coming up or was just shown", () => {
+    const never = { shownCount: 0, lastShownAtMs: null };
+    expect(isBackupNoticeOnHold(never, true, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold(never, false, NOW)).toBe(false);
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: NOW - 1 }, false, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: DAY_AGO }, true, NOW)).toBe(false);
   });
 });

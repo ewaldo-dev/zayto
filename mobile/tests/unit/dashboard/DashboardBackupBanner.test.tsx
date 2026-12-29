@@ -92,6 +92,7 @@ describe("Dashboard backup upgrade banner", () => {
       lastManualExportAtMs: null,
       linkedProgressFile: null,
       saveOffer: { shownCount: 1, lastShownAtMs: 1 },
+      saveOfferArmed: false,
       totalXp: 120,
       currentStreak: 2,
       scriptMode: "dual",
@@ -102,9 +103,16 @@ describe("Dashboard backup upgrade banner", () => {
     const originalOs = Platform.OS;
     (Platform as { OS: string }).OS = "android";
     try {
-      useAppStore.setState({ saveOffer: { shownCount: 0, lastShownAtMs: null } });
+      useAppStore.setState({
+        saveOffer: { shownCount: 0, lastShownAtMs: null },
+        saveOfferArmed: true,
+      });
       const view = await render(<DashboardScreen />);
       expect(view.queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
+
+      useAppStore.setState({ saveOfferArmed: false });
+      await view.rerender(<DashboardScreen />);
+      expect(view.getByTestId("dashboard-backup-upgrade-notice")).toBeTruthy();
     } finally {
       (Platform as { OS: string }).OS = originalOs;
     }
@@ -211,6 +219,19 @@ describe("Dashboard backup upgrade banner", () => {
       await fireEvent.press(getByLabelText("Voortgang opslaan"));
       expect(mockPush).toHaveBeenCalledWith("/settings/backup");
       expect(getByText(BETA_REINSTALL_WARNING_NL)).toBeTruthy();
+    });
+
+    test("only disappears for a linked file once its content was verified", async () => {
+      const link = { uri: "content://x", name: "x.json", signature: null, writtenAtMs: null };
+      useAppStore.setState({ linkedProgressFile: { ...link, error: "unverified" } });
+      const view = await render(<DashboardScreen />);
+      expect(view.getByText(BETA_REINSTALL_WARNING_NL)).toBeTruthy();
+
+      useAppStore.setState({
+        linkedProgressFile: { ...link, signature: "s", writtenAtMs: 1, error: null },
+      });
+      await view.rerender(<DashboardScreen />);
+      expect(view.queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
     });
 
     test("disappears after a verified export", async () => {

@@ -161,10 +161,15 @@ describe("save offer", () => {
   test("counts a linked file on Android and an own export on iOS as already saved", () => {
     useAppStore.setState({ linkedProgressFile: { ...LINK, error: null } });
     expect(claimSaveOffer()).toBe(false);
+    expect(useAppStore.getState().saveOfferArmed).toBe(false);
     mockCanLink = false;
-    useAppStore.setState({ linkedProgressFile: null, lastManualExportAtMs: 1 });
+    useAppStore.setState({
+      saveOfferArmed: true,
+      linkedProgressFile: null,
+      lastManualExportAtMs: 1,
+    });
     expect(claimSaveOffer()).toBe(false);
-    useAppStore.setState({ lastManualExportAtMs: null });
+    useAppStore.setState({ saveOfferArmed: true, lastManualExportAtMs: null });
     expect(claimSaveOffer()).toBe(true);
   });
 

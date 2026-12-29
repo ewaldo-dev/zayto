@@ -35,7 +35,12 @@ export function shouldShowSaveOffer(input: SaveOfferInput): boolean {
   return input.hasPassedExam && nowMs - (state.lastShownAtMs ?? 0) >= SAVE_OFFER_REPEAT_MS;
 }
 
-/** Keeps the dashboard notice quiet while the offer is still due or was shown recently. */
-export function isBackupNoticeOnHold(state: SaveOfferState, nowMs: number = Date.now()): boolean {
-  return state.shownCount === 0 || nowMs - (state.lastShownAtMs ?? 0) < SAVE_OFFER_REPEAT_MS;
+/** Keeps the dashboard notice quiet while the first offer is coming up or was just shown. */
+export function isBackupNoticeOnHold(
+  state: SaveOfferState,
+  isArmed: boolean,
+  nowMs: number = Date.now()
+): boolean {
+  if (state.shownCount === 0) return isArmed;
+  return nowMs - (state.lastShownAtMs ?? 0) < SAVE_OFFER_REPEAT_MS;
 }

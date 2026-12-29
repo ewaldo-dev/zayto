@@ -513,6 +513,10 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(activity[0].reviewsCompleted).toBe(1);
     expect(activity[0].lessonsCompleted).toBe(2);
     expect(useAppStore.getState().totalXp).toBe(20);
+
+    // A failed session also drops an offer that was still waiting.
+    await recordLessonCompletion(0, false);
+    expect(useAppStore.getState().saveOfferArmed).toBe(false);
   });
 
   test("computes streaks with gaps, longest history and current day handling", async () => {

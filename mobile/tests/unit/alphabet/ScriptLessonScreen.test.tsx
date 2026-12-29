@@ -135,13 +135,14 @@ describe("ScriptLessonScreen next lesson", () => {
   test.each([
     [true, { pathname: "/save-progress", params: { nextScriptLessonId: "script_02" } }],
     [false, { pathname: "/alphabet/lesson/[id]", params: { id: "script_02" } }],
-  ])("save offer due: %s", async (isDue, destination) => {
+  ])("save offer due: %s, and a second tap is ignored", async (isDue, destination) => {
     mockReplace.mockReset();
     mockClaimSaveOffer.mockReturnValueOnce(isDue);
     mockUseScriptLessonController.mockReturnValue(
       makeControllerState({ summaryMeta: { passed: true } })
     );
     await render(<ScriptLessonScreen />);
+    mockSummaryProps.mock.lastCall[0].onOpenNextLesson("script_02");
     mockSummaryProps.mock.lastCall[0].onOpenNextLesson("script_02");
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith(destination);
