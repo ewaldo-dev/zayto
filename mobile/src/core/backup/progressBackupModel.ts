@@ -41,10 +41,7 @@ export const BACKUP_META_ALLOWLIST_KEYS = [
   CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
 ] as const;
 
-const BACKUP_META_ALLOWLIST_PREFIXES = [
-  "reading_bookmark:",
-  "reading_ex_progress:",
-] as const;
+const BACKUP_META_ALLOWLIST_PREFIXES = ["reading_bookmark:", "reading_ex_progress:"] as const;
 
 export interface BackupSrsCardRecord {
   itemId: string;
