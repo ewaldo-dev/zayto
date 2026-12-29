@@ -1,8 +1,4 @@
-import {
-  markBackupNoticeSeenAndDirty,
-  markProgressBackupDirty,
-  syncProgressBackupSnapshot,
-} from "../backup/progressBackupService";
+import { markProgressBackupDirty } from "../backup/progressBackupService";
 import { userPreferencesRepository } from "../db/repositories";
 import { useAppStore } from "../../store/useAppStore";
 import {
@@ -83,7 +79,6 @@ export interface CompleteOnboardingPreferencesInput {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
-  markBackupNoticeSeen?: boolean;
 }
 
 /**
@@ -96,17 +91,9 @@ export function completeOnboardingWithPreferences(
   try {
     const result = userPreferencesRepository.completeOnboarding(input);
     applyToStore(result.preferences);
-    try {
-      if (input.markBackupNoticeSeen !== false) {
-        markBackupNoticeSeenAndDirty();
-      }
-      const syncedAtMs = syncProgressBackupSnapshot({ checkpointMode: "PASSIVE" });
-      if (syncedAtMs !== null) {
-        useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
-      }
-    } catch {
-      // Never block onboarding completion if snapshot sync fails.
-    }
+    // Enough here: there is no learning progress to copy yet. The flag is only a hint, because
+    // not every progress write sets it; each save point still compares the database itself.
+    markProgressBackupDirty();
     return true;
   } catch (err) {
     console.warn("Failed to complete onboarding preferences:", err);

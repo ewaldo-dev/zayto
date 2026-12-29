@@ -406,7 +406,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
-      markBackupNoticeSeen: false,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");

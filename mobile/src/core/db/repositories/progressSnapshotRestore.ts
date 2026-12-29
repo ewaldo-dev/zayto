@@ -231,7 +231,8 @@ export function restoreSnapshotInTransaction(
   }
 
   const systemMeta: [string, string][] = [
-    ...(isImport ? [] : [[CLOUD_BACKUP_NOTICE_SEEN_META_KEY, "1"] as [string, string]]),
+    // Whoever has just restored progress no longer needs to be told that saving exists.
+    [CLOUD_BACKUP_NOTICE_SEEN_META_KEY, "1"],
     ...(lastSyncedAtMs !== null
       ? [[RESTORED_SNAPSHOT_AT_META_KEY, String(lastSyncedAtMs)] as [string, string]]
       : []),

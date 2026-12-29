@@ -118,6 +118,7 @@ export default function DashboardScreen() {
       isBetaExportRequired ||
       (!isBackupNoticeSeen &&
         linkedProgressFile === null &&
+        lastManualExportAtMs === null &&
         !isBackupNoticeOnHold(saveOffer, saveOfferArmed)));
 
   const markNoticeDismissed = () => {

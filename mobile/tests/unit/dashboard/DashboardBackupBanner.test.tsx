@@ -99,6 +99,12 @@ describe("Dashboard backup upgrade banner", () => {
     });
   });
 
+  test("stays away once the learner saved a file", async () => {
+    useAppStore.setState({ lastManualExportAtMs: 1 });
+    const { queryByTestId } = await render(<DashboardScreen />);
+    expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
+  });
+
   test("waits for the full-screen offer on Android", async () => {
     const originalOs = Platform.OS;
     (Platform as { OS: string }).OS = "android";

@@ -146,7 +146,7 @@ describe("userPreferencesActions", () => {
     warnSpy.mockRestore();
   });
 
-  test("completeOnboarding keeps an earlier copy choice and marks the notice seen unless told otherwise", () => {
+  test("completeOnboarding leaves the copy choice and notice alone and only marks the copy outdated", () => {
     mockCompleteOnboarding.mockReturnValue({
       onboarding: {
         completed: true,
@@ -164,21 +164,9 @@ describe("userPreferencesActions", () => {
         scriptSpeakingMode: "all",
       })
     ).toBe(true);
-    expect(mockMarkBackupNoticeSeenAndDirty).toHaveBeenCalledTimes(1);
-    expect(mockSetCloudBackupEnabled).not.toHaveBeenCalled();
-
-    mockMarkBackupNoticeSeenAndDirty.mockClear();
-    mockSetCloudBackupEnabled.mockClear();
-
-    expect(
-      completeOnboardingWithPreferences({
-        learnerProfile: "beginner",
-        scriptAutoPlayAudio: true,
-        scriptSpeakingMode: "silent",
-        markBackupNoticeSeen: false,
-      })
-    ).toBe(true);
     expect(mockMarkBackupNoticeSeenAndDirty).not.toHaveBeenCalled();
     expect(mockSetCloudBackupEnabled).not.toHaveBeenCalled();
+    expect(mockMarkProgressBackupDirty).toHaveBeenCalledTimes(1);
+    expect(mockSyncProgressBackupSnapshot).not.toHaveBeenCalled();
   });
 });

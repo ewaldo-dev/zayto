@@ -137,8 +137,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const saveAndNavigate = (
     selectedProfile: LearnerProfile,
     selectedAutoPlay: boolean,
-    destination: "lesson" | "placement" | "dashboard",
-    options?: { markBackupNoticeSeen?: boolean }
+    destination: "lesson" | "placement" | "dashboard"
   ) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -152,7 +151,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
-      ...(options?.markBackupNoticeSeen === false ? { markBackupNoticeSeen: false } : {}),
     });
     if (!completed) {
       submittingRef.current = false;
@@ -195,7 +193,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const handleSkip = () => {
     if (micRequesting || submittingRef.current) return;
     if (currentStep !== "profile") return;
-    saveAndNavigate(profile, true, "dashboard", { markBackupNoticeSeen: false });
+    saveAndNavigate(profile, true, "dashboard");
   };
 
   const handleOptSilentOnMicStep = () => {

@@ -19,6 +19,7 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 
 let mockCanLink = true;
+let mockLastReviewPromptAtMs: number | null = null;
 const mockLink = jest.fn();
 jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
   isLinkedProgressFileSupported: () => mockCanLink,
@@ -29,18 +30,26 @@ jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
 const mockExport = jest.fn();
 jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
   exportProgressToFile: () => mockExport(),
+  getSetAsideCopyCandidate: () => mockReadOldCopies(),
 }));
 jest.mock("../../../src/features/backup/engine/hydrateStoreFlags", () => ({
   hydrateStoreFromReplacedProgress: jest.fn(),
 }));
 const mockToggleCopy = jest.fn();
-jest.mock("../../../src/features/backup/hooks/useAutomaticCopyController", () => ({
-  useAutomaticCopyController: () => ({ enabled: true, toggleEnabled: mockToggleCopy }),
+jest.mock("../../../src/core/backup/progressBackupService", () => ({
+  setCloudBackupEnabled: (enabled: boolean) => {
+    mockToggleCopy(enabled);
+    return { enabled, lastSyncedAtMs: null };
+  },
+}));
+const mockReadOldCopies = jest.fn(() => false);
+jest.mock("../../../src/core/backup/progressBackupStorage", () => ({
+  hasSafetyCopy: () => mockReadOldCopies(),
 }));
 jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: { getAllResults: () => ({}) },
   saveOfferRepository: { recordShown: () => ({ shownCount: 1, lastShownAtMs: 5 }) },
-  storeReviewRepository: { getState: () => ({ lastPromptedAtMs: null }) },
+  storeReviewRepository: { getState: () => ({ lastPromptedAtMs: mockLastReviewPromptAtMs }) },
 }));
 
 const LINK = { uri: "content://x", name: "zayto.json", signature: "s", writtenAtMs: 1 };
@@ -57,7 +66,9 @@ describe("save offer", () => {
     });
     mockParams = {};
     mockCanLink = true;
+    mockLastReviewPromptAtMs = null;
     useAppStore.setState({
+      cloudBackupEnabled: true,
       totalXp: 40,
       linkedProgressFile: null,
       lastManualExportAtMs: null,
@@ -130,6 +141,7 @@ describe("save offer", () => {
     const view = await render(<SaveOfferScreen />);
     await fireEvent(view.getByLabelText("Automatische kopie via je toestel"), "valueChange", false);
     expect(mockToggleCopy).toHaveBeenCalledWith(false);
+    expect(mockReadOldCopies).not.toHaveBeenCalled();
   });
 
   test("iOS exports a file and never promises automatic updates", async () => {
@@ -178,8 +190,25 @@ describe("save offer", () => {
     await renderHook(() => useSaveOfferGate());
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(useAppStore.getState().saveOfferArmed).toBe(true);
-    useAppStore.setState({ showLevelUpModal: false });
-    await renderHook(() => useSaveOfferGate());
+    await act(async () => useAppStore.setState({ showLevelUpModal: false }));
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
     expect(mockRouter.push).toHaveBeenCalledWith("/save-progress");
+  });
+
+  test("a refused offer lapses instead of appearing on a later return to the tabs", () => {
+    mockLastReviewPromptAtMs = Date.now();
+    expect(claimSaveOffer()).toBe(false);
+    mockLastReviewPromptAtMs = null;
+    expect(claimSaveOffer()).toBe(false);
+    expect(useAppStore.getState().saveOffer.shownCount).toBe(0);
+    useAppStore.setState({ saveOfferArmed: true });
+    expect(claimSaveOffer()).toBe(true);
+  });
+
+  test("the switch for the device copy is off limits while saving", async () => {
+    mockLink.mockReturnValue(new Promise(() => undefined));
+    const view = await render(<SaveOfferScreen />);
+    await fireEvent.press(view.getByTestId("save-offer-choose"));
+    expect(view.getByLabelText("Automatische kopie via je toestel").props.disabled).toBe(true);
   });
 });

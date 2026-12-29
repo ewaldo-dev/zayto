@@ -1,4 +1,5 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
+import { ChapterStoryRepository } from "../../../src/core/db/repositories/ChapterStoryRepository";
 import { ProgressBackupRepository } from "../../../src/core/db/repositories/ProgressBackupRepository";
 import {
   CLOUD_BACKUP_ENABLED_META_KEY,
@@ -100,6 +101,15 @@ describe("ProgressBackupRepository import mode", () => {
       expect(exported.srsReviewLogs).toEqual(payload.srsReviewLogs);
       expect(exported.dailyActivity).toEqual(payload.dailyActivity);
       expect(repo.getRestoredSnapshotAtMs()).toBe(1700000009000);
+      expect(repo.isBackupNoticeSeen()).toBe(true);
+    });
+  });
+
+  test("a finished chapter story changes the signature, although it never marks the copy dirty", async () => {
+    await withRepo((repo, db) => {
+      const before = repo.getProgressStateSignature();
+      new ChapterStoryRepository(db).recordStoryCompletionWithXp("story_test", 100, 25);
+      expect(repo.getProgressStateSignature()).not.toBe(before);
     });
   });
 

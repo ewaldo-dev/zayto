@@ -7,7 +7,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { SettingsToggleRow } from "../settings/components/SettingsRow";
 import { TransferMessageBox } from "./components/TransferMessageBox";
-import { useAutomaticCopyController } from "./hooks/useAutomaticCopyController";
+import { useAutomaticCopyToggle } from "./hooks/useAutomaticCopyController";
 import { useSaveOfferController } from "./hooks/useSaveOfferController";
 import { describeSaveOffer, SAVE_OFFER_FOOTNOTE_NL } from "./model/backupCopy";
 
@@ -20,7 +20,7 @@ export default function SaveOfferScreen() {
   const theme = useSuryoyeTheme();
   const totalXp = useAppStore((s) => s.totalXp);
   const offer = useSaveOfferController();
-  const copy = useAutomaticCopyController();
+  const copy = useAutomaticCopyToggle();
 
   if (offer.outcome) {
     const { verified, title, detail } = offer.outcome;
@@ -102,6 +102,7 @@ export default function SaveOfferScreen() {
                 value={copy.enabled}
                 onValueChange={copy.toggleEnabled}
                 accessibilityLabel="Automatische kopie via je toestel"
+                disabled={offer.busy}
               />
             </SurfaceCard>
             <Text style={[styles.footnote, { color: theme.textMuted }]}>
