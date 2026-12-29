@@ -410,11 +410,19 @@ describe("DevSeedRepository edge cases, invariants & backup metadata (in-memory 
     expect(wbMeta.get("cloud_backup_enabled")).toBe("1");
     expect(wbMeta.get("cloud_backup_last_synced_at")).toBe(String(fixedNow.getTime()));
 
+    const saveStepKeys = [
+      "backup_save_offer_state",
+      "backup_linked_progress_file",
+      "backup_last_manual_export_at",
+    ];
+    for (const key of saveStepKeys) db.insert(appMeta).values({ key, value: "1" }).run();
+
     const regularProfile = resolveDevExperienceConfig({ enabled: true, preset: "mid_phase_1" }, {});
     repo.applyProfile(regularProfile, computeProfileFingerprint(regularProfile), fixedNow);
 
     const regularMeta = readMetaMap();
     expect(regularMeta.get("welcome_back_pending")).toBeUndefined();
     expect(regularMeta.get("cloud_backup_notice_seen_v2")).toBeUndefined();
+    for (const key of saveStepKeys) expect(regularMeta.has(key)).toBe(false);
   });
 });
