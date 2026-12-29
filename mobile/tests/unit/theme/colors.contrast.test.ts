@@ -117,6 +117,13 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     );
   });
 
+  test("active navigation pill primaryText achieves >= 4.5:1 on primarySoft over surfaceElevated", () => {
+    const compositedPillBg = compositeToHex(theme.primarySoft, theme.surfaceElevated);
+    expect(contrastRatio(theme.primaryText, compositedPillBg)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+  });
+
   test("containerless XpGainToast goldText achieves >= 4.5:1 on background and surfaceElevated", () => {
     expect(contrastRatio(theme.goldText, theme.background)).toBeGreaterThanOrEqual(
       WCAG_AA_TEXT_RATIO

@@ -1,6 +1,6 @@
 import React from "react";
-import { StyleSheet } from "react-native";
-import { render } from "@testing-library/react-native";
+import { Dimensions, StyleSheet } from "react-native";
+import { act, render } from "@testing-library/react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { computeKeyboardSpacerHeight, KeyboardScrollSpacer } from "@suryoye-ui";
 
@@ -27,11 +27,20 @@ describe("computeKeyboardSpacerHeight", () => {
 });
 
 describe("KeyboardScrollSpacer", () => {
+  const initialWindow = Dimensions.get("window");
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseReanimatedKeyboardAnimation.mockReturnValue({
       height: { value: 0 },
       progress: { value: 0 },
+    });
+    Dimensions.set({ window: { width: 390, height: 844, scale: 2, fontScale: 1 } });
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      Dimensions.set({ window: initialWindow });
     });
   });
 
@@ -53,7 +62,7 @@ describe("KeyboardScrollSpacer", () => {
     expect(style.height).toBe(280);
   });
 
-  it("subtracts full tab bar height (66 + bottomInset) when insideTabBar is true", async () => {
+  it("subtracts full tab bar height (66 + bottomInset) when insideTabBar is true on portrait", async () => {
     mockUseReanimatedKeyboardAnimation.mockReturnValue({
       height: { value: -300 },
       progress: { value: 1 },
@@ -63,5 +72,18 @@ describe("KeyboardScrollSpacer", () => {
     const style = StyleSheet.flatten(view.getByTestId("kb-spacer").props.style);
     // 300 - (66 + 20) = 214
     expect(style.height).toBe(214);
+  });
+
+  it("subtracts only bottom safe-area inset when insideTabBar is true in side-nav mode", async () => {
+    Dimensions.set({ window: { width: 1024, height: 768, scale: 2, fontScale: 1 } });
+    mockUseReanimatedKeyboardAnimation.mockReturnValue({
+      height: { value: -300 },
+      progress: { value: 1 },
+    });
+
+    const view = await render(<KeyboardScrollSpacer testID="kb-spacer" insideTabBar />);
+    const style = StyleSheet.flatten(view.getByTestId("kb-spacer").props.style);
+    // 300 - 20 (insets.bottom only; side navigation is on the left) = 280
+    expect(style.height).toBe(280);
   });
 });

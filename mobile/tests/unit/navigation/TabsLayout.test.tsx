@@ -1,7 +1,7 @@
 import React from "react";
+import { Dimensions } from "react-native";
 import { act, render } from "@testing-library/react-native";
 import TabsLayout from "../../../src/app/(tabs)/_layout";
-import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
@@ -31,7 +31,7 @@ jest.mock("expo-router", () => {
 });
 
 jest.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 20, left: 0 }),
+  useSafeAreaInsets: () => ({ top: 24, right: 48, bottom: 20, left: 12 }),
 }));
 
 jest.mock("react-native-svg", () => {
@@ -61,18 +61,14 @@ jest.mock("lucide-react-native", () => ({
 }));
 
 interface CapturedTabsProps {
-  screenListeners?: { tabPress?: () => void };
+  tabBar?: (props: unknown) => React.ReactElement<{ mode?: string }>;
   screenOptions: {
     headerShown?: boolean;
     tabBarHideOnKeyboard?: boolean;
-    tabBarShowLabel?: boolean;
-    tabBarActiveTintColor?: string;
-    tabBarInactiveTintColor?: string;
-    tabBarLabelStyle?: { fontFamily?: string; fontSize?: number };
-    tabBarStyle?: {
+    tabBarPosition?: "bottom" | "left" | "right" | "top";
+    sceneStyle?: {
       backgroundColor?: string;
-      borderTopColor?: string;
-      height?: number;
+      paddingRight?: number;
       paddingBottom?: number;
     };
   };
@@ -83,16 +79,19 @@ function getLatestTabsProps(): CapturedTabsProps {
   return calls[calls.length - 1][0] as CapturedTabsProps;
 }
 
-describe("TabsLayout (JS Tabs)", () => {
+describe("TabsLayout (Adaptive Tabs)", () => {
   const initialThemeMode = useAppStore.getState().themeMode;
+  const initialWindow = Dimensions.get("window");
 
   beforeEach(() => {
     jest.clearAllMocks();
     useAppStore.setState({ themeMode: "light" });
+    Dimensions.set({ window: { width: 390, height: 844, scale: 2, fontScale: 1 } });
   });
 
   afterEach(async () => {
     await act(async () => {
+      Dimensions.set({ window: initialWindow });
       useAppStore.setState({ themeMode: initialThemeMode });
     });
   });
@@ -116,51 +115,45 @@ describe("TabsLayout (JS Tabs)", () => {
     ]);
   });
 
-  it("omits tabBarHideOnKeyboard and configures compact 66dp + bottomInset height with Light tokens", async () => {
+  it("uses bottom tabBarPosition without tabBarHideOnKeyboard on portrait phones", async () => {
     await render(<TabsLayout />);
 
-    const { screenOptions } = getLatestTabsProps();
-    const light = SURYOYE_PALETTE.light;
-
+    const { screenOptions, tabBar } = getLatestTabsProps();
     expect(screenOptions.headerShown).toBe(false);
     expect(screenOptions.tabBarHideOnKeyboard).toBeUndefined();
-    expect(screenOptions.tabBarShowLabel).toBe(true);
-    expect(screenOptions.tabBarActiveTintColor).toBe(light.primaryText);
-    expect(screenOptions.tabBarInactiveTintColor).toBe(light.textMuted);
-    expect(screenOptions.tabBarLabelStyle).toMatchObject({
-      fontFamily: "NotoSans-Bold",
-      fontSize: 10,
-    });
-    expect(screenOptions.tabBarStyle).toMatchObject({
-      backgroundColor: light.surfaceElevated,
-      borderTopColor: light.border,
-      height: 86,
+    expect(screenOptions.tabBarPosition).toBe("bottom");
+    expect(screenOptions.sceneStyle).toBeUndefined();
+    expect(tabBar?.({}).props.mode).toBe("bottom");
+  });
+
+  it("switches to left navigation rail with safe-area sceneStyle on landscape phones", async () => {
+    Dimensions.set({ window: { width: 844, height: 390, scale: 2, fontScale: 1 } });
+
+    await render(<TabsLayout />);
+
+    const { screenOptions, tabBar } = getLatestTabsProps();
+    expect(screenOptions.tabBarPosition).toBe("left");
+    expect(screenOptions.sceneStyle).toEqual({
+      backgroundColor: SURYOYE_PALETTE.light.background,
+      paddingRight: 48,
       paddingBottom: 20,
     });
+    expect(tabBar?.({}).props.mode).toBe("rail");
   });
 
-  it("applies Dark Mode palette tokens when themeMode is dark", async () => {
+  it("switches to left sidebar with dark background sceneStyle on expanded tablets", async () => {
     useAppStore.setState({ themeMode: "dark" });
+    Dimensions.set({ window: { width: 1280, height: 800, scale: 2, fontScale: 1 } });
 
     await render(<TabsLayout />);
 
-    const { screenOptions } = getLatestTabsProps();
-    const dark = SURYOYE_PALETTE.dark;
-
-    expect(screenOptions.tabBarActiveTintColor).toBe(dark.primaryText);
-    expect(screenOptions.tabBarInactiveTintColor).toBe(dark.textMuted);
-    expect(screenOptions.tabBarStyle).toMatchObject({
-      backgroundColor: dark.surfaceElevated,
-      borderTopColor: dark.border,
+    const { screenOptions, tabBar } = getLatestTabsProps();
+    expect(screenOptions.tabBarPosition).toBe("left");
+    expect(screenOptions.sceneStyle).toEqual({
+      backgroundColor: SURYOYE_PALETTE.dark.background,
+      paddingRight: 48,
+      paddingBottom: 20,
     });
-  });
-
-  it("fires selection haptic on tabPress", async () => {
-    await render(<TabsLayout />);
-
-    const { screenListeners } = getLatestTabsProps();
-    screenListeners?.tabPress?.();
-
-    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+    expect(tabBar?.({}).props.mode).toBe("sidebar");
   });
 });

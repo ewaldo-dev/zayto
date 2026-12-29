@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VolumeX, X } from "lucide-react-native";
 import { isRemoteAudioFallbackAllowed } from "@/engine/audio";
 import { useAudioPlaybackState } from "@/engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "@/theme/colors";
-import { getTabBarHeight } from "@/theme/layout";
+import {
+  getNavigationLayoutMode,
+  getSideNavWidth,
+  getTabBarHeight,
+  isSideNavigationMode,
+} from "@/theme/layout";
 import { CARD_SHADOW } from "@/theme/tokens";
 import { SURAYT_FONTS } from "@/theme/typography";
 
@@ -18,10 +24,24 @@ const AUTO_DISMISS_MS = 4500;
 export function AudioErrorBanner() {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const segments = useSegments();
   const audioState = useAudioPlaybackState();
   const [dismissedErrorKey, setDismissedErrorKey] = useState<string | null>(null);
   const errorKey =
     audioState.status === "error" && audioState.errorItemId ? audioState.errorItemId : null;
+  const isTabRoute = segments[0] === "(tabs)";
+  const navMode = getNavigationLayoutMode(width, height);
+  const isSideNav = isSideNavigationMode(navMode);
+  const bottomOffset =
+    isTabRoute && !isSideNav
+      ? getTabBarHeight(insets.bottom, navMode) + 12
+      : Math.max(insets.bottom, 12) + 12;
+  const leftOffset =
+    isTabRoute && isSideNav
+      ? getSideNavWidth(insets.left, navMode) + 16
+      : Math.max(insets.left + 12, 16);
+  const rightOffset = Math.max(insets.right + 12, 16);
 
   if (!errorKey && dismissedErrorKey !== null) {
     setDismissedErrorKey(null);
@@ -55,9 +75,9 @@ export function AudioErrorBanner() {
       style={[
         styles.overlay,
         {
-          bottom: getTabBarHeight(insets.bottom) + 12,
-          left: Math.max(insets.left + 12, 16),
-          right: Math.max(insets.right + 12, 16),
+          bottom: bottomOffset,
+          left: leftOffset,
+          right: rightOffset,
         },
       ]}
     >

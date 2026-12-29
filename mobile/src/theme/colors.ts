@@ -93,7 +93,7 @@ export const SURYOYE_PALETTE = {
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B33A3A",
-    primaryText: "#EB8088",
+    primaryText: "#EE8890",
     goldText: "#DEC054",
     saffronText: "#E8AE52",
     terracottaText: "#DF9270",
