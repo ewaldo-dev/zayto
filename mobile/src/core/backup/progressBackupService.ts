@@ -1,7 +1,7 @@
+import { InteractionManager, Platform } from "react-native";
 import { checkpointDatabaseWal, WalCheckpointMode } from "../../db/client";
 import { progressBackupRepository } from "../db/repositories";
 import {
-  buildComparablePayloadFingerprint,
   hasBackupableState,
   parseAndValidateProgressBackup,
   serializeProgressBackup,
@@ -23,7 +23,6 @@ export interface ReconcileStartupBackupResult {
 export interface SyncProgressBackupOptions {
   checkpointMode?: WalCheckpointMode;
   force?: boolean;
-  checkFallbackDiff?: boolean;
   nowMs?: number;
 }
 
@@ -33,45 +32,54 @@ export interface SetCloudBackupEnabledResult {
 }
 
 let isDirty = false;
-let lastWrittenFingerprint: string | null = null;
+let lastSyncedSignature: string | null = null;
+let isSyncInFlight = false;
+let pendingSyncOptions: SyncProgressBackupOptions | null = null;
+let deferredHandle: { cancel?: () => void } | null = null;
 
 /**
- * Resets in-memory dirty/fingerprint tracking (primarily for unit tests).
+ * Resets in-memory dirty/signature/coalescing tracking (for unit tests and dev seeding).
  */
 export function resetProgressBackupRuntimeState(): void {
   isDirty = false;
-  lastWrittenFingerprint = null;
+  lastSyncedSignature = null;
+  isSyncInFlight = false;
+  pendingSyncOptions = null;
+  deferredHandle?.cancel?.();
+  deferredHandle = null;
 }
 
 /**
  * Marks the local progress snapshot as needing an update on the next sync point.
  */
 export function markProgressBackupDirty(): void {
+  if (Platform.OS === "web") return;
   isDirty = true;
 }
 
-function hydrateFingerprintFromDisk(): void {
-  if (lastWrittenFingerprint !== null) return;
-  const raw = readBackupSnapshotFile();
-  if (!raw) return;
-  const parsed = parseAndValidateProgressBackup(raw);
-  if (!parsed) return;
-  lastWrittenFingerprint = buildComparablePayloadFingerprint(parsed);
-}
-
-function hasExistingNonEmptyBackupOnDisk(): boolean {
-  const raw = readBackupSnapshotFile();
-  if (!raw) return false;
-  const parsed = parseAndValidateProgressBackup(raw);
-  return parsed !== null && hasBackupableState(parsed);
+function mergeSyncOptions(
+  current: SyncProgressBackupOptions | null,
+  incoming: SyncProgressBackupOptions
+): SyncProgressBackupOptions {
+  if (!current) return { ...incoming };
+  const checkpointMode: WalCheckpointMode =
+    current.checkpointMode === "TRUNCATE" || incoming.checkpointMode === "TRUNCATE"
+      ? "TRUNCATE"
+      : "PASSIVE";
+  return {
+    checkpointMode,
+    force: Boolean(current.force || incoming.force),
+    nowMs: incoming.nowMs ?? current.nowMs,
+  };
 }
 
 /**
  * Runs once on app startup right after `initializeDatabase()`:
- * - On fresh DB import with a valid restored snapshot on disk: restores all progress atomically.
- * - On normal warm launch: hydrates `lastWrittenFingerprint` from any existing snapshot so
- *   read-only sessions stay a true no-op on backgrounding; writes an initial snapshot for
- *   upgrading existing users who already have progress and backup enabled.
+ * - On fresh DB import (or interrupted first startup before `backup_reconciled_v1` was set)
+ *   with a valid restored snapshot on disk: restores all progress in one transaction.
+ * - On normal warm launch: captures the lightweight SQLite state signature (no disk read
+ *   or JSON parse) so read-only sessions stay a true no-op on backgrounding; writes an
+ *   initial snapshot for upgrading existing users who already have progress.
  *
  * Pure SQLite + filesystem service (zero store imports per ADR-021).
  */
@@ -81,12 +89,29 @@ export function reconcileBackupOnStartup(
 ): ReconcileStartupBackupResult {
   resetProgressBackupRuntimeState();
 
-  if (wasFreshDbImport && backupSnapshotFileExists()) {
+  if (Platform.OS === "web") {
+    return {
+      restoredFromBackup: false,
+      showWelcomeBack: false,
+      backupEnabled: false,
+      lastSyncedAtMs: null,
+    };
+  }
+
+  const snapshotExists = backupSnapshotFileExists();
+  const alreadyReconciled = progressBackupRepository.isBackupReconciled();
+  const shouldAttemptRestore =
+    snapshotExists &&
+    (wasFreshDbImport ||
+      (!alreadyReconciled &&
+        !hasBackupableState(progressBackupRepository.exportProgressSnapshot(nowMs))));
+
+  if (shouldAttemptRestore) {
     const raw = readBackupSnapshotFile();
     const parsed = raw ? parseAndValidateProgressBackup(raw) : null;
     if (parsed && hasBackupableState(parsed)) {
       const restored = progressBackupRepository.restoreProgressSnapshot(parsed);
-      lastWrittenFingerprint = buildComparablePayloadFingerprint(parsed);
+      lastSyncedSignature = progressBackupRepository.getProgressStateSignature();
       return {
         restoredFromBackup: true,
         showWelcomeBack: restored.showWelcomeBack,
@@ -97,17 +122,21 @@ export function reconcileBackupOnStartup(
   }
 
   const backupEnabled = progressBackupRepository.getBackupEnabled();
-  if (backupEnabled && backupSnapshotFileExists()) {
-    hydrateFingerprintFromDisk();
-  } else if (backupEnabled && !backupSnapshotFileExists()) {
+  if (backupEnabled && snapshotExists) {
+    lastSyncedSignature = progressBackupRepository.getProgressStateSignature();
+  } else if (backupEnabled && !snapshotExists) {
     const current = progressBackupRepository.exportProgressSnapshot(nowMs);
     if (hasBackupableState(current)) {
       const wrote = writeBackupSnapshotFile(serializeProgressBackup(current));
       if (wrote) {
         progressBackupRepository.setLastSyncedAtMs(current.exportedAtMs);
-        lastWrittenFingerprint = buildComparablePayloadFingerprint(current);
+        lastSyncedSignature = progressBackupRepository.getProgressStateSignature();
       }
     }
+  }
+
+  if (!alreadyReconciled) {
+    progressBackupRepository.setBackupReconciled(true);
   }
 
   return {
@@ -118,12 +147,7 @@ export function reconcileBackupOnStartup(
   };
 }
 
-/**
- * Checkpoints SQLite WAL and atomically updates `zayto-progress.json` when enabled and needed.
- * Enforces the empty-DB safety invariant: never overwrites an existing non-empty backup with
- * empty progress. Returns the new `lastSyncedAtMs` when a write occurred, or `null` otherwise.
- */
-export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = {}): number | null {
+function executeSyncPass(options: SyncProgressBackupOptions): number | null {
   const checkpointMode = options.checkpointMode ?? "PASSIVE";
   checkpointDatabaseWal(checkpointMode);
 
@@ -132,17 +156,19 @@ export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = 
       deleteBackupSnapshotFile();
     }
     isDirty = false;
-    lastWrittenFingerprint = null;
+    lastSyncedSignature = null;
     return null;
   }
 
-  if (!isDirty && !options.force && !options.checkFallbackDiff) {
+  const currentSignature = progressBackupRepository.getProgressStateSignature();
+  const snapshotExists = backupSnapshotFileExists();
+  if (!options.force && !isDirty && snapshotExists && currentSignature === lastSyncedSignature) {
     return null;
   }
 
-  // Lazily hydrate fingerprint from disk if needed so read-only sessions stay a true no-op.
-  if (lastWrittenFingerprint === null && backupSnapshotFileExists()) {
-    hydrateFingerprintFromDisk();
+  if (!options.force && snapshotExists && currentSignature === lastSyncedSignature) {
+    isDirty = false;
+    return null;
   }
 
   const exportedAtMs = Math.floor(options.nowMs ?? Date.now());
@@ -150,16 +176,6 @@ export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = 
 
   if (!hasBackupableState(payload)) {
     // Safety invariant: never overwrite an existing non-empty snapshot with empty progress.
-    if (hasExistingNonEmptyBackupOnDisk()) {
-      isDirty = false;
-      return null;
-    }
-    isDirty = false;
-    return null;
-  }
-
-  const nextFingerprint = buildComparablePayloadFingerprint(payload);
-  if (!options.force && nextFingerprint === lastWrittenFingerprint) {
     isDirty = false;
     return null;
   }
@@ -170,9 +186,69 @@ export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = 
   }
 
   progressBackupRepository.setLastSyncedAtMs(exportedAtMs);
-  lastWrittenFingerprint = nextFingerprint;
+  lastSyncedSignature = currentSignature;
   isDirty = false;
   return exportedAtMs;
+}
+
+/**
+ * Checkpoints SQLite WAL and updates `zayto-progress.json` when enabled and needed.
+ * Uses an in-flight coalescing guard so deferred PASSIVE syncs and background TRUNCATE
+ * syncs never race on `.tmp`. Returns the new `lastSyncedAtMs` on write, or `null`.
+ */
+export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = {}): number | null {
+  if (Platform.OS === "web") return null;
+
+  if (deferredHandle) {
+    deferredHandle.cancel?.();
+    deferredHandle = null;
+  }
+
+  if (isSyncInFlight) {
+    pendingSyncOptions = mergeSyncOptions(pendingSyncOptions, options);
+    return null;
+  }
+
+  isSyncInFlight = true;
+  let lastResult: number | null = null;
+  try {
+    lastResult = executeSyncPass(options);
+    while (pendingSyncOptions !== null) {
+      const nextOptions = pendingSyncOptions;
+      pendingSyncOptions = null;
+      const trailingResult = executeSyncPass(nextOptions);
+      if (trailingResult !== null) {
+        lastResult = trailingResult;
+      }
+    }
+  } finally {
+    isSyncInFlight = false;
+  }
+  return lastResult;
+}
+
+/**
+ * Schedules a non-blocking PASSIVE backup sync after current UI transitions finish.
+ * Call `markProgressBackupDirty()` synchronously before invoking this helper so a
+ * fast `AppState -> "background"` transition still catches and coalesces the update.
+ */
+export function scheduleDeferredProgressBackupSync(
+  onSynced?: (syncedAtMs: number) => void,
+  options: SyncProgressBackupOptions = { checkpointMode: "PASSIVE" }
+): void {
+  if (Platform.OS === "web") return;
+  deferredHandle?.cancel?.();
+  deferredHandle = InteractionManager.runAfterInteractions(() => {
+    deferredHandle = null;
+    try {
+      const syncedAtMs = syncProgressBackupSnapshot(options);
+      if (syncedAtMs !== null) {
+        onSynced?.(syncedAtMs);
+      }
+    } catch {
+      // Non-blocking: local SQLite write already succeeded.
+    }
+  });
 }
 
 /**
@@ -183,6 +259,10 @@ export function setCloudBackupEnabled(
   enabled: boolean,
   nowMs: number = Date.now()
 ): SetCloudBackupEnabledResult {
+  if (Platform.OS === "web") {
+    return { enabled: false, lastSyncedAtMs: null };
+  }
+
   progressBackupRepository.setBackupEnabled(enabled);
 
   if (!enabled) {
@@ -190,7 +270,7 @@ export function setCloudBackupEnabled(
     progressBackupRepository.setLastSyncedAtMs(null);
     deleteBackupSnapshotFile();
     isDirty = false;
-    lastWrittenFingerprint = null;
+    lastSyncedSignature = null;
     return { enabled: false, lastSyncedAtMs: null };
   }
 
@@ -210,15 +290,20 @@ export function setCloudBackupEnabled(
  * Marks the one-time Dashboard upgrade notice seen and flags the backup snapshot dirty.
  */
 export function markBackupNoticeSeenAndDirty(): void {
+  if (Platform.OS === "web") return;
   progressBackupRepository.markBackupNoticeSeen();
   isDirty = true;
 }
 
 /**
- * Resets all learner progress in SQLite and immediately removes the local backup snapshot.
+ * Removes the local backup snapshot first, then resets all learner progress in SQLite
+ * while keeping `backup_reconciled_v1 = '1'` so an undeleted file can never resurrect
+ * old progress on the next launch.
  */
 export function resetProgressAndDeleteBackup(): void {
+  if (Platform.OS !== "web") {
+    deleteBackupSnapshotFile();
+  }
   progressBackupRepository.resetAllUserProgress();
-  deleteBackupSnapshotFile();
   resetProgressBackupRuntimeState();
 }

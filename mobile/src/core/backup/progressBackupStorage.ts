@@ -1,8 +1,8 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 
-export const PROGRESS_BACKUP_DIR_NAME = "progress_backup";
-export const PROGRESS_BACKUP_FILE_NAME = "zayto-progress.json";
+const PROGRESS_BACKUP_DIR_NAME = "progress_backup";
+const PROGRESS_BACKUP_FILE_NAME = "zayto-progress.json";
 const PROGRESS_BACKUP_TMP_FILE_NAME = "zayto-progress.json.tmp";
 
 function getBackupDirectory(): Directory {
@@ -18,13 +18,13 @@ function getBackupTempFile(): File {
 }
 
 /**
- * Returns whether the local progress backup snapshot exists on disk.
- * Always returns `false` on web.
+ * Returns whether a local progress backup snapshot (or recoverable `.tmp` sibling)
+ * exists on disk. Always returns `false` on web.
  */
 export function backupSnapshotFileExists(): boolean {
   if (Platform.OS === "web") return false;
   try {
-    return getBackupFile().exists;
+    return getBackupFile().exists || getBackupTempFile().exists;
   } catch {
     return false;
   }
@@ -32,15 +32,25 @@ export function backupSnapshotFileExists(): boolean {
 
 /**
  * Reads the raw JSON string from `Documents/progress_backup/zayto-progress.json`
- * (Android: `files/progress_backup/zayto-progress.json`). Returns `null` if absent
- * or unreadable.
+ * (Android: `files/progress_backup/zayto-progress.json`). Falls back to promoting a
+ * leftover `.tmp` file if the OS killed a previous write between delete and move.
  */
 export function readBackupSnapshotFile(): string | null {
   if (Platform.OS === "web") return null;
   try {
     const file = getBackupFile();
-    if (!file.exists) return null;
-    return file.textSync();
+    if (file.exists) {
+      return file.textSync();
+    }
+    const tmpFile = getBackupTempFile();
+    if (!tmpFile.exists) return null;
+    const raw = tmpFile.textSync();
+    try {
+      tmpFile.moveSync(file, { overwrite: true });
+    } catch {
+      // Keep returning the recovered payload even if promotion fails.
+    }
+    return raw;
   } catch (err) {
     console.warn("Failed to read progress backup snapshot:", err);
     return null;
@@ -48,8 +58,8 @@ export function readBackupSnapshotFile(): string | null {
 }
 
 /**
- * Atomically writes compact JSON to `progress_backup/zayto-progress.json` using a
- * temporary sibling file and `moveSync(..., { overwrite: true })` (verified SDK 58 API).
+ * Writes compact JSON to `progress_backup/zayto-progress.json` via a temporary sibling
+ * file and `moveSync(..., { overwrite: true })` (SDK 58 API). Cleans up `.tmp` on error.
  * Returns `true` on success, `false` on web or I/O error.
  */
 export function writeBackupSnapshotFile(content: string): boolean {
@@ -80,17 +90,20 @@ export function writeBackupSnapshotFile(content: string): boolean {
 
 /**
  * Deletes both the backup snapshot and any leftover temporary file.
- * Safe no-op on web or when files do not exist.
+ * Returns `true` when no backup files remain on disk (or on web).
  */
-export function deleteBackupSnapshotFile(): void {
-  if (Platform.OS === "web") return;
+export function deleteBackupSnapshotFile(): boolean {
+  if (Platform.OS === "web") return true;
+  let allDeleted = true;
   for (const file of [getBackupFile(), getBackupTempFile()]) {
     try {
       if (file.exists) {
         file.delete();
       }
     } catch (err) {
+      allDeleted = false;
       console.warn("Failed to delete progress backup file:", err);
     }
   }
+  return allDeleted;
 }

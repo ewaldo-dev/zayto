@@ -20,6 +20,8 @@ export const CLOUD_BACKUP_ENABLED_META_KEY = "cloud_backup_enabled";
 export const CLOUD_BACKUP_NOTICE_SEEN_META_KEY = "cloud_backup_notice_seen";
 export const CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY = "cloud_backup_last_synced_at";
 export const WELCOME_BACK_PENDING_META_KEY = "welcome_back_pending";
+export const BACKUP_RECONCILED_META_KEY = "backup_reconciled_v1";
+export const SPEAKING_PROGRESS_MIGRATED_META_KEY = "speaking_progress_migrated_v1";
 export const SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY = "srs_meaning_qualified_backfilled";
 
 /**
@@ -39,7 +41,7 @@ export const BACKUP_META_ALLOWLIST_KEYS = [
   CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
 ] as const;
 
-export const BACKUP_META_ALLOWLIST_PREFIXES = [
+const BACKUP_META_ALLOWLIST_PREFIXES = [
   "reading_bookmark:",
   "reading_ex_progress:",
 ] as const;
@@ -369,6 +371,25 @@ export function parseAndValidateProgressBackup(raw: string): ProgressBackupPaylo
 }
 
 /**
+ * Returns true when an SRS card has actual learner history rather than being a
+ * bundled `status = 'new'` placeholder row shipped in `surayt.db`.
+ */
+export function isStudiedSrsCard(
+  card: Pick<
+    BackupSrsCardRecord,
+    "status" | "repetitions" | "totalReviews" | "lapses" | "lastReviewedAt"
+  >
+): boolean {
+  return (
+    card.status !== "new" ||
+    card.repetitions > 0 ||
+    card.totalReviews > 0 ||
+    card.lapses > 0 ||
+    card.lastReviewedAt !== null
+  );
+}
+
+/**
  * Returns true when the payload contains actual learning progress (not just onboarding).
  * Used to decide whether `/welcome-back` should be shown after restore.
  */
@@ -378,7 +399,7 @@ export function hasRestoredLearningProgress(payload: ProgressBackupPayload): boo
   );
   return (
     hasXpOrActivity ||
-    payload.srsCards.length > 0 ||
+    payload.srsCards.some(isStudiedSrsCard) ||
     payload.examResults.length > 0 ||
     payload.studyMilestones.length > 0 ||
     payload.speakingProgress.length > 0

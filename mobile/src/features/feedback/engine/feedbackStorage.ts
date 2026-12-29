@@ -45,7 +45,7 @@ export async function persistFeedbackScreenshotWithBytes(
     const bytes = await source.bytes();
     const target = new File(dir, `${feedbackId}.jpg`);
     target.create({ overwrite: true });
-    target.write(bytes);
+    await target.write(bytes);
     try {
       if (source.exists) source.delete();
     } catch {

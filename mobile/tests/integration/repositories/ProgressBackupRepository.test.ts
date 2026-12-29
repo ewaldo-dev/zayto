@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { ProgressBackupRepository } from "../../../src/core/db/repositories/ProgressBackupRepository";
 import {
+  BACKUP_RECONCILED_META_KEY,
   CLOUD_BACKUP_ENABLED_META_KEY,
   CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY,
   CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
@@ -377,7 +378,11 @@ describe("ProgressBackupRepository integration", () => {
         .all()
         .map((r) => r.key)
         .sort();
-      expect(remainingKeys).toEqual(["content_version", SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY]);
+      expect(remainingKeys).toEqual([
+        BACKUP_RECONCILED_META_KEY,
+        "content_version",
+        SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY,
+      ]);
     } finally {
       sqlDb.close();
     }

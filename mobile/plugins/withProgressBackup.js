@@ -33,8 +33,11 @@ const DATA_EXTRACTION_RULES_XML = `<?xml version="1.0" encoding="utf-8"?>
 `;
 
 const IOS_HELPER_MARKER = "excludeLocalOnlyDirectoriesFromBackup";
-const IOS_HELPER_METHOD = `
-  private func excludeLocalOnlyDirectoriesFromBackup() {
+const IOS_HELPER_EXTENSION = `
+private extension AppDelegate {
+  // iOS iCloud Backup excludes only these known local-only directories under Documents/.
+  // Keep new local-only files in Caches/ or add their folder here so they never upload.
+  func excludeLocalOnlyDirectoriesFromBackup() {
     let fileManager = FileManager.default
     guard let documentsUrl = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
       return
@@ -51,6 +54,7 @@ const IOS_HELPER_METHOD = `
       }
     }
   }
+}
 `;
 
 /**
@@ -89,16 +93,12 @@ function injectIosBackupExclusion(contents) {
     return contents;
   }
 
-  let updated = contents.replace(
+  const updated = contents.replace(
     returnAnchor,
     `excludeLocalOnlyDirectoriesFromBackup()\n    ${returnAnchor}`
   );
 
-  const lastBraceIdx = updated.lastIndexOf("}");
-  if (lastBraceIdx !== -1) {
-    updated = `${updated.slice(0, lastBraceIdx)}${IOS_HELPER_METHOD}\n${updated.slice(lastBraceIdx)}`;
-  }
-  return updated;
+  return `${updated.trimEnd()}\n${IOS_HELPER_EXTENSION}`;
 }
 
 /**

@@ -93,6 +93,9 @@ const mockRepo = {
   setLastSyncedAtMs: jest.fn(),
   isWelcomeBackPending: jest.fn(() => false),
   setWelcomeBackPending: jest.fn(),
+  isBackupReconciled: jest.fn(() => true),
+  setBackupReconciled: jest.fn(),
+  getProgressStateSignature: jest.fn(() => "sig_initial"),
   exportProgressSnapshot: jest.fn<ProgressBackupPayload, [number?]>(),
   restoreProgressSnapshot: jest.fn(() => ({
     showWelcomeBack: true,
@@ -155,6 +158,9 @@ describe("progressBackupService", () => {
   });
 
   test("overwrites an existing snapshot safely on a second sync via moveSync({ overwrite: true })", () => {
+    mockRepo.getProgressStateSignature
+      .mockReturnValueOnce("sig_xp_20")
+      .mockReturnValueOnce("sig_xp_50");
     mockRepo.exportProgressSnapshot
       .mockReturnValueOnce(makePayload(20, 1700000001000))
       .mockReturnValueOnce(makePayload(50, 1700000002000));
@@ -176,10 +182,11 @@ describe("progressBackupService", () => {
     expect(mockCheckpointDatabaseWal).toHaveBeenNthCalledWith(2, "TRUNCATE");
   });
 
-  test("keeps read-only sessions a true no-op on background when disk snapshot matches DB", () => {
+  test("keeps read-only sessions a true no-op on background when DB signature is unchanged", () => {
     const existing = makePayload(40, 1700000000000);
     mockFiles.set(TARGET_URI, serializeProgressBackup(existing));
     mockRepo.getLastSyncedAtMs.mockReturnValue(1700000000000);
+    mockRepo.getProgressStateSignature.mockReturnValue("sig_xp_40");
     mockRepo.exportProgressSnapshot.mockReturnValue(makePayload(40, 1700009999999));
 
     const startup = reconcileBackupOnStartup(false, 1700005000000);
@@ -188,7 +195,6 @@ describe("progressBackupService", () => {
 
     const bgSync = syncProgressBackupSnapshot({
       checkpointMode: "TRUNCATE",
-      checkFallbackDiff: true,
       nowMs: 1700009999999,
     });
     expect(bgSync).toBeNull();
@@ -196,15 +202,17 @@ describe("progressBackupService", () => {
     expect(mockRepo.setLastSyncedAtMs).not.toHaveBeenCalled();
   });
 
-  test("catches unflagged DB mutations via background diff fallback", () => {
+  test("catches unflagged DB mutations via lightweight signature check on background", () => {
     const existing = makePayload(40, 1700000000000);
     mockFiles.set(TARGET_URI, serializeProgressBackup(existing));
+    mockRepo.getProgressStateSignature
+      .mockReturnValueOnce("sig_xp_40")
+      .mockReturnValueOnce("sig_xp_65");
     mockRepo.exportProgressSnapshot.mockReturnValue(makePayload(65, 1700009999999));
 
     reconcileBackupOnStartup(false, 1700005000000);
     const bgSync = syncProgressBackupSnapshot({
       checkpointMode: "TRUNCATE",
-      checkFallbackDiff: true,
       nowMs: 1700009999999,
     });
     expect(bgSync).toBe(1700009999999);

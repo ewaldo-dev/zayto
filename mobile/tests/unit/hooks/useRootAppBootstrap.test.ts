@@ -40,6 +40,8 @@ const mockReconcileBackupOnStartup = jest.fn((_wasFresh?: boolean) => ({
 }));
 const mockSyncProgressBackupSnapshot = jest.fn((_opts?: unknown) => null);
 
+const mockResetProgressBackupRuntimeState = jest.fn();
+
 jest.mock("../../../src/db/client", () => ({
   initializeDatabase: () => mockInitDb(),
   consumeFreshDatabaseImportFlag: () => mockConsumeFreshDbFlag(),
@@ -47,6 +49,7 @@ jest.mock("../../../src/db/client", () => ({
 
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   reconcileBackupOnStartup: (wasFresh: boolean) => mockReconcileBackupOnStartup(wasFresh),
+  resetProgressBackupRuntimeState: () => mockResetProgressBackupRuntimeState(),
   syncProgressBackupSnapshot: (opts: unknown) => mockSyncProgressBackupSnapshot(opts),
 }));
 
@@ -77,6 +80,12 @@ jest.mock("../../../src/core/db/repositories", () => ({
   feedbackRepository: {
     getCrashReportingEnabled: () => true,
     getShakeEnabled: () => false,
+  },
+  progressBackupRepository: {
+    isBackupNoticeSeen: () => false,
+    isWelcomeBackPending: () => false,
+    getBackupEnabled: () => true,
+    getLastSyncedAtMs: () => null,
   },
 }));
 

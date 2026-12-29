@@ -3,9 +3,14 @@ import { AppState } from "react-native";
 import { consumeFreshDatabaseImportFlag, initializeDatabase } from "../db/client";
 import {
   reconcileBackupOnStartup,
+  resetProgressBackupRuntimeState,
   syncProgressBackupSnapshot,
 } from "../core/backup/progressBackupService";
-import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
+import {
+  feedbackRepository,
+  progressBackupRepository,
+  studyContentRepository,
+} from "../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
@@ -69,6 +74,14 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         }
         if (!hydratedByDevSeed) {
           hydrateUserPreferencesFromDb();
+        } else {
+          resetProgressBackupRuntimeState();
+          backupStartup = {
+            restoredFromBackup: false,
+            showWelcomeBack: progressBackupRepository.isWelcomeBackPending(),
+            backupEnabled: progressBackupRepository.getBackupEnabled(),
+            lastSyncedAtMs: progressBackupRepository.getLastSyncedAtMs(),
+          };
         }
         try {
           syncUserStatsFromDb();
@@ -79,6 +92,7 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
           store.setLegalAccepted(legalAccepted);
           store.setCloudBackupEnabled(backupStartup.backupEnabled);
           store.setCloudBackupLastSyncedAtMs(backupStartup.lastSyncedAtMs);
+          store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
           store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
           store.setCrashReportingEnabled(crashReportingEnabled);
           syncSentryActivation(legalAccepted, crashReportingEnabled);
@@ -122,7 +136,6 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         try {
           const syncedAtMs = syncProgressBackupSnapshot({
             checkpointMode: "TRUNCATE",
-            checkFallbackDiff: true,
           });
           if (syncedAtMs !== null) {
             useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
