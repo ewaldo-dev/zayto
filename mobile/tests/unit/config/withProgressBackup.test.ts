@@ -145,7 +145,7 @@ describe("withProgressBackup Expo config plugin", () => {
 
     const out = modResults.contents;
     expect(out).toContain("excludeLocalOnlyDirectoriesFromBackup()");
-    expect(out).toContain('for dirName in ["SQLite", "feedback"]');
+    expect(out).toContain('for dirName in ["SQLite", "feedback", "backup_local"]');
     const createIdx = out.indexOf("createDirectory(at: dirUrl, withIntermediateDirectories: true)");
     const excludeIdx = out.indexOf("values.isExcludedFromBackup = true");
     expect(createIdx).toBeGreaterThan(-1);

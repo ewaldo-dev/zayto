@@ -1,4 +1,4 @@
-import { asc, eq, gt, inArray, isNotNull, like, ne, or, sql } from "drizzle-orm";
+import { asc, eq, inArray, like, sql } from "drizzle-orm";
 import {
   appMeta,
   dailyActivity,
@@ -12,57 +12,38 @@ import {
 import {
   BACKUP_META_ALLOWLIST_KEYS,
   BACKUP_RECONCILED_META_KEY,
+  BACKUP_RESTORE_ISSUE_META_KEY,
+  BACKUP_SNAPSHOT_SIGNATURE_META_KEY,
+  BackupRestoreIssue,
   CLOUD_BACKUP_ENABLED_META_KEY,
   CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY,
   CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
-  hasRestoredLearningProgress,
   isBackupAllowlistedMetaKey,
-  isStudiedSrsCard,
+  LAST_MANUAL_EXPORT_AT_META_KEY,
   PROGRESS_BACKUP_SCHEMA_VERSION,
   ProgressBackupPayload,
-  SPEAKING_PROGRESS_MIGRATED_META_KEY,
+  RESTORED_SNAPSHOT_AT_META_KEY,
   SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
 } from "../../backup/progressBackupModel";
 import { BaseRepository } from "./BaseRepository";
-
-const RESTORE_CHUNK_SIZE = 40;
-
-const STUDIED_SRS_CARD_WHERE = or(
-  ne(srsCards.status, "new"),
-  gt(srsCards.repetitions, 0),
-  gt(srsCards.totalReviews, 0),
-  gt(srsCards.lapses, 0),
-  isNotNull(srsCards.lastReviewedAt)
-);
-
-const DEFAULT_NEW_SRS_CARD_RESET = {
-  status: "new" as const,
-  easinessFactor: 2.5,
-  stability: 0,
-  difficulty: 5,
-  intervalDays: 0,
-  repetitions: 0,
-  lapses: 0,
-  correctStreak: 0,
-  totalReviews: 0,
-  totalCorrect: 0,
-  avgResponseMs: 0,
-  lastReviewedAt: null,
-  nextReviewAt: 0,
-  meaningQualified: 0,
-};
+import {
+  DEFAULT_NEW_SRS_CARD_RESET,
+  RestoreMode,
+  RestoreProgressSnapshotResult,
+  restoreSnapshotInTransaction,
+  STUDIED_SRS_CARD_WHERE,
+} from "./progressSnapshotRestore";
 
 const USER_META_KEYS_TO_RESET: readonly string[] = [
   ...BACKUP_META_ALLOWLIST_KEYS,
   CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
+  BACKUP_SNAPSHOT_SIGNATURE_META_KEY,
+  BACKUP_RESTORE_ISSUE_META_KEY,
+  RESTORED_SNAPSHOT_AT_META_KEY,
+  LAST_MANUAL_EXPORT_AT_META_KEY,
 ];
-
-export interface RestoreProgressSnapshotResult {
-  showWelcomeBack: boolean;
-  lastSyncedAtMs: number | null;
-}
 
 /**
  * Drizzle ORM repository for exporting, restoring, and resetting learner progress
@@ -110,11 +91,52 @@ export class ProgressBackupRepository extends BaseRepository {
     this.setMetaValue(CLOUD_BACKUP_NOTICE_SEEN_META_KEY, "1");
   }
 
-  public getLastSyncedAtMs(): number | null {
-    const raw = this.getMetaValue(CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY);
+  private getMetaTimestamp(key: string): number | null {
+    const raw = this.getMetaValue(key);
     if (!raw) return null;
     const parsed = Number.parseInt(raw, 10);
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  public getLastSyncedAtMs(): number | null {
+    return this.getMetaTimestamp(CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY);
+  }
+
+  public getRestoredSnapshotAtMs(): number | null {
+    return this.getMetaTimestamp(RESTORED_SNAPSHOT_AT_META_KEY);
+  }
+
+  public getLastManualExportAtMs(): number | null {
+    return this.getMetaTimestamp(LAST_MANUAL_EXPORT_AT_META_KEY);
+  }
+
+  public setLastManualExportAtMs(timestampMs: number): void {
+    this.setMetaValue(LAST_MANUAL_EXPORT_AT_META_KEY, String(Math.floor(timestampMs)));
+  }
+
+  public getSnapshotSignature(): string | null {
+    return this.getMetaValue(BACKUP_SNAPSHOT_SIGNATURE_META_KEY);
+  }
+
+  public setSnapshotSignature(signature: string | null): void {
+    if (signature === null) {
+      this.deleteMetaKey(BACKUP_SNAPSHOT_SIGNATURE_META_KEY);
+      return;
+    }
+    this.setMetaValue(BACKUP_SNAPSHOT_SIGNATURE_META_KEY, signature);
+  }
+
+  public getRestoreIssue(): BackupRestoreIssue | null {
+    const raw = this.getMetaValue(BACKUP_RESTORE_ISSUE_META_KEY);
+    return raw === "corrupt" || raw === "newer_version" || raw === "restore_available" ? raw : null;
+  }
+
+  public setRestoreIssue(issue: BackupRestoreIssue | null): void {
+    if (issue === null) {
+      this.deleteMetaKey(BACKUP_RESTORE_ISSUE_META_KEY);
+      return;
+    }
+    this.setMetaValue(BACKUP_RESTORE_ISSUE_META_KEY, issue);
   }
 
   public setLastSyncedAtMs(timestampMs: number | null): void {
@@ -300,139 +322,14 @@ export class ProgressBackupRepository extends BaseRepository {
   }
 
   /**
-   * Idempotently restores all learner progress tables and allowlisted `app_meta` keys
-   * in one synchronous transaction using chunked inserts with per-row error isolation.
-   * Never deletes bundled `srs_cards` rows: resets locally studied cards back to `'new'`
-   * via UPDATE and upserts restored studied cards on top.
+   * Restores a snapshot in one synchronous transaction. See `restoreSnapshotInTransaction`
+   * for the difference between `startup` and the all-or-nothing `import` mode.
    */
-  public restoreProgressSnapshot(payload: ProgressBackupPayload): RestoreProgressSnapshotResult {
-    const showWelcomeBack = hasRestoredLearningProgress(payload);
-    const lastSyncedAtMs =
-      Number.isFinite(payload.exportedAtMs) && payload.exportedAtMs > 0
-        ? Math.floor(payload.exportedAtMs)
-        : null;
-    const studiedCards = payload.srsCards.filter(isStudiedSrsCard);
-
-    this.db.transaction((tx) => {
-      tx.delete(srsReviewLogs).run();
-      tx.update(srsCards).set(DEFAULT_NEW_SRS_CARD_RESET).where(STUDIED_SRS_CARD_WHERE).run();
-      tx.delete(dailyActivity).run();
-      tx.delete(examResults).run();
-      tx.delete(studyMilestones).run();
-      tx.delete(speakingProgress).run();
-
-      const insertChunked = <T>(rows: readonly T[], runBatch: (batch: T[]) => void): void => {
-        for (let i = 0; i < rows.length; i += RESTORE_CHUNK_SIZE) {
-          const chunk = rows.slice(i, i + RESTORE_CHUNK_SIZE) as T[];
-          try {
-            runBatch(chunk);
-          } catch {
-            for (const row of chunk) {
-              try {
-                runBatch([row]);
-              } catch {
-                // Skip invalid row so remaining progress still restores cleanly.
-              }
-            }
-          }
-        }
-      };
-
-      insertChunked(studiedCards, (batch) => {
-        tx.insert(srsCards)
-          .values(batch)
-          .onConflictDoUpdate({
-            target: srsCards.itemId,
-            set: {
-              itemType: sql`excluded.item_type`,
-              status: sql`excluded.status`,
-              easinessFactor: sql`excluded.easiness_factor`,
-              stability: sql`excluded.stability`,
-              difficulty: sql`excluded.difficulty`,
-              intervalDays: sql`excluded.interval_days`,
-              repetitions: sql`excluded.repetitions`,
-              lapses: sql`excluded.lapses`,
-              correctStreak: sql`excluded.correct_streak`,
-              totalReviews: sql`excluded.total_reviews`,
-              totalCorrect: sql`excluded.total_correct`,
-              avgResponseMs: sql`excluded.avg_response_ms`,
-              lastReviewedAt: sql`excluded.last_reviewed_at`,
-              nextReviewAt: sql`excluded.next_review_at`,
-              meaningQualified: sql`excluded.meaning_qualified`,
-            },
-          })
-          .run();
-      });
-
-      insertChunked(payload.srsReviewLogs, (batch) => {
-        tx.insert(srsReviewLogs).values(batch).onConflictDoNothing().run();
-      });
-
-      insertChunked(payload.dailyActivity, (batch) => {
-        tx.insert(dailyActivity).values(batch).onConflictDoNothing().run();
-      });
-
-      insertChunked(payload.examResults, (batch) => {
-        tx.insert(examResults).values(batch).onConflictDoNothing().run();
-      });
-
-      insertChunked(payload.studyMilestones, (batch) => {
-        tx.insert(studyMilestones).values(batch).onConflictDoNothing().run();
-      });
-
-      insertChunked(payload.speakingProgress, (batch) => {
-        tx.insert(speakingProgress).values(batch).onConflictDoNothing().run();
-      });
-
-      for (const entry of payload.appMeta) {
-        if (!isBackupAllowlistedMetaKey(entry.key)) continue;
-        try {
-          tx.insert(appMeta)
-            .values({ key: entry.key, value: entry.value })
-            .onConflictDoUpdate({
-              target: appMeta.key,
-              set: { value: entry.value },
-            })
-            .run();
-        } catch {
-          // Skip invalid meta row.
-        }
-      }
-
-      const systemMeta: [string, string][] = [
-        [CLOUD_BACKUP_NOTICE_SEEN_META_KEY, "1"],
-        [WELCOME_BACK_PENDING_META_KEY, showWelcomeBack ? "1" : "0"],
-        [SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY, "1"],
-        [BACKUP_RECONCILED_META_KEY, "1"],
-      ];
-      if (payload.speakingProgress.length > 0) {
-        systemMeta.push([SPEAKING_PROGRESS_MIGRATED_META_KEY, "1"]);
-      }
-
-      for (const [key, value] of systemMeta) {
-        tx.insert(appMeta)
-          .values({ key, value })
-          .onConflictDoUpdate({ target: appMeta.key, set: { value } })
-          .run();
-      }
-
-      if (lastSyncedAtMs !== null) {
-        tx.insert(appMeta)
-          .values({
-            key: CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY,
-            value: String(lastSyncedAtMs),
-          })
-          .onConflictDoUpdate({
-            target: appMeta.key,
-            set: { value: String(lastSyncedAtMs) },
-          })
-          .run();
-      } else {
-        tx.delete(appMeta).where(eq(appMeta.key, CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY)).run();
-      }
-    });
-
-    return { showWelcomeBack, lastSyncedAtMs };
+  public restoreProgressSnapshot(
+    payload: ProgressBackupPayload,
+    mode: RestoreMode = "startup"
+  ): RestoreProgressSnapshotResult {
+    return this.db.transaction((tx) => restoreSnapshotInTransaction(tx, payload, mode));
   }
 
   /**
