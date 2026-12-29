@@ -19,13 +19,7 @@ import { SURAYT_FONTS } from "@/theme/typography";
 import { PressableScale } from "./PressableScale";
 
 export type SuryoyeButtonVariant =
-  | "primary"
-  | "secondary"
-  | "growth"
-  | "saffron"
-  | "terracotta"
-  | "error"
-  | "ghost";
+  "primary" | "secondary" | "growth" | "saffron" | "terracotta" | "error" | "ghost";
 export type SuryoyeButtonSize = "md" | "sm";
 export type SuryoyeButtonHaptic = "impact" | "selection" | "success" | "none";
 

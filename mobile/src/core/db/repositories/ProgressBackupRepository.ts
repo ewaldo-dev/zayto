@@ -121,11 +121,7 @@ export class ProgressBackupRepository extends BaseRepository {
       .from(srsReviewLogs)
       .orderBy(asc(srsReviewLogs.reviewedAt), asc(srsReviewLogs.id))
       .all();
-    const activity = this.db
-      .select()
-      .from(dailyActivity)
-      .orderBy(asc(dailyActivity.dateIso))
-      .all();
+    const activity = this.db.select().from(dailyActivity).orderBy(asc(dailyActivity.dateIso)).all();
     const exams = this.db.select().from(examResults).orderBy(asc(examResults.examKey)).all();
     const milestones = this.db
       .select()

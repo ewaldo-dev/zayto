@@ -115,9 +115,9 @@ describe("Dashboard backup upgrade banner", () => {
         backgroundColor: theme.oliveSoft,
       });
 
-      const linkTextStyle = StyleSheet.flatten(
-        getByText("Aanpassen").props.style as never
-      ) as { color?: string };
+      const linkTextStyle = StyleSheet.flatten(getByText("Aanpassen").props.style as never) as {
+        color?: string;
+      };
       expect(linkTextStyle.color).toBe(theme.primaryText);
 
       const linkBtn = getByLabelText("Aanpassen");

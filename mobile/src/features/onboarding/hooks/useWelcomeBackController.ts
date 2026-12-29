@@ -44,7 +44,13 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
   const scriptLearnedCount = scriptPhase.isSkipped
     ? 0
     : analyticsRepository.getScriptLearnedCount();
-  const progress = resolveLearningProgress(lessons, examResults, activeSessions, nowMs, scriptPhase);
+  const progress = resolveLearningProgress(
+    lessons,
+    examResults,
+    activeSessions,
+    nowMs,
+    scriptPhase
+  );
 
   const wordLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const useWordMetric = wordLearned > 0 || scriptPhase.isSkipped || scriptPhase.isCompleted;
@@ -58,8 +64,7 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
       : "Letters";
 
   const passedChapters = lessons.filter((l) => l.chapterState === "passed").length;
-  const completedLessonsCount =
-    passedChapters > 0 ? passedChapters : scriptPhase.completedCount;
+  const completedLessonsCount = passedChapters > 0 ? passedChapters : scriptPhase.completedCount;
   const completedLessonsLabel =
     passedChapters > 0
       ? completedLessonsCount === 1

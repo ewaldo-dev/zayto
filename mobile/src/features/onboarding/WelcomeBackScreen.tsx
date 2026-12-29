@@ -1,4 +1,12 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
 import {
@@ -63,7 +71,9 @@ export default function WelcomeBackScreen() {
             B šayno
           </Text>
 
-          <Text style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}>
+          <Text
+            style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}
+          >
             Welkom terug
           </Text>
           <Text

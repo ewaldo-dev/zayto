@@ -94,7 +94,10 @@ const mockRepo = {
   isWelcomeBackPending: jest.fn(() => false),
   setWelcomeBackPending: jest.fn(),
   exportProgressSnapshot: jest.fn<ProgressBackupPayload, [number?]>(),
-  restoreProgressSnapshot: jest.fn(() => ({ showWelcomeBack: true, lastSyncedAtMs: 1700000000000 })),
+  restoreProgressSnapshot: jest.fn(() => ({
+    showWelcomeBack: true,
+    lastSyncedAtMs: 1700000000000,
+  })),
   resetAllUserProgress: jest.fn(),
 };
 

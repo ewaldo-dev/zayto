@@ -616,14 +616,7 @@ describe("SettingsScreen", () => {
 
   test("renders plain ON backup meta line and opens BackupInfoSheet from inline Info icon", async () => {
     const now = new Date();
-    const todayTs = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      0,
-      57,
-      0
-    ).getTime();
+    const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 57, 0).getTime();
     useAppStore.setState({
       cloudBackupEnabled: true,
       cloudBackupLastSyncedAtMs: todayTs,
