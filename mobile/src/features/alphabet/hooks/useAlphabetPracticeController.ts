@@ -44,6 +44,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
   const [isFinished, setIsFinished] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
   const questionStartRef = useRef<number>(nowMs());
+  const finishingRef = useRef<boolean>(false);
 
   const current = questions[currentIndex] ?? null;
   const activeWriteTarget = useMemo(() => {
@@ -93,20 +94,28 @@ export function useAlphabetPracticeController(focusParam?: string) {
     }
   };
 
-  const handleNext = (overrideCorrectCount?: number) => {
+  const handleNext = async (overrideCorrectCount?: number) => {
     const effectiveCorrect = overrideCorrectCount ?? correctCount;
     if (currentIndex + 1 >= questions.length) {
+      if (finishingRef.current) return;
+      finishingRef.current = true;
       const accuracyPct = Math.round((effectiveCorrect / questions.length) * 100);
       const earnedXp = Math.max(5, effectiveCorrect * 2);
-      setIsFinished(true);
       try {
-        studyContentRepository.recordAlphabetQuizScore(accuracyPct);
-      } catch (err) {
-        console.warn("Failed to record alphabet quiz milestone:", err);
+        try {
+          studyContentRepository.recordAlphabetQuizScore(accuracyPct);
+        } catch (err) {
+          console.warn("Failed to record alphabet quiz milestone:", err);
+        }
+        try {
+          await recordLessonCompletion(earnedXp);
+        } catch (err) {
+          console.warn("Failed to record alphabet practice XP:", err);
+        }
+        setIsFinished(true);
+      } finally {
+        finishingRef.current = false;
       }
-      recordLessonCompletion(earnedXp).catch((err) => {
-        console.warn("Failed to record alphabet practice XP:", err);
-      });
       return;
     }
     setCurrentIndex((prev) => prev + 1);
@@ -121,7 +130,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     if (outcome.passed) {
       setCorrectCount(nextCorrect);
     }
-    handleNext(nextCorrect);
+    void handleNext(nextCorrect);
   };
 
   const replaceRemainingQuestions = (
@@ -164,6 +173,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
 
   const handleRestart = () => {
     triggerSelectionHaptic();
+    finishingRef.current = false;
     setQuestions(
       buildAlphabetQuiz(letters, vowels, {
         count: quizFocus === "write" ? 8 : ROUND_SIZE,

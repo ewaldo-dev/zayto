@@ -116,6 +116,7 @@ export default function LessonScreen() {
     return (
       <LessonSummaryView
         resolution={resolution}
+        completionSnapshot={ctrl.completionSnapshot}
         wordCount={ctrl.roundData?.batchWords.length ?? 0}
         accuracy={accuracy}
         sessionXp={ctrl.sessionXp}

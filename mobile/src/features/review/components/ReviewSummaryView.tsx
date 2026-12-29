@@ -1,16 +1,9 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
-import {
-  ResultHero,
-  SectionHeader,
-  SmoothProgressBar,
-  SummaryStatTile,
-  SurfaceCard,
-  SuryoyeButton,
-} from "@suryoye-ui";
-import { SURAYT_FONTS } from "../../../theme/typography";
+import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react-native";
+import { GoalProgressCard, ResultHero, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
@@ -57,8 +50,8 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const mixLabel =
     wordCount > 0 && scriptCount > 0 ? "Woorden en tekens" : scriptCount > 0 ? "Tekens" : "Woorden";
 
-  const dailyPct = Math.min(100, Math.round((todayXp / Math.max(1, dailyGoalXp)) * 100));
-  const dailyGoalReached = todayXp >= dailyGoalXp;
+  const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
+  const goalTitle = currentStreak > 0 ? `Dagdoel (${currentStreak}d reeks)` : "Dagdoel";
   const allDueFinished = mode === "due" && remainingDueCount === 0;
 
   useStoreReviewPrompt({
@@ -104,32 +97,15 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
           <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
         </View>
 
-        <SurfaceCard tone="elevated" padding="md" style={styles.goalCard}>
-          <SectionHeader
-            variant="title"
-            icon={
-              <Flame
-                size={15}
-                color={dailyGoalReached ? theme.oliveText : theme.saffronText}
-                fill={dailyGoalReached ? theme.olive : theme.saffronText}
-              />
-            }
-            title={`Dagdoel (${currentStreak}d reeks)`}
-            right={
-              <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
-                {todayXp} / {dailyGoalXp} XP
-              </Text>
-            }
-            style={styles.goalHeader}
+        <View style={styles.goalWrap}>
+          <GoalProgressCard
+            title={goalTitle}
+            meta={daily.metaNl}
+            progressPct={daily.pct}
+            hint={daily.hintNl}
+            tone={daily.reached ? "olive" : "saffron"}
           />
-          <SmoothProgressBar
-            fullWidth
-            progressPct={Math.max(dailyPct, todayXp > 0 ? 5 : 0)}
-            trackColor={theme.surface}
-            fillColor={dailyGoalReached ? theme.olive : theme.saffronIndicator}
-            height={7}
-          />
-        </SurfaceCard>
+        </View>
 
         <View style={styles.actions}>
           {canContinueDue ? (
@@ -180,20 +156,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingVertical: 18,
   },
   hero: {
-    marginBottom: 22,
+    marginBottom: 18,
   },
   kpiRow: { flexDirection: "row", gap: 10, width: "100%", marginBottom: 14 },
-  goalCard: {
+  goalWrap: {
     width: "100%",
-    marginBottom: 22,
+    marginBottom: 20,
   },
-  goalHeader: {
-    marginBottom: 8,
-  },
-  goalMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   actions: { width: "100%", gap: 10 },
   fullWidthBtn: { width: "100%" },
 });

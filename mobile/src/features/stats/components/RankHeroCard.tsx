@@ -11,6 +11,7 @@ import Animated, {
 import Svg, { Circle } from "react-native-svg";
 import { BookCheck, Flame, Target } from "lucide-react-native";
 import { LevelBadge, Pill } from "@suryoye-ui";
+import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { LevelProgress } from "../../../engine/levels";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
@@ -46,11 +47,12 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const reduceMotion = Boolean(useReducedMotion());
+  const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const safeGoal = Math.max(1, dailyGoalXp);
-  const dailyRatio = Math.max(0, Math.min(1, todayXp / safeGoal));
+  const dailyRatio = daily.dailyGoalXp > 0 ? Math.max(0, Math.min(1, daily.todayXp / safeGoal)) : 0;
   const levelRatio = Math.max(0, Math.min(1, levelProgress.progressPercent / 100));
   const dailyPct = Math.round(dailyRatio * 100);
-  const dailyGoalReached = todayXp >= safeGoal;
+  const dailyGoalReached = daily.reached;
 
   const animLevel = useSharedValue(reduceMotion ? levelRatio : 0);
   const animDaily = useSharedValue(reduceMotion ? dailyRatio : 0);
@@ -174,7 +176,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 style={styles.dailyIcon}
               />
               <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
-                Vandaag: {todayXp}/{dailyGoalXp} XP{dailyGoalReached ? " (doel behaald)" : ""}
+                {daily.inlineStatusNl}
               </Text>
             </View>
             <View

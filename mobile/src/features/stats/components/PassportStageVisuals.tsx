@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { EmptyStateView, SectionHeader } from "@suryoye-ui";
+import { normalizeSegmentedBarPcts } from "../../../core/progress/goalGradientModel";
 import { VocabularyBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
@@ -93,6 +94,10 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
   const newWordsCount = hasWords ? Math.max(0, totalWords - learnedWords) : 0;
   const masteredPct = hasWords ? (breakdown.masteredCount / totalWords) * 100 : 0;
   const inProgressPct = hasWords ? (inProgressWords / totalWords) * 100 : 0;
+  const [visibleMasteredPct, visibleInProgressPct] = normalizeSegmentedBarPcts([
+    masteredPct,
+    inProgressPct,
+  ]);
 
   return (
     <View style={[styles.sectionBlock, styles.vocabDivider, { borderTopColor: theme.border }]}>
@@ -111,19 +116,19 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
       {hasWords ? (
         <>
           <View style={[styles.vocabTrack, { backgroundColor: theme.surface }]}>
-            {masteredPct > 0 && (
+            {visibleMasteredPct > 0 && (
               <View
                 style={[
                   styles.vocabSegment,
-                  { width: `${masteredPct}%`, backgroundColor: theme.olive },
+                  { width: `${visibleMasteredPct}%`, backgroundColor: theme.olive },
                 ]}
               />
             )}
-            {inProgressPct > 0 && (
+            {visibleInProgressPct > 0 && (
               <View
                 style={[
                   styles.vocabSegment,
-                  { width: `${inProgressPct}%`, backgroundColor: theme.saffronIndicator },
+                  { width: `${visibleInProgressPct}%`, backgroundColor: theme.saffronIndicator },
                 ]}
               />
             )}

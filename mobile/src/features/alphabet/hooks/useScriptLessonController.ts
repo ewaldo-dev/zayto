@@ -195,6 +195,7 @@ export function useScriptLessonController({
   const stepStartRef = useRef<number>(0);
   const completedSpeakStepRef = useRef<Set<number>>(new Set());
   const pendingSpeakPersistRef = useRef<Promise<unknown>>(Promise.resolve());
+  const finishingRef = useRef<boolean>(false);
 
   if (paramsKey !== trackedParamsKey) {
     const freshDeck = buildDeckForParams(silentMode, false);
@@ -217,6 +218,7 @@ export function useScriptLessonController({
 
   useEffect(() => {
     completedSpeakStepRef.current = new Set();
+    finishingRef.current = false;
   }, [paramsKey]);
 
   const activeStep = queue[stepIndex] ?? null;
@@ -282,73 +284,80 @@ export function useScriptLessonController({
     }
   }, [activeStep, summaryMeta, silentMode, autoPlayAudio, showBriefing]);
 
-  const finishLesson = (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
-    if (!deck) return;
+  const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
+    if (!deck || finishingRef.current) return;
+    finishingRef.current = true;
 
-    const persistAfterPendingSpeak = (remainingXp: number, label: string) => {
-      pendingSpeakPersistRef.current
-        .then(() => recordLessonCompletion(remainingXp))
-        .catch((err) => {
-          console.warn(label, err);
-        })
-        .finally(() => {
-          useAppStore.getState().triggerPendingLevelUp();
-        });
+    const persistAfterPendingSpeak = async (remainingXp: number, label: string) => {
+      try {
+        await pendingSpeakPersistRef.current;
+        await recordLessonCompletion(remainingXp);
+      } catch (err) {
+        console.warn(label, err);
+      }
     };
 
-    if (isSpeakingCatchUpMode) {
-      const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
-      const earnedXp = finalSpeakBonusXp > 0 ? Math.max(5, finalSpeakBonusXp) : 0;
-      const remainingXp = Math.max(0, earnedXp - finalSpeakBonusXp);
-      setSummaryMeta({
-        accuracyPct: 100,
-        passed: true,
-        earnedXp,
-        spokenCoverage: {
-          spoken: speakingSummary.spokenCount,
-          total: speakingSummary.totalCount,
-        },
-      });
-      if (earnedXp > 0) {
-        persistAfterPendingSpeak(remainingXp, "Failed to record speaking catch-up XP:");
-      } else {
+    try {
+      if (isSpeakingCatchUpMode) {
+        const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
+        const earnedXp = finalSpeakBonusXp > 0 ? Math.max(5, finalSpeakBonusXp) : 0;
+        const remainingXp = Math.max(0, earnedXp - finalSpeakBonusXp);
+        if (earnedXp > 0) {
+          await persistAfterPendingSpeak(remainingXp, "Failed to record speaking catch-up XP:");
+        }
+        setSummaryMeta({
+          accuracyPct: 100,
+          passed: true,
+          earnedXp,
+          spokenCoverage: {
+            spoken: speakingSummary.spokenCount,
+            total: speakingSummary.totalCount,
+          },
+        });
         useAppStore.getState().triggerPendingLevelUp();
+        return;
       }
-      return;
-    }
 
-    const totalBase = Math.max(1, deck.totalQuizQuestions);
-    const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
-    const earnedXp = Math.max(
-      10,
-      finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
-    );
-    const remainingLessonXp = Math.max(0, earnedXp - finalSpeakBonusXp);
-    let passed = true;
-    let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
-    if (isRemediationMode) {
-      examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
-    } else if (!isWeakMode) {
-      const res = studyContentRepository.recordScriptLessonCompletion(
-        deck.lesson.id,
-        accuracyPct,
-        SCRIPT_PASS_THRESHOLD_PCT
+      const totalBase = Math.max(1, deck.totalQuizQuestions);
+      const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
+      const earnedXp = Math.max(
+        10,
+        finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
       );
-      passed = res.passed;
-      const progressMap = studyContentRepository.getScriptLessonProgress();
-      const phaseSummary = resolveScriptPhaseSummary(progressMap, false);
-      scriptProgress = {
-        completedLessons: phaseSummary.completedCount,
-        totalLessons: phaseSummary.totalCount,
-      };
+      const remainingLessonXp = Math.max(0, earnedXp - finalSpeakBonusXp);
+      let passed = true;
+      let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
+      try {
+        if (isRemediationMode) {
+          examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
+        } else if (!isWeakMode) {
+          const res = studyContentRepository.recordScriptLessonCompletion(
+            deck.lesson.id,
+            accuracyPct,
+            SCRIPT_PASS_THRESHOLD_PCT
+          );
+          passed = res.passed;
+          const progressMap = studyContentRepository.getScriptLessonProgress();
+          const phaseSummary = resolveScriptPhaseSummary(progressMap, false);
+          scriptProgress = {
+            completedLessons: phaseSummary.completedCount,
+            totalLessons: phaseSummary.totalCount,
+          };
+        }
+      } catch (err) {
+        console.warn("Failed to record script lesson completion state:", err);
+      }
+      await persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:");
+      setSummaryMeta({
+        accuracyPct,
+        passed,
+        earnedXp,
+        scriptProgress,
+      });
+      useAppStore.getState().triggerPendingLevelUp();
+    } finally {
+      finishingRef.current = false;
     }
-    setSummaryMeta({
-      accuracyPct,
-      passed,
-      earnedXp,
-      scriptProgress,
-    });
-    persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:");
   };
 
   const handleStartFromBriefing = () => {
@@ -395,7 +404,7 @@ export function useScriptLessonController({
       return;
     }
     if (stepIndex + 1 >= queue.length) {
-      finishLesson(firstPassCorrect);
+      void finishLesson(firstPassCorrect);
       return;
     }
     triggerSelectionHaptic();

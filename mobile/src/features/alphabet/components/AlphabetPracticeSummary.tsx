@@ -2,7 +2,9 @@ import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Award, RotateCcw } from "lucide-react-native";
-import { ResultHero, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import { GoalProgressCard, ResultHero, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
+import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 
@@ -20,6 +22,9 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+  const todayXp = useAppStore((s) => s.todayXp);
+  const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const accuracyPct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
   const earnedXp = Math.max(5, correctCount * 2);
 
@@ -47,6 +52,16 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
           />
           <SummaryStatTile value={`${accuracyPct}%`} label="Score" tone="olive" compact />
           <SummaryStatTile value={`+${earnedXp} XP`} label="Beloning" tone="primary" compact />
+        </View>
+
+        <View style={styles.goalWrap}>
+          <GoalProgressCard
+            title="Dagdoel"
+            meta={daily.metaNl}
+            progressPct={daily.pct}
+            hint={daily.hintNl}
+            tone={daily.reached ? "olive" : "saffron"}
+          />
         </View>
 
         <View style={styles.actions}>
@@ -77,17 +92,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingVertical: 18,
     ...centeredContentStyle,
   },
   hero: {
-    marginBottom: 22,
+    marginBottom: 18,
   },
   statsRow: {
     flexDirection: "row",
     gap: 10,
     width: "100%",
-    marginBottom: 24,
+    marginBottom: 14,
+  },
+  goalWrap: {
+    width: "100%",
+    marginBottom: 20,
   },
   actions: {
     width: "100%",

@@ -1,13 +1,13 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Award, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
+import { ArrowRight, Award, Flame, RotateCcw } from "lucide-react-native";
+import { GoalProgressCard, ResultHero, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
 import {
-  ResultHero,
-  SmoothProgressBar,
-  SummaryStatTile,
-  SurfaceCard,
-  SuryoyeButton,
-} from "@suryoye-ui";
+  computeVisibleProgressPct,
+  formatDailyGoalProgressNl,
+  formatMilestoneProximityNl,
+} from "../../../core/progress/goalGradientModel";
+import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
@@ -40,14 +40,23 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+  const todayXp = useAppStore((s) => s.todayXp);
+  const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
     !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);
   const completedLessons = scriptProgress?.completedLessons ?? 0;
   const totalLessons = scriptProgress?.totalLessons ?? 0;
-  const progressPct =
-    totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0;
+  const progressPct = computeVisibleProgressPct(completedLessons, totalLessons);
+  const scriptHint = formatMilestoneProximityNl(
+    completedLessons,
+    totalLessons,
+    "les",
+    "lessen",
+    "Fasetoets 1"
+  );
   const allScriptLessonsDone = totalLessons > 0 && completedLessons >= totalLessons;
 
   useStoreReviewPrompt({
@@ -98,30 +107,23 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
       </View>
 
       {showScriptProgress && (
-        <SurfaceCard tone="elevated" padding="md" style={styles.progressCard}>
-          <View style={styles.progressHeader}>
-            <View style={styles.progressLeft}>
-              {allScriptLessonsDone ? (
-                <CheckCircle2 size={15} color={theme.oliveText} />
-              ) : (
-                <BookOpen size={15} color={theme.oliveText} />
-              )}
-              <Text style={[styles.progressTitle, { color: theme.textPrimary }]}>
-                Voortgang schrift
+        <View style={styles.progressWrap}>
+          <GoalProgressCard
+            title="Voortgang schrift"
+            meta={`${completedLessons} van ${totalLessons} lessen`}
+            progressPct={progressPct}
+            hint={scriptHint}
+            tone="olive"
+          />
+          {daily.todayXp > 0 && (
+            <View style={styles.dailyInlineRow}>
+              <Flame size={14} color={daily.reached ? theme.oliveText : theme.saffronText} />
+              <Text style={[styles.dailyInlineText, { color: theme.textSecondary }]}>
+                {daily.compactInlineNl}
               </Text>
             </View>
-            <Text style={[styles.progressMeta, { color: theme.textSecondary }]}>
-              {completedLessons} van {totalLessons} lessen
-            </Text>
-          </View>
-          <SmoothProgressBar
-            fullWidth
-            progressPct={Math.max(progressPct, completedLessons > 0 ? 5 : 0)}
-            trackColor={theme.surface}
-            fillColor={theme.olive}
-            height={7}
-          />
-        </SurfaceCard>
+          )}
+        </View>
       )}
 
       {isSpeakingCatchUpMode ? (
@@ -191,30 +193,35 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
+    padding: 20,
     gap: 12,
   },
   statsRow: {
     flexDirection: "row",
     gap: 12,
-    marginVertical: 4,
+    marginVertical: 2,
     width: "100%",
     maxWidth: 320,
   },
-  progressCard: {
+  progressWrap: {
     width: "100%",
     maxWidth: 320,
-    marginVertical: 4,
+    gap: 8,
+    marginVertical: 2,
   },
-  progressHeader: {
+  dailyInlineRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: 6,
   },
-  progressLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
-  progressTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  progressMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
+  dailyInlineText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 16,
+    flexShrink: 1,
+  },
   actionBtn: {
     width: "100%",
     maxWidth: 320,

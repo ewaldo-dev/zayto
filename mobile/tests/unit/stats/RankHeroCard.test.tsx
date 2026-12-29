@@ -104,4 +104,23 @@ describe("RankHeroCard", () => {
     expect(StyleSheet.flatten(learnedValue.props.style).fontVariant).toEqual(["tabular-nums"]);
     expect(getByRole("progressbar").props.accessibilityValue.now).toBe(40);
   });
+
+  test("uses Small-Area remaining XP copy at >= 50% of daily goal", async () => {
+    const { getByText } = await render(
+      <RankHeroCard
+        levelProgress={makeLevelProgress(5, 1)}
+        todayXp={75}
+        dailyGoalXp={100}
+        currentStreak={3}
+        longestStreak={3}
+        learnedKpi={{
+          shortLabelNl: "40 woorden geleerd",
+          valueLabel: "40",
+          captionNl: "Woorden geleerd",
+        }}
+      />
+    );
+
+    expect(getByText("Vandaag: 75/100 XP (nog 25 XP)")).toBeTruthy();
+  });
 });
