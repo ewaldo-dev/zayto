@@ -1,6 +1,6 @@
 # Code Audit: Zayto Mobile (React Native / Expo)
 
-**Status:** Done (archived 2026-12-29). All 19 Priority Matrix items are closed (18 Done, 1 Won't migrate with hardened replacement in `f7019fe`). Follow-up UI cleanup continues in [mobile-code-audit-2.md](../mobile-code-audit-2.md).
+**Status:** Done (archived 2026-12-29). All 19 Priority Matrix items are closed (18 Done, 1 Won't migrate with hardened replacement in `f7019fe`). Follow-up UI cleanup continued in [mobile-code-audit-2.md](mobile-code-audit-2.md).
 
 Date: 2026-12-25 (completed and archived 2026-12-29)
 Scope: `mobile/` (Expo app). Original audit was read-only; status notes below track completed refactors.
@@ -431,4 +431,4 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 | `useKeyboardHeight` lift style/container (3.5) | Low | Low | Low | Done (`keyboardLiftStyle` returned from `useKeyboardHeight`; adopted in `LessonScreen`, `ReviewSessionScreen`, `ExamScreen`; `useKeyboardHeight.test.ts`) |
 | mm:ss formatter and typed route casts (3.6) | Low | Low | Low | Done (`engine/timeFormat.ts` + `timeFormat.test.ts`; all 67 `as any` route casts removed across 15 files; 0 `\bas any\b` in `mobile/src/`) |
 
-Archive note (2026-12-29): all items in this audit are complete or explicitly closed (`AudioPlaylist` rejected on Expo SDK 58; `useAudioSequencePlayer` hardened in `f7019fe`). Active follow-up work is tracked in [mobile-code-audit-2.md](../mobile-code-audit-2.md).
+Archive note (2026-12-29): all items in this audit are complete or explicitly closed (`AudioPlaylist` rejected on Expo SDK 58; `useAudioSequencePlayer` hardened in `f7019fe`). Follow-up work was tracked in [mobile-code-audit-2.md](mobile-code-audit-2.md).

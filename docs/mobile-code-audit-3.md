@@ -4,7 +4,7 @@ Date: 2026-12-29
 Scope: Read-only audit of shared UI adoption, remaining duplications, and primitive API health across
 `mobile/src/` (React Native / Expo). No application code was changed.
 Baseline: `mobile/src/components/suryoye-ui/` (30 primitives + barrel), `ADR-019` through `ADR-021`
-in `docs/decisions.md`, `docs/mobile-code-audit-2.md`, and `AGENTS.md`.
+in `docs/decisions.md`, `docs/completed/mobile-code-audit-2.md`, and `AGENTS.md`.
 
 ## 1. Current Adoption Snapshot
 

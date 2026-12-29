@@ -1,5 +1,9 @@
 # Shared UI Components Audit: Zayto Mobile (Round 2)
 
+**Status:** Done (archived 2026-12-29). All Priority Matrix items are completed. One manual check is
+still open: keyboard and safe-area behavior of `BottomDock` (3.10) on a device. Follow-up UI cleanup
+continues in [mobile-code-audit-3.md](../mobile-code-audit-3.md).
+
 Date: 2026-12-26 (second research round)
 Scope: Shared UI components in `mobile/src/` (React Native / Expo). Read-only audit. No application
 code was changed.
@@ -61,7 +65,7 @@ Adoption verified by import grep:
 
 ## 2. Missed Reuse of Existing Shared Components
 
-### 2.1 `Pill`: hand-rolled chips, badges, and score pills (3 batches)
+### 2.1 `Pill`: hand-rolled chips, badges, and score pills (3 batches) [COMPLETED]
 
 **Existing primitive:** `mobile/src/components/suryoye-ui/Pill.tsx` (257 LOC). Supports static,
 interactive button, and switch pills; tones `primary`, `olive`, `gold`, `terracotta`, `error`,
