@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.zayto.files.ZaytoFilesModule"]
+  }
+}

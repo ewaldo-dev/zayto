@@ -6,7 +6,7 @@ import { OnboardingReadyStep } from "../../../src/features/onboarding/components
 const LIGHT_THEME: SuryoyeTheme = { ...SURYOYE_PALETTE.light, isDark: false };
 
 jest.mock("lucide-react-native", () => ({
-  Cloud: () => null,
+  HardDrive: () => null,
   Leaf: () => null,
   Volume2: () => null,
   VolumeX: () => null,
@@ -100,8 +100,8 @@ describe("OnboardingReadyStep", () => {
 
     expect(getByText("Geluid automatisch")).toBeTruthy();
     expect(getByText("Spreekt woorden direct uit")).toBeTruthy();
-    expect(getByText("Back-up van voortgang")).toBeTruthy();
-    expect(getByText("Via je eigen Google-back-up")).toBeTruthy();
+    expect(getByText("Kopie van je voortgang")).toBeTruthy();
+    expect(getByText("Automatische kopie via je toestel. Niet gegarandeerd.")).toBeTruthy();
 
     const switches = [
       getByTestId("onboarding-audio-switch", { includeHiddenElements: true }),
@@ -123,7 +123,7 @@ describe("OnboardingReadyStep", () => {
     expect(onToggleCloudBackup).toHaveBeenCalledTimes(1);
   });
 
-  test("keeps fixed primary labels when OFF and adapts OS backup label on iOS", async () => {
+  test("keeps fixed primary labels when OFF and makes no backup promise on iOS", async () => {
     Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
     const noop = jest.fn();
 
@@ -139,7 +139,7 @@ describe("OnboardingReadyStep", () => {
     );
     expect(iosOn.getByText("Geluid automatisch")).toBeTruthy();
     expect(iosOn.getByText("Alleen afspelen wanneer je tikt")).toBeTruthy();
-    expect(iosOn.getByText("Via je eigen iCloud-back-up")).toBeTruthy();
+    expect(iosOn.getByText("Automatische kopie via je toestel. Niet gegarandeerd.")).toBeTruthy();
 
     const iosOff = await render(
       <OnboardingReadyStep
@@ -151,7 +151,7 @@ describe("OnboardingReadyStep", () => {
         onToggleCloudBackup={noop}
       />
     );
-    expect(iosOff.getByText("Back-up van voortgang")).toBeTruthy();
+    expect(iosOff.getByText("Kopie van je voortgang")).toBeTruthy();
     expect(iosOff.getByText("Uitgeschakeld, blijft alleen op dit toestel")).toBeTruthy();
   });
 

@@ -32,8 +32,6 @@ interface SettingsToggleRowProps extends BaseRowProps {
   metaText?: string;
   helperText?: string;
   noticeText?: string;
-  onInfoPress?: () => void;
-  infoAccessibilityLabel?: string;
   testID?: string;
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
@@ -140,7 +138,7 @@ export function SettingsActionRow({
 }
 
 /**
- * Toggle settings row with optional full-width info trigger and title-aligned helper/meta lines.
+ * Toggle settings row with title-aligned helper/meta lines.
  */
 export function SettingsToggleRow({
   icon,
@@ -150,8 +148,6 @@ export function SettingsToggleRow({
   helperText,
   noticeText,
   statusText,
-  onInfoPress,
-  infoAccessibilityLabel,
   testID,
   showDivider = false,
   value,
@@ -166,7 +162,6 @@ export function SettingsToggleRow({
   const sublabelColor = disabled ? theme.disabledText : theme.textMuted;
   const metaColor = disabled ? theme.disabledText : theme.textMuted;
   const helperColor = disabled ? theme.disabledText : theme.textSecondary;
-  const infoLinkColor = disabled ? theme.disabledText : theme.primaryText;
 
   const switchControl = (
     <Switch
@@ -186,86 +181,6 @@ export function SettingsToggleRow({
       accessibilityState={{ disabled }}
     />
   );
-
-  if (onInfoPress) {
-    const resolvedInfoAccessibilityLabel = [
-      label,
-      sublabel,
-      metaText,
-      helperText,
-      noticeText,
-      statusText,
-      infoAccessibilityLabel ?? "Hoe werkt dit? Tik voor uitleg",
-    ]
-      .filter((part): part is string => Boolean(part && part.trim()))
-      .map((part) => part.trim().replace(/\.+$/, ""))
-      .filter(Boolean)
-      .join(". ");
-
-    return (
-      <View testID={testID}>
-        <RowDivider visible={showDivider} />
-        <View style={styles.toggleInfoRow}>
-          <Pressable
-            onPress={
-              disabled
-                ? undefined
-                : () => {
-                    triggerSelectionHaptic();
-                    onInfoPress();
-                  }
-            }
-            disabled={disabled}
-            accessible
-            accessibilityRole="button"
-            accessibilityLabel={resolvedInfoAccessibilityLabel}
-            accessibilityState={{ disabled }}
-            style={({ pressed }) => [
-              styles.toggleInfoTrigger,
-              !disabled && pressed ? { backgroundColor: theme.pressTint } : undefined,
-            ]}
-          >
-            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <View style={styles.toggleInfoHeader}>
-                <View style={[styles.iconSlot, styles.iconSlotTop]}>{icon}</View>
-                <View style={styles.toggleInfoTitleCol}>
-                  <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
-                </View>
-              </View>
-              <View style={styles.toggleInfoBottom}>
-                {sublabel ? (
-                  <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
-                ) : null}
-                {metaText ? (
-                  <Text style={[styles.metaText, { color: metaColor }]}>{metaText}</Text>
-                ) : null}
-                {helperText ? (
-                  <Text style={[styles.helperText, { color: helperColor }]}>{helperText}</Text>
-                ) : null}
-                {noticeText ? (
-                  <Text style={[styles.helperText, { color: theme.terracottaText }]}>
-                    {noticeText}
-                  </Text>
-                ) : null}
-                {statusText ? (
-                  <Text style={[styles.statusText, { color: theme.terracottaText }]}>
-                    {statusText}
-                  </Text>
-                ) : null}
-                <View style={styles.infoLinkRow}>
-                  <Text style={[styles.infoLinkText, { color: infoLinkColor }]}>
-                    Hoe werkt dit?
-                  </Text>
-                  <ChevronRight size={13} color={infoLinkColor} />
-                </View>
-              </View>
-            </View>
-          </Pressable>
-          <View style={styles.switchWrap}>{switchControl}</View>
-        </View>
-      </View>
-    );
-  }
 
   return (
     <View testID={testID}>
@@ -329,49 +244,6 @@ const styles = StyleSheet.create({
   toggleBottom: {
     paddingLeft: ICON_SLOT_WIDTH + ROW_GAP,
     gap: 4,
-  },
-  toggleInfoRow: {
-    position: "relative",
-  },
-  toggleInfoTrigger: {
-    width: "100%",
-    minHeight: 44,
-    paddingHorizontal: ROW_PADDING_H,
-    paddingVertical: 12,
-  },
-  toggleInfoHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: ROW_GAP,
-    paddingRight: 72,
-  },
-  toggleInfoTitleCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  toggleInfoBottom: {
-    paddingLeft: DIVIDER_INSET - ROW_PADDING_H,
-    marginTop: 2,
-    gap: 2,
-  },
-  infoLinkRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    marginTop: 4,
-  },
-  infoLinkText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
-  switchWrap: {
-    position: "absolute",
-    top: 6,
-    right: ROW_PADDING_H,
-    minHeight: 44,
-    justifyContent: "center",
   },
   iconSlot: {
     width: ICON_SLOT_WIDTH,

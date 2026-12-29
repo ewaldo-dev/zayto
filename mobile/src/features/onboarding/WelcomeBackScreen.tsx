@@ -76,9 +76,17 @@ export default function WelcomeBackScreen() {
               { color: theme.textSecondary },
             ]}
           >
-            Je leervoortgang is automatisch hersteld. Even weggeweest? De app helpt je vanzelf weer
-            op gang met herhalen.
+            Je leervoortgang is hersteld. Even weggeweest? De app helpt je vanzelf weer op gang met
+            herhalen.
           </Text>
+          {ctrl.restoredUntilLabel ? (
+            <Text
+              testID="welcome-back-restored-until"
+              style={[styles.restoredUntil, { color: theme.textPrimary }]}
+            >
+              {ctrl.restoredUntilLabel}
+            </Text>
+          ) : null}
         </View>
 
         <SurfaceCard
@@ -181,12 +189,26 @@ export default function WelcomeBackScreen() {
         header={
           <SheetHeader
             title="Opnieuw beginnen?"
-            subtitle="Je herstelde leervoortgang, behaalde toetsen en het lokale back-upbestand worden gewist. Dit kun je niet ongedaan maken."
+            subtitle="Je herstelde leervoortgang, behaalde toetsen en alle lokale kopieën in de app worden gewist. Bestanden die je zelf hebt opgeslagen blijven staan. Dit kun je niet ongedaan maken."
             titleAccessibilityRole="header"
             onClose={ctrl.closeResetSheet}
           />
         }
       >
+        {ctrl.previousDescription ? (
+          <View style={styles.previousProgress}>
+            <NoticeBox tone="info" title="Verkeerde voortgang teruggezet?">
+              {`Je vorige voortgang staat nog op deze telefoon: ${ctrl.previousDescription}`}
+            </NoticeBox>
+            <SuryoyeButton
+              testID="welcome-back-restore-previous"
+              label="Vorige voortgang terugzetten"
+              onPress={ctrl.handleRestorePrevious}
+              variant="secondary"
+              haptic="impact"
+            />
+          </View>
+        ) : null}
         <View style={styles.sheetActions}>
           <SuryoyeButton
             testID="welcome-back-reset-cancel"
@@ -262,6 +284,13 @@ const styles = StyleSheet.create({
     maxWidth: 340,
   },
   subtitleCompact: { fontSize: 13, lineHeight: 19 },
+  restoredUntil: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: "center",
+    marginTop: 8,
+  },
   summaryCard: { width: "100%", gap: 12 },
   levelRow: {
     flexDirection: "row",
@@ -319,6 +348,7 @@ const styles = StyleSheet.create({
   resetBtn: {
     marginTop: 10,
   },
+  previousProgress: { gap: 10, marginTop: 14 },
   sheetActions: {
     gap: 10,
     marginTop: 14,

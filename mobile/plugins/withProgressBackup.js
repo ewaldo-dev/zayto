@@ -1,10 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const {
-  withAndroidManifest,
-  withAppDelegate,
-  withDangerousMod,
-} = require("expo/config-plugins");
+const { withAndroidManifest, withAppDelegate, withDangerousMod } = require("expo/config-plugins");
 
 const BACKUP_FILE_RELATIVE_PATH = "progress_backup/zayto-progress.json";
 const BACKUP_RULES_NAME = "zayto_backup_rules";
@@ -42,7 +38,7 @@ private extension AppDelegate {
     guard let documentsUrl = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
       return
     }
-    for dirName in ["SQLite", "feedback"] {
+    for dirName in ["SQLite", "feedback", "backup_local"] {
       var dirUrl = documentsUrl.appendingPathComponent(dirName, isDirectory: true)
       do {
         try fileManager.createDirectory(at: dirUrl, withIntermediateDirectories: true)
@@ -104,8 +100,8 @@ function injectIosBackupExclusion(contents) {
 /**
  * Expo config plugin configuring privacy-minimized OS backups on Android and iOS:
  * - Android: enables Auto Backup restricted strictly to `files/progress_backup/zayto-progress.json`.
- * - iOS: creates and excludes `Documents/SQLite` and `Documents/feedback` from iCloud Backup
- *   at launch so only `Documents/progress_backup/zayto-progress.json` is eligible for iCloud.
+ * - iOS: creates and excludes `Documents/SQLite`, `Documents/feedback`, and
+ *   `Documents/backup_local` from iCloud Backup at launch so only `Documents/progress_backup/zayto-progress.json` is eligible for iCloud.
  */
 function withProgressBackup(config) {
   config = withAndroidManifest(config, (modConfig) => {

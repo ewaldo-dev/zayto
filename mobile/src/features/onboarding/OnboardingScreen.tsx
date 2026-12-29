@@ -8,6 +8,7 @@ import { computeOnboardingProgressPct } from "../../core/progress/goalGradientMo
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { OnboardingRestoreSection } from "../backup/components/OnboardingRestoreSection";
 import { OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingReadyStep } from "./components/OnboardingReadyStep";
@@ -144,12 +145,15 @@ export default function OnboardingScreen() {
         )}
 
         {ctrl.currentStep === "profile" && (
-          <OnboardingProfileStep
-            theme={theme}
-            compact={isCompactHeight}
-            profile={ctrl.profile}
-            onSelectProfile={ctrl.selectProfile}
-          />
+          <>
+            <OnboardingProfileStep
+              theme={theme}
+              compact={isCompactHeight}
+              profile={ctrl.profile}
+              onSelectProfile={ctrl.selectProfile}
+            />
+            <OnboardingRestoreSection />
+          </>
         )}
 
         {ctrl.currentStep === "ready" && (

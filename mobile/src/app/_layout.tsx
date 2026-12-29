@@ -107,6 +107,10 @@ function RootLayout() {
                 options={{ headerShown: false, animation: "slide_from_right" }}
               />
               <Stack.Screen
+                name="settings/backup"
+                options={{ headerShown: false, animation: "slide_from_right" }}
+              />
+              <Stack.Screen
                 name="settings/about"
                 options={{ headerShown: false, animation: "slide_from_right" }}
               />

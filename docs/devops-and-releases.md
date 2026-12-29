@@ -84,6 +84,26 @@ Add these under **Settings -> Environments -> `production` -> Environment secret
 
 ---
 
+### Signing Keys and Update Paths
+
+| Build | Signing key | In-place update to v1.0.0 |
+|---|---|---|
+| GitHub beta APK (`v*-beta.*`) | Debug | No: export, uninstall, install, import. `beta.9` and older have no export; update them to a newer beta APK first |
+| Play test and Play production | Play App Signing key (upload signed with the release keystore) | Yes, within Google Play |
+| GitHub v1.0.0 APK | Release keystore | Only between GitHub release APKs, unless its SHA-256 matches the Play App Signing key |
+
+Compare the SHA-256 of the Play App Signing key (Play Console) with the release keystore before announcing v1.0.0. Current testers use the Google Play test track and need no reinstall.
+
+**Before v1.0.0:** export from the Play test build, reinstall it from Google Play, and import the file. Only when another GitHub beta APK is published: also export from that debug-signed APK, import into a release-signed build, and state the uninstall requirement in its release notes.
+
+### Google Play Declarations for Progress Backup
+
+- **Permissions:** none added. The system file picker needs no storage permission; keep `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` in `blockedPermissions`.
+- **Data safety:** keep the existing answers (Sentry crash data and voluntary feedback only). Saved files and OS backups go to a location or cloud account the learner controls, never to Zayto. Google's form help does not mention Auto Backup explicitly, so this is our interpretation.
+- **Privacy policy:** publish version 1.5 on GitHub Pages before rolling out the build.
+
+---
+
 ## 3. Cutting a Release
 
 1. Ensure `main` is green in `ci.yml`.

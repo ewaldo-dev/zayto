@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.zayto.files'
+version = '1.0.0'
+
+android {
+  namespace "com.zayto.files"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}

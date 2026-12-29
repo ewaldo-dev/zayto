@@ -17,10 +17,19 @@ import {
 export const PROGRESS_BACKUP_SCHEMA_VERSION = 1;
 
 export const CLOUD_BACKUP_ENABLED_META_KEY = "cloud_backup_enabled";
-export const CLOUD_BACKUP_NOTICE_SEEN_META_KEY = "cloud_backup_notice_seen";
+/** Versioned so existing learners see the corrected backup notice once more. */
+export const CLOUD_BACKUP_NOTICE_SEEN_META_KEY = "cloud_backup_notice_seen_v2";
 export const CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY = "cloud_backup_last_synced_at";
 export const WELCOME_BACK_PENDING_META_KEY = "welcome_back_pending";
 export const BACKUP_RECONCILED_META_KEY = "backup_reconciled_v1";
+/** Signature of the database state inside the last snapshot written to disk. */
+export const BACKUP_SNAPSHOT_SIGNATURE_META_KEY = "backup_snapshot_signature";
+/** Unresolved problem with a restored snapshot (`BackupRestoreIssue`). */
+export const BACKUP_RESTORE_ISSUE_META_KEY = "backup_restore_issue";
+/** `exportedAtMs` of the snapshot that was last restored or imported. */
+export const RESTORED_SNAPSHOT_AT_META_KEY = "backup_restored_snapshot_at";
+/** Time of the last verified manual file export. */
+export const LAST_MANUAL_EXPORT_AT_META_KEY = "backup_last_manual_export_at";
 export const SPEAKING_PROGRESS_MIGRATED_META_KEY = "speaking_progress_migrated_v1";
 export const SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY = "srs_meaning_qualified_backfilled";
 
@@ -42,6 +51,18 @@ export const BACKUP_META_ALLOWLIST_KEYS = [
 ] as const;
 
 const BACKUP_META_ALLOWLIST_PREFIXES = ["reading_bookmark:", "reading_ex_progress:"] as const;
+
+/**
+ * - `corrupt`: the restored snapshot was unreadable and moved aside.
+ * - `newer_version`: written by a newer app; kept untouched, automatic writes are paused.
+ * - `restore_available`: readable after an app update, waiting for the learner's choice.
+ */
+export type BackupRestoreIssue = "corrupt" | "newer_version" | "restore_available";
+
+export type ProgressBackupInspection =
+  | { status: "ok"; payload: ProgressBackupPayload; droppedRows: number }
+  | { status: "newer_version" }
+  | { status: "invalid" };
 
 export interface BackupSrsCardRecord {
   itemId: string;
@@ -333,28 +354,31 @@ export function buildComparablePayloadFingerprint(payload: ProgressBackupPayload
   });
 }
 
+function countRows(raw: unknown): number {
+  return Array.isArray(raw) ? raw.length : 0;
+}
+
 /**
- * Parses and validates a raw backup JSON string defensively.
- * Returns `null` for corrupt JSON, invalid top-level structure, or unsupported future schemas.
+ * Parses a raw backup JSON string and tells corrupt files apart from files written by a
+ * newer app version. `droppedRows` counts invalid learner rows (not unknown `app_meta` keys).
  */
-export function parseAndValidateProgressBackup(raw: string): ProgressBackupPayload | null {
-  if (typeof raw !== "string" || raw.trim().length === 0) return null;
+export function inspectProgressBackup(raw: string): ProgressBackupInspection {
+  if (typeof raw !== "string" || raw.trim().length === 0) return { status: "invalid" };
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return null;
+    return { status: "invalid" };
   }
-  if (!isPlainObject(parsed)) return null;
+  if (!isPlainObject(parsed)) return { status: "invalid" };
 
   const schemaVersion = asNonNegativeInt(parsed.schemaVersion, 0);
-  if (schemaVersion < 1 || schemaVersion > PROGRESS_BACKUP_SCHEMA_VERSION) {
-    return null;
-  }
+  if (schemaVersion < 1) return { status: "invalid" };
+  if (schemaVersion > PROGRESS_BACKUP_SCHEMA_VERSION) return { status: "newer_version" };
 
   const exportedAtMs = asNonNegativeInt(parsed.exportedAtMs, 0);
 
-  return {
+  const payload: ProgressBackupPayload = {
     schemaVersion,
     exportedAtMs,
     srsCards: parseRecordArray(parsed.srsCards, parseSrsCard),
@@ -365,6 +389,24 @@ export function parseAndValidateProgressBackup(raw: string): ProgressBackupPaylo
     speakingProgress: parseRecordArray(parsed.speakingProgress, parseSpeakingProgress),
     appMeta: parseRecordArray(parsed.appMeta, parseAppMeta),
   };
+  const droppedRows =
+    countRows(parsed.srsCards) -
+    payload.srsCards.length +
+    (countRows(parsed.srsReviewLogs) - payload.srsReviewLogs.length) +
+    (countRows(parsed.dailyActivity) - payload.dailyActivity.length) +
+    (countRows(parsed.examResults) - payload.examResults.length) +
+    (countRows(parsed.studyMilestones) - payload.studyMilestones.length) +
+    (countRows(parsed.speakingProgress) - payload.speakingProgress.length);
+  return { status: "ok", payload, droppedRows };
+}
+
+/**
+ * Parses and validates a raw backup JSON string defensively.
+ * Returns `null` for corrupt JSON, invalid top-level structure, or unsupported future schemas.
+ */
+export function parseAndValidateProgressBackup(raw: string): ProgressBackupPayload | null {
+  const inspection = inspectProgressBackup(raw);
+  return inspection.status === "ok" ? inspection.payload : null;
 }
 
 /**

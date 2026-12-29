@@ -47,6 +47,8 @@ interface AppState extends UserPreferences {
   cloudBackupEnabled: boolean;
   cloudBackupLastSyncedAtMs: number | null;
   cloudBackupNoticeSeen: boolean;
+  cloudBackupWriteFailed: boolean;
+  lastManualExportAtMs: number | null;
   feedbackShakeEnabled: boolean;
   crashReportingEnabled: boolean;
   pendingFeedbackCount: number;
@@ -61,6 +63,8 @@ interface AppState extends UserPreferences {
   setCloudBackupEnabled: (enabled: boolean) => void;
   setCloudBackupLastSyncedAtMs: (timestampMs: number | null) => void;
   setCloudBackupNoticeSeen: (seen: boolean) => void;
+  setCloudBackupWriteFailed: (failed: boolean) => void;
+  setLastManualExportAtMs: (timestampMs: number | null) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setCrashReportingEnabled: (enabled: boolean) => void;
   setPendingFeedbackCount: (count: number) => void;
@@ -96,6 +100,8 @@ export const useAppStore = create<AppState>((set) => ({
   cloudBackupEnabled: true,
   cloudBackupLastSyncedAtMs: null,
   cloudBackupNoticeSeen: false,
+  cloudBackupWriteFailed: false,
+  lastManualExportAtMs: null,
   feedbackShakeEnabled: true,
   crashReportingEnabled: DEFAULT_CRASH_REPORTING_ENABLED,
   pendingFeedbackCount: 0,
@@ -127,6 +133,8 @@ export const useAppStore = create<AppState>((set) => ({
   setCloudBackupEnabled: (enabled) => set({ cloudBackupEnabled: enabled }),
   setCloudBackupLastSyncedAtMs: (timestampMs) => set({ cloudBackupLastSyncedAtMs: timestampMs }),
   setCloudBackupNoticeSeen: (seen) => set({ cloudBackupNoticeSeen: seen }),
+  setCloudBackupWriteFailed: (failed) => set({ cloudBackupWriteFailed: failed }),
+  setLastManualExportAtMs: (timestampMs) => set({ lastManualExportAtMs: timestampMs }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),

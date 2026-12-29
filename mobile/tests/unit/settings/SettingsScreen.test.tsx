@@ -43,7 +43,6 @@ jest.mock("expo-constants", () => ({
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-let mockSearchParams: { focus?: string } = {};
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({
@@ -52,15 +51,11 @@ jest.mock("expo-router", () => ({
     replace: mockReplace,
     canGoBack: () => true,
   }),
-  useLocalSearchParams: () => mockSearchParams,
 }));
 
 const mockSetShakeEnabled = jest.fn();
 const mockSetCrashReportingEnabled = jest.fn();
 const mockSaveUserPreferences = jest.fn();
-const mockSetBackupEnabled = jest.fn();
-const mockMarkBackupNoticeSeen = jest.fn();
-const mockSetBackupLastSyncedAtMs = jest.fn();
 const mockGetRecordingPermissionsAsync = jest.fn();
 const mockRequestRecordingPermissionsAsync = jest.fn();
 const mockSyncSentryActivation = jest.fn();
@@ -77,11 +72,6 @@ jest.mock("../../../src/core/db/repositories", () => ({
   feedbackRepository: {
     setShakeEnabled: (...args: unknown[]) => mockSetShakeEnabled(...args),
     setCrashReportingEnabled: (...args: unknown[]) => mockSetCrashReportingEnabled(...args),
-  },
-  progressBackupRepository: {
-    setBackupEnabled: (...args: unknown[]) => mockSetBackupEnabled(...args),
-    markBackupNoticeSeen: (...args: unknown[]) => mockMarkBackupNoticeSeen(...args),
-    setLastSyncedAtMs: (...args: unknown[]) => mockSetBackupLastSyncedAtMs(...args),
   },
   userPreferencesRepository: {
     saveUserPreferences: (...args: unknown[]) => mockSaveUserPreferences(...args),
@@ -109,7 +99,6 @@ function collectText(node: unknown): string[] {
 describe("SettingsScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockSearchParams = {};
     mockSyncSentryActivation.mockReturnValue(true);
     mockNeedsRestartForCrashReporting.mockReturnValue(false);
     mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
@@ -121,7 +110,7 @@ describe("SettingsScreen", () => {
     useAppStore.setState({
       legalAccepted: true,
       cloudBackupEnabled: true,
-      cloudBackupLastSyncedAtMs: null,
+      cloudBackupWriteFailed: false,
       feedbackShakeEnabled: true,
       crashReportingEnabled: false,
       pendingFeedbackCount: 0,
@@ -610,6 +599,7 @@ describe("SettingsScreen", () => {
     const screenText = collectText(toJSON()).join("\n");
     const orderedSections = [
       "Leervoorkeuren",
+      "Je voortgang",
       "Feedback en hulp",
       "Over Zayto",
       "Privacy en gegevens",
@@ -622,98 +612,12 @@ describe("SettingsScreen", () => {
     }
   });
 
-  test("renders plain ON backup meta line, opens BackupInfoSheet from left column, and keeps Switch independent", async () => {
-    const now = new Date();
-    const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 57, 0).getTime();
-    useAppStore.setState({
-      cloudBackupEnabled: true,
-      cloudBackupLastSyncedAtMs: todayTs,
-    });
+  test("opens the backup screen and flags a failed automatic copy", async () => {
+    useAppStore.setState({ cloudBackupWriteFailed: true });
+    const { getByText } = await render(<SettingsScreen />);
 
-    const { getByLabelText, getByRole, getByText, queryByLabelText, queryByTestId } = await render(
-      <SettingsScreen />
-    );
-
-    expect(getByText("Back-up van voortgang", { includeHiddenElements: true })).toBeTruthy();
-    expect(
-      getByText(/Via je eigen (Google|iCloud)-back-up/, { includeHiddenElements: true })
-    ).toBeTruthy();
-    expect(queryByTestId("settings-backup-status-strip")).toBeNull();
-    expect(getByText("Klaargezet vandaag 00:57", { includeHiddenElements: true })).toBeTruthy();
-    expect(getByText("Hoe werkt dit?", { includeHiddenElements: true })).toBeTruthy();
-    expect(queryByLabelText("Hoe werkt back-up van voortgang?")).toBeNull();
-    expect(queryByTestId("backup-info-sheet")).toBeNull();
-
-    const backupInfoTrigger = getByRole("button", { name: /Back-up van voortgang/ });
-    await fireEvent.press(backupInfoTrigger);
-    expect(getByText("Automatisch via je toestel")).toBeTruthy();
-    expect(getByText("Alleen leervoortgang en voorkeuren")).toBeTruthy();
-    expect(getByText("Uitzetten en offline leren")).toBeTruthy();
-
-    await fireEvent(getByLabelText("Back-up van voortgang"), "valueChange", false);
-    expect(useAppStore.getState().cloudBackupEnabled).toBe(false);
-  });
-
-  test("renders ON without snapshot and OFF state with Hoe werkt dit? link and no meta line", async () => {
-    useAppStore.setState({
-      cloudBackupEnabled: true,
-      cloudBackupLastSyncedAtMs: null,
-    });
-    const { getByRole, getByText, queryByText, rerender } = await render(<SettingsScreen />);
-
-    expect(
-      getByText("Wordt klaargezet na je eerste les", { includeHiddenElements: true })
-    ).toBeTruthy();
-    expect(getByText("Hoe werkt dit?", { includeHiddenElements: true })).toBeTruthy();
-
-    await act(async () => {
-      useAppStore.setState({ cloudBackupEnabled: false });
-    });
-    await rerender(<SettingsScreen />);
-
-    expect(
-      getByText("Uitgeschakeld, blijft alleen op dit toestel", { includeHiddenElements: true })
-    ).toBeTruthy();
-    expect(
-      queryByText("Wordt klaargezet na je eerste les", { includeHiddenElements: true })
-    ).toBeNull();
-    expect(getByText("Hoe werkt dit?", { includeHiddenElements: true })).toBeTruthy();
-    expect(getByRole("button", { name: /Back-up van voortgang/ })).toBeTruthy();
-  });
-
-  test("closes BackupInfoSheet via SheetHeader close button", async () => {
-    const { getByLabelText, getByRole, queryByText } = await render(<SettingsScreen />);
-
-    await fireEvent.press(getByRole("button", { name: /Back-up van voortgang/ }));
-    expect(queryByText("Automatisch via je toestel")).not.toBeNull();
-
-    await fireEvent.press(getByLabelText("Sluiten"));
-    await waitFor(() => {
-      expect(queryByText("Automatisch via je toestel")).toBeNull();
-    });
-  });
-
-  test("keeps backup highlight overlay non-interactive when focus=backup", async () => {
-    jest.useFakeTimers();
-    try {
-      mockSearchParams = { focus: "backup" };
-      const { getByTestId, getByText } = await render(<SettingsScreen />);
-
-      const overlay = getByTestId("settings-backup-highlight-overlay");
-      expect(overlay.props.pointerEvents).toBe("none");
-
-      const privacySection = getByText("Privacy en gegevens").parent?.parent?.parent;
-      if (privacySection) {
-        await fireEvent(privacySection, "layout", {
-          nativeEvent: { layout: { y: 420, x: 0, width: 320, height: 240 } },
-        });
-      }
-
-      await act(async () => {
-        jest.advanceTimersByTime(150);
-      });
-    } finally {
-      jest.useRealTimers();
-    }
+    expect(getByText("Automatische kopie mislukt")).toBeTruthy();
+    await fireEvent.press(getByText("Voortgang bewaren"));
+    expect(mockPush).toHaveBeenCalledWith("/settings/backup");
   });
 });

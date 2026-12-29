@@ -57,6 +57,7 @@ jest.mock("../../../src/db/client", () => ({
 
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   reconcileBackupOnStartup: (wasFresh: boolean) => mockReconcileBackupOnStartup(wasFresh),
+  setBackupWriteStatusListener: jest.fn(),
   resetProgressBackupRuntimeState: () => mockResetProgressBackupRuntimeState(),
   syncProgressBackupSnapshot: (opts: unknown) => mockSyncProgressBackupSnapshot(opts),
 }));
@@ -94,6 +95,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
     isWelcomeBackPending: () => false,
     getBackupEnabled: () => true,
     getLastSyncedAtMs: () => null,
+    getLastManualExportAtMs: () => null,
   },
 }));
 

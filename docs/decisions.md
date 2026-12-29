@@ -24,6 +24,7 @@
 | ADR-019 | Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives | Accepted |
 | ADR-020 | Uniform Shared UI Primitives & Anti-Snowflake Philosophy | Accepted |
 | ADR-021 | Shared UI Subpackages, Exact Public Alias & App-Shell Error Isolation | Accepted |
+| ADR-022 | Verified Progress File Export as Primary Backup, OS Backup as Best Effort | Accepted |
 
 ---
 
@@ -235,3 +236,14 @@
   - Importing a pure primitive such as `Pill` or `SurfaceCard` no longer eagerly loads `suraytAudio`, `bundledAudioManifest.json`, or `useAppStore`; the Jest setup uses a global lightweight `lucide-react-native` mock.
   - `components/errors/` stays independent of shared UI internals and safe to load when `SafeAreaProvider` is absent.
   - CI enforces folder, alias, barrel, purity, and import-direction boundaries instead of relying on review discipline.
+
+---
+
+## ADR-022: Verified Progress File Export as Primary Backup, OS Backup as Best Effort
+- **Context:** The app cannot observe whether Android Auto Backup or iCloud picked up its local snapshot, and iCloud does not restore a single reinstalled app. The old "Klaargezet" status read as "safe". GitHub betas are debug-signed, so testers must uninstall before installing a release-signed version.
+- **Decision:**
+  1. **Manual file first:** Export straight from SQLite and report "Opgeslagen" only after reading the file back. Android uses `ACTION_CREATE_DOCUMENT` through the local Expo module `mobile/modules/zayto-files/` (native rebuild required); iOS uses `Directory.pickDirectoryAsync`. No `expo-sharing`, because a share sheet cannot confirm where or whether a file was stored.
+  2. **All-or-nothing import:** Validate, preview, write a verified safety copy, then restore in one strict transaction. Consents and device choices never come from a file.
+  3. **Honest automatic copy:** Persist the signature of the last written snapshot and rewrite a stale file at startup. Never write a snapshot without learning progress. Move unreadable snapshots to `Documents/backup_local/`; leave snapshots from newer app versions untouched and pause automatic writes until the learner chooses. Copies moved aside stay restorable from the backup screen.
+  4. **No upload claims:** UI copy states only when the local copy was written.
+- **Consequences:** Progress survives a signing change and moves between Android and iOS. Export files are unencrypted, as stated in the privacy policy. After a fresh start with new progress, the OS may still replace an older cloud copy. An Android backup agent that records reads is deferred.

@@ -67,10 +67,8 @@ export {
   LessonWithProgress,
   LessonRoundData,
 } from "./LessonRepository";
-export {
-  ProgressBackupRepository,
-  RestoreProgressSnapshotResult,
-} from "./ProgressBackupRepository";
+export { ProgressBackupRepository } from "./ProgressBackupRepository";
+export { RestoreProgressSnapshotResult } from "./progressSnapshotRestore";
 export {
   AnalyticsRepository,
   DueReviewCard,

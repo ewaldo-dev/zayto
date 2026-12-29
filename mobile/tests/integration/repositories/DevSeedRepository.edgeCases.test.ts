@@ -406,7 +406,7 @@ describe("DevSeedRepository edge cases, invariants & backup metadata (in-memory 
 
     const wbMeta = readMetaMap();
     expect(wbMeta.get("welcome_back_pending")).toBe("1");
-    expect(wbMeta.get("cloud_backup_notice_seen")).toBe("1");
+    expect(wbMeta.get("cloud_backup_notice_seen_v2")).toBe("1");
     expect(wbMeta.get("cloud_backup_enabled")).toBe("1");
     expect(wbMeta.get("cloud_backup_last_synced_at")).toBe(String(fixedNow.getTime()));
 
@@ -415,6 +415,6 @@ describe("DevSeedRepository edge cases, invariants & backup metadata (in-memory 
 
     const regularMeta = readMetaMap();
     expect(regularMeta.get("welcome_back_pending")).toBeUndefined();
-    expect(regularMeta.get("cloud_backup_notice_seen")).toBeUndefined();
+    expect(regularMeta.get("cloud_backup_notice_seen_v2")).toBeUndefined();
   });
 });

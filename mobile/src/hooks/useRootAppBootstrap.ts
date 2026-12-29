@@ -4,19 +4,16 @@ import { consumeFreshDatabaseImportFlag, initializeDatabase } from "../db/client
 import {
   reconcileBackupOnStartup,
   resetProgressBackupRuntimeState,
+  setBackupWriteStatusListener,
   syncProgressBackupSnapshot,
 } from "../core/backup/progressBackupService";
-import {
-  feedbackRepository,
-  progressBackupRepository,
-  studyContentRepository,
-} from "../core/db/repositories";
+import { progressBackupRepository } from "../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
+import { hydrateStoreFlagsFromDb } from "../features/backup/engine/hydrateStoreFlags";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
-import { syncSentryActivation } from "../features/feedback/engine/sentrySetup";
 
 export interface RootAppBootstrapState {
   dbReady: boolean;
@@ -55,6 +52,9 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
           backupEnabled: true,
           lastSyncedAtMs: null as number | null,
         };
+        setBackupWriteStatusListener((failed) => {
+          useAppStore.getState().setCloudBackupWriteFailed(failed);
+        });
         try {
           backupStartup = reconcileBackupOnStartup(wasFreshDbImport);
         } catch (backupErr) {
@@ -85,17 +85,10 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         }
         try {
           syncUserStatsFromDb();
-          const prefs = studyContentRepository.getOnboardingPreferences();
+          const { legalAccepted } = hydrateStoreFlagsFromDb();
           const store = useAppStore.getState();
-          const legalAccepted = Boolean(prefs.legalAcceptedAt);
-          const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
-          store.setLegalAccepted(legalAccepted);
           store.setCloudBackupEnabled(backupStartup.backupEnabled);
           store.setCloudBackupLastSyncedAtMs(backupStartup.lastSyncedAtMs);
-          store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
-          store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
-          store.setCrashReportingEnabled(crashReportingEnabled);
-          syncSentryActivation(legalAccepted, crashReportingEnabled);
           feedbackSyncService.setQueueStatusListener(({ pendingCount, failedCount }) => {
             useAppStore.getState().setPendingFeedbackCount(pendingCount);
             useAppStore.getState().setFailedFeedbackCount(failedCount);

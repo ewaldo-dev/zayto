@@ -1,0 +1,35 @@
+import {
+  feedbackRepository,
+  progressBackupRepository,
+  studyContentRepository,
+} from "../../../core/db/repositories";
+import { hydrateUserPreferencesFromDb } from "../../../core/preferences/userPreferencesActions";
+import { syncUserStatsFromDb } from "../../../engine/tracker";
+import { useAppStore } from "../../../store/useAppStore";
+import { syncSentryActivation } from "../../feedback/engine/sentrySetup";
+
+/**
+ * Copies consent, backup, and feedback flags from SQLite into the store. Used at app startup
+ * and whenever all progress on the device is replaced or reset.
+ */
+export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
+  const legalAccepted = Boolean(studyContentRepository.getOnboardingPreferences().legalAcceptedAt);
+  const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
+  const store = useAppStore.getState();
+  store.setLegalAccepted(legalAccepted);
+  store.setCloudBackupEnabled(progressBackupRepository.getBackupEnabled());
+  store.setCloudBackupLastSyncedAtMs(progressBackupRepository.getLastSyncedAtMs());
+  store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
+  store.setLastManualExportAtMs(progressBackupRepository.getLastManualExportAtMs());
+  store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
+  store.setCrashReportingEnabled(crashReportingEnabled);
+  syncSentryActivation(legalAccepted, crashReportingEnabled);
+  return { legalAccepted };
+}
+
+/** Refreshes everything the store holds after progress was restored or reset. */
+export function hydrateStoreFromReplacedProgress(): void {
+  hydrateUserPreferencesFromDb();
+  syncUserStatsFromDb();
+  hydrateStoreFlagsFromDb();
+}

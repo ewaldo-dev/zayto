@@ -3,6 +3,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
+import { isBetaRequiringReinstall } from "../../core/config/releaseChannel";
 import { progressBackupRepository } from "../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { ChevronRight } from "lucide-react-native";
@@ -12,6 +13,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { SurfaceCard } from "@suryoye-ui";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
+import { BETA_REINSTALL_WARNING_NL, DASHBOARD_NOTICE_NL } from "../backup/model/backupCopy";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
@@ -30,7 +32,7 @@ export default function DashboardScreen() {
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
-  const cloudBackupEnabled = useAppStore((s) => s.cloudBackupEnabled);
+  const lastManualExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
   const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
   const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
   const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(
@@ -94,12 +96,12 @@ export default function DashboardScreen() {
     (progress.currentPhase && progress.totalChaptersCount > 0)
   );
   const isBackupNoticeSeen = backupNoticeDismissed || cloudBackupNoticeSeen;
+  const isBetaExportRequired = isBetaRequiringReinstall() && lastManualExportAtMs === null;
   const showBackupUpgradeNotice =
     Platform.OS !== "web" &&
     onboardingPrefs.completed &&
-    cloudBackupEnabled &&
-    !isBackupNoticeSeen &&
-    hasAnyProgress;
+    hasAnyProgress &&
+    (isBetaExportRequired || !isBackupNoticeSeen);
 
   const markNoticeDismissed = () => {
     try {
@@ -116,10 +118,10 @@ export default function DashboardScreen() {
     markNoticeDismissed();
   };
 
-  const openBackupSettingsFromNotice = () => {
+  const openBackupFromNotice = () => {
     triggerSelectionHaptic();
-    markNoticeDismissed();
-    router.push({ pathname: "/settings", params: { focus: "backup" } });
+    if (!isBetaExportRequired) markNoticeDismissed();
+    router.push("/settings/backup");
   };
 
   const openAlphabetOverview = () => {
@@ -210,8 +212,9 @@ export default function DashboardScreen() {
         {/* 3. ZAY-34 Backup Upgrade Notice */}
         {showBackupUpgradeNotice ? (
           <DashboardBackupNoticeCard
-            onOpenSettings={openBackupSettingsFromNotice}
-            onDismiss={dismissBackupNotice}
+            text={isBetaExportRequired ? BETA_REINSTALL_WARNING_NL : DASHBOARD_NOTICE_NL}
+            onOpenBackup={openBackupFromNotice}
+            onDismiss={isBetaExportRequired ? undefined : dismissBackupNotice}
           />
         ) : null}
 
