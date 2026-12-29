@@ -407,6 +407,21 @@ export class DevSeedRepository extends BaseRepository {
           .values({ key: ONBOARDING_PREFS_META_KEY, value: valueJson })
           .onConflictDoUpdate({ target: appMeta.key, set: { value: valueJson } })
           .run();
+
+        if (profile.welcomeBackPending) {
+          const welcomeBackMetaEntries: (typeof appMeta.$inferInsert)[] = [
+            { key: WELCOME_BACK_PENDING_META_KEY, value: "1" },
+            { key: CLOUD_BACKUP_NOTICE_SEEN_META_KEY, value: "1" },
+            { key: CLOUD_BACKUP_ENABLED_META_KEY, value: "1" },
+            { key: CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY, value: String(nowMs) },
+          ];
+          for (const entry of welcomeBackMetaEntries) {
+            tx.insert(appMeta)
+              .values(entry)
+              .onConflictDoUpdate({ target: appMeta.key, set: { value: entry.value } })
+              .run();
+          }
+        }
       }
 
       // 6. Persist fingerprint in app_meta

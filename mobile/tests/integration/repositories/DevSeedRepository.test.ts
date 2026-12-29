@@ -945,4 +945,40 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       deleteSpy.mockRestore();
     }
   });
+
+  test("seeds welcome-back and backup meta flags only when welcomeBackPending is true", async () => {
+    const { db } = await createTestDrizzleDb();
+    seedSampleAlphabet(db);
+    seedSampleCurriculum(db);
+    const repo = new DevSeedRepository(db);
+    const fixedNow = new Date("2026-12-28T12:00:00Z");
+
+    const wbProfile = resolveDevExperienceConfig(
+      { enabled: true, preset: "welcome_back_chapter" },
+      {}
+    );
+    repo.applyProfile(wbProfile, computeProfileFingerprint(wbProfile), fixedNow);
+
+    const readMetaMap = () =>
+      new Map(
+        db
+          .select()
+          .from(appMeta)
+          .all()
+          .map((row) => [row.key, row.value])
+      );
+
+    const wbMeta = readMetaMap();
+    expect(wbMeta.get("welcome_back_pending")).toBe("1");
+    expect(wbMeta.get("cloud_backup_notice_seen")).toBe("1");
+    expect(wbMeta.get("cloud_backup_enabled")).toBe("1");
+    expect(wbMeta.get("cloud_backup_last_synced_at")).toBe(String(fixedNow.getTime()));
+
+    const regularProfile = resolveDevExperienceConfig({ enabled: true, preset: "mid_phase_1" }, {});
+    repo.applyProfile(regularProfile, computeProfileFingerprint(regularProfile), fixedNow);
+
+    const regularMeta = readMetaMap();
+    expect(regularMeta.get("welcome_back_pending")).toBeUndefined();
+    expect(regularMeta.get("cloud_backup_notice_seen")).toBeUndefined();
+  });
 });
