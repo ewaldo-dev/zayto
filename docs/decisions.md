@@ -167,7 +167,7 @@
 ---
 
 ## ADR-019: Expo/RN-First, Incremental Reuse & Just-in-Time Shared UI Primitives
-- **Context:** The mobile code audit ([docs/completed/mobile-code-audit.md](completed/mobile-code-audit.md), 2026-12-25) found significant duplication in `mobile/`: 392 inline `<Pressable>` usages, 14 `<Modal>` sheets (12 hand-rolled bottom sheets with inconsistent Android translucent props), 19 `primaryBtn:` style definitions while `SuryoyeButton` was used in only 4 feature files, 6+ inline `progressTrack`/`progressFill` bars while `SmoothProgressBar` was used twice, 256 direct `expo-haptics` calls across 82 files while `hapticsUtils.ts` was used in 11, and repeated detail-screen top bars and empty states. None of the proposed audit cleanups have been executed yet, so rules must strictly distinguish existing primitives from components to be created just-in-time (JIT).
+- **Context:** Zayto mobile runs across iOS, Android (edge-to-edge native dev build), and web. To avoid reinventing platform primitives, accumulating parallel UI implementations, or introducing unnecessary native dependencies, new code needs clear rules on when to use built-in React Native/Expo APIs, when to reuse shared UI primitives, and where intentional platform-specific abstractions remain mandatory. These principles were originally triggered by the 2026-12-25 mobile code audit (now archived at [docs/completed/mobile-code-audit.md](completed/mobile-code-audit.md)) and apply permanently to all future work.
 - **Decision:**
   1. **Expo & React Native first (for all new code):**
      - Check standard React patterns, built-in React Native APIs, and already-installed Expo SDK modules in `mobile/package.json` before writing custom wrappers or logic.
@@ -192,7 +192,7 @@
 - **Exceptions:**
   - `LevelUpModal` (full-screen animated celebration) remains outside the generic `BottomSheet` shell while using the same modal-local `<SafeAreaProvider>` and 4-sided safe-area rule. `FeedbackSheetModal` uses `BottomSheet` (`keyboardAware`, `scrollable`, `dismissDisabled`).
   - Existing repository invariants remain unchanged: Serto typography (`NotoSansSyriacWestern-Regular`, `padSertoText`, `DualScriptText`, `MixedScriptText`), `useKeyboardHeight`, `useMicPermission`, offline web audio fallback, and exam/anti-cheat proctoring rules.
-- **Consequences:** New features stop adding duplication immediately with zero big-bang refactor risk, shared primitives are consolidated across the codebase, and Android dev-build and modal-window keyboard boundaries are documented explicitly.
+- **Consequences:** Features default to platform APIs and shared `@suryoye-ui` primitives instead of local copies, native dependency growth stays controlled with explicit dev-build visibility, and modal/tab/stack keyboard behavior stays predictable across Android, iOS, and web.
 
 ---
 
