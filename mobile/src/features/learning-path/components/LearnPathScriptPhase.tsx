@@ -7,6 +7,7 @@ import {
 } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { NavRowCard } from "@suryoye-ui";
 import { ActivePathCard } from "./ActivePathCard";
 import { CompletedPartAnchorCard } from "./CompletedPartAnchorCard";
 import {
@@ -181,54 +182,38 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           )}
         </View>
 
-        {isAnchorByDefault && (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onOpenAlphabetReference();
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.placementStrip,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <BookOpen size={14} color={theme.primaryText} />
-            <Text style={[styles.placementStripText, { color: theme.textPrimary }]}>
-              Open alfabet en klinkers naslagwerk
-            </Text>
-            <ChevronRight size={15} color={theme.primaryText} />
-          </Pressable>
-        )}
+        {(isAnchorByDefault || summary.isPlacementRelevant) && (
+          <View style={styles.stripList}>
+            {isAnchorByDefault && (
+              <NavRowCard
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  onOpenAlphabetReference();
+                }}
+                leading={<BookOpen size={14} color={theme.primaryText} />}
+              >
+                <Text style={[styles.placementStripText, { color: theme.textPrimary }]}>
+                  Open alfabet en klinkers naslagwerk
+                </Text>
+              </NavRowCard>
+            )}
 
-        {summary.isPlacementRelevant && (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onOpenPlacement();
-            }}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.placementStrip,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <Text style={[styles.placementStripText, { color: theme.textSecondary }]}>
-              Lees je al Serto?{" "}
-              <Text style={[styles.placementStripLink, { color: theme.primaryText }]}>
-                Doe de plaatsingstoets (24 vragen)
-              </Text>
-            </Text>
-            <ChevronRight size={15} color={theme.primaryText} />
-          </Pressable>
+            {summary.isPlacementRelevant && (
+              <NavRowCard
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  onOpenPlacement();
+                }}
+              >
+                <Text style={[styles.placementStripText, { color: theme.textSecondary }]}>
+                  Lees je al Serto?{" "}
+                  <Text style={[styles.placementStripLink, { color: theme.primaryText }]}>
+                    Doe de plaatsingstoets (24 vragen)
+                  </Text>
+                </Text>
+              </NavRowCard>
+            )}
+          </View>
         )}
       </View>
 
@@ -390,23 +375,11 @@ const styles = StyleSheet.create({
   },
   collapseBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
   collapseBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  placementStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginTop: 6,
-    gap: 8,
-  },
+  stripList: { marginTop: 6, gap: 6 },
   placementStripText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
+    lineHeight: 17,
   },
   placementStripLink: { fontFamily: SURAYT_FONTS.latinBold },
 });

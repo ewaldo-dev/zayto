@@ -1,10 +1,10 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { BookOpen, Lock } from "lucide-react-native";
 import type { ChapterStoryProgress } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { Pill } from "@suryoye-ui";
+import { NavRowCard, Pill } from "@suryoye-ui";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import type { ChapterStoryRailState } from "../../chapter-story/model/chapterStoryModel";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
@@ -64,28 +64,17 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
   return (
     <PathStopRow rail={rail} compact={isCompleted}>
       {isAvailable ? (
-        <Pressable
+        <NavRowCard
+          accent="primary"
           onPress={onPress}
-          accessibilityRole="button"
           accessibilityLabel={`Hoofdstukverhaal: ${story.titleNl}`}
-          style={({ pressed }) => [
-            styles.availableCard,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.primary,
-              opacity: pressed ? 0.72 : 1,
-            },
-          ]}
+          trailing={<Pill label="Lees" tone="primary" size="xs" />}
         >
-          <View style={styles.textCol}>
-            <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{story.titleNl}</Text>
-            <Text style={[styles.availableSub, { color: theme.textSecondary }]}>
-              Luisteren, meelezen en 2 vragen
-            </Text>
-          </View>
-
-          <Pill label="Lees" tone="primary" size="xs" style={styles.startBadge} />
-        </Pressable>
+          <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{story.titleNl}</Text>
+          <Text style={[styles.availableSub, { color: theme.textSecondary }]}>
+            Luisteren, meelezen en 2 vragen
+          </Text>
+        </NavRowCard>
       ) : (
         <PathRow
           title={story.titleNl}
@@ -104,20 +93,6 @@ export const ChapterStoryPathRow: React.FC<ChapterStoryPathRowProps> = ({
 };
 
 const styles = StyleSheet.create({
-  availableCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    borderRadius: 14,
-    borderWidth: 1.25,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    gap: 10,
-  },
-  textCol: {
-    flex: 1,
-    minWidth: 0,
-  },
   rowTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13.5,
@@ -130,9 +105,5 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 2,
     flexShrink: 1,
-  },
-  startBadge: {
-    marginTop: 1,
-    flexShrink: 0,
   },
 });

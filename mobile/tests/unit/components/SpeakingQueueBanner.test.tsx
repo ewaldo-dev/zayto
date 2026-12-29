@@ -2,9 +2,10 @@ import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { SpeakingQueueBanner } from "../../../src/components/exercises/SpeakingQueueBanner";
 import { SpeakingSummary } from "../../../src/core/db/repositories";
+import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 
 jest.mock("lucide-react-native", () => ({
-  ArrowRight: () => null,
+  ChevronRight: () => null,
   Mic: () => null,
 }));
 
@@ -52,6 +53,8 @@ describe("SpeakingQueueBanner", () => {
     expect(getByText("1 woord klaar (korte ronde)")).toBeTruthy();
     await fireEvent.press(getByRole("button"));
     expect(onStartCatchUp).toHaveBeenCalledTimes(1);
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+    expect(getByText("Uitspraak oefenen").props.numberOfLines).toBeUndefined();
 
     await rerender(
       <SpeakingQueueBanner

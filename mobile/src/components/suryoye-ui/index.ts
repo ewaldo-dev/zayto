@@ -20,6 +20,7 @@ export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";
 export * from "./layout/BottomDock";
 export * from "./layout/KeyboardScrollSpacer";
+export * from "./layout/NavRowCard";
 export * from "./layout/ResultSummaryLayout";
 export * from "./layout/ScreenTopBar";
 export * from "./layout/ScrollOverflowHint";

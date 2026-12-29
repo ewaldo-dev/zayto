@@ -1,11 +1,11 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Mic } from "lucide-react-native";
-import { SurfaceCard } from "@suryoye-ui";
+import { Mic } from "lucide-react-native";
+import { NavRowCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { SpeakingSummary } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { CARD_SHADOW, SPACING } from "../../theme/tokens";
+import { SPACING } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 
 const SINGULAR_UNIT_MAP: Record<string, string> = {
@@ -62,48 +62,39 @@ export const SpeakingQueueBanner: React.FC<SpeakingQueueBannerProps> = ({
           : `${unspokenCount} ${formatUnit(unspokenCount, unitLabelNl)} over (${summary.spokenCount}/${summary.totalCount} gesproken)`;
 
   return (
-    <SurfaceCard
-      tone="elevated"
-      padding="sm"
-      onPress={() => {
-        triggerSelectionHaptic();
-        onStartCatchUp();
-      }}
-      style={styles.banner}
-    >
-      <View style={[styles.iconWrap, { backgroundColor: theme.primarySoft }]}>
-        <Mic size={16} color={theme.primaryText} />
-      </View>
-      <View style={styles.copy}>
-        <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={2}>
-          {headlineNl}
-        </Text>
-        <Text style={[styles.sub, { color: theme.textSecondary }]} numberOfLines={2}>
-          {subtitleNl}
-        </Text>
-      </View>
-      <ArrowRight size={16} color={theme.textMuted} />
-    </SurfaceCard>
+    <View style={styles.banner}>
+      <NavRowCard
+        onPress={() => {
+          triggerSelectionHaptic();
+          onStartCatchUp();
+        }}
+        leading={
+          <View style={[styles.iconWrap, { backgroundColor: theme.primarySoft }]}>
+            <Mic size={18} color={theme.primaryText} />
+          </View>
+        }
+      >
+        <View style={styles.copy}>
+          <Text style={[styles.title, { color: theme.textPrimary }]}>{headlineNl}</Text>
+          <Text style={[styles.sub, { color: theme.textSecondary }]}>{subtitleNl}</Text>
+        </View>
+      </NavRowCard>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   banner: {
-    ...CARD_SHADOW,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
     marginTop: SPACING.cardGap,
   },
   iconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    flexShrink: 0,
   },
-  copy: { flex: 1, minWidth: 0, gap: 2 },
+  copy: { gap: 2 },
   title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13, flexShrink: 1 },
   sub: {
     fontFamily: SURAYT_FONTS.latinRegular,

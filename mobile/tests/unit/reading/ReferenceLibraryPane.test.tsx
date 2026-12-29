@@ -1,7 +1,13 @@
 import React from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 import { ReferenceLibraryPane } from "../../../src/features/reading/components/ReferenceLibraryPane";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+
+const mockPush = jest.fn();
+let mockCompletedIds = new Set<string>();
 
 jest.mock("lucide-react-native", () => ({
   BookOpen: () => null,
@@ -14,7 +20,7 @@ jest.mock("lucide-react-native", () => ({
 }));
 
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useFocusEffect: () => undefined,
 }));
 
@@ -24,7 +30,7 @@ jest.mock("../../../src/components/suryoye-ui/layout/KeyboardScrollSpacer", () =
 
 jest.mock("../../../src/core/db/repositories", () => ({
   studyContentRepository: {
-    getCompletedReadingIds: () => new Set<string>(),
+    getCompletedReadingIds: () => mockCompletedIds,
     getAllReadingBookmarks: () => ({}),
     getAllReadingTexts: () => [
       {
@@ -122,5 +128,39 @@ describe("ReferenceLibraryPane", () => {
 
     scrollToSpy.mockRestore();
     jest.useRealTimers();
+  });
+
+  test("opens stories and grammar topics with one haptic and accents a read story", async () => {
+    mockCompletedIds = new Set(["story_1"]);
+    useAppStore.setState({ themeMode: "light" });
+    const selectionSpy = jest.mocked(Haptics.selectionAsync);
+    selectionSpy.mockClear();
+    mockPush.mockClear();
+
+    const { getByRole, getByText, rerender } = await render(
+      <ReferenceLibraryPane mode="readings" />
+    );
+
+    const storyCard = getByRole("button", { name: /De boog en de vos/ });
+    expect(StyleSheet.flatten(storyCard.props.style).borderColor).toBe(
+      buildSuryoyeTheme("light").oliveIndicator
+    );
+
+    await fireEvent.press(getByText("De boog en de vos"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/reading/[id]",
+      params: { id: "story_1" },
+    });
+    expect(selectionSpy).toHaveBeenCalledTimes(1);
+
+    await rerender(<ReferenceLibraryPane mode="surcofo" />);
+    await fireEvent.press(getByText("Lidwoorden"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/surcofo/[id]",
+      params: { id: "sec_1" },
+    });
+    expect(selectionSpy).toHaveBeenCalledTimes(2);
+
+    mockCompletedIds = new Set();
   });
 });

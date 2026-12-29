@@ -2,10 +2,9 @@ import { useCallback, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { AlertCircle, ArrowRight, Volume2, VolumeX } from "lucide-react-native";
+import { AlertCircle, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
-import { CARD_SHADOW } from "../../theme/tokens";
 import { preventOrphanWrap } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../core/preferences/userPreferencesActions";
@@ -18,7 +17,7 @@ import {
   studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
-import { Pill, SurfaceCard, TabScreenHeader } from "@suryoye-ui";
+import { NavRowCard, Pill, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
@@ -207,25 +206,21 @@ export default function ReviewLobbyScreen() {
         )}
 
         {state.struggleCount > 0 && (
-          <SurfaceCard
-            tone="elevated"
-            padding="md"
+          <NavRowCard
             onPress={() => startSession("struggle")}
-            style={styles.struggleCard}
+            leading={
+              <View style={[styles.struggleIcon, { backgroundColor: theme.terracottaSoft }]}>
+                <AlertCircle size={18} color={theme.terracottaText} />
+              </View>
+            }
           >
-            <View style={[styles.struggleIcon, { backgroundColor: theme.terracottaSoft }]}>
-              <AlertCircle size={18} color={theme.terracottaText} />
-            </View>
-            <View style={styles.struggleTextWrap}>
-              <Text style={[styles.struggleTitle, { color: theme.textPrimary }]}>
-                Moeilijke woorden ({state.struggleCount})
-              </Text>
-              <Text style={[styles.struggleSub, { color: theme.textSecondary }]}>
-                Gericht oefenen op woorden waar je eerder fouten mee maakte
-              </Text>
-            </View>
-            <ArrowRight size={17} color={theme.textMuted} />
-          </SurfaceCard>
+            <Text style={[styles.struggleTitle, { color: theme.textPrimary }]}>
+              Moeilijke woorden ({state.struggleCount})
+            </Text>
+            <Text style={[styles.struggleSub, { color: theme.textSecondary }]}>
+              Gericht oefenen op woorden waar je eerder fouten mee maakte
+            </Text>
+          </NavRowCard>
         )}
 
         <SpeakingQueueBanner
@@ -262,21 +257,13 @@ const styles = StyleSheet.create({
   emptyCenterWrapCompact: {
     paddingBottom: 16,
   },
-  struggleCard: {
-    ...CARD_SHADOW,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
   struggleIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    flexShrink: 0,
   },
-  struggleTextWrap: { flex: 1, flexShrink: 1, minWidth: 0 },
   struggleTitle: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   struggleSub: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2, lineHeight: 17 },
 });

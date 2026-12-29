@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 import { StyleProp, StyleSheet, ViewStyle } from "react-native";
 import {
   SCRIPT_LESSONS,
@@ -258,5 +259,58 @@ describe("LearnPathScriptPhase", () => {
     });
     expect(completedBottomStyle?.opacity).toBeUndefined();
     expect(activeTopStyle?.opacity).toBeUndefined();
+  });
+
+  test("opens the reference and placement cards with one haptic each", async () => {
+    const summary: ScriptPhaseSummary = {
+      lessons: [{ lesson: SCRIPT_LESSONS[0], state: "completed", bestScore: 90, isLocked: false }],
+      completedCount: 1,
+      totalCount: 1,
+      isCompleted: true,
+      isSkipped: false,
+      activeLesson: null,
+      phaseExamKey: "phase_script",
+      phaseExamPassed: true,
+      phaseExamBestScore: 90,
+      phaseExamNeedsRemediation: false,
+      isPhaseExamUnlocked: true,
+      isPhaseExamReady: false,
+      isPhaseFullyPassed: true,
+      isPlacementRelevant: true,
+    };
+    const onOpenPlacement = jest.fn();
+    const onOpenAlphabetReference = jest.fn();
+    const screen = (value: ScriptPhaseSummary) => (
+      <LearnPathScriptPhase
+        summary={value}
+        showActiveHighlight={false}
+        isPhaseExamActive={false}
+        scriptLearnedCount={31}
+        scriptTotalCount={31}
+        onOpenScriptLesson={jest.fn()}
+        onOpenCompletedLesson={jest.fn()}
+        onOpenPhaseExam={jest.fn()}
+        onOpenRemediation={jest.fn()}
+        onOpenPlacement={onOpenPlacement}
+        onOpenAlphabetReference={onOpenAlphabetReference}
+      />
+    );
+    const selectionSpy = jest.mocked(Haptics.selectionAsync);
+
+    const { getByRole, getByText, queryByText, rerender } = await render(screen(summary));
+    await fireEvent.press(getByRole("button", { name: /Tik om uit te klappen/ }));
+
+    selectionSpy.mockClear();
+    await fireEvent.press(getByText("Open alfabet en klinkers naslagwerk"));
+    expect(onOpenAlphabetReference).toHaveBeenCalledTimes(1);
+    expect(selectionSpy).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(getByText("Doe de plaatsingstoets (24 vragen)"));
+    expect(onOpenPlacement).toHaveBeenCalledTimes(1);
+    expect(selectionSpy).toHaveBeenCalledTimes(2);
+
+    await rerender(screen({ ...summary, isPlacementRelevant: false }));
+    expect(queryByText("Doe de plaatsingstoets (24 vragen)")).toBeNull();
+    expect(getByText("Open alfabet en klinkers naslagwerk")).toBeTruthy();
   });
 });

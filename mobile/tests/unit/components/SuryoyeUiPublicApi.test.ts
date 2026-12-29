@@ -26,6 +26,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
+    expect(ui.NavRowCard).toBeDefined();
     expect(ui.NoticeBox).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
     expect(ui.OptionSheet).toBeDefined();

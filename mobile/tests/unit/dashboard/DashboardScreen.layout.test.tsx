@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import DashboardScreen from "../../../src/features/dashboard/DashboardScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
 
@@ -9,6 +9,7 @@ const mockText = Text;
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+let mockLearnerProfile = "beginner";
 const mockIsBackupNoticeSeen = jest.fn(() => false);
 const mockIsWelcomeBackPending = jest.fn(() => false);
 
@@ -70,7 +71,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
     onboardingPrefs: {
       completed: true,
       legalAcceptedAt: "2026-12-01T00:00:00.000Z",
-      learnerProfile: "beginner",
+      learnerProfile: mockLearnerProfile,
     },
   }),
 }));
@@ -138,6 +139,22 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
     expect(queryByText("Dagdoel", { includeHiddenElements: true })).toBeNull();
     expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:full");
+  });
+
+  test("opens the alphabet overview and the placement test from the shortcut cards", async () => {
+    mockLearnerProfile = "reader";
+
+    const { getByText } = await render(<DashboardScreen />);
+
+    await fireEvent.press(getByText("Alfabetoverzicht (22 letters)"));
+    expect(mockPush).toHaveBeenLastCalledWith("/alphabet");
+
+    await fireEvent.press(getByText("Kun je het schrift al lezen?"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/alphabet/exam",
+      params: { mode: "placement" },
+    });
+    mockLearnerProfile = "beginner";
   });
 
   test("keeps >= 44x44pt Settings hit area inside safe bounds without overlap", async () => {

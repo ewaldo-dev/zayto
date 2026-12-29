@@ -10,7 +10,7 @@ import { ChevronRight } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
-import { SurfaceCard } from "@suryoye-ui";
+import { NavRowCard } from "@suryoye-ui";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import {
@@ -259,40 +259,38 @@ export default function DashboardScreen() {
         {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
           <View style={styles.scriptShortcuts}>
-            <SurfaceCard
-              tone="elevated"
-              padding="sm"
+            <NavRowCard
               onPress={openAlphabetOverview}
-              style={styles.placementCard}
+              trailing={
+                <View style={styles.placementAction}>
+                  <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
+                    Bekijk
+                  </Text>
+                  <ChevronRight size={15} color={theme.primaryText} />
+                </View>
+              }
             >
               <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                 Alfabetoverzicht (22 letters)
               </Text>
-              <View style={styles.placementAction}>
-                <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
-                  Bekijk
-                </Text>
-                <ChevronRight size={15} color={theme.primaryText} />
-              </View>
-            </SurfaceCard>
+            </NavRowCard>
 
             {showPlacementShortcut && (
-              <SurfaceCard
-                tone="elevated"
-                padding="sm"
+              <NavRowCard
                 onPress={openScriptPlacement}
-                style={styles.placementCard}
+                trailing={
+                  <View style={styles.placementAction}>
+                    <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
+                      Doe leestest
+                    </Text>
+                    <ChevronRight size={15} color={theme.primaryText} />
+                  </View>
+                }
               >
                 <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                   Kun je het schrift al lezen?
                 </Text>
-                <View style={styles.placementAction}>
-                  <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
-                    Doe leestest
-                  </Text>
-                  <ChevronRight size={15} color={theme.primaryText} />
-                </View>
-              </SurfaceCard>
+              </NavRowCard>
             )}
           </View>
         )}
@@ -335,29 +333,16 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 14,
   },
-  placementCard: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 44,
-    columnGap: 8,
-    rowGap: 4,
-  },
   placementPrompt: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 18,
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
   },
   placementAction: {
     flexDirection: "row",
     alignItems: "center",
     minHeight: 18,
     gap: 2,
-    flexShrink: 0,
   },
   placementActionText: {
     fontFamily: SURAYT_FONTS.latinBold,
