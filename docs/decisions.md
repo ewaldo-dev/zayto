@@ -183,7 +183,7 @@
        - **Buttons:** Use `SuryoyeButton` (`variant`, `icon`, `disabled`, `loading`, `haptic`) for standard CTAs. Always use theme contrast tokens (`onPrimary`, `onOlive`, `onSaffron`, `onSuccess`, `onTerracotta`, `onError`), never hardcoded `#FFFFFF`.
        - **Progress bars:** Use `SmoothProgressBar` (`progressPct` with finite 0-100 clamping, `trackColor`, `fillColor`, `height`, `radius`, `style`) instead of inline `progressTrack`/`progressFill` views.
        - **Haptics:** Use `mobile/src/core/utils/hapticsUtils.ts` (`triggerSelectionHaptic`, `triggerImpactHaptic`, `triggerNotificationHaptic`); direct `expo-haptics` imports outside `hapticsUtils.ts` are blocked by `check-architecture.mjs`.
-       - **Bottom sheets, top bars, empty states & 2.10 primitives:** Use `BottomSheet` (with `keyboardAware` for modal sheets containing a `TextInput`), `SheetHeader`, `SheetOptionRow`/`SheetActionRow`, `ScreenTopBar`, `EmptyStateView`, `AudioIconButton` (and `BoundAudioIconButton` in `mobile/src/components/audio/` for isolated per-item playback status), `Pill`, `SearchField`, `SegmentedControl`, and `WordListRow`.
+       - **Bottom sheets, top bars, bottom docks, empty states & 2.10 primitives:** Use `BottomSheet` (with `keyboardAware` for modal sheets containing a `TextInput`), `SheetHeader`, `SheetOptionRow`/`SheetActionRow`, `ScreenTopBar`, `BottomDock`, `EmptyStateView`, `AudioIconButton` (and `BoundAudioIconButton` in `mobile/src/components/audio/` for isolated per-item playback status, and `AudioPlaybackControls` there for the listen and 0.75x pair), `Pill`, `SearchField`, `SegmentedControl`, and `WordListRow`.
   4. **Native dev build & intentional keyboard architecture split:**
      - **Android dev build required (no Expo Go):** `react-native-keyboard-controller` is installed in `mobile/package.json` for native Android overlay-IME handling (`<KeyboardProvider>` in `mobile/src/app/_layout.tsx`). `expo-dev-client` was removed from the production dependencies so release bundles stay free of the generated `exp+zayto` scheme and dev-launcher stubs; local native dev builds run through `expo run:android`. Any new native module requires an explicit native rebuild / dev build callout.
      - **Intentional split by window model:**
@@ -219,7 +219,7 @@
   - Learners see predictable, consistent UI across features, reducing cognitive load.
   - Diffs from coding agents become smaller and easier to review because changes touch shared primitives instead of copying local variants.
   - Deliberate trade-off: less pixel-specific customization per screen in exchange for faster delivery and lower maintenance cost.
-  - [docs/mobile-code-audit-2.md](mobile-code-audit-2.md) provides the executable migration batches (Pill, AudioIconButton, SurfaceCard, SectionHeader, NoticeBox, ResultSummaryLayout, SessionTopBar, and others) that apply this ADR.
+  - [docs/mobile-code-audit-2.md](mobile-code-audit-2.md) provides the executable migration batches (Pill, AudioIconButton, SurfaceCard, SectionHeader, NoticeBox, ResultSummaryLayout, SessionTopBar, BottomDock, and others) that apply this ADR.
 
 ---
 

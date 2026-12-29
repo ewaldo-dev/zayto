@@ -701,7 +701,19 @@ interface ExerciseEvalButtonsProps {
 **Risks:** button order flips on two cards; typography normalization; 320dp label wrap; keep locked
 state outside (component always enabled; parent clears status on re-tap).
 
-### 3.8 `ExerciseAnswerBlock` (reading answer key)
+### 3.8 `ExerciseAnswerBlock` (reading answer key) [COMPLETED]
+
+Completed: added `mobile/src/features/reading/components/ExerciseAnswerBlock.tsx` and used it in
+`GroupedGrammarCard`, `ExerciseFocusView`, and `OpenQuestionCard`. The proposal below is kept as the
+original analysis. Where the result differs:
+
+- Built on `NoticeBox` (`success` for answers, `neutral` without a title for the worked example), with
+  a `variant` prop instead of `tone` and no own box styles.
+- Titles are "Modelantwoord" for open questions and "Antwoord" for grammar, in list and focus view.
+- `hasExerciseAnswer(row, scriptMode, showAllNl)` gates the reveal button, so a row with nothing to
+  show in the active script gets no button and no empty box. Grammar self-evaluation stays reachable.
+- Serto answers are padded but never passed through `cleanSertoDisplay`, because parentheses carry
+  meaning in the bundled answers.
 
 **Proposal:** `mobile/src/features/reading/components/ExerciseAnswerBlock.tsx` (about 100 LOC).
 
@@ -730,7 +742,21 @@ interface ExerciseAnswerBlockProps {
 `scriptMode` gating and `showAllNl` note display; Serto line heights must stay at 1.55x scale; tests
 for answer reveal.
 
-### 3.9 `AudioPlaybackControls` (listen + 0.75x slow pair)
+### 3.9 `AudioPlaybackControls` (listen + 0.75x slow pair) [COMPLETED]
+
+Completed: added `mobile/src/components/audio/AudioPlaybackControls.tsx` (next to
+`BoundAudioIconButton`) with a plain and a `BoundAudioPlaybackControls` variant, used by
+`AudioPromptCard` (practice only), `LessonIntroCard`, the `AlphabetPracticeScreen` prompt card, and
+`ShadowRecorderControl` phase 1. The proposal below is kept as the original analysis. Where the
+result differs:
+
+- The bound variant reads loading, playing, and rate from the audio manager.
+  `useAudioItemPlaybackRate` returns a rate only while the clip is loading or playing.
+- Compact play is `AudioIconButton` `lg` `soft` (not `md`) with a 12dp gap to the pill.
+- `loading` blocks only the speed that is loading, so switching speed stays possible.
+- `LessonIntroCard` and the `QuizFeedbackDock` replay button no longer announce "Stop audio" for a
+  button that replays.
+- The `StoryReadingView` and `ReadingAudioBar` speed toggles were already `Pill`s.
 
 **Proposal:** `mobile/src/components/exercises/AudioPlaybackControls.tsx` (about 110 LOC), built on
 `AudioIconButton` (2.3) and `Pill`.
@@ -781,7 +807,14 @@ haunted get playback phase), hero size normalization (78/60 -> 64), compact play
 instead of `Luister` label, 320dp horizontal fit with `0.75x` Pill; run `ShadowSpeakStage`,
 `SpeakShadowStep`, `ScriptSpeakStage`, `ShadowRecorderControl` tests.
 
-### 3.10 `BottomDock` (shared action/footer dock shell)
+### 3.10 `BottomDock` (shared action/footer dock shell) [COMPLETED]
+
+Completed: added `mobile/src/components/suryoye-ui/layout/BottomDock.tsx`, exported via
+`@suryoye-ui`, with eight adopters: the seven in the table below plus the "Start les" bar in
+`ScriptLessonBriefingView`. Only `StoryReadingView` and `ReadingAudioBar` pass `bottomInset`.
+`OnboardingScreen` and the welcome-back screen keep their own narrower layout. The dropped
+`minHeight: 74` never applied, because the dock buttons are already at least 48dp high. Keyboard lift,
+system navigation bars, and 320dp with large fonts still need a device check.
 
 **Proposal:** `mobile/src/components/suryoye-ui/BottomDock.tsx` (about 45 LOC).
 
@@ -1169,9 +1202,9 @@ Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI bl
 | `ResultSummaryLayout` (3.5) [COMPLETED] | Medium | Low | Low | Done: `embedded` mode, all 7 adopters migrated, `ScriptLessonScreen` double `SafeAreaView` removed; `ExamReportLayout` stays |
 | `ProgressSummaryCard` (3.6) [COMPLETED] | Medium | Low | Low | Done: consolidated onto existing `GoalProgressCard` (`ExerciseSummaryHeader` migrated, no duplicate primitive) |
 | `ExerciseEvalButtons` (3.7) | Medium | Low | Low | Order `[Nog oefenen \| Begrepen]`; ADR-012 win |
-| `ExerciseAnswerBlock` (3.8) | Medium | Low | Low | 3 reading cards; ADR-012 win |
-| `AudioPlaybackControls` (3.9) | Medium | Medium | Medium | Speaking flow; hero 64/compact icon; speed Pills |
-| `BottomDock` (3.10) | Medium | Low to medium | Low to medium | 7 docks; keyboard/safe-area verification |
+| `ExerciseAnswerBlock` (3.8) [COMPLETED] | Medium | Low | Low | Done: 3 reading cards on `NoticeBox`; script-aware reveal gate |
+| `AudioPlaybackControls` (3.9) [COMPLETED] | Medium | Medium | Medium | Done: hero and compact variants bound to the audio manager, 4 adopters |
+| `BottomDock` (3.10) [COMPLETED] | Medium | Low to medium | Low to medium | Done: 8 docks; keyboard/safe-area device check open |
 | `TabScreenHeader` (3.11) | Low to medium | Low | Low | 4 tab screens; title 24 normalization |
 | `NavRowCard` (3.12) | Low to medium | Low | Low | 5-6 chevron cards; Serto/meta children flexible |
 | `SpeakingStudioDrawer` + `useSpeakingItemState` (3.13) | Low to medium | Medium | Medium | Splits state from UI; speaking tests |
@@ -1206,10 +1239,10 @@ Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI bl
    blocks and OpenQuestionCard answer block; confirm ADR-012 sizes below 500.
 9. **PR-9: `SessionTopBar` (3.1) [COMPLETED].** Added `layout/SessionTopBar.tsx`, migrated the 4
    session screens, and moved mute pills to the wrapping `statusStrip`.
-10. **PR-10: `AudioPlaybackControls` (3.9).** Migrate `AudioPromptCard`, `LessonIntroCard`,
+10. **PR-10: `AudioPlaybackControls` (3.9) [COMPLETED].** Migrate `AudioPromptCard`, `LessonIntroCard`,
     `AlphabetPracticeScreen` prompt card, `ShadowRecorderControl` Phase 1; speed toggles in
     `StoryReadingView` and `ReadingAudioBar` to `Pill`; run speaking/audio tests.
-11. **PR-11: `BottomDock` (3.10).** Migrate LessonFooterBar, ReviewSessionScreen dock,
+11. **PR-11: `BottomDock` (3.10) [COMPLETED].** Migrate LessonFooterBar, ReviewSessionScreen dock,
     ScriptLessonBottomDock, StoryComprehensionView footer, WritingActionBar, StoryReadingView bottom
     dock, ReadingAudioBar; verify keyboard lift and safe-area insets.
 12. **PR-12: `TabScreenHeader` (3.11) + `NavRowCard` (3.12).** Migrate Stats, LearnPath, ReviewLobby,
