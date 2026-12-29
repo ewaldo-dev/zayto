@@ -1,6 +1,7 @@
 import React from "react";
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
 import { AlertTriangle } from "lucide-react-native";
+import { NoticeBox, resolveNoticeBoxColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -14,8 +15,8 @@ export interface ExamWarningBannerProps {
 
 /**
  * Compact, WCAG AA warning banner used for proctoring warnings during active exams
- * and abort reasons on exam reports. Uses opaque surfaceElevated + errorText for
- * error tone (>= 5.5:1 in both light and dark modes) and disables text selection.
+ * and abort reasons on exam reports. Delegates layout and live-region alert semantics
+ * to `NoticeBox` while disabling text selection for exam integrity.
  */
 export const ExamWarningBanner: React.FC<ExamWarningBannerProps> = ({
   message,
@@ -23,51 +24,33 @@ export const ExamWarningBanner: React.FC<ExamWarningBannerProps> = ({
   style,
 }) => {
   const theme = useSuryoyeTheme();
-  const isTerracotta = tone === "terracotta";
-  const backgroundColor = isTerracotta ? theme.terracottaSoft : theme.surfaceElevated;
-  const borderColor = isTerracotta ? theme.terracotta : theme.errorText;
-  const textColor = isTerracotta ? theme.terracottaText : theme.errorText;
+  const noticeTone = tone === "terracotta" ? "warning" : "error";
+  const colors = resolveNoticeBoxColors(noticeTone, theme);
 
   return (
-    <View
-      accessible
-      accessibilityRole="alert"
-      style={[
-        styles.banner,
-        {
-          backgroundColor,
-          borderColor,
-        },
-        style,
-      ]}
+    <NoticeBox
+      tone={noticeTone}
+      live
+      icon={<AlertTriangle size={15} color={colors.title} />}
+      style={[styles.banner, style]}
     >
-      <AlertTriangle size={15} color={textColor} style={styles.icon} />
-      <Text selectable={false} style={[styles.text, { color: textColor }]}>
+      <Text selectable={false} style={[styles.text, { color: colors.title }]}>
         {message}
       </Text>
-    </View>
+    </NoticeBox>
   );
 };
 
 const styles = StyleSheet.create({
   banner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    borderWidth: 1,
-  },
-  icon: {
-    marginTop: 1,
-    flexShrink: 0,
   },
   text: {
-    flex: 1,
-    minWidth: 0,
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 16,
+    flexShrink: 1,
   },
 });

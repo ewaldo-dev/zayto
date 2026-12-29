@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { CheckCircle2, Mic, ShieldCheck } from "lucide-react-native";
-import { OpenSettingsButton } from "@suryoye-ui";
+import { NoticeBox, OpenSettingsButton } from "@suryoye-ui";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -50,44 +50,35 @@ export function OnboardingMicStep({
         Spreek Surayt-woorden hardop in en vergelijk je uitspraak direct met de voorbeeldstem.
       </Text>
 
-      <View
+      <NoticeBox
         testID="onboarding-mic-privacy-box"
-        style={[
-          styles.privacyBox,
-          compact && styles.privacyBoxCompact,
-          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-        ]}
+        tone="neutral"
+        icon={<ShieldCheck size={18} color={theme.oliveText} strokeWidth={2.1} />}
+        style={[styles.privacyBox, compact && styles.privacyBoxCompact]}
       >
-        <ShieldCheck size={18} color={theme.oliveText} strokeWidth={2.1} />
-        <Text style={[styles.privacyText, { color: theme.textSecondary }]}>
-          Je opnames blijven 100% lokaal op je toestel en worden nooit opgeslagen of verstuurd.
-        </Text>
-      </View>
+        Je opnames blijven 100% lokaal op je toestel en worden nooit opgeslagen of verstuurd.
+      </NoticeBox>
 
       {isGranted && (
-        <View
-          style={[styles.statusBox, { backgroundColor: theme.oliveSoft, borderColor: theme.olive }]}
-        >
-          <Text style={[styles.statusText, { color: theme.textPrimary }]}>
-            Microfoon is ingeschakeld. Je kunt direct hardop mee-oefenen.
-          </Text>
-        </View>
+        <NoticeBox tone="success" live style={styles.statusBox}>
+          Microfoon is ingeschakeld. Je kunt direct hardop mee-oefenen.
+        </NoticeBox>
       )}
 
       {isDenied && (
-        <View
-          style={[styles.statusBox, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
-          <Text style={[styles.statusText, { color: theme.textSecondary }]}>
-            Geen probleem. Je kunt zonder microfoon oefenen en de microfoon later altijd aanzetten
-            in je toestelinstellingen.
-          </Text>
-          {!canAskAgain && onOpenSettings && (
-            <View style={{ marginTop: 12 }}>
+        <NoticeBox
+          tone="neutral"
+          live
+          style={styles.statusBox}
+          action={
+            !canAskAgain && onOpenSettings ? (
               <OpenSettingsButton onPress={onOpenSettings} />
-            </View>
-          )}
-        </View>
+            ) : undefined
+          }
+        >
+          Geen probleem. Je kunt zonder microfoon oefenen en de microfoon later altijd aanzetten in
+          je toestelinstellingen.
+        </NoticeBox>
       )}
     </View>
   );
@@ -142,36 +133,14 @@ const styles = StyleSheet.create({
   },
   privacyBox: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
     marginTop: 20,
   },
   privacyBoxCompact: {
-    padding: 12,
+    paddingVertical: 10,
     marginTop: 12,
-  },
-  privacyText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
-    flex: 1,
   },
   statusBox: {
     width: "100%",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
     marginTop: 14,
-  },
-  statusText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
   },
 });

@@ -22,7 +22,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react-native";
-import { OpenSettingsButton, Pill } from "@suryoye-ui";
+import { NoticeBox, OpenSettingsButton, Pill } from "@suryoye-ui";
 import {
   PREFERENCE_PAUSED_HINT_NL,
   PREFERENCE_PAUSED_STATUS_NL,
@@ -154,26 +154,20 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         {ctrl.micRevokedNotice ? (
-          <View
-            style={[
-              styles.micNoticeBanner,
-              { backgroundColor: theme.goldSoft, borderColor: theme.goldBorder },
-            ]}
+          <NoticeBox
+            tone="warning"
+            icon={<MicOff size={15} color={theme.warningText} />}
+            style={styles.noticeOffset}
+            action={
+              !ctrl.micCanAskAgain ? <OpenSettingsButton onPress={ctrl.openMicSettings} /> : undefined
+            }
           >
-            <View style={styles.micNoticeHeader}>
-              <MicOff size={15} color={theme.terracottaText} />
-              <Text style={[styles.statusText, { color: theme.terracottaText }]}>
-                {ctrl.micCanAskAgain
-                  ? "Microfoontoegang is nog niet verleend voor spreekopdrachten."
-                  : "Microfoontoegang staat uit in je toestelinstellingen."}
-              </Text>
-            </View>
-            {!ctrl.micCanAskAgain ? (
-              <View style={{ marginTop: 12 }}>
-                <OpenSettingsButton onPress={ctrl.openMicSettings} />
-              </View>
-            ) : null}
-          </View>
+            <Text style={[styles.statusText, { color: theme.warningText }]}>
+              {ctrl.micCanAskAgain
+                ? "Microfoontoegang is nog niet verleend voor spreekopdrachten."
+                : "Microfoontoegang staat uit in je toestelinstellingen."}
+            </Text>
+          </NoticeBox>
         ) : null}
 
         <SettingsSection title="Feedback en hulp">
@@ -207,35 +201,42 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         {ctrl.pendingCount > 0 ? (
-          <View style={[styles.statusBanner, { backgroundColor: theme.goldSoft }]}>
-            <CloudUpload size={15} color={theme.terracottaText} />
-            <Text style={[styles.statusText, { color: theme.terracottaText }]}>
+          <NoticeBox
+            tone="warning"
+            icon={<CloudUpload size={15} color={theme.warningText} />}
+            style={styles.noticeOffset}
+          >
+            <Text style={[styles.statusText, { color: theme.warningText }]}>
               {ctrl.pendingCount === 1
                 ? "1 melding wacht op internet"
                 : `${ctrl.pendingCount} meldingen wachten op internet`}
             </Text>
-          </View>
+          </NoticeBox>
         ) : null}
 
         {ctrl.failedCount > 0 ? (
-          <View style={[styles.failedBanner, { backgroundColor: theme.primarySoft }]}>
-            <View style={styles.failedLabelWrap}>
-              <AlertTriangle size={15} color={theme.errorText} />
-              <Text style={[styles.statusText, { color: theme.errorText }]}>
-                {ctrl.failedCount === 1
-                  ? "1 melding kon niet worden verstuurd"
-                  : `${ctrl.failedCount} meldingen konden niet worden verstuurd`}
-              </Text>
-            </View>
-            <Pill
-              label={ctrl.retrying ? "Bezig..." : "Opnieuw"}
-              size="sm"
-              tone="error"
-              bordered
-              disabled={ctrl.retrying}
-              onPress={ctrl.handleRetryFailed}
-            />
-          </View>
+          <NoticeBox
+            tone="error"
+            live
+            icon={<AlertTriangle size={15} color={theme.errorText} />}
+            style={styles.noticeOffset}
+            action={
+              <Pill
+                label={ctrl.retrying ? "Bezig..." : "Opnieuw"}
+                size="sm"
+                tone="error"
+                bordered
+                disabled={ctrl.retrying}
+                onPress={ctrl.handleRetryFailed}
+              />
+            }
+          >
+            <Text style={[styles.statusText, { color: theme.errorText }]}>
+              {ctrl.failedCount === 1
+                ? "1 melding kon niet worden verstuurd"
+                : `${ctrl.failedCount} meldingen konden niet worden verstuurd`}
+            </Text>
+          </NoticeBox>
         ) : null}
 
         <SettingsSection title="Over Zayto">
@@ -384,49 +385,13 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 18,
   },
-  statusBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
+  noticeOffset: {
     marginTop: -8,
-  },
-  micNoticeBanner: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 4,
-    marginTop: -8,
-  },
-  micNoticeHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  failedBanner: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    marginTop: -8,
-  },
-  failedLabelWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flex: 1,
-    minWidth: 0,
   },
   statusText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    lineHeight: 17,
     flexShrink: 1,
   },
   versionFooter: {

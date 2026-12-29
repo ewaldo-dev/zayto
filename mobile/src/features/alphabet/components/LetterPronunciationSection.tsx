@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { NoticeBox, SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -89,22 +89,22 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
 
       <View style={styles.bottomPracticeWrap}>
         {isVowelCarrier && onOpenVowelsTab ? (
-          <SurfaceCard tone="surface" padding="md" style={styles.vowelBridgeCard}>
-            <Text style={[styles.vowelBridgeTitle, { color: theme.textPrimary }]}>
-              Olaf werkt samen met klinkertekens
-            </Text>
-            <Text style={[styles.vowelBridgeBody, { color: theme.textSecondary }]}>
-              Omdat Olaf zelf geen vaste medeklinkerklank heeft, hoor je de klank via het
-              klinkerteken dat erboven of eronder staat.
-            </Text>
-            <SuryoyeButton
-              label="Bekijk de 7 klinkers"
-              variant="secondary"
-              trailingIcon={<ArrowRight size={15} color={theme.textPrimary} />}
-              onPress={onOpenVowelsTab}
-              style={styles.vowelBridgeAction}
-            />
-          </SurfaceCard>
+          <NoticeBox
+            tone="info"
+            title="Olaf werkt samen met klinkertekens"
+            action={
+              <SuryoyeButton
+                label="Bekijk de 7 klinkers"
+                variant="secondary"
+                trailingIcon={<ArrowRight size={15} color={theme.textPrimary} />}
+                onPress={onOpenVowelsTab}
+                style={styles.vowelBridgeAction}
+              />
+            }
+          >
+            Omdat Olaf zelf geen vaste medeklinkerklank heeft, hoor je de klank via het klinkerteken
+            dat erboven of eronder staat.
+          </NoticeBox>
         ) : (
           <LetterSpeakStudioCard
             key={letter.id}
@@ -171,19 +171,8 @@ const styles = StyleSheet.create({
   bottomPracticeWrap: {
     marginTop: 10,
   },
-  vowelBridgeCard: {
-    gap: 8,
-  },
-  vowelBridgeTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  vowelBridgeBody: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 18,
-  },
   vowelBridgeAction: {
     marginTop: 2,
+    width: "100%",
   },
 });

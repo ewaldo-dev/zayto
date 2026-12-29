@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
-import { GoalProgressCard, Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
+import { GoalProgressCard, NoticeBox, Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
@@ -184,27 +184,14 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
         />
 
         {isAnswered && (
-          <View
-            style={[
-              styles.feedbackBox,
-              {
-                backgroundColor: isCorrect ? theme.oliveSoft : theme.surfaceElevated,
-                borderColor: isCorrect ? theme.olive : theme.border,
-              },
-            ]}
+          <NoticeBox
+            tone={isCorrect ? "success" : "error"}
+            live
+            title={isCorrect ? "Goed begrepen" : "Niet helemaal"}
+            style={styles.feedbackBox}
           >
-            <Text
-              style={[
-                styles.feedbackTitle,
-                { color: isCorrect ? theme.oliveText : theme.errorText },
-              ]}
-            >
-              {isCorrect ? "Goed begrepen" : "Niet helemaal"}
-            </Text>
-            <Text style={[styles.feedbackBody, { color: theme.textSecondary }]}>
-              {current.explanationNl}
-            </Text>
-          </View>
+            {current.explanationNl}
+          </NoticeBox>
         )}
       </ScrollView>
 
@@ -251,14 +238,8 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   feedbackBox: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
-    gap: 4,
     marginTop: 4,
   },
-  feedbackTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  feedbackBody: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 20 },
   footerDock: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 18,

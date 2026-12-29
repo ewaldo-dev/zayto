@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
+import { NoticeBox, Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -101,16 +101,9 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
         showsVerticalScrollIndicator={false}
       >
         {ctrl.readingMode === "question_review" && (
-          <View
-            style={[
-              styles.reviewBanner,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Text style={[styles.reviewBannerText, { color: theme.textSecondary }]}>
-              Zoek het antwoord in de Surayt-tekst. Tik op een woord voor de betekenis.
-            </Text>
-          </View>
+          <NoticeBox tone="neutral">
+            Zoek het antwoord in de Surayt-tekst. Tik op een woord voor de betekenis.
+          </NoticeBox>
         )}
 
         {ctrl.sentenceModels.map((model, idx) => {
@@ -281,17 +274,6 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 24,
     gap: 12,
-  },
-  reviewBanner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  reviewBannerText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
   },
   bottomDock: {
     borderTopWidth: StyleSheet.hairlineWidth,

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill, PillTone, resolvePillColors, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { NoticeBox, Pill, PillTone, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -116,7 +116,6 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       : ctrl.evaluation?.tier === "close"
         ? "solidTerracotta"
         : "solidError";
-  const scoreColors = resolvePillColors(scoreTone, theme);
 
   return (
     <View style={styles.container}>
@@ -187,17 +186,21 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
 
       {/* Live retry feedback when below 70% */}
       {ctrl.evaluation && !isLocked && (
-        <View
-          style={[
-            styles.retryBanner,
-            { backgroundColor: theme.surfaceElevated, borderColor: scoreColors.bg },
-          ]}
+        <NoticeBox
+          tone={
+            ctrl.evaluation.tier === "pass"
+              ? "success"
+              : ctrl.evaluation.tier === "close"
+                ? "warning"
+                : "error"
+          }
+          live
+          icon={<Pill label={`${ctrl.evaluation.totalScore}%`} tone={scoreTone} size="sm" />}
         >
-          <Pill label={`${ctrl.evaluation.totalScore}%`} tone={scoreTone} size="sm" />
           <Text style={[styles.retryText, { color: theme.textPrimary }]}>
             {ctrl.evaluation.feedbackNl}
           </Text>
-        </View>
+        </NoticeBox>
       )}
 
       {/* Action row: Wis + Controleer (and optional Doorgaan after failed attempt) */}
@@ -292,19 +295,11 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  retryBanner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
   retryText: {
-    flex: 1,
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    lineHeight: 17,
+    flexShrink: 1,
   },
   actionRow: {
     flexDirection: "row",

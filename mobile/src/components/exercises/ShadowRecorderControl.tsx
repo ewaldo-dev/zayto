@@ -12,7 +12,7 @@ import Animated, {
 import { Gauge, Mic, ShieldCheck, Volume2, VolumeX } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { OpenSettingsButton, SuryoyeButton } from "@suryoye-ui";
+import { NoticeBox, OpenSettingsButton, SuryoyeButton } from "@suryoye-ui";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
@@ -200,31 +200,25 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
       {/* Phase 1a: Just-in-Time privacy explanation before OS permission */}
       {showSoftAsk && !hasRecording && (
-        <View
-          style={[
-            styles.softAskCard,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
+        <NoticeBox
+          tone="neutral"
+          title="Opnames blijven op je telefoon"
+          icon={<ShieldCheck size={18} color={theme.oliveText} />}
+          style={styles.softAskCard}
+          action={
+            <SuryoyeButton
+              label="Microfoon inschakelen"
+              variant="primary"
+              haptic="selection"
+              onPress={rec.requestPermission}
+              icon={<Mic size={16} color={theme.onPrimary} />}
+              style={styles.softAskBtn}
+              labelStyle={styles.softAskBtnLabel}
+            />
+          }
         >
-          <View style={styles.softAskHeader}>
-            <ShieldCheck size={18} color={theme.oliveText} />
-            <Text style={[styles.softAskTitle, { color: theme.textPrimary }]}>
-              Opnames blijven op je telefoon
-            </Text>
-          </View>
-          <Text style={[styles.softAskBody, { color: theme.textSecondary }]}>
-            100% offline: je stem wordt nergens opgeslagen of verzonden.
-          </Text>
-          <SuryoyeButton
-            label="Microfoon inschakelen"
-            variant="primary"
-            haptic="selection"
-            onPress={rec.requestPermission}
-            icon={<Mic size={16} color={theme.onPrimary} />}
-            style={styles.softAskBtn}
-            labelStyle={styles.softAskBtnLabel}
-          />
-        </View>
+          100% offline: je stem wordt nergens opgeslagen of verzonden.
+        </NoticeBox>
       )}
 
       {/* Phase 1b: Hold-to-record mic in thumb zone */}
@@ -358,15 +352,9 @@ const styles = StyleSheet.create({
   audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   softAskCard: {
     width: "100%",
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    gap: 8,
   },
-  softAskHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
-  softAskTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, flex: 1 },
-  softAskBody: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
   softAskBtn: {
+    width: "100%",
     marginTop: 4,
   },
   softAskBtnLabel: { fontSize: 14 },

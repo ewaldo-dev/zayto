@@ -11,7 +11,7 @@ import {
   Languages,
   RotateCcw,
 } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
+import { NoticeBox, Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type {
   ExerciseQuestionStatus,
@@ -191,17 +191,9 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
       </View>
 
       {revealBg && Boolean(row.backgroundNoteNl) && (
-        <View
-          style={[
-            styles.noteBox,
-            { backgroundColor: theme.surface, borderLeftColor: theme.primary },
-          ]}
-        >
-          <Text style={[styles.boxLabel, { color: theme.primaryText }]}>Achtergrondinformatie</Text>
-          <Text style={[styles.boxText, { color: theme.textSecondary }]}>
-            {row.backgroundNoteNl}
-          </Text>
-        </View>
+        <NoticeBox tone="info" title="Achtergrondinformatie">
+          {row.backgroundNoteNl}
+        </NoticeBox>
       )}
 
       {revealAnswer && Boolean(row.answerNl) && (
@@ -259,13 +251,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   actionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  noteBox: {
-    borderRadius: 10,
-    borderLeftWidth: 3,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 3,
-  },
   answerBox: {
     borderRadius: 10,
     borderWidth: 1,

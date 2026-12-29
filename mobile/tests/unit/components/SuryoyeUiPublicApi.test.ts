@@ -5,6 +5,9 @@ import type {
   AudioIconButtonProps,
   BottomSheetProps,
   CircularProgressRingProps,
+  NoticeBoxColors,
+  NoticeBoxProps,
+  NoticeBoxTone,
   PillTone,
   SectionHeaderProps,
   SectionHeaderVariant,
@@ -22,6 +25,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
+    expect(ui.NoticeBox).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
     expect(ui.OptionSheet).toBeDefined();
     expect(ui.OptionSheetSection).toBeDefined();
@@ -67,6 +71,7 @@ describe("@suryoye-ui public API", () => {
 
   test("exposes representative helpers and keeps shell/error UI outside the barrel", () => {
     expect(ui.PILL_ICON_SIZE).toEqual({ xs: 11, sm: 13, md: 15 });
+    expect(ui.resolveNoticeBoxColors).toBeDefined();
     expect(ui.resolvePillColors).toBeDefined();
     expect(ui.clampProgressPct).toBeDefined();
     expect(ui.computeKeyboardSpacerHeight).toBeDefined();
@@ -88,6 +93,9 @@ describe("@suryoye-ui public API", () => {
       audioProps?: AudioIconButtonProps;
       sheetProps?: BottomSheetProps;
       ringProps?: CircularProgressRingProps;
+      noticeBoxColors?: NoticeBoxColors;
+      noticeBoxProps?: NoticeBoxProps;
+      noticeBoxTone?: NoticeBoxTone;
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
       surfaceCardProps?: SurfaceCardProps;

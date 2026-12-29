@@ -13,6 +13,7 @@ import { ArrowUpDown, Bookmark, Info, Play, X } from "lucide-react-native";
 import {
   EmptyStateView,
   KeyboardScrollSpacer,
+  NoticeBox,
   Pill,
   PILL_ROW_HIT_SLOP,
   ScreenTopBar,
@@ -217,34 +218,28 @@ export default function AlphabetHubScreen() {
             </ScrollView>
 
             {ctrl.showJoiningInfo && (
-              <View
-                style={[
-                  styles.infoPopover,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <View style={styles.infoPopoverHeader}>
-                  <Text style={[styles.infoPopoverTitle, { color: theme.textPrimary }]}>
-                    2 en 4 vormen in Serto
-                  </Text>
-                  <Pressable
+              <NoticeBox
+                tone="info"
+                title="2 en 4 vormen in Serto"
+                style={styles.infoPopover}
+                action={
+                  <Pill
+                    label="Sluiten"
+                    size="sm"
+                    tone="neutral"
+                    bordered
+                    leadingIcon={<X size={13} color={theme.textSecondary} />}
+                    accessibilityLabel="Sluit uitleg"
                     onPress={() => {
                       triggerSelectionHaptic();
                       ctrl.setShowJoiningInfo(false);
                     }}
-                    hitSlop={6}
-                    style={styles.infoCloseBtn}
-                    accessibilityRole="button"
-                    accessibilityLabel="Sluit uitleg"
-                  >
-                    <X size={15} color={theme.textMuted} />
-                  </Pressable>
-                </View>
-                <Text style={[styles.infoPopoverBody, { color: theme.textSecondary }]}>
-                  {JOINING_CONCEPT_EXPLANATION_NL} Letters met 4 vormen verbinden aan beide kanten.
-                  Letters met 2 vormen sluiten alleen rechts aan.
-                </Text>
-              </View>
+                  />
+                }
+              >
+                {JOINING_CONCEPT_EXPLANATION_NL} Letters met 4 vormen verbinden aan beide kanten.
+                Letters met 2 vormen sluiten alleen rechts aan.
+              </NoticeBox>
             )}
 
             {ctrl.visibleLetters.length === 0 ? (
@@ -360,36 +355,7 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   infoPopover: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
     marginBottom: 10,
-    gap: 4,
-  },
-  infoPopoverHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  infoPopoverTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  infoCloseBtn: {
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  infoPopoverBody: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 18,
   },
   letterGrid: {
     flexDirection: "row",

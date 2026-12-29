@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
-import { resolvePillColors } from "@suryoye-ui";
+import { resolveNoticeBoxColors, resolvePillColors } from "@suryoye-ui";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
 import { contrastRatio, parseColorOver } from "../../helpers/contrast";
 
@@ -192,6 +192,26 @@ describe.each<ThemeMode>(["light", "dark"])(
       expect(contrastRatio(theme.oliveText, oliveSoftOnElevated)).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT_RATIO
       );
+    });
+
+    test("NoticeBox tones achieve >= 4.5:1 title and body contrast over background and surfaceElevated", () => {
+      const theme = buildSuryoyeTheme(mode);
+      const tones = ["neutral", "info", "success", "warning", "error"] as const;
+
+      for (const tone of tones) {
+        const colors = resolveNoticeBoxColors(tone, theme);
+        for (const baseBg of [theme.background, theme.surfaceElevated]) {
+          const composited = colors.background.startsWith("rgb")
+            ? compositeToHex(colors.background, baseBg)
+            : colors.background;
+          expect(contrastRatio(colors.title, composited)).toBeGreaterThanOrEqual(
+            WCAG_AA_TEXT_RATIO
+          );
+          expect(contrastRatio(colors.body, composited)).toBeGreaterThanOrEqual(
+            WCAG_AA_TEXT_RATIO
+          );
+        }
+      }
     });
   }
 );
