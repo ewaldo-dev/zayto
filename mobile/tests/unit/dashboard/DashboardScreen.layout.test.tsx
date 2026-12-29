@@ -101,6 +101,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
       themeMode: "light",
       cloudBackupEnabled: true,
       cloudBackupNoticeSeen: false,
+      saveOffer: { shownCount: 1, lastShownAtMs: 1 },
       totalXp: 120,
       todayXp: 60,
       dailyGoalXp: 100,

@@ -7,6 +7,8 @@ const mockReplace = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 const mockSetOptions = jest.fn();
 const mockUseScriptLessonController = jest.fn();
+const mockSummaryProps = jest.fn();
+const mockClaimSaveOffer = jest.fn(() => false);
 
 jest.mock("lucide-react-native", () => ({
   ArrowLeft: () => null,
@@ -54,7 +56,13 @@ jest.mock("../../../src/features/quiz/components/ScriptQuizStage", () => ({
   ScriptQuizStage: () => null,
 }));
 jest.mock("../../../src/features/alphabet/components/ScriptLessonSummaryView", () => ({
-  ScriptLessonSummaryView: () => null,
+  ScriptLessonSummaryView: (props: Record<string, unknown>) => {
+    mockSummaryProps(props);
+    return null;
+  },
+}));
+jest.mock("../../../src/features/backup/engine/saveOfferEngine", () => ({
+  claimSaveOffer: () => mockClaimSaveOffer(),
 }));
 jest.mock("../../../src/features/alphabet/components/ScriptSpeakStage", () => ({
   ScriptSpeakStage: () => null,
@@ -122,6 +130,23 @@ function makeControllerState(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+describe("ScriptLessonScreen next lesson", () => {
+  test.each([
+    [true, { pathname: "/save-progress", params: { nextScriptLessonId: "script_02" } }],
+    [false, { pathname: "/alphabet/lesson/[id]", params: { id: "script_02" } }],
+  ])("save offer due: %s", async (isDue, destination) => {
+    mockReplace.mockReset();
+    mockClaimSaveOffer.mockReturnValueOnce(isDue);
+    mockUseScriptLessonController.mockReturnValue(
+      makeControllerState({ summaryMeta: { passed: true } })
+    );
+    await render(<ScriptLessonScreen />);
+    mockSummaryProps.mock.lastCall[0].onOpenNextLesson("script_02");
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(destination);
+  });
+});
 
 describe("ScriptLessonScreen exit safety", () => {
   const originalPlatformOs = Platform.OS;

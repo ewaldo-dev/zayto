@@ -1,7 +1,6 @@
 import {
   markBackupNoticeSeenAndDirty,
   markProgressBackupDirty,
-  setCloudBackupEnabled,
   syncProgressBackupSnapshot,
 } from "../backup/progressBackupService";
 import { userPreferencesRepository } from "../db/repositories";
@@ -84,7 +83,6 @@ export interface CompleteOnboardingPreferencesInput {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
-  cloudBackupEnabled?: boolean;
   markBackupNoticeSeen?: boolean;
 }
 
@@ -102,16 +100,9 @@ export function completeOnboardingWithPreferences(
       if (input.markBackupNoticeSeen !== false) {
         markBackupNoticeSeenAndDirty();
       }
-      const store = useAppStore.getState();
-      if (input.cloudBackupEnabled !== undefined) {
-        const backupState = setCloudBackupEnabled(input.cloudBackupEnabled);
-        store.setCloudBackupEnabled(backupState.enabled);
-        store.setCloudBackupLastSyncedAtMs(backupState.lastSyncedAtMs);
-      } else {
-        const syncedAtMs = syncProgressBackupSnapshot({ checkpointMode: "PASSIVE" });
-        if (syncedAtMs !== null) {
-          store.setCloudBackupLastSyncedAtMs(syncedAtMs);
-        }
+      const syncedAtMs = syncProgressBackupSnapshot({ checkpointMode: "PASSIVE" });
+      if (syncedAtMs !== null) {
+        useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
       }
     } catch {
       // Never block onboarding completion if snapshot sync fails.

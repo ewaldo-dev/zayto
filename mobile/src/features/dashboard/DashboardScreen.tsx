@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { isLinkedProgressFileSupported } from "../../core/backup/linkedProgressFile";
 import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
 import { isBetaRequiringReinstall } from "../../core/config/releaseChannel";
 import { progressBackupRepository } from "../../core/db/repositories";
@@ -114,9 +113,7 @@ export default function DashboardScreen() {
     hasAnyProgress &&
     (hasLinkedFileError ||
       isBetaExportRequired ||
-      (!isBackupNoticeSeen &&
-        linkedProgressFile === null &&
-        !isBackupNoticeOnHold(isLinkedProgressFileSupported(), saveOffer)));
+      (!isBackupNoticeSeen && linkedProgressFile === null && !isBackupNoticeOnHold(saveOffer)));
 
   const markNoticeDismissed = () => {
     try {

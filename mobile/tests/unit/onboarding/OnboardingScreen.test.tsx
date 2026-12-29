@@ -258,7 +258,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
-      cloudBackupEnabled: true,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
@@ -297,7 +296,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "reader",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
-      cloudBackupEnabled: true,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
@@ -329,7 +327,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
-      cloudBackupEnabled: true,
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(mockReplace).toHaveBeenCalledWith({
@@ -359,7 +356,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
-      cloudBackupEnabled: true,
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
   });
@@ -375,11 +371,7 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Volgende"));
 
     await fireEvent.press(getByTestId("onboarding-audio-toggle"));
-    await fireEvent.press(getByTestId("onboarding-backup-toggle"));
     expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toEqual({
-      checked: false,
-    });
-    expect(getByTestId("onboarding-backup-toggle").props.accessibilityState).toEqual({
       checked: false,
     });
 
@@ -390,16 +382,12 @@ describe("OnboardingScreen", () => {
     expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toEqual({
       checked: false,
     });
-    expect(getByTestId("onboarding-backup-toggle").props.accessibilityState).toEqual({
-      checked: false,
-    });
 
     await fireEvent.press(getByText("Start mijn eerste les"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "heritage",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
-      cloudBackupEnabled: false,
     });
   });
 
@@ -418,7 +406,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
-      cloudBackupEnabled: true,
       markBackupNoticeSeen: false,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
@@ -441,7 +428,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
-      cloudBackupEnabled: true,
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(getByText("Klaar voor je eerste les")).toBeTruthy();
@@ -513,7 +499,6 @@ describe("OnboardingScreen", () => {
       learnerProfile: "heritage",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
-      cloudBackupEnabled: true,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
   });

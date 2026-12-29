@@ -9,7 +9,8 @@ export interface SaveOfferInput {
   supported: boolean;
   /** A session was completed, or progress was restored, since the last offer. */
   armed: boolean;
-  hasLinkedFile: boolean;
+  /** A linked file on Android, or an own export where linking is not available. */
+  hasSavedFile: boolean;
   isLevelUpActive: boolean;
   lastReviewPromptAtMs: number | null;
   hasPassedExam: boolean;
@@ -23,7 +24,7 @@ export interface SaveOfferInput {
  */
 export function shouldShowSaveOffer(input: SaveOfferInput): boolean {
   const { state, nowMs, lastReviewPromptAtMs } = input;
-  if (!input.supported || !input.armed || input.hasLinkedFile || input.isLevelUpActive) {
+  if (!input.supported || !input.armed || input.hasSavedFile || input.isLevelUpActive) {
     return false;
   }
   if (lastReviewPromptAtMs !== null && nowMs - lastReviewPromptAtMs < STORE_REVIEW_QUIET_MS) {
@@ -35,11 +36,6 @@ export function shouldShowSaveOffer(input: SaveOfferInput): boolean {
 }
 
 /** Keeps the dashboard notice quiet while the offer is still due or was shown recently. */
-export function isBackupNoticeOnHold(
-  supported: boolean,
-  state: SaveOfferState,
-  nowMs: number = Date.now()
-): boolean {
-  if (!supported) return false;
+export function isBackupNoticeOnHold(state: SaveOfferState, nowMs: number = Date.now()): boolean {
   return state.shownCount === 0 || nowMs - (state.lastShownAtMs ?? 0) < SAVE_OFFER_REPEAT_MS;
 }

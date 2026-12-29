@@ -501,13 +501,17 @@ describe("tracker persistence (in-memory sql.js)", () => {
     const db = await setupDb();
 
     await recordSpeakingPractice(5);
-    await recordLessonCompletion(15);
+    useAppStore.getState().setSaveOfferArmed(false);
+    await recordLessonCompletion(15, false);
+    expect(useAppStore.getState().saveOfferArmed).toBe(false);
+    await recordLessonCompletion(0);
+    expect(useAppStore.getState().saveOfferArmed).toBe(true);
 
     const activity = db.select().from(dailyActivity).all();
     expect(activity).toHaveLength(1);
     expect(activity[0].xpEarned).toBe(20);
     expect(activity[0].reviewsCompleted).toBe(1);
-    expect(activity[0].lessonsCompleted).toBe(1);
+    expect(activity[0].lessonsCompleted).toBe(2);
     expect(useAppStore.getState().totalXp).toBe(20);
   });
 

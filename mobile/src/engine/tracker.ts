@@ -348,8 +348,9 @@ export function recordStoryCompletionRewards(xpAwarded: number): void {
 
 /**
  * Records a completed lesson round or exam and awards a balanced XP bonus (+15 XP default).
+ * Pass `armSaveOffer = false` for a failed session, so the save offer only follows a success.
  */
-export async function recordLessonCompletion(bonusXp = 15): Promise<void> {
+export async function recordLessonCompletion(bonusXp = 15, armSaveOffer = true): Promise<void> {
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({
@@ -362,7 +363,7 @@ export async function recordLessonCompletion(bonusXp = 15): Promise<void> {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
-  useAppStore.getState().setSaveOfferArmed(true);
+  if (armSaveOffer) useAppStore.getState().setSaveOfferArmed(true);
   markProgressBackupDirty();
   scheduleDeferredProgressBackupSync((syncedAtMs) => {
     useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);

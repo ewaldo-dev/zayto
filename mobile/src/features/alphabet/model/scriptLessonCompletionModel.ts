@@ -39,10 +39,10 @@ export async function completeScriptLessonSession({
   allScriptItemIds,
   pendingSpeakPersist,
 }: CompleteScriptLessonParams): Promise<ScriptLessonSummaryMeta> {
-  const persistAfterPendingSpeak = async (remainingXp: number, label: string) => {
+  const persistAfterPendingSpeak = async (remainingXp: number, label: string, success = true) => {
     try {
       await pendingSpeakPersist;
-      await recordLessonCompletion(remainingXp);
+      await recordLessonCompletion(remainingXp, success);
     } catch (err) {
       console.warn(label, err);
     }
@@ -97,7 +97,7 @@ export async function completeScriptLessonSession({
     console.warn("Failed to record script lesson completion state:", err);
   }
 
-  await persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:");
+  await persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:", passed);
   return {
     accuracyPct,
     passed,

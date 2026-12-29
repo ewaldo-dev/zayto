@@ -1,5 +1,5 @@
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { HardDrive, Leaf, Volume2, VolumeX } from "lucide-react-native";
+import { Leaf, Volume2, VolumeX } from "lucide-react-native";
 import { SurfaceCard } from "@suryoye-ui";
 import { LearnerProfile } from "../../../core/db/repositories";
 import { SuryoyeTheme } from "../../../theme/colors";
@@ -8,15 +8,14 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 const ROW_PADDING_H = 16;
 const ICON_SLOT_WIDTH = 28;
 const ROW_GAP = 12;
-const DIVIDER_INSET = ROW_PADDING_H + ICON_SLOT_WIDTH + ROW_GAP;
 
 const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
   beginner:
-    "Je begint bij de basis van het Serto-schrift. Je voorkeuren hieronder pas je later altijd aan in instellingen.",
+    "Je begint bij de basis van het Serto-schrift. Je voorkeur hieronder pas je later altijd aan in instellingen.",
   heritage:
-    "Je koppelt bekende klanken direct aan het Serto-schrift. Je voorkeuren hieronder pas je later altijd aan in instellingen.",
+    "Je koppelt bekende klanken direct aan het Serto-schrift. Je voorkeur hieronder pas je later altijd aan in instellingen.",
   reader:
-    "We starten met een korte leestest om je startpunt te bepalen. Je voorkeuren hieronder pas je later altijd aan in instellingen.",
+    "We starten met een korte leestest om je startpunt te bepalen. Je voorkeur hieronder pas je later altijd aan in instellingen.",
 };
 
 interface OnboardingReadyStepProps {
@@ -24,9 +23,7 @@ interface OnboardingReadyStepProps {
   compact?: boolean;
   profile: LearnerProfile;
   autoPlay: boolean;
-  cloudBackupEnabled: boolean;
   onToggleAutoPlay: () => void;
-  onToggleCloudBackup: () => void;
 }
 
 export function OnboardingReadyStep({
@@ -34,18 +31,12 @@ export function OnboardingReadyStep({
   compact = false,
   profile,
   autoPlay,
-  cloudBackupEnabled,
   onToggleAutoPlay,
-  onToggleCloudBackup,
 }: OnboardingReadyStepProps) {
-  const showBackupToggle = Platform.OS !== "web";
   const isWeb = Platform.OS === "web";
   const titleText = profile === "reader" ? "Klaar voor je leestest" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
   const audioSublabel = autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt";
-  const backupSublabel = cloudBackupEnabled
-    ? "Automatische kopie via je toestel. Niet gegarandeerd."
-    : "Uitgeschakeld, blijft alleen op dit toestel";
 
   return (
     <View style={styles.stepWrap} testID="onboarding-ready-step">
@@ -114,49 +105,6 @@ export function OnboardingReadyStep({
             />
           </View>
         </Pressable>
-
-        {showBackupToggle ? (
-          <>
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-            <Pressable
-              testID="onboarding-backup-toggle"
-              onPress={onToggleCloudBackup}
-              accessibilityRole="switch"
-              accessibilityLabel="Kopie van je voortgang"
-              accessibilityHint={backupSublabel}
-              accessibilityState={{ checked: cloudBackupEnabled }}
-              style={({ pressed }) => [
-                styles.prefRow,
-                compact && styles.prefRowCompact,
-                pressed ? { backgroundColor: theme.surface } : undefined,
-              ]}
-            >
-              <View style={styles.iconSlot}>
-                <HardDrive size={18} color={theme.textSecondary} />
-              </View>
-              <View style={styles.textCol}>
-                <Text style={[styles.prefLabel, { color: theme.textPrimary }]}>
-                  Kopie van je voortgang
-                </Text>
-                <Text style={[styles.prefSub, { color: theme.textSecondary }]}>
-                  {backupSublabel}
-                </Text>
-              </View>
-              <View
-                pointerEvents="none"
-                importantForAccessibility="no-hide-descendants"
-                accessibilityElementsHidden={true}
-              >
-                <Switch
-                  testID="onboarding-backup-switch"
-                  value={cloudBackupEnabled}
-                  trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
-                  thumbColor={theme.onPrimary}
-                />
-              </View>
-            </Pressable>
-          </>
-        ) : null}
       </SurfaceCard>
     </View>
   );
@@ -244,9 +192,5 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 17,
-  },
-  divider: {
-    height: 1,
-    marginLeft: DIVIDER_INSET,
   },
 });

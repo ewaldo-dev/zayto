@@ -13,7 +13,7 @@ function makeInput(overrides: Partial<SaveOfferInput> = {}): SaveOfferInput {
   return {
     supported: true,
     armed: true,
-    hasLinkedFile: false,
+    hasSavedFile: false,
     isLevelUpActive: false,
     lastReviewPromptAtMs: null,
     hasPassedExam: false,
@@ -31,7 +31,7 @@ describe("saveOfferPolicy", () => {
   test.each<[string, Partial<SaveOfferInput>]>([
     ["on unsupported platforms", { supported: false }],
     ["without a new completed session", { armed: false }],
-    ["when a file is already linked", { hasLinkedFile: true }],
+    ["when a file is already linked", { hasSavedFile: true }],
     ["during a level-up", { isLevelUpActive: true }],
     ["right after a review request", { lastReviewPromptAtMs: NOW - STORE_REVIEW_QUIET_MS + 1 }],
   ])("stays quiet %s", (_label, overrides) => {
@@ -53,9 +53,8 @@ describe("saveOfferPolicy", () => {
   });
 
   test("holds the dashboard notice until a day after the offer", () => {
-    expect(isBackupNoticeOnHold(true, { shownCount: 0, lastShownAtMs: null }, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold(true, { shownCount: 1, lastShownAtMs: NOW - 1 }, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold(true, { shownCount: 1, lastShownAtMs: DAY_AGO }, NOW)).toBe(false);
-    expect(isBackupNoticeOnHold(false, { shownCount: 0, lastShownAtMs: null }, NOW)).toBe(false);
+    expect(isBackupNoticeOnHold({ shownCount: 0, lastShownAtMs: null }, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: NOW - 1 }, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: DAY_AGO }, NOW)).toBe(false);
   });
 });

@@ -1,12 +1,16 @@
 import React from "react";
+import { BackHandler } from "react-native";
 import { act, fireEvent, render, renderHook } from "@testing-library/react-native";
 import SaveOfferScreen from "../../../src/features/backup/SaveOfferScreen";
+import { claimSaveOffer } from "../../../src/features/backup/engine/saveOfferEngine";
 import { useSaveOfferGate } from "../../../src/features/backup/hooks/useSaveOfferGate";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockRouter = { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() };
+let mockParams: { nextScriptLessonId?: string } = {};
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) =>
     jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
@@ -14,28 +18,49 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children?: React.ReactNode }) => children,
 }));
 
+let mockCanLink = true;
 const mockLink = jest.fn();
 jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
-  isLinkedProgressFileSupported: () => true,
+  isLinkedProgressFileSupported: () => mockCanLink,
   linkProgressFile: () => mockLink(),
   syncLinkedProgressFile: jest.fn(),
   unlinkProgressFile: jest.fn(),
 }));
-const mockRecordShown = jest.fn(() => ({ shownCount: 1, lastShownAtMs: 5 }));
+const mockExport = jest.fn();
+jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
+  exportProgressToFile: () => mockExport(),
+}));
+jest.mock("../../../src/features/backup/engine/hydrateStoreFlags", () => ({
+  hydrateStoreFromReplacedProgress: jest.fn(),
+}));
+const mockToggleCopy = jest.fn();
+jest.mock("../../../src/features/backup/hooks/useAutomaticCopyController", () => ({
+  useAutomaticCopyController: () => ({ enabled: true, toggleEnabled: mockToggleCopy }),
+}));
 jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: { getAllResults: () => ({}) },
-  saveOfferRepository: { recordShown: () => mockRecordShown() },
+  saveOfferRepository: { recordShown: () => ({ shownCount: 1, lastShownAtMs: 5 }) },
   storeReviewRepository: { getState: () => ({ lastPromptedAtMs: null }) },
 }));
 
 const LINK = { uri: "content://x", name: "zayto.json", signature: "s", writtenAtMs: 1 };
+const LESSON_2 = { pathname: "/alphabet/lesson/[id]", params: { id: "script_02" } };
 
-describe("SaveOfferScreen", () => {
+describe("save offer", () => {
+  let pressBack: () => boolean;
+
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
+      pressBack = handler as () => boolean;
+      return { remove: jest.fn() };
+    });
+    mockParams = {};
+    mockCanLink = true;
     useAppStore.setState({
       totalXp: 40,
       linkedProgressFile: null,
+      lastManualExportAtMs: null,
       saveOfferArmed: true,
       saveOffer: { shownCount: 0, lastShownAtMs: null },
       showLevelUpModal: false,
@@ -48,21 +73,46 @@ describe("SaveOfferScreen", () => {
     const view = await render(<SaveOfferScreen />);
     expect(view.getByText(/Je hebt al 40 XP verdiend/)).toBeTruthy();
     await fireEvent.press(view.getByTestId("save-offer-choose"));
-    expect(view.queryByTestId("save-offer-error")).toBeNull();
+    expect(view.queryByTestId("transfer-message")).toBeNull();
     expect(view.getByTestId("save-offer-later")).toBeTruthy();
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
-  test("keeps both choices after a failure and closes on Later", async () => {
+  test("keeps both choices after a failure and returns to the tabs on Later", async () => {
     mockLink.mockResolvedValue("failed");
     const view = await render(<SaveOfferScreen />);
     await fireEvent.press(view.getByTestId("save-offer-choose"));
-    expect(view.getByTestId("save-offer-error")).toBeTruthy();
+    expect(view.getByTestId("transfer-message")).toBeTruthy();
     await fireEvent.press(view.getByTestId("save-offer-later"));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  test("confirms only a verified file as saved", async () => {
+  test("Later starts the requested lesson once, also on a double tap", async () => {
+    mockParams = { nextScriptLessonId: "script_02" };
+    const view = await render(<SaveOfferScreen />);
+    await fireEvent.press(view.getByTestId("save-offer-later"));
+    await fireEvent.press(view.getByTestId("save-offer-later"));
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith(LESSON_2);
+  });
+
+  test("the back button starts the requested lesson instead of closing the app", async () => {
+    mockParams = { nextScriptLessonId: "script_02" };
+    await render(<SaveOfferScreen />);
+    expect(pressBack()).toBe(true);
+    expect(mockRouter.replace).toHaveBeenCalledWith(LESSON_2);
+  });
+
+  test("ignores the back button while saving", async () => {
+    mockLink.mockReturnValue(new Promise(() => undefined));
+    const view = await render(<SaveOfferScreen />);
+    await fireEvent.press(view.getByTestId("save-offer-choose"));
+    expect(pressBack()).toBe(true);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  test("confirms only a verified file as saved and then starts the lesson", async () => {
+    mockParams = { nextScriptLessonId: "script_02" };
     const view = await render(<SaveOfferScreen />);
     await act(async () => {
       useAppStore.setState({ linkedProgressFile: { ...LINK, error: "unverified" } });
@@ -72,25 +122,59 @@ describe("SaveOfferScreen", () => {
       useAppStore.setState({ linkedProgressFile: { ...LINK, error: null } });
     });
     expect(view.getByText("Je voortgang wordt nu bewaard")).toBeTruthy();
-    await fireEvent.press(view.getByTestId("save-offer-close"));
+    await fireEvent.press(view.getByText("Start volgende les"));
+    expect(mockRouter.replace).toHaveBeenCalledWith(LESSON_2);
+  });
+
+  test("turns the device copy off from the offer", async () => {
+    const view = await render(<SaveOfferScreen />);
+    await fireEvent(view.getByLabelText("Automatische kopie via je toestel"), "valueChange", false);
+    expect(mockToggleCopy).toHaveBeenCalledWith(false);
+  });
+
+  test("iOS exports a file and never promises automatic updates", async () => {
+    mockCanLink = false;
+    mockExport.mockResolvedValueOnce("cancelled").mockResolvedValueOnce("failed");
+    const view = await render(<SaveOfferScreen />);
+    expect(view.queryByText(/vanzelf/)).toBeNull();
+    await fireEvent.press(view.getByText("Opslaan als bestand"));
+    expect(view.queryByTestId("transfer-message")).toBeNull();
+    await fireEvent.press(view.getByText("Opslaan als bestand"));
+    expect(view.getByTestId("transfer-message")).toBeTruthy();
+    mockExport.mockResolvedValueOnce("saved");
+    await fireEvent.press(view.getByText("Opslaan als bestand"));
+    expect(view.getByText("Je voortgang is opgeslagen")).toBeTruthy();
+    expect(view.queryByText(/vanzelf/)).toBeNull();
+    await fireEvent.press(view.getByText("Klaar"));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  test("gate opens the offer once per completed session", async () => {
-    await renderHook(() => useSaveOfferGate());
-    expect(mockRouter.push).toHaveBeenCalledWith("/save-progress");
+  test("can be claimed only once per completed session", async () => {
+    expect(claimSaveOffer()).toBe(true);
     expect(useAppStore.getState()).toMatchObject({
       saveOfferArmed: false,
       saveOffer: { shownCount: 1 },
     });
-    await renderHook(() => useSaveOfferGate());
-    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(claimSaveOffer()).toBe(false);
   });
 
-  test("gate waits while a level-up is open", async () => {
+  test("counts a linked file on Android and an own export on iOS as already saved", () => {
+    useAppStore.setState({ linkedProgressFile: { ...LINK, error: null } });
+    expect(claimSaveOffer()).toBe(false);
+    mockCanLink = false;
+    useAppStore.setState({ linkedProgressFile: null, lastManualExportAtMs: 1 });
+    expect(claimSaveOffer()).toBe(false);
+    useAppStore.setState({ lastManualExportAtMs: null });
+    expect(claimSaveOffer()).toBe(true);
+  });
+
+  test("the tabs open the offer, but wait while a level-up is open", async () => {
     useAppStore.setState({ showLevelUpModal: true });
     await renderHook(() => useSaveOfferGate());
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(useAppStore.getState().saveOfferArmed).toBe(true);
+    useAppStore.setState({ showLevelUpModal: false });
+    await renderHook(() => useSaveOfferGate());
+    expect(mockRouter.push).toHaveBeenCalledWith("/save-progress");
   });
 });

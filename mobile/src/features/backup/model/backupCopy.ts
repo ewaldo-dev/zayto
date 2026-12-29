@@ -56,9 +56,11 @@ export function describeAutomaticCopy({
 export const SAVE_OFFER_FOOTNOTE_NL =
   "Je vindt dit ook bij Instellingen, onder Voortgang bewaren. Het bestand is niet versleuteld.";
 
-export function describeSaveOffer(totalXp: number): string {
+export function describeSaveOffer(totalXp: number, canLinkFile: boolean): string {
   const earned = totalXp > 0 ? `Je hebt al ${totalXp.toLocaleString("nl-NL")} XP verdiend. ` : "";
-  return `${earned}Kies één keer een plek voor je bestand. Daarna werkt Zayto het vanzelf bij na elke les.`;
+  return canLinkFile
+    ? `${earned}Kies één keer een plek voor je bestand. Daarna werkt Zayto het vanzelf bij na elke les.`
+    : `${earned}Sla je voortgang op als bestand, bijvoorbeeld in iCloud Drive. Doe dat opnieuw voordat je Zayto verwijdert of van telefoon wisselt.`;
 }
 
 export function describeLinkedFile(link: LinkedProgressFile | null, nowMs?: number): string {

@@ -10,6 +10,7 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { claimSaveOffer } from "../backup/engine/saveOfferEngine";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
@@ -105,7 +106,11 @@ export default function ScriptLessonScreen() {
           router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
         }
         onOpenNextLesson={(nextId) =>
-          router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextId } })
+          router.replace(
+            claimSaveOffer()
+              ? { pathname: "/save-progress", params: { nextScriptLessonId: nextId } }
+              : { pathname: "/alphabet/lesson/[id]", params: { id: nextId } }
+          )
         }
         onRestart={ctrl.handleRestart}
         onBack={handleExit}
