@@ -2,10 +2,9 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
 import {
+  GoalProgressCard,
   Pill,
   PILL_ROW_HIT_SLOP,
-  SmoothProgressBar,
-  SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
@@ -69,42 +68,27 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
   return (
     <View style={styles.wrap}>
-      <SurfaceCard tone="elevated" padding="md" style={styles.summaryCard}>
-        <View style={styles.summaryTopRow}>
-          <View style={styles.summaryTitleCol}>
-            <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-              Voortgang: {overall.understoodCount} van {overall.totalItems} begrepen
-            </Text>
-            {overall.practiceCount > 0 && (
-              <Text style={[styles.summarySub, { color: theme.primaryText }]}>
-                {overall.practiceCount} gemarkeerd als nog oefenen
-              </Text>
-            )}
-          </View>
-          <Text style={[styles.summaryPct, { color: theme.primaryText }]}>
-            {overall.progressPct}%
-          </Text>
-        </View>
+      <GoalProgressCard
+        title={`Voortgang: ${overall.understoodCount} van ${overall.totalItems} begrepen`}
+        meta={`${overall.progressPct}%`}
+        progressPct={overall.progressPct}
+        hint={
+          overall.practiceCount > 0
+            ? `${overall.practiceCount} gemarkeerd als nog oefenen`
+            : undefined
+        }
+        tone="olive"
+      />
 
-        <SmoothProgressBar
-          fullWidth
-          progressPct={overall.progressPct}
-          trackColor={theme.surface}
-          fillColor={theme.olive}
-          height={6}
-          radius={3}
+      {canResume && (
+        <SuryoyeButton
+          label="Ga verder waar je was"
+          variant="primary"
+          haptic="selection"
+          icon={<Play size={14} color={theme.onPrimary} />}
+          onPress={onResume}
         />
-
-        {canResume && (
-          <SuryoyeButton
-            label="Ga verder waar je was"
-            variant="primary"
-            haptic="selection"
-            icon={<Play size={14} color={theme.onPrimary} />}
-            onPress={onResume}
-          />
-        )}
-      </SurfaceCard>
+      )}
 
       <View style={styles.tabRow}>
         {tabs.map((tab) => {
@@ -230,19 +214,6 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  summaryCard: {
-    gap: 10,
-  },
-  summaryTopRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  summaryTitleCol: { flex: 1, minWidth: 0, gap: 2 },
-  summaryTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5 },
-  summarySub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11.5 },
-  summaryPct: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   tabRow: {
     flexDirection: "row",
     gap: 8,

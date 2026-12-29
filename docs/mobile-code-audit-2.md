@@ -540,7 +540,22 @@ safely (uppercase of uppercase is unchanged); `right` content wraps at 320dp; ke
 optional via Text prop (not a new prop: set on title Text internally, matching
 `LetterPronunciationSection.tsx:43`).
 
-### 3.4 `NoticeBox` (minimal inline callout)
+### 3.4 `NoticeBox` (minimal inline callout) [COMPLETED]
+
+Completed: added `mobile/src/components/suryoye-ui/feedback/NoticeBox.tsx` (`<= 6` functional props:
+`tone`, `icon`, `title`, `children`, `action`, `live`; exports `resolveNoticeBoxColors`), exported via
+`@suryoye-ui`. Fixed dark-mode contrast for `warning` by using `warningText` on `goldSoft` (`>= 5.3:1`
+over `background` and `surfaceElevated`), gave `info` opaque `surface`/`borderStrong`/`primaryText`
+(visually distinct from `error`), avoided `overflow: "hidden"` (ADR-004 Serto safety), and kept the
+outer container non-accessible with opt-in `live` (`accessibilityLiveRegion="polite"` and
+`accessibilityRole="alert"` on `warning`/`error`). Migrated confirmed inline notice/feedback boxes
+plus uncatalogued `OnboardingErrorNotice.tsx` (deleted, replaced in `OnboardingScreen` and
+`WelcomeBackScreen`) and `WritingFeedbackStrip.tsx`. `SettingsScreen.failedBanner` keeps `live` on
+while static notices stay quiet. Excluded per ADR-020 / Batch 3.2: `DashboardBackupNoticeCard.tsx`
+and existing `SurfaceCard` editorial content blocks (`StoryIntroView.contextCard`,
+`SurcofoDetailScreen.summaryCard`, `ReviewEmptyStateCard.howPanel`,
+`StoryWordGlossModal.sentenceHintCard`, `GroupedGrammarCard.exampleBox`,
+`LetterPronunciationSection.noteCard`).
 
 **Proposal:** `mobile/src/components/suryoye-ui/NoticeBox.tsx` (about 80 LOC; replaces the planned
 "Callout" name).
@@ -590,7 +605,14 @@ chevron), `ExamGateView`/`ResultHero` (full views), `FeedbackSheetModal.screensh
 warning/error should be verified with screen reader; accessibilityRole on `NoticeBox` warning/error
 must not double-announce nested live regions.
 
-### 3.5 `ResultSummaryLayout` for result and summary screens
+### 3.5 `ResultSummaryLayout` for result and summary screens [COMPLETED]
+
+Completed: added `embedded?: boolean` to `mobile/src/components/suryoye-ui/layout/ResultSummaryLayout.tsx`
+with compact `embeddedWrap` padding for `BottomSheet` confirmations. Migrated remaining adopters
+`ExamGateView`, `FeedbackConfirmationView` (`embedded`), and `StoryComprehensionView` (rendered
+fullscreen in `ChapterStoryScreen` when `phase === "complete"`, outside `ScreenTopBar`). Removed the
+redundant outer `SafeAreaView` around `ScriptLessonSummaryView` in `ScriptLessonScreen.tsx`.
+`ExamReportView` and `ScriptExamScreen` remain on `ExamReportLayout`.
 
 **Proposal:** `mobile/src/components/suryoye-ui/ResultSummaryLayout.tsx` (about 70 LOC).
 
@@ -640,7 +662,12 @@ style; `StoryComprehensionView` actions move inside the scroll (check 320dp shor
 `FeedbackConfirmationView` embedded spacing 16/18 vs 16/12; remove duplicate SafeAreaViews; verify
 summary tests.
 
-### 3.6 `ProgressSummaryCard`
+### 3.6 `ProgressSummaryCard` [COMPLETED via `GoalProgressCard`]
+
+Completed by reusing the existing `@suryoye-ui` `GoalProgressCard` instead of introducing a duplicate
+`ProgressSummaryCard` (ADR-020). Migrated the single remaining duplicate card in
+`ExerciseSummaryHeader.tsx` to `GoalProgressCard` (`tone="olive"`, `practiceCount` mapped to `hint`)
+and moved `Ga verder waar je was` directly below the card.
 
 **Proposal:** `mobile/src/components/suryoye-ui/ProgressSummaryCard.tsx` (about 60 LOC), built on
 `SurfaceCard`.
@@ -1154,9 +1181,9 @@ to these files.
 | `QuizOptionList` for `StoryComprehensionView` (2.5) [COMPLETED] | Low to medium | Low | Low to medium | Done: Bold 16 + icons, a11y state, Latin lineHeight 22 / Serto 38 (ADR-004), tap-blocking, single-owner haptics |
 | `SurfaceCard` (3.2) [COMPLETED] | High | Medium | Low | Done: canonical radius 16, `padding="none"` + conditional `overflow: "hidden"`, `onPress`/`disabled` tokens, confirmed + 12 uncatalogued adopters |
 | `SectionHeader` (3.3) [COMPLETED] | Medium | Low to medium | Low | Done: `title`/`kicker` variants, `OptionSheetSection` composition, confirmed + 6 uncatalogued adopters |
-| `NoticeBox` (3.4) | Medium to high | Low to medium | Low to medium | Replaces outcome/notice boxes; token normalization |
-| `ResultSummaryLayout` (3.5) | Medium | Low | Low | 7 adopters; ExamReportLayout stays |
-| `ProgressSummaryCard` (3.6) | Medium | Low | Low | 3 adopters; remove duplicate goal/progress cards |
+| `NoticeBox` (3.4) [COMPLETED] | Medium to high | Low to medium | Low to medium | Done: `warningText` on `goldSoft`, distinct `info`, opt-in `live`, ADR-004 Serto safe; deleted `OnboardingErrorNotice`, migrated `WritingFeedbackStrip` |
+| `ResultSummaryLayout` (3.5) [COMPLETED] | Medium | Low | Low | Done: `embedded` mode, all 7 adopters migrated, `ScriptLessonScreen` double `SafeAreaView` removed; `ExamReportLayout` stays |
+| `ProgressSummaryCard` (3.6) [COMPLETED] | Medium | Low | Low | Done: consolidated onto existing `GoalProgressCard` (`ExerciseSummaryHeader` migrated, no duplicate primitive) |
 | `ExerciseEvalButtons` (3.7) | Medium | Low | Low | Order `[Nog oefenen \| Begrepen]`; ADR-012 win |
 | `ExerciseAnswerBlock` (3.8) | Medium | Low | Low | 3 reading cards; ADR-012 win |
 | `AudioPlaybackControls` (3.9) | Medium | Medium | Medium | Speaking flow; hero 64/compact icon; speed Pills |
