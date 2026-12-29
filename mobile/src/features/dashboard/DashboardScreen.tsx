@@ -13,6 +13,7 @@ import {
   Flame,
   Layers,
   Settings,
+  X,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -278,45 +279,41 @@ export default function DashboardScreen() {
             padding="sm"
             style={styles.backupNoticeCard}
           >
-            <View style={styles.backupNoticeHeader}>
-              <Cloud size={16} color={theme.oliveText} />
-              <Text style={[styles.backupNoticeText, { color: theme.textPrimary }]}>
-                Nieuw: je voortgang blijft voortaan bewaard als je Zayto opnieuw installeert.
-              </Text>
+            <View
+              testID="dashboard-backup-icon-badge"
+              style={[styles.backupNoticeIconBadge, { backgroundColor: theme.oliveSoft }]}
+            >
+              <Cloud size={18} color={theme.oliveText} />
             </View>
-            <View style={styles.backupNoticeActions}>
-              <Pressable
-                testID="dashboard-backup-notice-ok"
-                onPress={dismissBackupNotice}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.backupNoticeBtn,
-                  { backgroundColor: theme.oliveSoft, opacity: pressed ? 0.7 : 1 },
-                ]}
-              >
-                <Text style={[styles.backupNoticeBtnText, { color: theme.oliveText }]}>Fijn</Text>
-              </Pressable>
+            <View style={styles.backupNoticeBody}>
+              <Text style={[styles.backupNoticeText, { color: theme.textPrimary }]}>
+                Nieuw: je voortgang blijft voortaan bewaard na herinstallatie.
+              </Text>
               <Pressable
                 testID="dashboard-backup-notice-settings"
                 onPress={openBackupSettingsFromNotice}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.backupNoticeBtn,
-                  {
-                    backgroundColor: theme.surfaceElevated,
-                    borderColor: theme.border,
-                    borderWidth: 1,
-                    opacity: pressed ? 0.7 : 1,
-                  },
-                ]}
+                accessibilityLabel="Aanpassen"
+                style={({ pressed }) => [styles.backupNoticeLink, { opacity: pressed ? 0.65 : 1 }]}
               >
-                <Text style={[styles.backupNoticeBtnText, { color: theme.textSecondary }]}>
+                <Text style={[styles.backupNoticeLinkText, { color: theme.primaryText }]}>
                   Aanpassen
                 </Text>
+                <ChevronRight size={14} color={theme.primaryText} />
               </Pressable>
             </View>
+            <Pressable
+              testID="dashboard-backup-notice-dismiss"
+              onPress={dismissBackupNotice}
+              accessibilityRole="button"
+              accessibilityLabel="Melding sluiten"
+              style={({ pressed }) => [
+                styles.backupNoticeDismissBtn,
+                { opacity: pressed ? 0.65 : 1 },
+              ]}
+            >
+              <X size={18} color={theme.textMuted} />
+            </Pressable>
           </SurfaceCard>
         ) : null}
 
@@ -559,36 +556,51 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   backupNoticeCard: {
-    gap: 10,
-    marginBottom: 14,
-  },
-  backupNoticeHeader: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
+    gap: 12,
+    marginBottom: 14,
+  },
+  backupNoticeIconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  backupNoticeBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
   backupNoticeText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 18,
-    flex: 1,
     flexShrink: 1,
   },
-  backupNoticeActions: {
+  backupNoticeLink: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    paddingLeft: 26,
-  },
-  backupNoticeBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-    minHeight: 32,
+    alignItems: "center",
+    alignSelf: "flex-start",
     justifyContent: "center",
+    minHeight: 44,
+    marginTop: -4,
+    marginBottom: -8,
+    gap: 2,
   },
-  backupNoticeBtnText: {
+  backupNoticeLinkText: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
+    fontSize: 13,
+  },
+  backupNoticeDismissBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    marginTop: -8,
+    marginRight: -8,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
 });
