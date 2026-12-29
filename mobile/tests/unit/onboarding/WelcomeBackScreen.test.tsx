@@ -21,6 +21,13 @@ jest.mock("../../../src/core/backup/progressBackupService", () => ({
   markProgressBackupDirty: () => mockMarkProgressBackupDirty(),
 }));
 
+const mockApplyImport = jest.fn();
+const mockSafetyCopy = jest.fn();
+jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
+  applyProgressImport: (payload: unknown) => mockApplyImport(payload),
+  getSafetyCopyCandidate: () => mockSafetyCopy(),
+}));
+
 const mockSetWelcomeBackPending = jest.fn();
 const mockGetAllWithProgress = jest.fn();
 const mockGetAllResults = jest.fn(() => ({}));
@@ -89,6 +96,7 @@ jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
 describe("WelcomeBackScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSafetyCopy.mockReturnValue({ status: "error", error: "read_failed" });
     mockGetAllWithProgress.mockReturnValue([
       { id: "lesson_03_slomo", orderIndex: 1, titleNl: "Begroeten", chapterState: "passed" },
       { id: "lesson_04_iqartho", orderIndex: 2, titleNl: "Familie", chapterState: "unlocked" },
@@ -106,6 +114,27 @@ describe("WelcomeBackScreen", () => {
       cloudBackupEnabled: false,
       cloudBackupLastSyncedAtMs: 1700000000000,
     });
+  });
+
+  test("offers the replaced progress before everything is wiped", async () => {
+    const payload = { exportedAtMs: 1 };
+    mockSafetyCopy.mockReturnValue({
+      status: "ready",
+      payload,
+      summary: { exportedAtMs: 1700000000000, totalXp: 120, lessonsCompleted: 4, examsPassed: 1 },
+    });
+    mockApplyImport.mockReturnValue("restored");
+    mockSyncUserStatsFromDb.mockImplementation(() => useAppStore.setState({ totalXp: 120 }));
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+
+    await fireEvent.press(getByTestId("welcome-back-reset-trigger"));
+    expect(getByText(/120 XP, 4 lessen, 1 toets behaald/)).toBeTruthy();
+    await fireEvent.press(getByTestId("welcome-back-restore-previous"));
+
+    expect(mockApplyImport).toHaveBeenCalledWith(payload);
+    expect(getByText("120 XP behaald")).toBeTruthy();
+    expect(mockResetProgressAndDeleteBackup).not.toHaveBeenCalled();
+    mockSyncUserStatsFromDb.mockReset();
   });
 
   test("renders official Serto greeting, resume point, and 2-tile row without streak pill when streak is 0", async () => {

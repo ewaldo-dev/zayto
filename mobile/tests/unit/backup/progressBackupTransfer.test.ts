@@ -8,6 +8,7 @@ import {
   applyProgressImport,
   buildExportFileName,
   exportProgressToFile,
+  getSetAsideCopyCandidate,
   MAX_IMPORT_FILE_BYTES,
   pickProgressImport,
   readImportCandidate,
@@ -28,22 +29,25 @@ jest.mock("../../../src/core/backup/zaytoFilesModule", () => ({
 const mockOrder: string[] = [];
 const mockWriteSafetyCopy = jest.fn<string | null, [string, number]>();
 const mockPrune = jest.fn();
-const mockMoveAside = jest.fn();
+const mockSetAside = jest.fn<string[], []>(() => []);
+const mockMoveAside = jest.fn((_nowMs: number) => true);
+const mockSetRestoreIssue = jest.fn();
 const mockIsAwaitingChoice = jest.fn(() => false);
 jest.mock("../../../src/core/backup/progressBackupStorage", () => ({
   writeVerifiedSafetyCopy: (content: string, nowMs: number) => {
     mockOrder.push("safety");
     return mockWriteSafetyCopy(content, nowMs);
   },
-  moveUnreadableSnapshotAside: (nowMs: number) => mockMoveAside(nowMs),
   pruneSafetyCopies: (name: string) => mockPrune(name),
   readLatestSafetyCopy: () => null,
+  readSetAsideCopies: () => mockSetAside(),
   readBackupSnapshotFile: () => null,
 }));
 
 const mockSync = jest.fn();
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   isSnapshotAwaitingChoice: () => mockIsAwaitingChoice(),
+  moveWaitingSnapshotAside: (nowMs: number) => mockMoveAside(nowMs),
   syncProgressBackupSnapshot: (...args: unknown[]) => mockSync(...args),
 }));
 
@@ -57,6 +61,8 @@ jest.mock("../../../src/core/db/repositories", () => ({
       mockOrder.push("restore");
       return mockRestore(...args);
     },
+    getRestoreIssue: () => "restore_available",
+    setRestoreIssue: (issue: string | null) => mockSetRestoreIssue(issue),
     setLastManualExportAtMs: (nowMs: number) => mockSetManualExport(nowMs),
   },
 }));
@@ -104,7 +110,7 @@ describe("progressBackupTransfer", () => {
     jest.restoreAllMocks();
   });
 
-  test.each(["cancelled", "failed"] as const)(
+  test.each(["cancelled", "failed", "unverified"] as const)(
     "never records an export that was %s",
     async (outcome) => {
       mockSaveTextDocument.mockResolvedValue(outcome);
@@ -136,6 +142,22 @@ describe("progressBackupTransfer", () => {
     mockPickDirectory.mockResolvedValue({ createFile: () => file });
     expect(await exportProgressToFile(1000)).toBe("failed");
     expect(file.delete).toHaveBeenCalledTimes(1);
+  });
+
+  test("tells a closed iOS folder picker apart from a real error", async () => {
+    (Platform as { OS: string }).OS = "ios";
+    mockPickDirectory.mockRejectedValueOnce(
+      Object.assign(new Error("closed"), { code: "ERR_FILE_PICKING_CANCELLED" })
+    );
+    expect(await exportProgressToFile(1000)).toBe("cancelled");
+    mockPickDirectory.mockRejectedValueOnce(new Error("no access"));
+    expect(await exportProgressToFile(1000)).toBe("failed");
+  });
+
+  test("skips damaged copies that were moved aside", () => {
+    mockSetAside.mockReturnValueOnce(["{oops", serializeProgressBackup(makePayload(75))]);
+    expect(getSetAsideCopyCandidate()).toMatchObject({ status: "ready", summary: { totalXp: 75 } });
+    expect(getSetAsideCopyCandidate()).toBeNull();
   });
 
   test("classifies damaged, newer, empty, and oversized files", async () => {
@@ -175,6 +197,15 @@ describe("progressBackupTransfer", () => {
     mockIsAwaitingChoice.mockReturnValueOnce(true);
     expect(applyProgressImport(makePayload(90), 1)).toBe("restored");
     expect(mockMoveAside).toHaveBeenCalledWith(1);
+    expect(mockSync).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps automatic writes paused when the waiting copy cannot be moved", () => {
+    mockIsAwaitingChoice.mockReturnValueOnce(true);
+    mockMoveAside.mockReturnValueOnce(false);
+    expect(applyProgressImport(makePayload(90), 1)).toBe("restored");
+    expect(mockSetRestoreIssue).toHaveBeenCalledWith("restore_available");
+    expect(mockSync).not.toHaveBeenCalled();
   });
 
   test("changes nothing when the safety copy cannot be verified", () => {

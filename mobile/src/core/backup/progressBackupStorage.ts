@@ -124,13 +124,13 @@ function ensureLocalCopiesDirectory(): Directory {
   return dir;
 }
 
-function listSafetyCopies(): File[] {
+function listLocalCopies(prefix: string): File[] {
   const dir = getLocalCopiesDirectory();
   if (!dir.exists) return [];
   return dir
     .list()
     .filter((entry): entry is File => entry instanceof File)
-    .filter((file) => file.name.startsWith(SAFETY_COPY_PREFIX))
+    .filter((file) => file.name.startsWith(prefix))
     .sort((a, b) => b.name.localeCompare(a.name));
 }
 
@@ -172,17 +172,34 @@ export function writeVerifiedSafetyCopy(content: string, nowMs: number): string 
 export function readLatestSafetyCopy(): string | null {
   if (Platform.OS === "web") return null;
   try {
-    return listSafetyCopies()[0]?.textSync() ?? null;
+    return listLocalCopies(SAFETY_COPY_PREFIX)[0]?.textSync() ?? null;
   } catch (err) {
     console.warn("Failed to read progress safety copy:", err);
     return null;
   }
 }
 
+/** Snapshots moved aside earlier, newest first. Unreadable files are skipped. */
+export function readSetAsideCopies(): string[] {
+  if (Platform.OS === "web") return [];
+  try {
+    return listLocalCopies(UNREADABLE_COPY_PREFIX).flatMap((file) => {
+      try {
+        return [file.textSync()];
+      } catch {
+        return [];
+      }
+    });
+  } catch (err) {
+    console.warn("Failed to list progress copies that were moved aside:", err);
+    return [];
+  }
+}
+
 export function hasSafetyCopy(): boolean {
   if (Platform.OS === "web") return false;
   try {
-    return listSafetyCopies().length > 0;
+    return listLocalCopies(SAFETY_COPY_PREFIX).length > 0;
   } catch {
     return false;
   }
@@ -192,7 +209,7 @@ export function hasSafetyCopy(): boolean {
 export function pruneSafetyCopies(keepName: string): void {
   if (Platform.OS === "web") return;
   try {
-    for (const file of listSafetyCopies()) {
+    for (const file of listLocalCopies(SAFETY_COPY_PREFIX)) {
       if (file.name !== keepName) file.delete();
     }
   } catch (err) {

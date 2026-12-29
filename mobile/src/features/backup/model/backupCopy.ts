@@ -46,6 +46,8 @@ export function describeAutomaticCopy({
 
 export const EXPORT_MESSAGES_NL: Record<Exclude<ProgressExportResult, "cancelled">, string> = {
   saved: "Opgeslagen en gecontroleerd. Bewaar het bestand ook buiten deze telefoon.",
+  unverified:
+    "Het bestand is weggeschreven, maar Zayto kon het niet controleren. Kijk of het op de gekozen plek staat.",
   failed: "Opslaan is niet gelukt. Controleer of er ruimte is of kies een andere plek.",
   empty: "Er is nog geen voortgang om op te slaan.",
 };

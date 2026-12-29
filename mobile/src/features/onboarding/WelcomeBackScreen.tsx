@@ -195,6 +195,20 @@ export default function WelcomeBackScreen() {
           />
         }
       >
+        {ctrl.previousDescription ? (
+          <View style={styles.previousProgress}>
+            <NoticeBox tone="info" title="Verkeerde voortgang teruggezet?">
+              {`Je vorige voortgang staat nog op deze telefoon: ${ctrl.previousDescription}`}
+            </NoticeBox>
+            <SuryoyeButton
+              testID="welcome-back-restore-previous"
+              label="Vorige voortgang terugzetten"
+              onPress={ctrl.handleRestorePrevious}
+              variant="secondary"
+              haptic="impact"
+            />
+          </View>
+        ) : null}
         <View style={styles.sheetActions}>
           <SuryoyeButton
             testID="welcome-back-reset-cancel"
@@ -334,6 +348,7 @@ const styles = StyleSheet.create({
   resetBtn: {
     marginTop: 10,
   },
+  previousProgress: { gap: 10, marginTop: 14 },
   sheetActions: {
     gap: 10,
     marginTop: 14,

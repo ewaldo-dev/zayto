@@ -3,6 +3,8 @@ import {
   progressBackupRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
+import { hydrateUserPreferencesFromDb } from "../../../core/preferences/userPreferencesActions";
+import { syncUserStatsFromDb } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { syncSentryActivation } from "../../feedback/engine/sentrySetup";
 
@@ -23,4 +25,11 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   store.setCrashReportingEnabled(crashReportingEnabled);
   syncSentryActivation(legalAccepted, crashReportingEnabled);
   return { legalAccepted };
+}
+
+/** Refreshes everything the store holds after progress was restored or reset. */
+export function hydrateStoreFromReplacedProgress(): void {
+  hydrateUserPreferencesFromDb();
+  syncUserStatsFromDb();
+  hydrateStoreFlagsFromDb();
 }

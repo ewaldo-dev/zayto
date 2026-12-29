@@ -141,6 +141,15 @@ export default function BackupScreen() {
               showDivider
             />
           ) : null}
+          {copy.setAsideCopyAvailable ? (
+            <SettingsActionRow
+              icon={<RotateCcw size={19} color={theme.textSecondary} />}
+              label="Opzijgezette kopie bekijken"
+              sublabel="Een automatische kopie die niet is teruggezet"
+              onPress={transfer.openSetAsideCopy}
+              showDivider
+            />
+          ) : null}
         </SettingsSection>
 
         {copy.writeFailed ? (

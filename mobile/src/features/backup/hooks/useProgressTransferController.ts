@@ -6,16 +6,15 @@ import {
   exportProgressToFile,
   getCurrentProgressSummary,
   getSafetyCopyCandidate,
+  getSetAsideCopyCandidate,
   getWaitingSnapshotCandidate,
   pickProgressImport,
   ProgressImportCandidate,
   ProgressSummary,
 } from "../../../core/backup/progressBackupTransfer";
-import { hydrateUserPreferencesFromDb } from "../../../core/preferences/userPreferencesActions";
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
-import { syncUserStatsFromDb } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
-import { hydrateStoreFlagsFromDb } from "../engine/hydrateStoreFlags";
+import { hydrateStoreFromReplacedProgress } from "../engine/hydrateStoreFlags";
 import {
   EXPORT_MESSAGES_NL,
   IMPORT_ERROR_MESSAGES_NL,
@@ -80,7 +79,7 @@ export function useProgressTransferController() {
         triggerNotificationHaptic("success");
       }
       setMessage({
-        tone: result === "saved" ? "success" : result === "empty" ? "info" : "error",
+        tone: result === "saved" ? "success" : result === "failed" ? "error" : "info",
         text: EXPORT_MESSAGES_NL[result],
       });
     });
@@ -98,9 +97,7 @@ export function useProgressTransferController() {
       setMessage({ tone: "error", text: RESTORE_ERROR_MESSAGES_NL[result] });
       return;
     }
-    hydrateUserPreferencesFromDb();
-    syncUserStatsFromDb();
-    hydrateStoreFlagsFromDb();
+    hydrateStoreFromReplacedProgress();
     // Drop screens that still show the replaced progress.
     if (router.canDismiss()) router.dismissAll();
     router.replace("/welcome-back");
@@ -113,6 +110,10 @@ export function useProgressTransferController() {
     exportProgress,
     pickImport,
     openSafetyCopy: () => showCandidate(getSafetyCopyCandidate()),
+    openSetAsideCopy: () => {
+      const candidate = getSetAsideCopyCandidate();
+      if (candidate) showCandidate(candidate);
+    },
     openWaitingSnapshot: () => showCandidate(getWaitingSnapshotCandidate()),
     confirmRestore,
     cancelRestore: () => setPreview(null),

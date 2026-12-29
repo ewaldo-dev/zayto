@@ -23,6 +23,7 @@ jest.mock("react-native-safe-area-context", () => ({
 const mockExport = jest.fn();
 const mockPick = jest.fn();
 const mockApply = jest.fn();
+const mockSetAside = jest.fn<unknown, []>(() => null);
 jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
   exportProgressToFile: () => mockExport(),
   pickProgressImport: () => mockPick(),
@@ -34,6 +35,7 @@ jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
     examsPassed: 0,
   }),
   getSafetyCopyCandidate: jest.fn(),
+  getSetAsideCopyCandidate: () => mockSetAside(),
   getWaitingSnapshotCandidate: jest.fn(),
 }));
 
@@ -46,12 +48,8 @@ jest.mock("../../../src/core/backup/progressBackupStorage", () => ({ hasSafetyCo
 jest.mock("../../../src/core/db/repositories", () => ({
   progressBackupRepository: { getRestoreIssue: () => null },
 }));
-jest.mock("../../../src/core/preferences/userPreferencesActions", () => ({
-  hydrateUserPreferencesFromDb: jest.fn(),
-}));
-jest.mock("../../../src/engine/tracker", () => ({ syncUserStatsFromDb: jest.fn() }));
 jest.mock("../../../src/features/backup/engine/hydrateStoreFlags", () => ({
-  hydrateStoreFlagsFromDb: jest.fn(),
+  hydrateStoreFromReplacedProgress: jest.fn(),
 }));
 
 describe("BackupScreen", () => {
@@ -98,6 +96,26 @@ describe("BackupScreen", () => {
     await fireEvent.press(getByTestId("restore-preview-confirm"));
     expect(mockApply).toHaveBeenCalledWith(payload);
     expect(mockReplace).toHaveBeenCalledWith("/welcome-back");
+  });
+
+  test("can open a copy that was moved aside", async () => {
+    mockSetAside.mockReturnValue({
+      status: "ready",
+      payload: { exportedAtMs: 2 },
+      summary: { exportedAtMs: 1700000000000, totalXp: 75, lessonsCompleted: 3, examsPassed: 0 },
+    });
+    const { getByText } = await render(<BackupScreen />);
+    await fireEvent.press(getByText("Opzijgezette kopie bekijken"));
+    expect(getByText(/75 XP, 3 lessen/)).toBeTruthy();
+    mockSetAside.mockReturnValue(null);
+  });
+
+  test("does not count an unverified export as saved", async () => {
+    mockExport.mockResolvedValueOnce("unverified");
+    const { getByTestId, getByText } = await render(<BackupScreen />);
+    await fireEvent.press(getByTestId("backup-export"));
+    await waitFor(() => expect(getByText(/kon het niet controleren/)).toBeTruthy());
+    expect(useAppStore.getState().lastManualExportAtMs).toBeNull();
   });
 
   test("never claims that Google or Apple stored the automatic copy", () => {

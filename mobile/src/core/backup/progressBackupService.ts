@@ -78,6 +78,11 @@ export function isSnapshotAwaitingChoice(): boolean {
   return issue === "newer_version" || issue === "restore_available";
 }
 
+/** Moves a waiting snapshot aside; returns `false` while it is still in the way of new writes. */
+export function moveWaitingSnapshotAside(nowMs: number): boolean {
+  return moveUnreadableSnapshotAside(nowMs) || !backupSnapshotFileExists();
+}
+
 /**
  * Writes `payload` to disk and records which database state the file now contains.
  */
@@ -342,6 +347,7 @@ export function scheduleDeferredProgressBackupSync(
 /**
  * Persists the user's backup preference and immediately writes or deletes the local snapshot.
  * Disabling also marks the one-time upgrade notice seen so existing users never see it later.
+ * A snapshot the learner has not reviewed yet is kept locally instead of being deleted.
  */
 export function setCloudBackupEnabled(
   enabled: boolean,
@@ -351,6 +357,9 @@ export function setCloudBackupEnabled(
     return { enabled: false, lastSyncedAtMs: null };
   }
 
+  if (!enabled && isSnapshotAwaitingChoice() && !moveWaitingSnapshotAside(nowMs)) {
+    throw new Error("Waiting progress snapshot could not be moved aside.");
+  }
   progressBackupRepository.setBackupEnabled(enabled);
 
   if (!enabled) {
@@ -388,10 +397,13 @@ export function markBackupNoticeSeenAndDirty(): void {
 
 /**
  * Keeps the current progress after a restore problem and resumes automatic snapshots.
- * Returns the time of the new snapshot, or `null` when nothing was written.
+ * Returns the time of the new snapshot, or `null` when nothing was written. Throws, with
+ * writes still paused, when the waiting snapshot could not be moved to safety.
  */
 export function dismissRestoreIssue(nowMs: number = Date.now()): number | null {
-  if (isSnapshotAwaitingChoice()) moveUnreadableSnapshotAside(nowMs);
+  if (isSnapshotAwaitingChoice() && !moveWaitingSnapshotAside(nowMs)) {
+    throw new Error("Waiting progress snapshot could not be moved aside.");
+  }
   progressBackupRepository.setRestoreIssue(null);
   return syncProgressBackupSnapshot({ checkpointMode: "PASSIVE", force: true, nowMs });
 }

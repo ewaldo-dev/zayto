@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from "expo";
 
-export type SaveDocumentResult = "saved" | "cancelled" | "failed";
+export type SaveDocumentResult = "saved" | "unverified" | "cancelled" | "failed";
 
 interface ZaytoFilesNativeModule {
   saveTextDocument(fileName: string, mimeType: string, content: string): Promise<string>;
@@ -9,7 +9,7 @@ interface ZaytoFilesNativeModule {
 /**
  * Opens the Android "Save as" screen (including cloud folders such as Google Drive) through
  * the local `modules/zayto-files` module, which reads the stored file back before reporting
- * success. Resolves to `failed` in builds made before that native module existed.
+ * success. `unverified` means the file was written but could not be read back. Resolves to `failed` in builds made before that native module existed.
  */
 export async function saveTextDocument(
   fileName: string,
@@ -22,5 +22,7 @@ export async function saveTextDocument(
     return "failed";
   }
   const result = await native.saveTextDocument(fileName, mimeType, content);
-  return result === "saved" || result === "cancelled" ? result : "failed";
+  return result === "saved" || result === "unverified" || result === "cancelled"
+    ? result
+    : "failed";
 }

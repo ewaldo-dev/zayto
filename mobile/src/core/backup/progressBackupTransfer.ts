@@ -2,25 +2,31 @@ import { Directory, File } from "expo-file-system";
 import { Platform } from "react-native";
 import { progressBackupRepository } from "../db/repositories";
 import {
+  BackupRestoreIssue,
   hasRestoredLearningProgress,
   inspectProgressBackup,
   ProgressBackupPayload,
   serializeProgressBackup,
 } from "./progressBackupModel";
-import { isSnapshotAwaitingChoice, syncProgressBackupSnapshot } from "./progressBackupService";
 import {
-  moveUnreadableSnapshotAside,
+  isSnapshotAwaitingChoice,
+  moveWaitingSnapshotAside,
+  syncProgressBackupSnapshot,
+} from "./progressBackupService";
+import {
   pruneSafetyCopies,
   readBackupSnapshotFile,
   readLatestSafetyCopy,
+  readSetAsideCopies,
   writeVerifiedSafetyCopy,
 } from "./progressBackupStorage";
 import { saveTextDocument } from "./zaytoFilesModule";
 
 const EXPORT_MIME_TYPE = "application/json";
-export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
+/** Far above years of daily review logs, so a file Zayto saved can always be restored. */
+export const MAX_IMPORT_FILE_BYTES = 50 * 1024 * 1024;
 
-export type ProgressExportResult = "saved" | "cancelled" | "failed" | "empty";
+export type ProgressExportResult = "saved" | "unverified" | "cancelled" | "failed" | "empty";
 
 export interface ProgressSummary {
   exportedAtMs: number;
@@ -61,6 +67,9 @@ export function buildExportFileName(nowMs: number): string {
   return `zayto-voortgang-${day}-${pad(date.getHours())}${pad(date.getMinutes())}.json`;
 }
 
+/** Expo rejects with this code when the learner closes the iOS folder picker. */
+const PICKER_CANCELLED_CODE = "ERR_FILE_PICKING_CANCELLED";
+
 async function saveToPickedDirectory(
   fileName: string,
   content: string
@@ -68,8 +77,10 @@ async function saveToPickedDirectory(
   let directory: Directory;
   try {
     directory = await Directory.pickDirectoryAsync();
-  } catch {
-    return "cancelled";
+  } catch (err) {
+    if ((err as { code?: unknown } | null)?.code === PICKER_CANCELLED_CODE) return "cancelled";
+    console.warn("Failed to open the folder picker:", err);
+    return "failed";
   }
   let file: File | null = null;
   try {
@@ -153,6 +164,15 @@ export function getSafetyCopyCandidate(): ProgressImportCandidate {
   return toCandidate(readLatestSafetyCopy());
 }
 
+/** Newest automatic snapshot that was moved aside and can be restored, or `null`. */
+export function getSetAsideCopyCandidate(): ProgressImportCandidate | null {
+  for (const raw of readSetAsideCopies()) {
+    const candidate = readImportCandidate(raw);
+    if (candidate.status === "ready") return candidate;
+  }
+  return null;
+}
+
 /** Automatic snapshot that became readable after an app update. */
 export function getWaitingSnapshotCandidate(): ProgressImportCandidate {
   return toCandidate(readBackupSnapshotFile());
@@ -166,9 +186,9 @@ export function applyProgressImport(
   payload: ProgressBackupPayload,
   nowMs: number = Date.now()
 ): ProgressImportResult {
-  let hadWaitingSnapshot = false;
+  let waitingIssue: BackupRestoreIssue | null = null;
   try {
-    hadWaitingSnapshot = isSnapshotAwaitingChoice();
+    if (isSnapshotAwaitingChoice()) waitingIssue = progressBackupRepository.getRestoreIssue();
     const current = progressBackupRepository.exportProgressSnapshot(nowMs);
     let safetyCopyName: string | null = null;
     if (hasRestoredLearningProgress(current)) {
@@ -182,7 +202,11 @@ export function applyProgressImport(
     return "failed";
   }
   try {
-    if (hadWaitingSnapshot) moveUnreadableSnapshotAside(nowMs);
+    if (waitingIssue !== null && !moveWaitingSnapshotAside(nowMs)) {
+      // Keep automatic writes paused so the waiting snapshot is not overwritten.
+      progressBackupRepository.setRestoreIssue(waitingIssue);
+      return "restored";
+    }
     syncProgressBackupSnapshot({ checkpointMode: "PASSIVE", force: true, nowMs });
   } catch (err) {
     console.warn("Failed to refresh the automatic snapshot after import:", err);

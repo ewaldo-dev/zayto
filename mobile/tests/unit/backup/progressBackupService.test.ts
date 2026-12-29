@@ -22,6 +22,7 @@ const mockMoveCalls: { from: string; to: string; options?: { overwrite?: boolean
 let mockWriteCount = 0;
 let mockThrowOnWrite = false;
 let mockThrowOnDelete = false;
+let mockThrowOnMove = false;
 
 jest.mock("expo-file-system", () => {
   class MockDirectory {
@@ -64,6 +65,7 @@ jest.mock("expo-file-system", () => {
       mockFiles.set(this.uri, content);
     }
     moveSync(destination: MockFile, options?: { overwrite?: boolean }): void {
+      if (mockThrowOnMove) throw new Error("EACCES");
       mockMoveCalls.push({ from: this.uri, to: destination.uri, options });
       if (!options?.overwrite && mockFiles.has(destination.uri)) {
         throw new Error("DestinationAlreadyExists");
@@ -455,6 +457,32 @@ describe("progressBackupService", () => {
       expect(mockRepo.getRestoreIssue()).toBeNull();
       expect(mockFiles.get(TARGET_URI)).not.toBe(readable);
       expect(mockFiles.get("file:///documents/backup_local/unreadable-3000.json")).toBe(readable);
+    });
+
+    test("is never lost when it cannot be moved aside", () => {
+      jest.spyOn(console, "warn").mockImplementation(() => {});
+      mockFiles.set(TARGET_URI, newerRaw);
+      mockRepo.setRestoreIssue("newer_version");
+      mockRepo.exportProgressSnapshot.mockReturnValue(makePayload(20));
+      mockThrowOnMove = true;
+      try {
+        expect(() => dismissRestoreIssue(3000)).toThrow();
+        expect(() => setCloudBackupEnabled(false, 3000)).toThrow();
+      } finally {
+        mockThrowOnMove = false;
+      }
+      expect(mockRepo.getRestoreIssue()).toBe("newer_version");
+      expect(mockFiles.get(TARGET_URI)).toBe(newerRaw);
+    });
+
+    test("is kept locally when automatic copies are turned off", () => {
+      mockFiles.set(TARGET_URI, newerRaw);
+      mockRepo.setRestoreIssue("newer_version");
+
+      setCloudBackupEnabled(false, 3000);
+
+      expect(mockFiles.has(TARGET_URI)).toBe(false);
+      expect(mockFiles.get("file:///documents/backup_local/unreadable-3000.json")).toBe(newerRaw);
     });
 
     test("is restored after an update when there is no local progress", () => {

@@ -5,6 +5,7 @@ import {
   syncProgressBackupSnapshot,
 } from "../../../core/backup/progressBackupService";
 import { hasSafetyCopy } from "../../../core/backup/progressBackupStorage";
+import { getSetAsideCopyCandidate } from "../../../core/backup/progressBackupTransfer";
 import { progressBackupRepository } from "../../../core/db/repositories";
 import { useAppStore } from "../../../store/useAppStore";
 
@@ -20,6 +21,9 @@ export function useAutomaticCopyController() {
     progressBackupRepository.getRestoreIssue()
   );
   const [safetyCopyAvailable] = useState(() => hasSafetyCopy());
+  const [setAsideCopyAvailable, setSetAsideCopyAvailable] = useState(
+    () => getSetAsideCopyCandidate() !== null
+  );
   const [settingFailed, setSettingFailed] = useState(false);
 
   const publishWrite = (writtenAtMs: number | null) => {
@@ -36,6 +40,7 @@ export function useAutomaticCopyController() {
       store.setCloudBackupEnabled(result.enabled);
       store.setCloudBackupLastSyncedAtMs(result.lastSyncedAtMs);
       setRestoreIssue(progressBackupRepository.getRestoreIssue());
+      setSetAsideCopyAvailable(getSetAsideCopyCandidate() !== null);
     } catch (err) {
       console.warn("Failed to persist automatic copy preference:", err);
       setSettingFailed(true);
@@ -47,8 +52,15 @@ export function useAutomaticCopyController() {
   };
 
   const keepCurrentProgress = () => {
-    publishWrite(dismissRestoreIssue());
-    setRestoreIssue(null);
+    setSettingFailed(false);
+    try {
+      publishWrite(dismissRestoreIssue());
+      setRestoreIssue(null);
+      setSetAsideCopyAvailable(getSetAsideCopyCandidate() !== null);
+    } catch (err) {
+      console.warn("Failed to resolve the waiting progress copy:", err);
+      setSettingFailed(true);
+    }
   };
 
   return {
@@ -58,6 +70,7 @@ export function useAutomaticCopyController() {
     settingFailed,
     restoreIssue,
     safetyCopyAvailable,
+    setAsideCopyAvailable,
     toggleEnabled,
     retryWrite,
     keepCurrentProgress,

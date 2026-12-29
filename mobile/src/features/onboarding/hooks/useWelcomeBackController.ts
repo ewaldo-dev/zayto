@@ -3,22 +3,25 @@ import { useRouter } from "expo-router";
 import { formatBackupTimestampRelative } from "../../../core/backup/backupTimestampFormatter";
 import { resetProgressAndDeleteBackup } from "../../../core/backup/progressBackupService";
 import {
+  applyProgressImport,
+  getSafetyCopyCandidate,
+} from "../../../core/backup/progressBackupTransfer";
+import {
   analyticsRepository,
   examRepository,
   lessonRepository,
   progressBackupRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
-import { hydrateUserPreferencesFromDb } from "../../../core/preferences/userPreferencesActions";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../../engine/learningProgress";
 import { getLevelProgress, LevelProgress } from "../../../engine/levels";
-import { syncUserStatsFromDb } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { resolveScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
-import { hydrateStoreFlagsFromDb } from "../../backup/engine/hydrateStoreFlags";
+import { hydrateStoreFromReplacedProgress } from "../../backup/engine/hydrateStoreFlags";
+import { describeProgressSummary, RESTORE_ERROR_MESSAGES_NL } from "../../backup/model/backupCopy";
 
 export interface WelcomeBackSummary {
   levelProgress: LevelProgress;
@@ -137,6 +140,26 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
   }
 }
 
+function readCurrentSummary(): WelcomeBackSummary {
+  const state = useAppStore.getState();
+  return buildWelcomeBackSummary(state.totalXp, state.currentStreak);
+}
+
+function readRestoredUntilLabel(): string | null {
+  const restoredAtMs = progressBackupRepository.getRestoredSnapshotAtMs();
+  return restoredAtMs === null
+    ? null
+    : `Hersteld tot en met ${formatBackupTimestampRelative(restoredAtMs)}`;
+}
+
+/** Progress that a manual restore replaced, so a wrong file can still be undone. */
+function readPreviousProgress() {
+  const candidate = getSafetyCopyCandidate();
+  return candidate.status === "ready"
+    ? { payload: candidate.payload, description: describeProgressSummary(candidate.summary) }
+    : null;
+}
+
 /**
  * Coordinates restored progress summary, continue action, and confirmed reset
  * for `WelcomeBackScreen`. Captures the summary once on mount so resetting
@@ -144,16 +167,9 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
  */
 export function useWelcomeBackController() {
   const router = useRouter();
-  const [summary] = useState<WelcomeBackSummary>(() => {
-    const state = useAppStore.getState();
-    return buildWelcomeBackSummary(state.totalXp, state.currentStreak);
-  });
-  const [restoredUntilLabel] = useState<string | null>(() => {
-    const restoredAtMs = progressBackupRepository.getRestoredSnapshotAtMs();
-    return restoredAtMs === null
-      ? null
-      : `Hersteld tot en met ${formatBackupTimestampRelative(restoredAtMs)}`;
-  });
+  const [summary, setSummary] = useState(readCurrentSummary);
+  const [restoredUntilLabel, setRestoredUntilLabel] = useState(readRestoredUntilLabel);
+  const [previousProgress, setPreviousProgress] = useState(readPreviousProgress);
   const [resetSheetOpen, setResetSheetOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const submittingRef = useRef(false);
@@ -185,6 +201,26 @@ export function useWelcomeBackController() {
     setResetSheetOpen(false);
   };
 
+  const handleRestorePrevious = () => {
+    if (submittingRef.current || !previousProgress) return;
+    submittingRef.current = true;
+    setErrorMessage(null);
+    setResetSheetOpen(false);
+    try {
+      const result = applyProgressImport(previousProgress.payload);
+      if (result === "restored") {
+        hydrateStoreFromReplacedProgress();
+        setSummary(readCurrentSummary());
+        setRestoredUntilLabel(readRestoredUntilLabel());
+        setPreviousProgress(readPreviousProgress());
+      } else {
+        setErrorMessage(RESTORE_ERROR_MESSAGES_NL[result]);
+      }
+    } finally {
+      submittingRef.current = false;
+    }
+  };
+
   const handleConfirmReset = () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -193,9 +229,7 @@ export function useWelcomeBackController() {
     setResetSheetOpen(false);
     try {
       resetProgressAndDeleteBackup();
-      hydrateUserPreferencesFromDb();
-      syncUserStatsFromDb();
-      hydrateStoreFlagsFromDb();
+      hydrateStoreFromReplacedProgress();
     } catch (err) {
       console.warn("Failed to reset restored learner progress:", err);
       submittingRef.current = false;
@@ -208,11 +242,13 @@ export function useWelcomeBackController() {
   return {
     summary,
     restoredUntilLabel,
+    previousDescription: previousProgress?.description ?? null,
     resetSheetOpen,
     errorMessage,
     handleContinue,
     openResetSheet,
     closeResetSheet,
+    handleRestorePrevious,
     handleConfirmReset,
   };
 }
