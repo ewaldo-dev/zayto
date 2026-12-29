@@ -76,8 +76,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
 }));
 
 jest.mock("../../../src/features/dashboard/components/DashboardHeroCard", () => ({
-  DashboardHeroCard: () =>
-    mockCreateElement(mockText, { testID: "dashboard-hero-marker" }, "HERO"),
+  DashboardHeroCard: () => mockCreateElement(mockText, { testID: "dashboard-hero-marker" }, "HERO"),
 }));
 
 jest.mock("../../../src/features/dashboard/components/CourseProgressStrip", () => ({

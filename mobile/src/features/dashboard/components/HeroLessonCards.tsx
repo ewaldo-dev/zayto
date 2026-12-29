@@ -136,7 +136,11 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
         />
         <View style={styles.heroProgressMetaRow}>
           <Text style={styles.heroProgressMeta}>
-            {formatChapterRoundMetaNl(roundMeta.currentRound, roundMeta.totalRounds, "before_round")}
+            {formatChapterRoundMetaNl(
+              roundMeta.currentRound,
+              roundMeta.totalRounds,
+              "before_round"
+            )}
           </Text>
           <View style={styles.heroProgressDuration}>
             <Clock size={11} color={theme.onPrimaryMuted} />

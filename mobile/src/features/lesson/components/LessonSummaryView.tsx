@@ -140,10 +140,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
                 />
                 {daily.todayXp > 0 && (
                   <View style={styles.dailyInlineRow}>
-                    <Flame
-                      size={14}
-                      color={daily.reached ? theme.oliveText : theme.saffronText}
-                    />
+                    <Flame size={14} color={daily.reached ? theme.oliveText : theme.saffronText} />
                     <Text style={[styles.dailyInlineText, { color: theme.textSecondary }]}>
                       {daily.compactInlineNl}
                     </Text>
