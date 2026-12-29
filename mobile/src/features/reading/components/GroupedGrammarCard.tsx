@@ -14,8 +14,10 @@ import { getGrammarTermDefinition } from "../model/grammarTermGlossary";
 import {
   ExerciseFilterMode,
   extractRowScripts,
+  hasExerciseAnswer,
   isTrackableExerciseRow,
 } from "../model/readingExerciseModel";
+import { ExerciseAnswerBlock } from "./ExerciseAnswerBlock";
 import { ExerciseEvalRow } from "./ExerciseEvalRow";
 
 interface GroupedGrammarCardProps {
@@ -61,62 +63,6 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
 
   const showLatin = scriptMode === "both" || scriptMode === "latin";
   const showSerto = scriptMode === "both" || scriptMode === "serto";
-
-  const renderAnswerBlock = (row: ExerciseRowItem, keyPrefix: string, isExampleBox = false) => {
-    const hasFields = Boolean(row.answerFields && row.answerFields.length > 0);
-    const hasPlain = Boolean(row.answerNl || row.answerLat || row.answerSerto);
-    if (!hasFields && !hasPlain) return null;
-
-    return (
-      <View
-        style={[
-          styles.answerBox,
-          {
-            backgroundColor: isExampleBox ? theme.surfaceElevated : theme.oliveSoft,
-            borderColor: isExampleBox ? theme.border : theme.olive,
-          },
-        ]}
-      >
-        {!isExampleBox && (
-          <Text style={[styles.answerTitle, { color: theme.oliveText }]}>Antwoordsleutel</Text>
-        )}
-
-        {hasFields &&
-          row.answerFields!.map((field, fIdx) => (
-            <View key={`${keyPrefix}_af_${fIdx}`} style={styles.fieldRow}>
-              <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
-                {field.labelNl}:
-              </Text>
-              {showLatin && Boolean(field.latin) && (
-                <Text style={[styles.fieldLat, { color: theme.textPrimary }]}>{field.latin}</Text>
-              )}
-              {showSerto && Boolean(field.serto) && (
-                <Text style={[styles.fieldSerto, { color: theme.textPrimary }]}>
-                  {padSertoText(field.serto!)}
-                </Text>
-              )}
-              {showAllNl && Boolean(field.noteNl) && (
-                <Text style={[styles.fieldNote, { color: theme.textSecondary }]}>
-                  ({field.noteNl})
-                </Text>
-              )}
-            </View>
-          ))}
-
-        {!hasFields && showLatin && Boolean(row.answerLat) && (
-          <Text style={[styles.fieldLat, { color: theme.textPrimary }]}>{row.answerLat}</Text>
-        )}
-        {!hasFields && showSerto && Boolean(row.answerSerto) && (
-          <Text style={[styles.fieldSerto, { color: theme.textPrimary }]}>
-            {padSertoText(row.answerSerto!)}
-          </Text>
-        )}
-        {Boolean(row.answerNl) && (
-          <Text style={[styles.answerNl, { color: theme.textPrimary }]}>{row.answerNl}</Text>
-        )}
-      </View>
-    );
-  };
 
   return (
     <SurfaceCard tone="elevated" padding="md" style={styles.container}>
@@ -194,7 +140,12 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
             );
           })()}
 
-          {renderAnswerBlock(exampleRow, `${exercise.id}_ex`, true)}
+          <ExerciseAnswerBlock
+            row={exampleRow}
+            scriptMode={scriptMode}
+            showAllNl={showAllNl}
+            variant="example"
+          />
 
           {showAllNl && Boolean(exampleRow.exampleExplanationNl) && (
             <Text style={[styles.exampleExplanation, { color: theme.textSecondary }]}>
@@ -211,6 +162,7 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
           const isRevealed = Boolean(revealedKeys[qKey]);
           const scripts = extractRowScripts(row.cells);
           const hasHint = typeof row.hintParagraphIndex === "number";
+          const canReveal = hasExerciseAnswer(row, scriptMode, showAllNl);
 
           return (
             <SurfaceCard
@@ -245,23 +197,25 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               </View>
 
               <View style={styles.subActionRow}>
-                <Pill
-                  label={isRevealed ? "Verberg antwoord" : "Toon antwoord"}
-                  size="sm"
-                  tone={isRevealed ? "primary" : "elevated"}
-                  bordered
-                  selected={isRevealed}
-                  haptic
-                  hitSlop={PILL_ROW_HIT_SLOP}
-                  onPress={() => setRevealedKeys((prev) => ({ ...prev, [qKey]: !prev[qKey] }))}
-                  leadingIcon={
-                    isRevealed ? (
-                      <EyeOff size={12} color={theme.primaryText} />
-                    ) : (
-                      <Eye size={12} color={theme.textSecondary} />
-                    )
-                  }
-                />
+                {canReveal && (
+                  <Pill
+                    label={isRevealed ? "Verberg antwoord" : "Toon antwoord"}
+                    size="sm"
+                    tone={isRevealed ? "primary" : "elevated"}
+                    bordered
+                    selected={isRevealed}
+                    haptic
+                    hitSlop={PILL_ROW_HIT_SLOP}
+                    onPress={() => setRevealedKeys((prev) => ({ ...prev, [qKey]: !prev[qKey] }))}
+                    leadingIcon={
+                      isRevealed ? (
+                        <EyeOff size={12} color={theme.primaryText} />
+                      ) : (
+                        <Eye size={12} color={theme.textSecondary} />
+                      )
+                    }
+                  />
+                )}
 
                 {hasHint && (
                   <Pill
@@ -277,9 +231,12 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
                 )}
               </View>
 
-              {isRevealed && renderAnswerBlock(row, qKey, false)}
+              {isRevealed && (
+                <ExerciseAnswerBlock row={row} scriptMode={scriptMode} showAllNl={showAllNl} />
+              )}
 
-              {(isRevealed || Boolean(status)) && (
+              {/* Without a reveal button the self-evaluation must stay reachable. */}
+              {(!canReveal || isRevealed || Boolean(status)) && (
                 <View style={[styles.evalDivider, { borderTopColor: theme.border }]}>
                   <ExerciseEvalRow status={status} onSelect={(next) => onSetStatus(qKey, next)} />
                 </View>
@@ -347,33 +304,6 @@ const styles = StyleSheet.create({
   },
   itemNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5, lineHeight: 18 },
   subActionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  answerBox: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-    gap: 6,
-  },
-  answerTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10.5,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  fieldRow: { gap: 2 },
-  fieldLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
-  fieldLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13.5, lineHeight: 19 },
-  fieldSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 19,
-    lineHeight: 32,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "right",
-  },
-  fieldNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
-  answerNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
   evalDivider: {
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,

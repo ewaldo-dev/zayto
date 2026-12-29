@@ -8,9 +8,11 @@ import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
   computeNextFocusIndex,
   extractRowScripts,
+  hasExerciseAnswer,
   type ExerciseFilterMode,
   type TrackableExerciseItem,
 } from "../model/readingExerciseModel";
+import { ExerciseAnswerBlock } from "./ExerciseAnswerBlock";
 import { ExerciseEvalRow } from "./ExerciseEvalRow";
 
 interface ExerciseFocusViewProps {
@@ -73,6 +75,8 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
   const showLatin = scriptMode === "both" || scriptMode === "latin";
   const showSerto = scriptMode === "both" || scriptMode === "serto";
   const hasHint = typeof row.hintParagraphIndex === "number";
+  const isGrammar = exercise.layout === "grouped" || exercise.layout === "table";
+  const canReveal = hasExerciseAnswer(row, scriptMode, showAllNl) || Boolean(row.backgroundNoteNl);
 
   const handleMarkAndAdvance = (nextStatus: ExerciseQuestionStatus) => {
     // Ignore extra taps that land before the re-render after advancing to the next item.
@@ -162,52 +166,12 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         )}
 
         {revealed && (
-          <View
-            style={[
-              styles.answerBox,
-              { backgroundColor: theme.oliveSoft, borderColor: theme.olive },
-            ]}
-          >
-            <Text style={[styles.answerLabel, { color: theme.oliveText }]}>Antwoord</Text>
-            {row.answerFields &&
-              row.answerFields.map((field, idx) => (
-                <View key={`${qKey}_ff_${idx}`} style={styles.fieldRow}>
-                  <Text style={[styles.fieldLabel, { color: theme.textSecondary }]}>
-                    {field.labelNl}:
-                  </Text>
-                  {showLatin && Boolean(field.latin) && (
-                    <Text style={[styles.fieldLat, { color: theme.textPrimary }]}>
-                      {field.latin}
-                    </Text>
-                  )}
-                  {showSerto && Boolean(field.serto) && (
-                    <Text style={[styles.fieldSerto, { color: theme.textPrimary }]}>
-                      {padSertoText(field.serto!)}
-                    </Text>
-                  )}
-                  {showAllNl && Boolean(field.noteNl) && (
-                    <Text style={[styles.fieldNote, { color: theme.textSecondary }]}>
-                      ({field.noteNl})
-                    </Text>
-                  )}
-                </View>
-              ))}
-            {(!row.answerFields || row.answerFields.length === 0) &&
-              showLatin &&
-              Boolean(row.answerLat) && (
-                <Text style={[styles.fieldLat, { color: theme.textPrimary }]}>{row.answerLat}</Text>
-              )}
-            {(!row.answerFields || row.answerFields.length === 0) &&
-              showSerto &&
-              Boolean(row.answerSerto) && (
-                <Text style={[styles.fieldSerto, { color: theme.textPrimary }]}>
-                  {padSertoText(row.answerSerto!)}
-                </Text>
-              )}
-            {Boolean(row.answerNl) && (
-              <Text style={[styles.answerText, { color: theme.textPrimary }]}>{row.answerNl}</Text>
-            )}
-          </View>
+          <ExerciseAnswerBlock
+            row={row}
+            scriptMode={scriptMode}
+            showAllNl={showAllNl}
+            title={isGrammar ? "Antwoord" : "Modelantwoord"}
+          />
         )}
 
         {revealed && Boolean(row.backgroundNoteNl) && (
@@ -217,19 +181,21 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
         )}
       </SurfaceCard>
 
-      <SuryoyeButton
-        label={revealed ? "Verberg antwoord" : "Toon antwoord"}
-        variant={revealed ? "secondary" : "primary"}
-        haptic="selection"
-        icon={
-          revealed ? (
-            <EyeOff size={15} color={theme.textPrimary} />
-          ) : (
-            <Eye size={15} color={theme.onPrimary} />
-          )
-        }
-        onPress={() => setRevealed((prev) => !prev)}
-      />
+      {canReveal && (
+        <SuryoyeButton
+          label={revealed ? "Verberg antwoord" : "Toon antwoord"}
+          variant={revealed ? "secondary" : "primary"}
+          haptic="selection"
+          icon={
+            revealed ? (
+              <EyeOff size={15} color={theme.textPrimary} />
+            ) : (
+              <Eye size={15} color={theme.onPrimary} />
+            )
+          }
+          onPress={() => setRevealed((prev) => !prev)}
+        />
+      )}
 
       <ExerciseEvalRow status={status} onSelect={handleMarkAndAdvance} />
 
@@ -315,32 +281,6 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "right",
   },
-  answerBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
-    gap: 6,
-  },
-  answerLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10.5,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  fieldRow: { gap: 2 },
-  fieldLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11.5 },
-  fieldLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, lineHeight: 20 },
-  fieldSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 20,
-    lineHeight: 34,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "right",
-  },
-  fieldNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
-  answerText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 20 },
   navRow: { flexDirection: "row", gap: 10 },
   navBtn: {
     flex: 1,
