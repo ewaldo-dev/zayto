@@ -1,10 +1,12 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Turtle } from "lucide-react-native";
-import { AudioIconButton, PILL_ICON_SIZE, Pill, SurfaceCard } from "@suryoye-ui";
+import { StyleSheet, Text } from "react-native";
+import { AudioIconButton, SurfaceCard } from "@suryoye-ui";
+import { BoundAudioPlaybackControls } from "../../../components/audio/AudioPlaybackControls";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
 interface AudioPromptCardProps {
+  /** Id of the played clip, so practice controls can show loading and playing. */
+  itemId?: string;
   onPlayNormal: () => void;
   onPlaySlow?: () => void;
   examMode?: boolean;
@@ -12,6 +14,7 @@ interface AudioPromptCardProps {
 }
 
 export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
+  itemId,
   onPlayNormal,
   onPlaySlow,
   examMode = false,
@@ -23,37 +26,31 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
 
   return (
     <SurfaceCard tone="elevated" padding="lg" style={styles.stimulusCard}>
-      <AudioIconButton
-        size="hero"
-        variant="solid"
-        playingIcon="volume"
-        disabled={disabled}
-        onPress={onPlayNormal}
-        accessibilityLabel="Speel audio af"
-      />
-
       {examMode ? (
-        <Text selectable={false} style={[styles.playsLeftText, { color: theme.textMuted }]}>
-          {hasLimit
-            ? playsLeft > 0
-              ? `Nog ${playsLeft}x beluisteren`
-              : "Maximum aantal keer afgespeeld"
-            : "Tik om opnieuw te beluisteren"}
-        </Text>
+        <>
+          <AudioIconButton
+            size="hero"
+            variant="solid"
+            playingIcon="volume"
+            disabled={disabled}
+            onPress={onPlayNormal}
+            accessibilityLabel="Speel audio af"
+          />
+          <Text selectable={false} style={[styles.playsLeftText, { color: theme.textMuted }]}>
+            {hasLimit
+              ? playsLeft > 0
+                ? `Nog ${playsLeft}x beluisteren`
+                : "Maximum aantal keer afgespeeld"
+              : "Tik om opnieuw te beluisteren"}
+          </Text>
+        </>
       ) : (
-        onPlaySlow && (
-          <View style={styles.slowPillWrap}>
-            <Pill
-              label="Langzaam (0.75x)"
-              size="sm"
-              tone="neutral"
-              bordered
-              onPress={onPlaySlow}
-              accessibilityLabel="Langzaam afspelen (0.75x)"
-              leadingIcon={<Turtle size={PILL_ICON_SIZE.sm} color={theme.textSecondary} />}
-            />
-          </View>
-        )
+        <BoundAudioPlaybackControls
+          itemId={itemId}
+          size="hero"
+          onPlay={onPlayNormal}
+          onPlaySlow={onPlaySlow}
+        />
       )}
     </SurfaceCard>
   );
@@ -68,8 +65,5 @@ const styles = StyleSheet.create({
     fontFamily: "NotoSans-Regular",
     fontSize: 12,
     marginTop: 12,
-  },
-  slowPillWrap: {
-    marginTop: 14,
   },
 });

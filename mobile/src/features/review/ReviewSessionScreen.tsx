@@ -240,6 +240,7 @@ export default function ReviewSessionScreen() {
 
               {currentStep.type === "audio_only" && (
                 <AudioPromptCard
+                  itemId={currentStep.word.id}
                   onPlayNormal={() =>
                     suraytAudio.playPronunciation(
                       currentStep.word.id,

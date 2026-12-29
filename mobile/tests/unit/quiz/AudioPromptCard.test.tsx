@@ -32,4 +32,25 @@ describe("AudioPromptCard", () => {
     await fireEvent.press(getByRole("button"));
     expect(onPlayNormal).toHaveBeenCalledTimes(1);
   });
+
+  it("never offers the slow control in exam mode", async () => {
+    const { queryByLabelText } = await render(
+      <AudioPromptCard examMode onPlayNormal={jest.fn()} onPlaySlow={jest.fn()} />
+    );
+
+    expect(queryByLabelText("Langzaam afspelen (0.75x)")).toBeNull();
+  });
+
+  it("offers both speeds outside exam mode", async () => {
+    const onPlayNormal = jest.fn();
+    const onPlaySlow = jest.fn();
+    const { getByLabelText } = await render(
+      <AudioPromptCard onPlayNormal={onPlayNormal} onPlaySlow={onPlaySlow} />
+    );
+
+    await fireEvent.press(getByLabelText("Beluister uitspraak"));
+    await fireEvent.press(getByLabelText("Langzaam afspelen (0.75x)"));
+    expect(onPlayNormal).toHaveBeenCalledTimes(1);
+    expect(onPlaySlow).toHaveBeenCalledTimes(1);
+  });
 });

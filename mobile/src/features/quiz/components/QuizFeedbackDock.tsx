@@ -121,6 +121,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
                 hitSlop={8}
                 onPress={onReplayAudio}
                 accessibilityLabel="Opnieuw luisteren"
+                stopAccessibilityLabel="Opnieuw luisteren"
               />
             )}
           </View>

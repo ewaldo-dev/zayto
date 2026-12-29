@@ -71,11 +71,17 @@ export class SuraytAudioManager {
   private activeSettlementCallback: ((reason: AudioSettlementReason) => void) | null = null;
   private currentPlaybackRate = 1.0;
   private appliedPlaybackRate = 1.0;
+  private notifiedPlaybackRate = 1.0;
   private state: AudioPlaybackSnapshot = IDLE_SNAPSHOT;
   private listeners = new Set<AudioStateListener>();
 
   public getPlaybackState = (): AudioPlaybackSnapshot => {
     return this.state;
+  };
+
+  /** Requested rate of the active clip; subscribers are notified when it changes. */
+  public getPlaybackRate = (): number => {
+    return this.currentPlaybackRate;
   };
 
   public subscribe = (listener: AudioStateListener): (() => void) => {
@@ -89,11 +95,13 @@ export class SuraytAudioManager {
     if (
       this.state.activeItemId === next.activeItemId &&
       this.state.status === next.status &&
-      this.state.errorItemId === next.errorItemId
+      this.state.errorItemId === next.errorItemId &&
+      this.notifiedPlaybackRate === this.currentPlaybackRate
     ) {
       return;
     }
     this.state = next;
+    this.notifiedPlaybackRate = this.currentPlaybackRate;
     for (const listener of this.listeners) {
       listener();
     }
@@ -247,6 +255,7 @@ export class SuraytAudioManager {
    */
   public setPlaybackRate(rate: number): void {
     this.currentPlaybackRate = rate;
+    this.setState({ ...this.state });
     if (!this.currentPlayer || this.state.status !== "playing") {
       return;
     }

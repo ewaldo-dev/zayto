@@ -36,6 +36,28 @@ export function useAudioItemPlaybackStatus(
   );
 }
 
+export type AudioPlaybackRate = 0.75 | 1;
+
+/**
+ * Subscribes to the rate of a single `itemId` while its clip is loading or playing;
+ * null when it is idle, paused, or failed.
+ */
+export function useAudioItemPlaybackRate(
+  itemId: string | null | undefined
+): AudioPlaybackRate | null {
+  return useSyncExternalStore(
+    suraytAudio.subscribe,
+    () => {
+      if (!itemId) return null;
+      const state = suraytAudio.getPlaybackState();
+      if (state.activeItemId !== itemId) return null;
+      if (state.status !== "loading" && state.status !== "playing") return null;
+      return suraytAudio.getPlaybackRate() < 1 ? 0.75 : 1;
+    },
+    () => null
+  );
+}
+
 function getAudioErrorItemId(): string | null {
   const state = suraytAudio.getPlaybackState();
   return state.status === "error" ? state.errorItemId : null;

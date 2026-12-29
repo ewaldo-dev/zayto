@@ -4,16 +4,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import {
-  AudioIconButton,
   EmptyStateView,
   NoticeBox,
-  Pill,
   PressableScale,
   SessionTopBar,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
+import { BoundAudioPlaybackControls } from "../../components/audio/AudioPlaybackControls";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -159,6 +158,7 @@ export default function AlphabetPracticeScreen() {
 
               {!current.promptSerto && (current.audioUrl || current.audioAltUrl) ? (
                 <AudioPromptCard
+                  itemId={current.id}
                   onPlayNormal={() =>
                     suraytAudio.playPronunciation(
                       current.id,
@@ -185,36 +185,26 @@ export default function AlphabetPracticeScreen() {
                   )}
 
                   {Boolean(current.audioUrl || current.audioAltUrl) && (
-                    <View style={styles.audioControls}>
-                      <Pill
-                        label="0.75x"
-                        size="sm"
-                        tone="neutral"
-                        bordered
-                        accessibilityLabel="Langzaam afspelen"
-                        onPress={() =>
-                          suraytAudio.playPronunciation(
-                            current.id,
-                            current.audioUrl,
-                            0.75,
-                            current.audioAltUrl
-                          )
-                        }
-                      />
-                      <AudioIconButton
-                        size="lg"
-                        variant="solid"
-                        accessibilityLabel="Beluister uitspraak"
-                        onPress={() =>
-                          suraytAudio.playPronunciation(
-                            current.id,
-                            current.audioUrl,
-                            1.0,
-                            current.audioAltUrl
-                          )
-                        }
-                      />
-                    </View>
+                    <BoundAudioPlaybackControls
+                      itemId={current.id}
+                      size="compact"
+                      onPlay={() =>
+                        suraytAudio.playPronunciation(
+                          current.id,
+                          current.audioUrl,
+                          1.0,
+                          current.audioAltUrl
+                        )
+                      }
+                      onPlaySlow={() =>
+                        suraytAudio.playPronunciation(
+                          current.id,
+                          current.audioUrl,
+                          0.75,
+                          current.audioAltUrl
+                        )
+                      }
+                    />
                   )}
                 </SurfaceCard>
               )}
@@ -318,13 +308,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     includeFontPadding: true,
     writingDirection: "rtl",
-  },
-  audioControls: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
   },
   feedbackCard: {
     marginTop: 18,
