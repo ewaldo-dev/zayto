@@ -72,7 +72,8 @@ export function resolveNoticeBoxColors(tone: NoticeBoxTone, theme: SuryoyeTheme)
 
 /**
  * Shared inline callout and feedback banner (ADR-020).
- * Keeps the outer container non-accessible so child action controls remain focusable,
+ * Keeps containers with `action` non-accessible so child controls remain focusable,
+ * sets `accessible` on action-less live alerts so screen readers announce them as a unit,
  * and avoids `overflow: "hidden"` so Serto Zow'e vowel marks are never clipped (ADR-004).
  */
 export const NoticeBox: React.FC<NoticeBoxProps> = ({
@@ -89,10 +90,12 @@ export const NoticeBox: React.FC<NoticeBoxProps> = ({
   const colors = resolveNoticeBoxColors(tone, theme);
   const isAlert = live && (tone === "warning" || tone === "error");
   const isPrimitiveChild = typeof children === "string" || typeof children === "number";
+  const hasAction = Boolean(action);
 
   return (
     <View
       testID={testID}
+      accessible={isAlert && !hasAction ? true : undefined}
       accessibilityRole={isAlert ? "alert" : undefined}
       accessibilityLiveRegion={live ? "polite" : undefined}
       style={[

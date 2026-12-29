@@ -13,6 +13,7 @@ import {
   SPEAKING_PRIVACY_HINT_NL,
 } from "../../../core/config/speakingModeOptions";
 import type { ScriptSpeakingMode } from "../../../core/db/repositories";
+import { useSuryoyeTheme } from "../../../theme/colors";
 
 interface SpeakingModeSheetProps {
   visible: boolean;
