@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import {
   feedbackRepository,
   progressBackupRepository,
@@ -18,7 +19,10 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
   const store = useAppStore.getState();
   store.setLegalAccepted(legalAccepted);
-  store.setCloudBackupEnabled(progressBackupRepository.getBackupEnabled());
+  // The web build has no device copy, whatever the stored default says.
+  store.setCloudBackupEnabled(
+    Platform.OS !== "web" && progressBackupRepository.getBackupEnabled()
+  );
   store.setCloudBackupLastSyncedAtMs(progressBackupRepository.getLastSyncedAtMs());
   store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
   store.setLastManualExportAtMs(progressBackupRepository.getLastManualExportAtMs());

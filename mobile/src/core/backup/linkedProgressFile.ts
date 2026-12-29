@@ -17,6 +17,10 @@ const LINKED_FILE_MIME_TYPE = "application/json";
 
 export type LinkProgressFileResult = "linked" | "cancelled" | "failed" | "empty" | "not_supported";
 
+/** Pause between automatic attempts while the file cannot be reached. */
+export const NO_ACCESS_RETRY_MS = 15 * 60 * 1000;
+
+let lastNoAccessAtMs: number | null = null;
 let changeListener: ((link: LinkedProgressFile | null) => void) | null = null;
 let isSyncing = false;
 let inFlight: Promise<void> = Promise.resolve();
@@ -69,6 +73,7 @@ export async function linkProgressFile(
       serializeProgressBackup(payload)
     );
     if (created.status !== "saved" && created.status !== "unverified") return created.status;
+    lastNoAccessAtMs = null;
     const isVerified = created.status === "saved";
     saveLink({
       uri: created.uri,
@@ -92,18 +97,33 @@ export async function unlinkProgressFile(): Promise<void> {
   if (link) void releaseUnlinkedFile(link.uri);
 }
 
-async function writeCurrentProgress(pass?: ProgressSyncPass | null): Promise<void> {
+async function writeCurrentProgress(
+  pass: ProgressSyncPass | null,
+  isSavePoint: boolean
+): Promise<void> {
   const link = progressBackupRepository.getLinkedProgressFile();
   if (!link) return;
+  const nowMs = Date.now();
+  if (
+    isSavePoint &&
+    link.error === "no_access" &&
+    lastNoAccessAtMs !== null &&
+    nowMs - lastNoAccessAtMs < NO_ACCESS_RETRY_MS
+  ) {
+    return;
+  }
   const signature = pass?.signature ?? progressBackupRepository.getProgressStateSignature();
   if (link.error === null && link.signature === signature) return;
-  const nowMs = Date.now();
   const payload = pass?.payload ?? progressBackupRepository.exportProgressSnapshot(nowMs);
   // An empty database must never replace progress in the learner's own file.
   if (!hasRestoredLearningProgress(payload)) return;
 
-  const result = await writeLinkedDocument(link.uri, serializeProgressBackup(payload));
+  const result = await writeLinkedDocument(
+    link.uri,
+    pass?.json ?? serializeProgressBackup(payload)
+  );
   if (progressBackupRepository.getLinkedProgressFile()?.uri !== link.uri) return;
+  lastNoAccessAtMs = result === "no_access" ? Date.now() : null;
   saveLink(
     result === "saved"
       ? { ...link, signature, writtenAtMs: nowMs, error: null }
@@ -111,12 +131,12 @@ async function writeCurrentProgress(pass?: ProgressSyncPass | null): Promise<voi
   );
 }
 
-async function runLinkedSync(pass?: ProgressSyncPass | null): Promise<void> {
+async function runLinkedSync(pass: ProgressSyncPass | null, isSavePoint: boolean): Promise<void> {
   try {
     let current = pass;
     do {
       rerunRequested = false;
-      await writeCurrentProgress(current);
+      await writeCurrentProgress(current, isSavePoint);
       // Progress may have changed while writing, so a repeat always reads it again.
       current = null;
     } while (rerunRequested);
@@ -133,7 +153,9 @@ async function runLinkedSync(pass?: ProgressSyncPass | null): Promise<void> {
  * write, so an interrupted write is repeated at the next save point or app start.
  *
  * `pass` is what the automatic copy just computed. It is used before this function returns,
- * so it can never be older than the database.
+ * so it can never be older than the database. Save points always hand it over (`null` when the
+ * automatic copy is off); only they pause after lost access. App start and "Probeer opnieuw"
+ * leave it out and always try right away.
  */
 export function syncLinkedProgressFile(pass?: ProgressSyncPass | null): Promise<void> {
   if (!isLinkedProgressFileSupported()) return Promise.resolve();
@@ -142,6 +164,6 @@ export function syncLinkedProgressFile(pass?: ProgressSyncPass | null): Promise<
     return inFlight;
   }
   isSyncing = true;
-  inFlight = runLinkedSync(pass);
+  inFlight = runLinkedSync(pass ?? null, pass !== undefined);
   return inFlight;
 }

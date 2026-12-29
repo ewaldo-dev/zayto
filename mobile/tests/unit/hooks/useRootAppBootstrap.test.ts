@@ -1,4 +1,4 @@
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { useRootAppBootstrap } from "../../../src/hooks/useRootAppBootstrap";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -57,15 +57,17 @@ jest.mock("../../../src/db/client", () => ({
 
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   reconcileBackupOnStartup: (wasFresh: boolean) => mockReconcileBackupOnStartup(wasFresh),
-  setBackupWriteStatusListener: jest.fn(),
-  setAfterSyncListener: jest.fn(),
+  setBackupWriteStatusListener: (listener: unknown) => mockSetListener("write", listener),
+  setAfterSyncListener: (listener: unknown) => mockSetListener("afterSync", listener),
   resetProgressBackupRuntimeState: () => mockResetProgressBackupRuntimeState(),
   syncProgressBackupSnapshot: (opts: unknown) => mockSyncProgressBackupSnapshot(opts),
 }));
 
+let mockLastSyncedAtMs: number | null = null;
+const mockSetListener = jest.fn();
 const mockSyncLinkedFile = jest.fn().mockResolvedValue(undefined);
 jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
-  setLinkedFileListener: jest.fn(),
+  setLinkedFileListener: (listener: unknown) => mockSetListener("link", listener),
   syncLinkedProgressFile: () => mockSyncLinkedFile(),
 }));
 
@@ -102,7 +104,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
     isBackupNoticeSeen: () => false,
     isWelcomeBackPending: () => false,
     getBackupEnabled: () => true,
-    getLastSyncedAtMs: () => null,
+    getLastSyncedAtMs: () => mockLastSyncedAtMs,
     getLastManualExportAtMs: () => null,
     getLinkedProgressFile: () => null,
   },
@@ -168,6 +170,10 @@ describe("useRootAppBootstrap", () => {
     expect(mockFlushPending).toHaveBeenCalledTimes(1);
 
     await unmount();
+    for (const name of ["write", "afterSync", "link"]) {
+      expect(mockSetListener).toHaveBeenCalledWith(name, expect.any(Function));
+      expect(mockSetListener.mock.calls.filter((call) => call[0] === name).pop()?.[1]).toBeNull();
+    }
     expect(mockRemoveAppState).toHaveBeenCalledTimes(1);
     expect(mockStopNetSync).toHaveBeenCalledTimes(1);
   });
@@ -203,6 +209,7 @@ describe("useRootAppBootstrap", () => {
   });
 
   it("hydrates backup state, resets runtime state on dev seed, and syncs TRUNCATE backup on background", async () => {
+    mockLastSyncedAtMs = 1700000001000;
     mockReconcileBackupOnStartup.mockReturnValueOnce({
       restoredFromBackup: true,
       showWelcomeBack: true,
@@ -227,5 +234,19 @@ describe("useRootAppBootstrap", () => {
     expect(useAppStore.getState().cloudBackupLastSyncedAtMs).toBe(1700000009000);
 
     await unmount();
+    mockLastSyncedAtMs = null;
+  });
+
+  it("never reports a device copy as switched on in the web build", async () => {
+    const originalOs = Platform.OS;
+    (Platform as { OS: string }).OS = "web";
+    try {
+      const { result, unmount } = await renderHook(() => useRootAppBootstrap());
+      await waitFor(() => expect(result.current.dbReady).toBe(true));
+      expect(useAppStore.getState().cloudBackupEnabled).toBe(false);
+      await unmount();
+    } finally {
+      (Platform as { OS: string }).OS = originalOs;
+    }
   });
 });

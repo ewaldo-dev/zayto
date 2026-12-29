@@ -1,7 +1,11 @@
 import { Platform } from "react-native";
-import type { LinkedProgressFile } from "../../../src/core/backup/progressBackupModel";
+import type {
+  LinkedProgressFile,
+  ProgressBackupPayload,
+} from "../../../src/core/backup/progressBackupModel";
 import {
   linkProgressFile,
+  NO_ACCESS_RETRY_MS,
   releaseUnlinkedFile,
   setLinkedFileListener,
   syncLinkedProgressFile,
@@ -145,9 +149,43 @@ describe("linkedProgressFile", () => {
   });
 
   test("reuses what the automatic copy just computed", async () => {
-    await syncLinkedProgressFile({ signature: "sig-2", payload: null });
+    await syncLinkedProgressFile({ signature: "sig-2", payload: null, json: null });
     expect(mockReads).not.toHaveBeenCalled();
     expect(mockStoredLink?.signature).toBe("sig-2");
+  });
+
+  test("writes the text the automatic copy already made", async () => {
+    const payload = { dailyActivity: [{ xpEarned: 40 }] } as unknown as ProgressBackupPayload;
+    await syncLinkedProgressFile({ signature: "sig-2", payload, json: "ready-made" });
+    expect(mockWrite).toHaveBeenCalledWith(LINK.uri, "ready-made");
+  });
+
+  test("save points pause after lost access until a retry, a new file, or 15 minutes", async () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    try {
+      mockWrite.mockResolvedValue("no_access");
+      await syncLinkedProgressFile(null);
+      await syncLinkedProgressFile(null);
+      expect(mockWrite).toHaveBeenCalledTimes(1);
+      expect(mockStoredLink?.error).toBe("no_access");
+
+      await syncLinkedProgressFile();
+      expect(mockWrite).toHaveBeenCalledTimes(2);
+
+      now.mockReturnValue(1_000_000 + NO_ACCESS_RETRY_MS);
+      await syncLinkedProgressFile(null);
+      expect(mockWrite).toHaveBeenCalledTimes(3);
+
+      mockCreate.mockResolvedValue({ status: "saved", uri: "content://new", name: "a.json" });
+      expect(await linkProgressFile()).toBe("linked");
+      mockSignature = "sig-3";
+      mockWrite.mockResolvedValue("saved");
+      await syncLinkedProgressFile(null);
+      expect(mockWrite).toHaveBeenLastCalledWith("content://new", expect.any(String));
+      expect(mockStoredLink).toMatchObject({ signature: "sig-3", error: null });
+    } finally {
+      now.mockRestore();
+    }
   });
 
   test("recovers after a write that timed out", async () => {
@@ -161,10 +199,10 @@ describe("linkedProgressFile", () => {
   test("picks up progress made while a write is running", async () => {
     mockWrite.mockImplementationOnce(async () => {
       mockSignature = "sig-3";
-      void syncLinkedProgressFile({ signature: "outdated", payload: null });
+      void syncLinkedProgressFile({ signature: "outdated", payload: null, json: null });
       return "saved";
     });
-    await syncLinkedProgressFile({ signature: "sig-2", payload: null });
+    await syncLinkedProgressFile({ signature: "sig-2", payload: null, json: null });
     expect(mockWrite).toHaveBeenCalledTimes(2);
     expect(mockStoredLink?.signature).toBe("sig-3");
   });

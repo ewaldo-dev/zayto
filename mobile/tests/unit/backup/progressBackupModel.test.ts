@@ -1,13 +1,17 @@
 import {
-  buildComparablePayloadFingerprint,
   hasBackupableState,
   hasRestoredLearningProgress,
+  inspectProgressBackup,
   isBackupAllowlistedMetaKey,
-  parseAndValidateProgressBackup,
   PROGRESS_BACKUP_SCHEMA_VERSION,
   ProgressBackupPayload,
   serializeProgressBackup,
 } from "../../../src/core/backup/progressBackupModel";
+
+function parseValid(raw: string): ProgressBackupPayload | null {
+  const inspection = inspectProgressBackup(raw);
+  return inspection.status === "ok" ? inspection.payload : null;
+}
 
 function makeSamplePayload(overrides: Partial<ProgressBackupPayload> = {}): ProgressBackupPayload {
   return {
@@ -106,22 +110,15 @@ describe("progressBackupModel", () => {
     expect(raw).not.toContain("\n");
     expect(raw).not.toContain("  ");
 
-    const parsed = parseAndValidateProgressBackup(raw);
+    const parsed = parseValid(raw);
     expect(parsed).toEqual(payload);
   });
 
-  test("computes identical comparable fingerprint when only exportedAtMs changes", () => {
-    const p1 = makeSamplePayload({ exportedAtMs: 1700000000000 });
-    const p2 = makeSamplePayload({ exportedAtMs: 1700009999999 });
-
-    expect(buildComparablePayloadFingerprint(p1)).toBe(buildComparablePayloadFingerprint(p2));
-  });
-
   test("rejects corrupt JSON and unsupported future schemaVersion gracefully", () => {
-    expect(parseAndValidateProgressBackup("")).toBeNull();
-    expect(parseAndValidateProgressBackup("{broken")).toBeNull();
+    expect(parseValid("")).toBeNull();
+    expect(parseValid("{broken")).toBeNull();
     expect(
-      parseAndValidateProgressBackup(
+      parseValid(
         JSON.stringify({ schemaVersion: PROGRESS_BACKUP_SCHEMA_VERSION + 1, exportedAtMs: 1 })
       )
     ).toBeNull();
@@ -154,7 +151,7 @@ describe("progressBackupModel", () => {
       ],
     });
 
-    const parsed = parseAndValidateProgressBackup(raw);
+    const parsed = parseValid(raw);
     expect(parsed).not.toBeNull();
     expect(parsed?.srsCards).toHaveLength(1);
     expect(parsed?.srsCards[0].easinessFactor).toBe(2.5);

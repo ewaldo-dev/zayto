@@ -5,6 +5,7 @@ import {
   hasBackupableState,
   hasRestoredLearningProgress,
   inspectProgressBackup,
+  ProgressBackupInspection,
   ProgressBackupPayload,
   serializeProgressBackup,
 } from "./progressBackupModel";
@@ -30,6 +31,13 @@ export interface SyncProgressBackupOptions {
   nowMs?: number;
 }
 
+/** What one sync pass computed. The other fields are null when nothing had to be exported. */
+export interface ProgressSyncPass {
+  signature: string;
+  payload: ProgressBackupPayload | null;
+  json: string | null;
+}
+
 export interface SetCloudBackupEnabledResult {
   enabled: boolean;
   lastSyncedAtMs: number | null;
@@ -39,12 +47,6 @@ let isDirty = false;
 let lastSyncedSignature: string | null = null;
 let isSyncInFlight = false;
 let pendingSyncOptions: SyncProgressBackupOptions | null = null;
-/** What one sync pass computed. `payload` is null when nothing had to be exported. */
-export interface ProgressSyncPass {
-  signature: string;
-  payload: ProgressBackupPayload | null;
-}
-
 let deferredHandle: { cancel?: () => void } | null = null;
 let afterSyncListener: ((pass: ProgressSyncPass | null) => void) | null = null;
 let lastPass: ProgressSyncPass | null = null;
@@ -104,8 +106,12 @@ export function moveWaitingSnapshotAside(nowMs: number): boolean {
 /**
  * Writes `payload` to disk and records which database state the file now contains.
  */
-function writeSnapshot(payload: ProgressBackupPayload, signature: string): boolean {
-  const wrote = writeBackupSnapshotFile(serializeProgressBackup(payload));
+function writeSnapshot(
+  payload: ProgressBackupPayload,
+  signature: string,
+  json: string = serializeProgressBackup(payload)
+): boolean {
+  const wrote = writeBackupSnapshotFile(json);
   writeStatusListener?.(!wrote);
   if (!wrote) return false;
   progressBackupRepository.setLastSyncedAtMs(payload.exportedAtMs);
@@ -133,10 +139,10 @@ function mergeSyncOptions(
 /**
  * Restores the snapshot on disk, or records why that is not possible.
  */
-function tryRestoreSnapshotOnStartup(nowMs: number): ReconcileStartupBackupResult | null {
-  const raw = readBackupSnapshotFile();
-  const inspection = inspectProgressBackup(raw ?? "");
-
+function tryRestoreSnapshotOnStartup(
+  inspection: ProgressBackupInspection,
+  nowMs: number
+): ReconcileStartupBackupResult | null {
   if (inspection.status === "newer_version") {
     progressBackupRepository.setRestoreIssue("newer_version");
     return null;
@@ -196,16 +202,22 @@ export function reconcileBackupOnStartup(
     const isInterruptedFirstStart =
       !alreadyReconciled &&
       !hasBackupableState(progressBackupRepository.exportProgressSnapshot(nowMs));
-    const canRestoreAfterUpdate =
-      wasWaitingForUpdate && inspectProgressBackup(readBackupSnapshotFile() ?? "").status === "ok";
+    const inspection =
+      wasFreshDbImport || isInterruptedFirstStart || wasWaitingForUpdate
+        ? inspectProgressBackup(readBackupSnapshotFile() ?? "")
+        : null;
+    const canRestoreAfterUpdate = wasWaitingForUpdate && inspection?.status === "ok";
     const hasLocalProgress =
       canRestoreAfterUpdate &&
       hasRestoredLearningProgress(progressBackupRepository.exportProgressSnapshot(nowMs));
 
     if (hasLocalProgress) {
       progressBackupRepository.setRestoreIssue("restore_available");
-    } else if (wasFreshDbImport || isInterruptedFirstStart || canRestoreAfterUpdate) {
-      const restored = tryRestoreSnapshotOnStartup(nowMs);
+    } else if (
+      inspection &&
+      (wasFreshDbImport || isInterruptedFirstStart || canRestoreAfterUpdate)
+    ) {
+      const restored = tryRestoreSnapshotOnStartup(inspection, nowMs);
       if (restored) return restored;
     }
   }
@@ -256,12 +268,8 @@ function executeSyncPass(options: SyncProgressBackupOptions): number | null {
   if (isSnapshotAwaitingChoice()) return null;
 
   const currentSignature = progressBackupRepository.getProgressStateSignature();
-  lastPass = { signature: currentSignature, payload: null };
+  lastPass = { signature: currentSignature, payload: null, json: null };
   const snapshotExists = backupSnapshotFileExists();
-  if (!options.force && !isDirty && snapshotExists && currentSignature === lastSyncedSignature) {
-    return null;
-  }
-
   if (!options.force && snapshotExists && currentSignature === lastSyncedSignature) {
     isDirty = false;
     return null;
@@ -269,7 +277,7 @@ function executeSyncPass(options: SyncProgressBackupOptions): number | null {
 
   const exportedAtMs = Math.floor(options.nowMs ?? Date.now());
   const payload = progressBackupRepository.exportProgressSnapshot(exportedAtMs);
-  lastPass = { signature: currentSignature, payload };
+  lastPass = { signature: currentSignature, payload, json: null };
 
   if (!hasRestoredLearningProgress(payload)) {
     // Safety invariant: a fresh install without learning progress never writes a snapshot,
@@ -278,7 +286,9 @@ function executeSyncPass(options: SyncProgressBackupOptions): number | null {
     return null;
   }
 
-  if (!writeSnapshot(payload, currentSignature)) {
+  const json = serializeProgressBackup(payload);
+  lastPass = { signature: currentSignature, payload, json };
+  if (!writeSnapshot(payload, currentSignature, json)) {
     isDirty = true;
     return null;
   }

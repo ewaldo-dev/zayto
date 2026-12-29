@@ -353,23 +353,6 @@ export function serializeProgressBackup(payload: ProgressBackupPayload): string 
   return JSON.stringify(payload);
 }
 
-/**
- * Computes a stable fingerprint string of all backed-up content excluding `exportedAtMs`,
- * allowing cheap read-only change detection on background transitions.
- */
-export function buildComparablePayloadFingerprint(payload: ProgressBackupPayload): string {
-  return JSON.stringify({
-    schemaVersion: payload.schemaVersion,
-    srsCards: payload.srsCards,
-    srsReviewLogs: payload.srsReviewLogs,
-    dailyActivity: payload.dailyActivity,
-    examResults: payload.examResults,
-    studyMilestones: payload.studyMilestones,
-    speakingProgress: payload.speakingProgress,
-    appMeta: payload.appMeta,
-  });
-}
-
 function countRows(raw: unknown): number {
   return Array.isArray(raw) ? raw.length : 0;
 }
@@ -414,15 +397,6 @@ export function inspectProgressBackup(raw: string): ProgressBackupInspection {
     (countRows(parsed.studyMilestones) - payload.studyMilestones.length) +
     (countRows(parsed.speakingProgress) - payload.speakingProgress.length);
   return { status: "ok", payload, droppedRows };
-}
-
-/**
- * Parses and validates a raw backup JSON string defensively.
- * Returns `null` for corrupt JSON, invalid top-level structure, or unsupported future schemas.
- */
-export function parseAndValidateProgressBackup(raw: string): ProgressBackupPayload | null {
-  const inspection = inspectProgressBackup(raw);
-  return inspection.status === "ok" ? inspection.payload : null;
 }
 
 /**

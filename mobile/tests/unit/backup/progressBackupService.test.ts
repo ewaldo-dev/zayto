@@ -518,7 +518,11 @@ describe("progressBackupService", () => {
       mockRepo.exportProgressSnapshot.mockReturnValue(payload);
       const signature = mockRepo.getProgressStateSignature();
       syncProgressBackupSnapshot({ force: true });
-      expect(listener).toHaveBeenLastCalledWith({ signature, payload });
+      expect(listener).toHaveBeenLastCalledWith({
+        signature,
+        payload,
+        json: serializeProgressBackup(payload),
+      });
 
       mockRepo.getBackupEnabled.mockReturnValueOnce(false);
       syncProgressBackupSnapshot({ force: true });
