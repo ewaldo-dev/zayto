@@ -258,12 +258,49 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     const struggleCards = analyticsRepo.getStruggleReviewCards(10);
 
     expect(breakdown.dueNowCount).toBe(1);
+    expect(analyticsRepo.countDueWords(nowMs)).toBe(1);
+    expect(analyticsRepo.hasLearnedWord()).toBe(true);
     expect(dueQueue.map((c) => c.word.id)).toEqual([SAMPLE_WORDS[1].id]);
     expect(learnedQueue.map((c) => c.word.id)).toEqual([SAMPLE_WORDS[1].id, SAMPLE_WORDS[2].id]);
     expect(struggleCards).toHaveLength(1);
     expect(struggleCards[0].word.id).toBe(SAMPLE_WORDS[1].id);
     expect(struggleCards[0].lapses).toBe(3);
     expect(struggleCards[0].passedPillars).toEqual(["vocabulary"]);
+  });
+
+  test("AnalyticsRepository word counts in SQL match the full vocabulary breakdown", async () => {
+    const { db } = await createTestDrizzleDb();
+    const analyticsRepo = new AnalyticsRepository(db as any);
+    const nowMs = 1_000_000;
+    const statuses = ["new", "learning", "review", "mastered"] as const;
+    const isLearned = () => {
+      const counts = analyticsRepo.getVocabularyBreakdown(nowMs);
+      return counts.learningCount + counts.reviewCount + counts.masteredCount > 0;
+    };
+
+    expect(analyticsRepo.hasLearnedWord()).toBe(false);
+    let index = 0;
+    for (const status of statuses) {
+      for (const repetitions of [0, 1]) {
+        for (const meaningQualified of [0, 1]) {
+          for (const nextReviewAt of [nowMs, nowMs + 1]) {
+            db.insert(srsCards)
+              .values({
+                itemId: `count_${index++}`,
+                itemType: "word",
+                status,
+                repetitions,
+                meaningQualified,
+                nextReviewAt,
+              })
+              .run();
+            expect(analyticsRepo.hasLearnedWord()).toBe(isLearned());
+          }
+        }
+      }
+    }
+    expect(analyticsRepo.countDueWords(nowMs)).toBe(3);
+    expect(analyticsRepo.getVocabularyBreakdown(nowMs).dueNowCount).toBe(3);
   });
 
   test("AlphabetRepository returns letters sorted by Syriac/Latin order and parses nested examples", async () => {

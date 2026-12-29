@@ -58,13 +58,6 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
     : isOlive
       ? "growth"
       : "primary";
-  const primaryInk = isTransitioning
-    ? theme.textMuted
-    : isSaffron
-      ? theme.onSaffron
-      : isOlive
-        ? theme.onOlive
-        : theme.onPrimary;
 
   const heroTone: ResultHeroTone =
     primaryAction.kind === "start_remediation" ? "primary" : isSaffron ? "saffron" : "olive";
@@ -171,7 +164,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
             label={primaryAction.labelNl}
             variant={primaryVariant}
             disabled={isTransitioning}
-            trailingIcon={<ArrowRight size={18} color={primaryInk} />}
+            trailingIcon={ArrowRight}
             accessibilityLabel={primaryAction.labelNl}
             onPress={onPrimaryAction}
             style={styles.fullWidthBtn}

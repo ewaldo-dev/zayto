@@ -23,8 +23,8 @@ export function LinkedFileSection({ ctrl }: { ctrl: ReturnType<typeof useLinkedF
           icon={<RefreshCw size={19} color={theme.textSecondary} />}
           label="Bestand automatisch bijwerken"
           sublabel="Na elke les, herhaling of toets"
-          metaText={describeLinkedFile(ctrl.link)}
-          noticeText={ctrl.message?.text}
+          note={describeLinkedFile(ctrl.link)}
+          alert={ctrl.message?.text}
           value={ctrl.link !== null}
           onValueChange={(nextValue) => void ctrl.toggle(nextValue)}
           disabled={ctrl.busy}

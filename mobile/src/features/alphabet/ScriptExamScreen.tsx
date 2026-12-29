@@ -157,7 +157,7 @@ export default function ScriptExamScreen() {
               <SuryoyeButton
                 label="Naar Deel 2: Basiscursus"
                 variant="growth"
-                trailingIcon={<ArrowRight size={17} color={theme.onOlive} />}
+                trailingIcon={ArrowRight}
                 onPress={() => router.replace("/(tabs)/learn")}
                 style={styles.fullWidthBtn}
               />
@@ -165,7 +165,7 @@ export default function ScriptExamScreen() {
               <SuryoyeButton
                 label="Fouten oefenen voor herkansing"
                 variant="terracotta"
-                trailingIcon={<ArrowRight size={17} color={theme.onTerracotta} />}
+                trailingIcon={ArrowRight}
                 onPress={openRemediation}
                 style={styles.fullWidthBtn}
               />
@@ -173,7 +173,7 @@ export default function ScriptExamScreen() {
               <SuryoyeButton
                 label="Verder met Deel 1: Het schrift"
                 variant="primary"
-                trailingIcon={<ArrowRight size={17} color={theme.onPrimary} />}
+                trailingIcon={ArrowRight}
                 onPress={() => router.replace("/(tabs)/learn")}
                 style={styles.fullWidthBtn}
               />

@@ -48,7 +48,7 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
               variant="secondary"
               size="sm"
               haptic="none"
-              icon={<ArrowLeft size={16} color={theme.textPrimary} />}
+              icon={ArrowLeft}
               onPress={onStepBack}
               style={styles.backStepBtn}
             />
@@ -57,9 +57,7 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
             label={introCtaLabel}
             onPress={onAdvance}
             variant="primary"
-            trailingIcon={
-              !introCtaIsJoiningStep ? <ArrowRight size={17} color={theme.onPrimary} /> : undefined
-            }
+            trailingIcon={!introCtaIsJoiningStep ? ArrowRight : undefined}
             style={styles.dockPrimaryFlex}
           />
         </View>
@@ -91,9 +89,7 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
                 label={isLastStep ? "Bekijk resultaat" : "Volgende"}
                 onPress={onAdvance}
                 variant={isCorrectAnswer ? "growth" : "primary"}
-                trailingIcon={
-                  <ArrowRight size={17} color={isCorrectAnswer ? theme.onOlive : theme.onPrimary} />
-                }
+                trailingIcon={ArrowRight}
                 style={styles.dockPrimaryBtn}
               />
             </View>

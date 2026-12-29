@@ -13,7 +13,7 @@ import { XpGainToast } from "../components/shell/XpGainToast";
 import { AppErrorView } from "../components/errors/AppErrorView";
 import { RootErrorCatcher } from "../components/errors/RootErrorBoundary";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
-import { useReminderResponse } from "../features/reminders/hooks/useReminderResponse";
+import { ReminderTapHandler } from "../features/reminders/components/ReminderTapHandler";
 
 export { RootErrorBoundary as ErrorBoundary } from "../components/errors/RootErrorBoundary";
 
@@ -36,8 +36,6 @@ function RootLayout() {
     "NotoSans-Regular": require("../../assets/fonts/NotoSans-Regular.ttf"),
     "NotoSans-Bold": require("../../assets/fonts/NotoSans-Bold.ttf"),
   });
-
-  useReminderResponse(dbReady && storeHydrated && fontsLoaded);
 
   if (dbError) {
     return (
@@ -118,6 +116,7 @@ function RootLayout() {
             <AudioErrorBanner />
             <XpGainToast />
             <LevelUpModal />
+            <ReminderTapHandler isReady={storeHydrated} />
           </FeedbackHost>
         </KeyboardProvider>
       </GestureHandlerRootView>

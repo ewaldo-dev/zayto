@@ -31,9 +31,7 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({
       visible={visible}
       onClose={onClose}
       scrollable
-      maxWidth={540}
-      contentPaddingHorizontal={20}
-      header={<SheetHeader title={title} closeVariant="plain" onClose={onClose} />}
+      header={<SheetHeader title={title} onClose={onClose} />}
     >
       <View style={styles.content}>
         {Boolean(hint) && <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>}

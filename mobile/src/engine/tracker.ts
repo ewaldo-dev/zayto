@@ -18,6 +18,7 @@ import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
 } from "../core/backup/progressBackupService";
+import { toLocalIsoDate } from "../core/utils/localDate";
 
 let sessionCompletedListener: (() => void) | null = null;
 
@@ -26,21 +27,13 @@ export function setSessionCompletedListener(listener: (() => void) | null): void
   sessionCompletedListener = listener;
 }
 
-function getTodayIsoDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 /**
  * Reads persistent XP and streak stats directly from SQLite (single source of truth)
  * and hydrates Zustand atomically. Used on app start and tab focus: it recomputes the
  * longest streak from full history.
  */
 export function syncUserStatsFromDb(): SyncedUserStats {
-  const stats = trackerRepository.getStatsSnapshot(getTodayIsoDate());
+  const stats = trackerRepository.getStatsSnapshot(toLocalIsoDate());
   useAppStore.getState().hydrateStatsFromDb(stats);
   return stats;
 }
@@ -50,7 +43,7 @@ export function syncUserStatsFromDb(): SyncedUserStats {
  * are re-read, while the longest streak keeps its stored maximum.
  */
 function refreshStatsAfterActivity(): SyncedUserStats {
-  const todayIso = getTodayIsoDate();
+  const todayIso = toLocalIsoDate();
   const storedLongest = useAppStore.getState().longestStreak;
   const stats: SyncedUserStats =
     storedLongest === 0
@@ -191,7 +184,7 @@ function buildExerciseAttemptEntry(
  */
 export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const nowMs = Date.now();
-  const todayIso = getTodayIsoDate();
+  const todayIso = toLocalIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
 
   const { entry, xpEarned, rating } = buildExerciseAttemptEntry(params, nowMs, todayIso);
@@ -221,7 +214,7 @@ export async function recordExerciseAttemptsBatch(
 ): Promise<void> {
   if (!items.length) return;
   const nowMs = Date.now();
-  const todayIso = getTodayIsoDate();
+  const todayIso = toLocalIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
 
   const entries = items.map(
@@ -256,7 +249,7 @@ export async function recordDialogueAttempt(
   options?: RecordDialogueAttemptOptions
 ): Promise<number> {
   const nowMs = Date.now();
-  const todayIso = getTodayIsoDate();
+  const todayIso = toLocalIsoDate();
   const oldTotalXp = useAppStore.getState().totalXp;
   const xpEarned = isCorrect ? (options?.xpReward ?? 10) : 0;
   const responseTimeMs = Math.max(300, options?.responseTimeMs ?? 4000);
@@ -321,7 +314,7 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({
-    dateIso: getTodayIsoDate(),
+    dateIso: toLocalIsoDate(),
     studySeconds: 6,
     reviewsCompleted: 1,
     lessonsCompleted: 0,
@@ -363,7 +356,7 @@ export async function recordLessonCompletion(bonusXp = 15, armOffers = true): Pr
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({
-    dateIso: getTodayIsoDate(),
+    dateIso: toLocalIsoDate(),
     studySeconds: 20,
     reviewsCompleted: 0,
     lessonsCompleted: 1,

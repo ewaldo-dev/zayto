@@ -2,7 +2,13 @@ import { ComponentRef, useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertCircle, ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
-import { NoticeBox, PressableScale, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import {
+  BottomDock,
+  NoticeBox,
+  PressableScale,
+  SmoothProgressBar,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { LEGAL_URLS } from "../../core/config/legalUrls";
 import { computeOnboardingProgressPct } from "../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -32,6 +38,8 @@ export default function OnboardingScreen() {
   const isPrimaryDisabled =
     (ctrl.currentStep === "welcome" && !ctrl.legalAccepted) ||
     (ctrl.currentStep === "microphone" && ctrl.micStatus === "requesting");
+
+  const isMicRequestStep = ctrl.currentStep === "microphone" && ctrl.micStatus === "idle";
 
   const ctaLabel = (() => {
     if (ctrl.currentStep === "welcome") return "Akkoord en doorgaan";
@@ -167,23 +175,12 @@ export default function OnboardingScreen() {
         )}
       </ScrollView>
 
-      <View
-        testID="onboarding-bottom-dock"
-        style={[
-          styles.bottomDock,
-          isCompactHeight && styles.bottomDockCompact,
-          {
-            backgroundColor: theme.background,
-            borderTopColor: theme.border,
-          },
-        ]}
-      >
+      <BottomDock testID="onboarding-bottom-dock">
         {ctrl.saveError ? (
           <NoticeBox
             tone="error"
             live
             icon={<AlertCircle size={17} color={theme.errorText} />}
-            style={styles.errorNotice}
           >
             {ONBOARDING_SAVE_ERROR_MESSAGES[ctrl.saveError]}
           </NoticeBox>
@@ -194,16 +191,8 @@ export default function OnboardingScreen() {
           onPress={ctrl.handlePrimaryAction}
           variant="primary"
           disabled={isPrimaryDisabled}
-          icon={
-            ctrl.currentStep === "microphone" && ctrl.micStatus === "idle" ? (
-              <Mic size={17} color={isPrimaryDisabled ? theme.textMuted : theme.onPrimary} />
-            ) : undefined
-          }
-          trailingIcon={
-            !(ctrl.currentStep === "microphone" && ctrl.micStatus === "idle") ? (
-              <ArrowRight size={17} color={isPrimaryDisabled ? theme.textMuted : theme.onPrimary} />
-            ) : undefined
-          }
+          icon={isMicRequestStep ? Mic : undefined}
+          trailingIcon={isMicRequestStep ? undefined : ArrowRight}
           style={styles.primaryBtn}
         />
 
@@ -218,7 +207,7 @@ export default function OnboardingScreen() {
             style={styles.secondaryBtn}
           />
         )}
-      </View>
+      </BottomDock>
     </SafeAreaView>
   );
 }
@@ -283,27 +272,10 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 14,
   },
-  bottomDock: {
-    paddingHorizontal: 22,
-    paddingTop: 10,
-    paddingBottom: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-  },
-  bottomDockCompact: {
-    paddingTop: 8,
-    paddingBottom: 10,
-  },
-  errorNotice: {
-    marginBottom: 8,
-  },
   primaryBtn: {
     width: "100%",
   },
   secondaryBtn: {
     width: "100%",
-    marginTop: 4,
   },
 });

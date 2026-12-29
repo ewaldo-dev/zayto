@@ -7,6 +7,7 @@ import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
   Check: () => null,
+  ChevronDown: () => null,
   X: () => null,
 }));
 
@@ -73,12 +74,12 @@ describe("OptionSheet", () => {
       if (!node.props.style) return false;
       const flat = StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>) as
         ViewStyle | undefined;
-      return flat?.maxWidth === 540;
+      return flat?.maxWidth === 600;
     })[0];
     expect(sheetNode).toBeDefined();
     const sheetStyle = StyleSheet.flatten(sheetNode.props.style as StyleProp<ViewStyle>) as
       (ViewStyle & { paddingHorizontal?: number }) | undefined;
-    expect(sheetStyle?.maxWidth).toBe(540);
+    expect(sheetStyle?.maxWidth).toBe(600);
     expect(sheetStyle?.paddingHorizontal).toBe(20);
     expect(sheetStyle?.backgroundColor).toBe(theme.surfaceElevated);
 

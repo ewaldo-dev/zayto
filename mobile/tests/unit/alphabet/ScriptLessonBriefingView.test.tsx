@@ -9,6 +9,7 @@ import {
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Check: () => null,
+  ChevronDown: () => null,
   Clock: () => null,
   Layers: () => null,
   Mic: () => null,

@@ -13,6 +13,7 @@ jest.mock("react-native-safe-area-context", () => ({
 
 jest.mock("lucide-react-native", () => ({
   BookOpen: () => null,
+  ChevronDown: () => null,
   ClipboardCheck: () => null,
   PenTool: () => null,
   RefreshCw: () => null,
@@ -131,7 +132,8 @@ describe("ChapterActionModal", () => {
     );
 
     const title = getByText(/Woordenlijst:.*Klokkijken/);
-    expect(StyleSheet.flatten(title.props.style).flex).toBe(1);
+    expect(StyleSheet.flatten(title.props.style).flexShrink).toBe(1);
+    expect(title.props.numberOfLines).toBeUndefined();
 
     const closeBtn = getByLabelText("Sluiten");
     expect(StyleSheet.flatten(closeBtn.props.style).flexShrink).toBe(0);

@@ -1,4 +1,4 @@
-import React, { ReactNode } from "react";
+import React, { Children, ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { ChevronRight, ExternalLink } from "lucide-react-native";
 import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
@@ -8,83 +8,115 @@ import { SURAYT_FONTS } from "@/theme/typography";
 const ROW_PADDING_H = 16;
 const ICON_SLOT_WIDTH = 28;
 const ROW_GAP = 12;
-const DIVIDER_INSET = ROW_PADDING_H + ICON_SLOT_WIDTH + ROW_GAP;
 
 interface BaseRowProps {
   icon?: ReactNode;
   label: string;
   sublabel?: string;
-  statusText?: string;
-  accessibilityHint?: string;
-  showDivider?: boolean;
+  /** Warning below the row. Kept outside the pressable, so screen readers announce it apart. */
+  alert?: string;
+  disabled?: boolean;
 }
 
 export interface SettingsActionRowProps extends BaseRowProps {
   onPress: () => void;
+  /** `external` leaves the app and is announced as a link. */
   trailing?: "chevron" | "external" | "none";
-  accessibilityRole?: "button" | "link";
-  accessibilityLabel?: string;
-  disabled?: boolean;
-  emphasis?: "default" | "accent";
 }
 
 export interface SettingsToggleRowProps extends BaseRowProps {
-  metaText?: string;
-  helperText?: string;
-  noticeText?: string;
+  /** Neutral extra line below the row, such as the last saved time. */
+  note?: string;
   testID?: string;
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
-  accessibilityLabel?: string;
-  disabled?: boolean;
 }
 
-function RowDivider({ hasIcon }: { hasIcon: boolean }) {
-  const theme = useSuryoyeTheme();
-  const marginLeft = hasIcon ? DIVIDER_INSET : ROW_PADDING_H;
-  return <View style={[styles.divider, { marginLeft, backgroundColor: theme.border }]} />;
+export interface SettingsTextRowProps {
+  label: string;
+  sublabel: string;
 }
 
 /**
- * Interactive settings row with a minimum 52dp tap target and a text-aligned divider.
+ * Stacks settings rows with a divider between them. Leave a row out in the parent
+ * (`{isWeb ? null : <Row />}`): a row component that returns `null` itself still counts as a
+ * child here and leaves a stray divider.
  */
+export function SettingsRowGroup({ children }: { children: ReactNode }) {
+  const theme = useSuryoyeTheme();
+  return Children.toArray(children).map((row, index) => (
+    <View key={React.isValidElement(row) ? row.key : index}>
+      {index > 0 ? (
+        <View
+          testID="settings-row-divider"
+          style={[styles.divider, { backgroundColor: theme.border }]}
+        />
+      ) : null}
+      {row}
+    </View>
+  ));
+}
+
+interface RowBottomLayerProps {
+  hasIcon: boolean;
+  note?: string;
+  alert?: string;
+  disabled: boolean;
+}
+
+function RowBottomLayer({ hasIcon, note, alert, disabled }: RowBottomLayerProps) {
+  const theme = useSuryoyeTheme();
+  if (!note && !alert) return null;
+  return (
+    <View style={[styles.bottomLayer, hasIcon ? styles.bottomLayerWithIcon : undefined]}>
+      {note ? (
+        <Text
+          style={[
+            styles.bottomText,
+            { color: disabled ? theme.disabledText : theme.textSecondary },
+          ]}
+        >
+          {note}
+        </Text>
+      ) : null}
+      {alert ? (
+        <Text style={[styles.bottomText, { color: theme.terracottaText }]}>{alert}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Read-only settings row for a fact without an action, with a selectable label. */
+export function SettingsTextRow({ label, sublabel }: SettingsTextRowProps) {
+  const theme = useSuryoyeTheme();
+  return (
+    <View style={styles.row}>
+      <View style={styles.textCol}>
+        <Text selectable style={[styles.label, { color: theme.textSecondary }]}>
+          {label}
+        </Text>
+        <Text style={[styles.sublabel, { color: theme.textMuted }]}>{sublabel}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Interactive settings row with a minimum 52dp tap target. */
 export function SettingsActionRow({
   icon,
   label,
   sublabel,
-  statusText,
-  showDivider = false,
+  alert,
   onPress,
   trailing = "chevron",
-  accessibilityRole = "button",
-  accessibilityLabel,
-  accessibilityHint,
   disabled = false,
-  emphasis = "default",
 }: SettingsActionRowProps) {
   const theme = useSuryoyeTheme();
-  const isAccent = emphasis === "accent" && !disabled;
-  const resolvedLabelColor = disabled
-    ? theme.disabledText
-    : isAccent
-      ? theme.primaryText
-      : theme.textPrimary;
-  const resolvedSublabelColor = disabled
-    ? theme.disabledText
-    : isAccent
-      ? theme.textSecondary
-      : theme.textMuted;
-  const trailingColor = disabled
-    ? theme.disabledText
-    : isAccent
-      ? theme.primaryText
-      : theme.textMuted;
-  const resolvedAccessibilityLabel =
-    accessibilityLabel ?? (sublabel ? `${label}. ${sublabel}` : label);
+  const labelColor = disabled ? theme.disabledText : theme.textPrimary;
+  const mutedColor = disabled ? theme.disabledText : theme.textMuted;
 
   return (
     <View>
-      {showDivider ? <RowDivider hasIcon={Boolean(icon)} /> : null}
       <Pressable
         onPress={
           disabled
@@ -95,79 +127,49 @@ export function SettingsActionRow({
               }
         }
         disabled={disabled}
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={resolvedAccessibilityLabel}
-        accessibilityHint={accessibilityHint}
+        accessibilityRole={trailing === "external" ? "link" : "button"}
+        accessibilityLabel={sublabel ? `${label}. ${sublabel}` : label}
         accessibilityState={disabled ? { disabled: true } : undefined}
         style={({ pressed }) => [
           styles.row,
+          alert ? styles.rowAboveBottomLayer : undefined,
           !disabled && pressed ? { backgroundColor: theme.surface } : undefined,
         ]}
       >
-        {icon ? (
-          <View
-            style={[
-              styles.iconSlot,
-              isAccent
-                ? [styles.accentIconWrap, { backgroundColor: theme.primarySoft }]
-                : undefined,
-              isAccent && sublabel ? styles.iconSlotTop : undefined,
-            ]}
-          >
-            {icon}
-          </View>
-        ) : null}
+        {icon ? <View style={styles.iconSlot}>{icon}</View> : null}
         <View style={styles.textCol}>
-          <Text
-            style={[
-              styles.label,
-              isAccent ? styles.labelAccent : undefined,
-              { color: resolvedLabelColor },
-            ]}
-          >
-            {label}
-          </Text>
+          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
           {sublabel ? (
-            <Text style={[styles.sublabel, { color: resolvedSublabelColor }]}>{sublabel}</Text>
-          ) : null}
-          {statusText ? (
-            <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
+            <Text style={[styles.sublabel, { color: mutedColor }]}>{sublabel}</Text>
           ) : null}
         </View>
-        {trailing === "chevron" ? <ChevronRight size={18} color={trailingColor} /> : null}
-        {trailing === "external" ? <ExternalLink size={16} color={trailingColor} /> : null}
+        {trailing === "chevron" ? <ChevronRight size={18} color={mutedColor} /> : null}
+        {trailing === "external" ? <ExternalLink size={16} color={mutedColor} /> : null}
       </Pressable>
+      <RowBottomLayer hasIcon={Boolean(icon)} alert={alert} disabled={disabled} />
     </View>
   );
 }
 
 /**
  * Toggle settings row with a minimum 52dp tap target. The whole header is the switch; the native
- * `Switch` only shows the state. Helper, meta, and notice lines stay outside the pressable so
+ * `Switch` only shows the state. The note and alert stay outside the pressable so
  * screen readers announce them on their own.
  */
 export function SettingsToggleRow({
   icon,
   label,
   sublabel,
-  metaText,
-  helperText,
-  noticeText,
-  statusText,
+  note,
+  alert,
   testID,
-  showDivider = false,
   value,
   onValueChange,
-  accessibilityLabel,
-  accessibilityHint,
   disabled = false,
 }: SettingsToggleRowProps) {
   const theme = useSuryoyeTheme();
-  const hasBottomLayer = Boolean(metaText || helperText || noticeText || statusText);
   const labelColor = disabled ? theme.disabledText : theme.textPrimary;
   const sublabelColor = disabled ? theme.disabledText : theme.textMuted;
-  const metaColor = disabled ? theme.disabledText : theme.textMuted;
-  const helperColor = disabled ? theme.disabledText : theme.textSecondary;
 
   const isWeb = Platform.OS === "web";
 
@@ -179,7 +181,6 @@ export function SettingsToggleRow({
 
   return (
     <View>
-      {showDivider ? <RowDivider hasIcon={Boolean(icon)} /> : null}
       <Pressable
         testID={testID}
         onPress={handleToggle}
@@ -195,13 +196,13 @@ export function SettingsToggleRow({
         }
         disabled={disabled}
         accessibilityRole="switch"
-        accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityHint={accessibilityHint ?? sublabel}
+        accessibilityLabel={label}
+        accessibilityHint={sublabel}
         // Not `accessibilityState`: React Native Web drops it, while both platforms map this.
         aria-checked={value}
         style={({ pressed }) => [
           styles.row,
-          hasBottomLayer ? styles.rowAboveBottomLayer : undefined,
+          note || alert ? styles.rowAboveBottomLayer : undefined,
           !disabled && pressed ? { backgroundColor: theme.surface } : undefined,
         ]}
       >
@@ -234,22 +235,7 @@ export function SettingsToggleRow({
           />
         </View>
       </Pressable>
-      {hasBottomLayer ? (
-        <View style={[styles.bottomLayer, icon ? styles.bottomLayerWithIcon : undefined]}>
-          {metaText ? (
-            <Text style={[styles.metaText, { color: metaColor }]}>{metaText}</Text>
-          ) : null}
-          {helperText ? (
-            <Text style={[styles.helperText, { color: helperColor }]}>{helperText}</Text>
-          ) : null}
-          {noticeText ? (
-            <Text style={[styles.helperText, { color: theme.terracottaText }]}>{noticeText}</Text>
-          ) : null}
-          {statusText ? (
-            <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
-          ) : null}
-        </View>
-      ) : null}
+      <RowBottomLayer hasIcon={Boolean(icon)} note={note} alert={alert} disabled={disabled} />
     </View>
   );
 }
@@ -257,6 +243,7 @@ export function SettingsToggleRow({
 const styles = StyleSheet.create({
   divider: {
     height: 1,
+    marginLeft: ROW_PADDING_H,
   },
   row: {
     minHeight: 52,
@@ -275,21 +262,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   bottomLayerWithIcon: {
-    paddingLeft: DIVIDER_INSET,
+    paddingLeft: ROW_PADDING_H + ICON_SLOT_WIDTH + ROW_GAP,
   },
   iconSlot: {
     minWidth: ICON_SLOT_WIDTH,
     alignItems: "center",
     justifyContent: "center",
-  },
-  accentIconWrap: {
-    width: ICON_SLOT_WIDTH,
-    height: ICON_SLOT_WIDTH,
-    borderRadius: 8,
-  },
-  iconSlotTop: {
-    alignSelf: "flex-start",
-    marginTop: 2,
   },
   textCol: {
     flex: 1,
@@ -301,29 +279,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
-  labelAccent: {
-    fontFamily: SURAYT_FONTS.latinBold,
-  },
   sublabel: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 17,
   },
-  metaText: {
+  bottomText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-    lineHeight: 16,
-  },
-  helperText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 2,
-  },
-  statusText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: 2,
+    lineHeight: 17,
   },
 });

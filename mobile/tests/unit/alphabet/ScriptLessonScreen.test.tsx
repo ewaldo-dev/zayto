@@ -61,7 +61,7 @@ jest.mock("../../../src/features/alphabet/components/ScriptLessonSummaryView", (
     return null;
   },
 }));
-jest.mock("../../../src/features/reminders/engine/postSessionOfferEngine", () => ({
+jest.mock("../../../src/features/post-session/engine/postSessionOfferEngine", () => ({
   claimPostSessionOffer: () => mockClaimOffer(),
 }));
 jest.mock("../../../src/features/alphabet/components/ScriptSpeakStage", () => ({

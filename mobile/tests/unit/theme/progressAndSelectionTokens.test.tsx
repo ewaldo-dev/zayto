@@ -91,11 +91,10 @@ describe.each<ThemeMode>(["light", "dark"])("progress and selection tokens (%s)"
       <OnboardingProfileStep theme={theme} profile="heritage" onSelectProfile={jest.fn()} />
     );
     const [unselected, selected] = step.getAllByRole("radio");
-    const radioBorder = (card: typeof selected) =>
-      StyleSheet.flatten((card.children[1] as typeof selected).props.style).borderColor;
     expect(StyleSheet.flatten(selected.props.style).borderColor).toBe(theme.primaryIndicator);
-    expect(radioBorder(selected)).toBe(theme.primaryIndicator);
-    expect(radioBorder(unselected)).toBe(theme.textMuted);
+    expect(StyleSheet.flatten(unselected.props.style).borderColor).toBe(theme.border);
+    expect(selected.props.accessibilityState).toMatchObject({ selected: true, checked: true });
+    expect(unselected.props.accessibilityState).toMatchObject({ selected: false, checked: false });
   });
 
   test("the settings button follows the alignment of its container", async () => {

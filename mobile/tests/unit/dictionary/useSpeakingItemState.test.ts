@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { speakingProgressRepository } from "../../../src/core/db/repositories";
-import type { SpeakingItemKind, SpeakingOutcome } from "../../../src/core/db/repositories";
+import type { SpeakingOutcome } from "../../../src/core/db/repositories";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { useSpeakingItemState } from "../../../src/features/dictionary/hooks/useSpeakingItemState";
 
@@ -20,22 +20,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
 }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({ triggerSelectionHaptic: jest.fn() }));
 
-interface HookProps {
-  id: string;
-  kind: SpeakingItemKind;
-}
-
-const renderItem = (id: string) => {
-  const seen: string[] = [];
-  return renderHook(
-    (props: HookProps) => {
-      const value = useSpeakingItemState(props.id, props.kind);
-      seen.push(`${props.id}:${value.itemState.status}`);
-      return { ...value, seen };
-    },
-    { initialProps: { id, kind: "word" } as HookProps }
-  );
-};
+const renderItem = (id: string) => renderHook(() => useSpeakingItemState(id, "word"));
 
 describe("useSpeakingItemState", () => {
   beforeEach(() => {
@@ -77,32 +62,5 @@ describe("useSpeakingItemState", () => {
       expect(() => result.current.recordOutcome("confident")).toThrow("disk full");
     });
     expect(result.current.itemState.status).toBe("unspoken");
-  });
-
-  test("C8: an item change never commits the previous status", async () => {
-    mockStates.set("w1", { status: "confident", pinned: true });
-    mockStates.set("w2", { status: "needs_practice", pinned: false });
-    const { result, rerender } = await renderItem("w1");
-
-    await rerender({ id: "w2", kind: "word" });
-    expect(result.current.itemState).toMatchObject({ status: "needs_practice", pinned: false });
-    expect(result.current.seen).not.toContain("w2:confident");
-  });
-
-  test("C8: a late outcome of the old item is saved there and leaves the new state alone", async () => {
-    const { result, rerender } = await renderItem("w1");
-    const lateRecord = result.current.recordOutcome;
-    await rerender({ id: "w2", kind: "word" });
-
-    await act(async () => lateRecord("confident"));
-    expect(speakingProgressRepository.recordOutcome).toHaveBeenCalledWith(
-      "w1",
-      "word",
-      "confident"
-    );
-    expect(result.current.itemState.status).toBe("unspoken");
-
-    await rerender({ id: "w1", kind: "word" });
-    expect(result.current.itemState.status).toBe("confident");
   });
 });

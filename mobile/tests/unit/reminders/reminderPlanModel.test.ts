@@ -40,6 +40,13 @@ describe("reminderPlanModel", () => {
     }
   });
 
+  test("gives another time on the same day its own id", () => {
+    const [evening] = plan();
+    const [afternoon] = plan({ preset: "afternoon" });
+    expect(afternoon.date.toDateString()).toBe(evening.date.toDateString());
+    expect(afternoon.id).not.toBe(evening.id);
+  });
+
   test("skips today after practice or once the time has passed", () => {
     expect(plan()[0].date.getDate()).toBe(29);
     expect(plan({ hasPracticedToday: true })[0].date.getDate()).toBe(30);

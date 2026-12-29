@@ -3,8 +3,8 @@ import {
   SAVE_OFFER_REPEAT_MS,
   SaveOfferInput,
   shouldShowSaveOffer,
-  STORE_REVIEW_QUIET_MS,
 } from "../../../src/features/backup/model/saveOfferPolicy";
+import { STORE_REVIEW_QUIET_MS } from "../../../src/features/store-review/model/storeReviewPolicy";
 
 const NOW = 2_000_000_000_000;
 const DAY_AGO = NOW - SAVE_OFFER_REPEAT_MS;
@@ -12,9 +12,6 @@ const DAY_AGO = NOW - SAVE_OFFER_REPEAT_MS;
 function makeInput(overrides: Partial<SaveOfferInput> = {}): SaveOfferInput {
   return {
     supported: true,
-    armed: true,
-    hasSavedFile: false,
-    isLevelUpActive: false,
     lastReviewPromptAtMs: null,
     hasPassedExam: false,
     state: { shownCount: 0, lastShownAtMs: null },
@@ -30,9 +27,6 @@ describe("saveOfferPolicy", () => {
 
   test.each<[string, Partial<SaveOfferInput>]>([
     ["on unsupported platforms", { supported: false }],
-    ["without a new completed session", { armed: false }],
-    ["when a file is already linked", { hasSavedFile: true }],
-    ["during a level-up", { isLevelUpActive: true }],
     ["right after a review request", { lastReviewPromptAtMs: NOW - STORE_REVIEW_QUIET_MS + 1 }],
   ])("stays quiet %s", (_label, overrides) => {
     expect(shouldShowSaveOffer(makeInput(overrides))).toBe(false);

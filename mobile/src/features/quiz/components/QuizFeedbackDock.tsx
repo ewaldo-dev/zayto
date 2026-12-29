@@ -135,7 +135,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         label="Volgende"
         onPress={onNext}
         variant={isCorrect ? "growth" : "primary"}
-        trailingIcon={<ArrowRight size={18} color={isCorrect ? theme.onOlive : theme.onPrimary} />}
+        trailingIcon={ArrowRight}
         style={styles.nextBtn}
       />
     </View>

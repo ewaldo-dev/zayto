@@ -9,6 +9,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
 import {
   triggerImpactHaptic,
   triggerNotificationHaptic,
@@ -32,8 +33,9 @@ export interface SuryoyeButtonProps {
   haptic?: SuryoyeButtonHaptic;
   disabled?: boolean;
   loading?: boolean;
-  icon?: React.ReactNode;
-  trailingIcon?: React.ReactNode;
+  /** Icon component; the button owns its color and size, also while disabled. */
+  icon?: LucideIcon;
+  trailingIcon?: LucideIcon;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -55,8 +57,8 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   haptic = "none",
   disabled = false,
   loading = false,
-  icon,
-  trailingIcon,
+  icon: Icon,
+  trailingIcon: TrailingIcon,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -118,6 +120,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
                 ? theme.onError
                 : theme.onPrimary;
 
+  const iconSize = isSmall ? 15 : 17;
   const baseFontSize = isSmall ? 13.5 : 15;
   // Android enlarges line heights less than small text, which cuts off descenders ("g"). With
   // enlarged system fonts the natural line height of the font is used instead.
@@ -160,9 +163,9 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
         <ActivityIndicator size="small" color={textColor} />
       ) : (
         <>
-          {icon ? (
+          {Icon ? (
             <View testID={testID ? `${testID}-icon-wrap` : undefined} style={styles.iconWrap}>
-              {icon}
+              <Icon size={iconSize} color={textColor} />
             </View>
           ) : null}
           <Text
@@ -171,12 +174,12 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
           >
             {label}
           </Text>
-          {trailingIcon ? (
+          {TrailingIcon ? (
             <View
               testID={testID ? `${testID}-trailing-icon-wrap` : undefined}
               style={styles.iconWrap}
             >
-              {trailingIcon}
+              <TrailingIcon size={iconSize} color={textColor} />
             </View>
           ) : null}
         </>

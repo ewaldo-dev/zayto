@@ -98,7 +98,7 @@ export function ReviewEmptyStateCard({
       <SuryoyeButton
         label={copy.ctaLabel}
         variant="primary"
-        trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+        trailingIcon={ArrowRight}
         accessibilityLabel={copy.ctaLabel}
         onPress={onGoToLearnPath}
         style={styles.fullWidthBtn}

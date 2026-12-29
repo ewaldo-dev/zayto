@@ -74,11 +74,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       visible={modalState !== null}
       onClose={handleClose}
       scrollable
-      scrollHint
       scrollResetKey={`${sentenceId ?? ""}:${selected?.wordId ?? "list"}`}
-      maxHeight="78%"
-      contentPaddingHorizontal={20}
-      backdropAccessibilityLabel="Sluit woorduitleg"
       header={<SheetHeader title={headerTitle} onClose={handleClose} />}
     >
       {selected ? (

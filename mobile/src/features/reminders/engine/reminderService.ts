@@ -53,10 +53,26 @@ export async function requestReminderDelivery(): Promise<ReminderDelivery> {
   return readReminderDelivery();
 }
 
+/** Contents of the last fully scheduled plan, or `null` while the OS schedule is unknown. */
+let appliedPlanKey: string | null = null;
+
+/**
+ * Makes the OS schedule equal to `plan`. Only removes reminders that are not in the plan, and
+ * scheduling an existing id replaces it, so an interrupted run never leaves an empty schedule.
+ */
 export async function replaceScheduledReminders(plan: readonly PlannedReminder[]): Promise<void> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  if (plan.length === 0) return;
-  await ensureChannel();
+  const planKey = JSON.stringify(plan);
+  if (planKey === appliedPlanKey) return;
+  appliedPlanKey = null;
+
+  const plannedIds = new Set(plan.map(({ id }) => id));
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const { identifier } of scheduled) {
+    if (identifier.startsWith(REMINDER_ID_PREFIX) && !plannedIds.has(identifier)) {
+      await Notifications.cancelScheduledNotificationAsync(identifier);
+    }
+  }
+  if (plan.length > 0) await ensureChannel();
   for (const { id, date, title, body } of plan) {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
@@ -68,6 +84,7 @@ export async function replaceScheduledReminders(plan: readonly PlannedReminder[]
       },
     });
   }
+  appliedPlanKey = planKey;
 }
 
 let lastHandledTapId: string | null = null;

@@ -1,5 +1,5 @@
 import type { ReminderState } from "../../../core/db/repositories/ReminderRepository";
-import { STORE_REVIEW_QUIET_MS } from "../../backup/model/saveOfferPolicy";
+import { STORE_REVIEW_QUIET_MS } from "../../store-review/model/storeReviewPolicy";
 
 export const MAX_REMINDER_OFFERS = 2;
 export const REMINDER_OFFER_REPEAT_MS = 7 * 24 * 60 * 60 * 1000;

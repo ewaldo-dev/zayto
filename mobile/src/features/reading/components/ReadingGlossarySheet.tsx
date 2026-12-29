@@ -143,14 +143,10 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
       onClose={onClose}
       keyboardAware
       ownBottomPadding
-      maxHeight="82%"
-      contentPaddingHorizontal={0}
-      backdropAccessibilityLabel="Sluit woordverklaring"
       header={
         <SheetHeader
           title={selectedItem ? "Woordverklaring (Fušoqe)" : `Woordenlijst (${glossary.length})`}
           icon={<BookOpen size={16} color={theme.primaryText} />}
-          closeVariant="plain"
           bordered
           onClose={onClose}
         />
@@ -181,7 +177,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
                   variant="secondary"
                   size="sm"
                   haptic="selection"
-                  icon={<Volume2 size={15} color={theme.primaryText} />}
+                  icon={Volume2}
                   onPress={() => {
                     suraytAudio.playPreview(
                       `${storyId}_gloss_${selectedItem.num}`,
@@ -255,7 +251,7 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
 
 const styles = StyleSheet.create({
   singleScroll: { flexGrow: 0, flexShrink: 1 },
-  singleBody: { padding: 20, gap: 10 },
+  singleBody: { gap: 10 },
   audioBtn: {
     marginTop: 4,
   },
@@ -263,8 +259,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   listWrap: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
     gap: 10,
     flexShrink: 1,
     minHeight: 0,

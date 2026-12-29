@@ -56,7 +56,7 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
           haptic="selection"
           disabled={isFirst}
           onPress={onPrev}
-          icon={<ChevronLeft size={16} color={isFirst ? theme.disabledText : theme.textPrimary} />}
+          icon={ChevronLeft}
           style={styles.navBtn}
         />
 
@@ -66,7 +66,7 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
             variant="primary"
             size="sm"
             onPress={onOpenExercises}
-            icon={<ClipboardList size={15} color={theme.onPrimary} />}
+            icon={ClipboardList}
             style={styles.navBtnPrimary}
           />
         ) : (
@@ -77,9 +77,7 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
             haptic="selection"
             disabled={isLast}
             onPress={onNext}
-            trailingIcon={
-              <ChevronRight size={16} color={isLast ? theme.textMuted : theme.onPrimary} />
-            }
+            trailingIcon={ChevronRight}
             style={styles.navBtnPrimary}
           />
         )}

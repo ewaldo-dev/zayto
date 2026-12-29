@@ -7,6 +7,7 @@ import {
   requestReminderDelivery,
   subscribeToReminderTaps,
 } from "../../../src/features/reminders/engine/reminderService";
+import type { PlannedReminder } from "../../../src/features/reminders/model/reminderPlanModel";
 import * as webService from "../../../src/features/reminders/engine/reminderService.web";
 
 const api = jest.mocked(Notifications);
@@ -68,17 +69,59 @@ describe("reminderService", () => {
     await expect(readReminderDelivery()).resolves.toBe("blocked");
   });
 
-  test("clears the old schedule before adding dated reminders", async () => {
-    const date = new Date(2027, 0, 1, 20, 30);
-    await replaceScheduledReminders([{ id: "practice-reminder-1", date, title: "T", body: "B" }]);
-    expect(api.scheduleNotificationAsync).toHaveBeenCalledWith({
-      identifier: "practice-reminder-1",
-      content: { title: "T", body: "B" },
-      trigger: { type: "date", date, channelId: "practice-reminders" },
+  describe("replaceScheduledReminders", () => {
+    const reminder = (day: number, body = "B"): PlannedReminder => {
+      const date = new Date(2027, 0, day, 20, 30);
+      return { id: `practice-reminder-${date.getTime()}`, date, title: "T", body };
+    };
+    const scheduledIds = (...ids: string[]) =>
+      api.getAllScheduledNotificationsAsync.mockResolvedValueOnce(
+        ids.map((identifier) => ({ identifier })) as Notifications.NotificationRequest[]
+      );
+
+    // The last applied plan lives in the module, so every test starts from an empty one.
+    beforeEach(async () => {
+      await replaceScheduledReminders([reminder(31)]);
+      await replaceScheduledReminders([]);
+      jest.clearAllMocks();
     });
-    expect(api.cancelAllScheduledNotificationsAsync.mock.invocationCallOrder[0]).toBeLessThan(
-      api.scheduleNotificationAsync.mock.invocationCallOrder[0]
-    );
+
+    test("removes outdated reminders, also with old ids, and keeps everything else", async () => {
+      const [first, second] = [reminder(1), reminder(2)];
+      scheduledIds("practice-reminder-20820", first.id, "other-app-feature");
+      await replaceScheduledReminders([first, second]);
+      expect(api.cancelScheduledNotificationAsync.mock.calls).toEqual([
+        ["practice-reminder-20820"],
+      ]);
+      expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+      expect(api.scheduleNotificationAsync).toHaveBeenCalledWith({
+        identifier: first.id,
+        content: { title: "T", body: "B" },
+        trigger: { type: "date", date: first.date, channelId: "practice-reminders" },
+      });
+    });
+
+    test("does nothing for an unchanged plan, but follows a new text for the same time", async () => {
+      await replaceScheduledReminders([reminder(1)]);
+      await replaceScheduledReminders([reminder(1)]);
+      expect(api.getAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+      expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+      await replaceScheduledReminders([reminder(1, "New")]);
+      expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    });
+
+    test("schedules everything again after a failure halfway", async () => {
+      const plan = Array.from({ length: 14 }, (_, index) => reminder(index + 1));
+      for (let index = 0; index < 7; index++) {
+        api.scheduleNotificationAsync.mockResolvedValueOnce("id");
+      }
+      api.scheduleNotificationAsync.mockRejectedValueOnce(new Error("native"));
+      await expect(replaceScheduledReminders(plan)).rejects.toThrow("native");
+      expect(api.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+      api.scheduleNotificationAsync.mockClear();
+      await replaceScheduledReminders(plan);
+      expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(14);
+    });
   });
 
   test("reports a tap once, also after a cold start and a remount", () => {

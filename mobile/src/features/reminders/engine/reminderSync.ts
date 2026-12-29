@@ -23,13 +23,12 @@ async function replaceSchedule(): Promise<void> {
     return;
   }
   const now = new Date();
-  const words = analyticsRepository.getVocabularyBreakdown(now.getTime());
   await replaceScheduledReminders(
     buildReminderPlan({
       preset,
       now,
-      hasPracticedToday: reminderRepository.hasCompletedSessionOn(now),
-      hasLearnedWords: words.learningCount + words.reviewCount + words.masteredCount > 0,
+      hasPracticedToday: reminderRepository.hasPracticedOn(now),
+      hasLearnedWords: analyticsRepository.hasLearnedWord(),
       isSpeakingEnabled: store.scriptSpeakingMode !== "silent" && !store.reviewSilentMode,
     })
   );
@@ -77,7 +76,8 @@ export function startReminderSync(): () => void {
     }
   });
   const appState = AppState.addEventListener("change", (nextState) => {
-    if (nextState === "active") void syncReminders();
+    // Leaving also counts: a failed exam or a half-finished session never reports as completed.
+    if (nextState === "active" || nextState === "background") void syncReminders();
   });
   void syncReminders();
   return () => {

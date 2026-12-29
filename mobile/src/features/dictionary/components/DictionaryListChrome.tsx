@@ -115,7 +115,7 @@ export const DictionaryEmptyState: React.FC<DictionaryEmptyStateProps> = ({
       actionLabel="Opnieuw tonen"
       actionVariant="primary"
       actionHaptic="none"
-      actionIcon={<RotateCcw size={14} color={theme.onPrimary} />}
+      actionIcon={RotateCcw}
       onAction={canReset ? onReset : undefined}
     />
   </SurfaceCard>

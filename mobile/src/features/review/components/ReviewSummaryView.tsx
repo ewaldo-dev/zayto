@@ -113,7 +113,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
             <SuryoyeButton
               label={`Nog een ronde (${nextRoundSize})`}
               variant="growth"
-              trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
+              trailingIcon={ArrowRight}
               onPress={onNextRound}
               style={styles.fullWidthBtn}
             />

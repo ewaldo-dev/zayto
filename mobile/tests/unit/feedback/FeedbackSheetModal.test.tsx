@@ -1,5 +1,5 @@
-import { Keyboard, StyleSheet } from "react-native";
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { Keyboard, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { FeedbackSheetModal } from "../../../src/features/feedback/components/FeedbackSheetModal";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
@@ -8,6 +8,7 @@ import { RADII } from "../../../src/theme/tokens";
 jest.mock("lucide-react-native", () => ({
   AlertTriangle: () => null,
   CheckCircle2: () => null,
+  ChevronDown: () => null,
   CloudUpload: () => null,
   History: () => null,
   Send: () => null,
@@ -19,10 +20,11 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
+let mockKeyboardHeight = 0;
 jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
   useKeyboardHeight: () => ({
-    isKeyboardVisible: false,
-    keyboardHeightSv: { value: 0 },
+    isKeyboardVisible: mockKeyboardHeight > 0,
+    keyboardHeightSv: { value: mockKeyboardHeight },
     onContainerLayout: jest.fn(),
     containerRef: { current: null },
     rootRef: { current: null },
@@ -43,6 +45,7 @@ describe("FeedbackSheetModal", () => {
   };
 
   beforeEach(() => {
+    mockKeyboardHeight = 0;
     jest.clearAllMocks();
   });
 
@@ -287,17 +290,31 @@ describe("FeedbackSheetModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  test("uses the full height above the keyboard and keeps the screenshot row scrollable", async () => {
+    mockKeyboardHeight = 300;
+    const { getByTestId } = await render(
+      <FeedbackSheetModal {...baseProps} screenshotUri="file:///tmp/shot.jpg" />
+    );
+    const rootView = getByTestId("feedback-sheet-modal").children[0] as unknown as {
+      children: { props: { style: StyleProp<ViewStyle> } }[];
+    };
+    expect(StyleSheet.flatten(rootView.children[1].props.style)).toMatchObject({
+      maxHeight: "100%",
+      paddingHorizontal: 20,
+      paddingBottom: 300,
+    });
+    const body = within(getByTestId("feedback-sheet-modal-scroll"));
+    expect(body.getByLabelText("Screenshot meesturen")).toBeTruthy();
+    expect(body.getByText("Verstuur feedback")).toBeTruthy();
+  });
+
   test("renders FeedbackConfirmationView inside the scrollable BottomSheet modal", async () => {
     const { getByTestId, getByText } = await render(
       <FeedbackSheetModal {...baseProps} submitResult={{ id: "fb_ok", delivery: "sent" }} />
     );
 
     expect(getByText("Bedankt voor je feedback")).toBeTruthy();
-    const modal = getByTestId("feedback-sheet-modal");
-    const rootView = modal.children[0] as unknown as {
-      children: { children: { type: unknown }[] }[];
-    };
-    const scroll = rootView.children[1].children.find((child) => child.type === "RCTScrollView");
-    expect(scroll).toBeDefined();
+    const body = within(getByTestId("feedback-sheet-modal-scroll"));
+    expect(body.getByText("Bedankt voor je feedback")).toBeTruthy();
   });
 });

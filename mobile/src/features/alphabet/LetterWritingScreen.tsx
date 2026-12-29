@@ -111,7 +111,7 @@ export default function LetterWritingScreen() {
               setSelectedForm(opt.key);
             }}
             accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected }}
+            accessibilityState={{ selected: isSelected, checked: isSelected }}
             accessibilityLabel={`Vorm: ${opt.labelNl}`}
             style={({ pressed }) => [
               styles.formTile,

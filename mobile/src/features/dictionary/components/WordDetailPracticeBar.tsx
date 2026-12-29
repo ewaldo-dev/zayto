@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, ChevronUp, Mic, PenTool, Pin } from "lucide-react-native";
-import { SurfaceCard } from "@suryoye-ui";
+import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import type { SpeakingOutcome, SpeakingStatus } from "../../../core/db/repositories";
 import { SpeakingStudioDrawer } from "../../../components/exercises/SpeakingStudioDrawer";
 import type { WordRow } from "../../../db/schema";
@@ -62,26 +62,18 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
     <View style={styles.container}>
       <View style={styles.actionRow}>
         {canWrite && onOpenWrite && (
-          <Pressable
+          <SuryoyeButton
+            label="Schrijf"
+            variant="secondary"
+            size="sm"
+            haptic="selection"
+            icon={PenTool}
+            accessibilityLabel={`Schrijf ${latinDisplay}`}
             onPress={() => {
-              triggerSelectionHaptic();
               suraytAudio.stop();
               onOpenWrite(word);
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`Schrijf ${latinDisplay}`}
-            style={({ pressed }) => [
-              styles.writeBtn,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.primaryIndicator,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
-          >
-            <PenTool size={15} color={theme.primaryText} />
-            <Text style={[styles.writeBtnText, { color: theme.primaryText }]}>Schrijf</Text>
-          </Pressable>
+          />
         )}
 
         {hasAudio && (
@@ -170,20 +162,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
-  },
-  writeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  writeBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
   speakGroup: {
     flex: 1,

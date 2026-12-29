@@ -51,10 +51,8 @@ export default function SaveOfferScreen() {
             label={offer.hasNextLesson ? "Start volgende les" : "Klaar"}
             onPress={offer.leave}
             disabled={offer.busy}
-            icon={offer.hasNextLesson ? undefined : <Check size={17} color={theme.onPrimary} />}
-            trailingIcon={
-              offer.hasNextLesson ? <ArrowRight size={17} color={theme.onPrimary} /> : undefined
-            }
+            icon={offer.hasNextLesson ? undefined : Check}
+            trailingIcon={offer.hasNextLesson ? ArrowRight : undefined}
           />
         }
       />
@@ -82,7 +80,7 @@ export default function SaveOfferScreen() {
             loading={offer.busy}
             disabled={offer.busy}
             haptic="selection"
-            icon={<SaveIcon size={17} color={theme.onPrimary} />}
+            icon={SaveIcon}
           />
           <SuryoyeButton
             testID="save-offer-later"
@@ -99,14 +97,13 @@ export default function SaveOfferScreen() {
                 icon={<HardDrive size={19} color={theme.textSecondary} />}
                 label="Kopie via je toestel"
                 sublabel="Een extra, zonder garantie"
-                noticeText={
+                alert={
                   copy.settingFailed
                     ? "Je keuze kon niet worden opgeslagen. Probeer het opnieuw."
                     : undefined
                 }
                 value={copy.enabled}
                 onValueChange={copy.toggleEnabled}
-                accessibilityLabel="Automatische kopie via je toestel"
                 disabled={offer.busy}
               />
             </SurfaceCard>

@@ -56,7 +56,7 @@ export default function ReminderOfferScreen() {
             testID="reminder-offer-continue"
             label="Doorgaan"
             onPress={offer.leave}
-            trailingIcon={<ArrowRight size={17} color={theme.onPrimary} />}
+            trailingIcon={ArrowRight}
           />
         }
       />
@@ -101,7 +101,7 @@ export default function ReminderOfferScreen() {
             loading={offer.busy}
             disabled={offer.busy}
             haptic="selection"
-            icon={<Bell size={17} color={theme.onPrimary} />}
+            icon={Bell}
           />
           <SuryoyeButton
             testID="reminder-offer-later"

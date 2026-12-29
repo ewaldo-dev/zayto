@@ -71,7 +71,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
           <SuryoyeButton
             label="Nog een ronde"
             variant="primary"
-            icon={<RotateCcw size={16} color={theme.onPrimary} />}
+            icon={RotateCcw}
             onPress={onRestart}
             style={styles.fullWidthBtn}
           />

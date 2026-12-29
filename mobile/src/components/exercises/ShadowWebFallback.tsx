@@ -81,13 +81,7 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
         variant={webStep === 2 ? "growth" : "primary"}
         haptic={webStep === 2 ? "selection" : "none"}
         onPress={handleAdvance}
-        icon={
-          webStep === 2 ? (
-            <Check size={17} color={theme.onOlive} strokeWidth={2.8} />
-          ) : (
-            <Volume2 size={17} color={theme.onPrimary} />
-          )
-        }
+        icon={webStep === 2 ? Check : Volume2}
         style={styles.webActionBtn}
       />
     </View>

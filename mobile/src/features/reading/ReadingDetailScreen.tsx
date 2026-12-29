@@ -243,9 +243,9 @@ function ReadingDetailContent({ id }: { id: string }) {
             onPress={ctrl.handleToggleCompleted}
             icon={
               ctrl.isCompleted ? (
-                <CheckCircle2 size={18} color={theme.onOlive} />
+                CheckCircle2
               ) : (
-                <Circle size={18} color={theme.textPrimary} />
+                Circle
               )
             }
           />

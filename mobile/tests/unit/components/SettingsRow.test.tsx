@@ -1,11 +1,15 @@
 import React from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import { SettingsActionRow, SettingsToggleRow } from "@suryoye-ui";
+import {
+  SettingsActionRow,
+  SettingsRowGroup,
+  SettingsTextRow,
+  SettingsToggleRow,
+} from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
-import { SURAYT_FONTS } from "../../../src/theme/typography";
 
 const mockChevronRight = jest.fn((_props: { color?: string; size?: number }) => null);
 const mockExternalLink = jest.fn((_props: { color?: string; size?: number }) => null);
@@ -126,7 +130,7 @@ describe("SettingsRow", () => {
           icon={<View testID="toggle-icon" />}
           label="Geluid automatisch afspelen"
           sublabel="Leest nieuwe letters in het schrift automatisch voor"
-          helperText="Hulp bij instellen"
+          note="Hulp bij instellen"
           value
           onValueChange={onValueChange}
           disabled
@@ -186,7 +190,7 @@ describe("SettingsRow", () => {
           icon={<View testID="toggle-icon" />}
           label="Geluid automatisch afspelen"
           sublabel="Leest nieuwe letters in het schrift automatisch voor"
-          helperText="Hulp bij instellen"
+          note="Hulp bij instellen"
           value={false}
           onValueChange={onValueChange}
         />
@@ -272,9 +276,8 @@ describe("SettingsRow", () => {
         icon={<View testID="toggle-icon" />}
         label="Kopie via je toestel"
         sublabel="Een extra, zonder garantie"
-        metaText="Laatst bewaard vandaag"
-        noticeText="Je keuze kon niet worden opgeslagen."
-        statusText="Gepauzeerd"
+        note="Laatst bewaard vandaag"
+        alert="Je keuze kon niet worden opgeslagen."
         value
         onValueChange={jest.fn()}
       />
@@ -293,11 +296,7 @@ describe("SettingsRow", () => {
       return false;
     };
     expect(hasAncestor("Kopie via je toestel")).toBe(true);
-    for (const line of [
-      "Laatst bewaard vandaag",
-      "Je keuze kon niet worden opgeslagen.",
-      "Gepauzeerd",
-    ]) {
+    for (const line of ["Laatst bewaard vandaag", "Je keuze kon niet worden opgeslagen."]) {
       expect(hasAncestor(line)).toBe(false);
     }
 
@@ -343,84 +342,48 @@ describe("SettingsRow", () => {
     }
   });
 
-  test.each([
-    ["without", undefined, 16],
-    ["with", <View key="icon" testID="row-icon" />, 56],
-  ] as const)("aligns the divider with the text %s icon", async (_name, icon, inset) => {
-    const { getByRole } = await render(
-      <SettingsActionRow icon={icon} label="CC BY 4.0 licentie" showDivider onPress={jest.fn()} />
+  test("reads an alert apart from the action row it belongs to", async () => {
+    const { getByRole, getByText } = await render(
+      <SettingsActionRow
+        label="Oefenherinnering"
+        sublabel="Elke avond"
+        alert="Uitgeschakeld in toestelinstellingen"
+        onPress={jest.fn()}
+      />
     );
-    const row = getByRole("button");
-    const divider = row.parent?.children[0] as { props: { style?: unknown } };
-    expect(StyleSheet.flatten(divider.props.style as never)).toMatchObject({
-      height: 1,
-      marginLeft: inset,
-    });
-    // Text column and chevron, plus the icon slot when there is an icon.
-    expect(row.children.filter((child) => typeof child !== "string").length).toBe(icon ? 2 : 1);
+    const row = getByRole("button", { name: "Oefenherinnering. Elke avond" });
+    let ancestor = getByText("Uitgeschakeld in toestelinstellingen").parent;
+    while (ancestor) {
+      expect(ancestor).not.toBe(row);
+      ancestor = ancestor.parent;
+    }
   });
 
-  test.each(["light", "dark"] as const)(
-    "renders emphasis='accent' row with rounded primarySoft icon wrap, combined accessibilityLabel, and no top divider (%s mode)",
-    async (mode) => {
-      useAppStore.setState({ themeMode: mode });
-      const theme = buildSuryoyeTheme(mode);
-      const onPress = jest.fn();
+  test("announces a row that leaves the app as a link", async () => {
+    const onPress = jest.fn();
+    const { getByRole } = await render(
+      <SettingsActionRow label="Ondersteuning" trailing="external" onPress={onPress} />
+    );
+    await fireEvent.press(getByRole("link", { name: "Ondersteuning" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(mockExternalLink).toHaveBeenCalled();
+    expect(mockChevronRight).not.toHaveBeenCalled();
+  });
 
-      const { getByLabelText, getByText, getByTestId } = await render(
-        <SettingsActionRow
-          icon={<View testID="star-icon" />}
-          label="Beoordeel Zayto in Google Play"
-          sublabel="Helpt anderen om deze gratis Surayt-app te vinden"
-          onPress={onPress}
-          trailing="external"
-          accessibilityRole="link"
-          emphasis="accent"
-        />
-      );
-
-      const row = getByLabelText(
-        "Beoordeel Zayto in Google Play. Helpt anderen om deze gratis Surayt-app te vinden"
-      );
-      expect(row.props.accessibilityRole).toBe("link");
-
-      const wrapper = row.parent;
-      const wrapperStyle = StyleSheet.flatten(wrapper?.props.style as never) as {
-        borderTopWidth?: number;
-      };
-      expect(wrapperStyle?.borderTopWidth).toBeUndefined();
-      // No RowDivider sibling rendered before Pressable when showDivider is omitted
-      expect(wrapper?.children?.length).toBe(1);
-
-      const iconContainerStyle = StyleSheet.flatten(
-        getByTestId("star-icon").parent?.props.style as never
-      ) as { backgroundColor?: string; width?: number; height?: number; borderRadius?: number };
-      expect(iconContainerStyle).toMatchObject({
-        backgroundColor: theme.primarySoft,
-        width: 28,
-        height: 28,
-        borderRadius: 8,
-      });
-
-      const titleStyle = StyleSheet.flatten(
-        getByText("Beoordeel Zayto in Google Play").props.style as never
-      ) as { color?: string; fontFamily?: string };
-      expect(titleStyle).toMatchObject({
-        color: theme.primaryText,
-        fontFamily: SURAYT_FONTS.latinBold,
-      });
-
-      const subtitleStyle = StyleSheet.flatten(
-        getByText("Helpt anderen om deze gratis Surayt-app te vinden").props.style as never
-      ) as { color?: string };
-      expect(subtitleStyle.color).toBe(theme.textSecondary);
-
-      const externalIconProps = mockExternalLink.mock.calls.at(-1)?.[0] as
-        { color?: string; size?: number } | undefined;
-      expect(externalIconProps).toMatchObject({ color: theme.primaryText, size: 16 });
-
-      await fireEvent.press(row);
-      expect(onPress).toHaveBeenCalledTimes(1);
-    }
-  );
+  test("draws dividers only between rows that are present", async () => {
+    const row = (label: string) => <SettingsTextRow label={label} sublabel="Bron" />;
+    const view = await render(
+      <SettingsRowGroup>
+        {null}
+        {row("Een")}
+        {false}
+        {row("Twee")}
+        {null}
+      </SettingsRowGroup>
+    );
+    expect(view.getAllByTestId("settings-row-divider")).toHaveLength(1);
+    expect(view.getByText("Een").props.selectable).toBe(true);
+    await view.rerender(<SettingsRowGroup>{row("Een")}</SettingsRowGroup>);
+    expect(view.queryByTestId("settings-row-divider")).toBeNull();
+  });
 });

@@ -63,7 +63,7 @@ function buildInitialBatch(
   }
 
   const includeScript = !studyContentRepository.isScriptPhaseSkipped();
-  const wordDue = analyticsRepository.getVocabularyBreakdown().dueNowCount;
+  const wordDue = analyticsRepository.countDueWords();
   const scriptDue = includeScript
     ? analyticsRepository.getDueScriptReviewCount(Date.now(), true)
     : 0;
@@ -328,7 +328,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
       }
       try {
         const includeScript = !studyContentRepository.isScriptPhaseSkipped();
-        setRemainingWordDueCount(analyticsRepository.getVocabularyBreakdown().dueNowCount);
+        setRemainingWordDueCount(analyticsRepository.countDueWords());
         setRemainingScriptDueCount(
           includeScript ? analyticsRepository.getDueScriptReviewCount(Date.now(), true) : 0
         );

@@ -39,7 +39,7 @@ export function OnboardingRestoreSection() {
         variant="secondary"
         size="sm"
         haptic="selection"
-        icon={<FileUp size={16} color={theme.textPrimary} />}
+        icon={FileUp}
       />
       <TransferMessageBox message={transfer.message} />
       <RestorePreviewSheet

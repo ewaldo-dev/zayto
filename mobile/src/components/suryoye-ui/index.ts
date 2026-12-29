@@ -25,7 +25,6 @@ export * from "./layout/KeyboardScrollSpacer";
 export * from "./layout/NavRowCard";
 export * from "./layout/ResultSummaryLayout";
 export * from "./layout/ScreenTopBar";
-export * from "./layout/ScrollOverflowHint";
 export * from "./layout/SectionHeader";
 export * from "./layout/SessionTopBar";
 export * from "./layout/SurfaceCard";

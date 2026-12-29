@@ -44,7 +44,7 @@ export function readReminderDestination(segments: readonly string[]): Href | nul
     scriptPhase
   );
   return resolveReminderDestination(
-    analyticsRepository.getVocabularyBreakdown(nowMs).dueNowCount + scriptDue,
+    analyticsRepository.countDueWords(nowMs) + scriptDue,
     useAppStore.getState().reviewSilentMode,
     primaryAction
   );

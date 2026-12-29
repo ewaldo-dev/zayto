@@ -10,7 +10,7 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { claimPostSessionOffer } from "../reminders/engine/postSessionOfferEngine";
+import { claimPostSessionOffer } from "../post-session/engine/postSessionOfferEngine";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";

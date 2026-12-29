@@ -5,6 +5,7 @@ import { SCRIPT_MODE_SCOPE_HINT_NL } from "../../../src/core/config/learningPref
 
 jest.mock("lucide-react-native", () => ({
   Check: () => null,
+  ChevronDown: () => null,
   X: () => null,
 }));
 

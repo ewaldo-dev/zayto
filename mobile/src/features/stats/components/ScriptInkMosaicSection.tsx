@@ -263,7 +263,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
             label={formatWeakItemsButtonLabel(mastery.weakItems.length)}
             variant="secondary"
             size="sm"
-            trailingIcon={<ArrowRight size={15} color={theme.primaryText} />}
+            trailingIcon={ArrowRight}
             onPress={() => {
               triggerImpactHaptic("light");
               onPracticeWeakAll();

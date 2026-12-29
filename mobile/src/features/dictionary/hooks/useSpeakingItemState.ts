@@ -2,39 +2,18 @@ import { useState } from "react";
 import {
   speakingProgressRepository,
   type SpeakingItemKind,
-  type SpeakingItemRecord,
   type SpeakingOutcome,
 } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 
-interface TrackedItem {
-  itemId: string;
-  itemKind: SpeakingItemKind;
-  record: SpeakingItemRecord;
-}
-
-function loadItem(itemId: string, itemKind: SpeakingItemKind): TrackedItem {
-  return { itemId, itemKind, record: speakingProgressRepository.getItemState(itemId) };
-}
-
 /**
- * Persisted speaking status and pin of one item. Reloads during render when the item changes,
- * so the status of the previous item is never shown.
+ * Persisted speaking status and pin of one item. Reads the item once on mount and does not follow
+ * a changed `itemId`: callers that switch items must remount with `key={itemId}`.
  */
 export function useSpeakingItemState(itemId: string, itemKind: SpeakingItemKind) {
-  const [tracked, setTracked] = useState(() => loadItem(itemId, itemKind));
+  const [itemState, setItemState] = useState(() => speakingProgressRepository.getItemState(itemId));
 
-  let current = tracked;
-  if (tracked.itemId !== itemId || tracked.itemKind !== itemKind) {
-    current = loadItem(itemId, itemKind);
-    setTracked(current);
-  }
-
-  // A late callback of a previous item still saves that item, but must not replace the new state.
-  const refresh = () => {
-    const next = loadItem(itemId, itemKind);
-    setTracked((prev) => (prev.itemId === itemId && prev.itemKind === itemKind ? next : prev));
-  };
+  const refresh = () => setItemState(speakingProgressRepository.getItemState(itemId));
 
   const togglePin = () => {
     triggerSelectionHaptic();
@@ -48,5 +27,5 @@ export function useSpeakingItemState(itemId: string, itemKind: SpeakingItemKind)
     refresh();
   };
 
-  return { itemState: current.record, togglePin, recordOutcome };
+  return { itemState, togglePin, recordOutcome };
 }

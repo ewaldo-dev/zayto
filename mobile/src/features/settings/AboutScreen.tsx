@@ -3,7 +3,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { MessageSquarePlus } from "lucide-react-native";
-import { SettingsActionRow, SurfaceCard } from "@suryoye-ui";
+import { SettingsActionRow, SettingsRowGroup, SettingsTextRow, SurfaceCard } from "@suryoye-ui";
 import { SOURCE_URLS } from "../../core/config/legalUrls";
 import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { useAppStore } from "../../store/useAppStore";
@@ -58,30 +58,6 @@ const ABOUT_SOURCE_ITEMS: readonly AboutSourceItem[] = [
     sublabel: "Creative Commons Attribution 4.0",
   },
 ];
-
-interface AboutTextSourceRowProps {
-  label: string;
-  sublabel: string;
-  showDivider?: boolean;
-}
-
-function AboutTextSourceRow({ label, sublabel, showDivider = false }: AboutTextSourceRowProps) {
-  const theme = useSuryoyeTheme();
-
-  return (
-    <View>
-      {showDivider ? (
-        <View style={[styles.sourceDivider, { backgroundColor: theme.border }]} />
-      ) : null}
-      <View style={styles.sourceRow}>
-        <Text selectable style={[styles.sourceLabel, { color: theme.textSecondary }]}>
-          {label}
-        </Text>
-        <Text style={[styles.sourceSublabel, { color: theme.textMuted }]}>{sublabel}</Text>
-      </View>
-    </View>
-  );
-}
 
 /**
  * About Zayto and sources screen (/settings/about) explaining the standardized
@@ -187,26 +163,21 @@ export default function AboutScreen() {
             </Text>
           </View>
           <View style={[styles.rows, { borderTopColor: theme.border }]}>
-            {ABOUT_SOURCE_ITEMS.map((item, index) =>
-              item.kind === "link" ? (
-                <SettingsActionRow
-                  key={item.label}
-                  label={item.label}
-                  sublabel={item.sublabel}
-                  trailing="external"
-                  accessibilityRole="link"
-                  showDivider={index > 0}
-                  onPress={() => openUrl(item.url)}
-                />
-              ) : (
-                <AboutTextSourceRow
-                  key={item.label}
-                  label={item.label}
-                  sublabel={item.sublabel}
-                  showDivider={index > 0}
-                />
-              )
-            )}
+            <SettingsRowGroup>
+              {ABOUT_SOURCE_ITEMS.map((item) =>
+                item.kind === "link" ? (
+                  <SettingsActionRow
+                    key={item.label}
+                    label={item.label}
+                    sublabel={item.sublabel}
+                    trailing="external"
+                    onPress={() => openUrl(item.url)}
+                  />
+                ) : (
+                  <SettingsTextRow key={item.label} label={item.label} sublabel={item.sublabel} />
+                )
+              )}
+            </SettingsRowGroup>
           </View>
         </SurfaceCard>
 
@@ -226,7 +197,6 @@ export default function AboutScreen() {
               label="github.com/ewaldo-dev/zayto"
               sublabel="Broncode van Zayto op GitHub"
               trailing="external"
-              accessibilityRole="link"
               onPress={() => openUrl(SOURCE_URLS.githubRepo)}
             />
           </View>
@@ -285,26 +255,5 @@ const styles = StyleSheet.create({
   },
   rows: {
     borderTopWidth: 1,
-  },
-  sourceDivider: {
-    height: 1,
-    marginLeft: 16,
-  },
-  sourceRow: {
-    minHeight: 52,
-    justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 2,
-  },
-  sourceLabel: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  sourceSublabel: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
   },
 });

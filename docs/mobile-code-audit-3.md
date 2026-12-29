@@ -129,17 +129,20 @@ error tokens).
 
 | Priority | Action | Impact | Effort | Risk | Notes and Invariants |
 |---:|---|---|---|---|---|
-| 1 | **Tighten `BottomSheet` and `SheetHeader` APIs** (remove snowflake `maxHeight` percentages, `contentPaddingHorizontal`, `showHandle={false}`, and `closeVariant="plain"`; split `BottomSheet.tsx` below 500 LOC; stop exporting `ScrollOverflowHint` from `@suryoye-ui`). | High | Medium | Medium | Preserve `useKeyboardHeight({ insideModal: true })`, modal-local `<SafeAreaProvider>`, and 4-sided safe-area insets (ADR-019). |
+| 1 | [COMPLETED] **Tighten `BottomSheet` and `SheetHeader` APIs** (remove snowflake `maxHeight` percentages, `contentPaddingHorizontal`, `showHandle={false}`, and `closeVariant="plain"`; split `BottomSheet.tsx` below 500 LOC; stop exporting `ScrollOverflowHint` from `@suryoye-ui`). | High | Medium | Medium | Preserve `useKeyboardHeight({ insideModal: true })`, modal-local `<SafeAreaProvider>`, and 4-sided safe-area insets (ADR-019). |
 | 2 | [COMPLETED] **Remove `SuryoyeButton.labelStyle` and `Pill.textStyle` escape hatches** (drop 1-2px font/color overrides in `ShadowComparePanel`, `ShadowSpeakStage`, `ShadowWebFallback`, `LevelUpModal`, and `ScriptQuizStage`; keep `ExamTopBar` timer tabular without opening arbitrary `textStyle`). | High | Low | Low | Do not touch proctoring logic in `ExamTopBar`; verify WCAG AA contrast tokens on `LevelUpModal` and disabled buttons. |
 | 3 | [COMPLETED] **Promote `SettingsActionRow` / `SettingsToggleRow` to `@suryoye-ui` and migrate duplicates** (`OnboardingReadyStep.tsx`, `AboutScreen.tsx`, and `SaveOfferScreen.tsx`). | Medium | Medium | Low | Preserve `>= 44pt` (`52dp`) touch targets and web/native `Switch` accessibility semantics. |
-| 4 | **Migrate remaining hand-rolled docks and cards** (`OnboardingScreen.tsx` dock -> `BottomDock`; `OliveBranchWeekCard.tsx`, `WordOfTheDayCard.tsx`, `PassportStageCard.tsx` -> `SurfaceCard`; `ReviewStatusCard.tsx` -> `ResultHero` + `SurfaceCard`). | Medium | Low | Low | Check compact-height onboarding layout and 320dp wrap safety; drop 2-4px radius/padding snowflakes. |
-| 5 | **Clean up remaining hand-rolled buttons and minor token drift** (`WordDetailPracticeBar.tsx` `writeBtn`, `ShadowComparePanel.tsx` `shadow-rerecord-btn`, `DictionaryListChrome.tsx` `DictionaryQuickLinksBar` -> `SuryoyeButton`/`NavRowCard`; `AlphabetIndexRail.tsx` `#000000` -> `CARD_SHADOW`; `AudioErrorBanner.tsx` icon background token). | Low-Med | Low | Low | Keep `DictionaryListChrome` aligned with `DICT_LAYOUT_HEIGHTS` (`FlatList` `getItemLayout`). |
-| 6 | **Align `OnboardingProfileStep` radio cards with `SheetOptionRow`** (share one radio-row visual contract across onboarding and option sheets). | Low | Low | Low | Keep `accessibilityRole="radio"` and `accessibilityState={{ selected }}` intact. |
+| 4 | [PARTLY COMPLETED] **Migrate remaining hand-rolled docks and cards** (`OnboardingScreen.tsx` dock -> `BottomDock`; `OliveBranchWeekCard.tsx`, `WordOfTheDayCard.tsx`, `PassportStageCard.tsx` -> `SurfaceCard`; `ReviewStatusCard.tsx` -> `ResultHero` + `SurfaceCard`). | Medium | Low | Low | Check compact-height onboarding layout and 320dp wrap safety; drop 2-4px radius/padding snowflakes. |
+| 5 | [PARTLY COMPLETED] **Clean up remaining hand-rolled buttons and minor token drift** (`WordDetailPracticeBar.tsx` `writeBtn`, `ShadowComparePanel.tsx` `shadow-rerecord-btn`, `DictionaryListChrome.tsx` `DictionaryQuickLinksBar` -> `SuryoyeButton`/`NavRowCard`; `AlphabetIndexRail.tsx` `#000000` -> `CARD_SHADOW`; `AudioErrorBanner.tsx` icon background token). | Low-Med | Low | Low | Keep `DictionaryListChrome` aligned with `DICT_LAYOUT_HEIGHTS` (`FlatList` `getItemLayout`). |
+| 6 | [COMPLETED] **Align `OnboardingProfileStep` radio cards with `SheetOptionRow`** (share one radio-row visual contract across onboarding and option sheets). | Low | Low | Low | Keep `accessibilityRole="radio"` and `accessibilityState={{ selected }}` intact. |
 
 ### Completion notes
 
 Sections 1 to 4 describe the state at audit time. Deviations for the completed priorities:
 
+- **Priority 1:** every sheet has one height (86%, or 100% above the keyboard), 20dp side padding, a
+  600dp maximum width, a handle, and a scroll hint. `BottomSheet` went from 19 to 11 props and its
+  frame lives in the internal `BottomSheetFrame.tsx`. The close button is a real 44x44 target.
 - **Priority 2:** disabled filled buttons now use `textMuted` (`>= 4.5:1`), so instructions such as
   "Luister eerst naar je stem" stay readable without an override. `secondary` and `ghost` keep
   `disabledText`, because they have no fill to lose. `Pill` uses `tabular-nums` on every non-Syriac
@@ -148,3 +151,9 @@ Sections 1 to 4 describe the state at audit time. Deviations for the completed p
   their existing names. The whole toggle header is one `switch` with one row-owned haptic (the inner
   `Switch` only shows state), and `icon` is optional. `SaveOfferScreen` already used the row. Also
   migrated: the feedback link in `AboutScreen` and both toggles in `FeedbackSheetModal`.
+  Later, `SettingsRowGroup` took over the dividers and `SettingsTextRow` replaced the last local row.
+- **Priority 4:** done for the onboarding dock. Open: the `SurfaceCard` cards and `ReviewStatusCard`.
+- **Priority 5:** done for `writeBtn` and `shadow-rerecord-btn`. Open: `DictionaryQuickLinksBar` and
+  both color tokens.
+- **Priority 6:** `SheetOptionRow` with role `radio` now sets `checked` as well as `selected`.
+- **Button icons:** `SuryoyeButton` takes icon components and owns their color and size.

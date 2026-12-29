@@ -90,27 +90,18 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
   const familyVariants = getLinkedVariants(familyRoot, allLetters);
   const familyMembers = familyVariants.length > 0 ? [familyRoot, ...familyVariants] : [];
 
-  const listenInk = isHeroPlaying ? theme.onOlive : theme.onPrimary;
-
   return (
     <BottomSheet
       visible
       onClose={handleClose}
       scrollable
-      scrollHint
       scrollResetKey={letter.id}
-      scrollContentContainerStyle={styles.scrollBody}
-      maxHeight="90%"
-      showHandle={false}
-      backdropAccessibilityLabel="Sluit letterdetails"
       header={
         <SheetHeader
           title={letter.nameLat}
           subtitle={soundSummary}
           titleAccessibilityRole="header"
-          closeVariant="plain"
           onClose={handleClose}
-          style={styles.headerSpacing}
           trailing={
             onToggleSave ? (
               <Pressable
@@ -207,7 +198,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                     audioTarget.audioAltUrl
                   );
                 }}
-                icon={<Volume2 size={16} color={listenInk} />}
+                icon={Volume2}
               />
             ) : (
               <Text style={[styles.noAudioHeroNote, { color: theme.textMuted }]}>
@@ -224,7 +215,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                   suraytAudio.stop();
                   onOpenWrite(letter);
                 }}
-                icon={<PenTool size={15} color={theme.textPrimary} />}
+                icon={PenTool}
               />
             )}
           </View>
@@ -255,9 +246,6 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  headerSpacing: {
-    marginBottom: 10,
-  },
   bookmarkBtn: {
     width: 44,
     height: 44,
@@ -265,7 +253,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 4,
   },
   familyRow: {
     flexDirection: "row",
@@ -281,9 +268,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     includeFontPadding: true,
     writingDirection: "rtl",
-  },
-  scrollBody: {
-    paddingTop: 2,
   },
   heroCard: {
     marginBottom: 8,

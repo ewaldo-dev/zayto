@@ -10,13 +10,15 @@ import {
 } from "../../../db/schema";
 import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
+import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
 const STREAK_BATCH_SIZE = 60;
 
-const ACTIVE_DAY_WHERE = or(
+/** Any XP, answered item, or finished lesson makes a day active for streaks and reminders. */
+export const ACTIVE_DAY_WHERE = or(
   gt(dailyActivity.xpEarned, 0),
   gt(dailyActivity.reviewsCompleted, 0),
   gt(dailyActivity.lessonsCompleted, 0)
@@ -90,13 +92,6 @@ export interface TrackerStats {
   currentStreak: number;
   longestStreak: number;
   lastActiveDateIso: string | null;
-}
-
-export function toLocalIsoDate(date: Date): string {
-  const yy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
 }
 
 function addDaysIso(iso: string, deltaDays: number): string {

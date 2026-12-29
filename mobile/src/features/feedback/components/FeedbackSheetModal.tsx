@@ -177,7 +177,7 @@ function FeedbackFormContent({
         onPress={handleSubmit}
         disabled={!canSubmit}
         loading={submitting}
-        icon={<Send size={16} color={canSubmit ? theme.onPrimary : theme.textMuted} />}
+        icon={Send}
         style={styles.submitBtn}
       />
     </View>
@@ -213,9 +213,6 @@ export function FeedbackSheetModal({
       keyboardAware
       scrollable
       tone="canvas"
-      maxHeight="88%"
-      maxWidth={600}
-      backdropAccessibilityLabel="Sluit feedbackvenster"
       header={
         <SheetHeader
           title="Feedback versturen"

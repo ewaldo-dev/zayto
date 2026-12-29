@@ -13,6 +13,7 @@ jest.mock("lucide-react-native", () => ({
   Award: () => null,
   BookOpen: () => null,
   Check: () => null,
+  ChevronDown: () => null,
   RefreshCw: () => null,
   Volume2: () => null,
   X: () => null,

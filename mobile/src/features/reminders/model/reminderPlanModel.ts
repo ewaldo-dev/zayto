@@ -17,6 +17,7 @@ export interface ReminderPlanInput {
 }
 
 export interface PlannedReminder {
+  /** Holds the exact time, so another time or time zone is a new reminder. */
   id: string;
   date: Date;
   title: string;
@@ -50,7 +51,7 @@ export function buildReminderPlan(input: ReminderPlanInput): PlannedReminder[] {
     // Seven texts would repeat the same one every Sunday when counting days.
     const turn = sundayOnly ? Math.floor(dayNumber / 7) : dayNumber;
     const { title, body } = messages[turn % messages.length];
-    plan.push({ id: `${REMINDER_ID_PREFIX}${dayNumber}`, date, title, body });
+    plan.push({ id: `${REMINDER_ID_PREFIX}${date.getTime()}`, date, title, body });
   }
   return plan;
 }

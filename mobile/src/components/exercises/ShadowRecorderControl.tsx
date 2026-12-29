@@ -172,7 +172,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
               variant="primary"
               haptic="selection"
               onPress={rec.requestPermission}
-              icon={<Mic size={16} color={theme.onPrimary} />}
+              icon={Mic}
               style={styles.softAskBtn}
             />
           }
@@ -306,7 +306,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
             haptic="selection"
             disabled={rec.isRecording}
             onPress={onCantSpeakNow}
-            icon={<VolumeX size={14} color={theme.textPrimary} />}
+            icon={VolumeX}
           />
         </Animated.View>
       )}

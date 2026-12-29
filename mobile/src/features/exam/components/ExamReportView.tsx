@@ -65,7 +65,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <SuryoyeButton
               label={nextActionLabel}
               variant="growth"
-              trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
+              trailingIcon={ArrowRight}
               onPress={onNextAction}
               style={styles.fullWidthBtn}
             />
@@ -75,7 +75,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             <SuryoyeButton
               label="Oefen mijn fouten (5 vragen)"
               variant="primary"
-              trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
+              trailingIcon={ArrowRight}
               onPress={onStartRemediation}
               style={styles.fullWidthBtn}
             />

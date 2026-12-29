@@ -78,9 +78,8 @@ export function ReminderSettingsRow() {
         icon={<Icon size={19} color={theme.textSecondary} />}
         label={REMINDER_SETTING_TITLE_NL}
         sublabel={reminders.summary}
-        statusText={reminders.statusText}
+        alert={reminders.statusText}
         onPress={reminders.open}
-        showDivider
       />
       <ReminderSheet {...reminders} />
     </>

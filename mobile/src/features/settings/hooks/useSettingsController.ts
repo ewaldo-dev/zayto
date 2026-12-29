@@ -140,7 +140,7 @@ export function useSettingsController() {
 
   const handleToggleAutoPlayAudio = (nextValue: boolean) => {
     if (reviewSilentMode) return;
-    if (!updateUserPreferences({ scriptAutoPlayAudio: nextValue })) return;
+    updateUserPreferences({ scriptAutoPlayAudio: nextValue });
   };
 
   const handleToggleSilentMode = (nextValue: boolean) => {

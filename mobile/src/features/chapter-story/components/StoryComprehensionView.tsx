@@ -102,7 +102,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
           <SuryoyeButton
             label={isLast ? "Afronden" : "Volgende vraag"}
             variant="primary"
-            trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
+            trailingIcon={ArrowRight}
             accessibilityLabel={isLast ? "Afronden" : "Volgende vraag"}
             onPress={onAdvance}
             style={styles.fullWidthBtn}

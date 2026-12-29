@@ -1,7 +1,8 @@
-import { renderHook } from "@testing-library/react-native";
+import React from "react";
+import { render } from "@testing-library/react-native";
 import type { LearningNextAction } from "../../../src/engine/learningProgressModel";
 import { readReminderDestination } from "../../../src/features/reminders/engine/reminderTapEngine";
-import { useReminderResponse } from "../../../src/features/reminders/hooks/useReminderResponse";
+import { ReminderTapHandler } from "../../../src/features/reminders/components/ReminderTapHandler";
 
 const mockNavigate = jest.fn();
 const mockRouter = { navigate: mockNavigate };
@@ -28,7 +29,7 @@ jest.mock("../../../src/engine/learningProgress", () => ({
 }));
 jest.mock("../../../src/core/db/repositories", () => ({
   analyticsRepository: {
-    getVocabularyBreakdown: () => ({ dueNowCount: mockDue }),
+    countDueWords: () => mockDue,
     getDueScriptReviewCount: () => 0,
   },
   examRepository: { getAllResults: () => ({}), getActiveSessionSummaries: () => [] },
@@ -94,16 +95,15 @@ describe("reminder taps", () => {
   });
 
   test("waits until the app is ready and then uses the current route", async () => {
-    const view = await renderHook(({ ready }: { ready: boolean }) => useReminderResponse(ready), {
-      initialProps: { ready: false },
-    });
+    const handler = (isReady: boolean) => React.createElement(ReminderTapHandler, { isReady });
+    const view = await render(handler(false));
     expect(mockTap).toBeNull();
-    await view.rerender({ ready: true });
+    await view.rerender(handler(true));
     mockTap?.();
     expect(mockNavigate).toHaveBeenCalledTimes(1);
 
     mockSegments = ["lesson", "[id]"];
-    await view.rerender({ ready: true });
+    await view.rerender(handler(true));
     mockTap?.();
     expect(mockNavigate).toHaveBeenCalledTimes(1);
     await view.unmount();

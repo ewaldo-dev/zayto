@@ -1,6 +1,7 @@
 import React from "react";
 import * as ReactNative from "react-native";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet } from "react-native";
+import { ArrowLeft, ArrowRight } from "lucide-react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import {
   triggerImpactHaptic,
@@ -16,6 +17,12 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerImpactHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
   triggerNotificationHaptic: jest.fn(),
+}));
+
+const mockIcon = jest.fn((_name: string, _props: { color?: string; size?: number }) => null);
+jest.mock("lucide-react-native", () => ({
+  ArrowLeft: (props: { color?: string; size?: number }) => mockIcon("leading", props),
+  ArrowRight: (props: { color?: string; size?: number }) => mockIcon("trailing", props),
 }));
 
 describe("SuryoyeButton", () => {
@@ -67,16 +74,14 @@ describe("SuryoyeButton", () => {
         label="Verder"
         variant="saffron"
         style={{ flex: 1 }}
-        icon={<View testID="leading-icon" />}
-        trailingIcon={<View testID="trailing-icon" />}
+        icon={ArrowLeft}
+        trailingIcon={ArrowRight}
         onPress={jest.fn()}
       />
     );
 
     const buttonStyle = StyleSheet.flatten(getByRole("button").props.style) as { flex?: number };
     expect(buttonStyle.flex).toBe(1);
-    expect(getByTestId("leading-icon")).toBeTruthy();
-    expect(getByTestId("trailing-icon")).toBeTruthy();
     const iconWrapStyle = StyleSheet.flatten(getByTestId("verder-btn-icon-wrap").props.style) as {
       flexShrink?: number;
       alignItems?: string;
@@ -99,6 +104,39 @@ describe("SuryoyeButton", () => {
       alignItems: "center",
       justifyContent: "center",
     });
+  });
+
+  test.each<SuryoyeButtonVariant>([
+    "primary",
+    "secondary",
+    "growth",
+    "saffron",
+    "terracotta",
+    "error",
+    "ghost",
+  ])("gives both %s icons the ink of the label, also while disabled", async (variant) => {
+    for (const [disabled, size, iconSize] of [
+      [false, "md", 17],
+      [true, "sm", 15],
+    ] as const) {
+      mockIcon.mockClear();
+      const { getByText, unmount } = await render(
+        <SuryoyeButton
+          label="Actie"
+          variant={variant}
+          size={size}
+          disabled={disabled}
+          icon={ArrowLeft}
+          trailingIcon={ArrowRight}
+          onPress={jest.fn()}
+        />
+      );
+      const { color } = StyleSheet.flatten(getByText("Actie").props.style);
+      for (const name of ["leading", "trailing"]) {
+        expect(mockIcon).toHaveBeenCalledWith(name, { size: iconSize, color });
+      }
+      await unmount();
+    }
   });
 
   test("uses a proportional line height for both sizes", async () => {

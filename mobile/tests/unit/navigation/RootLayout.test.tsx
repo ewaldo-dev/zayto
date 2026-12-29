@@ -27,9 +27,12 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 48, bottom: 20, left: 32 }),
 }));
 let mockStoreHydrated = true;
-const mockUseReminderResponse = jest.fn();
-jest.mock("../../../src/features/reminders/hooks/useReminderResponse", () => ({
-  useReminderResponse: (isReady: boolean) => mockUseReminderResponse(isReady),
+const mockReminderTapHandler = jest.fn();
+jest.mock("../../../src/features/reminders/components/ReminderTapHandler", () => ({
+  ReminderTapHandler: ({ isReady }: { isReady: boolean }) => {
+    mockReminderTapHandler(isReady);
+    return null;
+  },
 }));
 jest.mock("../../../src/hooks/useRootAppBootstrap", () => ({
   useRootAppBootstrap: () => ({
@@ -79,7 +82,7 @@ describe("RootLayout safe areas", () => {
   it.each([true, false])("handles reminder taps only after hydration: %s", async (hydrated) => {
     mockStoreHydrated = hydrated;
     await render(<RootLayout />);
-    expect(mockUseReminderResponse).toHaveBeenLastCalledWith(hydrated);
+    expect(mockReminderTapHandler).toHaveBeenLastCalledWith(hydrated);
     mockStoreHydrated = true;
   });
 });
