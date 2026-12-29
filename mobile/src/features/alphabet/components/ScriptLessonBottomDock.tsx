@@ -74,6 +74,7 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
               <View style={styles.feedbackDock}>
                 <NoticeBox
                   tone={isCorrectAnswer ? "success" : "error"}
+                  title={isCorrectAnswer ? "Goed!" : "Nog even oefenen"}
                   live
                   icon={
                     isCorrectAnswer ? (
