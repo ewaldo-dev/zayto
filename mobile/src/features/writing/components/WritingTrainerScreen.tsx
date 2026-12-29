@@ -63,7 +63,10 @@ export const WritingTrainerScreen: React.FC<WritingTrainerScreenProps> = ({
 
   if (!hasTarget || !target) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.background }]}
+        edges={["top", "bottom"]}
+      >
         <EmptyStateView message={emptyMessageNl} onAction={onBack} />
       </SafeAreaView>
     );

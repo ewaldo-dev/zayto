@@ -10,9 +10,15 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Gauge, Mic, ShieldCheck, Volume2, VolumeX } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { NoticeBox, OpenSettingsButton, SuryoyeButton } from "@suryoye-ui";
+import {
+  NoticeBox,
+  OpenSettingsButton,
+  Pill,
+  PILL_ICON_SIZE,
+  PILL_ROW_HIT_SLOP,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
@@ -96,6 +102,9 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
     transform: [{ scale: pulseScale.value }],
   }));
 
+  const isNativeActive = rec.playbackPhase === "native";
+  const isSlowActive = isNativeActive && rec.activeNativeRate === 0.75;
+  const isNormalActive = isNativeActive && !isSlowActive;
   const isWeb = Platform.OS === "web";
   const hasRecording = !isWeb && Boolean(rec.recordedUri);
   const showSoftAsk = !isWeb && showPrePermissionCard && rec.permissionState === "unknown";
@@ -112,88 +121,40 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
       {/* Phase 1: Single symmetric Listen + 0.75x row (pre-recording or web) */}
       {!hasRecording && (
         <View style={styles.audioRow}>
-          <Pressable
+          <Pill
+            label="Luister"
+            size="md"
+            tone={isNormalActive ? "solidPrimary" : "elevated"}
+            bordered
+            selected={isNormalActive}
+            hitSlop={PILL_ROW_HIT_SLOP}
             onPress={rec.playNativeNormal}
-            accessibilityRole="button"
             accessibilityLabel="Speel voorbeeld uitspraak af"
-            style={[
-              styles.audioPill,
-              {
-                backgroundColor:
-                  rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
-                    ? theme.primary
-                    : theme.surface,
-                borderColor:
-                  rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
-                    ? theme.primary
-                    : theme.border,
-              },
-            ]}
-          >
-            <Volume2
-              size={15}
-              color={
-                rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
-                  ? theme.onPrimary
-                  : theme.textPrimary
-              }
-            />
-            <Text
-              style={[
-                styles.audioPillText,
-                {
-                  color:
-                    rec.playbackPhase === "native" && rec.activeNativeRate !== 0.75
-                      ? theme.onPrimary
-                      : theme.textPrimary,
-                },
-              ]}
-            >
-              Luister
-            </Text>
-          </Pressable>
+            leadingIcon={
+              <Volume2
+                size={PILL_ICON_SIZE.md}
+                color={isNormalActive ? theme.onPrimary : theme.textSecondary}
+              />
+            }
+          />
 
           {showSlowOption && (
-            <Pressable
+            <Pill
+              label="0.75x"
+              size="md"
+              tone={isSlowActive ? "solidPrimary" : "elevated"}
+              bordered
+              selected={isSlowActive}
+              hitSlop={PILL_ROW_HIT_SLOP}
               onPress={rec.playNativeSlow}
-              accessibilityRole="button"
               accessibilityLabel="Speel langzaam af op 0.75 keer snelheid"
-              style={[
-                styles.audioPill,
-                {
-                  backgroundColor:
-                    rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
-                      ? theme.primary
-                      : theme.surface,
-                  borderColor:
-                    rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
-                      ? theme.primary
-                      : theme.border,
-                },
-              ]}
-            >
-              <Gauge
-                size={15}
-                color={
-                  rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
-                    ? theme.onPrimary
-                    : theme.textSecondary
-                }
-              />
-              <Text
-                style={[
-                  styles.audioPillText,
-                  {
-                    color:
-                      rec.playbackPhase === "native" && rec.activeNativeRate === 0.75
-                        ? theme.onPrimary
-                        : theme.textSecondary,
-                  },
-                ]}
-              >
-                0.75x
-              </Text>
-            </Pressable>
+              leadingIcon={
+                <Gauge
+                  size={PILL_ICON_SIZE.md}
+                  color={isSlowActive ? theme.onPrimary : theme.textSecondary}
+                />
+              }
+            />
           )}
         </View>
       )}
@@ -201,7 +162,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
       {/* Phase 1a: Just-in-Time privacy explanation before OS permission */}
       {showSoftAsk && !hasRecording && (
         <NoticeBox
-          tone="neutral"
+          tone="info"
           title="Opnames blijven op je telefoon"
           icon={<ShieldCheck size={18} color={theme.oliveText} />}
           style={styles.softAskCard}
@@ -213,7 +174,6 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
               onPress={rec.requestPermission}
               icon={<Mic size={16} color={theme.onPrimary} />}
               style={styles.softAskBtn}
-              labelStyle={styles.softAskBtnLabel}
             />
           }
         >
@@ -315,17 +275,14 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
       {/* Single quiet escape hatch shown ONLY before recording */}
       {!hasRecording && onCantSpeakNow && (
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            onCantSpeakNow();
-          }}
-          accessibilityRole="button"
-          style={styles.quietLink}
-        >
-          <VolumeX size={14} color={theme.textMuted} />
-          <Text style={[styles.quietLinkText, { color: theme.textMuted }]}>{cantSpeakLabelNl}</Text>
-        </Pressable>
+        <SuryoyeButton
+          label={cantSpeakLabelNl}
+          variant="ghost"
+          size="sm"
+          haptic="selection"
+          onPress={onCantSpeakNow}
+          icon={<VolumeX size={14} color={theme.textPrimary} />}
+        />
       )}
     </View>
   );
@@ -340,16 +297,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
   },
-  audioPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1.5,
-  },
-  audioPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   softAskCard: {
     width: "100%",
   },
@@ -357,7 +304,6 @@ const styles = StyleSheet.create({
     width: "100%",
     marginTop: 4,
   },
-  softAskBtnLabel: { fontSize: 14 },
   recordStage: { alignItems: "center", paddingTop: 4 },
   micRingHolder: {
     width: 112,
@@ -399,12 +345,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: "center",
   },
-  quietLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  quietLinkText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13 },
 });

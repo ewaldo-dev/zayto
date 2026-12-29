@@ -3,10 +3,6 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { StoryComprehensionView } from "../../../src/features/chapter-story/components/StoryComprehensionView";
 import type { ShuffledStoryQuestion } from "../../../src/features/chapter-story/model/chapterStoryModel";
 
-jest.mock("../../../src/features/store-review/hooks/useStoreReviewPrompt", () => ({
-  useStoreReviewPrompt: jest.fn(),
-}));
-
 const MOCK_QUESTIONS: ShuffledStoryQuestion[] = [
   {
     id: "q1",
@@ -28,19 +24,12 @@ describe("StoryComprehensionView", () => {
 
     const { getByText, rerender, getAllByRole } = await render(
       <StoryComprehensionView
-        storyTitleNl="Op reis"
         questions={MOCK_QUESTIONS}
         questionIndex={0}
         answersByQuestionId={{}}
-        correctCount={0}
-        isComplete={false}
-        completionResult={null}
         onSelectAnswer={onSelectAnswer}
         onAdvance={onAdvance}
         onReturnToStory={jest.fn()}
-        onFinishToPath={jest.fn()}
-        onOpenPostReview={jest.fn()}
-        onRestartStory={jest.fn()}
       />
     );
 
@@ -56,21 +45,14 @@ describe("StoryComprehensionView", () => {
 
     await rerender(
       <StoryComprehensionView
-        storyTitleNl="Op reis"
         questions={MOCK_QUESTIONS}
         questionIndex={0}
         answersByQuestionId={{
           q1: "Met het vliegtuig van Amsterdam naar Diyarbakir en per auto langs klooster Zafaran",
         }}
-        correctCount={1}
-        isComplete={false}
-        completionResult={null}
         onSelectAnswer={onSelectAnswer}
         onAdvance={onAdvance}
         onReturnToStory={jest.fn()}
-        onFinishToPath={jest.fn()}
-        onOpenPostReview={jest.fn()}
-        onRestartStory={jest.fn()}
       />
     );
 
@@ -87,5 +69,22 @@ describe("StoryComprehensionView", () => {
 
     await fireEvent.press(getByText("Afronden"));
     expect(onAdvance).toHaveBeenCalledTimes(1);
+  });
+
+  test("explains a wrong answer and names the last step", async () => {
+    const { getByText, queryByText } = await render(
+      <StoryComprehensionView
+        questions={MOCK_QUESTIONS}
+        questionIndex={0}
+        answersByQuestionId={{ q1: MOCK_QUESTIONS[0].optionsNl[1] }}
+        onSelectAnswer={jest.fn()}
+        onAdvance={jest.fn()}
+        onReturnToStory={jest.fn()}
+      />
+    );
+    expect(getByText("Niet helemaal")).toBeTruthy();
+    expect(queryByText("Goed begrepen")).toBeNull();
+    expect(getByText("In het verhaal vliegen ze eerst naar Diyarbakir.")).toBeTruthy();
+    expect(getByText("Afronden")).toBeTruthy();
   });
 });

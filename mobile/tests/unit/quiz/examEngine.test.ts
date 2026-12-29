@@ -4,6 +4,7 @@ import {
   isDialogueExamQuestion,
   WordExamQuestion,
 } from "../../../src/engine/examEngine";
+import { buildQuestionForWord } from "../../../src/features/exam/engine/examQuestionBuilder";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 function makeQuestions(): WordExamQuestion[] {
@@ -132,5 +133,20 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
     );
     expect(res.missedWordIds).toEqual([]);
     expect(res.missedQuestions).toHaveLength(1);
+  });
+});
+
+describe("examQuestionBuilder listening questions", () => {
+  test("keeps audio_only for alt-only words and falls back without any audio", () => {
+    const build = (audioAltUrl: string | null) =>
+      buildQuestionForWord(
+        { ...SAMPLE_WORDS[0], audioUrl: null, audioAltUrl },
+        "audio_only",
+        SAMPLE_WORDS,
+        new Set(),
+        1
+      );
+    expect(build("https://example.com/alt.mp3").type).toBe("audio_only");
+    expect(build(null).type).toBe("serto_only_to_nl");
   });
 });

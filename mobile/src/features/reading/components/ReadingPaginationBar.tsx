@@ -43,7 +43,6 @@ export const ReadingPaginationBar: React.FC<ReadingPaginationBarProps> = ({
       <SmoothProgressBar
         progressPct={progressPct}
         trackColor={theme.surface}
-        fillColor={theme.primary}
         height={6}
         radius={3}
         fullWidth

@@ -138,11 +138,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
     }
   };
 
-  const handlePlayNativePress = () => {
-    triggerSelectionHaptic();
-    onPlayNative();
-  };
-
+  // The local recording bypasses the audio manager, so it needs its own haptic.
   const handlePlayUserPress = () => {
     triggerSelectionHaptic();
     onPlayUser();
@@ -166,11 +162,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
 
   return (
     <View style={styles.evalStage}>
-      <SurfaceCard
-        tone="elevated"
-        padding="sm"
-        style={[styles.compareGroup, !onNeedsPractice && styles.compareGroupCompactBottom]}
-      >
+      <SurfaceCard tone="elevated" padding="sm" style={styles.compareGroup}>
         <View
           testID="shadow-segmented-rail"
           onLayout={handleRailLayout}
@@ -195,7 +187,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
 
           <Pressable
             testID="shadow-rail-native"
-            onPress={handlePlayNativePress}
+            onPress={onPlayNative}
             accessibilityRole="button"
             accessibilityLabel="Speel alleen native uitspraak af"
             accessibilityState={{ selected: isNativeActive }}
@@ -207,9 +199,6 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
                 styles.railSegmentText,
                 { color: isNativeActive ? theme.textPrimary : theme.textSecondary },
               ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
             >
               Native
             </Text>
@@ -239,9 +228,6 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
                 styles.railSegmentText,
                 { color: isUserActive ? theme.textPrimary : theme.textSecondary },
               ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.85}
             >
               Jouw stem
             </Text>
@@ -327,9 +313,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  compareGroupCompactBottom: {
-    gap: 4,
-  },
   segmentedRail: {
     width: "100%",
     minHeight: 48,
@@ -362,6 +345,8 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     flexShrink: 1,
+    minWidth: 0,
+    textAlign: "center",
   },
   railArrowSlot: {
     width: ARROW_SLOT_WIDTH,

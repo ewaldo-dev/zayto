@@ -68,6 +68,7 @@ interface CapturedTabsProps {
     tabBarPosition?: "bottom" | "left" | "right" | "top";
     sceneStyle?: {
       backgroundColor?: string;
+      paddingLeft?: number;
       paddingRight?: number;
       paddingBottom?: number;
     };
@@ -122,7 +123,12 @@ describe("TabsLayout (Adaptive Tabs)", () => {
     expect(screenOptions.headerShown).toBe(false);
     expect(screenOptions.tabBarHideOnKeyboard).toBeUndefined();
     expect(screenOptions.tabBarPosition).toBe("bottom");
-    expect(screenOptions.sceneStyle).toBeUndefined();
+    // The bottom bar owns the bottom inset; side insets belong to the scene.
+    expect(screenOptions.sceneStyle).toEqual({
+      backgroundColor: SURYOYE_PALETTE.light.background,
+      paddingLeft: 12,
+      paddingRight: 48,
+    });
     expect(tabBar?.({}).props.mode).toBe("bottom");
   });
 

@@ -22,7 +22,7 @@ describe("ShadowWebFallback", () => {
     jest.clearAllMocks();
   });
 
-  test("advances through listen, repeat, and complete steps with a single haptic per tap", async () => {
+  test("advances through listen, repeat, and complete steps and leaves playback haptics to the audio manager", async () => {
     const onPlayNative = jest.fn().mockResolvedValue(undefined);
     const onComplete = jest.fn();
 
@@ -40,18 +40,18 @@ describe("ShadowWebFallback", () => {
 
     await fireEvent.press(getByText("Luister en spreek hardop na"));
     expect(onPlayNative).toHaveBeenCalledTimes(1);
-    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+    expect(triggerSelectionHaptic).not.toHaveBeenCalled();
     expect(getByText("Luister opnieuw en vergelijk")).toBeTruthy();
 
     await fireEvent.press(getByText("Luister opnieuw en vergelijk"));
     expect(onPlayNative).toHaveBeenCalledTimes(2);
-    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(2);
+    expect(triggerSelectionHaptic).not.toHaveBeenCalled();
     expect(getByTestId("icon-check")).toBeTruthy();
     expect(getByText("Klinkt goed")).toBeTruthy();
 
     await fireEvent.press(getByText("Klinkt goed"));
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(3);
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
   });
 
   test("ignores overlapping taps while native audio playback is in flight", async () => {

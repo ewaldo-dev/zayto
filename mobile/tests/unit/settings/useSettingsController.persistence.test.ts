@@ -110,4 +110,13 @@ describe("useSettingsController preference persistence failures", () => {
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(mockUpdateUserPreferences).toHaveBeenLastCalledWith({ scriptSpeakingMode: "focus" });
   });
+
+  test("hides the revoked microphone notice while silent mode pauses speaking", async () => {
+    mockMic.state = "denied";
+    useAppStore.setState({ scriptSpeakingMode: "all", reviewSilentMode: false });
+    const { result } = await renderHook(() => useSettingsController());
+    expect(result.current.micRevokedNotice).toBe(true);
+    await act(async () => useAppStore.setState({ reviewSilentMode: true }));
+    expect(result.current.micRevokedNotice).toBe(false);
+  });
 });

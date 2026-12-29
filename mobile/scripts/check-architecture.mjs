@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkUiImportBoundary, extractModuleSpecifiers } from "./architectureImportBoundary.mjs";
+import {
+  checkSourceFilePlacement,
+  checkUiImportBoundary,
+  extractModuleSpecifiers,
+} from "./architectureImportBoundary.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -82,6 +86,11 @@ for (const filePath of sourceFiles) {
   const content = fs.readFileSync(filePath, "utf8");
   const stripped = stripComments(content);
   const lineCount = content.split(/\r?\n/).length;
+
+  const placementError = checkSourceFilePlacement({ filePath, srcRoot });
+  if (placementError) {
+    errors.push(`${placementError}: ${relPath}`);
+  }
 
   if (lineCount > MAX_LINES) {
     errors.push(`File exceeds ${MAX_LINES} LOC limit (${lineCount} lines): ${relPath}`);

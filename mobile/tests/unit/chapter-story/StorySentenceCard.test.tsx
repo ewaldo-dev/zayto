@@ -62,4 +62,25 @@ describe("StorySentenceCard audio button", () => {
     expect(onPressPlay).toHaveBeenCalledTimes(3);
     expect(triggerSelectionHaptic).toHaveBeenCalledTimes(2);
   });
+
+  test("announces loading instead of a pause action", async () => {
+    const { getByLabelText } = await render(
+      <StorySentenceCard
+        index={0}
+        model={MOCK_MODEL}
+        scriptMode="latin"
+        isPlayingAudio={false}
+        isPausedAudio={false}
+        isLoadingAudio
+        isSentenceNlVisible={false}
+        canToggleNl={false}
+        canOpenSentenceHelp={false}
+        onLayoutY={jest.fn()}
+        onPressPlay={jest.fn()}
+        onToggleNl={jest.fn()}
+        onPressWordGloss={jest.fn()}
+      />
+    );
+    expect(getByLabelText("Zin 1 wordt geladen")).toBeTruthy();
+  });
 });

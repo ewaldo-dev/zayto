@@ -213,4 +213,19 @@ describe("audioSequenceModel", () => {
       })
     ).toEqual({ stopOrphaned: true, clearPaused: true, clearActive: true });
   });
+
+  test("resolveExternalPlaybackSync clears the active item on any playback error", () => {
+    expect(
+      resolveExternalPlaybackSync({
+        itemCount: 3,
+        activeIndex: 0,
+        activeItemId: "item_0",
+        pausedIndex: null,
+        pausedItemId: null,
+        audioStatus: "error",
+        activeAudioItemId: null,
+        errorItemId: "other_item",
+      })
+    ).toEqual({ stopOrphaned: false, clearPaused: false, clearActive: true });
+  });
 });

@@ -224,10 +224,10 @@ export function resolveExternalPlaybackSync(
 
   let clearActive = false;
   if (activeIndex !== null) {
-    const isActiveError = audioStatus === "error" && errorItemId === activeItemId;
+    // Any error ends the main player, also when another item took over and failed.
     clearActive =
       audioStatus === "idle" ||
-      isActiveError ||
+      audioStatus === "error" ||
       (activeAudioItemId !== null && activeAudioItemId !== activeItemId);
   }
 

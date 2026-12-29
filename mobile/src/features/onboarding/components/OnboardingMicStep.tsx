@@ -136,7 +136,6 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   privacyBoxCompact: {
-    padding: 12,
     marginTop: 12,
   },
   statusBox: {

@@ -7,7 +7,7 @@ import {
   ShadowSpeakStageSilentCheck,
 } from "../../../components/exercises/ShadowSpeakStage";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { Pill, SurfaceCard } from "@suryoye-ui";
+import { NoticeBox, Pill, SurfaceCard } from "@suryoye-ui";
 import { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -141,16 +141,9 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
         )}
 
         {prompt.dutchContrastWarningNl && (
-          <View
-            style={[
-              styles.warningBox,
-              { backgroundColor: theme.goldSoft, borderColor: theme.saffronIndicator },
-            ]}
-          >
-            <Text style={[styles.warningText, { color: theme.textPrimary }]}>
-              {prompt.dutchContrastWarningNl}
-            </Text>
-          </View>
+          <NoticeBox tone="warning" style={styles.warningBox}>
+            {prompt.dutchContrastWarningNl}
+          </NoticeBox>
         )}
       </SurfaceCard>
     );
@@ -231,19 +224,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: "center",
   },
-  warningBox: {
-    width: "100%",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  warningText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: "center",
-  },
+  warningBox: { width: "100%" },
   compactHeader: {
     width: "100%",
     flexDirection: "row",

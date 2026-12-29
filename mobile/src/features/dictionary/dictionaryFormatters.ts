@@ -29,6 +29,84 @@ export function resolveAlphabetIndexFromY(
 }
 
 /**
+ * Y center of a rendered rail letter: its proportional position, kept inside the rail.
+ */
+export function resolveRailLetterCenterY(
+  index: number,
+  itemCount: number,
+  railHeight: number,
+  slotHeight: number,
+  paddingVertical = 6
+): number {
+  const usableHeight = Math.max(1, railHeight - paddingVertical * 2);
+  const proportional = paddingVertical + ((index + 0.5) / Math.max(1, itemCount)) * usableHeight;
+  const minCenter = paddingVertical + slotHeight / 2;
+  const maxCenter = Math.max(minCenter, railHeight - paddingVertical - slotHeight / 2);
+  return Math.max(minCenter, Math.min(maxCenter, proportional));
+}
+
+/**
+ * Picks the rail letters that fit without overlapping. The active letter wins over the
+ * first and last letter, which win over the evenly spaced letters in between.
+ */
+export function resolveVisibleRailIndices(
+  itemCount: number,
+  railHeight: number,
+  slotHeight: number,
+  activeIndex = -1,
+  paddingVertical = 6
+): number[] {
+  const usableHeight = railHeight - paddingVertical * 2;
+  if (itemCount <= 0 || usableHeight <= 0) return [];
+  const pitch = usableHeight / itemCount;
+  const all = Array.from({ length: itemCount }, (_, index) => index);
+  if (pitch >= slotHeight) return all;
+
+  const step = Math.ceil(slotHeight / pitch);
+  const candidates = [activeIndex, 0, itemCount - 1, ...all.filter((index) => index % step === 0)];
+  const visible: number[] = [];
+  const centerOf = (index: number) =>
+    resolveRailLetterCenterY(index, itemCount, railHeight, slotHeight, paddingVertical);
+  for (const index of candidates) {
+    if (index < 0 || index >= itemCount) continue;
+    if (visible.every((other) => Math.abs(centerOf(other) - centerOf(index)) >= slotHeight)) {
+      visible.push(index);
+    }
+  }
+  return visible.sort((a, b) => a - b);
+}
+
+/**
+ * Maps a tap to the closest rendered letter so tapping a letter selects exactly that letter.
+ */
+export function resolveNearestRailIndex(
+  relativeY: number,
+  visibleIndices: readonly number[],
+  itemCount: number,
+  railHeight: number,
+  slotHeight: number,
+  paddingVertical = 6
+): number {
+  let nearest = -1;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (const index of visibleIndices) {
+    const center = resolveRailLetterCenterY(
+      index,
+      itemCount,
+      railHeight,
+      slotHeight,
+      paddingVertical
+    );
+    const distance = Math.abs(relativeY - center);
+    if (distance < nearestDistance) {
+      nearest = index;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
+/**
  * Formats a Dutch word count label ("1 woord" / "1.835 woorden").
  */
 export function formatWordCountLabel(count: number): string {

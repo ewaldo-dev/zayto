@@ -15,6 +15,9 @@ import {
   isAlphabeticalSortMode,
   prepareDictionaryEntries,
   resolveAlphabetIndexFromY,
+  resolveNearestRailIndex,
+  resolveRailLetterCenterY,
+  resolveVisibleRailIndices,
   shouldStackSertoRow,
 } from "../../../src/features/dictionary/dictionaryModel";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
@@ -293,6 +296,38 @@ describe("dictionaryModel", () => {
     expect(resolveAlphabetIndexFromY(400, 270, 27)).toBe(26);
     expect(resolveAlphabetIndexFromY(135, 270, 27)).toBe(13);
     expect(resolveAlphabetIndexFromY(50, 270, 0)).toBe(-1);
+  });
+
+  test("shows every rail letter when it fits and thins out evenly when it does not", () => {
+    expect(resolveVisibleRailIndices(26, 600, 16)).toHaveLength(26);
+
+    for (const active of [-1, 0, 1, 12, 24, 25]) {
+      const visible = resolveVisibleRailIndices(26, 138, 16, active);
+      expect(visible.length).toBeGreaterThan(3);
+      expect(visible.length).toBeLessThan(26);
+      if (active >= 0) expect(visible).toContain(active);
+      if (active !== 1) expect(visible).toContain(0);
+      if (active !== 24) expect(visible).toContain(25);
+
+      const centers = visible.map((idx) => resolveRailLetterCenterY(idx, 26, 138, 16));
+      centers.forEach((center, i) => {
+        expect(center - 8).toBeGreaterThanOrEqual(6);
+        expect(center + 8).toBeLessThanOrEqual(132);
+        if (i > 0) expect(center - centers[i - 1]).toBeGreaterThanOrEqual(16);
+      });
+    }
+    expect(resolveVisibleRailIndices(0, 138, 16)).toEqual([]);
+    expect(resolveVisibleRailIndices(26, 0, 16)).toEqual([]);
+  });
+
+  test("maps both edges of a rendered rail letter to that exact letter", () => {
+    const visible = resolveVisibleRailIndices(26, 138, 16);
+    for (const idx of visible) {
+      const center = resolveRailLetterCenterY(idx, 26, 138, 16);
+      expect(resolveNearestRailIndex(center - 7.9, visible, 26, 138, 16)).toBe(idx);
+      expect(resolveNearestRailIndex(center + 7.9, visible, 26, 138, 16)).toBe(idx);
+    }
+    expect(resolveNearestRailIndex(10, [], 26, 138, 16)).toBe(-1);
   });
 
   test("buildCachedDictionaryView returns matching flat items and prefix-sum layouts", () => {

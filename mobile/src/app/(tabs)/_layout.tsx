@@ -34,13 +34,12 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarPosition: isSideNav ? "left" : "bottom",
-        sceneStyle: isSideNav
-          ? {
-              backgroundColor: theme.background,
-              paddingRight: insets.right,
-              paddingBottom: insets.bottom,
-            }
-          : undefined,
+        // AdaptiveTabBar already covers its own edge: left for rail/sidebar, bottom for the bar.
+        sceneStyle: {
+          backgroundColor: theme.background,
+          paddingRight: insets.right,
+          ...(isSideNav ? { paddingBottom: insets.bottom } : { paddingLeft: insets.left }),
+        },
       }}
     >
       <Tabs.Screen

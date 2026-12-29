@@ -1,5 +1,5 @@
 import React from "react";
-import { Dimensions, StyleSheet } from "react-native";
+import { Dimensions, Keyboard, StyleSheet } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
 import { cancelAnimation, useReducedMotion, withTiming } from "react-native-reanimated";
 import {
@@ -214,11 +214,18 @@ describe("AdaptiveTabBar", () => {
     expect(cancelAnimation).toHaveBeenCalled();
   });
 
-  it("animates pill background with withTiming when reduced motion is disabled", async () => {
+  it("animates only the pills whose focus changes", async () => {
     jest.mocked(useReducedMotion).mockReturnValue(false);
 
     const view = await render(<AdaptiveTabBar {...buildBarProps(0)} mode="bottom" />);
-    expect(withTiming).toHaveBeenCalled();
+    expect(withTiming).not.toHaveBeenCalled();
+
+    await view.rerender(<AdaptiveTabBar {...buildBarProps(2)} mode="bottom" />);
+    const targets = jest.mocked(withTiming).mock.calls.map(([target]) => target);
+    expect(targets).toEqual([0, 1]);
+
+    await view.rerender(<AdaptiveTabBar {...buildBarProps(2)} mode="bottom" />);
+    expect(withTiming).toHaveBeenCalledTimes(2);
 
     await view.unmount();
     expect(cancelAnimation).toHaveBeenCalled();
@@ -241,7 +248,27 @@ describe("AdaptiveTabBar", () => {
     }
   );
 
+  it.each<NavigationLayoutMode>(["rail", "sidebar"])(
+    "keeps the first tap on a %s tab while the keyboard is open",
+    async (mode) => {
+      const view = await render(<AdaptiveTabBar {...buildBarProps(1)} mode={mode} />);
+      expect(JSON.stringify(view.toJSON())).toContain('"keyboardShouldPersistTaps":"handled"');
+    }
+  );
+
+  it("dismisses the keyboard before switching tabs", async () => {
+    const dismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    const view = await render(<AdaptiveTabBar {...buildBarProps(1)} mode="rail" />);
+    await fireEvent.press(view.getByTestId("nav-tab-stats"));
+    expect(dismissSpy).toHaveBeenCalledTimes(1);
+    expect(dismissSpy.mock.invocationCallOrder[0]).toBeLessThan(
+      mockNavigateToTab.mock.invocationCallOrder[0]
+    );
+    dismissSpy.mockRestore();
+  });
+
   it("does not navigate when tabPress is defaultPrevented or tab is already active", async () => {
+    const dismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
     mockEmit.mockReturnValueOnce({ defaultPrevented: true });
     const view = await render(<AdaptiveTabBar {...buildBarProps(1)} mode="rail" />);
 
@@ -250,5 +277,14 @@ describe("AdaptiveTabBar", () => {
 
     await fireEvent.press(view.getByTestId("nav-tab-learn"));
     expect(mockNavigateToTab).not.toHaveBeenCalled();
+    expect(dismissSpy).not.toHaveBeenCalled();
+    dismissSpy.mockRestore();
+  });
+
+  it("lets sidebar labels wrap with large text", async () => {
+    const view = await render(<AdaptiveTabBar {...buildBarProps(1)} mode="sidebar" />);
+    const label = view.getByText("Leerpad");
+    expect(label.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(label.props.style).minWidth).toBe(0);
   });
 });

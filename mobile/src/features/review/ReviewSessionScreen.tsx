@@ -201,6 +201,7 @@ export default function ReviewSessionScreen() {
               key={currentStep.stepKey}
               word={currentStep.word}
               disabled={ctrl.isAnswered}
+              isKeyboardVisible={isKeyboardVisible}
               onSubmit={ctrl.handleTypingSubmit}
             />
           )}

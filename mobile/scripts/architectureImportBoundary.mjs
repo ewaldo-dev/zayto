@@ -12,7 +12,17 @@ const PROTECTED_LOWER_LAYER_SEGMENTS = [
   ["theme"],
   ["db"],
 ];
-const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [["engine"], ["store"], ["db"], ["features"]];
+const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [
+  ["app"],
+  ["components"],
+  ["db"],
+  ["engine"],
+  ["features"],
+  ["hooks"],
+  ["store"],
+];
+const ALLOWED_UI_HOOKS = [["hooks", "useKeyboardHeight"]];
+const UI_GROUP_DIRS = new Set(["controls", "display", "feedback", "layout", "overlays"]);
 const ALLOWED_UI_CORE_SEGMENTS = [["core", "utils"]];
 const FEATURE_LOWER_LAYER_DIRS = new Set(["engine", "model", "sessions"]);
 
@@ -61,6 +71,15 @@ function isProtectedLowerLayer(filePath, srcRoot) {
 }
 
 function isForbiddenUiDependency(resolvedTarget, srcRoot) {
+  if (isInsideOrEqual(path.resolve(srcRoot, ...UI_ROOT_SEGMENTS), resolvedTarget)) return false;
+  const targetWithoutExtension = resolvedTarget.replace(/\.(ts|tsx)$/, "");
+  if (
+    ALLOWED_UI_HOOKS.some((segments) =>
+      isSamePath(path.resolve(srcRoot, ...segments), targetWithoutExtension)
+    )
+  ) {
+    return false;
+  }
   if (
     FORBIDDEN_UI_DEPENDENCY_SEGMENTS.some((segments) =>
       isInsideOrEqual(path.resolve(srcRoot, ...segments), resolvedTarget)
@@ -196,6 +215,16 @@ export function checkUiImportBoundary({ filePath, specifier, srcRoot }) {
     resolvedTarget = path.resolve(path.dirname(fileNative), normalizedSpecifier);
   }
 
+  const errorsRoot = path.resolve(srcRootNative, "components", "errors");
+  const shellRoot = path.resolve(srcRootNative, "components", "shell");
+  if (
+    resolvedTarget !== null &&
+    isInsideOrEqual(errorsRoot, fileNative) &&
+    isInsideOrEqual(shellRoot, resolvedTarget)
+  ) {
+    return `Error-isolation modules must not import from components/shell (found "${specifier}").`;
+  }
+
   if (isUiFile) {
     if (isUiIndexFile) {
       if (
@@ -219,11 +248,14 @@ export function checkUiImportBoundary({ filePath, specifier, srcRoot }) {
     ) {
       return `UI files must not reach the UI map via "${specifier}"; use a direct relative import to the concrete sibling or group component.`;
     }
+    if (usesBareSrc) {
+      return `Bare "src/..." imports are forbidden inside suryoye-ui (found "${specifier}"); use "@/" or a direct relative import.`;
+    }
     if (isRelative && resolvedTarget !== null && isUiBarrelTarget(resolvedTarget, uiRoot)) {
       return `UI files (except index.ts) must not import the UI barrel via "${specifier}"; import the concrete sibling or group component instead.`;
     }
     if (resolvedTarget !== null && isForbiddenUiDependency(resolvedTarget, srcRootNative)) {
-      return `Suryoye UI must remain pure UI and must not import from engine/store/db/features (found "${specifier}").`;
+      return `Suryoye UI must remain pure UI and must not import from app, engine, store, db, features, other component folders, or hooks except useKeyboardHeight (found "${specifier}").`;
     }
     return null;
   }
@@ -244,4 +276,32 @@ export function checkUiImportBoundary({ filePath, specifier, srcRoot }) {
   }
   if (aliasExact) return null;
   return `Suryoye UI must only be imported via the exact "${UI_PUBLIC_ALIAS}" alias outside src/components/suryoye-ui (found "${specifier}").`;
+}
+
+/** Guards where files may live: no loose UI files, unknown UI groups, or feature barrels. */
+export function checkSourceFilePlacement({ filePath, srcRoot }) {
+  const srcRootNative = toNativePath(srcRoot);
+  const fileNative = toNativePath(filePath);
+  const uiRoot = path.resolve(srcRootNative, ...UI_ROOT_SEGMENTS);
+
+  if (isInsideOrEqual(uiRoot, fileNative)) {
+    const parts = toPosixPath(path.relative(uiRoot, fileNative)).split("/");
+    if (parts.length === 1) {
+      return parts[0] === "index.ts"
+        ? null
+        : "Only index.ts may live directly under suryoye-ui (ADR-021)";
+    }
+    return UI_GROUP_DIRS.has(parts[0])
+      ? null
+      : `Unknown suryoye-ui group "${parts[0]}" (ADR-021); use ${[...UI_GROUP_DIRS].join(", ")}`;
+  }
+
+  const isFeatureFile = isInsideOrEqual(path.resolve(srcRootNative, "features"), fileNative);
+  if (
+    isFeatureFile &&
+    /^index\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/i.test(path.basename(fileNative))
+  ) {
+    return "Forbidden barrel inside features/ (AGENTS.md)";
+  }
+  return null;
 }

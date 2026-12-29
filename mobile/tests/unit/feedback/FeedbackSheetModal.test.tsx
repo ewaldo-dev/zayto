@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { Keyboard, StyleSheet } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
 import { FeedbackSheetModal } from "../../../src/features/feedback/components/FeedbackSheetModal";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -103,6 +103,66 @@ describe("FeedbackSheetModal", () => {
     await fireEvent.press(getByText("Probeer opnieuw"));
     expect(onRetryError).toHaveBeenCalledTimes(1);
   });
+
+  test("keeps the draft after a failed save and clears it for a new session", async () => {
+    const dismissSpy = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {});
+    const onSubmit = jest.fn();
+    const props = { ...baseProps, screenshotUri: "file:///tmp/shot.jpg", onSubmit };
+    const placeholder = "Vertel kort wat er niet klopt of beter kan";
+    const { getByLabelText, getByPlaceholderText, getByText, queryByPlaceholderText, rerender } =
+      await render(<FeedbackSheetModal {...props} />);
+
+    await fireEvent.press(getByText("Taal of vertaling"));
+    await fireEvent.changeText(getByPlaceholderText(placeholder), "Belangrijk bericht");
+    await fireEvent(getByLabelText("Screenshot meesturen"), "valueChange", false);
+    await fireEvent(getByLabelText("Laatste schermen en acties meesturen"), "valueChange", true);
+    await fireEvent.press(getByText("Verstuur feedback"));
+    expect(dismissSpy).toHaveBeenCalled();
+
+    await rerender(
+      <FeedbackSheetModal {...props} submitResult={{ id: "local_error", delivery: "error" }} />
+    );
+    expect(queryByPlaceholderText(placeholder)).toBeNull();
+
+    await rerender(<FeedbackSheetModal {...props} submitResult={null} />);
+    expect(getByPlaceholderText(placeholder).props.value).toBe("Belangrijk bericht");
+    await fireEvent.press(getByText("Verstuur feedback"));
+    expect(onSubmit).toHaveBeenLastCalledWith({
+      category: "language",
+      message: "Belangrijk bericht",
+      includeScreenshot: false,
+      includeActivityTrail: true,
+    });
+
+    await rerender(<FeedbackSheetModal {...props} sessionKey={2} submitResult={null} />);
+    expect(getByPlaceholderText(placeholder).props.value).toBe("");
+    dismissSpy.mockRestore();
+  });
+
+  test.each(["light", "dark"] as const)(
+    "uses the accessible off-track token on both switches (%s mode)",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const theme = buildSuryoyeTheme(mode);
+      const { toJSON } = await render(
+        <FeedbackSheetModal {...baseProps} screenshotUri="file:///tmp/shot.jpg" />
+      );
+      const tracks: unknown[] = [];
+      const visit = (node: unknown): void => {
+        if (Array.isArray(node)) return node.forEach(visit);
+        if (typeof node !== "object" || node === null) return;
+        const { type, props, children } = node as {
+          type: string;
+          props: Record<string, unknown>;
+          children: unknown;
+        };
+        if (type === "RCTSwitch") tracks.push(props.tintColor);
+        visit(children);
+      };
+      visit(toJSON());
+      expect(tracks).toEqual([theme.switchTrackOff, theme.switchTrackOff]);
+    }
+  );
 
   test("shows distinct copy for offline, unconfigured, and missing consent states", async () => {
     const offline = await render(

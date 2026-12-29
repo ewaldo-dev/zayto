@@ -4,7 +4,7 @@ import { useSegments } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VolumeX, X } from "lucide-react-native";
 import { isRemoteAudioFallbackAllowed } from "@/engine/audio";
-import { useAudioPlaybackState } from "@/engine/useAudioPlaybackState";
+import { useAudioErrorItemId } from "@/engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "@/theme/colors";
 import {
   getNavigationLayoutMode,
@@ -22,14 +22,17 @@ const AUTO_DISMISS_MS = 4500;
  * SuraytAudioManager enters the "error" state instead of failing silently.
  */
 export function AudioErrorBanner() {
+  const errorItemId = useAudioErrorItemId();
+  // Every playback attempt clears the error first, so a repeated failure mounts a fresh banner.
+  return errorItemId ? <AudioErrorBannerContent key={errorItemId} /> : null;
+}
+
+function AudioErrorBannerContent() {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const segments = useSegments();
-  const audioState = useAudioPlaybackState();
-  const [dismissedErrorKey, setDismissedErrorKey] = useState<string | null>(null);
-  const errorKey =
-    audioState.status === "error" && audioState.errorItemId ? audioState.errorItemId : null;
+  const [dismissed, setDismissed] = useState(false);
   const isTabRoute = segments[0] === "(tabs)";
   const navMode = getNavigationLayoutMode(width, height);
   const isSideNav = isSideNavigationMode(navMode);
@@ -43,25 +46,17 @@ export function AudioErrorBanner() {
       : Math.max(insets.left + 12, 16);
   const rightOffset = Math.max(insets.right + 12, 16);
 
-  if (!errorKey && dismissedErrorKey !== null) {
-    setDismissedErrorKey(null);
-  }
-
   useEffect(() => {
-    if (!errorKey) {
-      return;
-    }
-
     const timer = setTimeout(() => {
-      setDismissedErrorKey(errorKey);
+      setDismissed(true);
     }, AUTO_DISMISS_MS);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [errorKey]);
+  }, []);
 
-  if (!errorKey || dismissedErrorKey === errorKey) {
+  if (dismissed) {
     return null;
   }
 
@@ -107,7 +102,7 @@ export function AudioErrorBanner() {
           accessibilityRole="button"
           accessibilityLabel="Sluit audiomelding"
           hitSlop={10}
-          onPress={() => setDismissedErrorKey(errorKey)}
+          onPress={() => setDismissed(true)}
           style={styles.closeButton}
         >
           <X size={18} color={theme.textMuted} strokeWidth={2} />

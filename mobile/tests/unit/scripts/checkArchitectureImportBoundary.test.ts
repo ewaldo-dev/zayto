@@ -16,6 +16,7 @@ interface ArchitectureImportBoundaryModule {
     specifier: string;
     srcRoot: string;
   }) => string | null;
+  checkSourceFilePlacement: (input: { filePath: string; srcRoot: string }) => string | null;
 }
 
 function loadArchitectureImportBoundary(): ArchitectureImportBoundaryModule {
@@ -39,7 +40,7 @@ function loadArchitectureImportBoundary(): ArchitectureImportBoundaryModule {
   return mod.exports;
 }
 
-const { toPosixPath, extractModuleSpecifiers, checkUiImportBoundary } =
+const { toPosixPath, extractModuleSpecifiers, checkUiImportBoundary, checkSourceFilePlacement } =
   loadArchitectureImportBoundary();
 
 const srcRoot = path.resolve(__dirname, "../../../src");
@@ -382,5 +383,70 @@ describe("architectureImportBoundary ADR-020/021 extended guards", () => {
       "@suryoye-ui/controls/Pill",
       "@suryoye-ui/controls/Pill",
     ]);
+  });
+});
+
+describe("architectureImportBoundary dependency gaps", () => {
+  const check = (filePath: string, specifier: string) =>
+    checkUiImportBoundary({ filePath, specifier, srcRoot });
+
+  it("blocks bare src/ imports inside suryoye-ui", () => {
+    expect(check(uiControlFile, "src/theme/colors")).not.toBeNull();
+    expect(check(uiControlFile, "@/theme/colors")).toBeNull();
+  });
+
+  it.each([
+    "@/app/_layout",
+    "@/components/shell/XpGainToast",
+    "@/components/audio/BoundAudioIconButton",
+    "@/components/exercises/ShadowRecorderControl",
+    "@/components/typography/MixedScriptText",
+    "@/components/errors/AppErrorView",
+    "../../shell/XpGainToast",
+    "@/hooks/useMicPermission",
+  ])("blocks suryoye-ui from importing %s", (specifier) => {
+    expect(check(uiControlFile, specifier)).not.toBeNull();
+  });
+
+  it("allows the keyboard hook, core utils, theme, and sibling primitives in suryoye-ui", () => {
+    for (const specifier of [
+      "@/hooks/useKeyboardHeight",
+      "../../../hooks/useKeyboardHeight",
+      "@/core/utils/hapticsUtils",
+      "@/theme/tokens",
+      "../display/SurfaceCard",
+      "react-native",
+    ]) {
+      expect(check(uiControlFile, specifier)).toBeNull();
+    }
+  });
+
+  it("keeps components/errors independent from components/shell", () => {
+    const errorsFile = path.join(srcRoot, "components", "errors", "RootErrorBoundary.tsx");
+    expect(check(errorsFile, "../shell/XpGainToast")).not.toBeNull();
+    expect(check(errorsFile, "@/components/shell/XpGainToast")).not.toBeNull();
+    expect(check(errorsFile, "../../features/feedback/engine/sentrySetup")).toBeNull();
+    expect(check(featureScreen, "../../components/shell/XpGainToast")).toBeNull();
+  });
+});
+
+describe("architectureImportBoundary file placement", () => {
+  const place = (...segments: string[]) =>
+    checkSourceFilePlacement({ filePath: path.join(srcRoot, ...segments), srcRoot });
+
+  it("rejects loose UI files, unknown UI groups, and feature barrels", () => {
+    expect(place("components", "suryoye-ui", "Pill.tsx")).not.toBeNull();
+    expect(place("components", "suryoye-ui", "misc", "Pill.tsx")).not.toBeNull();
+    expect(place("features", "lesson", "index.ts")).not.toBeNull();
+    expect(place("features", "lesson", "components", "index.tsx")).not.toBeNull();
+  });
+
+  it("allows the root barrel, known UI groups, and route or feature files", () => {
+    expect(place("components", "suryoye-ui", "index.ts")).toBeNull();
+    for (const group of ["controls", "display", "feedback", "layout", "overlays"]) {
+      expect(place("components", "suryoye-ui", group, "Pill.tsx")).toBeNull();
+    }
+    expect(place("app", "settings", "index.tsx")).toBeNull();
+    expect(place("features", "lesson", "LessonScreen.tsx")).toBeNull();
   });
 });

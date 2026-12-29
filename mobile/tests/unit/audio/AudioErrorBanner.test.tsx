@@ -17,7 +17,10 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
-  useAudioPlaybackState: () => mockUseAudioPlaybackState(),
+  useAudioErrorItemId: () => {
+    const state = mockUseAudioPlaybackState();
+    return state.status === "error" ? state.errorItemId : null;
+  },
 }));
 
 jest.mock("../../../src/engine/audio", () => ({

@@ -152,6 +152,7 @@ const styles = StyleSheet.create({
   },
   contrastCopy: {
     flex: 1,
+    minWidth: 0,
   },
   contrastHeading: {
     fontFamily: SURAYT_FONTS.latinBold,

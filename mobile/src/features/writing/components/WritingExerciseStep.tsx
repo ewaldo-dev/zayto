@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { NoticeBox, Pill, PillTone, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -15,6 +15,7 @@ import {
   WritingTarget,
 } from "../model/writingTypes";
 import { WritingCanvas } from "./WritingCanvas";
+import { WritingFeedbackStrip } from "./WritingFeedbackStrip";
 
 export interface WritingExerciseOutcome {
   passed: boolean;
@@ -110,13 +111,6 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
     });
   };
 
-  const scoreTone: PillTone =
-    ctrl.evaluation?.tier === "pass"
-      ? "solidSuccess"
-      : ctrl.evaluation?.tier === "close"
-        ? "solidTerracotta"
-        : "solidError";
-
   return (
     <View style={styles.container}>
       {/* Compact prompt card */}
@@ -186,21 +180,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
 
       {/* Live retry feedback when below 70% */}
       {ctrl.evaluation && !isLocked && (
-        <NoticeBox
-          tone={
-            ctrl.evaluation.tier === "pass"
-              ? "success"
-              : ctrl.evaluation.tier === "close"
-                ? "warning"
-                : "error"
-          }
-          live
-          icon={<Pill label={`${ctrl.evaluation.totalScore}%`} tone={scoreTone} size="sm" />}
-        >
-          <Text style={[styles.retryText, { color: theme.textPrimary }]}>
-            {ctrl.evaluation.feedbackNl}
-          </Text>
-        </NoticeBox>
+        <WritingFeedbackStrip evaluation={ctrl.evaluation} hintTextNl="" />
       )}
 
       {/* Action row: Wis + Controleer (and optional Doorgaan after failed attempt) */}
@@ -294,12 +274,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     includeFontPadding: true,
     writingDirection: "rtl",
-  },
-  retryText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    lineHeight: 17,
-    flexShrink: 1,
   },
   actionRow: {
     flexDirection: "row",

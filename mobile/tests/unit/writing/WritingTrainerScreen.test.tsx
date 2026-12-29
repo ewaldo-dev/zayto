@@ -6,8 +6,12 @@ import { WritingTrainerScreen } from "../../../src/features/writing/components/W
 import { useWritingTrainer } from "../../../src/features/writing/hooks/useWritingTrainer";
 import type { WritingTarget } from "../../../src/features/writing/model/writingTypes";
 
+const mockSafeAreaEdges = jest.fn();
 jest.mock("react-native-safe-area-context", () => ({
-  SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
+  SafeAreaView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => {
+    mockSafeAreaEdges(edges);
+    return children;
+  },
 }));
 
 jest.mock("expo-router", () => ({
@@ -132,6 +136,8 @@ describe("WritingTrainerScreen", () => {
     const { getByText } = await render(<Harness target={null} onBack={onBack} />);
 
     expect(getByText("Niet gevonden.")).toBeTruthy();
+    // Side insets come from the root stack; repeating them here would double the margin.
+    expect(mockSafeAreaEdges).toHaveBeenLastCalledWith(["top", "bottom"]);
     await fireEvent.press(getByText("Terug"));
     expect(onBack).toHaveBeenCalledTimes(1);
   });

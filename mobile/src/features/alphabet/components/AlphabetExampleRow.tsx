@@ -10,9 +10,6 @@ import { cleanSertoDisplay, padSertoText, SURAYT_FONTS } from "../../../theme/ty
 interface AlphabetExampleRowProps {
   example: AlphabetExampleItem;
   itemKey: string;
-  isLoading?: boolean;
-  isPlaying?: boolean;
-  hasError?: boolean;
   ownerToken?: symbol;
   showNoAudioTag?: boolean;
 }
@@ -24,22 +21,15 @@ interface AlphabetExampleRowProps {
 export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
   example,
   itemKey,
-  isLoading: isLoadingProp,
-  isPlaying: isPlayingProp,
-  hasError: hasErrorProp,
   ownerToken,
   showNoAudioTag = true,
 }) => {
   const theme = useSuryoyeTheme();
   const hasAudio = Boolean(example.audioUrl || example.audioAltUrl);
-  const hasExplicitAudioProps =
-    isLoadingProp !== undefined || isPlayingProp !== undefined || hasErrorProp !== undefined;
-  const itemStatus = useAudioItemPlaybackStatus(
-    hasExplicitAudioProps || !hasAudio ? null : itemKey
-  );
-  const isLoading = isLoadingProp !== undefined ? isLoadingProp : itemStatus === "loading";
-  const isPlaying = isPlayingProp !== undefined ? isPlayingProp : itemStatus === "playing";
-  const hasError = hasErrorProp !== undefined ? hasErrorProp : itemStatus === "error";
+  const itemStatus = useAudioItemPlaybackStatus(hasAudio ? itemKey : null);
+  const isLoading = itemStatus === "loading";
+  const isPlaying = itemStatus === "playing";
+  const hasError = itemStatus === "error";
 
   return (
     <Pressable
@@ -115,6 +105,7 @@ const styles = StyleSheet.create({
   },
   exampleLeft: {
     flex: 1,
+    minWidth: 0,
     paddingRight: 10,
   },
   exampleLatin: {

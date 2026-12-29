@@ -224,7 +224,7 @@ export default function AlphabetHubScreen() {
                   <Pill
                     label="Sluiten"
                     size="sm"
-                    tone="neutral"
+                    tone="elevated"
                     bordered
                     leadingIcon={<X size={13} color={theme.textSecondary} />}
                     accessibilityLabel="Sluit uitleg"

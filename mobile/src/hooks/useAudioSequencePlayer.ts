@@ -356,6 +356,9 @@ export function useAudioSequencePlayer(
   useEffect(() => {
     const ownerToken = ownerTokenRef.current;
     return () => {
+      // Invalidate pending resume() and finish callbacks so nothing restarts after unmount.
+      playbackGenRef.current += 1;
+      opGenRef.current += 1;
       suraytAudio.stopOwned(ownerToken);
       isAutoPlayingRef.current = false;
       activeIdxRef.current = null;

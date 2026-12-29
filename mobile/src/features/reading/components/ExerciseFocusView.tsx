@@ -229,7 +229,6 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
           )
         }
         onPress={() => setRevealed((prev) => !prev)}
-        labelStyle={styles.revealBtnText}
       />
 
       <ExerciseEvalRow status={status} onSelect={handleMarkAndAdvance} />
@@ -342,7 +341,6 @@ const styles = StyleSheet.create({
   },
   fieldNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   answerText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13.5, lineHeight: 20 },
-  revealBtnText: { fontSize: 13.5 },
   navRow: { flexDirection: "row", gap: 10 },
   navBtn: {
     flex: 1,

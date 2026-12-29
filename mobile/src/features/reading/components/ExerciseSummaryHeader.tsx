@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
 import { GoalProgressCard, Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
@@ -32,6 +32,8 @@ interface ExerciseSummaryHeaderProps {
   onResume: () => void;
 }
 
+const TAB_MIN_WIDTH = 84;
+
 const SCRIPT_LABELS: Record<ReadingScriptMode, string> = {
   both: "Beide schriften",
   serto: "Alleen Serto",
@@ -60,6 +62,9 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
   onResume,
 }) => {
   const theme = useSuryoyeTheme();
+  const { fontScale } = useWindowDimensions();
+  // Three tabs fit side by side at normal text size and wrap once large text needs the room.
+  const tabMinWidth = TAB_MIN_WIDTH * Math.max(1, fontScale);
 
   return (
     <View style={styles.wrap}>
@@ -101,6 +106,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
               style={[
                 styles.tabBtn,
                 {
+                  minWidth: tabMinWidth,
                   backgroundColor: isActive ? theme.primarySoft : theme.surfaceElevated,
                   borderColor: isActive ? theme.primary : isDone ? theme.olive : theme.border,
                 },
@@ -186,7 +192,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
 
         <Pill
           label={
-            filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: Alle"
+            filterMode === "practice" ? `Nog oefenen (${overall.practiceCount})` : "Filter: alle"
           }
           size="sm"
           tone={filterMode === "practice" ? "primary" : "elevated"}
@@ -211,6 +217,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 12 },
   tabRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   tabBtn: {
@@ -222,8 +229,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 2,
   },
-  tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5 },
-  tabMeta: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 10.5 },
+  tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12.5, textAlign: "center" },
+  tabMeta: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 10.5, textAlign: "center" },
   tabDuration: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 10 },
   controlsRow: {
     flexDirection: "row",

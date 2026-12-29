@@ -83,7 +83,10 @@ export default function AlphabetPracticeScreen() {
   const isCorrect = ctrl.selectedId === current?.correctOptionId;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.background }]}
+      edges={["top", "bottom"]}
+    >
       <View style={styles.headerRow}>
         <SessionTopBar
           progressPct={progressPct}
@@ -288,7 +291,7 @@ const styles = StyleSheet.create({
   body: {
     paddingHorizontal: 18,
     paddingTop: 10,
-    paddingBottom: 36,
+    paddingBottom: 24,
     ...centeredContentStyle,
   },
   promptTitle: {

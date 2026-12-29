@@ -131,7 +131,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
       <Animated.View
         style={[
           styles.fill,
-          { backgroundColor: fillColor ?? theme.primary, borderRadius: capRadius },
+          { backgroundColor: fillColor ?? theme.primaryIndicator, borderRadius: capRadius },
           fillStyle,
         ]}
       />

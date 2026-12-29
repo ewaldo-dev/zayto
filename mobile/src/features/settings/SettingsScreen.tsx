@@ -157,18 +157,15 @@ export default function SettingsScreen() {
           <NoticeBox
             tone="warning"
             icon={<MicOff size={15} color={theme.warningText} />}
-            style={styles.noticeOffset}
             action={
               !ctrl.micCanAskAgain ? (
                 <OpenSettingsButton onPress={ctrl.openMicSettings} />
               ) : undefined
             }
           >
-            <Text style={[styles.statusText, { color: theme.warningText }]}>
-              {ctrl.micCanAskAgain
-                ? "Microfoontoegang is nog niet verleend voor spreekopdrachten."
-                : "Microfoontoegang staat uit in je toestelinstellingen."}
-            </Text>
+            {ctrl.micCanAskAgain
+              ? "Microfoontoegang is nog niet verleend voor spreekopdrachten."
+              : "Microfoontoegang staat uit in je toestelinstellingen."}
           </NoticeBox>
         ) : null}
 
@@ -203,16 +200,10 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         {ctrl.pendingCount > 0 ? (
-          <NoticeBox
-            tone="warning"
-            icon={<CloudUpload size={15} color={theme.warningText} />}
-            style={styles.noticeOffset}
-          >
-            <Text style={[styles.statusText, { color: theme.warningText }]}>
-              {ctrl.pendingCount === 1
-                ? "1 melding wacht op internet"
-                : `${ctrl.pendingCount} meldingen wachten op internet`}
-            </Text>
+          <NoticeBox tone="warning" icon={<CloudUpload size={15} color={theme.warningText} />}>
+            {ctrl.pendingCount === 1
+              ? "1 melding wacht op internet"
+              : `${ctrl.pendingCount} meldingen wachten op internet`}
           </NoticeBox>
         ) : null}
 
@@ -221,7 +212,6 @@ export default function SettingsScreen() {
             tone="error"
             live
             icon={<AlertTriangle size={15} color={theme.errorText} />}
-            style={styles.noticeOffset}
             action={
               <Pill
                 label={ctrl.retrying ? "Bezig..." : "Opnieuw"}
@@ -233,11 +223,9 @@ export default function SettingsScreen() {
               />
             }
           >
-            <Text style={[styles.statusText, { color: theme.errorText }]}>
-              {ctrl.failedCount === 1
-                ? "1 melding kon niet worden verstuurd"
-                : `${ctrl.failedCount} meldingen konden niet worden verstuurd`}
-            </Text>
+            {ctrl.failedCount === 1
+              ? "1 melding kon niet worden verstuurd"
+              : `${ctrl.failedCount} meldingen konden niet worden verstuurd`}
           </NoticeBox>
         ) : null}
 
@@ -386,15 +374,6 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 32,
     gap: 18,
-  },
-  noticeOffset: {
-    marginTop: -8,
-  },
-  statusText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    lineHeight: 17,
-    flexShrink: 1,
   },
   versionFooter: {
     fontFamily: SURAYT_FONTS.latinRegular,

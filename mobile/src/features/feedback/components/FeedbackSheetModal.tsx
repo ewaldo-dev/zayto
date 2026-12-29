@@ -149,7 +149,7 @@ function FeedbackFormContent({
             onValueChange={setIncludeScreenshot}
             disabled={submitting}
             accessibilityLabel="Screenshot meesturen"
-            trackColor={{ false: theme.border, true: theme.primary }}
+            trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
             thumbColor={theme.onPrimary}
           />
         </SurfaceCard>
@@ -172,7 +172,7 @@ function FeedbackFormContent({
           onValueChange={setIncludeActivityTrail}
           disabled={submitting}
           accessibilityLabel="Laatste schermen en acties meesturen"
-          trackColor={{ false: theme.border, true: theme.primary }}
+          trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
           thumbColor={theme.onPrimary}
         />
       </SurfaceCard>
@@ -242,7 +242,9 @@ export function FeedbackSheetModal({
           onClose={onClose}
           onRetry={onRetryError}
         />
-      ) : (
+      ) : null}
+      {/* Stays mounted behind the result so a failed save never loses the draft. */}
+      <View style={submitResult ? styles.hidden : undefined}>
         <FeedbackFormContent
           key={sessionKey}
           screenshotUri={screenshotUri}
@@ -250,12 +252,15 @@ export function FeedbackSheetModal({
           submitting={submitting}
           onSubmit={onSubmit}
         />
-      )}
+      </View>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
+  hidden: {
+    display: "none",
+  },
   formContent: {
     gap: 12,
   },

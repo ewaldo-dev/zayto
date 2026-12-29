@@ -86,11 +86,13 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
                 hitSlop={8}
                 onPress={() => onPressPlay(index)}
                 accessibilityLabel={
-                  isPlayingAudio || isLoadingAudio
-                    ? `Pauzeer zin ${index + 1}`
-                    : isPausedAudio
-                      ? `Hervat zin ${index + 1}`
-                      : `Speel zin ${index + 1}`
+                  isLoadingAudio
+                    ? `Zin ${index + 1} wordt geladen`
+                    : isPlayingAudio
+                      ? `Pauzeer zin ${index + 1}`
+                      : isPausedAudio
+                        ? `Hervat zin ${index + 1}`
+                        : `Speel zin ${index + 1}`
                 }
               />
             )}

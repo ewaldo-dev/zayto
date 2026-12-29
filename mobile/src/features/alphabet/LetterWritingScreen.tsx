@@ -133,7 +133,6 @@ export default function LetterWritingScreen() {
                   styles.formTileGlyph,
                   { color: isSelected ? theme.primaryText : theme.textPrimary },
                 ]}
-                numberOfLines={1}
               >
                 {padSertoText(previewGlyph)}
               </Text>
@@ -146,7 +145,6 @@ export default function LetterWritingScreen() {
                   fontFamily: isSelected ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
                 },
               ]}
-              numberOfLines={1}
             >
               {opt.labelNl}
             </Text>
@@ -193,6 +191,7 @@ const styles = StyleSheet.create({
   },
   formTile: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 7,
@@ -205,6 +204,7 @@ const styles = StyleSheet.create({
     lineHeight: 44,
     paddingHorizontal: 4,
     includeFontPadding: true,
+    writingDirection: "rtl",
     textAlign: "center",
   },
   formTileHiddenGlyph: {

@@ -403,9 +403,6 @@ const styles = StyleSheet.create({
   glossMeta: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaChip: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   groupBlock: { gap: 8, marginTop: 4 },
-  groupHeader: {
-    paddingHorizontal: 2,
-  },
   groupList: { gap: 10 },
   surcofoRowCard: {
     flexDirection: "row",

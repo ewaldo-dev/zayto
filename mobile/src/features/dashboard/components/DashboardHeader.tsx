@@ -1,0 +1,145 @@
+import { StyleSheet, Text, View } from "react-native";
+import { Flame, Settings } from "lucide-react-native";
+import { LevelBadge, PILL_ICON_SIZE, Pill, PressableScale, resolvePillColors } from "@suryoye-ui";
+import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { getLevelProgress } from "../../../engine/levels";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
+
+function getTimeBasedSuraytGreeting() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return {
+      serto: "ܒܪܺܝܟ݂ ܨܰܦܪܐ",
+      latin: "Brix ṣafro",
+      nl: "Goedemorgen",
+    };
+  }
+  if (hour >= 18 || hour < 5) {
+    return {
+      serto: "ܒܪܺܝܟ݂ ܪܰܡܫܐ",
+      latin: "Brix ramšo",
+      nl: "Goedenavond",
+    };
+  }
+  return {
+    serto: "ܫܠܳܡܐ ܥܰܠܽܘܟ݂",
+    latin: "Šlomo ʻalux",
+    nl: "Welkom terug",
+  };
+}
+
+interface DashboardHeaderProps {
+  totalXp: number;
+  currentStreak: number;
+  dailyGoalReached: boolean;
+  latinOnlyGreeting: boolean;
+  onOpenSettings: () => void;
+}
+
+/** Surayt greeting with the settings button and the streak and level pills. */
+export function DashboardHeader({
+  totalXp,
+  currentStreak,
+  dailyGoalReached,
+  latinOnlyGreeting,
+  onOpenSettings,
+}: DashboardHeaderProps) {
+  const theme = useSuryoyeTheme();
+  const levelProg = getLevelProgress(totalXp);
+  const greeting = getTimeBasedSuraytGreeting();
+  const tone = dailyGoalReached ? "olive" : "gold";
+  const colors = resolvePillColors(tone, theme);
+
+  return (
+    <View style={styles.heroHeader}>
+      <View style={styles.greetingWrap}>
+        <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
+          {greeting.nl.toUpperCase()}
+        </Text>
+        <DualScriptText
+          serto={greeting.serto}
+          latin={greeting.latin}
+          variant="xl"
+          bold
+          forceMode={latinOnlyGreeting ? "latin_only" : undefined}
+        />
+      </View>
+
+      <View style={styles.headerActions}>
+        <PressableScale
+          onPress={onOpenSettings}
+          accessibilityRole="button"
+          accessibilityLabel="Instellingen"
+          style={styles.settingsBtn}
+        >
+          <Settings size={21} color={theme.textSecondary} />
+        </PressableScale>
+
+        <View style={styles.headerPills}>
+          <Pill
+            label={`${currentStreak}`}
+            tone={tone}
+            size="md"
+            accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
+            leadingIcon={
+              <Flame
+                size={PILL_ICON_SIZE.md}
+                color={colors.text}
+                fill={tone === "olive" ? theme.olive : colors.text}
+              />
+            }
+          />
+
+          <Pill
+            label={`Lvl ${levelProg.level}`}
+            tone="elevated"
+            size="md"
+            accessibilityLabel={`Level ${levelProg.level}`}
+            leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  settingsBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+  },
+  heroHeader: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 10,
+    marginBottom: 8,
+  },
+  greetingWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  greetingNl: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+    lineHeight: 15,
+    letterSpacing: 1.1,
+  },
+  headerActions: {
+    alignItems: "flex-end",
+    gap: 8,
+    flexShrink: 0,
+  },
+  headerPills: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+});

@@ -19,14 +19,16 @@ export {
   PHONETIC_MIRROR_BY_ORDER,
   VISUAL_SHAPE_CUE_BY_ORDER,
 };
+export { buildScriptLessonDeck } from "./scriptLessonDeckBuilder";
 export {
-  buildScriptLessonDeck,
   buildScriptRemediationDeck,
   buildScriptSpeakingCatchUpDeck,
   buildSingleItemWeakDeck,
+} from "./scriptPracticeDeckBuilder";
+export {
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
-} from "./scriptLessonDeckBuilder";
+} from "./scriptDeckTransforms";
 
 export type ScriptLessonId =
   | "script_01_letters_a"

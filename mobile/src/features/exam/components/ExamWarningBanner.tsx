@@ -5,7 +5,7 @@ import { NoticeBox, resolveNoticeBoxColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
-export type ExamWarningBannerTone = "error" | "terracotta";
+export type ExamWarningBannerTone = "error" | "warning";
 
 export interface ExamWarningBannerProps {
   message: string;
@@ -24,15 +24,14 @@ export const ExamWarningBanner: React.FC<ExamWarningBannerProps> = ({
   style,
 }) => {
   const theme = useSuryoyeTheme();
-  const noticeTone = tone === "terracotta" ? "warning" : "error";
-  const colors = resolveNoticeBoxColors(noticeTone, theme);
+  const colors = resolveNoticeBoxColors(tone, theme);
 
   return (
     <NoticeBox
-      tone={noticeTone}
+      tone={tone}
       live
       icon={<AlertTriangle size={15} color={colors.title} />}
-      style={[styles.banner, style]}
+      style={style}
     >
       <Text selectable={false} style={[styles.text, { color: colors.title }]}>
         {message}
@@ -42,15 +41,10 @@ export const ExamWarningBanner: React.FC<ExamWarningBannerProps> = ({
 };
 
 const styles = StyleSheet.create({
-  banner: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
   text: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 19,
     flexShrink: 1,
   },
 });

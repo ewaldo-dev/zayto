@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useRootAppBootstrap } from "../hooks/useRootAppBootstrap";
 import { useSuryoyeTheme } from "../theme/colors";
@@ -23,6 +24,7 @@ if (I18nManager.isRTL) {
 
 function RootLayout() {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
   const { dbReady, dbError, retryInit } = useRootAppBootstrap();
 
   const [fontsLoaded] = useFonts({
@@ -68,11 +70,22 @@ function RootLayout() {
             <Stack
               screenOptions={{
                 headerShown: false,
-                contentStyle: { backgroundColor: theme.background },
+                contentStyle: {
+                  backgroundColor: theme.background,
+                  paddingLeft: insets.left,
+                  paddingRight: insets.right,
+                },
                 animation: "fade_from_bottom",
               }}
             >
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="(tabs)"
+                options={{
+                  headerShown: false,
+                  // The tab layout and AdaptiveTabBar apply their own side insets.
+                  contentStyle: { backgroundColor: theme.background },
+                }}
+              />
               <Stack.Screen
                 name="onboarding"
                 options={{ headerShown: false, gestureEnabled: false }}

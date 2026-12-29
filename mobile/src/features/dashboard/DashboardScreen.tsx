@@ -5,20 +5,11 @@ import { useRouter } from "expo-router";
 import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
 import { progressBackupRepository } from "../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers, Settings } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
-import { getLevelProgress } from "../../engine/levels";
-import { DualScriptText } from "../../components/typography/DualScriptText";
-import {
-  LevelBadge,
-  PILL_ICON_SIZE,
-  Pill,
-  PressableScale,
-  resolvePillColors,
-  SurfaceCard,
-} from "@suryoye-ui";
+import { SurfaceCard } from "@suryoye-ui";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
@@ -26,32 +17,10 @@ import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
 import { DailyGoalStrip } from "./components/DailyGoalStrip";
 import { DashboardBackupNoticeCard } from "./components/DashboardBackupNoticeCard";
-import { formatDueCountsNl } from "../review/model/reviewDueModel";
+import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
+import { DashboardQuickTiles } from "./components/DashboardQuickTiles";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
-
-function getTimeBasedSuraytGreeting() {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) {
-    return {
-      serto: "ܒܪܺܝܟ݂ ܨܰܦܪܐ",
-      latin: "Brix ṣafro",
-      nl: "Goedemorgen",
-    };
-  }
-  if (hour >= 18 || hour < 5) {
-    return {
-      serto: "ܒܪܺܝܟ݂ ܪܰܡܫܐ",
-      latin: "Brix ramšo",
-      nl: "Goedenavond",
-    };
-  }
-  return {
-    serto: "ܫܠܳܡܐ ܥܰܠܽܘܟ݂",
-    latin: "Šlomo ʻalux",
-    nl: "Welkom terug",
-  };
-}
 
 export default function DashboardScreen() {
   const theme = useSuryoyeTheme();
@@ -79,18 +48,10 @@ export default function DashboardScreen() {
     onboardingPrefs,
     refreshSnapshot,
   } = useDashboardSnapshot({ enabled: !welcomeBackPending });
-  const levelProg = getLevelProgress(totalXp);
-  const greeting = getTimeBasedSuraytGreeting();
-
-  const dailyGoalReached = todayXp >= dailyGoalXp;
-  const tone = dailyGoalReached ? "olive" : "gold";
-  const colors = resolvePillColors(tone, theme);
   const wordDueCount = breakdown.dueNowCount;
   const totalDueCount = wordDueCount + scriptDueCount;
   const totalLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const hasReviewActivity = totalLearned > 0 || scriptLearnedCount > 0 || totalDueCount > 0;
-  const totalWordsLabel =
-    dictionaryWordCount > 0 ? dictionaryWordCount.toLocaleString("nl-NL") : null;
   const showWordOfTheDay =
     Boolean(wordOfTheDay) &&
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
@@ -207,6 +168,11 @@ export default function DashboardScreen() {
     router.push("/(tabs)/review");
   };
 
+  const openDictionary = () => {
+    triggerImpactHaptic("light");
+    router.push("/(tabs)/dictionary");
+  };
+
   const openStats = () => {
     triggerSelectionHaptic();
     router.push("/(tabs)/stats");
@@ -221,55 +187,13 @@ export default function DashboardScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* 1. Compact Top Header: Surayt greeting + Settings icon & Streak/Level Pills */}
-        <View style={styles.heroHeader}>
-          <View style={styles.greetingWrap}>
-            <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
-              {greeting.nl.toUpperCase()}
-            </Text>
-            <DualScriptText
-              serto={greeting.serto}
-              latin={greeting.latin}
-              variant="xl"
-              bold
-              forceMode={isBrandNewScriptLearner ? "latin_only" : undefined}
-            />
-          </View>
-
-          <View style={styles.headerActions}>
-            <PressableScale
-              onPress={openSettings}
-              accessibilityRole="button"
-              accessibilityLabel="Instellingen"
-              style={styles.settingsBtn}
-            >
-              <Settings size={21} color={theme.textSecondary} />
-            </PressableScale>
-
-            <View style={styles.headerPills}>
-              <Pill
-                label={`${currentStreak}`}
-                tone={tone}
-                size="md"
-                accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
-                leadingIcon={
-                  <Flame
-                    size={PILL_ICON_SIZE.md}
-                    color={colors.text}
-                    fill={tone === "olive" ? theme.olive : colors.text}
-                  />
-                }
-              />
-
-              <Pill
-                label={`Lvl ${levelProg.level}`}
-                tone="elevated"
-                size="md"
-                accessibilityLabel={`Level ${levelProg.level}`}
-                leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
-              />
-            </View>
-          </View>
-        </View>
+        <DashboardHeader
+          totalXp={totalXp}
+          currentStreak={currentStreak}
+          dailyGoalReached={todayXp >= dailyGoalXp}
+          latinOnlyGreeting={isBrandNewScriptLearner}
+          onOpenSettings={openSettings}
+        />
 
         {/* 2. Adaptive Primary Action Hero Card */}
         {progress.primaryAction && (
@@ -348,79 +272,14 @@ export default function DashboardScreen() {
 
         {/* 4. 2-Column Bento Grid (unlocked after first lesson to avoid day-1 choice overload) */}
         {!isBrandNewScriptLearner && (
-          <View style={styles.bentoRow}>
-            <PressableScale
-              onPress={openReview}
-              accessibilityRole="button"
-              borderRadius={16}
-              showPressTint
-              activeScale={0.97}
-              style={[
-                styles.bentoTile,
-                {
-                  backgroundColor: hasReviewActivity ? theme.oliveSoft : theme.surfaceElevated,
-                  borderColor: hasReviewActivity ? theme.olive : theme.border,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.bentoIconWrap,
-                  { backgroundColor: hasReviewActivity ? theme.olive : theme.surface },
-                ]}
-              >
-                {!hasReviewActivity || totalDueCount > 0 ? (
-                  <Layers size={18} color={!hasReviewActivity ? theme.textMuted : theme.onOlive} />
-                ) : (
-                  <CheckCircle2 size={18} color={theme.onOlive} />
-                )}
-              </View>
-
-              {hasReviewActivity && (
-                <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
-                  {totalDueCount > 0 ? totalDueCount : "Klaar"}
-                </Text>
-              )}
-              <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Oefenen</Text>
-              <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
-                {totalDueCount > 0
-                  ? formatDueCountsNl(wordDueCount, scriptDueCount)
-                  : hasReviewActivity
-                    ? "Alles bijgewerkt"
-                    : "Beschikbaar na les 1"}
-              </Text>
-            </PressableScale>
-
-            <PressableScale
-              onPress={() => {
-                triggerImpactHaptic("light");
-                router.push("/(tabs)/dictionary");
-              }}
-              accessibilityRole="button"
-              borderRadius={16}
-              showPressTint
-              activeScale={0.97}
-              style={[
-                styles.bentoTile,
-                {
-                  backgroundColor: theme.goldSoft,
-                  borderColor: theme.goldBorder,
-                },
-              ]}
-            >
-              <View style={[styles.bentoIconWrap, { backgroundColor: theme.saffron }]}>
-                <BookOpen size={18} color={theme.onSaffron} />
-              </View>
-
-              {totalWordsLabel && (
-                <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
-                  {totalWordsLabel}
-                </Text>
-              )}
-              <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Woordenboek</Text>
-              <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>Zoek & luister</Text>
-            </PressableScale>
-          </View>
+          <DashboardQuickTiles
+            wordDueCount={wordDueCount}
+            scriptDueCount={scriptDueCount}
+            hasReviewActivity={hasReviewActivity}
+            dictionaryWordCount={dictionaryWordCount}
+            onOpenReview={openReview}
+            onOpenDictionary={openDictionary}
+          />
         )}
 
         {/* 5. Word of the Day: Audio Spotlight Card (unlocked after first milestone) */}
@@ -440,80 +299,10 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 28,
   },
-  settingsBtn: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 10,
-  },
-  heroHeader: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: 10,
-    marginBottom: 8,
-  },
-  greetingWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  greetingNl: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 1.1,
-  },
-  headerActions: {
-    alignItems: "flex-end",
-    gap: 8,
-    flexShrink: 0,
-  },
-  headerPills: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    flexWrap: "wrap",
-    gap: 8,
-  },
   progressBentoRow: {
     flexDirection: "row",
     gap: 12,
     marginBottom: 14,
-  },
-  bentoRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 14,
-  },
-  bentoTile: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 15,
-  },
-  bentoIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  bentoMetric: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 22,
-    marginBottom: 2,
-  },
-  bentoTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-  },
-  bentoSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 2,
   },
   scriptShortcuts: {
     gap: 8,

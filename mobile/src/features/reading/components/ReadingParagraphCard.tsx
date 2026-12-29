@@ -23,13 +23,14 @@ interface ReadingParagraphCardProps {
   isPlaying: boolean;
   isPaused?: boolean;
   showAllTranslations: boolean;
-  revealedSentNl: Record<string, boolean>;
-  peekedSentences: Record<string, boolean>;
+  /** Toggled sentences of this part only; undefined while nothing was toggled. */
+  revealedSentNl?: Record<number, boolean>;
+  peekedSentences?: Record<number, boolean>;
   onPlayAudio: (paragraphIndex: number) => void;
   onOpenParagraphGlossary: (paraNums: number[]) => void;
   onPressGlossaryWord: (item: ReadingGlossaryItem, paraNums: number[]) => void;
-  onToggleSentenceNl: (sentKey: string) => void;
-  onToggleSentencePeek: (sentKey: string) => void;
+  onToggleSentenceNl: (paragraphIndex: number, sentenceIndex: number) => void;
+  onToggleSentencePeek: (paragraphIndex: number, sentenceIndex: number) => void;
 }
 
 /**
@@ -78,7 +79,7 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
                 size="sm"
                 tone={isPlaying ? "solidPrimary" : "primary"}
                 bordered
-                haptic
+                haptic={isPlaying || isPaused}
                 hitSlop={PILL_ROW_HIT_SLOP}
                 onPress={() => onPlayAudio(paragraphIndex)}
                 leadingIcon={
@@ -115,10 +116,10 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
               scriptMode={scriptMode}
               glossaryByNum={glossaryByNum}
               isFirstInParagraph={sIdx === 0}
-              isNlRevealed={showAllTranslations || Boolean(revealedSentNl[sentKey])}
-              isLatinPeeked={Boolean(peekedSentences[sentKey])}
-              onToggleNl={() => onToggleSentenceNl(sentKey)}
-              onToggleLatinPeek={() => onToggleSentencePeek(sentKey)}
+              isNlRevealed={showAllTranslations || Boolean(revealedSentNl?.[sIdx])}
+              isLatinPeeked={Boolean(peekedSentences?.[sIdx])}
+              onToggleNl={() => onToggleSentenceNl(paragraphIndex, sIdx)}
+              onToggleLatinPeek={() => onToggleSentencePeek(paragraphIndex, sIdx)}
               onPressGlossaryWord={(gItem) => onPressGlossaryWord(gItem, paraNums)}
             />
           );

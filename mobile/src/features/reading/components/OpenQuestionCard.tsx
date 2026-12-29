@@ -197,12 +197,9 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
       )}
 
       {revealAnswer && Boolean(row.answerNl) && (
-        <View
-          style={[styles.answerBox, { backgroundColor: theme.oliveSoft, borderColor: theme.olive }]}
-        >
-          <Text style={[styles.boxLabel, { color: theme.oliveText }]}>Modelantwoord</Text>
-          <Text style={[styles.boxText, { color: theme.textPrimary }]}>{row.answerNl}</Text>
-        </View>
+        <NoticeBox tone="success" title="Modelantwoord">
+          {row.answerNl}
+        </NoticeBox>
       )}
 
       {showEval && (
@@ -251,20 +248,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   actionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  answerBox: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 3,
-  },
-  boxLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10.5,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  boxText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
   evalDivider: {
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,

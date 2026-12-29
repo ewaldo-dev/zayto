@@ -1,4 +1,3 @@
-import { StyleSheet } from "react-native";
 import { Settings } from "lucide-react-native";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { SuryoyeButton } from "./SuryoyeButton";
@@ -19,13 +18,6 @@ export function OpenSettingsButton({ onPress }: OpenSettingsButtonProps) {
       icon={<Settings size={15} color={theme.textPrimary} />}
       onPress={onPress}
       accessibilityLabel="Open instellingen van dit toestel"
-      style={styles.button}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    alignSelf: "center",
-  },
-});

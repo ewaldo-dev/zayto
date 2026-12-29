@@ -33,19 +33,31 @@ export function removeAudioSubscription(sub: EventSubscription | null): void {
   }
 }
 
-export function disposeManagedAudioPlayer(managed: ManagedAudioPlayer): void {
+const disposedPlayers = new WeakSet<ManagedAudioPlayer>();
+
+function ignoreErrors(cleanup: () => void): void {
   try {
-    if (managed.kind === "native") {
-      managed.player.pause();
-      managed.player.remove();
-    } else {
-      managed.audio.onended = null;
-      managed.audio.onerror = null;
-      managed.audio.pause();
-    }
+    cleanup();
   } catch {
     // Ignore cleanup errors on already-disposed players.
   }
+}
+
+/** Idempotent: a second call for the same managed player does nothing. */
+export function disposeManagedAudioPlayer(managed: ManagedAudioPlayer): void {
+  if (disposedPlayers.has(managed)) return;
+  disposedPlayers.add(managed);
+  if (managed.kind === "native") {
+    ignoreErrors(() => managed.player.pause());
+    ignoreErrors(() => managed.player.remove());
+  } else {
+    releaseWebAudioElement(managed.audio);
+  }
+}
+
+export function disposeCreatedPlayer(created: CreatedManagedPlayer): void {
+  removeAudioSubscription(created.subscription);
+  disposeManagedAudioPlayer(created.managed);
 }
 
 export function releaseWebAudioElement(audio: HTMLAudioElement): void {
@@ -78,7 +90,12 @@ export async function createAndStartManagedPlayer(
         callbacks.onError();
       }
     };
-    await webAudio.play();
+    try {
+      await webAudio.play();
+    } catch (error) {
+      releaseWebAudioElement(webAudio);
+      throw error;
+    }
     if (!callbacks.isCurrent()) {
       releaseWebAudioElement(webAudio);
       return null;
@@ -105,10 +122,15 @@ export async function createAndStartManagedPlayer(
     }
   });
 
-  if (playbackRate !== 1.0) {
-    player.setPlaybackRate(playbackRate);
+  const created: CreatedManagedPlayer = { managed: { kind: "native", player }, subscription };
+  try {
+    if (playbackRate !== 1.0) {
+      player.setPlaybackRate(playbackRate);
+    }
+    player.play();
+  } catch (error) {
+    disposeCreatedPlayer(created);
+    throw error;
   }
-  player.play();
-
-  return { managed: { kind: "native", player }, subscription };
+  return created;
 }

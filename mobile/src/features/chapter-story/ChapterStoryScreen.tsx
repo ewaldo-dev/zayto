@@ -9,6 +9,7 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { StoryCompletionView } from "./components/StoryCompletionView";
 import { StoryComprehensionView } from "./components/StoryComprehensionView";
 import { StoryIntroView } from "./components/StoryIntroView";
 import { StoryReadingView } from "./components/StoryReadingView";
@@ -72,17 +73,11 @@ export default function ChapterStoryScreen() {
 
   if (ctrl.phase === "complete") {
     return (
-      <StoryComprehensionView
+      <StoryCompletionView
         storyTitleNl={story.titleNl}
-        questions={ctrl.shuffledQuestions}
-        questionIndex={ctrl.questionIndex}
-        answersByQuestionId={ctrl.answersByQuestionId}
+        totalCount={ctrl.shuffledQuestions.length}
         correctCount={ctrl.correctAnswersCount}
-        isComplete
         completionResult={ctrl.completionResult}
-        onSelectAnswer={ctrl.handleSelectAnswer}
-        onAdvance={ctrl.handleAdvanceQuestion}
-        onReturnToStory={ctrl.returnToStoryFromQuestions}
         onFinishToPath={handleBack}
         onOpenPostReview={ctrl.handleOpenPostCompletionReview}
         onRestartStory={ctrl.handleRestartStory}
@@ -109,7 +104,6 @@ export default function ChapterStoryScreen() {
             fullWidth
             progressPct={storyProgressPct}
             trackColor={theme.surface}
-            fillColor={theme.primary}
             height={4}
             radius={0}
           />
@@ -140,19 +134,12 @@ export default function ChapterStoryScreen() {
       {ctrl.phase === "questions" && (
         <View style={[styles.mainWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
           <StoryComprehensionView
-            storyTitleNl={story.titleNl}
             questions={ctrl.shuffledQuestions}
             questionIndex={ctrl.questionIndex}
             answersByQuestionId={ctrl.answersByQuestionId}
-            correctCount={ctrl.correctAnswersCount}
-            isComplete={false}
-            completionResult={ctrl.completionResult}
             onSelectAnswer={ctrl.handleSelectAnswer}
             onAdvance={ctrl.handleAdvanceQuestion}
             onReturnToStory={ctrl.returnToStoryFromQuestions}
-            onFinishToPath={handleBack}
-            onOpenPostReview={ctrl.handleOpenPostCompletionReview}
-            onRestartStory={ctrl.handleRestartStory}
           />
         </View>
       )}

@@ -112,7 +112,6 @@ export const WritingStageStepper: React.FC<WritingStageStepperProps> = ({
                     isActive || isDone ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
                 },
               ]}
-              numberOfLines={1}
             >
               {item.labelNl}
             </Text>
@@ -131,6 +130,7 @@ const styles = StyleSheet.create({
   },
   stepColumn: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
     paddingVertical: 2,
   },

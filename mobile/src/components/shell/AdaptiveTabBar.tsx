@@ -1,14 +1,6 @@
-import React, { useEffect } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import React from "react";
+import { Keyboard, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { Tabs } from "expo-router";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "@/theme/colors";
@@ -19,6 +11,7 @@ import {
   type NavigationLayoutMode,
 } from "@/theme/layout";
 import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "@/theme/typography";
+import { AdaptiveTabItem } from "./AdaptiveTabItem";
 
 export type ExpoTabsBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>
@@ -32,79 +25,6 @@ const COMPACT_RAIL_HEIGHT_THRESHOLD = 460;
 const SIDEBAR_SERTO_FONT_SIZE = 22;
 const SIDEBAR_SERTO_LINE_HEIGHT = Math.round(SIDEBAR_SERTO_FONT_SIZE * SERTO_LINE_HEIGHT_SCALE);
 const ZAYTO_SERTO_WORDMARK = padSertoText("ܙܰܝܬܳܐ");
-const TAB_LABEL_MAX_FONT_SCALE = 1.15;
-
-const PILL_ANIMATION_DURATION_MS = 170;
-const PILL_INACTIVE_SCALE_X = 0.72;
-const PILL_RADIUS_STANDARD = 16;
-const PILL_RADIUS_COMPACT = 14;
-const SIDEBAR_ITEM_RADIUS = 16;
-
-interface TabIconPillProps {
-  routeName: string;
-  focused: boolean;
-  compact: boolean;
-  activeBg: string;
-  children: React.ReactNode;
-}
-
-/**
- * Material 3 stadium pill indicator behind the tab icon.
- * Animates only a dedicated GPU background layer (scaleX + opacity) so the
- * icon stays crisp and never scales.
- */
-function TabIconPill({ routeName, focused, compact, activeBg, children }: TabIconPillProps) {
-  const reducedMotion = useReducedMotion();
-  const progress = useSharedValue(focused ? 1 : 0);
-
-  useEffect(() => {
-    const target = focused ? 1 : 0;
-    if (reducedMotion) {
-      cancelAnimation(progress);
-      progress.value = target;
-    } else {
-      progress.value = withTiming(target, {
-        duration: PILL_ANIMATION_DURATION_MS,
-        easing: Easing.out(Easing.cubic),
-      });
-    }
-    return () => {
-      cancelAnimation(progress);
-    };
-  }, [focused, progress, reducedMotion]);
-
-  const animatedBgStyle = useAnimatedStyle(() => {
-    const value = reducedMotion ? (focused ? 1 : 0) : progress.value;
-    return {
-      opacity: value,
-      transform: [
-        {
-          scaleX: PILL_INACTIVE_SCALE_X + (1 - PILL_INACTIVE_SCALE_X) * value,
-        },
-      ],
-    };
-  }, [focused, reducedMotion]);
-
-  return (
-    <View
-      testID={`nav-pill-${routeName}`}
-      style={[styles.iconPill, compact && styles.iconPillCompact]}
-    >
-      <Animated.View
-        testID={`nav-pill-bg-${routeName}`}
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          styles.iconPillBg,
-          compact && styles.iconPillBgCompact,
-          { backgroundColor: activeBg },
-          animatedBgStyle,
-        ]}
-      />
-      {children}
-    </View>
-  );
-}
 
 /**
  * Renders a soft 12px gradient fade directly above the bottom tab bar so
@@ -142,6 +62,7 @@ export function AdaptiveTabBar({
 }: AdaptiveTabBarProps) {
   const theme = useSuryoyeTheme();
   const { height: windowHeight } = useWindowDimensions();
+  const isCompactRail = mode === "rail" && windowHeight < COMPACT_RAIL_HEIGHT_THRESHOLD;
 
   const renderTabItem = (route: (typeof state.routes)[number], index: number) => {
     const descriptor = descriptors[route.key];
@@ -163,6 +84,7 @@ export function AdaptiveTabBar({
         canPreventDefault: true,
       });
       if (!focused && !event.defaultPrevented) {
+        Keyboard.dismiss();
         navigateToTab(route.key);
       }
     };
@@ -182,119 +104,19 @@ export function AdaptiveTabBar({
         })
       : null;
 
-    if (mode === "sidebar") {
-      return (
-        <Pressable
-          key={route.key}
-          testID={`nav-tab-${route.name}`}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: focused }}
-          accessibilityLabel={accessibilityLabel}
-          onPress={handlePress}
-          onLongPress={handleLongPress}
-          style={({ pressed }) => [
-            styles.sidebarItem,
-            {
-              backgroundColor: focused
-                ? theme.primarySoft
-                : pressed
-                  ? theme.pressTint
-                  : "transparent",
-            },
-          ]}
-        >
-          <View style={styles.sidebarIconWrap}>{iconNode}</View>
-          <Text
-            style={[
-              styles.sidebarLabel,
-              {
-                color: tintColor,
-                fontFamily: focused ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
-              },
-            ]}
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-        </Pressable>
-      );
-    }
-
-    if (mode === "rail") {
-      const isCompactHeight = windowHeight < COMPACT_RAIL_HEIGHT_THRESHOLD;
-      return (
-        <Pressable
-          key={route.key}
-          testID={`nav-tab-${route.name}`}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: focused }}
-          accessibilityLabel={accessibilityLabel}
-          onPress={handlePress}
-          onLongPress={handleLongPress}
-          style={({ pressed }) => [
-            styles.railItem,
-            isCompactHeight && styles.railItemCompact,
-            pressed && !focused ? { opacity: 0.78 } : null,
-          ]}
-        >
-          <TabIconPill
-            routeName={route.name}
-            focused={focused}
-            compact={isCompactHeight}
-            activeBg={theme.primarySoft}
-          >
-            {iconNode}
-          </TabIconPill>
-          <Text
-            style={[
-              styles.compactLabel,
-              {
-                color: tintColor,
-                fontFamily: focused ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
-              },
-            ]}
-            numberOfLines={1}
-            maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_SCALE}
-          >
-            {title}
-          </Text>
-        </Pressable>
-      );
-    }
-
     return (
-      <Pressable
+      <AdaptiveTabItem
         key={route.key}
-        testID={`nav-tab-${route.name}`}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: focused }}
+        routeName={route.name}
+        mode={mode}
+        focused={focused}
+        compact={isCompactRail}
+        title={title}
         accessibilityLabel={accessibilityLabel}
+        icon={iconNode}
         onPress={handlePress}
         onLongPress={handleLongPress}
-        style={({ pressed }) => [styles.bottomItem, pressed && !focused ? { opacity: 0.78 } : null]}
-      >
-        <TabIconPill
-          routeName={route.name}
-          focused={focused}
-          compact={false}
-          activeBg={theme.primarySoft}
-        >
-          {iconNode}
-        </TabIconPill>
-        <Text
-          style={[
-            styles.compactLabel,
-            {
-              color: tintColor,
-              fontFamily: focused ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
-            },
-          ]}
-          numberOfLines={1}
-          maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_SCALE}
-        >
-          {title}
-        </Text>
-      </Pressable>
+      />
     );
   };
 
@@ -328,6 +150,7 @@ export function AdaptiveTabBar({
         <ScrollView
           bounces={false}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.sidebarList}
         >
           <View role="tablist" style={styles.sidebarItems}>
@@ -339,7 +162,6 @@ export function AdaptiveTabBar({
   }
 
   if (mode === "rail") {
-    const isCompactHeight = windowHeight < COMPACT_RAIL_HEIGHT_THRESHOLD;
     return (
       <View
         testID="adaptive-nav-rail"
@@ -356,6 +178,7 @@ export function AdaptiveTabBar({
         <ScrollView
           bounces={false}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.railScrollContent,
             {
@@ -364,10 +187,7 @@ export function AdaptiveTabBar({
             },
           ]}
         >
-          <View
-            role="tablist"
-            style={[styles.railItems, isCompactHeight && styles.railItemsCompact]}
-          >
+          <View role="tablist" style={[styles.railItems, isCompactRail && styles.railItemsCompact]}>
             {state.routes.map(renderTabItem)}
           </View>
         </ScrollView>
@@ -416,37 +236,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  bottomItem: {
-    flex: 1,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 2,
-    gap: 4,
-  },
-  iconPill: {
-    width: 56,
-    height: 32,
-    borderRadius: PILL_RADIUS_STANDARD,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconPillCompact: {
-    width: 52,
-    height: 28,
-    borderRadius: PILL_RADIUS_COMPACT,
-  },
-  iconPillBg: {
-    borderRadius: PILL_RADIUS_STANDARD,
-  },
-  iconPillBgCompact: {
-    borderRadius: PILL_RADIUS_COMPACT,
-  },
-  compactLabel: {
-    fontSize: 11,
-    lineHeight: 14,
-    textAlign: "center",
-  },
   railContainer: {
     borderRightWidth: 1,
   },
@@ -461,24 +250,13 @@ const styles = StyleSheet.create({
   railItemsCompact: {
     gap: 2,
   },
-  railItem: {
-    width: "100%",
-    minHeight: 54,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-    gap: 4,
-  },
-  railItemCompact: {
-    minHeight: 48,
-    gap: 2,
-  },
   sidebarContainer: {
     borderRightWidth: 1,
     paddingRight: 12,
   },
   sidebarBrandRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     paddingHorizontal: 14,
     paddingBottom: 16,
@@ -502,23 +280,5 @@ const styles = StyleSheet.create({
   },
   sidebarItems: {
     gap: 4,
-  },
-  sidebarItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderRadius: SIDEBAR_ITEM_RADIUS,
-    gap: 12,
-  },
-  sidebarIconWrap: {
-    width: 24,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sidebarLabel: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
   },
 });

@@ -71,7 +71,7 @@ export function OnboardingProfileStep({
                 compact && styles.choiceCardCompact,
                 {
                   backgroundColor: selected ? theme.primarySoft : theme.surfaceElevated,
-                  borderColor: selected ? theme.primary : theme.border,
+                  borderColor: selected ? theme.primaryIndicator : theme.border,
                 },
               ]}
             >
@@ -85,7 +85,7 @@ export function OnboardingProfileStep({
                 style={[
                   styles.radioCircle,
                   {
-                    borderColor: selected ? theme.primary : theme.border,
+                    borderColor: selected ? theme.primaryIndicator : theme.textMuted,
                     backgroundColor: selected ? theme.primary : "transparent",
                   },
                 ]}

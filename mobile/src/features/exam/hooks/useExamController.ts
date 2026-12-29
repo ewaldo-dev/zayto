@@ -7,6 +7,7 @@ import { examRepository, lessonRepository } from "../../../core/db/repositories"
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ExamType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import {
   buildReplacementQuestion,
   evaluateExam,
@@ -260,33 +261,25 @@ export function useExamController(examKey: string) {
 
   const { isActive, currentQuestion } = session;
 
-  useEffect(() => {
-    if (!isActive || !currentQuestion) return;
-    if (isDialogueExamQuestion(currentQuestion)) {
-      if (currentQuestion.sentence.audioUrl) {
-        suraytAudio.playPronunciation(
-          currentQuestion.sentence.id,
-          currentQuestion.sentence.audioUrl,
-          1.0
-        );
-      }
-    } else if (currentQuestion.type === "audio_only" && currentQuestion.word.audioUrl) {
-      suraytAudio.playPronunciation(currentQuestion.word.id, currentQuestion.word.audioUrl, 1.0);
-    }
-  }, [currentQuestion, isActive]);
-
   const handlePlayExamAudio = useCallback(() => {
     if (!currentQuestion) return;
-    if (isDialogueExamQuestion(currentQuestion)) {
-      suraytAudio.playPronunciation(
-        currentQuestion.sentence.id,
-        currentQuestion.sentence.audioUrl,
-        1.0
-      );
-      return;
-    }
-    suraytAudio.playPronunciation(currentQuestion.word.id, currentQuestion.word.audioUrl, 1.0);
+    const source = isDialogueExamQuestion(currentQuestion)
+      ? currentQuestion.sentence
+      : currentQuestion.word;
+    suraytAudio.playPronunciation(source.id, source.audioUrl, 1.0, source.audioAltUrl);
   }, [currentQuestion]);
+
+  useEffect(() => {
+    if (!isActive || !currentQuestion) return;
+    const autoPlaySource = isDialogueExamQuestion(currentQuestion)
+      ? currentQuestion.sentence
+      : currentQuestion.type === "audio_only"
+        ? currentQuestion.word
+        : null;
+    if (hasPlayableAudio(autoPlaySource)) {
+      handlePlayExamAudio();
+    }
+  }, [currentQuestion, handlePlayExamAudio, isActive]);
 
   return {
     parsed,

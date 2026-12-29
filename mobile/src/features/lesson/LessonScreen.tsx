@@ -208,6 +208,7 @@ export default function LessonScreen() {
             step={step}
             ctrl={ctrl}
             activeWriteTarget={activeWriteTarget}
+            isKeyboardVisible={isKeyboardVisible}
             onDrawingStateChange={setIsDrawing}
           />
         </ScrollView>
@@ -229,7 +230,6 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 12,
   },
-  closeBtn: { padding: 4 },
   stageScroll: {
     flex: 1,
   },

@@ -53,16 +53,42 @@ export interface ModalBaseline {
 
 const MODAL_BASELINE_WIDTH_TOLERANCE_DP = 20;
 
+function matchesOrientation(width: number, window: { width: number; height: number }): boolean {
+  return Math.abs(width - window.width) <= Math.abs(width - window.height);
+}
+
+/**
+ * Returns the window height only when `Dimensions` already reflects the orientation the modal
+ * was just measured in. Android can emit `keyboardDidShow` before or after `Dimensions` rotates
+ * and reports the visible width without cutout or navigation bar, so widths are compared by
+ * orientation instead of equality.
+ */
+export function resolveTrustedWindowBottom(
+  window: { width: number; height: number },
+  rootWidth: number,
+  eventWidth?: number | null
+): number | null {
+  if (window.width <= 0 || window.height <= 0 || rootWidth <= 0) return null;
+  if (!matchesOrientation(rootWidth, window)) return null;
+  if (typeof eventWidth === "number" && eventWidth > 0 && !matchesOrientation(eventWidth, window)) {
+    return null;
+  }
+  return window.height;
+}
+
 /**
  * Tracks the pre-keyboard modal root bottom edge keyed by width so Android
  * `adjustResize` (where `onLayout` with the shrunk height can fire 1-2 frames
  * before `keyboardDidShow`) never overwrites the baseline with a smaller height.
+ * Rotating with an open keyboard re-anchors to `trustedWindowBottom`; without one the previous
+ * baseline stays until a later measurement can be trusted.
  */
 export function updateModalBaseline(
   prev: ModalBaseline | null,
   nextWidth: number,
   nextBottom: number,
-  keyboardOpen: boolean
+  keyboardOpen: boolean,
+  trustedWindowBottom?: number | null
 ): ModalBaseline | null {
   if (nextWidth <= 0 || nextBottom <= 0) return prev;
   if (!prev) {
@@ -70,7 +96,10 @@ export function updateModalBaseline(
   }
   const widthChanged = Math.abs(nextWidth - prev.width) > MODAL_BASELINE_WIDTH_TOLERANCE_DP;
   if (widthChanged) {
-    return keyboardOpen ? prev : { width: nextWidth, bottom: nextBottom };
+    if (!keyboardOpen) return { width: nextWidth, bottom: nextBottom };
+    return trustedWindowBottom
+      ? { width: nextWidth, bottom: Math.max(nextBottom, trustedWindowBottom) }
+      : prev;
   }
   return { width: prev.width, bottom: Math.max(prev.bottom, nextBottom) };
 }
@@ -105,7 +134,9 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
   const rootBottomRef = useRef<number | null>(null);
   const modalBaselineRef = useRef<ModalBaseline | null>(null);
   const rawKeyboardHeightRef = useRef(0);
+  const keyboardEventWidthRef = useRef<number | null>(null);
   const animDurationRef = useRef(0);
+  const isMountedRef = useRef(true);
 
   const applyLift = useCallback(
     (durationMs?: number) => {
@@ -130,17 +161,24 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
       }
 
       container.measureInWindow((_x, y, _width, height) => {
+        if (!isMountedRef.current) return;
         containerBottomRef.current = y + height;
         const root = rootRef.current as KeyboardMeasurableView | null;
         if (insideModal && root && typeof root.measureInWindow === "function") {
           root.measureInWindow((_rootX, rootY, rootWidth, rootHeight) => {
+            if (!isMountedRef.current) return;
             const rootBottom = rootY + rootHeight;
             rootBottomRef.current = rootBottom;
             modalBaselineRef.current = updateModalBaseline(
               modalBaselineRef.current,
               rootWidth,
               rootBottom,
-              rawKeyboardHeightRef.current > 0
+              rawKeyboardHeightRef.current > 0,
+              resolveTrustedWindowBottom(
+                Dimensions.get("window"),
+                rootWidth,
+                keyboardEventWidthRef.current
+              )
             );
             applyLift(durationMs);
           });
@@ -166,17 +204,38 @@ export function useKeyboardHeight(options?: UseKeyboardHeightOptions) {
   }, [keyboardHeight, keyboardHeightSv]);
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    // Android sends no new keyboard event when the height stays equal after a rotation.
+    const sub = Dimensions.addEventListener("change", () => {
+      keyboardEventWidthRef.current = null;
+      if (rawKeyboardHeightRef.current > 0) {
+        measureAndApply(0);
+      }
+    });
+    return () => sub.remove();
+  }, [measureAndApply]);
+
+  useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
 
     const onShow = (e: KeyboardEvent) => {
       rawKeyboardHeightRef.current = Math.max(0, Math.round(e.endCoordinates?.height ?? 0));
+      keyboardEventWidthRef.current = e.endCoordinates?.width ?? null;
       const dur = Platform.OS === "ios" ? Math.min(260, e.duration || 220) : 0;
       measureAndApply(dur);
     };
 
     const onHide = (e?: KeyboardEvent) => {
       rawKeyboardHeightRef.current = 0;
+      keyboardEventWidthRef.current = null;
       const dur = Platform.OS === "ios" ? Math.min(240, e?.duration || 200) : 0;
       applyLift(dur);
     };

@@ -165,20 +165,30 @@ export class FeedbackSyncService {
       } else {
         persistedUri = await this.deps.persistScreenshot(input.tempScreenshotUri, id);
       }
-    } else if (input.tempScreenshotUri) {
-      this.deps.deleteScreenshot(input.tempScreenshotUri);
     }
 
-    const row = this.deps.repository.enqueue({
-      id,
-      category: input.category,
-      message: input.message,
-      route: input.route,
-      contextJson: JSON.stringify(input.context),
-      breadcrumbsJson: JSON.stringify(input.breadcrumbs),
-      screenshotUri: persistedUri,
-      includeScreenshot: input.includeScreenshot && Boolean(persistedUri),
-    });
+    let row: FeedbackOutboxRow;
+    try {
+      row = this.deps.repository.enqueue({
+        id,
+        category: input.category,
+        message: input.message,
+        route: input.route,
+        contextJson: JSON.stringify(input.context),
+        breadcrumbsJson: JSON.stringify(input.breadcrumbs),
+        screenshotUri: persistedUri,
+        includeScreenshot: input.includeScreenshot && Boolean(persistedUri),
+      });
+    } catch (err) {
+      // Keep the temporary screenshot so the caller can retry the same report.
+      if (persistedUri) {
+        this.deps.deleteScreenshot(persistedUri);
+      }
+      throw err;
+    }
+    if (input.tempScreenshotUri) {
+      this.deps.deleteScreenshot(input.tempScreenshotUri);
+    }
 
     this.notifyPendingCount();
 

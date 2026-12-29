@@ -340,12 +340,7 @@ describe("useAudioSequencePlayer", () => {
     expect(result.current.isAutoPlaying).toBe(false);
   });
 
-  it("ignores error states scoped to a different itemId", async () => {
-    mockPlayPronunciation.mockImplementationOnce(async () => {
-      mockSetState({ activeItemId: "item_0", status: "error", errorItemId: "other_item" });
-      return false;
-    });
-
+  it("clears the sequence when another item takes over and fails", async () => {
     const { result } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
 
     await act(async () => {
@@ -353,7 +348,32 @@ describe("useAudioSequencePlayer", () => {
     });
 
     expect(result.current.activeIdx).toBe(0);
-    expect(result.current.isAutoPlaying).toBe(true);
+
+    // The manager always drops activeItemId when it reports an error.
+    await act(async () => {
+      mockSetState({ activeItemId: null, status: "error", errorItemId: "other_item" });
+    });
+    expect(result.current.activeIdx).toBeNull();
+    expect(result.current.isAutoPlaying).toBe(false);
+  });
+
+  it("does not restart audio when a pending resume() fails after unmount", async () => {
+    let resolveResume!: (ok: boolean) => void;
+    mockResume.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveResume = resolve;
+        })
+    );
+    const { result, unmount } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+    await act(async () => result.current.toggleSingle(0));
+    await act(async () => result.current.toggleSingle(0));
+    await act(async () => result.current.toggleSingle(0));
+    expect(mockResume).toHaveBeenCalledTimes(1);
+
+    await unmount();
+    await act(async () => resolveResume(false));
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
   });
 
   it("clears activeIdx and isAutoPlaying on external idle or item switch", async () => {

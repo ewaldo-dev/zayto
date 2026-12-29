@@ -24,6 +24,7 @@ interface LessonStageViewProps {
   step: LessonStep | null;
   ctrl: LessonController;
   activeWriteTarget: WritingTarget | null;
+  isKeyboardVisible: boolean;
   onDrawingStateChange: (drawing: boolean) => void;
 }
 
@@ -36,6 +37,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
   step,
   ctrl,
   activeWriteTarget,
+  isKeyboardVisible,
   onDrawingStateChange,
 }) => {
   const theme = useSuryoyeTheme();
@@ -125,6 +127,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
           key={step.stepKey}
           word={step.word}
           disabled={ctrl.isAnswered}
+          isKeyboardVisible={isKeyboardVisible}
           onSubmit={ctrl.handleTypingSubmit}
         />
       )}

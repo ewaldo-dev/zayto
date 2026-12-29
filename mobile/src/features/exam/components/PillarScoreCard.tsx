@@ -102,7 +102,7 @@ export const PillarScoreCard: React.FC<PillarScoreCardProps> = ({
                 fullWidth
                 progressPct={Math.max(4, p.pct)}
                 trackColor={theme.surface}
-                fillColor={p.passed ? theme.olive : theme.error}
+                fillColor={p.passed ? theme.oliveIndicator : theme.primaryIndicator}
                 height={6}
               />
             )}

@@ -1,3 +1,4 @@
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { shuffle } from "../../../core/utils/arrayUtils";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import {
@@ -183,7 +184,7 @@ export function buildQuestionForWord(
   if (type === "serto_tile_build" && (graphemes.length < 2 || graphemes.length > 9)) {
     type = "nl_to_surayt_type";
   }
-  if (type === "audio_only" && !word.audioUrl) {
+  if (type === "audio_only" && !hasPlayableAudio(word)) {
     type = "serto_only_to_nl";
   }
 

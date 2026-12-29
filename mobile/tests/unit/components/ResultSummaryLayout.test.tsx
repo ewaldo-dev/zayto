@@ -26,7 +26,7 @@ describe("ResultSummaryLayout", () => {
   });
 
   test("renders compact View without SafeAreaView or ScrollView when embedded", async () => {
-    const { getByTestId, getByText } = await render(
+    const { getByTestId, getByText, toJSON } = await render(
       <ResultSummaryLayout
         testID="summary-embedded"
         embedded
@@ -46,5 +46,6 @@ describe("ResultSummaryLayout", () => {
     );
     expect(getByText("Bedankt")).toBeTruthy();
     expect(getByText("Sluiten")).toBeTruthy();
+    expect(JSON.stringify(toJSON())).not.toMatch(/RCTScrollView|RNCSafeAreaView/);
   });
 });
