@@ -68,11 +68,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     titleNl = compact ? "Fase 1" : "Fase 1: Het schrift";
     ratioNl = `${scriptPhase.completedCount}/${scriptPhase.totalCount}`;
     a11yLabel = `Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`;
-    statusSubtextNl = compact
-      ? isScriptReady
-        ? "Fasetoets klaar"
-        : undefined
-      : fullProximityNl;
+    statusSubtextNl = compact ? (isScriptReady ? "Fasetoets klaar" : undefined) : fullProximityNl;
     segments = scriptPhase.lessons.map((item) => ({
       key: item.lesson.id,
       fillPct: item.state === "completed" ? 100 : item.state === "in_progress" ? 50 : 0,
@@ -126,10 +122,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
       if (lesson.chapterState === "passed") {
         return { key: lesson.id, fillPct: 100 };
       }
-      if (
-        lesson.chapterState === "ready_for_exam" ||
-        lesson.chapterState === "needs_remediation"
-      ) {
+      if (lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation") {
         return { key: lesson.id, fillPct: EXAM_READY_SEGMENT_PCT };
       }
       if (lesson.chapterState === "in_progress") {

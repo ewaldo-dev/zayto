@@ -156,7 +156,9 @@ describe("CourseProgressStrip", () => {
       <CourseProgressStrip progress={pendingSnapshot} compact onPress={jest.fn()} />
     );
     expect(pendingRender.getByText("Fase 7", { includeHiddenElements: true })).toBeTruthy();
-    expect(pendingRender.getByText("2 toetsen klaar", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      pendingRender.getByText("2 toetsen klaar", { includeHiddenElements: true })
+    ).toBeTruthy();
     expect(pendingRender.getByRole("button").props.accessibilityLabel).toBe(
       "Fase 7: Verdieping alledaags leven, 3 van 5 hoofdstukken gehaald, 2 toetsen staan klaar"
     );

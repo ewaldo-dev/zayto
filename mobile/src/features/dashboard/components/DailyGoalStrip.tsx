@@ -59,9 +59,7 @@ export const DailyGoalStrip: React.FC<DailyGoalStripProps> = ({ onPress }) => {
             trackColor={theme.borderStrong}
             fillColor={ringFillColor}
           >
-            {daily.reached ? (
-              <Check size={15} strokeWidth={2.5} color={theme.oliveText} />
-            ) : null}
+            {daily.reached ? <Check size={15} strokeWidth={2.5} color={theme.oliveText} /> : null}
           </CircularProgressRing>
 
           <Text style={[styles.value, { color: theme.textPrimary }]}>{daily.compactValueNl}</Text>

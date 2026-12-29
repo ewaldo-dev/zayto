@@ -136,7 +136,7 @@ export default function DashboardScreen() {
   const showDailyGoalTile = todayXp > 0;
   const hasCourseProgress = Boolean(
     (progress.isScriptGateActive && progress.scriptPhase) ||
-      (progress.currentPhase && progress.totalChaptersCount > 0)
+    (progress.currentPhase && progress.totalChaptersCount > 0)
   );
   const showBackupUpgradeNotice =
     Platform.OS !== "web" &&
