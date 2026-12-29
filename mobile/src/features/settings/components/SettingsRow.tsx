@@ -31,6 +31,8 @@ interface SettingsActionRowProps extends BaseRowProps {
 interface SettingsToggleRowProps extends BaseRowProps {
   helperText?: string;
   noticeText?: string;
+  footer?: ReactNode;
+  testID?: string;
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
   accessibilityLabel?: string;
@@ -136,7 +138,7 @@ export function SettingsActionRow({
 }
 
 /**
- * Toggle settings row with Switch control, helper copy, and text-aligned divider.
+ * Two-layer toggle settings row: header (icon, label, sublabel, Switch) and full-width bottom copy/footer.
  */
 export function SettingsToggleRow({
   icon,
@@ -145,6 +147,8 @@ export function SettingsToggleRow({
   helperText,
   noticeText,
   statusText,
+  footer,
+  testID,
   showDivider = false,
   value,
   onValueChange,
@@ -153,50 +157,57 @@ export function SettingsToggleRow({
   disabled = false,
 }: SettingsToggleRowProps) {
   const theme = useSuryoyeTheme();
-  const isMultiline = Boolean(sublabel || helperText || noticeText || statusText);
+  const hasBottomLayer = Boolean(helperText || noticeText || statusText || footer);
   const labelColor = disabled ? theme.disabledText : theme.textPrimary;
   const sublabelColor = disabled ? theme.disabledText : theme.textMuted;
 
   return (
-    <View>
+    <View testID={testID}>
       <RowDivider visible={showDivider} />
-      <View style={styles.row}>
-        <View style={[styles.iconSlot, isMultiline ? styles.iconSlotTop : undefined]}>{icon}</View>
-        <View style={styles.textCol}>
-          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
-          {sublabel ? (
-            <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
-          ) : null}
-          {helperText ? (
-            <Text
-              style={[
-                styles.helperText,
-                { color: disabled ? theme.disabledText : theme.textSecondary },
-              ]}
-            >
-              {helperText}
-            </Text>
-          ) : null}
-          {noticeText ? (
-            <Text style={[styles.helperText, { color: theme.terracottaText }]}>{noticeText}</Text>
-          ) : null}
-          {statusText ? (
-            <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
-          ) : null}
+      <View style={styles.toggleRow}>
+        <View style={styles.toggleHeader}>
+          <View style={styles.iconSlot}>{icon}</View>
+          <View style={styles.textCol}>
+            <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+            {sublabel ? (
+              <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
+            ) : null}
+          </View>
+          <Switch
+            value={value}
+            onValueChange={disabled ? undefined : onValueChange}
+            disabled={disabled}
+            trackColor={{
+              false: disabled ? theme.disabledSurface : theme.border,
+              true: disabled ? theme.disabledSurface : theme.primary,
+            }}
+            thumbColor={disabled ? theme.disabledText : theme.onPrimary}
+            accessibilityLabel={accessibilityLabel ?? label}
+            accessibilityHint={accessibilityHint}
+            accessibilityState={{ disabled }}
+          />
         </View>
-        <Switch
-          value={value}
-          onValueChange={disabled ? undefined : onValueChange}
-          disabled={disabled}
-          trackColor={{
-            false: disabled ? theme.disabledSurface : theme.border,
-            true: disabled ? theme.disabledSurface : theme.primary,
-          }}
-          thumbColor={disabled ? theme.disabledText : theme.onPrimary}
-          accessibilityLabel={accessibilityLabel ?? label}
-          accessibilityHint={accessibilityHint}
-          accessibilityState={{ disabled }}
-        />
+        {hasBottomLayer ? (
+          <View style={styles.toggleBottom}>
+            {helperText ? (
+              <Text
+                style={[
+                  styles.helperText,
+                  { color: disabled ? theme.disabledText : theme.textSecondary },
+                ]}
+              >
+                {helperText}
+              </Text>
+            ) : null}
+            {noticeText ? (
+              <Text style={[styles.helperText, { color: theme.terracottaText }]}>{noticeText}</Text>
+            ) : null}
+            {statusText ? (
+              <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
+            ) : null}
+            {footer}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -214,6 +225,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: ROW_PADDING_H,
     paddingVertical: 12,
     gap: ROW_GAP,
+  },
+  toggleRow: {
+    minHeight: 52,
+    paddingHorizontal: ROW_PADDING_H,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  toggleHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ROW_GAP,
+  },
+  toggleBottom: {
+    gap: 6,
   },
   iconSlot: {
     width: ICON_SLOT_WIDTH,

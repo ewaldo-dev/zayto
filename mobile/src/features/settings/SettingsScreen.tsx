@@ -1,9 +1,20 @@
-import React from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { ComponentRef, useEffect, useRef, useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useLocalSearchParams } from "expo-router";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import {
   AlertTriangle,
   BookOpen,
+  ChevronRight,
   Cloud,
   CloudOff,
   CloudUpload,
@@ -33,9 +44,12 @@ import {
 import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
 import { getScriptDisplayModeSummaryNl } from "../../core/config/scriptDisplayModeOptions";
 import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
+import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { BackupInfoSheet } from "./components/BackupInfoSheet";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
@@ -43,16 +57,11 @@ import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
+import { formatBackupTimestampRelative } from "./model/backupTimestampFormatter";
 
-function formatBackupTimestampNl(timestampMs: number): string {
-  const date = new Date(timestampMs);
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
+const BACKUP_SCROLL_SETTLE_MS = 120;
+const BACKUP_HIGHLIGHT_HOLD_MS = 900;
+const BACKUP_REDUCED_MOTION_HOLD_MS = 1200;
 
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy
@@ -61,15 +70,115 @@ function formatBackupTimestampNl(timestampMs: number): string {
 export default function SettingsScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const reducedMotion = useReducedMotion();
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [privacySectionY, setPrivacySectionY] = useState<number | null>(null);
+  const hasFocusedBackupRef = useRef(false);
+  const highlightOpacity = useSharedValue(0);
+
+  const highlightAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: highlightOpacity.value,
+  }));
+
+  useEffect(() => {
+    if (
+      focus !== "backup" ||
+      ctrl.isWeb ||
+      privacySectionY === null ||
+      hasFocusedBackupRef.current
+    ) {
+      return;
+    }
+
+    hasFocusedBackupRef.current = true;
+    let holdTimer: ReturnType<typeof setTimeout> | null = null;
+    const settleTimer = setTimeout(() => {
+      scrollViewRef.current?.scrollTo({
+        y: Math.max(0, privacySectionY - 16),
+        animated: !reducedMotion,
+      });
+
+      if (reducedMotion) {
+        highlightOpacity.value = 1;
+        holdTimer = setTimeout(() => {
+          highlightOpacity.value = 0;
+        }, BACKUP_REDUCED_MOTION_HOLD_MS);
+      } else {
+        highlightOpacity.value = withSequence(
+          withTiming(1, { duration: 260 }),
+          withDelay(BACKUP_HIGHLIGHT_HOLD_MS, withTiming(0, { duration: 550 }))
+        );
+      }
+    }, BACKUP_SCROLL_SETTLE_MS);
+
+    return () => {
+      clearTimeout(settleTimer);
+      if (holdTimer !== null) {
+        clearTimeout(holdTimer);
+      }
+      cancelAnimation(highlightOpacity);
+    };
+  }, [ctrl.isWeb, focus, highlightOpacity, privacySectionY, reducedMotion]);
+
   const scriptModeSublabel = `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
   const isIos = Platform.OS === "ios";
   const osBackupName = isIos ? "iCloud-back-up" : "Google-back-up";
-  const osCloudName = isIos ? "iCloud" : "Google Drive";
-  const cloudBackupHelperText = ctrl.cloudBackupEnabled
-    ? ctrl.cloudBackupLastSyncedAtMs !== null
-      ? `Lokaal klaargezet: ${formatBackupTimestampNl(ctrl.cloudBackupLastSyncedAtMs)}. Je toestel uploadt dit automatisch via ${osBackupName} zodra er internet is en toestelback-up aan staat.`
-      : "Wordt automatisch klaargezet na je eerste les."
-    : `Automatische back-up staat uit. Als er eerder een back-up in ${osCloudName} stond, wordt die bij de volgende toestelsynchronisatie bijgewerkt of kun je die verwijderen in je toestelinstellingen.`;
+  const backupSublabel = ctrl.cloudBackupEnabled
+    ? `Via je eigen ${osBackupName}`
+    : "Uitgeschakeld (blijft alleen op dit toestel)";
+  const backupStatusText =
+    ctrl.cloudBackupLastSyncedAtMs !== null
+      ? `Klaargezet: ${formatBackupTimestampRelative(ctrl.cloudBackupLastSyncedAtMs)}`
+      : "Wordt klaargezet na je eerste les";
+
+  const handleOpenBackupInfo = () => {
+    triggerSelectionHaptic();
+    ctrl.openBackupInfoSheet();
+  };
+
+  const backupFooter = ctrl.cloudBackupEnabled ? (
+    <View
+      testID="settings-backup-status-strip"
+      style={[styles.backupStatusStrip, { backgroundColor: theme.surface }]}
+    >
+      <View style={styles.backupStatusLeft}>
+        <View
+          style={[
+            styles.backupStatusDot,
+            {
+              backgroundColor:
+                ctrl.cloudBackupLastSyncedAtMs !== null ? theme.success : theme.textMuted,
+            },
+          ]}
+        />
+        <Text style={[styles.backupStatusText, { color: theme.textSecondary }]}>
+          {backupStatusText}
+        </Text>
+      </View>
+      <Pressable
+        testID="settings-backup-info-button"
+        onPress={handleOpenBackupInfo}
+        accessibilityRole="button"
+        accessibilityLabel="Hoe werkt back-up van voortgang?"
+        style={({ pressed }) => [styles.backupInfoBtn, { opacity: pressed ? 0.65 : 1 }]}
+      >
+        <Text style={[styles.backupInfoBtnText, { color: theme.primaryText }]}>Hoe werkt dit?</Text>
+        <ChevronRight size={14} color={theme.primaryText} />
+      </Pressable>
+    </View>
+  ) : (
+    <Pressable
+      testID="settings-backup-info-button"
+      onPress={handleOpenBackupInfo}
+      accessibilityRole="button"
+      accessibilityLabel="Hoe werkt back-up van voortgang?"
+      style={({ pressed }) => [styles.backupOffInfoLink, { opacity: pressed ? 0.65 : 1 }]}
+    >
+      <Text style={[styles.backupInfoBtnText, { color: theme.primaryText }]}>Hoe werkt dit?</Text>
+      <ChevronRight size={14} color={theme.primaryText} />
+    </Pressable>
+  );
 
   return (
     <SafeAreaView
@@ -78,7 +187,11 @@ export default function SettingsScreen() {
     >
       <SettingsTopBar title="Instellingen" />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <SettingsSection title="Leervoorkeuren">
           <SettingsToggleRow
             icon={
@@ -261,23 +374,41 @@ export default function SettingsScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection title="Privacy en gegevens">
+        <SettingsSection
+          title="Privacy en gegevens"
+          onLayout={(event) => {
+            setPrivacySectionY(event.nativeEvent.layout.y);
+          }}
+        >
           {!ctrl.isWeb ? (
-            <SettingsToggleRow
-              icon={
-                ctrl.cloudBackupEnabled ? (
-                  <Cloud size={19} color={theme.oliveText} />
-                ) : (
-                  <CloudOff size={19} color={theme.textSecondary} />
-                )
-              }
-              label="Automatische back-up van voortgang"
-              sublabel={`Bewaart je leervoortgang via je eigen ${osBackupName}`}
-              helperText={cloudBackupHelperText}
-              value={ctrl.cloudBackupEnabled}
-              onValueChange={ctrl.handleToggleCloudBackup}
-              accessibilityLabel="Automatische back-up van voortgang"
-            />
+            <View>
+              <Animated.View
+                testID="settings-backup-highlight-overlay"
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  styles.backupHighlightOverlay,
+                  { backgroundColor: theme.oliveSoft },
+                  highlightAnimatedStyle,
+                ]}
+              />
+              <SettingsToggleRow
+                testID="settings-backup-row"
+                icon={
+                  ctrl.cloudBackupEnabled ? (
+                    <Cloud size={19} color={theme.oliveText} />
+                  ) : (
+                    <CloudOff size={19} color={theme.textSecondary} />
+                  )
+                }
+                label="Back-up van voortgang"
+                sublabel={backupSublabel}
+                footer={backupFooter}
+                value={ctrl.cloudBackupEnabled}
+                onValueChange={ctrl.handleToggleCloudBackup}
+                accessibilityLabel="Back-up van voortgang"
+              />
+            </View>
           ) : null}
           <SettingsToggleRow
             icon={<ShieldCheck size={19} color={theme.textSecondary} />}
@@ -335,6 +466,11 @@ export default function SettingsScreen() {
         scriptMode={ctrl.scriptMode}
         onSelectScriptMode={ctrl.handleSelectScriptMode}
         onClose={ctrl.closeScriptModeSheet}
+      />
+      <BackupInfoSheet
+        visible={ctrl.backupInfoSheetOpen}
+        isIos={isIos}
+        onClose={ctrl.closeBackupInfoSheet}
       />
     </SafeAreaView>
   );
@@ -401,5 +537,60 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: "center",
     marginTop: 4,
+  },
+  backupHighlightOverlay: {
+    borderTopLeftRadius: RADII.surfaceCard,
+    borderTopRightRadius: RADII.surfaceCard,
+  },
+  backupStatusStrip: {
+    minHeight: 44,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 4,
+  },
+  backupStatusLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  backupStatusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+  },
+  backupStatusText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 16,
+    flexShrink: 1,
+  },
+  backupInfoBtn: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    flexShrink: 0,
+  },
+  backupOffInfoLink: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    gap: 2,
+  },
+  backupInfoBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
 });

@@ -43,6 +43,7 @@ jest.mock("expo-constants", () => ({
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
+let mockSearchParams: { focus?: string } = {};
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({
@@ -51,6 +52,7 @@ jest.mock("expo-router", () => ({
     replace: mockReplace,
     canGoBack: () => true,
   }),
+  useLocalSearchParams: () => mockSearchParams,
 }));
 
 const mockSetShakeEnabled = jest.fn();
@@ -99,6 +101,7 @@ function collectText(node: unknown): string[] {
 describe("SettingsScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSearchParams = {};
     mockSyncSentryActivation.mockReturnValue(true);
     mockNeedsRestartForCrashReporting.mockReturnValue(false);
     mockGetRecordingPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
@@ -109,6 +112,8 @@ describe("SettingsScreen", () => {
     mockSaveUserPreferences.mockImplementation((preferences: unknown) => preferences);
     useAppStore.setState({
       legalAccepted: true,
+      cloudBackupEnabled: true,
+      cloudBackupLastSyncedAtMs: null,
       feedbackShakeEnabled: true,
       crashReportingEnabled: false,
       pendingFeedbackCount: 0,
@@ -606,6 +611,91 @@ describe("SettingsScreen", () => {
       const index = screenText.indexOf(section, searchFrom);
       expect(index).toBeGreaterThanOrEqual(searchFrom);
       searchFrom = index + section.length;
+    }
+  });
+
+  test("renders compact ON backup row with status strip and opens/closes BackupInfoSheet", async () => {
+    const now = new Date();
+    const todayTs = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      0,
+      57,
+      0
+    ).getTime();
+    useAppStore.setState({
+      cloudBackupEnabled: true,
+      cloudBackupLastSyncedAtMs: todayTs,
+    });
+
+    const { getByTestId, getByText, queryByTestId } = await render(<SettingsScreen />);
+
+    expect(getByText("Back-up van voortgang")).toBeTruthy();
+    expect(getByText(/Via je eigen (Google|iCloud)-back-up/)).toBeTruthy();
+    expect(getByTestId("settings-backup-status-strip")).toBeTruthy();
+    expect(getByText("Klaargezet: vandaag 00:57")).toBeTruthy();
+    expect(queryByTestId("backup-info-sheet")).toBeNull();
+
+    await fireEvent.press(getByTestId("settings-backup-info-button"));
+    expect(getByText("Automatisch via je toestel")).toBeTruthy();
+    expect(getByText("Alleen leervoortgang en voorkeuren")).toBeTruthy();
+    expect(getByText("Uitzetten en offline leren")).toBeTruthy();
+  });
+
+  test("renders compact ON backup row without snapshot and OFF state with subtle info link", async () => {
+    useAppStore.setState({
+      cloudBackupEnabled: true,
+      cloudBackupLastSyncedAtMs: null,
+    });
+    const { getByText, queryByTestId, rerender } = await render(<SettingsScreen />);
+
+    expect(getByText("Wordt klaargezet na je eerste les")).toBeTruthy();
+    expect(queryByTestId("settings-backup-status-strip")).not.toBeNull();
+
+    await act(async () => {
+      useAppStore.setState({ cloudBackupEnabled: false });
+    });
+    await rerender(<SettingsScreen />);
+
+    expect(getByText("Uitgeschakeld (blijft alleen op dit toestel)")).toBeTruthy();
+    expect(queryByTestId("settings-backup-status-strip")).toBeNull();
+    expect(getByText("Hoe werkt dit?")).toBeTruthy();
+  });
+
+  test("closes BackupInfoSheet via SheetHeader close button", async () => {
+    const { getByTestId, getByLabelText, queryByText } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByTestId("settings-backup-info-button"));
+    expect(queryByText("Automatisch via je toestel")).not.toBeNull();
+
+    await fireEvent.press(getByLabelText("Sluiten"));
+    await waitFor(() => {
+      expect(queryByText("Automatisch via je toestel")).toBeNull();
+    });
+  });
+
+  test("keeps backup highlight overlay non-interactive when focus=backup", async () => {
+    jest.useFakeTimers();
+    try {
+      mockSearchParams = { focus: "backup" };
+      const { getByTestId, getByText } = await render(<SettingsScreen />);
+
+      const overlay = getByTestId("settings-backup-highlight-overlay");
+      expect(overlay.props.pointerEvents).toBe("none");
+
+      const privacySection = getByText("Privacy en gegevens").parent?.parent?.parent;
+      if (privacySection) {
+        await fireEvent(privacySection, "layout", {
+          nativeEvent: { layout: { y: 420, x: 0, width: 320, height: 240 } },
+        });
+      }
+
+      await act(async () => {
+        jest.advanceTimersByTime(150);
+      });
+    } finally {
+      jest.useRealTimers();
     }
   });
 });

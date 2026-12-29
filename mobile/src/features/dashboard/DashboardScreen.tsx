@@ -148,7 +148,7 @@ export default function DashboardScreen() {
     triggerSelectionHaptic();
     markBackupNoticeSeenAndDirty();
     setBackupNoticeDismissed(true);
-    router.push("/settings");
+    router.push({ pathname: "/settings", params: { focus: "backup" } });
   };
 
   const openAlphabetOverview = () => {

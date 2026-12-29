@@ -53,6 +53,7 @@ export function useSettingsController() {
 
   const [scriptModeSheetOpen, setScriptModeSheetOpen] = useState(false);
   const [speakingSheetOpen, setSpeakingSheetOpen] = useState(false);
+  const [backupInfoSheetOpen, setBackupInfoSheetOpen] = useState(false);
   const speakingSheetOpenRef = useRef(false);
   const pendingSpeakingModeRef = useRef<ScriptSpeakingMode | null>(null);
   const [micRequesting, setMicRequesting] = useState(false);
@@ -222,6 +223,14 @@ export function useSettingsController() {
     void openManualStoreReview(getThemedExternalUrlColors(theme));
   };
 
+  const openBackupInfoSheet = () => {
+    setBackupInfoSheetOpen(true);
+  };
+
+  const closeBackupInfoSheet = () => {
+    setBackupInfoSheetOpen(false);
+  };
+
   const openAbout = () => {
     router.push("/settings/about");
   };
@@ -239,6 +248,9 @@ export function useSettingsController() {
     reviewSilentMode,
     scriptModeSheetOpen,
     speakingSheetOpen,
+    backupInfoSheetOpen,
+    openBackupInfoSheet,
+    closeBackupInfoSheet,
     handleToggleSilentMode,
     openScriptModeSheet,
     closeScriptModeSheet,

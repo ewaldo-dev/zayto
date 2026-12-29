@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import {
   SettingsActionRow,
@@ -288,4 +288,23 @@ describe("SettingsRow", () => {
       expect(onPress).toHaveBeenCalledTimes(1);
     }
   );
+
+  test("renders SettingsToggleRow footer slot below the header layer", async () => {
+    const { getByTestId, getByText, getByLabelText } = await render(
+      <SettingsToggleRow
+        testID="backup-toggle-row"
+        icon={<View testID="cloud-icon" />}
+        label="Back-up van voortgang"
+        sublabel="Via je eigen Google-back-up"
+        footer={<Text testID="custom-footer">Klaargezet: vandaag 00:57</Text>}
+        value
+        onValueChange={jest.fn()}
+      />
+    );
+
+    expect(getByTestId("backup-toggle-row")).toBeTruthy();
+    expect(getByLabelText("Back-up van voortgang")).toBeTruthy();
+    expect(getByTestId("custom-footer")).toBeTruthy();
+    expect(getByText("Klaargezet: vandaag 00:57")).toBeTruthy();
+  });
 });
