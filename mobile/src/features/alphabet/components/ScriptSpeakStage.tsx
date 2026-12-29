@@ -99,6 +99,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
 
         <Pressable
           onPress={ctx.playNativeNormal}
+          disabled={ctx.isRecording}
           accessibilityRole="button"
           accessibilityLabel="Tik op het teken om te luisteren"
           style={({ pressed }) => [styles.glyphTapRow, { opacity: pressed ? 0.78 : 1 }]}

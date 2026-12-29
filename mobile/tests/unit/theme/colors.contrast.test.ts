@@ -133,6 +133,17 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     );
   });
 
+  test("primaryIndicator ring achieves >= 3:1 inside and outside a primarySoft control", () => {
+    for (const surface of [theme.background, theme.surface, theme.surfaceElevated]) {
+      const inside = compositeToHex(theme.primarySoft, surface);
+      for (const adjacent of [inside, surface]) {
+        expect(contrastRatio(theme.primaryIndicator, adjacent)).toBeGreaterThanOrEqual(
+          WCAG_AA_NON_TEXT_RATIO
+        );
+      }
+    }
+  });
+
   test("active navigation pill primaryText achieves >= 4.5:1 on primarySoft over surfaceElevated", () => {
     const compositedPillBg = compositeToHex(theme.primarySoft, theme.surfaceElevated);
     expect(contrastRatio(theme.primaryText, compositedPillBg)).toBeGreaterThanOrEqual(

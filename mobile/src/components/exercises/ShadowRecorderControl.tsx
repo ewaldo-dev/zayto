@@ -4,7 +4,9 @@ import Animated, {
   cancelAnimation,
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSequence,
   withTiming,
@@ -18,6 +20,11 @@ import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useS
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { ShadowComparePanel } from "./ShadowComparePanel";
 import { ShadowWebFallback } from "./ShadowWebFallback";
+
+const IDLE_FADE_OUT_MS = 120;
+const IDLE_FADE_IN_MS = 160;
+/** Covers the gap between releasing the mic and the compare panel, so controls do not flash. */
+const IDLE_FADE_IN_DELAY_MS = 250;
 
 export interface ShadowHeaderContext {
   hasRecording: boolean;
@@ -47,6 +54,7 @@ export interface ShadowRecorderControlProps {
 /**
  * Reusable two-phase offline shadowing control:
  * Phase 1 (Listen & Speak): single audio row, pulsing mic in thumb zone, 1 quiet escape hatch.
+ * While recording, everything but the mic fades out in place so the mic never moves.
  * Phase 2 (Compare & Judge): unified A/B playback bar, light 1-line tip, Retry / Done buttons.
  */
 export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
@@ -96,6 +104,33 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
     transform: [{ scale: pulseScale.value }],
   }));
 
+  const reduceMotion = Boolean(useReducedMotion());
+  const idleOpacity = useSharedValue(1);
+
+  useEffect(() => {
+    cancelAnimation(idleOpacity);
+    const target = rec.isRecording ? 0 : 1;
+    if (reduceMotion) {
+      idleOpacity.value = target;
+    } else if (rec.isRecording) {
+      idleOpacity.value = withTiming(target, { duration: IDLE_FADE_OUT_MS });
+    } else {
+      idleOpacity.value = withDelay(
+        IDLE_FADE_IN_DELAY_MS,
+        withTiming(target, { duration: IDLE_FADE_IN_MS })
+      );
+    }
+    return () => cancelAnimation(idleOpacity);
+  }, [rec.isRecording, reduceMotion, idleOpacity]);
+
+  const idleStyle = useAnimatedStyle(() => ({ opacity: idleOpacity.value }));
+  // Stays mounted while recording: unmounting would shift the mic under the finger.
+  const idleWrapperProps = {
+    pointerEvents: rec.isRecording ? "none" : "auto",
+    accessibilityElementsHidden: rec.isRecording,
+    importantForAccessibility: rec.isRecording ? "no-hide-descendants" : "auto",
+  } as const;
+
   const isNativeActive = rec.playbackPhase === "native";
   const activeNativeRate = rec.activeNativeRate === 0.75 ? 0.75 : 1;
   const isWeb = Platform.OS === "web";
@@ -113,12 +148,15 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
       {/* Phase 1: Single symmetric Listen + 0.75x row (pre-recording or web) */}
       {!hasRecording && (
-        <AudioPlaybackControls
-          size="compact"
-          activeRate={isNativeActive ? activeNativeRate : null}
-          onPlay={rec.playNativeNormal}
-          onPlaySlow={showSlowOption ? rec.playNativeSlow : undefined}
-        />
+        <Animated.View testID="shadow-listen-row" {...idleWrapperProps} style={idleStyle}>
+          <AudioPlaybackControls
+            size="compact"
+            activeRate={isNativeActive ? activeNativeRate : null}
+            onPlay={rec.playNativeNormal}
+            onPlaySlow={showSlowOption ? rec.playNativeSlow : undefined}
+            disabled={rec.isRecording}
+          />
+        </Animated.View>
       )}
 
       {/* Phase 1a: Just-in-Time privacy explanation before OS permission */}
@@ -168,33 +206,56 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
             </Pressable>
           </View>
 
-          <Text
-            android_hyphenationFrequency="none"
-            textBreakStrategy="balanced"
-            lineBreakStrategyIOS="push-out"
-            style={[styles.holdCaption, { color: theme.textPrimary }]}
-          >
-            {preventOrphanWrap(
-              rec.isRecording
-                ? "Spreek nu in... laat los om te vergelijken"
-                : "Houd ingedrukt om in te spreken"
-            )}
-          </Text>
-
-          {!rec.isRecording && encouragementHintNl && (
-            <Text
-              android_hyphenationFrequency="none"
-              textBreakStrategy="balanced"
-              lineBreakStrategyIOS="push-out"
-              style={[styles.encouragementText, { color: theme.textSecondary }]}
+          <View style={styles.captionStage}>
+            <Animated.View
+              testID="shadow-idle-caption"
+              {...idleWrapperProps}
+              style={[styles.idleCaption, idleStyle]}
             >
-              {preventOrphanWrap(encouragementHintNl)}
-            </Text>
-          )}
+              <Text
+                android_hyphenationFrequency="none"
+                textBreakStrategy="balanced"
+                lineBreakStrategyIOS="push-out"
+                style={[styles.holdCaption, { color: theme.textPrimary }]}
+              >
+                {preventOrphanWrap("Houd ingedrukt om in te spreken")}
+              </Text>
 
-          {rec.hintText && (
-            <Text style={[styles.hintText, { color: theme.terracottaText }]}>{rec.hintText}</Text>
-          )}
+              {encouragementHintNl && (
+                <Text
+                  android_hyphenationFrequency="none"
+                  textBreakStrategy="balanced"
+                  lineBreakStrategyIOS="push-out"
+                  style={[styles.encouragementText, { color: theme.textSecondary }]}
+                >
+                  {preventOrphanWrap(encouragementHintNl)}
+                </Text>
+              )}
+
+              {rec.hintText && (
+                <Text style={[styles.hintText, { color: theme.terracottaText }]}>
+                  {rec.hintText}
+                </Text>
+              )}
+            </Animated.View>
+
+            {rec.isRecording && (
+              <View
+                testID="shadow-recording-caption"
+                pointerEvents="none"
+                style={styles.recordingCaption}
+              >
+                <Text
+                  android_hyphenationFrequency="none"
+                  textBreakStrategy="balanced"
+                  lineBreakStrategyIOS="push-out"
+                  style={[styles.holdCaption, { color: theme.textPrimary }]}
+                >
+                  {preventOrphanWrap("Spreek nu in... laat los om te vergelijken")}
+                </Text>
+              </View>
+            )}
+          </View>
 
           {rec.permissionState === "denied" && !rec.canAskAgain && (
             <View style={{ marginTop: 12 }}>
@@ -237,14 +298,17 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
       {/* Single quiet escape hatch shown ONLY before recording */}
       {!hasRecording && onCantSpeakNow && (
-        <SuryoyeButton
-          label={cantSpeakLabelNl}
-          variant="ghost"
-          size="sm"
-          haptic="selection"
-          onPress={onCantSpeakNow}
-          icon={<VolumeX size={14} color={theme.textPrimary} />}
-        />
+        <Animated.View testID="shadow-cant-speak" {...idleWrapperProps} style={idleStyle}>
+          <SuryoyeButton
+            label={cantSpeakLabelNl}
+            variant="ghost"
+            size="sm"
+            haptic="selection"
+            disabled={rec.isRecording}
+            onPress={onCantSpeakNow}
+            icon={<VolumeX size={14} color={theme.textPrimary} />}
+          />
+        </Animated.View>
       )}
     </View>
   );
@@ -259,7 +323,11 @@ const styles = StyleSheet.create({
     width: "100%",
     marginTop: 4,
   },
-  recordStage: { alignItems: "center", paddingTop: 4 },
+  recordStage: { width: "100%", alignItems: "center", paddingTop: 4 },
+  captionStage: { width: "100%" },
+  idleCaption: { alignItems: "center" },
+  // Out of the layout flow and never clipped: large fonts may need more lines than the idle text.
+  recordingCaption: { position: "absolute", top: 0, left: 0, right: 0, alignItems: "center" },
   micRingHolder: {
     width: 112,
     height: 112,

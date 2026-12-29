@@ -798,4 +798,38 @@ describe("useShadowRecorder (recording and permissions)", () => {
       "file:///cache/Audio/recording-b.m4a"
     );
   });
+
+  test("keeps a hint during the next press and clears it after a good recording or a reset", async () => {
+    const HINT = "Houd de knop iets langer ingedrukt tijdens het spreken";
+    const nowSpy = jest.spyOn(Date, "now").mockReturnValue(1000);
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: false })
+    );
+    const record = async (elapsedMs: number) => {
+      nowSpy.mockReturnValue(1000);
+      await act(async () => {
+        await result.current.handlePressIn();
+      });
+      const hintWhileRecording = result.current.hintText;
+      nowSpy.mockReturnValue(1000 + elapsedMs);
+      await act(async () => {
+        await result.current.handlePressOut();
+      });
+      return hintWhileRecording;
+    };
+
+    await record(50);
+    expect(result.current.hintText).toBe(HINT);
+    expect(await record(1500)).toBe(HINT);
+    expect(result.current.recordedUri).not.toBeNull();
+    expect(result.current.hintText).toBeNull();
+
+    await record(50);
+    expect(result.current.hintText).toBe(HINT);
+    await act(async () => {
+      result.current.resetRecording();
+    });
+    expect(result.current.hintText).toBeNull();
+    nowSpy.mockRestore();
+  });
 });

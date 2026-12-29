@@ -51,6 +51,7 @@ const DEFAULT_HIT_SLOP: Record<AudioIconButtonSize, number> = {
  * Shared circular audio playback button (or non-interactive indicator when
  * `onPress` is omitted inside a pressable parent card).
  * Uses WCAG tokens (`onPrimary` on `primary`, `onOlive` on `olive` when playing `solid`,
+ * a `primaryIndicator` ring on `primarySoft` when any other variant is playing or paused,
  * `disabledSurface`/`disabledText` when disabled), guards against double taps while
  * loading/disabled, and defaults `haptic` to false because `suraytAudio.playPronunciation`
  * already fires a selection haptic.
@@ -84,26 +85,14 @@ export const AudioIconButton: React.FC<AudioIconButtonProps> = ({
     bgColor = theme.disabledSurface;
     iconColor = theme.disabledText;
     borderStyle = { borderWidth: 1, borderColor: theme.border };
-  } else if (playing) {
-    if (variant === "solid") {
-      bgColor = theme.olive;
-      iconColor = theme.onOlive;
-    } else {
-      bgColor = theme.primary;
-      iconColor = theme.onPrimary;
-      if (variant === "surface" || variant === "elevated") {
-        borderStyle = { borderWidth: 1, borderColor: theme.primary };
-      }
-    }
-  } else if (paused && !loading) {
-    if (variant === "solid") {
-      bgColor = theme.primary;
-      iconColor = theme.onPrimary;
-    } else {
-      bgColor = theme.primarySoft;
-      iconColor = theme.primaryText;
-      borderStyle = { borderWidth: 1, borderColor: theme.primary };
-    }
+  } else if (playing && variant === "solid") {
+    bgColor = theme.olive;
+    iconColor = theme.onOlive;
+  } else if ((playing || (paused && !loading)) && variant !== "solid") {
+    // A ring instead of a fill, so a sounding clip never competes with the primary action.
+    bgColor = theme.primarySoft;
+    iconColor = theme.primaryText;
+    borderStyle = { borderWidth: 1.5, borderColor: theme.primaryIndicator };
   } else if (variant === "solid") {
     bgColor = theme.primary;
     iconColor = theme.onPrimary;

@@ -114,6 +114,7 @@ jest.mock("react-native-reanimated", () => {
     Easing: {
       cubic: (t: number) => t,
       ease: (t: number) => t,
+      in: (fn: (t: number) => number) => fn,
       out: (fn: (t: number) => number) => fn,
       inOut: (fn: (t: number) => number) => fn,
     },

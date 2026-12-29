@@ -223,6 +223,17 @@ describe("Pill", () => {
     expect(selectedLabel.color).toBe(theme.textSecondary);
   });
 
+  it("borders the primary tone with the same indicator token as a playing audio button", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const theme = buildSuryoyeTheme(mode);
+      expect(resolvePillColors("primary", theme)).toEqual({
+        bg: theme.primarySoft,
+        text: theme.primaryText,
+        border: theme.primaryIndicator,
+      });
+    }
+  });
+
   describe("solid score tones", () => {
     const solidTones: {
       tone: PillTone;

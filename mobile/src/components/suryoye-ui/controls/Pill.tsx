@@ -305,7 +305,7 @@ export function resolvePillColors(
       return { bg: theme.error, text: theme.onError, border: theme.error };
     case "primary":
     default:
-      return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primaryText };
+      return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primaryIndicator };
   }
 }
 
