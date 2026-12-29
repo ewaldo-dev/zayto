@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect } from "react";
-import { LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import {
+  AccessibilityValue,
+  LayoutChangeEvent,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -17,6 +24,8 @@ export interface SmoothProgressBarProps {
   height?: number;
   radius?: number;
   fullWidth?: boolean;
+  accessibilityLabel?: string;
+  accessibilityValue?: AccessibilityValue;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -41,6 +50,8 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   height = 7,
   radius = 999,
   fullWidth = false,
+  accessibilityLabel,
+  accessibilityValue,
   style,
 }) => {
   const theme = useSuryoyeTheme();
@@ -108,7 +119,8 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
         style,
       ]}
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={accessibilityValue ?? { min: 0, max: 100, now: Math.round(clamped) }}
     >
       <Animated.View
         style={[

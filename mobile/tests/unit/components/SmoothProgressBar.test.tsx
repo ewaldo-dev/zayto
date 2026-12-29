@@ -99,4 +99,17 @@ describe("SmoothProgressBar", () => {
     expect(zeroFillStyle.minWidth).toBe(0);
     expect(zeroFillStyle.opacity).toBe(0);
   });
+
+  test("supports optional accessibilityLabel and accessibilityValue overrides", async () => {
+    const { getByRole } = await render(
+      <SmoothProgressBar
+        progressPct={50}
+        accessibilityLabel="Stap 2 van 4"
+        accessibilityValue={{ min: 1, max: 4, now: 2 }}
+      />
+    );
+
+    const bar = getByRole("progressbar", { name: "Stap 2 van 4" });
+    expect(bar.props.accessibilityValue).toEqual({ min: 1, max: 4, now: 2 });
+  });
 });

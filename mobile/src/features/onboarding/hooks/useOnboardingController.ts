@@ -200,9 +200,8 @@ export function useOnboardingController(theme: SuryoyeTheme) {
 
   const handleSkip = () => {
     if (micRequesting || submittingRef.current) return;
-    if (currentStep === "welcome" || currentStep === "ready") return;
-    const chosenProfile = currentStep === "profile" ? profile : "beginner";
-    saveAndNavigate(chosenProfile, true, "dashboard", {
+    if (currentStep !== "profile") return;
+    saveAndNavigate(profile, true, "dashboard", {
       cloudBackupEnabled: true,
       markBackupNoticeSeen: false,
     });

@@ -128,11 +128,22 @@ describe("OnboardingScreen", () => {
 
   test("requires explicit legal consent on step 1, opens legal URLs without toggling consent, and hides skip", async () => {
     (WebBrowser.openBrowserAsync as jest.Mock).mockClear();
-    const { getByLabelText, getByText, queryByText } = await render(<OnboardingScreen />);
+    const { getByLabelText, getByRole, getByText, queryByText } = await render(
+      <OnboardingScreen />
+    );
 
     expect(getByText("Leer stap voor stap Surayt lezen")).toBeTruthy();
     expect(getByText("Šlomo (Hallo)")).toBeTruthy();
     expect(queryByText("Overslaan")).toBeNull();
+    expect(queryByText("Stap 1 van 4")).toBeNull();
+
+    const progressBar = getByRole("progressbar", { name: "Stap 1 van 4" });
+    expect(progressBar.props.accessibilityValue).toEqual({ min: 1, max: 4, now: 1 });
+
+    const privacyLinkBtn = getByRole("link", { name: "Privacyverklaring" });
+    const termsLinkBtn = getByRole("link", { name: "Gebruikersvoorwaarden" });
+    expect(StyleSheet.flatten(privacyLinkBtn.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(termsLinkBtn.props.style).minHeight).toBeGreaterThanOrEqual(44);
 
     // Pressing continue before checking the box does not advance or persist consent
     await fireEvent.press(getByText("Akkoord en doorgaan"));
@@ -141,8 +152,8 @@ describe("OnboardingScreen", () => {
     expect(mockUpdateUserPreferences).not.toHaveBeenCalled();
 
     // Tapping legal links opens the published GitHub Pages URLs without toggling checkbox
-    await fireEvent.press(getByText("Privacyverklaring"));
-    await fireEvent.press(getByText("Gebruikersvoorwaarden"));
+    await fireEvent.press(privacyLinkBtn);
+    await fireEvent.press(termsLinkBtn);
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
       LEGAL_URLS.privacyPolicy,
       expect.any(Object)
@@ -183,7 +194,7 @@ describe("OnboardingScreen", () => {
   });
 
   test("requests microphone only on user tap, completes 4-step flow with defaults ON, and routes beginners to lesson 1", async () => {
-    const { getByLabelText, getByText, queryByTestId, queryByText } = await render(
+    const { getByLabelText, getByRole, getByText, queryByTestId, queryByText } = await render(
       <OnboardingScreen />
     );
 
@@ -197,8 +208,16 @@ describe("OnboardingScreen", () => {
       })
     );
 
-    // Step 2: pre-permission primer must not auto-trigger OS dialog
+    // Step 2: pre-permission primer must not auto-trigger OS dialog; skip is hidden in header
     expect(getByText("Oefen je uitspraak met de microfoon")).toBeTruthy();
+    expect(getByText("Oefen zonder microfoon")).toBeTruthy();
+    expect(queryByText("Overslaan")).toBeNull();
+    expect(queryByText("Stap 2 van 4")).toBeNull();
+    expect(getByRole("progressbar", { name: "Stap 2 van 4" }).props.accessibilityValue).toEqual({
+      min: 1,
+      max: 4,
+      now: 2,
+    });
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
 
     await fireEvent.press(getByText("Microfoon inschakelen"));
@@ -211,12 +230,24 @@ describe("OnboardingScreen", () => {
     expect(queryByTestId("onboarding-audio-toggle")).toBeNull();
     expect(queryByTestId("onboarding-backup-toggle")).toBeNull();
     expect(getByText("Overslaan")).toBeTruthy();
+    expect(queryByText("Stap 3 van 4")).toBeNull();
+    expect(getByRole("progressbar", { name: "Stap 3 van 4" }).props.accessibilityValue).toEqual({
+      min: 1,
+      max: 4,
+      now: 3,
+    });
 
     await fireEvent.press(getByText("Volgende"));
 
     // Step 4: ready summary, preferences ON by default, skip hidden
     expect(getByText("Klaar voor je eerste les")).toBeTruthy();
     expect(queryByText("Overslaan")).toBeNull();
+    expect(queryByText("Stap 4 van 4")).toBeNull();
+    expect(getByRole("progressbar", { name: "Stap 4 van 4" }).props.accessibilityValue).toEqual({
+      min: 1,
+      max: 4,
+      now: 4,
+    });
 
     await fireEvent.press(getByText("Start mijn eerste les"));
 
@@ -279,7 +310,7 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
 
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    await fireEvent.press(getByText("Oefen zonder microfoon"));
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
     expect(mockUpdateUserPreferences).not.toHaveBeenCalled();
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
@@ -310,7 +341,7 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
 
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    await fireEvent.press(getByText("Oefen zonder microfoon"));
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
     await fireEvent.press(getByLabelText("Vorige stap"));
@@ -335,7 +366,7 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    await fireEvent.press(getByText("Oefen zonder microfoon"));
 
     await fireEvent.press(getByText("Ik spreek of versta al Surayt"));
     await fireEvent.press(getByText("Volgende"));
@@ -369,11 +400,15 @@ describe("OnboardingScreen", () => {
     });
   });
 
-  test("persists explicit defaults and leaves backup notice unseen when skipping onboarding", async () => {
-    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+  test("persists explicit defaults and leaves backup notice unseen when skipping onboarding on Step 3", async () => {
+    const { getByLabelText, getByText, queryByText } = await render(<OnboardingScreen />);
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
+
+    // Top-right skip is hidden on Step 2; learner uses the single bottom opt-out to reach Step 3
+    expect(queryByText("Overslaan")).toBeNull();
+    await fireEvent.press(getByText("Oefen zonder microfoon"));
 
     await fireEvent.press(getByText("Overslaan"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
@@ -393,7 +428,7 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    await fireEvent.press(getByText("Oefen zonder microfoon"));
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
     await fireEvent.press(getByText("Volgende"));
@@ -448,7 +483,7 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    await fireEvent.press(getByText("Oefen zonder microfoon"));
 
     expect(mockUpdateUserPreferences).not.toHaveBeenCalled();
     expect(useAppStore.getState().reviewSilentMode).toBe(false);
@@ -545,7 +580,9 @@ describe("OnboardingScreen", () => {
     const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
     const bottomDockStyle = StyleSheet.flatten(getByTestId("onboarding-bottom-dock").props.style);
 
-    expect(topRowStyle.paddingVertical).toBe(4);
+    expect(topRowStyle.paddingTop).toBe(8);
+    expect(topRowStyle.paddingBottom).toBe(4);
+    expect(topRowStyle.minHeight).toBe(44);
     expect(queryByTestId("onboarding-trust-card")).toBeNull();
     expect(bottomDockStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth);
     dimsSpy.mockRestore();
@@ -562,7 +599,9 @@ describe("OnboardingScreen", () => {
     const { getByTestId, queryByTestId } = await render(<OnboardingScreen />);
     const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
 
-    expect(topRowStyle.paddingVertical).toBe(8);
+    expect(topRowStyle.paddingTop).toBe(14);
+    expect(topRowStyle.paddingBottom).toBe(8);
+    expect(topRowStyle.minHeight).toBe(44);
     expect(queryByTestId("onboarding-trust-card")).toBeNull();
     dimsSpy.mockRestore();
   });
@@ -583,7 +622,7 @@ describe("OnboardingScreen", () => {
     expect(privacyStyle.marginTop).toBe(12);
     expect(privacyStyle.padding).toBe(12);
 
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    await fireEvent.press(getByText("Oefen zonder microfoon"));
     expect(getByTestId("onboarding-profile-step")).toBeTruthy();
 
     await fireEvent.press(getByText("Volgende"));

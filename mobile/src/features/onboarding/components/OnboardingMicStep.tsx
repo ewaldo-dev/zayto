@@ -120,6 +120,8 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 29,
     textAlign: "center",
+    maxWidth: 260,
+    alignSelf: "center",
     marginBottom: 10,
   },
   titleCompact: {

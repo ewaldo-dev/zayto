@@ -76,27 +76,30 @@ export default function OnboardingScreen() {
 
         {ctrl.steps.length > 1 && (
           <View style={styles.progressCenter}>
-            <View style={styles.progressColumn}>
-              <Text style={[styles.stepLabel, { color: theme.textSecondary }]}>
-                Stap {ctrl.stepIndex + 1} van {ctrl.steps.length}
-              </Text>
-              <SmoothProgressBar
-                fullWidth
-                progressPct={computeOnboardingProgressPct(ctrl.stepIndex, ctrl.steps.length)}
-                trackColor={theme.surface}
-                fillColor={theme.primaryIndicator}
-                height={5}
-              />
-            </View>
+            <SmoothProgressBar
+              fullWidth
+              progressPct={computeOnboardingProgressPct(ctrl.stepIndex, ctrl.steps.length)}
+              trackColor={theme.borderStrong}
+              fillColor={theme.primaryIndicator}
+              height={6}
+              accessibilityLabel={`Stap ${ctrl.stepIndex + 1} van ${ctrl.steps.length}`}
+              accessibilityValue={{
+                min: 1,
+                max: ctrl.steps.length,
+                now: ctrl.stepIndex + 1,
+              }}
+              style={styles.progressBar}
+            />
           </View>
         )}
 
         <View style={styles.topSideRight}>
-          {ctrl.currentStep !== "welcome" && ctrl.currentStep !== "ready" && (
+          {ctrl.currentStep === "profile" && (
             <PressableScale
               onPress={ctrl.handleSkip}
               disabled={ctrl.micRequesting}
               accessibilityRole="button"
+              hitSlop={{ left: 8, right: 8 }}
               style={styles.skipBtn}
             >
               <Text
@@ -201,7 +204,7 @@ export default function OnboardingScreen() {
 
         {showMicSecondarySkip && (
           <SuryoyeButton
-            label="Niet nu, niet meespreken"
+            label="Oefen zonder microfoon"
             onPress={ctrl.handleOptSilentOnMicStep}
             disabled={ctrl.micRequesting}
             variant="ghost"
@@ -220,20 +223,23 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 44,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingTop: 14,
+    paddingBottom: 8,
     gap: 8,
   },
   topRowCompact: {
-    paddingVertical: 4,
+    paddingTop: 8,
+    paddingBottom: 4,
   },
   topSideLeft: {
-    minWidth: 72,
+    width: 88,
     alignItems: "flex-start",
     flexShrink: 0,
   },
   topSideRight: {
-    minWidth: 72,
+    width: 88,
     alignItems: "flex-end",
     flexShrink: 0,
   },
@@ -245,7 +251,6 @@ const styles = StyleSheet.create({
   },
   skipBtn: {
     minHeight: 44,
-    paddingHorizontal: 8,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -255,17 +260,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  progressColumn: {
-    width: "100%",
+  progressBar: {
     maxWidth: 168,
-    alignItems: "center",
-    gap: 5,
-  },
-  stepLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    lineHeight: 14,
-    fontVariant: ["tabular-nums"],
   },
   skipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   scrollContent: {

@@ -129,6 +129,8 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 29,
     textAlign: "center",
+    maxWidth: 260,
+    alignSelf: "center",
     marginBottom: 8,
   },
   titleCompact: {
@@ -149,11 +151,11 @@ const styles = StyleSheet.create({
   },
   consentBlock: {
     width: "100%",
-    marginTop: 22,
+    marginTop: 36,
     gap: 4,
   },
   consentBlockCompact: {
-    marginTop: 14,
+    marginTop: 24,
     gap: 2,
   },
   consentCheckRow: {
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   consentLink: {
-    fontFamily: SURAYT_FONTS.latinBold,
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     textDecorationLine: "underline",
   },
