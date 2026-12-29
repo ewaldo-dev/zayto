@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, ChevronRight } from "lucide-react-native";
-import { Pill, SurfaceCard } from "@suryoye-ui";
+import { Pill, PressableScale } from "@suryoye-ui";
 import { formatMilestoneProximityNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
@@ -25,11 +25,14 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
       "Fasetoets 1"
     );
     return (
-      <SurfaceCard
-        tone="elevated"
-        padding="sm"
+      <PressableScale
         onPress={onPress}
+        accessible
+        accessibilityRole="button"
         accessibilityLabel={`Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`}
+        borderRadius={12}
+        showPressTint
+        activeScale={0.985}
         style={styles.container}
       >
         <View style={styles.topRow}>
@@ -55,9 +58,13 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
                 style={[
                   styles.segmentTrack,
                   {
-                    backgroundColor: isCompleted ? theme.olive : theme.surface,
+                    backgroundColor: isCompleted
+                      ? theme.railCompleted
+                      : isActive
+                        ? theme.primarySoft
+                        : theme.borderStrong,
                     borderWidth: isActive ? 1.5 : 0,
-                    borderColor: isActive ? theme.primary : "transparent",
+                    borderColor: isActive ? theme.primaryText : "transparent",
                   },
                 ]}
               >
@@ -67,7 +74,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
                       styles.segmentPartialFill,
                       {
                         width: "50%",
-                        backgroundColor: theme.primary,
+                        backgroundColor: theme.primaryText,
                       },
                     ]}
                   />
@@ -81,11 +88,11 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
               styles.phaseNode,
               {
                 backgroundColor: theme.surface,
-                borderColor: theme.border,
+                borderColor: theme.borderStrong,
               },
             ]}
           >
-            <BookOpen size={11} color={theme.textMuted} />
+            <BookOpen size={11} color={theme.textSecondary} />
           </View>
         </View>
         {scriptProximityNl ? (
@@ -93,7 +100,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
             {scriptProximityNl}
           </Text>
         ) : null}
-      </SurfaceCard>
+      </PressableScale>
     );
   }
 
@@ -126,11 +133,14 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
       : "";
 
   return (
-    <SurfaceCard
-      tone="elevated"
-      padding="sm"
+    <PressableScale
       onPress={onPress}
+      accessible
+      accessibilityRole="button"
       accessibilityLabel={`Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${pendingExamA11y}`}
+      borderRadius={12}
+      showPressTint
+      activeScale={0.985}
       style={styles.container}
     >
       <View style={styles.topRow}>
@@ -166,10 +176,10 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
                 styles.segmentTrack,
                 {
                   backgroundColor: isPassed
-                    ? theme.olive
+                    ? theme.railCompleted
                     : isExamPending
-                      ? theme.primary
-                      : theme.surface,
+                      ? theme.primaryText
+                      : theme.borderStrong,
                 },
               ]}
             >
@@ -179,7 +189,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
                     styles.segmentPartialFill,
                     {
                       width: `${Math.max(12, lesson.progressPercent)}%`,
-                      backgroundColor: theme.primary,
+                      backgroundColor: theme.primaryText,
                     },
                   ]}
                 />
@@ -201,14 +211,18 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
                 ? theme.olive
                 : phaseExamReady
                   ? theme.saffronIndicator
-                  : theme.border,
+                  : theme.borderStrong,
             },
           ]}
         >
           <Award
             size={11}
             color={
-              phaseExamPassed ? theme.onOlive : phaseExamReady ? theme.onSaffron : theme.textMuted
+              phaseExamPassed
+                ? theme.onOlive
+                : phaseExamReady
+                  ? theme.onSaffron
+                  : theme.textSecondary
             }
           />
         </View>
@@ -223,13 +237,20 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
           {phaseProximityNl}
         </Text>
       ) : null}
-    </SurfaceCard>
+    </PressableScale>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 14,
+    backgroundColor: "transparent",
+    borderRadius: 12,
+    overflow: "hidden",
+    minHeight: 44,
+    marginHorizontal: -8,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    marginBottom: 12,
   },
   topRow: {
     flexDirection: "row",

@@ -4,11 +4,7 @@ import { ArrowRight, ClipboardCheck, Lock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import {
-  DashboardHeroActionHandlers,
-  formatHeroPhasePillNl,
-  HeroSecondaryLessonLink,
-} from "./HeroCardParts";
+import { DashboardHeroActionHandlers, HeroSecondaryLessonLink } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type RemediateExamAction = Extract<LearningNextAction, { kind: "remediate_exam" }>;
@@ -25,7 +21,6 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
   const { lesson, examKey } = action;
-  const phasePillLabel = formatHeroPhasePillNl(lesson.orderIndex);
 
   return (
     <View
@@ -43,11 +38,6 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
             <Lock size={13} color={theme.onTerracotta} />
             <Text style={styles.heroKicker}>FOUTEN OEFENEN</Text>
           </View>
-          {phasePillLabel && (
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>{phasePillLabel}</Text>
-            </View>
-          )}
         </View>
 
         <DualScriptText
@@ -106,7 +96,6 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
   const { lesson, examKey } = action;
-  const phasePillLabel = formatHeroPhasePillNl(lesson.orderIndex);
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}>
@@ -119,11 +108,6 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
             <ClipboardCheck size={14} color={theme.onPrimary} />
             <Text style={styles.heroKicker}>HOOFDSTUKTOETS KLAAR</Text>
           </View>
-          {phasePillLabel && (
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>{phasePillLabel}</Text>
-            </View>
-          )}
         </View>
 
         <DualScriptText

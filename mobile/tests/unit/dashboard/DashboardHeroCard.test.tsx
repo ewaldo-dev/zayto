@@ -189,4 +189,50 @@ describe("DashboardHeroCard truncation elimination", () => {
       "Fris Het lichaam & bewegen op",
     ]);
   });
+
+  test("omits redundant phase pills on script lesson, lesson, remediate, and chapter exam hero cards", async () => {
+    const scriptLesson: LearningNextAction = {
+      kind: "script_lesson",
+      lesson: SCRIPT_LESSONS[0],
+      completedCount: 0,
+      totalCount: 6,
+    };
+    const scriptView = await render(<DashboardHeroCard action={scriptLesson} {...HANDLERS} />);
+    expect(scriptView.getByText("LES 1 VAN 6")).toBeTruthy();
+    expect(scriptView.queryByText("Fase 1: Het schrift")).toBeNull();
+    await scriptView.unmount();
+
+    const lessonAction: LearningNextAction = {
+      kind: "lesson",
+      lesson: makeLesson(20),
+      phase: LEARNING_PHASES[0],
+    };
+    const lessonView = await render(<DashboardHeroCard action={lessonAction} {...HANDLERS} />);
+    expect(lessonView.getByText("GA VERDER")).toBeTruthy();
+    expect(lessonView.queryByText(/^Fase \d+$/)).toBeNull();
+    await lessonView.unmount();
+
+    const remediate: LearningNextAction = {
+      kind: "remediate_exam",
+      lesson: makeLesson(20),
+      examKey: "chapter_lesson_20",
+      secondaryLesson: null,
+      lockNoteNl: null,
+    };
+    const remView = await render(<DashboardHeroCard action={remediate} {...HANDLERS} />);
+    expect(remView.getByText("FOUTEN OEFENEN")).toBeTruthy();
+    expect(remView.queryByText(/^Fase \d+$/)).toBeNull();
+    await remView.unmount();
+
+    const chapterExam: LearningNextAction = {
+      kind: "chapter_exam",
+      lesson: makeLesson(20),
+      examKey: "chapter_lesson_20",
+      secondaryLesson: null,
+      lockNoteNl: null,
+    };
+    const examView = await render(<DashboardHeroCard action={chapterExam} {...HANDLERS} />);
+    expect(examView.getByText("HOOFDSTUKTOETS KLAAR")).toBeTruthy();
+    expect(examView.queryByText(/^Fase \d+$/)).toBeNull();
+  });
 });

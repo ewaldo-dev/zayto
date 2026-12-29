@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
@@ -7,6 +8,8 @@ import type {
 } from "../../../src/engine/learningProgress";
 import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { CourseProgressStrip } from "../../../src/features/dashboard/components/CourseProgressStrip";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
   Award: () => null,
@@ -167,4 +170,37 @@ describe("CourseProgressStrip", () => {
       "Fase 10: Vloeiend spreken, 10 van 10 hoofdstukken gehaald, 2 toetsen staan klaar"
     );
   });
+
+  test.each(["light", "dark"] as const)(
+    "renders cardless on background with flush-left alignment and WCAG AA rail tokens (%s mode)",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const theme = buildSuryoyeTheme(mode);
+      const snapshot = makeSnapshot({
+        phaseIndex: 0,
+        passedChapters: 2,
+        totalChapters: 4,
+      });
+
+      const { getByRole, toJSON } = await render(
+        <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+      );
+
+      const strip = getByRole("button");
+      const containerStyle = StyleSheet.flatten(strip.props.style as never) as {
+        backgroundColor?: string;
+        marginHorizontal?: number;
+        paddingHorizontal?: number;
+        minHeight?: number;
+      };
+      expect(containerStyle.backgroundColor).toBe("transparent");
+      expect(containerStyle.marginHorizontal).toBe(-8);
+      expect(containerStyle.paddingHorizontal).toBe(8);
+      expect(containerStyle.minHeight).toBeGreaterThanOrEqual(44);
+
+      const serialized = JSON.stringify(toJSON());
+      expect(serialized).toContain(theme.railCompleted);
+      expect(serialized).toContain(theme.borderStrong);
+    }
+  );
 });

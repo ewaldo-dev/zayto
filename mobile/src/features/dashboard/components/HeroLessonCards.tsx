@@ -15,7 +15,7 @@ import {
   getLessonRoundMeta,
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
-import { DashboardHeroActionHandlers, formatHeroPhasePillNl } from "./HeroCardParts";
+import { DashboardHeroActionHandlers } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
@@ -52,9 +52,6 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
         <Text style={styles.heroKicker}>
           LES {lesson.order} VAN {totalCount}
         </Text>
-        <View style={styles.heroPill}>
-          <Text style={styles.heroPillText}>Fase 1: Het schrift</Text>
-        </View>
       </View>
 
       <View style={styles.scriptTilesRow}>
@@ -94,7 +91,6 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
   const { lesson } = action;
-  const phasePillLabel = formatHeroPhasePillNl(lesson.orderIndex);
   const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
   const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
   const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords, 4);
@@ -116,11 +112,6 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
         <Text style={styles.heroKicker}>
           {lesson.learnedWords > 0 ? "GA VERDER" : "VOLGENDE LES"}
         </Text>
-        {phasePillLabel && (
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>{phasePillLabel}</Text>
-          </View>
-        )}
       </View>
 
       <DualScriptText

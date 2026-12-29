@@ -212,24 +212,12 @@ export default function DashboardScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Compact Top Header: Greeting label + Settings icon, then Surayt greeting + Streak & Level Pills */}
-        <View style={styles.greetingTopRow}>
-          <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
-            {greeting.nl.toUpperCase()}
-          </Text>
-          <Pressable
-            onPress={openSettings}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Instellingen"
-            style={({ pressed }) => [styles.settingsBtn, { opacity: pressed ? 0.65 : 1 }]}
-          >
-            <Settings size={21} color={theme.textSecondary} />
-          </Pressable>
-        </View>
-
+        {/* 1. Compact Top Header: Surayt greeting + Settings icon & Streak/Level Pills */}
         <View style={styles.heroHeader}>
           <View style={styles.greetingWrap}>
+            <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
+              {greeting.nl.toUpperCase()}
+            </Text>
             <DualScriptText
               serto={greeting.serto}
               latin={greeting.latin}
@@ -239,38 +227,44 @@ export default function DashboardScreen() {
             />
           </View>
 
-          <View style={styles.headerPills}>
-            <Pill
-              label={`${currentStreak}`}
-              tone={tone}
-              size="md"
-              accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
-              leadingIcon={
-                <Flame
-                  size={PILL_ICON_SIZE.md}
-                  color={colors.text}
-                  fill={tone === "olive" ? theme.olive : colors.text}
-                />
-              }
-            />
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={openSettings}
+              hitSlop={{ top: 8, right: 6, bottom: 4, left: 6 }}
+              accessibilityRole="button"
+              accessibilityLabel="Instellingen"
+              style={({ pressed }) => [styles.settingsBtn, { opacity: pressed ? 0.65 : 1 }]}
+            >
+              <Settings size={21} color={theme.textSecondary} />
+            </Pressable>
 
-            <Pill
-              label={`Lvl ${levelProg.level}`}
-              tone="elevated"
-              size="md"
-              accessibilityLabel={`Level ${levelProg.level}`}
-              leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
-            />
+            <View style={styles.headerPills}>
+              <Pill
+                label={`${currentStreak}`}
+                tone={tone}
+                size="md"
+                accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
+                leadingIcon={
+                  <Flame
+                    size={PILL_ICON_SIZE.md}
+                    color={colors.text}
+                    fill={tone === "olive" ? theme.olive : colors.text}
+                  />
+                }
+              />
+
+              <Pill
+                label={`Lvl ${levelProg.level}`}
+                tone="elevated"
+                size="md"
+                accessibilityLabel={`Level ${levelProg.level}`}
+                leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
+              />
+            </View>
           </View>
         </View>
 
-        {/* 2. Compact Course Progress Strip (Part 1 Script or Active Phase) */}
-        <CourseProgressStrip progress={progress} onPress={openLearnPath} />
-
-        {/* 2b. Compact Daily Goal Strip (only once todayXp > 0, Guardrail #1) */}
-        <DailyGoalStrip onPress={openStats} />
-
-        {/* 3. Adaptive Primary Action Hero Card */}
+        {/* 2. Adaptive Primary Action Hero Card */}
         {progress.primaryAction && (
           <DashboardHeroCard
             action={progress.primaryAction}
@@ -281,6 +275,7 @@ export default function DashboardScreen() {
           />
         )}
 
+        {/* 3. ZAY-34 Backup Upgrade Notice */}
         {showBackupUpgradeNotice ? (
           <SurfaceCard
             testID="dashboard-backup-upgrade-notice"
@@ -325,6 +320,12 @@ export default function DashboardScreen() {
             </Pressable>
           </SurfaceCard>
         ) : null}
+
+        {/* 4. Compact Cardless Course Progress Strip (Part 1 Script or Active Phase) */}
+        <CourseProgressStrip progress={progress} onPress={openLearnPath} />
+
+        {/* 5. Compact Daily Goal Strip (only once todayXp > 0, Guardrail #1) */}
+        <DailyGoalStrip onPress={openStats} />
 
         {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
@@ -461,42 +462,40 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 28,
   },
-  greetingTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 2,
-  },
   settingsBtn: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 8,
   },
   heroHeader: {
     flexDirection: "row",
-    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    rowGap: 8,
-    marginBottom: 12,
+    gap: 10,
+    marginBottom: 8,
   },
   greetingWrap: {
     flex: 1,
     minWidth: 0,
-    paddingRight: 10,
   },
   greetingNl: {
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
+    lineHeight: 15,
     letterSpacing: 1.1,
+  },
+  headerActions: {
+    alignItems: "flex-end",
+    gap: 8,
+    flexShrink: 0,
   },
   headerPills: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "flex-end",
     flexWrap: "wrap",
-    maxWidth: "100%",
     gap: 8,
   },
   bentoRow: {
