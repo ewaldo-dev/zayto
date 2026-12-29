@@ -122,7 +122,10 @@ export function reconcileBackupOnStartup(
   }
 
   const backupEnabled = progressBackupRepository.getBackupEnabled();
-  if (backupEnabled && snapshotExists) {
+  let lastSyncedAtMs = progressBackupRepository.getLastSyncedAtMs();
+  if (!backupEnabled && snapshotExists) {
+    deleteBackupSnapshotFile();
+  } else if (backupEnabled && snapshotExists) {
     lastSyncedSignature = progressBackupRepository.getProgressStateSignature();
   } else if (backupEnabled && !snapshotExists) {
     const current = progressBackupRepository.exportProgressSnapshot(nowMs);
@@ -130,6 +133,7 @@ export function reconcileBackupOnStartup(
       const wrote = writeBackupSnapshotFile(serializeProgressBackup(current));
       if (wrote) {
         progressBackupRepository.setLastSyncedAtMs(current.exportedAtMs);
+        lastSyncedAtMs = current.exportedAtMs;
         lastSyncedSignature = progressBackupRepository.getProgressStateSignature();
       }
     }
@@ -143,7 +147,7 @@ export function reconcileBackupOnStartup(
     restoredFromBackup: false,
     showWelcomeBack: progressBackupRepository.isWelcomeBackPending(),
     backupEnabled,
-    lastSyncedAtMs: progressBackupRepository.getLastSyncedAtMs(),
+    lastSyncedAtMs,
   };
 }
 

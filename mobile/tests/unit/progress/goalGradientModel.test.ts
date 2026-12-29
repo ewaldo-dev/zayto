@@ -9,7 +9,6 @@ import {
   MIN_VISIBLE_PROGRESS_PCT,
   normalizeSegmentedBarPcts,
 } from "../../../src/core/progress/goalGradientModel";
-import { computeUniqueQuizProgressPct } from "../../../src/features/quiz/sessions/BaseQuizSession";
 
 describe("goalGradientModel", () => {
   describe("computeVisibleProgressPct", () => {
@@ -33,14 +32,14 @@ describe("goalGradientModel", () => {
   describe("computeUniqueStepProgressPct & retry monotonicity", () => {
     it("starts at minStartedPct on Q1 and never regresses when retries are appended", () => {
       const initialTotal = 10;
-      const pctStart = computeUniqueQuizProgressPct(0, initialTotal);
+      const pctStart = computeUniqueStepProgressPct(0, initialTotal);
       expect(pctStart).toBe(MIN_VISIBLE_PROGRESS_PCT);
 
       // Simulate completing 7 unique items, then failing item 8 (queue grows to 11, unique stays 7)
-      const beforeWrong = computeUniqueQuizProgressPct(7, initialTotal);
-      const afterWrongRetryQueued = computeUniqueQuizProgressPct(7, initialTotal);
-      const afterCompletingItem9 = computeUniqueQuizProgressPct(8, initialTotal);
-      const afterFinishingAll = computeUniqueQuizProgressPct(10, initialTotal);
+      const beforeWrong = computeUniqueStepProgressPct(7, initialTotal);
+      const afterWrongRetryQueued = computeUniqueStepProgressPct(7, initialTotal);
+      const afterCompletingItem9 = computeUniqueStepProgressPct(8, initialTotal);
+      const afterFinishingAll = computeUniqueStepProgressPct(10, initialTotal);
 
       expect(beforeWrong).toBe(70);
       expect(afterWrongRetryQueued).toBe(70);

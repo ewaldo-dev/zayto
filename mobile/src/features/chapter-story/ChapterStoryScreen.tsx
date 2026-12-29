@@ -35,8 +35,9 @@ export default function ChapterStoryScreen() {
 
   const hasUnfinishedQuestions =
     ctrl.phase === "questions" && Object.keys(ctrl.answersByQuestionId).length > 0;
-  const { confirmExit } = useSessionExitGuard({
+  const exitGuard = useSessionExitGuard({
     enabled: hasUnfinishedQuestions,
+    title: "Verhaal stoppen?",
     message: "Je beantwoorde begripsvragen gaan verloren als je nu stopt.",
     onConfirmExit: handleBack,
   });
@@ -76,7 +77,7 @@ export default function ChapterStoryScreen() {
         centered
         kicker={`VERHAAL ${story.sourceSection}`}
         title={story.titleNl}
-        onBack={confirmExit}
+        onBack={exitGuard.requestExit}
         right={
           <Text style={[styles.stepPillText, { color: theme.textMuted }]}>{stepBadgeLabel}</Text>
         }

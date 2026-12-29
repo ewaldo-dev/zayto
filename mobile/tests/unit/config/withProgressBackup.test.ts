@@ -156,4 +156,51 @@ describe("withProgressBackup Expo config plugin", () => {
     capturedAppDelegateMod?.({ modResults });
     expect(modResults.contents).toBe(once);
   });
+
+  it("appends top-level private extension AppDelegate in multi-class SDK 58 AppDelegate.swift (not inside ReactNativeDelegate)", () => {
+    const multiClassSwift = `${EXPO_SDK_58_APP_DELEGATE_SWIFT}
+class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
+  override func sourceURL(for bridge: RCTBridge) -> URL? {
+    return nil
+  }
+}
+`;
+    withProgressBackup({});
+    const modResults = { language: "swift", contents: multiClassSwift };
+
+    capturedAppDelegateMod?.({ modResults });
+
+    expect(modResults.contents).toContain("private extension AppDelegate {");
+    const reactDelegateIdx = modResults.contents.indexOf("class ReactNativeDelegate:");
+    const extensionIdx = modResults.contents.indexOf("private extension AppDelegate {");
+    expect(extensionIdx).toBeGreaterThan(reactDelegateIdx);
+  });
+
+  it("sets tools:replace cleanly on a fresh AndroidManifest without an existing tools:replace attribute", () => {
+    withProgressBackup({});
+    const modResults: {
+      manifest: {
+        $: Record<string, string>;
+        application: { $: Record<string, string> }[];
+      };
+    } = {
+      manifest: { $: {}, application: [{ $: {} }] },
+    };
+
+    capturedManifestMod?.({ modResults });
+
+    expect(modResults.manifest.application[0].$["tools:replace"]).toBe(
+      "android:allowBackup,android:fullBackupContent,android:dataExtractionRules"
+    );
+  });
+
+  it("leaves non-Swift AppDelegate files untouched", () => {
+    withProgressBackup({});
+    const original = "// Objective-C AppDelegate\n";
+    const modResults = { language: "objc", contents: original };
+
+    capturedAppDelegateMod?.({ modResults });
+
+    expect(modResults.contents).toBe(original);
+  });
 });

@@ -18,6 +18,8 @@ const mockFiles = new Map<string, string>();
 const mockDirs = new Set<string>();
 const mockMoveCalls: { from: string; to: string; options?: { overwrite?: boolean } }[] = [];
 let mockWriteCount = 0;
+let mockThrowOnWrite = false;
+let mockThrowOnDelete = false;
 
 jest.mock("expo-file-system", () => {
   class MockDirectory {
@@ -49,6 +51,7 @@ jest.mock("expo-file-system", () => {
       return content;
     }
     writeSync(content: string): void {
+      if (mockThrowOnWrite) throw new Error("ENOSPC");
       mockWriteCount += 1;
       mockFiles.set(this.uri, content);
     }
@@ -64,6 +67,7 @@ jest.mock("expo-file-system", () => {
       this.uri = destination.uri;
     }
     delete(): void {
+      if (mockThrowOnDelete) throw new Error("EACCES");
       mockFiles.delete(this.uri);
     }
   }
@@ -146,10 +150,13 @@ describe("progressBackupService", () => {
     mockDirs.clear();
     mockMoveCalls.length = 0;
     mockWriteCount = 0;
+    mockThrowOnWrite = false;
+    mockThrowOnDelete = false;
     jest.clearAllMocks();
     mockRepo.getBackupEnabled.mockReturnValue(true);
     mockRepo.getLastSyncedAtMs.mockReturnValue(null);
     mockRepo.isWelcomeBackPending.mockReturnValue(false);
+    mockRepo.isBackupReconciled.mockReturnValue(true);
     resetProgressBackupRuntimeState();
   });
 
@@ -262,5 +269,96 @@ describe("progressBackupService", () => {
 
     expect(mockRepo.resetAllUserProgress).toHaveBeenCalled();
     expect(mockFiles.has(TARGET_URI)).toBe(false);
+  });
+
+  test("restores valid backup snapshot on fresh install startup", () => {
+    const payload = makePayload(140, 1700000005000);
+    mockFiles.set(TARGET_URI, serializeProgressBackup(payload));
+    mockRepo.isBackupReconciled.mockReturnValue(false);
+    mockRepo.restoreProgressSnapshot.mockReturnValueOnce({
+      showWelcomeBack: true,
+      lastSyncedAtMs: 1700000005000,
+    });
+
+    const result = reconcileBackupOnStartup(true, 1700000010000);
+
+    expect(result).toEqual({
+      restoredFromBackup: true,
+      showWelcomeBack: true,
+      backupEnabled: true,
+      lastSyncedAtMs: 1700000005000,
+    });
+    expect(mockRepo.restoreProgressSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  test("exports initial backup on startup for existing users upgrading without a snapshot on disk", () => {
+    mockRepo.exportProgressSnapshot.mockReturnValueOnce(makePayload(85, 1700000020000));
+
+    const result = reconcileBackupOnStartup(false, 1700000020000);
+
+    expect(result.restoredFromBackup).toBe(false);
+    expect(result.lastSyncedAtMs).toBe(1700000020000);
+    expect(mockWriteCount).toBe(1);
+    expect(mockFiles.has(TARGET_URI)).toBe(true);
+  });
+
+  test("deletes stale backup snapshot on startup when backup is disabled", () => {
+    mockFiles.set(TARGET_URI, serializeProgressBackup(makePayload(50)));
+    mockRepo.getBackupEnabled.mockReturnValue(false);
+
+    const result = reconcileBackupOnStartup(false, 1700000030000);
+
+    expect(result.backupEnabled).toBe(false);
+    expect(mockFiles.has(TARGET_URI)).toBe(false);
+  });
+
+  test("re-enabling backup exports snapshot immediately and returns synced timestamp", () => {
+    mockRepo.exportProgressSnapshot.mockReturnValueOnce(makePayload(60, 1700000040000));
+
+    const res = setCloudBackupEnabled(true, 1700000040000);
+
+    expect(res).toEqual({ enabled: true, lastSyncedAtMs: 1700000040000 });
+    expect(mockRepo.setBackupEnabled).toHaveBeenCalledWith(true);
+    expect(mockWriteCount).toBe(1);
+  });
+
+  test("keeps dirty state and retries after a write failure", () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockRepo.exportProgressSnapshot.mockReturnValue(makePayload(30, 1700000050000));
+    mockThrowOnWrite = true;
+
+    markProgressBackupDirty();
+    expect(syncProgressBackupSnapshot({ nowMs: 1700000050000 })).toBeNull();
+
+    mockThrowOnWrite = false;
+    expect(syncProgressBackupSnapshot({ nowMs: 1700000051000 })).toBe(1700000051000);
+    expect(mockWriteCount).toBe(1);
+    jest.restoreAllMocks();
+  });
+
+  test("short-circuits startup reconcile and sync on web", () => {
+    (Platform as { OS: string }).OS = "web";
+
+    const startup = reconcileBackupOnStartup(true, 1700000060000);
+    expect(startup).toEqual({
+      restoredFromBackup: false,
+      showWelcomeBack: false,
+      backupEnabled: false,
+      lastSyncedAtMs: null,
+    });
+    expect(syncProgressBackupSnapshot({ force: true })).toBeNull();
+    expect(setCloudBackupEnabled(true)).toEqual({ enabled: false, lastSyncedAtMs: null });
+    expect(mockWriteCount).toBe(0);
+  });
+
+  test("resetProgressAndDeleteBackup still resets DB even if deleting the snapshot file fails", () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockFiles.set(TARGET_URI, serializeProgressBackup(makePayload(40)));
+    mockThrowOnDelete = true;
+
+    resetProgressAndDeleteBackup();
+
+    expect(mockRepo.resetAllUserProgress).toHaveBeenCalledTimes(1);
+    jest.restoreAllMocks();
   });
 });

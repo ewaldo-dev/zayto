@@ -387,4 +387,192 @@ describe("ProgressBackupRepository integration", () => {
       sqlDb.close();
     }
   });
+
+  test("filters bundled 'new' srs_cards from export, compacts srs_review_logs, and preserves bundled rows via UPDATE on restore", async () => {
+    const { db, sqlDb } = await createTestDrizzleDb();
+    try {
+      const repo = new ProgressBackupRepository(db);
+      // Bundled untouched 'new' card + studied card.
+      db.insert(srsCards)
+        .values([
+          {
+            itemId: "w_bundled_untouched",
+            itemType: "word",
+            status: "new",
+            easinessFactor: 2.5,
+            stability: 0,
+            difficulty: 5,
+            intervalDays: 0,
+            repetitions: 0,
+            lapses: 0,
+            correctStreak: 0,
+            totalReviews: 0,
+            totalCorrect: 0,
+            avgResponseMs: 0,
+            lastReviewedAt: null,
+            nextReviewAt: 0,
+            meaningQualified: 0,
+          },
+          {
+            itemId: "w_studied",
+            itemType: "word",
+            status: "review",
+            easinessFactor: 2.6,
+            stability: 4,
+            difficulty: 4,
+            intervalDays: 6,
+            repetitions: 3,
+            lapses: 0,
+            correctStreak: 3,
+            totalReviews: 3,
+            totalCorrect: 3,
+            avgResponseMs: 900,
+            lastReviewedAt: 1700000000000,
+            nextReviewAt: 1700518400000,
+            meaningQualified: 1,
+          },
+        ])
+        .run();
+
+      // Multiple review logs for the same (item_id, skill_pillar, is_correct) tuple.
+      db.insert(srsReviewLogs)
+        .values([
+          {
+            itemId: "w_studied",
+            skillPillar: "serto_reading",
+            rating: 3,
+            isCorrect: 1,
+            responseTimeMs: 1200,
+            reviewedAt: 1700000001000,
+          },
+          {
+            itemId: "w_studied",
+            skillPillar: "serto_reading",
+            rating: 4,
+            isCorrect: 1,
+            responseTimeMs: 800,
+            reviewedAt: 1700000009000,
+          },
+        ])
+        .run();
+
+      db.insert(speakingProgress)
+        .values({
+          itemId: "w_studied",
+          itemKind: "word",
+          status: "confident",
+          attempts: 1,
+          confidentCount: 1,
+          pinned: 0,
+          deferred: 0,
+          lastPracticedAt: 1700000000000,
+        })
+        .run();
+
+      const snapshot = repo.exportProgressSnapshot(1700000010000);
+      expect(snapshot.srsCards.map((c) => c.itemId)).toEqual(["w_studied"]);
+      expect(snapshot.srsReviewLogs).toHaveLength(1);
+      expect(snapshot.srsReviewLogs[0].reviewedAt).toBe(1700000009000);
+
+      // Restore into a DB that already has bundled 'new' rows AND a locally studied extra card.
+      const fresh = await createTestDrizzleDb();
+      try {
+        fresh.db
+          .insert(srsCards)
+          .values([
+            {
+              itemId: "w_bundled_untouched",
+              itemType: "word",
+              status: "new",
+              easinessFactor: 2.5,
+              stability: 0,
+              difficulty: 5,
+              intervalDays: 0,
+              repetitions: 0,
+              lapses: 0,
+              correctStreak: 0,
+              totalReviews: 0,
+              totalCorrect: 0,
+              avgResponseMs: 0,
+              lastReviewedAt: null,
+              nextReviewAt: 0,
+              meaningQualified: 0,
+            },
+            {
+              itemId: "w_local_extra",
+              itemType: "word",
+              status: "learning",
+              easinessFactor: 2.5,
+              stability: 1,
+              difficulty: 5,
+              intervalDays: 1,
+              repetitions: 1,
+              lapses: 0,
+              correctStreak: 1,
+              totalReviews: 1,
+              totalCorrect: 1,
+              avgResponseMs: 900,
+              lastReviewedAt: 1700000000000,
+              nextReviewAt: 1700086400000,
+              meaningQualified: 1,
+            },
+          ])
+          .run();
+
+        const freshRepo = new ProgressBackupRepository(fresh.db);
+        freshRepo.restoreProgressSnapshot(snapshot);
+
+        const allCards = fresh.db.select().from(srsCards).all();
+        // Bundled untouched card and local extra card are both preserved (never DELETEd),
+        // with local extra card reset back to 'new'.
+        expect(allCards.map((c) => c.itemId).sort()).toEqual([
+          "w_bundled_untouched",
+          "w_local_extra",
+          "w_studied",
+        ]);
+        const resetLocal = allCards.find((c) => c.itemId === "w_local_extra")!;
+        expect(resetLocal.status).toBe("new");
+        expect(resetLocal.repetitions).toBe(0);
+        expect(resetLocal.totalReviews).toBe(0);
+
+        // speaking_progress_migrated_v1 is set when speakingProgress is restored.
+        const migratedRow = fresh.db
+          .select()
+          .from(appMeta)
+          .where(eq(appMeta.key, "speaking_progress_migrated_v1"))
+          .get();
+        expect(migratedRow?.value).toBe("1");
+      } finally {
+        fresh.sqlDb.close();
+      }
+    } finally {
+      sqlDb.close();
+    }
+  });
+
+  test("getProgressStateSignature excludes cloud_backup_last_synced_at and backup_reconciled_v1", async () => {
+    const { db, sqlDb } = await createTestDrizzleDb();
+    try {
+      const repo = new ProgressBackupRepository(db);
+      const before = repo.getProgressStateSignature();
+
+      repo.setLastSyncedAtMs(1700000001234);
+      repo.setBackupReconciled(true);
+      const afterMetaOnly = repo.getProgressStateSignature();
+      expect(afterMetaOnly).toBe(before);
+
+      db.insert(dailyActivity)
+        .values({
+          dateIso: "2026-12-29",
+          studySeconds: 30,
+          reviewsCompleted: 1,
+          lessonsCompleted: 0,
+          xpEarned: 10,
+        })
+        .run();
+      expect(repo.getProgressStateSignature()).not.toBe(before);
+    } finally {
+      sqlDb.close();
+    }
+  });
 });

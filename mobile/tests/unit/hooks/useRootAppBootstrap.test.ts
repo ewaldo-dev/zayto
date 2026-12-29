@@ -32,13 +32,21 @@ const mockRemoveAppState = jest.fn();
 let appStateHandler: ((state: string) => void) | null = null;
 
 const mockConsumeFreshDbFlag = jest.fn(() => false);
-const mockReconcileBackupOnStartup = jest.fn((_wasFresh?: boolean) => ({
+const mockReconcileBackupOnStartup = jest.fn<
+  {
+    restoredFromBackup: boolean;
+    showWelcomeBack: boolean;
+    backupEnabled: boolean;
+    lastSyncedAtMs: number | null;
+  },
+  [boolean?]
+>(() => ({
   restoredFromBackup: false,
   showWelcomeBack: false,
   backupEnabled: true,
   lastSyncedAtMs: null,
 }));
-const mockSyncProgressBackupSnapshot = jest.fn((_opts?: unknown) => null);
+const mockSyncProgressBackupSnapshot = jest.fn<number | null, [unknown?]>(() => null);
 
 const mockResetProgressBackupRuntimeState = jest.fn();
 
@@ -180,5 +188,32 @@ describe("useRootAppBootstrap", () => {
       expect(result.current.dbReady).toBe(true);
       expect(result.current.dbError).toBe(false);
     });
+  });
+
+  it("hydrates backup state, resets runtime state on dev seed, and syncs TRUNCATE backup on background", async () => {
+    mockReconcileBackupOnStartup.mockReturnValueOnce({
+      restoredFromBackup: true,
+      showWelcomeBack: true,
+      backupEnabled: true,
+      lastSyncedAtMs: 1700000001000,
+    });
+    mockSyncProgressBackupSnapshot.mockReturnValueOnce(1700000009000);
+
+    const { result, unmount } = await renderHook(() => useRootAppBootstrap());
+    await waitFor(() => {
+      expect(result.current.dbReady).toBe(true);
+    });
+
+    expect(useAppStore.getState().cloudBackupEnabled).toBe(true);
+    expect(useAppStore.getState().cloudBackupLastSyncedAtMs).toBe(1700000001000);
+
+    await act(async () => {
+      appStateHandler?.("background");
+    });
+
+    expect(mockSyncProgressBackupSnapshot).toHaveBeenCalledWith({ checkpointMode: "TRUNCATE" });
+    expect(useAppStore.getState().cloudBackupLastSyncedAtMs).toBe(1700000009000);
+
+    await unmount();
   });
 });

@@ -100,7 +100,7 @@ export const SURYOYE_PALETTE = {
     oliveText: "#96B09A",
     successText: "#68BA7E",
     warningText: "#F0A854",
-    errorText: "#F27979",
+    errorText: "#F68C8C",
     goldBorder: "#D4AF37",
     saffronIndicator: "#E09F3E",
     oliveIndicator: "#84A488",

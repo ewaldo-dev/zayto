@@ -59,13 +59,12 @@ const EMPTY_BREAKDOWN: VocabularyBreakdown = {
   reviewCount: 0,
   masteredCount: 0,
   dueNowCount: 0,
+  avgFluencyMs: 0,
 };
 
 const EMPTY_ONBOARDING_PREFS: OnboardingPreferences = {
   completed: false,
   learnerProfile: "beginner",
-  scriptAutoPlayAudio: true,
-  scriptSpeakingMode: "all",
   legalAcceptedAt: null,
   legalVersion: null,
 };
