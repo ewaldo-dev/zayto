@@ -1,0 +1,76 @@
+---
+name: device-test
+description: >-
+  Tests Zayto on a disposable Android emulator: puts a dev preset (XP, lessons, exams) into the
+  installed release build, runs the Maestro routes, and simulates storage failures. Use when the
+  user asks to "test on the emulator", "seed progress", "run a Maestro flow", "check the backup
+  flow on Android", "take a screenshot of this screen on Android", or in Dutch "test op de
+  emulator", "testvoortgang klaarzetten", "voortgang in de database zetten", "draai Maestro",
+  "test de back-up", "test met volle opslag". Not for Jest, iPhone, Expo Go, or a real phone.
+---
+
+# Device test
+
+Run this only when the user asks for an emulator check (`AGENTS.md`, section 6).
+All commands run from `mobile/`.
+
+## Commands
+
+```bash
+npm run device -- build                 # production APK into .verify/apk/ (about 1-2 min)
+npm run device -- seed <preset>         # preset into the app, emulator stays open
+npm run device -- run <route|all>       # smoke-nav | save-offer | backup-roundtrip
+```
+
+- Rebuild after every change in `mobile/src` or native code: the APK contains the JS bundle.
+- `npm run device -- stop` closes the emulator. `--window` shows it, `--keep-alive` keeps it open
+  after `run`, `--keep-backups` keeps the internal backup copies when seeding, and
+  `--variant preview` uses the beta build (`build --variant preview` first).
+- Results: `.verify/maestro/<flow>/` (screenshots and logs) and exit code 1 on any failure.
+
+## Which preset for which screen
+
+| Target screen | Preset |
+|---|---|
+| Onboarding | `fresh` |
+| Empty dashboard, script lesson 1 | `fresh_onboarded` |
+| "Welkom terug", then the save step | `welcome_back_script` |
+| Level-up modal after one correct answer | `level_up_ready` |
+| Script exam (Fasetoets 1) | `script_exam_ready` |
+| Dashboard, lessons, backup with progress | `mid_phase_1` |
+| Chapter exam | `chapter_3_exam_ready` |
+| Due reviews and difficult words | `review_due` |
+| Long lists, high level | `advanced_all` |
+
+All presets: `DEV_PRESETS` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as
+separate SQL. Open a screen directly with
+`adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d "zayto://settings/backup"`.
+
+## Hard rules
+
+- Only `emulator-*`, and only the read-only emulator that the script started and marked itself.
+  Never a real phone, never an emulator the user opened. Do not work around a refusal.
+- Never change `mobile/assets/database/surayt.db`.
+- Always pass `-s emulator-5554` to manual `adb` commands: a phone may be connected too.
+- Keep output in `.verify/` (gitignored).
+
+## Verified pitfalls
+
+- **WAL:** learner data may exist only in `surayt.db-wal`. Merge it with
+  `PRAGMA wal_checkpoint(TRUNCATE)` and check that the output starts with `0|` before deleting it.
+- **Owner:** without `chown` to the app user, the app starts over without an error and restores an
+  old backup. An unexpected "Welkom terug" usually means this.
+- **Missing database:** `sqlite3` creates an empty file when the app was never opened. The script
+  opens the app first.
+- **Deleted files:** the Android save dialog keeps listing deleted files until MediaStore rescans.
+- **Save dialog:** Maestro can control it. Use `android:id/button1`, not the text "SAVE".
+- **Ninja:** version 1.10 fails on long Windows paths. The script needs 1.12+ from the Android SDK
+  (`sdkmanager "cmake;3.31.6"`) or `ZAYTO_NINJA`.
+- **Maestro:** expected in `~/.maestro/bin`; it does not need to be on PATH.
+
+## Limits
+
+- Presets skip the lesson itself. Play one real lesson before a release when lesson flow changed.
+- Google Drive, Play updates, real phones, and iPhone need a manual test by the user.
+- Full storage or a storage provider that hangs: follow
+  [references/storage-failures.md](references/storage-failures.md).
