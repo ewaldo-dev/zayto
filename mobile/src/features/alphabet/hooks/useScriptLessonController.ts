@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   alphabetRepository,
   analyticsRepository,
   examRepository,
   scriptSpeakingRepository,
   ScriptSpeakingMode,
-  studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import {
@@ -15,12 +14,9 @@ import {
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import {
-  recordExerciseAttempt,
-  recordLessonCompletion,
-  recordSpeakingPractice,
-} from "../../../engine/tracker";
+import { recordExerciseAttempt, recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { useMonotonicStepProgress } from "../../quiz/hooks/useMonotonicStepProgress";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { SpeakStepResult } from "../components/ScriptSpeakStage";
 import {
@@ -31,9 +27,7 @@ import {
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
   getNextScriptLesson,
-  resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
-  SCRIPT_PASS_THRESHOLD_PCT,
   ScriptLessonStep,
 } from "../engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
@@ -44,6 +38,7 @@ import {
   enrichLettersWithDictionaryWords,
 } from "../model/alphabetHubModel";
 import { resolveJoiningIntroCta, resolveJoiningStepBack } from "../model/letterJoiningModel";
+import { completeScriptLessonSession } from "../model/scriptLessonCompletionModel";
 
 export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
 
@@ -182,8 +177,8 @@ export function useScriptLessonController({
       suraytAudio.stop();
     };
   }, []);
+  const stepProgress = useMonotonicStepProgress(paramsKey);
   const [stepIndex, setStepIndex] = useState(0);
-  const [resolvedStepCount, setResolvedStepCount] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [joiningIndex, setJoiningIndex] = useState(0);
   const [visitedJoiningIndices, setVisitedJoiningIndices] = useState<number[]>([0]);
@@ -206,7 +201,6 @@ export function useScriptLessonController({
     setQueue(freshDeck ? [...freshDeck.steps] : []);
     setShowBriefing(!isTargetedMode && !skipBriefing);
     setStepIndex(0);
-    setResolvedStepCount(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
@@ -289,73 +283,19 @@ export function useScriptLessonController({
   const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck || finishingRef.current) return;
     finishingRef.current = true;
-
-    const persistAfterPendingSpeak = async (remainingXp: number, label: string) => {
-      try {
-        await pendingSpeakPersistRef.current;
-        await recordLessonCompletion(remainingXp);
-      } catch (err) {
-        console.warn(label, err);
-      }
-    };
-
     try {
-      if (isSpeakingCatchUpMode) {
-        const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
-        const earnedXp = finalSpeakBonusXp > 0 ? Math.max(5, finalSpeakBonusXp) : 0;
-        const remainingXp = Math.max(0, earnedXp - finalSpeakBonusXp);
-        if (earnedXp > 0) {
-          await persistAfterPendingSpeak(remainingXp, "Failed to record speaking catch-up XP:");
-        }
-        setSummaryMeta({
-          accuracyPct: 100,
-          passed: true,
-          earnedXp,
-          spokenCoverage: {
-            spoken: speakingSummary.spokenCount,
-            total: speakingSummary.totalCount,
-          },
-        });
-        useAppStore.getState().triggerPendingLevelUp();
-        return;
-      }
-
-      const totalBase = Math.max(1, deck.totalQuizQuestions);
-      const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
-      const earnedXp = Math.max(
-        10,
-        finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
-      );
-      const remainingLessonXp = Math.max(0, earnedXp - finalSpeakBonusXp);
-      let passed = true;
-      let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
-      try {
-        if (isRemediationMode) {
-          examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
-        } else if (!isWeakMode) {
-          const res = studyContentRepository.recordScriptLessonCompletion(
-            deck.lesson.id,
-            accuracyPct,
-            SCRIPT_PASS_THRESHOLD_PCT
-          );
-          passed = res.passed;
-          const progressMap = studyContentRepository.getScriptLessonProgress();
-          const phaseSummary = resolveScriptPhaseSummary(progressMap, false);
-          scriptProgress = {
-            completedLessons: phaseSummary.completedCount,
-            totalLessons: phaseSummary.totalCount,
-          };
-        }
-      } catch (err) {
-        console.warn("Failed to record script lesson completion state:", err);
-      }
-      await persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:");
-      setSummaryMeta({
-        accuracyPct,
-        passed,
-        earnedXp,
-        scriptProgress,
+      const summary = await completeScriptLessonSession({
+        deck,
+        finalCorrect,
+        finalSpeakBonusXp,
+        isSpeakingCatchUpMode,
+        isRemediationMode,
+        isWeakMode,
+        examKey,
+        allScriptItemIds,
+        pendingSpeakPersist: pendingSpeakPersistRef.current,
       });
+      setSummaryMeta(summary);
       useAppStore.getState().triggerPendingLevelUp();
     } finally {
       finishingRef.current = false;
@@ -371,8 +311,8 @@ export function useScriptLessonController({
     }
     completedSpeakStepRef.current = new Set();
     finishingRef.current = false;
+    stepProgress.resetProgress();
     setStepIndex(0);
-    setResolvedStepCount(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
@@ -396,6 +336,7 @@ export function useScriptLessonController({
       return;
     }
     setStepIndex((prev) => Math.max(0, prev - 1));
+    stepProgress.clearAdvanceGuard();
     setSelectedId(null);
     setJoiningIndex(stepBackAction.nextJoiningIndex);
     setVisitedJoiningIndices(stepBackAction.visitedIndices);
@@ -407,8 +348,10 @@ export function useScriptLessonController({
       handleSelectJoiningIndex(joiningCta.nextUnvisitedIndex);
       return;
     }
+    const stepAdvanceKey = `${stepIndex}_${activeStep?.kind ?? ""}`;
+    if (!stepProgress.canAdvanceFromStep(stepAdvanceKey)) return;
     if (activeStep?.kind === "intro") {
-      setResolvedStepCount((prev) => prev + 1);
+      stepProgress.markStepResolved(`intro_${stepIndex}`);
     }
     if (stepIndex + 1 >= queue.length) {
       void finishLesson(firstPassCorrect);
@@ -451,7 +394,7 @@ export function useScriptLessonController({
       if (!activeStep.isRetry) {
         setFirstPassCorrect((prev) => prev + 1);
       }
-      setResolvedStepCount((prev) => prev + 1);
+      stepProgress.markStepResolved(`quiz_${q.id}`);
       triggerNotificationHaptic("success");
     } else {
       triggerNotificationHaptic("error");
@@ -461,7 +404,7 @@ export function useScriptLessonController({
           { kind: "quiz", question: activeStep.question, isRetry: true },
         ]);
       } else {
-        setResolvedStepCount((prev) => prev + 1);
+        stepProgress.markStepResolved(`quiz_${q.id}`);
       }
     }
   };
@@ -505,7 +448,7 @@ export function useScriptLessonController({
         });
     }
 
-    setResolvedStepCount((prev) => prev + 1);
+    stepProgress.markStepResolved(`speak_${stepIndex}`);
     if (stepIndex + 1 >= queue.length) {
       void finishLesson(firstPassCorrect, nextBonus);
       return;
@@ -535,7 +478,7 @@ export function useScriptLessonController({
       setFirstPassCorrect(nextCorrect);
     }
     setCompletedWriteCount((prev) => prev + 1);
-    setResolvedStepCount((prev) => prev + 1);
+    stepProgress.markStepResolved(`write_${prompt.id}`);
 
     if (stepIndex + 1 >= queue.length) {
       void finishLesson(nextCorrect);
@@ -572,10 +515,10 @@ export function useScriptLessonController({
     const refreshed = buildDeckForParams(silentMode);
     completedSpeakStepRef.current = new Set();
     finishingRef.current = false;
+    stepProgress.resetProgress();
     setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);
     setStepIndex(0);
-    setResolvedStepCount(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
@@ -632,7 +575,7 @@ export function useScriptLessonController({
     queue,
     stepIndex,
     initialStepCount: deck?.steps.length ?? 0,
-    resolvedStepCount,
+    resolvedStepCount: stepProgress.resolvedCount,
     activeStep,
     activeSilentCheck,
     nextScriptLesson,

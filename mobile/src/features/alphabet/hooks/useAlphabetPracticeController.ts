@@ -41,10 +41,33 @@ export function useAlphabetPracticeController(focusParam?: string) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
+  const [sessionXp, setSessionXp] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
   const questionStartRef = useRef<number>(nowMs());
   const finishingRef = useRef<boolean>(false);
+  const lastAdvancedIdRef = useRef<string | null>(null);
+  const mountedFocusRef = useRef<AlphabetQuizFocus>(quizFocus);
+
+  useEffect(() => {
+    if (mountedFocusRef.current === quizFocus) return;
+    mountedFocusRef.current = quizFocus;
+    finishingRef.current = false;
+    lastAdvancedIdRef.current = null;
+    setQuestions(
+      buildAlphabetQuiz(letters, vowels, {
+        count: quizFocus === "write" ? 8 : ROUND_SIZE,
+        silentMode,
+        focus: quizFocus,
+        includeWriting: !writingMuted,
+      })
+    );
+    setCurrentIndex(0);
+    setSelectedId(null);
+    setCorrectCount(0);
+    setSessionXp(0);
+    setIsFinished(false);
+  }, [letters, quizFocus, silentMode, vowels, writingMuted]);
 
   const current = questions[currentIndex] ?? null;
   const activeWriteTarget = useMemo(() => {
@@ -78,7 +101,13 @@ export function useAlphabetPracticeController(focusParam?: string) {
   ) => {
     const attempt = buildAlphabetPracticeAttempt(question, isCorrect, responseTimeMs, vowels);
     if (!attempt) return;
-    recordExerciseAttempt(attempt).catch(() => {});
+    recordExerciseAttempt(attempt)
+      .then((res) => {
+        if (res.xpEarned > 0) {
+          setSessionXp((prev) => prev + res.xpEarned);
+        }
+      })
+      .catch(() => {});
   };
 
   const handleSelect = (optionId: string) => {
@@ -100,7 +129,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
       if (finishingRef.current) return;
       finishingRef.current = true;
       const accuracyPct = Math.round((effectiveCorrect / questions.length) * 100);
-      const earnedXp = Math.max(5, effectiveCorrect * 2);
+      const bonusXp = Math.max(5, effectiveCorrect * 2);
       try {
         try {
           studyContentRepository.recordAlphabetQuizScore(accuracyPct);
@@ -108,16 +137,21 @@ export function useAlphabetPracticeController(focusParam?: string) {
           console.warn("Failed to record alphabet quiz milestone:", err);
         }
         try {
-          await recordLessonCompletion(earnedXp);
+          await recordLessonCompletion(bonusXp);
+          setSessionXp((prev) => prev + bonusXp);
         } catch (err) {
           console.warn("Failed to record alphabet practice XP:", err);
         }
+        useAppStore.getState().triggerPendingLevelUp();
         setIsFinished(true);
       } finally {
         finishingRef.current = false;
       }
       return;
     }
+    const stepKey = `${currentIndex}_${current?.id ?? ""}`;
+    if (lastAdvancedIdRef.current === stepKey) return;
+    lastAdvancedIdRef.current = stepKey;
     setCurrentIndex((prev) => prev + 1);
     setSelectedId(null);
   };
@@ -174,6 +208,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
   const handleRestart = () => {
     triggerSelectionHaptic();
     finishingRef.current = false;
+    lastAdvancedIdRef.current = null;
     setQuestions(
       buildAlphabetQuiz(letters, vowels, {
         count: quizFocus === "write" ? 8 : ROUND_SIZE,
@@ -185,6 +220,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     setCurrentIndex(0);
     setSelectedId(null);
     setCorrectCount(0);
+    setSessionXp(0);
     setIsFinished(false);
   };
 
@@ -209,6 +245,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     activeWriteTarget,
     selectedId,
     correctCount,
+    sessionXp,
     isFinished,
     isDrawing,
     setIsDrawing,

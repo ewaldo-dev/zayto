@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { EmptyStateView, ScreenTopBar, SmoothProgressBar } from "@suryoye-ui";
 import { computeStoryProgressPct } from "../../core/progress/goalGradientModel";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
+import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -32,6 +33,14 @@ export default function ChapterStoryScreen() {
     navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
+  const hasUnfinishedQuestions =
+    ctrl.phase === "questions" && Object.keys(ctrl.answersByQuestionId).length > 0;
+  const { confirmExit } = useSessionExitGuard({
+    enabled: hasUnfinishedQuestions,
+    message: "Je beantwoorde begripsvragen gaan verloren als je nu stopt.",
+    onConfirmExit: handleBack,
+  });
+
   if (!ctrl.story) {
     return (
       <SafeAreaView
@@ -55,7 +64,8 @@ export default function ChapterStoryScreen() {
     ctrl.phase,
     ctrl.questionIndex,
     ctrl.shuffledQuestions.length,
-    isCurrentQuestionAnswered
+    isCurrentQuestionAnswered,
+    ctrl.readingMode === "question_review"
   );
   const canUseModalSentenceNl = canShowModalSentenceNl(ctrl.readingMode);
 
@@ -66,7 +76,7 @@ export default function ChapterStoryScreen() {
         centered
         kicker={`VERHAAL ${story.sourceSection}`}
         title={story.titleNl}
-        onBack={handleBack}
+        onBack={confirmExit}
         right={
           <Text style={[styles.stepPillText, { color: theme.textMuted }]}>{stepBadgeLabel}</Text>
         }

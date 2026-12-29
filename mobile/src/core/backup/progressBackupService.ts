@@ -1,4 +1,4 @@
-import { InteractionManager, Platform } from "react-native";
+import { Platform } from "react-native";
 import { checkpointDatabaseWal, WalCheckpointMode } from "../../db/client";
 import { progressBackupRepository } from "../db/repositories";
 import {
@@ -228,7 +228,7 @@ export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = 
 }
 
 /**
- * Schedules a non-blocking PASSIVE backup sync after current UI transitions finish.
+ * Schedules a non-blocking PASSIVE backup sync on the next idle/macrotask tick.
  * Call `markProgressBackupDirty()` synchronously before invoking this helper so a
  * fast `AppState -> "background"` transition still catches and coalesces the update.
  */
@@ -238,7 +238,8 @@ export function scheduleDeferredProgressBackupSync(
 ): void {
   if (Platform.OS === "web") return;
   deferredHandle?.cancel?.();
-  deferredHandle = InteractionManager.runAfterInteractions(() => {
+
+  const runSync = () => {
     deferredHandle = null;
     try {
       const syncedAtMs = syncProgressBackupSnapshot(options);
@@ -248,7 +249,25 @@ export function scheduleDeferredProgressBackupSync(
     } catch {
       // Non-blocking: local SQLite write already succeeded.
     }
-  });
+  };
+
+  const g = globalThis as {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+
+  if (typeof g.requestIdleCallback === "function") {
+    const id = g.requestIdleCallback(runSync, { timeout: 1000 });
+    deferredHandle = {
+      cancel: () => g.cancelIdleCallback?.(id),
+    };
+    return;
+  }
+
+  const timer = setTimeout(runSync, 0);
+  deferredHandle = {
+    cancel: () => clearTimeout(timer),
+  };
 }
 
 /**

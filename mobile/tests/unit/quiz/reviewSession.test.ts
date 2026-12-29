@@ -1,8 +1,5 @@
 import { DueReviewCard } from "../../../src/core/db/repositories";
-import {
-  computeQuizProgressPct,
-  ReviewQuizSession,
-} from "../../../src/features/quiz/sessions/BaseQuizSession";
+import { ReviewQuizSession } from "../../../src/features/quiz/sessions/BaseQuizSession";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 function makeDueCard(idx: number, overrides: Partial<DueReviewCard> = {}): DueReviewCard {
@@ -44,14 +41,5 @@ describe("ReviewQuizSession (modality & silent mode)", () => {
     for (const step of steps) {
       expect(step.type).not.toBe("audio_only");
     }
-  });
-
-  test("computes clamped session progress percentage with computeQuizProgressPct", () => {
-    expect(computeQuizProgressPct(0, 4, false)).toBe(0);
-    expect(computeQuizProgressPct(0, 4, false, 5)).toBe(5);
-    expect(computeQuizProgressPct(0, 4, true)).toBe(25);
-    expect(computeQuizProgressPct(3, 4, true)).toBe(100);
-    expect(computeQuizProgressPct(0, 0, false, 5)).toBe(0);
-    expect(computeQuizProgressPct(5, 4, true)).toBe(100);
   });
 });

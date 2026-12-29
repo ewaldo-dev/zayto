@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo } from "react";
+import {
+  markProgressBackupDirty,
+  scheduleDeferredProgressBackupSync,
+} from "../../../core/backup/progressBackupService";
 import { examRepository, lessonRepository } from "../../../core/db/repositories";
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ExamType } from "../../../db/schema";
@@ -215,6 +219,8 @@ export function useExamController(examKey: string) {
         } catch {}
       } else {
         triggerNotificationHaptic("error");
+        markProgressBackupDirty();
+        scheduleDeferredProgressBackupSync();
       }
     },
     [examKey, parsed]

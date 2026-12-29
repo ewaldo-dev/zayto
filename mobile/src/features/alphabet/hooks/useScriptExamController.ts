@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo } from "react";
 import {
+  markProgressBackupDirty,
+  scheduleDeferredProgressBackupSync,
+} from "../../../core/backup/progressBackupService";
+import {
   AlphabetLetterItem,
   alphabetRepository,
   AlphabetVowelItem,
@@ -187,6 +191,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
         } catch {}
       } else {
         triggerNotificationHaptic("error");
+        markProgressBackupDirty();
+        scheduleDeferredProgressBackupSync();
       }
     },
     [isPhaseMode]

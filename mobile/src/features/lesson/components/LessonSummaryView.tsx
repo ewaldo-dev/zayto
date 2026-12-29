@@ -1,11 +1,11 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, Award, ClipboardCheck, Flame, RotateCcw, Sparkles } from "lucide-react-native";
+import { StyleSheet } from "react-native";
+import { ArrowRight, Award, ClipboardCheck, RotateCcw, Sparkles } from "lucide-react-native";
 import {
   GoalProgressCard,
   ResultHero,
   ResultHeroTone,
+  ResultSummaryLayout,
   SummaryStatTile,
   SuryoyeButton,
   SuryoyeButtonVariant,
@@ -17,8 +17,6 @@ import {
 } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { centeredContentStyle } from "../../../theme/layout";
-import { SURAYT_FONTS } from "../../../theme/typography";
 import {
   LessonCompletionResolution,
   LessonCompletionSnapshot,
@@ -27,6 +25,7 @@ import {
 interface LessonSummaryViewProps {
   resolution: LessonCompletionResolution;
   completionSnapshot?: LessonCompletionSnapshot | null;
+  isSpeakingCatchUp?: boolean;
   wordCount: number;
   accuracy: number;
   sessionXp: number;
@@ -38,6 +37,7 @@ interface LessonSummaryViewProps {
 export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   resolution,
   completionSnapshot = null,
+  isSpeakingCatchUp = false,
   wordCount,
   accuracy,
   sessionXp,
@@ -78,12 +78,21 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const chapterPct = showChapterProgress
     ? computeVisibleProgressPct(completionSnapshot!.learnedWords, completionSnapshot!.totalWords)
     : 0;
+  const unlearnedWords = showChapterProgress
+    ? Math.max(0, completionSnapshot!.totalWords - completionSnapshot!.learnedWords)
+    : 0;
+  const remainingRounds = Math.ceil(unlearnedWords / 4);
   const chapterHint = showChapterProgress
-    ? formatChapterRoundMetaNl(
-        completionSnapshot!.roundNumber,
-        completionSnapshot!.totalRounds,
-        "after_round"
-      )
+    ? completionSnapshot!.needsRemediation || completionSnapshot!.isLocked
+      ? undefined
+      : remainingRounds === 0 && primaryAction.kind !== "start_exam"
+        ? undefined
+        : formatChapterRoundMetaNl(
+            completionSnapshot!.roundNumber,
+            completionSnapshot!.totalRounds,
+            "after_round",
+            remainingRounds
+          )
     : undefined;
   const allChapterWordsLearned =
     showChapterProgress && completionSnapshot!.learnedWords >= completionSnapshot!.totalWords;
@@ -104,62 +113,60 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
     return <Sparkles size={38} color={theme.oliveText} />;
   };
 
+  const showStatsRow = resolution.showStats && (!isSpeakingCatchUp || sessionXp > 0);
+
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
-    >
-      <ScrollView contentContainerStyle={styles.completeWrapper}>
+    <ResultSummaryLayout
+      hero={
         <ResultHero
           icon={renderBadgeIcon()}
           title={resolution.titleNl}
           subtitle={resolution.subtitleNl}
           tone={heroTone}
           size="lg"
-          style={styles.hero}
         />
-
-        {resolution.showStats && (
-          <View style={styles.summaryRow}>
+      }
+      stats={
+        showStatsRow ? (
+          <>
             <SummaryStatTile value={wordCount} label="Woorden" tone="olive" />
-            <SummaryStatTile value={`${accuracy}%`} label="Goed" tone="primary" />
-            <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
-          </View>
-        )}
-
-        {resolution.showStats && (
-          <View style={styles.progressWrap}>
-            {showChapterProgress ? (
-              <>
-                <GoalProgressCard
-                  title="Hoofdstukvoortgang"
-                  meta={`${completionSnapshot!.learnedWords} / ${completionSnapshot!.totalWords} woorden`}
-                  progressPct={chapterPct}
-                  hint={chapterHint}
-                  tone={allChapterWordsLearned ? "olive" : "primary"}
-                />
-                {daily.todayXp > 0 && (
-                  <View style={styles.dailyInlineRow}>
-                    <Flame size={14} color={daily.reached ? theme.oliveText : theme.saffronText} />
-                    <Text style={[styles.dailyInlineText, { color: theme.textSecondary }]}>
-                      {daily.compactInlineNl}
-                    </Text>
-                  </View>
-                )}
-              </>
-            ) : (
-              <GoalProgressCard
-                title="Dagdoel"
-                meta={daily.metaNl}
-                progressPct={daily.pct}
-                hint={daily.hintNl}
-                tone={daily.reached ? "olive" : "saffron"}
-              />
+            {!isSpeakingCatchUp && (
+              <SummaryStatTile value={`${accuracy}%`} label="Goed" tone="primary" />
             )}
-          </View>
-        )}
-
-        <View style={styles.completeActions}>
+            {(!isSpeakingCatchUp || sessionXp > 0) && (
+              <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
+            )}
+          </>
+        ) : undefined
+      }
+      progress={
+        resolution.showStats ? (
+          showChapterProgress ? (
+            <GoalProgressCard
+              title="Hoofdstukvoortgang"
+              meta={`${completionSnapshot!.learnedWords} / ${completionSnapshot!.totalWords} woorden`}
+              progressPct={chapterPct}
+              hint={chapterHint}
+              tone={allChapterWordsLearned ? "olive" : "primary"}
+            />
+          ) : (
+            <GoalProgressCard
+              title="Dagdoel"
+              meta={daily.metaNl}
+              progressPct={daily.pct}
+              hint={daily.hintNl}
+              tone={daily.reached ? "olive" : "saffron"}
+            />
+          )
+        ) : undefined
+      }
+      dailyInlineStatus={
+        resolution.showStats && showChapterProgress && daily.todayXp > 0
+          ? daily.compactInlineNl
+          : undefined
+      }
+      actions={
+        <>
           <SuryoyeButton
             label={primaryAction.labelNl}
             variant={primaryVariant}
@@ -180,44 +187,12 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               style={styles.fullWidthBtn}
             />
           )}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+        </>
+      }
+    />
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  completeWrapper: {
-    flexGrow: 1,
-    ...centeredContentStyle,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 18,
-  },
-  hero: {
-    marginBottom: 18,
-  },
-  summaryRow: { flexDirection: "row", gap: 10, width: "100%", marginBottom: 14 },
-  progressWrap: {
-    width: "100%",
-    gap: 8,
-    marginBottom: 20,
-  },
-  dailyInlineRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  dailyInlineText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
-  completeActions: { width: "100%", gap: 10 },
   fullWidthBtn: { width: "100%" },
 });

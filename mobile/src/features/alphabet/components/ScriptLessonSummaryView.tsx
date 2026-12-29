@@ -1,7 +1,13 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, Award, Flame, RotateCcw } from "lucide-react-native";
-import { GoalProgressCard, ResultHero, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import { StyleSheet } from "react-native";
+import { ArrowRight, Award, RotateCcw } from "lucide-react-native";
+import {
+  GoalProgressCard,
+  ResultHero,
+  ResultSummaryLayout,
+  SummaryStatTile,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import {
   computeVisibleProgressPct,
   formatDailyGoalProgressNl,
@@ -9,7 +15,6 @@ import {
 } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
@@ -89,25 +94,34 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           ? `Je herkent de tekens van "${lessonTitleNl}".`
           : `Behaal minimaal ${SCRIPT_PASS_THRESHOLD_PCT}% om deze schriftles af te ronden.`;
 
+  const showXpTile = !isSpeakingCatchUpMode || summaryMeta.earnedXp > 0;
+  const showStats = !isSpeakingCatchUpMode || showXpTile;
+
   return (
-    <ScrollView contentContainerStyle={styles.summaryWrap}>
-      <ResultHero
-        icon={<Award size={36} color={passedThisRun ? theme.oliveText : theme.saffronText} />}
-        title={title}
-        subtitle={subtitle}
-        tone={passedThisRun ? "olive" : "saffron"}
-        size="md"
-      />
-
-      <View style={styles.statsRow}>
-        {!isSpeakingCatchUpMode && (
-          <SummaryStatTile value={`${summaryMeta.accuracyPct}%`} label="Score" tone="neutral" />
-        )}
-        <SummaryStatTile value={`+${summaryMeta.earnedXp}`} label="XP" tone="olive" />
-      </View>
-
-      {showScriptProgress && (
-        <View style={styles.progressWrap}>
+    <ResultSummaryLayout
+      hero={
+        <ResultHero
+          icon={<Award size={36} color={passedThisRun ? theme.oliveText : theme.saffronText} />}
+          title={title}
+          subtitle={subtitle}
+          tone={passedThisRun ? "olive" : "saffron"}
+          size="md"
+        />
+      }
+      stats={
+        showStats ? (
+          <>
+            {!isSpeakingCatchUpMode && (
+              <SummaryStatTile value={`${summaryMeta.accuracyPct}%`} label="Score" tone="neutral" />
+            )}
+            {showXpTile && (
+              <SummaryStatTile value={`+${summaryMeta.earnedXp}`} label="XP" tone="olive" />
+            )}
+          </>
+        ) : undefined
+      }
+      progress={
+        showScriptProgress ? (
           <GoalProgressCard
             title="Voortgang schrift"
             meta={`${completedLessons} van ${totalLessons} lessen`}
@@ -115,115 +129,85 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             hint={scriptHint}
             tone="olive"
           />
-          {daily.todayXp > 0 && (
-            <View style={styles.dailyInlineRow}>
-              <Flame size={14} color={daily.reached ? theme.oliveText : theme.saffronText} />
-              <Text style={[styles.dailyInlineText, { color: theme.textSecondary }]}>
-                {daily.compactInlineNl}
-              </Text>
-            </View>
+        ) : (
+          <GoalProgressCard
+            title="Dagdoel"
+            meta={daily.metaNl}
+            progressPct={daily.pct}
+            hint={daily.hintNl}
+            tone={daily.reached ? "olive" : "saffron"}
+          />
+        )
+      }
+      dailyInlineStatus={showScriptProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined}
+      actions={
+        <>
+          {isSpeakingCatchUpMode ? (
+            <SuryoyeButton
+              label="Klaar"
+              variant="primary"
+              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              onPress={onBack}
+              style={styles.actionBtn}
+            />
+          ) : isRemediationMode ? (
+            <SuryoyeButton
+              label="Start fasetoets 1: Het schrift"
+              variant="saffron"
+              trailingIcon={<ArrowRight size={16} color={theme.onSaffron} />}
+              onPress={onStartPhaseExam}
+              style={styles.actionBtn}
+            />
+          ) : isWeakMode ? (
+            <SuryoyeButton
+              label="Terug naar voortgang"
+              variant="growth"
+              trailingIcon={<ArrowRight size={16} color={theme.onOlive} />}
+              onPress={onBack}
+              style={styles.actionBtn}
+            />
+          ) : passedThisRun && nextScriptLesson ? (
+            <SuryoyeButton
+              label={`Volgende: ${nextScriptLesson.dashboardTitleNl}`}
+              variant="primary"
+              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              onPress={() => onOpenNextLesson(nextScriptLesson.id)}
+              style={styles.actionBtn}
+            />
+          ) : passedThisRun ? (
+            <SuryoyeButton
+              label="Start fasetoets 1: Het schrift"
+              variant="saffron"
+              trailingIcon={<ArrowRight size={16} color={theme.onSaffron} />}
+              onPress={onStartPhaseExam}
+              style={styles.actionBtn}
+            />
+          ) : (
+            <SuryoyeButton
+              label="Opnieuw proberen"
+              variant="primary"
+              icon={<RotateCcw size={16} color={theme.onPrimary} />}
+              onPress={onRestart}
+              style={styles.actionBtn}
+            />
           )}
-        </View>
-      )}
 
-      {isSpeakingCatchUpMode ? (
-        <SuryoyeButton
-          label="Klaar"
-          variant="primary"
-          trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
-          onPress={onBack}
-          style={styles.actionBtn}
-        />
-      ) : isRemediationMode ? (
-        <SuryoyeButton
-          label="Start fasetoets 1: Het schrift"
-          variant="saffron"
-          trailingIcon={<ArrowRight size={16} color={theme.onSaffron} />}
-          onPress={onStartPhaseExam}
-          style={styles.actionBtn}
-        />
-      ) : isWeakMode ? (
-        <SuryoyeButton
-          label="Terug naar voortgang"
-          variant="growth"
-          trailingIcon={<ArrowRight size={16} color={theme.onOlive} />}
-          onPress={onBack}
-          style={styles.actionBtn}
-        />
-      ) : passedThisRun && nextScriptLesson ? (
-        <SuryoyeButton
-          label={`Volgende: ${nextScriptLesson.dashboardTitleNl}`}
-          variant="primary"
-          trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
-          onPress={() => onOpenNextLesson(nextScriptLesson.id)}
-          style={styles.actionBtn}
-        />
-      ) : passedThisRun ? (
-        <SuryoyeButton
-          label="Start fasetoets 1: Het schrift"
-          variant="saffron"
-          trailingIcon={<ArrowRight size={16} color={theme.onSaffron} />}
-          onPress={onStartPhaseExam}
-          style={styles.actionBtn}
-        />
-      ) : (
-        <SuryoyeButton
-          label="Opnieuw proberen"
-          variant="primary"
-          icon={<RotateCcw size={16} color={theme.onPrimary} />}
-          onPress={onRestart}
-          style={styles.actionBtn}
-        />
-      )}
-
-      {!isSpeakingCatchUpMode && (
-        <SuryoyeButton
-          label="Terug naar leerpad"
-          variant="secondary"
-          onPress={onBack}
-          style={styles.actionBtn}
-        />
-      )}
-    </ScrollView>
+          {!isSpeakingCatchUpMode && !isWeakMode && (
+            <SuryoyeButton
+              label="Terug naar leerpad"
+              variant="secondary"
+              onPress={onBack}
+              style={styles.actionBtn}
+            />
+          )}
+        </>
+      }
+    />
   );
 };
 
 const styles = StyleSheet.create({
-  summaryWrap: {
-    flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-    gap: 12,
-  },
-  statsRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginVertical: 2,
-    width: "100%",
-    maxWidth: 320,
-  },
-  progressWrap: {
-    width: "100%",
-    maxWidth: 320,
-    gap: 8,
-    marginVertical: 2,
-  },
-  dailyInlineRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  dailyInlineText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
   actionBtn: {
     width: "100%",
-    maxWidth: 320,
   },
 });

@@ -1,7 +1,3 @@
-import {
-  computeUniqueStepProgressPct,
-  MIN_VISIBLE_PROGRESS_PCT,
-} from "../../../core/progress/goalGradientModel";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DueReviewCard } from "../../../core/db/repositories";
 import {
@@ -20,32 +16,6 @@ import {
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 
 const MAX_WRITING_PER_REVIEW_ROUND = 3;
-
-/**
- * Computes a clamped integer percentage (0-100) for session progress bars.
- */
-export function computeQuizProgressPct(
-  currentIndex: number,
-  totalSteps: number,
-  isAnswered: boolean,
-  minPct = 0
-): number {
-  if (totalSteps <= 0) return 0;
-  const raw = Math.round(((currentIndex + (isAnswered ? 1 : 0)) / totalSteps) * 100);
-  return Math.max(minPct, Math.min(100, raw));
-}
-
-/**
- * Computes strictly monotonic session progress from unique completed steps against
- * the initial round size, so dynamically appended retries never move the bar backward.
- */
-export function computeUniqueQuizProgressPct(
-  completedUniqueCount: number,
-  initialTotalSteps: number,
-  minStartedPct = MIN_VISIBLE_PROGRESS_PCT
-): number {
-  return computeUniqueStepProgressPct(completedUniqueCount, initialTotalSteps, minStartedPct);
-}
 
 /**
  * Abstract OOP base class for all practice sessions (Lesson, Refresh, Remediation, Review, Writing).

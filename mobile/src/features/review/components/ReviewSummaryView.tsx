@@ -1,11 +1,15 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet } from "react-native";
 import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react-native";
-import { GoalProgressCard, ResultHero, SummaryStatTile, SuryoyeButton } from "@suryoye-ui";
+import {
+  GoalProgressCard,
+  ResultHero,
+  ResultSummaryLayout,
+  SummaryStatTile,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
@@ -65,11 +69,8 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   ).totalCount;
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
-    >
-      <ScrollView contentContainerStyle={styles.wrapper}>
+    <ResultSummaryLayout
+      hero={
         <ResultHero
           icon={
             allDueFinished ? (
@@ -88,84 +89,64 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
           }
           tone="olive"
           size="lg"
-          style={styles.hero}
         />
-
-        <View style={styles.kpiRow}>
+      }
+      stats={
+        <>
           <SummaryStatTile value={cardCount} label={mixLabel} tone="olive" />
           <SummaryStatTile value={`${accuracy}%`} label="Goed" tone="primary" />
           <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
-        </View>
-
-        <View style={styles.goalWrap}>
-          <GoalProgressCard
-            title={goalTitle}
-            meta={daily.metaNl}
-            progressPct={daily.pct}
-            hint={daily.hintNl}
-            tone={daily.reached ? "olive" : "saffron"}
-          />
-        </View>
-
-        <View style={styles.actions}>
-          {canContinueDue ? (
-            <>
+        </>
+      }
+      progress={
+        <GoalProgressCard
+          title={goalTitle}
+          meta={daily.metaNl}
+          progressPct={daily.pct}
+          hint={daily.hintNl}
+          tone={daily.reached ? "olive" : "saffron"}
+        />
+      }
+      actions={
+        canContinueDue ? (
+          <>
+            <SuryoyeButton
+              label={`Nog een ronde (${nextRoundSize})`}
+              variant="growth"
+              trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
+              onPress={onNextRound}
+              style={styles.fullWidthBtn}
+            />
+            <SuryoyeButton
+              label="Klaar"
+              variant="secondary"
+              onPress={onFinish}
+              style={styles.fullWidthBtn}
+            />
+          </>
+        ) : (
+          <>
+            <SuryoyeButton
+              label="Klaar"
+              variant="growth"
+              onPress={onFinish}
+              style={styles.fullWidthBtn}
+            />
+            {mode === "early" && (
               <SuryoyeButton
-                label={`Nog een ronde (${nextRoundSize})`}
-                variant="growth"
-                trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
+                label="Nog een rondje"
+                variant="secondary"
                 onPress={onNextRound}
                 style={styles.fullWidthBtn}
               />
-              <SuryoyeButton
-                label="Klaar"
-                variant="secondary"
-                onPress={onFinish}
-                style={styles.fullWidthBtn}
-              />
-            </>
-          ) : (
-            <>
-              <SuryoyeButton
-                label="Klaar"
-                variant="growth"
-                onPress={onFinish}
-                style={styles.fullWidthBtn}
-              />
-              {mode === "early" && (
-                <SuryoyeButton
-                  label="Nog een rondje"
-                  variant="secondary"
-                  onPress={onNextRound}
-                  style={styles.fullWidthBtn}
-                />
-              )}
-            </>
-          )}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+            )}
+          </>
+        )
+      }
+    />
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  wrapper: {
-    flexGrow: 1,
-    ...centeredContentStyle,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 18,
-  },
-  hero: {
-    marginBottom: 18,
-  },
-  kpiRow: { flexDirection: "row", gap: 10, width: "100%", marginBottom: 14 },
-  goalWrap: {
-    width: "100%",
-    marginBottom: 20,
-  },
-  actions: { width: "100%", gap: 10 },
   fullWidthBtn: { width: "100%" },
 });

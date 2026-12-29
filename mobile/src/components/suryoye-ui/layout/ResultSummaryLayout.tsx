@@ -37,7 +37,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
       edges={["top", "bottom"]}
     >
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, centeredContentStyle()]}
+        contentContainerStyle={[styles.scrollContent, centeredContentStyle]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.body}>

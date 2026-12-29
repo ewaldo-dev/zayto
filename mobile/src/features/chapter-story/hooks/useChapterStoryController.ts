@@ -13,7 +13,7 @@ import {
   StoryWordGloss,
   studyContentRepository,
 } from "../../../core/db/repositories";
-import { syncUserStatsFromDb } from "../../../engine/tracker";
+import { recordStoryCompletionRewards } from "../../../engine/tracker";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
 import {
   buildShuffledStoryQuestions,
@@ -275,14 +275,15 @@ export function useChapterStoryController(
     isSubmittingRef.current = true;
 
     const total = shuffledQuestions.length;
+    const latestAnswers = answersByQuestionIdRef.current;
     const correctCount = shuffledQuestions.filter(
-      (q) => answersByQuestionId[q.id] === q.correctOptionNl
+      (q) => latestAnswers[q.id] === q.correctOptionNl
     ).length;
     const scorePct = total > 0 ? Math.round((correctCount / total) * 100) : 100;
 
     try {
       const result = chapterStoryRepository.recordStoryCompletionWithXp(story.id, scorePct, 25);
-      syncUserStatsFromDb();
+      recordStoryCompletionRewards(result.awardedXp);
       setCompletionResult(result);
       triggerNotificationHaptic("success");
       setPhase("complete");
@@ -290,7 +291,7 @@ export function useChapterStoryController(
       isSubmittingRef.current = false;
       throw err;
     }
-  }, [story, questionIndex, shuffledQuestions, answersByQuestionId]);
+  }, [story, questionIndex, shuffledQuestions]);
 
   const handleRestartStory = useCallback(() => {
     if (!story) return;

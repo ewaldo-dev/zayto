@@ -24,6 +24,10 @@ import {
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
 import { suraytAudio } from "../../../engine/audio";
+import {
+  markProgressBackupDirty,
+  scheduleDeferredProgressBackupSync,
+} from "../../../core/backup/progressBackupService";
 import { recordLessonCompletion, recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
@@ -85,6 +89,7 @@ export function useLessonController(
   const mountedRouteKeyRef = useRef<string>(routeKey);
   const completingRef = useRef<boolean>(false);
   const speakingCompletingRef = useRef<boolean>(false);
+  const lastAdvancedStepRef = useRef<string | null>(null);
   const d1OutcomeBySentenceRef = useRef<Record<string, boolean>>({});
 
   const currentStep = steps[currentIdx] ?? null;
@@ -302,19 +307,25 @@ export function useLessonController(
   };
 
   const handleContinue = async (options?: { skipHaptic?: boolean }) => {
+    if (completingRef.current) return;
     if (!options?.skipHaptic) {
       triggerSelectionHaptic();
     }
-    if (!quizState.isAnswered && currentStep) {
-      setResolvedStepCount((prev) => prev + 1);
-    }
     if (currentIdx + 1 < steps.length) {
+      const stepId = `${currentIdx}_${currentStep?.stepKey ?? ""}`;
+      if (lastAdvancedStepRef.current === stepId) return;
+      lastAdvancedStepRef.current = stepId;
+      if (!quizState.isAnswered && currentStep) {
+        setResolvedStepCount((prev) => prev + 1);
+      }
       setCurrentIdx((prev) => prev + 1);
       resetStepAnswerState();
       return;
     }
 
-    if (completingRef.current) return;
+    if (!quizState.isAnswered && currentStep) {
+      setResolvedStepCount((prev) => prev + 1);
+    }
     completingRef.current = true;
 
     try {
@@ -338,6 +349,11 @@ export function useLessonController(
         } catch (err) {
           console.warn("Failed to record lesson completion XP:", err);
         }
+      } else {
+        markProgressBackupDirty();
+        scheduleDeferredProgressBackupSync((syncedAtMs) => {
+          useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
+        });
       }
 
       const isPureRefresherRound =

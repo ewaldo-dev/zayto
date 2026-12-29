@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { MicOff, PenOff, X } from "lucide-react-native";
+import { MicOff, PenOff } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { EmptyStateView, Pill, SmoothProgressBar } from "@suryoye-ui";
+import { EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
+import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
-import { computeUniqueQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
 import { LessonFooterBar } from "./components/LessonFooterBar";
@@ -117,6 +117,7 @@ export default function LessonScreen() {
       <LessonSummaryView
         resolution={resolution}
         completionSnapshot={ctrl.completionSnapshot}
+        isSpeakingCatchUp={ctrl.isSpeakingCatchUpMode}
         wordCount={ctrl.roundData?.batchWords.length ?? 0}
         accuracy={accuracy}
         sessionXp={ctrl.sessionXp}
@@ -141,7 +142,9 @@ export default function LessonScreen() {
   const step = ctrl.currentStep;
   const isTypingStep = step?.type === "nl_to_surayt_type";
   const isSentenceBuildStep = step?.type === "sentence_build";
-  const progressPct = computeUniqueQuizProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
+  const progressPct = computeUniqueStepProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
+  const showMuteStrip =
+    ctrl.sessionSpeakingMuted || (ctrl.writingMutedForSession && !ctrl.isWriteTrainingMode);
 
   return (
     <SafeAreaView
@@ -155,42 +158,39 @@ export default function LessonScreen() {
         onLayout={onContainerLayout}
       >
         <View style={styles.topBar}>
-          <Pressable
-            onPress={exitGuard.requestExit}
-            hitSlop={10}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Sluiten"
-          >
-            <X size={22} color={theme.textSecondary} />
-          </Pressable>
-
-          <SmoothProgressBar progressPct={progressPct} trackColor={theme.surface} />
-
-          {ctrl.sessionSpeakingMuted && (
-            <Pill
-              label="Spreken uit"
-              tone="elevated"
-              bordered
-              haptic
-              onPress={ctrl.handleUnmuteSpeakingSession}
-              accessibilityLabel="Spreken weer aanzetten"
-              leadingIcon={<MicOff size={14} color={theme.textMuted} />}
-              textStyle={{ color: theme.textMuted }}
-            />
-          )}
-          {ctrl.writingMutedForSession && !ctrl.isWriteTrainingMode && (
-            <Pill
-              label="Schrijven uit"
-              tone="elevated"
-              bordered
-              haptic
-              onPress={ctrl.handleUnmuteWritingSession}
-              accessibilityLabel="Schrijven weer aanzetten"
-              leadingIcon={<PenOff size={14} color={theme.textMuted} />}
-              textStyle={{ color: theme.textMuted }}
-            />
-          )}
+          <SessionTopBar
+            progressPct={progressPct}
+            onClose={exitGuard.requestExit}
+            closeAccessibilityLabel="Sluiten"
+            statusStrip={
+              showMuteStrip ? (
+                <>
+                  {ctrl.sessionSpeakingMuted && (
+                    <Pill
+                      label="Spreken uit"
+                      tone="elevated"
+                      bordered
+                      haptic
+                      onPress={ctrl.handleUnmuteSpeakingSession}
+                      accessibilityLabel="Spreken weer aanzetten"
+                      leadingIcon={<MicOff size={14} color={theme.textSecondary} />}
+                    />
+                  )}
+                  {ctrl.writingMutedForSession && !ctrl.isWriteTrainingMode && (
+                    <Pill
+                      label="Schrijven uit"
+                      tone="elevated"
+                      bordered
+                      haptic
+                      onPress={ctrl.handleUnmuteWritingSession}
+                      accessibilityLabel="Schrijven weer aanzetten"
+                      leadingIcon={<PenOff size={14} color={theme.textSecondary} />}
+                    />
+                  )}
+                </>
+              ) : undefined
+            }
+          />
         </View>
 
         <ScrollView

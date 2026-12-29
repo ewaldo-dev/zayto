@@ -87,6 +87,12 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     transformRef.current = transform;
   }, [transform]);
 
+  useEffect(() => {
+    return () => {
+      callbacksRef.current.onDrawingStateChange?.(false);
+    };
+  }, []);
+
   const toScreen = (pt: StrokePoint): StrokePoint => targetToScreen(pt, transform);
 
   const [panHandlers, setPanHandlers] = useState<
