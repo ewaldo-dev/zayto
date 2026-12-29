@@ -311,7 +311,6 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 12,
   },
-  closeBtn: { padding: 4 },
   topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
   unmuteIconBtn: {
     width: 44,

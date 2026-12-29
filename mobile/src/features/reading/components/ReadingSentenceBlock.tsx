@@ -164,7 +164,10 @@ export const ReadingSentenceBlock: React.FC<ReadingSentenceBlockProps> = ({
 
       {hasSentenceNl && isNlRevealed && (
         <View
-          style={[styles.nlBox, { backgroundColor: theme.surface, borderLeftColor: theme.primary }]}
+          style={[
+            styles.nlBox,
+            { backgroundColor: theme.surface, borderLeftColor: theme.primaryIndicator },
+          ]}
         >
           <Text style={[styles.paraNl, { color: theme.textSecondary }]}>{sentence.nl}</Text>
         </View>

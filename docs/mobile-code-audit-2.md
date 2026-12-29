@@ -670,7 +670,7 @@ subtitle, meta `NN%`, tone olive, resume `SuryoyeButton` moves directly below th
 **Risks:** card radius/title tokens normalize (16/14 -> 16, 13/13.5 -> 13); move resume button below
 card; tests that locate `Ga verder waar je was` must still pass.
 
-### 3.7 `ExerciseEvalButtons` (order standardized)
+### 3.7 `ExerciseEvalButtons` (order standardized) [COMPLETED as `ExerciseEvalRow`]
 
 **Proposal:** `mobile/src/features/reading/components/ExerciseEvalButtons.tsx` (about 85 LOC).
 
@@ -1230,7 +1230,7 @@ Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI bl
 | `NoticeBox` (3.4) [COMPLETED] | Medium to high | Low to medium | Low to medium | Done: `warningText` on `goldSoft`, distinct `info`, opt-in `live`, ADR-004 Serto safe; deleted `OnboardingErrorNotice`, migrated `WritingFeedbackStrip` |
 | `ResultSummaryLayout` (3.5) [COMPLETED] | Medium | Low | Low | Done: `embedded` mode, all 7 adopters migrated, `ScriptLessonScreen` double `SafeAreaView` removed; `ExamReportLayout` stays |
 | `ProgressSummaryCard` (3.6) [COMPLETED] | Medium | Low | Low | Done: consolidated onto existing `GoalProgressCard` (`ExerciseSummaryHeader` migrated, no duplicate primitive) |
-| `ExerciseEvalButtons` (3.7) | Medium | Low | Low | Order `[Nog oefenen \| Begrepen]`; ADR-012 win |
+| `ExerciseEvalButtons` (3.7) [COMPLETED] | Medium | Low | Low | Done as `ExerciseEvalRow`: 3 reading cards, order `[Nog oefenen \| Begrepen]` |
 | `ExerciseAnswerBlock` (3.8) [COMPLETED] | Medium | Low | Low | Done: 3 reading cards on `NoticeBox`; script-aware reveal gate |
 | `AudioPlaybackControls` (3.9) [COMPLETED] | Medium | Medium | Medium | Done: hero and compact variants bound to the audio manager, 4 adopters |
 | `BottomDock` (3.10) [COMPLETED] | Medium | Low to medium | Low to medium | Done: 8 docks; keyboard/safe-area device check open |

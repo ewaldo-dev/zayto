@@ -57,7 +57,7 @@ const mockSaveUserPreferences = jest.fn();
 jest.mock("../../../src/core/db/repositories", () => ({
   analyticsRepository: {
     getVocabularyBreakdown: () => mockBreakdown,
-    getStruggleWords: () => mockStruggleWords,
+    countStruggleWords: (limit: number) => Math.min(limit, mockStruggleWords.length),
     getDueScriptReviewCount: () => 0,
     getScriptLearnedCount: () => mockScriptLearnedCount,
   },

@@ -4,12 +4,12 @@ import { Volume2 } from "lucide-react-native";
 import {
   BottomSheet,
   EmptyStateView,
+  GlossaryWordDetail,
   Pill,
   SheetHeader,
   SurfaceCard,
   WordListRow,
 } from "@suryoye-ui";
-import { GlossaryWordDetail } from "../../../components/glossary/GlossaryWordDetail";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";

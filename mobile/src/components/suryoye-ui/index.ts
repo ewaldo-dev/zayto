@@ -13,6 +13,7 @@ export * from "./feedback/EmptyStateView";
 export * from "./feedback/NoticeBox";
 export * from "./feedback/ResultHero";
 export * from "./display/CircularProgressRing";
+export * from "./display/GlossaryWordDetail";
 export * from "./display/GoalProgressCard";
 export * from "./display/LevelBadge";
 export * from "./display/SmoothProgressBar";

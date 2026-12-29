@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { AlertCircle, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
-import { preventOrphanWrap } from "../../theme/typography";
+import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../core/preferences/userPreferencesActions";
 import { useAppStore } from "../../store/useAppStore";
@@ -39,7 +39,7 @@ interface ReviewLobbyState {
 
 function readReviewLobbyState(): ReviewLobbyState {
   const breakdown = analyticsRepository.getVocabularyBreakdown();
-  const struggleCount = analyticsRepository.getStruggleWords(10).length;
+  const struggleCount = analyticsRepository.countStruggleWords(10);
   const scriptExamResult = examRepository.getResult(SCRIPT_PHASE_EXAM_KEY);
   const isScriptPhaseSkipped = studyContentRepository.isScriptPhaseSkipped();
   const scriptPhase = resolveScriptPhaseSummary(
@@ -264,6 +264,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  struggleTitle: { fontFamily: "NotoSans-Bold", fontSize: 15 },
-  struggleSub: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2, lineHeight: 17 },
+  struggleTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
+  struggleSub: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    marginTop: 2,
+    lineHeight: 17,
+  },
 });

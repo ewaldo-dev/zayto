@@ -8,6 +8,11 @@ import type {
   NoticeBoxColors,
   NoticeBoxProps,
   NoticeBoxTone,
+  BottomDockProps,
+  GlossaryWordDetailProps,
+  NavRowCardAccent,
+  NavRowCardProps,
+  TabScreenHeaderProps,
   PillProps,
   PillTone,
   SectionHeaderProps,
@@ -104,6 +109,11 @@ describe("@suryoye-ui public API", () => {
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
       surfaceCardProps?: SurfaceCardProps;
+      bottomDockProps?: BottomDockProps;
+      glossaryWordDetailProps?: GlossaryWordDetailProps;
+      navRowCardAccent?: NavRowCardAccent;
+      navRowCardProps?: NavRowCardProps;
+      tabScreenHeaderProps?: TabScreenHeaderProps;
     } = {};
 
     expect(typeSurface).toEqual({});

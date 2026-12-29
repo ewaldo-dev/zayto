@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { padSertoText } from "../../theme/typography";
+import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { WordRow } from "../../db/schema";
 import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   targetNl: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 22,
     lineHeight: 31,
     includeFontPadding: true,
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   slotCounter: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
   assemblyBar: {
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   examPlaceholder: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
   },
   tilesGrid: {

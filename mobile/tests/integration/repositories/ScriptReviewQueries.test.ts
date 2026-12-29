@@ -202,6 +202,8 @@ describe("script review due queries", () => {
 
     const repo = new AnalyticsRepository(db as any);
     expect(repo.getStruggleWords(10).map((w) => w.id)).toEqual(["w_qualified"]);
+    expect(repo.countStruggleWords(10)).toBe(1);
+    expect(repo.countStruggleWords(0)).toBe(0);
     expect(repo.getStruggleReviewCards(10).map((c) => c.word.id)).toEqual(["w_qualified"]);
   });
 });

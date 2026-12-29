@@ -7,7 +7,10 @@ const TOOLS_NAMESPACE = "http://schemas.android.com/tools";
  * Turning it off lets the tab bar color show through behind the system buttons.
  *
  * `windowLightNavigationBar` (dark buttons) assumes the current light-only app theme. Replace it
- * with a runtime button style as soon as a dark mode toggle is introduced.
+ * with a runtime button style as soon as a dark mode toggle is introduced. `LevelUpModal` is the one
+ * dark screen and draws a light strip behind the buttons.
+ *
+ * Changes here need `npx expo prebuild --platform android` and a new APK.
  */
 const NAVIGATION_BAR_ITEMS = [
   { name: "android:enforceNavigationBarContrast", value: "false", targetApi: "29" },

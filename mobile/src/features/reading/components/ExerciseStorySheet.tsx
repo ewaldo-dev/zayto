@@ -75,7 +75,7 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
               styles.paraCard,
               isHighlighted && {
                 backgroundColor: theme.primarySoft,
-                borderColor: theme.primary,
+                borderColor: theme.primaryIndicator,
               },
             ]}
           >

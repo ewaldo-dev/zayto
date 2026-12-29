@@ -28,6 +28,11 @@ export interface XpGainEvent {
 let nextXpGainId = 1;
 
 interface AppState extends UserPreferences {
+  /**
+   * Always "light" for learners, so there is no setter. It is the switch for a future dark mode, and
+   * the contrast tests use it to render the dark theme. A real toggle also has to replace the fixed
+   * system button style in `plugins/withTransparentNavigationBar.js`.
+   */
   themeMode: ThemeMode;
 
   // Persistent stats (always synchronized from SQLite daily_activity)

@@ -66,7 +66,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
               styles.optionsBtn,
               {
                 backgroundColor: theme.surfaceElevated,
-                borderColor: hasActiveOptions ? theme.primary : theme.border,
+                borderColor: hasActiveOptions ? theme.primaryIndicator : theme.border,
                 opacity: pressed ? 0.8 : 1,
               },
             ]}
@@ -76,7 +76,7 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
               color={hasActiveOptions ? theme.primaryText : theme.textSecondary}
             />
             {hasActiveOptions && (
-              <View style={[styles.activeDot, { backgroundColor: theme.primary }]} />
+              <View style={[styles.activeDot, { backgroundColor: theme.primaryIndicator }]} />
             )}
           </Pressable>
         </View>

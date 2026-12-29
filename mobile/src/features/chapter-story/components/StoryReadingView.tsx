@@ -169,7 +169,8 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
               {
                 backgroundColor:
                   ctrl.isAutoPlaying || isSequencePaused ? theme.primarySoft : theme.surface,
-                borderColor: ctrl.isAutoPlaying || isSequencePaused ? theme.primary : theme.border,
+                borderColor:
+                  ctrl.isAutoPlaying || isSequencePaused ? theme.primaryIndicator : theme.border,
               },
             ]}
             accessibilityRole="button"

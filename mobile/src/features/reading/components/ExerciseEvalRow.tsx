@@ -32,7 +32,7 @@ export const ExerciseEvalRow: React.FC<ExerciseEvalRowProps> = ({ status, onSele
           styles.btn,
           {
             backgroundColor: theme.surface,
-            borderColor: isPractice ? theme.primary : theme.border,
+            borderColor: isPractice ? theme.primaryIndicator : theme.border,
             opacity: pressed ? 0.8 : 1,
           },
         ]}
@@ -60,7 +60,7 @@ export const ExerciseEvalRow: React.FC<ExerciseEvalRowProps> = ({ status, onSele
           styles.btn,
           {
             backgroundColor: theme.surface,
-            borderColor: isUnderstood ? theme.olive : theme.border,
+            borderColor: isUnderstood ? theme.oliveIndicator : theme.border,
             opacity: pressed ? 0.8 : 1,
           },
         ]}

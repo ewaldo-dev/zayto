@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react-native";
 import { Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { RADII, SPACING } from "../../../theme/tokens";
 import { formatDueCountsNl } from "../model/reviewDueModel";
 import { ReviewStatusCard } from "./ReviewStatusCard";
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   },
   kickerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
   heroKicker: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     letterSpacing: 1.1,
     flexShrink: 1,
@@ -168,9 +169,9 @@ const styles = StyleSheet.create({
   heroPill: {
     flexShrink: 0,
   },
-  heroTitle: { fontFamily: "NotoSans-Bold", fontSize: 22, marginBottom: 6 },
+  heroTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 22, marginBottom: 6 },
   heroBody: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 20,
     marginBottom: 18,
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroCtaText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     flexShrink: 1,
     textAlign: "center",
@@ -198,7 +199,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   btnMeta: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 16,
     textAlign: "center",

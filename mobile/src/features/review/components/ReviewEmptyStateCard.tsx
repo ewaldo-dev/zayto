@@ -11,6 +11,7 @@ import {
 } from "lucide-react-native";
 import { SurfaceCard, SuryoyeButton, Pill, PILL_ICON_SIZE, resolvePillColors } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";
 import { ReviewStatusCard } from "./ReviewStatusCard";
@@ -105,7 +106,6 @@ export function ReviewEmptyStateCard({
 
       <Pressable
         onPress={handleToggleHowItWorks}
-        hitSlop={10}
         accessibilityRole="button"
         accessibilityState={{ expanded: showHowItWorks }}
         style={({ pressed }) => [styles.howToggleBtn, { opacity: pressed ? 0.7 : 1 }]}
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   unlockHint: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 18,
     textAlign: "center",
@@ -167,12 +167,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
-    marginTop: 14,
-    paddingVertical: 4,
+    minHeight: 44,
+    marginTop: 8,
     paddingHorizontal: 8,
   },
   howToggleText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
   howPanel: {
@@ -191,11 +191,11 @@ const styles = StyleSheet.create({
   },
   howRowText: {
     flex: 1,
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 18,
   },
   howRowBold: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
   },
 });

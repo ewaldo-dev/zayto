@@ -172,9 +172,9 @@ export const GroupedGrammarCard: React.FC<GroupedGrammarCardProps> = ({
               style={[
                 styles.subCard,
                 status === "understood"
-                  ? { borderColor: theme.olive }
+                  ? { borderColor: theme.oliveIndicator }
                   : status === "practice"
-                    ? { borderColor: theme.primary }
+                    ? { borderColor: theme.primaryIndicator }
                     : undefined,
               ]}
             >

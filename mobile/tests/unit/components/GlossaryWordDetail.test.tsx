@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
 import { render } from "@testing-library/react-native";
-import { GlossaryWordDetail } from "../../../src/components/glossary/GlossaryWordDetail";
+import { GlossaryWordDetail } from "@suryoye-ui";
 import { padSertoText, SURAYT_FONTS } from "../../../src/theme/typography";
 
 const SERTO = "ܒܰܝܬܳܐ";

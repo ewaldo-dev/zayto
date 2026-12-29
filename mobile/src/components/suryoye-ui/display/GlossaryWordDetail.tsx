@@ -1,9 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
 
-interface GlossaryWordDetailProps {
+export interface GlossaryWordDetailProps {
   /** Shown as given: the caller decides whether annotations are stripped. */
   serto?: string | null;
   latin: string;

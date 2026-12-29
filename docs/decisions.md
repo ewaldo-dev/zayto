@@ -214,6 +214,7 @@
      - **Quality gates are non-negotiable:** WCAG AA contrast in light and dark mode, `>= 44x44pt` effective touch targets (with vertical-only `hitSlop` in tight rows to prevent overlapping tap zones), 320dp wrap safety without truncation, and single-owner haptics.
 - **Exceptions:**
   - The ADR-019 high-risk boundary still applies: do not opportunistically refactor exam/proctoring logic, Serto render primitives (`DualScriptText`, `MixedScriptText`, `padSertoText`), or learning-path phase sections.
+    - Deliberate exception: the two shortcut cards above the rail in `LearnPathScriptPhase` (alphabet reference and placement test) use `NavRowCard`. The rail and phase logic stay untouched.
   - Genuine functional or domain variations stay local: proctoring timers and strike UI in `ExamTopBar`, Serto typography and line-height invariants, reading/exam domain content inside sheets and detail modals, and transport controls whose icon semantics differ (`ReadingAudioBar` play/pause vs the speaker `AudioIconButton`).
 - **Consequences:**
   - Accessibility, contrast, and interaction bugs are fixed once in shared primitives instead of per screen.

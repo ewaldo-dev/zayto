@@ -4,13 +4,13 @@ import { BookOpen, Volume2 } from "lucide-react-native";
 import {
   BottomSheet,
   EmptyStateView,
+  GlossaryWordDetail,
   SearchField,
   SegmentedControl,
   SheetHeader,
   SuryoyeButton,
   WordListRow,
 } from "@suryoye-ui";
-import { GlossaryWordDetail } from "../../../components/glossary/GlossaryWordDetail";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";

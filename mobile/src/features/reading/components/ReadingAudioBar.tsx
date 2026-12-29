@@ -76,11 +76,12 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
           <Pressable
             onPress={onPrevAudio}
             disabled={!hasPrevAudio}
-            style={[styles.stepBtn, { opacity: hasPrevAudio ? 1 : 0.35 }]}
+            accessibilityState={{ disabled: !hasPrevAudio }}
+            style={styles.stepBtn}
             accessibilityRole="button"
             accessibilityLabel="Vorige audio-alinea"
           >
-            <SkipBack size={17} color={theme.textPrimary} />
+            <SkipBack size={17} color={hasPrevAudio ? theme.textPrimary : theme.disabledText} />
           </Pressable>
 
           <Pressable
@@ -107,11 +108,12 @@ export const ReadingAudioBar: React.FC<ReadingAudioBarProps> = ({
           <Pressable
             onPress={onNextAudio}
             disabled={!hasNextAudio}
-            style={[styles.stepBtn, { opacity: hasNextAudio ? 1 : 0.35 }]}
+            accessibilityState={{ disabled: !hasNextAudio }}
+            style={styles.stepBtn}
             accessibilityRole="button"
             accessibilityLabel="Volgende audio-alinea"
           >
-            <SkipForward size={17} color={theme.textPrimary} />
+            <SkipForward size={17} color={hasNextAudio ? theme.textPrimary : theme.disabledText} />
           </Pressable>
         </View>
       </View>

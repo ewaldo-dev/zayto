@@ -4,6 +4,7 @@ import { X } from "lucide-react-native";
 import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { SURAYT_FONTS } from "../../theme/typography";
 import { RADII } from "../../theme/tokens";
 import { WordRow } from "../../db/schema";
 import {
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   },
   promptNl: {
     width: "100%",
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 22,
     lineHeight: 31,
     textAlign: "center",
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
   inputField: {
     flex: 1,
     paddingVertical: 14,
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 16,
   },
   clearBtn: {
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   helperText: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     marginBottom: 14,
     paddingHorizontal: 4,

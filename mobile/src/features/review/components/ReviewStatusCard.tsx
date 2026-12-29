@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { SPACING } from "../../../theme/tokens";
 
 interface ReviewStatusCardProps {
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   title: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 19,
     textAlign: "center",
     marginBottom: 8,
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   body: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",

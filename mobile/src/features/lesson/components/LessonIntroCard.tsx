@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { SurfaceCard } from "@suryoye-ui";
 import { BoundAudioPlaybackControls } from "../../../components/audio/AudioPlaybackControls";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { useAppStore } from "../../../store/useAppStore";
@@ -96,13 +97,13 @@ const styles = StyleSheet.create({
   divider: { width: "45%", height: 1, marginVertical: 20 },
   introTranslation: {
     width: "100%",
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 23,
     lineHeight: 32,
     textAlign: "center",
     includeFontPadding: true,
   },
-  pluralHint: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 6 },
+  pluralHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 6 },
   audioControls: {
     marginTop: 28,
   },
