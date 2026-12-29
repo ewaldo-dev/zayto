@@ -301,14 +301,12 @@ export default function ReviewSessionScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  outer: { flex: 1, ...centeredContentStyle },
+  outer: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 12,
-    gap: 12,
   },
   closeBtn: { padding: 4 },
   topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -319,6 +317,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stageContent: {
+    ...centeredContentStyle,
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 18,

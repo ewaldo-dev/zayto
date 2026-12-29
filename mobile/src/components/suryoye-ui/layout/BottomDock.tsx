@@ -8,23 +8,26 @@ export interface BottomDockProps {
   tone?: "background" | "elevated";
   /** Bottom safe-area inset, only for screens whose container does not already pad it. */
   bottomInset?: number;
+  testID?: string;
 }
 
 /**
  * Shared shell of a fixed bottom action bar: hairline top border, safe-area aware padding,
- * and a centered content column. A plain view without hooks into the keyboard or position,
+ * and a centered content column. Place it outside `centeredContentStyle` containers, otherwise
+ * the bar itself stops at the content width on tablets. A plain view without hooks into the keyboard or position,
  * so screens keep owning their keyboard lift.
  */
 export const BottomDock: React.FC<BottomDockProps> = ({
   children,
   tone = "background",
   bottomInset = 0,
+  testID,
 }) => {
   const theme = useSuryoyeTheme();
 
   return (
     <View
-      testID="bottom-dock"
+      testID={testID}
       style={[
         styles.dock,
         {

@@ -297,12 +297,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  topBarInner: {
-    ...centeredContentStyle,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-  },
+  topBarInner: centeredContentStyle,
   stageScroll: { flex: 1 },
   stageContent: {
     ...centeredContentStyle,

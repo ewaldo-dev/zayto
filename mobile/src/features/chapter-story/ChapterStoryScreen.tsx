@@ -132,16 +132,15 @@ export default function ChapterStoryScreen() {
       )}
 
       {ctrl.phase === "questions" && (
-        <View style={[styles.mainWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-          <StoryComprehensionView
-            questions={ctrl.shuffledQuestions}
-            questionIndex={ctrl.questionIndex}
-            answersByQuestionId={ctrl.answersByQuestionId}
-            onSelectAnswer={ctrl.handleSelectAnswer}
-            onAdvance={ctrl.handleAdvanceQuestion}
-            onReturnToStory={ctrl.returnToStoryFromQuestions}
-          />
-        </View>
+        <StoryComprehensionView
+          questions={ctrl.shuffledQuestions}
+          questionIndex={ctrl.questionIndex}
+          answersByQuestionId={ctrl.answersByQuestionId}
+          bottomInset={insets.bottom}
+          onSelectAnswer={ctrl.handleSelectAnswer}
+          onAdvance={ctrl.handleAdvanceQuestion}
+          onReturnToStory={ctrl.returnToStoryFromQuestions}
+        />
       )}
 
       <StoryWordGlossModal

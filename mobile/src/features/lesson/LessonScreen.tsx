@@ -221,19 +221,18 @@ export default function LessonScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  container: { flex: 1, ...centeredContentStyle },
+  container: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 12,
-    gap: 12,
   },
   stageScroll: {
     flex: 1,
   },
   stageContent: {
+    ...centeredContentStyle,
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 18,

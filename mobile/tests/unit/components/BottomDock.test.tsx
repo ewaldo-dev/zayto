@@ -18,8 +18,18 @@ jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }))
 
 type Screen = Awaited<ReturnType<typeof render>>;
 
-const dockStyle = (screen: Screen) =>
-  StyleSheet.flatten(screen.getByTestId("bottom-dock").props.style);
+const dockStyle = (screen: Screen) => StyleSheet.flatten(screen.getByTestId("dock").props.style);
+
+/** Style of the dock around `node`: its closest ancestor with a hairline top border. */
+function dockStyleAround(node: ReturnType<Screen["getByRole"]>) {
+  let current: typeof node | null = node;
+  while (current) {
+    const style = StyleSheet.flatten(current.props.style);
+    if (style?.borderTopWidth === StyleSheet.hairlineWidth) return style;
+    current = current.parent;
+  }
+  throw new Error("No dock found");
+}
 
 const lessonCtrl = { isAnswered: false, handleContinue: jest.fn() } as never;
 
@@ -33,7 +43,7 @@ describe("BottomDock", () => {
     ["elevated" as const, THEME.surfaceElevated],
   ])("C1: tone %s picks the background and a hairline border", async (tone, color) => {
     const screen = await render(
-      <BottomDock tone={tone}>
+      <BottomDock testID="dock" tone={tone}>
         <Text>actie</Text>
       </BottomDock>
     );
@@ -52,7 +62,7 @@ describe("BottomDock", () => {
     [34, 44],
   ])("C2: bottom inset %s gives %s of bottom padding", async (bottomInset, padding) => {
     const screen = await render(
-      <BottomDock bottomInset={bottomInset}>
+      <BottomDock testID="dock" bottomInset={bottomInset}>
         <Text>actie</Text>
       </BottomDock>
     );
@@ -75,7 +85,7 @@ describe("BottomDock", () => {
     });
   });
 
-  test("C4: the comprehension and lesson docks add no inset of their own", async () => {
+  test("C4: the comprehension and lesson docks only pad an inset they are given", async () => {
     mockBottomInset = 34;
     const comprehension = await render(
       <StoryComprehensionView
@@ -95,12 +105,16 @@ describe("BottomDock", () => {
         onReturnToStory={jest.fn()}
       />
     );
-    expect(dockStyle(comprehension).paddingBottom).toBe(14);
+    expect(
+      dockStyleAround(comprehension.getByRole("button", { name: "Afronden" })).paddingBottom
+    ).toBe(14);
 
     const lesson = await render(
       <LessonFooterBar step={{ type: "intro" } as never} ctrl={lessonCtrl} />
     );
-    expect(dockStyle(lesson).paddingBottom).toBe(14);
+    expect(dockStyleAround(lesson.getByRole("button", { name: "Begrepen" })).paddingBottom).toBe(
+      14
+    );
   });
 
   test("C5: the lesson dock renders nothing without an action", async () => {
@@ -150,6 +164,6 @@ describe("BottomDock", () => {
       />
     );
 
-    expect(dockStyle(screen).paddingBottom).toBe(44);
+    expect(dockStyleAround(screen.getByLabelText("Speel audio af")).paddingBottom).toBe(44);
   });
 });

@@ -261,9 +261,6 @@ export default function AlphabetPracticeScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
     ...centeredContentStyle,

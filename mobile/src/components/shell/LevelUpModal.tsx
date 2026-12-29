@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo } from "react";
-import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -153,6 +161,37 @@ interface LevelUpModalContentProps {
   dismissLevelUp: () => void;
 }
 
+/** Android's button bar is 48dp; the gesture bar stays well below this and adapts its own color. */
+const BUTTON_NAVIGATION_MIN_INSET = 32;
+
+/**
+ * The app theme draws dark Android system buttons and a modal cannot change that from JS, so the
+ * area behind them stays light on this dark screen. The buttons sit at a side in landscape.
+ */
+const NavigationBarStrip: React.FC = () => {
+  const theme = useSuryoyeTheme();
+  const { bottom, left, right } = useSafeAreaInsets();
+  if (Platform.OS !== "android") return null;
+
+  const placement =
+    bottom > BUTTON_NAVIGATION_MIN_INSET
+      ? { bottom: 0, left: 0, right: 0, height: bottom }
+      : right > BUTTON_NAVIGATION_MIN_INSET
+        ? { top: 0, bottom: 0, right: 0, width: right }
+        : left > BUTTON_NAVIGATION_MIN_INSET
+          ? { top: 0, bottom: 0, left: 0, width: left }
+          : null;
+  if (!placement) return null;
+
+  return (
+    <View
+      testID="level-up-navigation-bar"
+      pointerEvents="none"
+      style={[styles.navigationBarStrip, placement, { backgroundColor: theme.onSolid }]}
+    />
+  );
+};
+
 const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
   toLevel,
   tier,
@@ -237,6 +276,8 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
       testID="level-up-backdrop"
       style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }]}
     >
+      <NavigationBarStrip />
+
       {/* Falling confetti particles kept outside ScrollView */}
       {!reducedMotion && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -330,6 +371,7 @@ const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
   },
+  navigationBarStrip: { position: "absolute" },
   scroll: {
     flex: 1,
     width: "100%",

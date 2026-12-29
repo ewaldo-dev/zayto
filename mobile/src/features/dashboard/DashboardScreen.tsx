@@ -6,7 +6,6 @@ import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupSe
 import { isBetaRequiringReinstall } from "../../core/config/releaseChannel";
 import { progressBackupRepository } from "../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import { ChevronRight } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";
@@ -259,36 +258,20 @@ export default function DashboardScreen() {
         {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
         {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
           <View style={styles.scriptShortcuts}>
-            <NavRowCard
-              onPress={openAlphabetOverview}
-              trailing={
-                <View style={styles.placementAction}>
-                  <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
-                    Bekijk
-                  </Text>
-                  <ChevronRight size={15} color={theme.primaryText} />
-                </View>
-              }
-            >
+            <NavRowCard onPress={openAlphabetOverview}>
               <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                 Alfabetoverzicht (22 letters)
               </Text>
+              <Text style={[styles.placementActionText, { color: theme.primaryText }]}>Bekijk</Text>
             </NavRowCard>
 
             {showPlacementShortcut && (
-              <NavRowCard
-                onPress={openScriptPlacement}
-                trailing={
-                  <View style={styles.placementAction}>
-                    <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
-                      Doe leestest
-                    </Text>
-                    <ChevronRight size={15} color={theme.primaryText} />
-                  </View>
-                }
-              >
+              <NavRowCard onPress={openScriptPlacement}>
                 <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
                   Kun je het schrift al lezen?
+                </Text>
+                <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
+                  Doe leestest
                 </Text>
               </NavRowCard>
             )}
@@ -338,14 +321,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  placementAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 18,
-    gap: 2,
-  },
   placementActionText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
+    marginTop: 2,
   },
 });

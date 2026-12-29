@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight } from "lucide-react-native";
 import { BottomDock, NoticeBox, Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { QuizOptionItem, QuizOptionList } from "../../quiz/components/QuizOptionList";
 import type { ShuffledStoryQuestion } from "../model/chapterStoryModel";
@@ -11,6 +12,7 @@ interface StoryComprehensionViewProps {
   questions: readonly ShuffledStoryQuestion[];
   questionIndex: number;
   answersByQuestionId: Record<string, string>;
+  bottomInset?: number;
   onSelectAnswer: (questionId: string, optionNl: string) => void;
   onAdvance: () => void;
   onReturnToStory: () => void;
@@ -24,6 +26,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
   questions,
   questionIndex,
   answersByQuestionId,
+  bottomInset = 0,
   onSelectAnswer,
   onAdvance,
   onReturnToStory,
@@ -52,7 +55,11 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
   return (
     <View style={styles.questionContainer}>
       <ScrollView
-        contentContainerStyle={styles.questionScroll}
+        contentContainerStyle={[
+          styles.questionScroll,
+          // Once answered, the dock below owns the inset.
+          !isAnswered && { paddingBottom: 24 + bottomInset },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.topMetaRow}>
@@ -91,7 +98,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
       </ScrollView>
 
       {isAnswered && (
-        <BottomDock>
+        <BottomDock bottomInset={bottomInset}>
           <SuryoyeButton
             label={isLast ? "Afronden" : "Volgende vraag"}
             variant="primary"
@@ -109,6 +116,7 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
 const styles = StyleSheet.create({
   questionContainer: { flex: 1 },
   questionScroll: {
+    ...centeredContentStyle,
     paddingHorizontal: 18,
     paddingTop: 14,
     paddingBottom: 24,

@@ -157,6 +157,20 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     mockLearnerProfile = "beginner";
   });
 
+  test("keeps the shortcut action in the flexible text column for 320dp screens", async () => {
+    mockLearnerProfile = "reader";
+    const { getByText } = await render(<DashboardScreen />);
+    for (const [prompt, action] of [
+      ["Alfabetoverzicht (22 letters)", "Bekijk"],
+      ["Kun je het schrift al lezen?", "Doe leestest"],
+    ]) {
+      const column = getByText(prompt).parent;
+      expect(getByText(action).parent).toBe(column);
+      expect(StyleSheet.flatten(column?.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
+    }
+    mockLearnerProfile = "beginner";
+  });
+
   test("keeps >= 44x44pt Settings hit area inside safe bounds without overlap", async () => {
     const { getByLabelText } = await render(<DashboardScreen />);
     const settingsBtn = getByLabelText("Instellingen");

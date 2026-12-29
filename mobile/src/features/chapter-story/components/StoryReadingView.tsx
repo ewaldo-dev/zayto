@@ -243,13 +243,14 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
 };
 
 const styles = StyleSheet.create({
-  mainWrap: { flex: 1, ...centeredContentStyle, width: "100%" },
+  mainWrap: { flex: 1 },
   controlsBar: {
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   controlsInner: {
+    ...centeredContentStyle,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -258,6 +259,7 @@ const styles = StyleSheet.create({
   },
   scriptGroup: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   scrollContent: {
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 24,
