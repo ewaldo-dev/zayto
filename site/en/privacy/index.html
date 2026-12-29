@@ -58,7 +58,7 @@
   <main class="container">
     <article class="doc-card">
       <h1>Privacy policy: Zayto</h1>
-      <p class="meta">Last updated: 29 December 2026 (version 1.4)</p>
+      <p class="meta">Last updated: 29 December 2026 (version 1.5)</p>
 
       <p>
         Zayto is a free educational language app for learning Surayt (Central Neo-Aramaic) and the Serto script.
@@ -136,17 +136,25 @@
         </li>
       </ul>
       <div class="notice-box">
-        <strong>Optional device backup of learning progress:</strong> To help preserve your progress across
-        reinstalls, Zayto prepares a compact local backup file by default containing only your learning progress and
-        preferences. When Google Auto Backup (Android) or Apple iCloud Backup (iOS) is enabled on your device, your
-        operating system uploads this file encrypted to your own cloud account once an internet connection is
-        available. Temporary voice recordings, audio caches, pending feedback reports, and feedback screenshots are
-        explicitly excluded. Zayto never receives or accesses this backup. OS uploads happen asynchronously: losing
-        internet never corrupts a local file, but if you uninstall the app before the next online OS backup succeeds,
-        the operating system restores the previous completed backup and any intervening sessions are lost. You can
-        disable this option at any time during onboarding or under <strong>Settings</strong> (Instellingen) &rarr;
-        <em>Privacy en gegevens</em>. Disabling removes the local backup file immediately; any earlier copy in Google
-        Drive or iCloud updates on the next device backup sync or can be deleted directly in your device settings.
+        <strong>Automatic copy and device backup:</strong> By default, Zayto prepares a compact local file containing
+        only your learning progress and preferences. When Google Auto Backup (Android) or Apple iCloud Backup (iOS)
+        is enabled on your device, your operating system can upload this file to your own cloud account. Temporary
+        voice recordings, audio caches, pending feedback reports, and feedback screenshots are explicitly excluded.
+        Zayto never receives or accesses this backup and cannot see whether the upload succeeded, so recovery is not
+        guaranteed. Android can restore a completed backup when you reinstall the app; on an iPhone this only happens
+        when you set up or restore the device, not when you reinstall Zayto alone. You can turn the automatic copy
+        off at any time during onboarding or under <strong>Settings</strong> (Instellingen) &rarr;
+        <em>Voortgang bewaren</em>. Turning it off removes the local file immediately; any earlier copy in Google
+        Drive or iCloud can be deleted in your device settings.
+      </div>
+      <div class="notice-box">
+        <strong>Saving a file yourself:</strong> Under <em>Voortgang bewaren</em> you can save your learning progress
+        and preferences to a file in a location you choose, such as your phone or Google Drive. This file is not
+        encrypted: anyone who has the file can read its contents. Zayto does not receive it and cannot delete it for
+        you. When you restore a file, Zayto first keeps a copy of your current progress inside the app. That copy
+        stays on your device, is not included in the device backup, and is erased when you choose
+        <em>Opnieuw beginnen</em> (start fresh) or uninstall the app. The same applies to an automatic copy that could
+        not be read or that you chose not to restore.
       </div>
 
       <h2 id="external-data">3. Which data leaves your device (and why)?</h2>
@@ -262,10 +270,10 @@
       <p>
         Because the app does not store user accounts or direct personal identifiers, we cannot access your local
         data remotely; you can erase all local data yourself at any time by uninstalling the app or clearing app
-        storage. To also erase any copy in your OS cloud backup, turn off device backup under
-        <strong>Settings</strong> (Instellingen) &rarr; <em>Privacy en gegevens</em>, delete the backup in your
+        storage. To also erase any copy in your OS cloud backup, turn off the automatic copy under
+        <strong>Settings</strong> (Instellingen) &rarr; <em>Voortgang bewaren</em>, delete the backup in your
         Google Drive (Android) or iCloud (iOS) device settings, or choose <em>Opnieuw beginnen</em> (start fresh)
-        on the welcome-back screen after reinstalling. For data processed via Sentry (such as a recently submitted
+        on the welcome-back screen after reinstalling. Files you saved yourself must be deleted where you stored them. For data processed via Sentry (such as a recently submitted
         feedback report) and for your optional iOS waitlist sign-up via Tally, you have the right under the GDPR to
         request access, rectification, erasure, restriction, and objection. Contact us at
         <a href="mailto:zayto.support@gmail.com">zayto.support@gmail.com</a>. For feedback reports, mention the
@@ -290,7 +298,7 @@
       </p>
 
       <div class="version-box">
-        <p><strong>Version history:</strong> Version 1.4 (29 December 2026): documented optional device backup of learning progress (Android Auto Backup / iCloud Backup), exclusion of voice recordings and feedback, offline sync behavior, and opt-out controls. Version 1.3 (27 December 2026): removed unnamed external payment service reference. Version 1.2 (27 December 2026): added privacy note on voluntary contributions outside the app. Version 1.1 (24 December 2026): added optional iOS waitlist (Tally EU). Version 1.0 (17 December 2026): initial public release.</p>
+        <p><strong>Version history:</strong> Version 1.5 (29 December 2026): added saving to and restoring from an unencrypted file and the local safety copy; clarified the limits of recovery through Android and iCloud backup. Version 1.4 (29 December 2026): documented optional device backup of learning progress (Android Auto Backup / iCloud Backup), exclusion of voice recordings and feedback, offline sync behavior, and opt-out controls. Version 1.3 (27 December 2026): removed unnamed external payment service reference. Version 1.2 (27 December 2026): added privacy note on voluntary contributions outside the app. Version 1.1 (24 December 2026): added optional iOS waitlist (Tally EU). Version 1.0 (17 December 2026): initial public release.</p>
         <p>
           This English text is a translation of the <a href="../../privacy/" hreflang="nl" lang="nl">Dutch privacy policy (Nederlands)</a>.
           In case of any discrepancy in interpretation, the Dutch version prevails under Dutch law.
