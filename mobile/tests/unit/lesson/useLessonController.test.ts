@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { useLessonController } from "../../../src/features/lesson/hooks/useLessonController";
+import { suraytAudio } from "../../../src/engine/audio";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockLoadRound = jest.fn();
@@ -62,6 +63,24 @@ describe("useLessonController writing session lifecycle", () => {
       completionResolution: null,
     });
     useAppStore.setState({ reviewSilentMode: false, scriptSpeakingMode: "all" });
+  });
+
+  test.each([
+    ["intro", { word: { id: "w", audioUrl: "u", audioAltUrl: "alt" } }, "w"],
+    ["audio_only", { word: { id: "w", audioUrl: "u", audioAltUrl: "alt" } }, "w"],
+    ["dialogue_listen", { sentence: { id: "s", audioUrl: "u", audioAltUrl: "alt" } }, "s"],
+  ])("%s passes the fallback recording on autoplay and replay", async (type, content, itemId) => {
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [] },
+      steps: [{ stepKey: "step", type, options: [], ...content }],
+      isCompleted: false,
+      completionResolution: null,
+    });
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(itemId, "u", 1, "alt");
+
+    await act(async () => result.current.handlePlayAudio(0.75));
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(itemId, "u", 0.75, "alt");
   });
 
   test("keeps writing muted across next-round loads within the same lesson session", async () => {

@@ -223,7 +223,8 @@ export default function ReviewSessionScreen() {
                           suraytAudio.playPronunciation(
                             currentStep.word.id,
                             currentStep.word.audioUrl,
-                            1.0
+                            1.0,
+                            currentStep.word.audioAltUrl
                           )
                   }
                 />
@@ -245,14 +246,16 @@ export default function ReviewSessionScreen() {
                     suraytAudio.playPronunciation(
                       currentStep.word.id,
                       currentStep.word.audioUrl,
-                      1.0
+                      1.0,
+                      currentStep.word.audioAltUrl
                     )
                   }
                   onPlaySlow={() =>
                     suraytAudio.playPronunciation(
                       currentStep.word.id,
                       currentStep.word.audioUrl,
-                      0.75
+                      0.75,
+                      currentStep.word.audioAltUrl
                     )
                   }
                 />

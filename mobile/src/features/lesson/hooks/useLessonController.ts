@@ -106,11 +106,17 @@ export function useLessonController(
         suraytAudio.playPronunciation(
           currentStep.sentence.id,
           currentStep.sentence.audioUrl,
-          playbackRate
+          playbackRate,
+          currentStep.sentence.audioAltUrl
         );
         return;
       }
-      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, playbackRate);
+      suraytAudio.playPronunciation(
+        currentStep.word.id,
+        currentStep.word.audioUrl,
+        playbackRate,
+        currentStep.word.audioAltUrl
+      );
     },
     [currentStep]
   );
@@ -254,7 +260,12 @@ export function useLessonController(
 
     if (currentStep.type === "intro") {
       if (!isSilent) {
-        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+        suraytAudio.playPronunciation(
+          currentStep.word.id,
+          currentStep.word.audioUrl,
+          1.0,
+          currentStep.word.audioAltUrl
+        );
       }
       const timer = setTimeout(() => setIntroLatinStepKey(currentStepKey), 1500);
       return () => clearTimeout(timer);
@@ -262,9 +273,19 @@ export function useLessonController(
 
     if (!isSilent) {
       if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
-        suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+        suraytAudio.playPronunciation(
+          currentStep.word.id,
+          currentStep.word.audioUrl,
+          1.0,
+          currentStep.word.audioAltUrl
+        );
       } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
-        suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
+        suraytAudio.playPronunciation(
+          currentStep.sentence.id,
+          currentStep.sentence.audioUrl,
+          1.0,
+          currentStep.sentence.audioAltUrl
+        );
       }
     }
   }, [currentStep, currentStepKey, isCompleted, markStepStarted]);

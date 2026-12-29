@@ -81,7 +81,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     clearPlayback,
     resetPlaybackUi,
     setHasHeardOwnVoice,
-    startAutoPlayNative,
+    playNativeNormal,
     playABComparison,
   } = playback;
 
@@ -201,9 +201,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       resetPlaybackUi();
       setHintText(null);
     }
-    if (autoPlayNative && (prompt.audioUrl || prompt.audioAltUrl)) {
-      startAutoPlayNative(prompt);
-    }
+    if (autoPlayNative) void playNativeNormal();
     return () => clearPlayback();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -214,7 +212,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     clearPlayback,
     resetPlaybackUi,
     setHasHeardOwnVoice,
-    startAutoPlayNative,
+    playNativeNormal,
   ]);
 
   const requestPermission = async (): Promise<boolean> => {

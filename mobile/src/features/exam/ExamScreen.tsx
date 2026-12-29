@@ -213,7 +213,11 @@ export default function ExamScreen() {
           )}
 
           {(q.type === "audio_only" || q.type === "dialogue_listen") && (
-            <AudioPromptCard examMode onPlayNormal={ctrl.handlePlayExamAudio} />
+            <AudioPromptCard
+              examMode
+              itemId={q.type === "dialogue_listen" ? q.sentence.id : q.word.id}
+              onPlayNormal={ctrl.handlePlayExamAudio}
+            />
           )}
 
           {q.options.length > 0 && (

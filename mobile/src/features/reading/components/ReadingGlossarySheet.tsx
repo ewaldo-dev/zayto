@@ -99,7 +99,10 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
     });
   }, [enrichedItems, query, onlyCurrentParagraph, activeSet]);
 
-  const selectedAudio = selectedItem ? findOfflineAudioForGlossary(selectedItem, audioIndex) : null;
+  const selectedAudio = useMemo(
+    () => (selectedItem ? findOfflineAudioForGlossary(selectedItem, audioIndex) : null),
+    [selectedItem, audioIndex]
+  );
 
   const renderGlossaryRow = useCallback(
     ({ item: { item, matchAudio } }: { item: EnrichedGlossaryItem }) => (

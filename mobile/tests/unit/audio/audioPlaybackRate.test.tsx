@@ -30,7 +30,10 @@ describe("useAudioItemPlaybackRate", () => {
     jest.mocked(createAndStartManagedPlayer).mockImplementation(async (_uri, _rate, options) => {
       handlers = options;
       return {
-        managed: { kind: "native", player: { pause: jest.fn(), setPlaybackRate: jest.fn() } },
+        managed: {
+          kind: "native",
+          player: { play: jest.fn(), pause: jest.fn(), setPlaybackRate: jest.fn() },
+        },
         subscription: { remove: jest.fn() },
       } as never;
     });
@@ -67,6 +70,28 @@ describe("useAudioItemPlaybackRate", () => {
 
     await act(async () => handlers.onFinished());
     expect(result.current).toBeNull();
+  });
+
+  test("notifies subscribers of a rate change only while a clip loads or plays", async () => {
+    const listener = jest.fn();
+    const unsubscribe = suraytAudio.subscribe(listener);
+    suraytAudio.setPlaybackRate(0.75);
+    suraytAudio.setPlaybackRate(1);
+    expect(listener).not.toHaveBeenCalled();
+
+    const { result } = await renderHook(() => useAudioItemPlaybackRate("a"));
+    await play("a", 1.0);
+    await load();
+    await act(async () => suraytAudio.setPlaybackRate(0.75));
+    expect(result.current).toBe(0.75);
+
+    await act(async () => void suraytAudio.pause());
+    listener.mockClear();
+    suraytAudio.setPlaybackRate(1);
+    expect(listener).not.toHaveBeenCalled();
+    await act(async () => void (await suraytAudio.resume()));
+    expect(result.current).toBe(1);
+    unsubscribe();
   });
 
   test("returns null when paused, after an error, and for another item", async () => {

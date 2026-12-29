@@ -17,10 +17,12 @@ function mockEmit(itemId: string, rate: number) {
   mockListeners.forEach((listener) => listener());
 }
 
-const mockPlay = jest.fn((itemId: string, _url?: string | null, rate = 1) => {
-  mockEmit(itemId, rate);
-  return Promise.resolve(true);
-});
+const mockPlay = jest.fn(
+  (itemId: string, _url?: string | null, rate = 1, _altUrl?: string | null) => {
+    mockEmit(itemId, rate);
+    return Promise.resolve(true);
+  }
+);
 
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
@@ -30,8 +32,12 @@ jest.mock("../../../src/engine/audio", () => ({
     },
     getPlaybackState: () => mockState,
     getPlaybackRate: () => mockRate,
-    playPronunciation: (itemId: string, url?: string | null, rate?: number) =>
-      mockPlay(itemId, url, rate),
+    playPronunciation: (
+      itemId: string,
+      url?: string | null,
+      rate?: number,
+      altUrl?: string | null
+    ) => mockPlay(itemId, url, rate, altUrl),
   },
 }));
 jest.mock("expo-router", () => ({
@@ -58,13 +64,20 @@ jest.mock("../../../src/features/alphabet/hooks/useAlphabetPracticeController", 
     isFinished: false,
   }),
 }));
+let mockReviewType = "audio_only";
 jest.mock("../../../src/features/review/hooks/useReviewSessionController", () => ({
   useReviewSessionController: () => ({
     isCompleted: false,
     currentStep: {
       stepKey: "review_word",
-      type: "audio_only",
-      word: { id: "review_word_id", audioUrl: "u" },
+      type: mockReviewType,
+      word: {
+        id: "review_word_id",
+        suraytLat: "bayto",
+        suraytSerto: "ܒܝܬܐ",
+        audioUrl: "u",
+        audioAltUrl: "alt",
+      },
       options: [{ id: "o", labelPrimary: "huis", isCorrect: true }],
       repetitions: 1,
     },
@@ -109,6 +122,24 @@ describe("audio playback callers", () => {
     mockListeners.clear();
     mockState = { activeItemId: null, status: "idle", errorItemId: null };
     mockRate = 1;
+    mockReviewType = "audio_only";
+  });
+
+  test("word review passes the fallback recording at both speeds", async () => {
+    const view = await render(<ReviewSessionScreen />);
+    await fireEvent.press(view.getByLabelText(PLAY));
+    await fireEvent.press(view.getByLabelText(SLOW));
+    expect(mockPlay.mock.calls).toEqual([
+      ["review_word_id", "u", 1, "alt"],
+      ["review_word_id", "u", 0.75, "alt"],
+    ]);
+  });
+
+  test("word review with a visible word passes the fallback recording", async () => {
+    mockReviewType = "surayt_to_nl";
+    const view = await render(<ReviewSessionScreen />);
+    await fireEvent.press(view.getByLabelText("Opnieuw horen"));
+    expect(mockPlay).toHaveBeenLastCalledWith("review_word_id", "u", 1, "alt");
   });
 
   test.each([

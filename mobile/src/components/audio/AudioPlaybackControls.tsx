@@ -37,14 +37,11 @@ export const AudioPlaybackControls: React.FC<AudioPlaybackControlsProps> = ({
   const isHero = size === "hero";
   const isSlowActive = activeRate === 0.75;
   const isSlowLoading = loading && isSlowActive;
-  const isSlowDisabled = disabled || isSlowLoading;
   const pillSize = isHero ? "md" : "sm";
-  const slowIconColor = isSlowActive
-    ? isSlowDisabled
-      ? theme.textSecondary
-      : theme.primaryText
-    : isSlowDisabled
-      ? theme.disabledText
+  const slowIconColor = disabled
+    ? theme.disabledText
+    : isSlowActive
+      ? theme.primaryText
       : theme.textSecondary;
 
   return (
@@ -67,7 +64,8 @@ export const AudioPlaybackControls: React.FC<AudioPlaybackControlsProps> = ({
           tone={isSlowActive ? "primary" : "elevated"}
           bordered
           selected={isSlowActive}
-          disabled={isSlowDisabled}
+          disabled={disabled}
+          loading={isSlowLoading}
           hitSlop={PILL_ROW_HIT_SLOP}
           onPress={onPlaySlow}
           accessibilityLabel="Langzaam afspelen (0.75x)"

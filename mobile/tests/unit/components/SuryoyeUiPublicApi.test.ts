@@ -8,6 +8,7 @@ import type {
   NoticeBoxColors,
   NoticeBoxProps,
   NoticeBoxTone,
+  PillProps,
   PillTone,
   SectionHeaderProps,
   SectionHeaderVariant,
@@ -90,6 +91,7 @@ describe("@suryoye-ui public API", () => {
 
   test("exposes public prop and variant types", () => {
     const typeSurface: {
+      pillProps?: PillProps;
       pillTone?: PillTone;
       buttonVariant?: SuryoyeButtonVariant;
       option?: SegmentedControlOption<string>;

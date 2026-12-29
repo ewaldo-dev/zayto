@@ -123,7 +123,7 @@ describe("AudioPlaybackControls", () => {
   test("B11: a loading 0.75x blocks only the slow pill", async () => {
     const onPlay = jest.fn();
     const onPlaySlow = jest.fn();
-    const { getByLabelText } = await render(
+    const { getByLabelText, getByTestId } = await render(
       <BoundAudioPlaybackControls
         itemId="a"
         size="compact"
@@ -136,7 +136,9 @@ describe("AudioPlaybackControls", () => {
     expect(getByLabelText(SLOW).props.accessibilityState).toMatchObject({
       disabled: true,
       selected: true,
+      busy: true,
     });
+    expect(getByTestId("pill-loading")).toBeTruthy();
     expect(getByLabelText(PLAY).props.accessibilityState).toMatchObject({
       disabled: false,
       busy: false,

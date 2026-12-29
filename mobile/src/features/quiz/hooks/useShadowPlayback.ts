@@ -87,31 +87,6 @@ export function useShadowPlayback({
     setPlaybackPhase("idle");
   }, []);
 
-  const startAutoPlayNative = useCallback((activePrompt: ShadowPrompt) => {
-    if (!activePrompt.audioUrl && !activePrompt.audioAltUrl) return;
-    const ownerToken = Symbol("shadow_autoplay");
-    nativeOwnerTokenRef.current = ownerToken;
-    void suraytAudio
-      .playPronunciation(activePrompt.id, activePrompt.audioUrl, 1.0, activePrompt.audioAltUrl, {
-        ownerToken,
-        onSettled: () => {
-          if (nativeOwnerTokenRef.current === ownerToken) {
-            nativeOwnerTokenRef.current = null;
-          }
-        },
-      })
-      .then((started) => {
-        if (!started && nativeOwnerTokenRef.current === ownerToken) {
-          nativeOwnerTokenRef.current = null;
-        }
-      })
-      .catch(() => {
-        if (nativeOwnerTokenRef.current === ownerToken) {
-          nativeOwnerTokenRef.current = null;
-        }
-      });
-  }, []);
-
   const startUserPlayback = useCallback(
     (userUri: string, fallbackMs: number, token: number) => {
       setActiveNativeRate(null);
@@ -280,7 +255,6 @@ export function useShadowPlayback({
     setHasHeardOwnVoice,
     clearPlayback,
     resetPlaybackUi,
-    startAutoPlayNative,
     playNativeNormal,
     playNativeSlow,
     playUserRecording,

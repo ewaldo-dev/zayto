@@ -251,11 +251,14 @@ export class SuraytAudioManager {
   /**
    * Updates the desired playback rate. Applies immediately ONLY while actively playing
    * so native players (notably AVPlayer on iOS) never auto-start while paused.
-   * When paused, the stored rate is applied inside resume().
+   * When paused, the stored rate is applied inside resume(). Subscribers only hear about it
+   * while a clip loads or plays; otherwise the next status change carries the new rate.
    */
   public setPlaybackRate(rate: number): void {
     this.currentPlaybackRate = rate;
-    this.setState({ ...this.state });
+    if (this.state.status === "loading" || this.state.status === "playing") {
+      this.setState({ ...this.state });
+    }
     if (!this.currentPlayer || this.state.status !== "playing") {
       return;
     }

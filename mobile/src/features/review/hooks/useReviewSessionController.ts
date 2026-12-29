@@ -172,7 +172,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             );
           }
         } else {
-          suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
+          suraytAudio.playPronunciation(
+            currentStep.word.id,
+            currentStep.word.audioUrl,
+            1.0,
+            currentStep.word.audioAltUrl
+          );
         }
       }
     },
@@ -241,7 +246,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     markStepStarted();
     if (!silentMode && currentWordStep) {
       if (currentWordStep.type === "audio_only" || currentWordStep.type === "surayt_to_nl") {
-        suraytAudio.playPronunciation(currentWordStep.word.id, currentWordStep.word.audioUrl, 1.0);
+        suraytAudio.playPronunciation(
+          currentWordStep.word.id,
+          currentWordStep.word.audioUrl,
+          1.0,
+          currentWordStep.word.audioAltUrl
+        );
       }
     }
   }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted]);
