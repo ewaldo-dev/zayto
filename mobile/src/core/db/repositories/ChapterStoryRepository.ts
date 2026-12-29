@@ -28,6 +28,7 @@ export interface StoryWordGloss {
   translationNl: string;
   partOfSpeech: string;
   audioUrl: string | null;
+  audioAltUrl: string | null;
   lessonId: string | null;
   priorityTier: number;
 }
@@ -114,6 +115,7 @@ export class ChapterStoryRepository extends BaseRepository {
             translationNl: words.translationNl,
             partOfSpeech: words.partOfSpeech,
             audioUrl: words.audioUrl,
+            audioAltUrl: words.audioAltUrl,
             lessonId: words.lessonId,
             priorityTier: words.priorityTier,
           })
@@ -153,6 +155,7 @@ export class ChapterStoryRepository extends BaseRepository {
           translationNl: r.translationNl,
           partOfSpeech: r.partOfSpeech ?? "",
           audioUrl: r.audioUrl,
+          audioAltUrl: r.audioAltUrl,
           lessonId: r.lessonId,
           priorityTier: r.priorityTier ?? 2,
         });

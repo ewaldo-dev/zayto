@@ -9,12 +9,14 @@ import {
   SurfaceCard,
   WordListRow,
 } from "@suryoye-ui";
+import { GlossaryWordDetail } from "../../../components/glossary/GlossaryWordDetail";
 import type { StoryWordGloss } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import type { ActiveGlossModalState } from "../hooks/useChapterStoryController";
 
 interface StoryWordGlossModalProps {
@@ -57,9 +59,14 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       : "Zinshulp";
 
   const handlePlayWord = (gloss: StoryWordGloss) => {
-    if (!gloss.audioUrl) return;
+    if (!hasPlayableAudio(gloss)) return;
     triggerSelectionHaptic();
-    void suraytAudio.playPreview(`story_gloss_${gloss.wordId}`, gloss.audioUrl);
+    void suraytAudio.playPreview(
+      `story_gloss_${gloss.wordId}`,
+      gloss.audioUrl,
+      1.0,
+      gloss.audioAltUrl
+    );
   };
 
   return (
@@ -75,37 +82,27 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
       header={<SheetHeader title={headerTitle} onClose={handleClose} />}
     >
       {selected ? (
-        <SurfaceCard tone="surface" padding="md" style={styles.singleCard}>
-          <View style={styles.singleTopRow}>
-            <View style={styles.singleMeta}>
-              {Boolean(selected.suraytSerto) && (
-                <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
-                  {padSertoText(cleanSertoDisplay(selected.suraytSerto))}
-                </Text>
-              )}
-              <Text style={[styles.singleLat, { color: theme.textSecondary }]}>
-                {cleanLatinDisplay(selected.suraytLat)}
-              </Text>
-            </View>
-            {selected.audioUrl && (
-              <Pill
-                label="Beluister"
-                size="md"
-                tone="primary"
-                bordered
-                onPress={() => handlePlayWord(selected)}
-                accessibilityLabel={`Beluister ${cleanLatinDisplay(selected.suraytLat)}`}
-                leadingIcon={<Volume2 size={16} color={theme.primaryText} />}
-              />
+        <SurfaceCard tone="surface" padding="md">
+          <GlossaryWordDetail
+            serto={cleanSertoDisplay(selected.suraytSerto)}
+            latin={cleanLatinDisplay(selected.suraytLat)}
+            translationNl={selected.translationNl}
+            meta={selected.partOfSpeech}
+          >
+            {hasPlayableAudio(selected) && (
+              <View style={styles.singleAudio}>
+                <Pill
+                  label="Beluister"
+                  size="md"
+                  tone="primary"
+                  bordered
+                  onPress={() => handlePlayWord(selected)}
+                  accessibilityLabel={`Beluister ${cleanLatinDisplay(selected.suraytLat)}`}
+                  leadingIcon={<Volume2 size={16} color={theme.primaryText} />}
+                />
+              </View>
             )}
-          </View>
-
-          <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
-            {selected.translationNl}
-          </Text>
-          {Boolean(selected.partOfSpeech) && (
-            <Text style={[styles.posTag, { color: theme.textMuted }]}>{selected.partOfSpeech}</Text>
-          )}
+          </GlossaryWordDetail>
         </SurfaceCard>
       ) : listItems.length > 0 ? (
         <View>
@@ -119,7 +116,7 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
               sertoVariant="sm"
               showDivider={idx < listItems.length - 1}
               audio={
-                item.audioUrl
+                hasPlayableAudio(item)
                   ? {
                       size: "sm",
                       onPress: () => handlePlayWord(item),
@@ -185,29 +182,9 @@ export const StoryWordGlossModal: React.FC<StoryWordGlossModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  singleCard: {
-    gap: 8,
+  singleAudio: {
+    alignItems: "flex-start",
   },
-  singleTopRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  singleMeta: { flex: 1, minWidth: 0, gap: 2 },
-  singleSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 26,
-    lineHeight: 42,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "left",
-  },
-  singleLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14 },
-  singleNl: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, marginTop: 4 },
-  posTag: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
   sentenceHintWrap: {
     marginTop: 14,
     paddingTop: 12,

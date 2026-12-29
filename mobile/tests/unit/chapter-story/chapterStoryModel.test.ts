@@ -49,6 +49,7 @@ const BAYTO_GLOSS: StoryWordGloss = {
   translationNl: "huis",
   partOfSpeech: "zelfstandig naamwoord",
   audioUrl: "https://textbook.surayt.com/files/bayto.mp3",
+  audioAltUrl: null,
   lessonId: "lesson_06_bayto",
   priorityTier: 1,
 };
@@ -61,6 +62,7 @@ const KOYETWI_GLOSS: StoryWordGloss = {
   translationNl: "zij wonen",
   partOfSpeech: "werkwoord",
   audioUrl: null,
+  audioAltUrl: null,
   lessonId: "lesson_06_bayto",
   priorityTier: 2,
 };

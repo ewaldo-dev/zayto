@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, View } from "react-native";
 import { BookOpen, Volume2 } from "lucide-react-native";
 import {
   BottomSheet,
@@ -10,10 +10,10 @@ import {
   SuryoyeButton,
   WordListRow,
 } from "@suryoye-ui";
+import { GlossaryWordDetail } from "../../../components/glossary/GlossaryWordDetail";
 import type { ReadingGlossaryItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { findOfflineAudioForGlossary, type OfflineWordAudioMatch } from "../model/readingTextModel";
 
 const GlossarySeparator: React.FC = () => {
@@ -167,36 +167,30 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
             keyboardDismissMode="on-drag"
             bounces={false}
           >
-            {Boolean(selectedItem.suraytSerto) && (
-              <Text style={[styles.singleSerto, { color: theme.textPrimary }]}>
-                {padSertoText(selectedItem.suraytSerto)}
-              </Text>
-            )}
-            <Text style={[styles.singleLat, { color: theme.primaryText }]}>
-              {selectedItem.suraytLat}
-            </Text>
-            <Text style={[styles.singleNl, { color: theme.textPrimary }]}>
-              {selectedItem.translationNl}
-            </Text>
-
-            {selectedAudio && (
-              <SuryoyeButton
-                label="Beluister woorduitspraak (woordenboek)"
-                variant="secondary"
-                size="sm"
-                haptic="selection"
-                icon={<Volume2 size={15} color={theme.primaryText} />}
-                onPress={() => {
-                  suraytAudio.playPreview(
-                    `${storyId}_gloss_${selectedItem.num}`,
-                    selectedAudio.audioUrl,
-                    1.0,
-                    selectedAudio.audioAltUrl
-                  );
-                }}
-                style={styles.audioBtn}
-              />
-            )}
+            <GlossaryWordDetail
+              serto={selectedItem.suraytSerto}
+              latin={selectedItem.suraytLat}
+              translationNl={selectedItem.translationNl}
+            >
+              {selectedAudio && (
+                <SuryoyeButton
+                  label="Beluister woorduitspraak (woordenboek)"
+                  variant="secondary"
+                  size="sm"
+                  haptic="selection"
+                  icon={<Volume2 size={15} color={theme.primaryText} />}
+                  onPress={() => {
+                    suraytAudio.playPreview(
+                      `${storyId}_gloss_${selectedItem.num}`,
+                      selectedAudio.audioUrl,
+                      1.0,
+                      selectedAudio.audioAltUrl
+                    );
+                  }}
+                  style={styles.audioBtn}
+                />
+              )}
+            </GlossaryWordDetail>
 
             <SuryoyeButton
               label={`Bekijk volledige woordenlijst (${glossary.length})`}
@@ -259,17 +253,6 @@ export const ReadingGlossarySheet: React.FC<ReadingGlossarySheetProps> = ({
 const styles = StyleSheet.create({
   singleScroll: { flexGrow: 0, flexShrink: 1 },
   singleBody: { padding: 20, gap: 10 },
-  singleSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 28,
-    lineHeight: 44,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "right",
-  },
-  singleLat: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 18 },
-  singleNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15, lineHeight: 22 },
   audioBtn: {
     marginTop: 4,
   },

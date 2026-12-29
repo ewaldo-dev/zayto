@@ -71,6 +71,10 @@ describe("ChapterStoryRepository against bundled surayt.db", () => {
           0
         );
         expect(linkedCount).toBeGreaterThan(20);
+        const glosses = Object.values(lookup)
+          .flat()
+          .map((entry) => entry.primaryGloss);
+        expect(glosses.some((gloss) => Boolean(gloss?.audioAltUrl))).toBe(true);
       }
     } finally {
       sqlDb.close();
