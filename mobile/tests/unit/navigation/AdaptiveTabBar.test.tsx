@@ -2,7 +2,10 @@ import React from "react";
 import { Dimensions, StyleSheet } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
 import { cancelAnimation, useReducedMotion, withTiming } from "react-native-reanimated";
-import { AdaptiveTabBar, type ExpoTabsBarProps } from "../../../src/components/shell/AdaptiveTabBar";
+import {
+  AdaptiveTabBar,
+  type ExpoTabsBarProps,
+} from "../../../src/components/shell/AdaptiveTabBar";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";

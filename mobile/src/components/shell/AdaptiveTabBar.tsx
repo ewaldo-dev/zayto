@@ -151,9 +151,7 @@ export function AdaptiveTabBar({
 
     const focused = state.index === index;
     const title =
-      typeof options.tabBarLabel === "string"
-        ? options.tabBarLabel
-        : (options.title ?? route.name);
+      typeof options.tabBarLabel === "string" ? options.tabBarLabel : (options.title ?? route.name);
     const accessibilityLabel = options.tabBarAccessibilityLabel ?? title;
     const tintColor = focused ? theme.primaryText : theme.textMuted;
 
@@ -273,10 +271,7 @@ export function AdaptiveTabBar({
         accessibilityLabel={accessibilityLabel}
         onPress={handlePress}
         onLongPress={handleLongPress}
-        style={({ pressed }) => [
-          styles.bottomItem,
-          pressed && !focused ? { opacity: 0.78 } : null,
-        ]}
+        style={({ pressed }) => [styles.bottomItem, pressed && !focused ? { opacity: 0.78 } : null]}
       >
         <TabIconPill
           routeName={route.name}
