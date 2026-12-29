@@ -20,9 +20,7 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   const store = useAppStore.getState();
   store.setLegalAccepted(legalAccepted);
   // The web build has no device copy, whatever the stored default says.
-  store.setCloudBackupEnabled(
-    Platform.OS !== "web" && progressBackupRepository.getBackupEnabled()
-  );
+  store.setCloudBackupEnabled(Platform.OS !== "web" && progressBackupRepository.getBackupEnabled());
   store.setCloudBackupLastSyncedAtMs(progressBackupRepository.getLastSyncedAtMs());
   store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
   store.setLastManualExportAtMs(progressBackupRepository.getLastManualExportAtMs());
