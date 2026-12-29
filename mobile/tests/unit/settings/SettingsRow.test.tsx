@@ -350,8 +350,7 @@ describe("SettingsRow", () => {
     });
 
     const chevronProps = mockChevronRight.mock.calls.at(-1)?.[0] as
-      | { color?: string; size?: number }
-      | undefined;
+      { color?: string; size?: number } | undefined;
     expect(chevronProps).toMatchObject({ color: theme.primaryText, size: 13 });
 
     await fireEvent.press(infoTrigger);
@@ -416,8 +415,7 @@ describe("SettingsRow", () => {
       expect(linkStyle.color).toBe(theme.disabledText);
 
       const chevronProps = mockChevronRight.mock.calls.at(-1)?.[0] as
-        | { color?: string; size?: number }
-        | undefined;
+        { color?: string; size?: number } | undefined;
       expect(chevronProps).toMatchObject({ color: theme.disabledText, size: 13 });
 
       const toggle = getByLabelText("Back-up van voortgang");
