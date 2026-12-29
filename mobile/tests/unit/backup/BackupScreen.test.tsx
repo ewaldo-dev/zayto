@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import BackupScreen from "../../../src/features/backup/BackupScreen";
 import { describeAutomaticCopy } from "../../../src/features/backup/model/backupCopy";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -39,6 +39,15 @@ jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
   getWaitingSnapshotCandidate: jest.fn(),
 }));
 
+const mockLink = jest.fn();
+const mockUnlink = jest.fn();
+jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
+  isLinkedProgressFileSupported: () => true,
+  linkProgressFile: () => mockLink(),
+  syncLinkedProgressFile: jest.fn(),
+  unlinkProgressFile: () => mockUnlink(),
+}));
+
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   dismissRestoreIssue: jest.fn(),
   setCloudBackupEnabled: jest.fn(),
@@ -60,6 +69,7 @@ describe("BackupScreen", () => {
       cloudBackupLastSyncedAtMs: null,
       cloudBackupWriteFailed: false,
       lastManualExportAtMs: null,
+      linkedProgressFile: null,
     });
   });
 
@@ -116,6 +126,27 @@ describe("BackupScreen", () => {
     await fireEvent.press(getByTestId("backup-export"));
     await waitFor(() => expect(getByText(/kon het niet controleren/)).toBeTruthy());
     expect(useAppStore.getState().lastManualExportAtMs).toBeNull();
+  });
+
+  test("links a file once and shows when it can no longer be reached", async () => {
+    mockLink.mockResolvedValueOnce("not_supported");
+    const { getByLabelText, getByText } = await render(<BackupScreen />);
+    await fireEvent(getByLabelText("Bestand automatisch bijwerken"), "valueChange", true);
+    await waitFor(() => expect(getByText(/Kies een andere plek/)).toBeTruthy());
+
+    await act(async () => {
+      useAppStore.setState({
+        linkedProgressFile: {
+          uri: "content://x",
+          name: "zayto.json",
+          signature: null,
+          writtenAtMs: null,
+          error: "no_access",
+        },
+      });
+    });
+    expect(getByText(/kan het bestand niet meer bereiken/)).toBeTruthy();
+    expect(getByText("Andere plek kiezen")).toBeTruthy();
   });
 
   test("never claims that Google or Apple stored the automatic copy", () => {

@@ -12,6 +12,7 @@ import { SURAYT_FONTS } from "../../theme/typography";
 import { SettingsActionRow, SettingsToggleRow } from "../settings/components/SettingsRow";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { SettingsTopBar } from "../settings/components/SettingsTopBar";
+import { LinkedFileSection } from "./components/LinkedFileSection";
 import { RestorePreviewSheet } from "./components/RestorePreviewSheet";
 import { TransferMessageBox } from "./components/TransferMessageBox";
 import { useAutomaticCopyController } from "./hooks/useAutomaticCopyController";
@@ -20,6 +21,7 @@ import {
   BACKUP_SCREEN_TITLE_NL,
   BETA_REINSTALL_WARNING_NL,
   describeAutomaticCopy,
+  LINKED_UNINSTALL_WARNING_NL,
   RESTORE_ISSUE_MESSAGES_NL,
   UNINSTALL_WARNING_NL,
 } from "./model/backupCopy";
@@ -32,6 +34,9 @@ export default function BackupScreen() {
   const theme = useSuryoyeTheme();
   const transfer = useProgressTransferController();
   const copy = useAutomaticCopyController();
+  const hasWorkingLink = useAppStore(
+    (s) => s.linkedProgressFile !== null && s.linkedProgressFile.error === null
+  );
   const lastExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
 
   return (
@@ -47,7 +52,11 @@ export default function BackupScreen() {
           tone="warning"
           icon={<AlertTriangle size={17} color={theme.warningText} />}
         >
-          {isBetaRequiringReinstall() ? BETA_REINSTALL_WARNING_NL : UNINSTALL_WARNING_NL}
+          {hasWorkingLink
+            ? LINKED_UNINSTALL_WARNING_NL
+            : isBetaRequiringReinstall()
+              ? BETA_REINSTALL_WARNING_NL
+              : UNINSTALL_WARNING_NL}
         </NoticeBox>
 
         {copy.restoreIssue ? (
@@ -72,6 +81,8 @@ export default function BackupScreen() {
             {RESTORE_ISSUE_MESSAGES_NL[copy.restoreIssue]}
           </NoticeBox>
         ) : null}
+
+        <LinkedFileSection />
 
         <View style={styles.section}>
           <SectionHeader variant="title" title="Zelf opslaan" style={styles.sectionHeader} />
@@ -112,7 +123,7 @@ export default function BackupScreen() {
           </SurfaceCard>
         </View>
 
-        <SettingsSection title="Automatische kopie">
+        <SettingsSection title="Extra kopie">
           <SettingsToggleRow
             testID="backup-automatic-row"
             icon={<HardDrive size={19} color={theme.textSecondary} />}

@@ -90,10 +90,23 @@ describe("Dashboard backup upgrade banner", () => {
       cloudBackupEnabled: true,
       cloudBackupNoticeSeen: false,
       lastManualExportAtMs: null,
+      linkedProgressFile: null,
       totalXp: 120,
       currentStreak: 2,
       scriptMode: "dual",
     });
+  });
+
+  test("reports a linked file that can no longer be updated, without a dismiss button", async () => {
+    const link = { uri: "content://x", name: "x.json", signature: "s", writtenAtMs: 1 };
+    useAppStore.setState({ linkedProgressFile: { ...link, error: null } });
+    const view = await render(<DashboardScreen />);
+    expect(view.queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
+
+    useAppStore.setState({ linkedProgressFile: { ...link, error: "no_access" } });
+    await view.rerender(<DashboardScreen />);
+    expect(view.getByText(/kon niet worden bijgewerkt/)).toBeTruthy();
+    expect(view.queryByTestId("dashboard-backup-notice-dismiss")).toBeNull();
   });
 
   test.each(["light", "dark"] as const)(

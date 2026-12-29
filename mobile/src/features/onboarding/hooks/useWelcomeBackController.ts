@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import { formatBackupTimestampRelative } from "../../../core/backup/backupTimestampFormatter";
+import { unlinkProgressFile } from "../../../core/backup/linkedProgressFile";
 import { resetProgressAndDeleteBackup } from "../../../core/backup/progressBackupService";
 import {
   applyProgressImport,
@@ -228,6 +229,8 @@ export function useWelcomeBackController() {
     triggerImpactHaptic("medium");
     setResetSheetOpen(false);
     try {
+      // The learner's own file keeps the old progress instead of following the fresh start.
+      void unlinkProgressFile();
       resetProgressAndDeleteBackup();
       hydrateStoreFromReplacedProgress();
     } catch (err) {

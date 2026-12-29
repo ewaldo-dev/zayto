@@ -13,7 +13,11 @@ import { useAppStore } from "../../store/useAppStore";
 import { SurfaceCard } from "@suryoye-ui";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
-import { BETA_REINSTALL_WARNING_NL, DASHBOARD_NOTICE_NL } from "../backup/model/backupCopy";
+import {
+  BETA_REINSTALL_WARNING_NL,
+  DASHBOARD_LINKED_FILE_ERROR_NL,
+  DASHBOARD_NOTICE_NL,
+} from "../backup/model/backupCopy";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
@@ -33,6 +37,7 @@ export default function DashboardScreen() {
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
   const lastManualExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
+  const linkedProgressFile = useAppStore((s) => s.linkedProgressFile);
   const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
   const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
   const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(
@@ -96,12 +101,17 @@ export default function DashboardScreen() {
     (progress.currentPhase && progress.totalChaptersCount > 0)
   );
   const isBackupNoticeSeen = backupNoticeDismissed || cloudBackupNoticeSeen;
-  const isBetaExportRequired = isBetaRequiringReinstall() && lastManualExportAtMs === null;
+  const isBetaExportRequired =
+    isBetaRequiringReinstall() && lastManualExportAtMs === null && linkedProgressFile === null;
+  const hasLinkedFileError =
+    linkedProgressFile?.error === "no_access" || linkedProgressFile?.error === "failed";
   const showBackupUpgradeNotice =
     Platform.OS !== "web" &&
     onboardingPrefs.completed &&
     hasAnyProgress &&
-    (isBetaExportRequired || !isBackupNoticeSeen);
+    (hasLinkedFileError ||
+      isBetaExportRequired ||
+      (!isBackupNoticeSeen && linkedProgressFile === null));
 
   const markNoticeDismissed = () => {
     try {
@@ -120,7 +130,7 @@ export default function DashboardScreen() {
 
   const openBackupFromNotice = () => {
     triggerSelectionHaptic();
-    if (!isBetaExportRequired) markNoticeDismissed();
+    if (!isBetaExportRequired && !hasLinkedFileError) markNoticeDismissed();
     router.push("/settings/backup");
   };
 
@@ -212,9 +222,15 @@ export default function DashboardScreen() {
         {/* 3. ZAY-34 Backup Upgrade Notice */}
         {showBackupUpgradeNotice ? (
           <DashboardBackupNoticeCard
-            text={isBetaExportRequired ? BETA_REINSTALL_WARNING_NL : DASHBOARD_NOTICE_NL}
+            text={
+              hasLinkedFileError
+                ? DASHBOARD_LINKED_FILE_ERROR_NL
+                : isBetaExportRequired
+                  ? BETA_REINSTALL_WARNING_NL
+                  : DASHBOARD_NOTICE_NL
+            }
             onOpenBackup={openBackupFromNotice}
-            onDismiss={isBetaExportRequired ? undefined : dismissBackupNotice}
+            onDismiss={hasLinkedFileError || isBetaExportRequired ? undefined : dismissBackupNotice}
           />
         ) : null}
 

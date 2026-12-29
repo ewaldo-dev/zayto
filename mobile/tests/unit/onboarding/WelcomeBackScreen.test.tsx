@@ -21,6 +21,11 @@ jest.mock("../../../src/core/backup/progressBackupService", () => ({
   markProgressBackupDirty: () => mockMarkProgressBackupDirty(),
 }));
 
+const mockUnlink = jest.fn();
+jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
+  unlinkProgressFile: () => mockUnlink(),
+}));
+
 const mockApplyImport = jest.fn();
 const mockSafetyCopy = jest.fn();
 jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
@@ -51,6 +56,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getLastSyncedAtMs: () => null,
     isBackupNoticeSeen: () => false,
     getLastManualExportAtMs: () => null,
+    getLinkedProgressFile: () => null,
   },
   lessonRepository: {
     getAllWithProgress: () => mockGetAllWithProgress(),
