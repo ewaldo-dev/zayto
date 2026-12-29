@@ -45,9 +45,10 @@ export interface AudioSequencePlayer {
 /**
  * Returns normalized primary and fallback URLs (trimmed, or null when empty).
  */
-export function resolvePlayableAudioUrls(
-  item: AudioPlayableLike | null | undefined
-): { primaryUrl: string | null; altUrl: string | null } {
+export function resolvePlayableAudioUrls(item: AudioPlayableLike | null | undefined): {
+  primaryUrl: string | null;
+  altUrl: string | null;
+} {
   return {
     primaryUrl: item?.audioUrl?.trim() || null,
     altUrl: item?.audioAltUrl?.trim() || null,
@@ -218,8 +219,7 @@ export function resolveExternalPlaybackSync(
   let clearPaused = false;
   if (pausedIndex !== null) {
     const isPausedError = audioStatus === "error" && errorItemId === pausedItemId;
-    clearPaused =
-      activeAudioItemId !== pausedItemId || audioStatus === "idle" || isPausedError;
+    clearPaused = activeAudioItemId !== pausedItemId || audioStatus === "idle" || isPausedError;
   }
 
   let clearActive = false;

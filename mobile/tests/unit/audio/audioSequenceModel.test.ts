@@ -135,9 +135,9 @@ describe("audioSequenceModel", () => {
     expect(hasPlayableAudio({ audioUrl: null, audioAltUrl: "https://example.com/alt.mp3" })).toBe(
       true
     );
-    expect(
-      hasPlayableAudio({ audioUrl: "   ", audioAltUrl: "https://example.com/alt.mp3" })
-    ).toBe(true);
+    expect(hasPlayableAudio({ audioUrl: "   ", audioAltUrl: "https://example.com/alt.mp3" })).toBe(
+      true
+    );
     expect(hasPlayableAudio({ audioUrl: "   ", audioAltUrl: "  \t " })).toBe(false);
     expect(hasPlayableAudio({ audioUrl: "", audioAltUrl: null })).toBe(false);
     expect(hasPlayableAudio(null)).toBe(false);
