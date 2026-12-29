@@ -186,13 +186,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
           label={revealed ? "Verberg antwoord" : "Toon antwoord"}
           variant={revealed ? "secondary" : "primary"}
           haptic="selection"
-          icon={
-            revealed ? (
-              EyeOff
-            ) : (
-              Eye
-            )
-          }
+          icon={revealed ? EyeOff : Eye}
           onPress={() => setRevealed((prev) => !prev)}
         />
       )}

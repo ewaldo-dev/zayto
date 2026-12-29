@@ -53,11 +53,7 @@ describe("BottomSheet family", () => {
     const onClose = jest.fn();
 
     const { getByTestId, getByLabelText } = await render(
-      <BottomSheet
-        testID="test-sheet-modal"
-        visible
-        onClose={onClose}
-      >
+      <BottomSheet testID="test-sheet-modal" visible onClose={onClose}>
         <SheetHeader title="Testtitel" onClose={onClose} />
         <FlatList
           testID="inner-list"
@@ -225,12 +221,7 @@ describe("BottomSheet family", () => {
     mockKeyboardState.keyboardHeightSv.value = 300;
 
     const { getByTestId } = await render(
-      <BottomSheet
-        testID="kb-open-flatlist-sheet"
-        visible
-        keyboardAware
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-open-flatlist-sheet" visible keyboardAware onClose={jest.fn()}>
         <Text>Zoeklijst</Text>
       </BottomSheet>
     );
@@ -431,13 +422,7 @@ describe("BottomSheet family", () => {
     mockInsets.bottom = 16;
 
     const { getByTestId, rerender } = await render(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
@@ -446,13 +431,7 @@ describe("BottomSheet family", () => {
     await fireEvent(scrollBefore, "layout", { nativeEvent: { layout: { height: 200 } } });
     await fireEvent(scrollBefore, "contentSizeChange", 320, 420);
     await rerender(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
@@ -469,24 +448,12 @@ describe("BottomSheet family", () => {
     mockKeyboardState.keyboardHeightSv.value = 280;
 
     await rerender(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
     await rerender(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
@@ -506,12 +473,7 @@ describe("BottomSheet family", () => {
     const onClose = jest.fn();
 
     const { getByTestId, getByLabelText } = await render(
-      <BottomSheet
-        testID="locked-sheet"
-        visible
-        dismissDisabled
-        onClose={onClose}
-      >
+      <BottomSheet testID="locked-sheet" visible dismissDisabled onClose={onClose}>
         <Text>Bezig...</Text>
       </BottomSheet>
     );

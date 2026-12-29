@@ -241,13 +241,7 @@ function ReadingDetailContent({ id }: { id: string }) {
             }
             variant={ctrl.isCompleted ? "growth" : "secondary"}
             onPress={ctrl.handleToggleCompleted}
-            icon={
-              ctrl.isCompleted ? (
-                CheckCircle2
-              ) : (
-                Circle
-              )
-            }
+            icon={ctrl.isCompleted ? CheckCircle2 : Circle}
           />
         )}
       </ScrollView>

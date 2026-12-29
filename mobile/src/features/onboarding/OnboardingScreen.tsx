@@ -177,11 +177,7 @@ export default function OnboardingScreen() {
 
       <BottomDock testID="onboarding-bottom-dock">
         {ctrl.saveError ? (
-          <NoticeBox
-            tone="error"
-            live
-            icon={<AlertCircle size={17} color={theme.errorText} />}
-          >
+          <NoticeBox tone="error" live icon={<AlertCircle size={17} color={theme.errorText} />}>
             {ONBOARDING_SAVE_ERROR_MESSAGES[ctrl.saveError]}
           </NoticeBox>
         ) : null}

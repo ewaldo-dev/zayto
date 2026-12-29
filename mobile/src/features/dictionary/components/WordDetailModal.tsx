@@ -122,11 +122,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
       scrollable
       scrollResetKey={word.id}
       header={
-        <SheetHeader
-          leading={headerLeading}
-          trailing={headerTrailing}
-          onClose={handleClose}
-        >
+        <SheetHeader leading={headerLeading} trailing={headerTrailing} onClose={handleClose}>
           {hasWordAudioError && (
             <Text style={[styles.audioErrorBanner, { color: theme.terracottaText }]}>
               Audio niet beschikbaar
