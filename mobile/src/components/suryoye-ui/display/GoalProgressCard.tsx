@@ -35,18 +35,10 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
   const clamped = clampProgressPct(progressPct);
 
   const fillColor =
-    tone === "olive"
-      ? theme.olive
-      : tone === "saffron"
-        ? theme.saffronIndicator
-        : theme.primary;
+    tone === "olive" ? theme.olive : tone === "saffron" ? theme.saffronIndicator : theme.primary;
 
   const hintColor =
-    tone === "olive"
-      ? theme.oliveText
-      : tone === "saffron"
-        ? theme.saffronText
-        : theme.primaryText;
+    tone === "olive" ? theme.oliveText : tone === "saffron" ? theme.saffronText : theme.primaryText;
 
   const composedA11yLabel = onPress
     ? `${title}: ${meta}, ${Math.round(clamped)}%${hint ? `. ${hint}` : ""}`
