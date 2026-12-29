@@ -55,9 +55,7 @@ export const ScriptQuizStage: React.FC<ScriptQuizStageProps> = ({
 
   return (
     <View style={styles.quizStage}>
-      {!examMode && isRetry && (
-        <Pill label="HERKANSING" tone="gold" size="xs" uppercase />
-      )}
+      {!examMode && isRetry && <Pill label="HERKANSING" tone="gold" size="xs" uppercase />}
 
       <View style={styles.promptWrap}>
         <Text

@@ -167,11 +167,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
           ) : null}
           <Text
             textBreakStrategy="simple"
-            style={[
-              styles.label,
-              isSmall && styles.labelSmall,
-              { color: textColor, lineHeight },
-            ]}
+            style={[styles.label, isSmall && styles.labelSmall, { color: textColor, lineHeight }]}
           >
             {label}
           </Text>
