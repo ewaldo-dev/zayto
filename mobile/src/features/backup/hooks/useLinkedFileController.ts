@@ -1,4 +1,3 @@
-import { useRef, useState } from "react";
 import {
   isLinkedProgressFileSupported,
   linkProgressFile,
@@ -8,26 +7,12 @@ import {
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { useAppStore } from "../../../store/useAppStore";
 import { LINK_FILE_MESSAGES_NL } from "../model/backupCopy";
+import type { ExclusiveTask } from "./useExclusiveTask";
 
 /** State and actions for the learner-chosen file that Zayto keeps up to date. */
-export function useLinkedFileController() {
+export function useLinkedFileController(task: ExclusiveTask) {
   const link = useAppStore((s) => s.linkedProgressFile);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const inFlightRef = useRef(false);
-
-  const runExclusive = async (task: () => Promise<void>) => {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
-    setBusy(true);
-    setMessage(null);
-    try {
-      await task();
-    } finally {
-      inFlightRef.current = false;
-      setBusy(false);
-    }
-  };
+  const runExclusive = (action: () => Promise<void>) => task.run("link", action);
 
   const chooseFile = () =>
     runExclusive(async () => {
@@ -35,17 +20,17 @@ export function useLinkedFileController() {
       if (result === "linked") {
         triggerNotificationHaptic("success");
       } else if (result !== "cancelled") {
-        setMessage(LINK_FILE_MESSAGES_NL[result]);
+        task.showMessage("link", { tone: "error", text: LINK_FILE_MESSAGES_NL[result] });
       }
     });
 
   return {
     supported: isLinkedProgressFileSupported(),
     link,
-    busy,
-    message,
+    busy: task.running !== null,
+    message: task.message?.task === "link" ? task.message : null,
     chooseFile,
     toggle: (nextValue: boolean) => (nextValue ? chooseFile() : runExclusive(unlinkProgressFile)),
-    retry: () => runExclusive(syncLinkedProgressFile),
+    retry: () => runExclusive(() => syncLinkedProgressFile()),
   };
 }

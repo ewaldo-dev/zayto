@@ -39,6 +39,21 @@ function saveLink(link: LinkedProgressFile | null): void {
   changeListener?.(link);
 }
 
+/**
+ * Gives up write access to a file that is no longer linked. Waits for a write that is still
+ * running, because that may have to put the earlier content back. Never throws: the link itself
+ * is already gone, so a failure here must not turn a completed action into an error.
+ */
+export async function releaseUnlinkedFile(uri: string): Promise<void> {
+  try {
+    await inFlight;
+    if (progressBackupRepository.getLinkedProgressFile()?.uri === uri) return;
+    await releaseLinkedDocument(uri);
+  } catch (err) {
+    console.warn("Failed to release the linked progress file:", err);
+  }
+}
+
 /** Lets the learner choose a place once and keeps write access to the created file. */
 export async function linkProgressFile(
   nowMs: number = Date.now()
@@ -62,7 +77,7 @@ export async function linkProgressFile(
       writtenAtMs: isVerified ? nowMs : null,
       error: isVerified ? null : "unverified",
     });
-    if (previousUri && previousUri !== created.uri) await releaseLinkedDocument(previousUri);
+    if (previousUri && previousUri !== created.uri) void releaseUnlinkedFile(previousUri);
     return "linked";
   } catch (err) {
     console.warn("Failed to link a progress file:", err);
@@ -74,12 +89,7 @@ export async function linkProgressFile(
 export async function unlinkProgressFile(): Promise<void> {
   const link = progressBackupRepository.getLinkedProgressFile();
   saveLink(null);
-  if (!link) return;
-  try {
-    await releaseLinkedDocument(link.uri);
-  } catch (err) {
-    console.warn("Failed to release the linked progress file:", err);
-  }
+  if (link) void releaseUnlinkedFile(link.uri);
 }
 
 async function writeCurrentProgress(pass?: ProgressSyncPass | null): Promise<void> {

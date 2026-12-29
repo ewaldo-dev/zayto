@@ -18,9 +18,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
@@ -73,7 +75,8 @@ class ZaytoFilesModule : Module() {
       val uri = createDocumentLauncher.launch(CreateDocumentInput(fileName, mimeType))
         ?: return@Coroutine mapOf("status" to "cancelled")
       if (!persistAccess(uri)) {
-        withDocument(uri, Unit) { deleteIfEmpty(uri, readBytes(uri)) }
+        // Best effort in the background, so a slow provider never delays the message.
+        ioScope.launch { if (readBytes(uri)?.isEmpty() == true) deleteQuietly(uri) }
         return@Coroutine mapOf("status" to "not_supported")
       }
       val status = withDocument(uri, "failed") { store(uri, content, deleteIfNew = true) }
@@ -98,12 +101,20 @@ class ZaytoFilesModule : Module() {
   }
 
   /**
-   * Runs provider work for one document at a time and gives up waiting after a timeout. Work
-   * that is still queued is dropped, so an old write never lands after a newer one.
+   * Runs provider work for one document at a time and gives up waiting after a timeout. While
+   * earlier work on the same document is still stuck, new work fails at once instead of queueing.
+   * The lock is only released by that earlier work, so an old write never lands after a newer one.
    */
   private suspend fun <T : Any> withDocument(uri: Uri, onTimeout: T, block: suspend () -> T): T {
     val lock = documentLocks.getOrPut(uri.toString()) { Mutex() }
-    val work = ioScope.async { lock.withLock { block() } }
+    val work = ioScope.async {
+      if (!lock.tryLock()) return@async onTimeout
+      try {
+        block()
+      } finally {
+        lock.unlock()
+      }
+    }
     return withTimeoutOrNull(PROVIDER_TIMEOUT_MS) { work.await() } ?: run {
       work.cancel()
       onTimeout
@@ -116,11 +127,17 @@ class ZaytoFilesModule : Module() {
    */
   private suspend fun store(uri: Uri, content: String, deleteIfNew: Boolean): String {
     val previous = readBytes(uri)
+    if (!currentCoroutineContext().isActive) {
+      // The app already reported a timeout, so nothing may be written anymore. Past this point
+      // the work always finishes, because a failed write must put the earlier content back.
+      if (deleteIfNew && previous?.isEmpty() == true) deleteQuietly(uri)
+      return "failed"
+    }
     val bytes = content.toByteArray(Charsets.UTF_8)
     val error = write(uri, bytes)
     if (error != null) {
       if (previous != null && previous.isNotEmpty() && !matches(uri, previous)) write(uri, previous)
-      if (deleteIfNew) deleteIfEmpty(uri, previous)
+      if (deleteIfNew && previous?.isEmpty() == true) deleteWritten(uri)
       return error
     }
     for (waitMs in READ_BACK_DELAYS_MS) {
@@ -208,11 +225,10 @@ class ZaytoFilesModule : Module() {
     }
 
   /**
-   * Removes only a document that was provably empty before Zayto wrote to it. Emptying it first
-   * frees the space that a full phone needs, and never leaves half a progress file behind.
+   * Removes a document that was empty before Zayto wrote to it. Emptying it first frees the
+   * space that a full phone needs, and never leaves half a progress file behind.
    */
-  private fun deleteIfEmpty(uri: Uri, previous: ByteArray?) {
-    if (previous == null || previous.isNotEmpty()) return
+  private fun deleteWritten(uri: Uri) {
     write(uri, ByteArray(0))
     deleteQuietly(uri)
   }

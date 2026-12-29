@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import type { LinkedProgressFile } from "../../../src/core/backup/progressBackupModel";
 import {
   linkProgressFile,
+  releaseUnlinkedFile,
   setLinkedFileListener,
   syncLinkedProgressFile,
   unlinkProgressFile,
@@ -80,6 +81,34 @@ describe("linkedProgressFile", () => {
       writtenAtMs: 1000,
       error: null,
     });
+  });
+
+  test("stays linked when access to the previous file cannot be given up", async () => {
+    mockCreate.mockResolvedValue({ status: "saved", uri: "content://new", name: "a.json" });
+    mockRelease.mockRejectedValueOnce(new Error("provider gone"));
+    expect(await linkProgressFile(1000)).toBe("linked");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mockRelease).toHaveBeenCalledWith(LINK.uri);
+    expect(mockStoredLink?.uri).toBe("content://new");
+  });
+
+  test("gives up access only after a running write, and never for a file linked again", async () => {
+    let finishWrite: (result: string) => void = () => undefined;
+    mockWrite.mockReturnValueOnce(new Promise((resolve) => (finishWrite = resolve)));
+    const sync = syncLinkedProgressFile();
+    mockStoredLink = null;
+    const release = releaseUnlinkedFile(LINK.uri);
+    await Promise.resolve();
+    expect(mockRelease).not.toHaveBeenCalled();
+    finishWrite("saved");
+    await Promise.all([sync, release]);
+    expect(mockRelease).toHaveBeenCalledWith(LINK.uri);
+    expect(mockStoredLink).toBeNull();
+
+    mockRelease.mockClear();
+    mockStoredLink = { ...LINK };
+    await releaseUnlinkedFile(LINK.uri);
+    expect(mockRelease).not.toHaveBeenCalled();
   });
 
   test.each(["cancelled", "not_supported", "failed"])(

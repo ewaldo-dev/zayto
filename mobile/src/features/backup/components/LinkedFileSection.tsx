@@ -5,15 +5,18 @@ import { NoticeBox, Pill } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SettingsToggleRow } from "../../settings/components/SettingsRow";
 import { SettingsSection } from "../../settings/components/SettingsSection";
-import { useLinkedFileController } from "../hooks/useLinkedFileController";
+import type { useLinkedFileController } from "../hooks/useLinkedFileController";
 import { describeLinkedFile, LINKED_FILE_ERRORS_NL } from "../model/backupCopy";
 
 /**
  * Lets the learner choose a file once, after which Zayto updates it at every save point.
  */
-export function LinkedFileSection() {
+export function LinkedFileSection({
+  ctrl,
+}: {
+  ctrl: ReturnType<typeof useLinkedFileController>;
+}) {
   const theme = useSuryoyeTheme();
-  const ctrl = useLinkedFileController();
 
   if (!ctrl.supported) return null;
 
@@ -26,7 +29,7 @@ export function LinkedFileSection() {
           label="Bestand automatisch bijwerken"
           sublabel="Na elke les, herhaling of toets"
           metaText={describeLinkedFile(ctrl.link)}
-          noticeText={ctrl.message ?? undefined}
+          noticeText={ctrl.message?.text}
           value={ctrl.link !== null}
           onValueChange={(nextValue) => void ctrl.toggle(nextValue)}
           disabled={ctrl.busy}

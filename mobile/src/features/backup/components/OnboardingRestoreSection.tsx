@@ -4,6 +4,7 @@ import { FileUp, History } from "lucide-react-native";
 import { NoticeBox, SuryoyeButton } from "@suryoye-ui";
 import { progressBackupRepository } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { useExclusiveTask } from "../hooks/useExclusiveTask";
 import { useProgressTransferController } from "../hooks/useProgressTransferController";
 import { FRESH_START_NOTE_NL, RESTORE_ISSUE_MESSAGES_NL } from "../model/backupCopy";
 import { RestorePreviewSheet } from "./RestorePreviewSheet";
@@ -15,7 +16,7 @@ import { TransferMessageBox } from "./TransferMessageBox";
  */
 export function OnboardingRestoreSection() {
   const theme = useSuryoyeTheme();
-  const transfer = useProgressTransferController();
+  const transfer = useProgressTransferController(useExclusiveTask());
   const [restoreIssue] = useState(() => progressBackupRepository.getRestoreIssue());
 
   if (Platform.OS === "web") return null;

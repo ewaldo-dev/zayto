@@ -6,7 +6,8 @@ import { navigateBackOrReplace } from "../../../engine/backNavigation";
 import { useAppStore } from "../../../store/useAppStore";
 import { describeLinkedFile, EXPORT_MESSAGES_NL, LINKED_FILE_ERRORS_NL } from "../model/backupCopy";
 import { useLinkedFileController } from "./useLinkedFileController";
-import { TransferMessage, useProgressTransferController } from "./useProgressTransferController";
+import { useExclusiveTask } from "./useExclusiveTask";
+import { useProgressTransferController } from "./useProgressTransferController";
 
 export interface SaveOfferOutcome {
   verified: boolean;
@@ -22,10 +23,11 @@ export function useSaveOfferController() {
   const router = useRouter();
   const { nextScriptLessonId } = useLocalSearchParams<{ nextScriptLessonId?: string }>();
   const canLinkFile = isLinkedProgressFileSupported();
-  const linked = useLinkedFileController();
-  const transfer = useProgressTransferController();
+  const task = useExclusiveTask();
+  const linked = useLinkedFileController(task);
+  const transfer = useProgressTransferController(task);
   const lastExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
-  const busy = linked.busy || transfer.busy !== null;
+  const busy = task.running !== null;
   const leavingRef = useRef(false);
 
   const leave = useCallback(() => {
@@ -63,17 +65,11 @@ export function useSaveOfferController() {
     };
   }
 
-  const message: TransferMessage | null = canLinkFile
-    ? linked.message
-      ? { tone: "error", text: linked.message }
-      : null
-    : transfer.message;
-
   return {
     canLinkFile,
     hasNextLesson: Boolean(nextScriptLessonId),
     busy,
-    message,
+    message: task.message,
     outcome,
     save: () => void (canLinkFile ? linked.chooseFile() : transfer.exportProgress()),
     leave,

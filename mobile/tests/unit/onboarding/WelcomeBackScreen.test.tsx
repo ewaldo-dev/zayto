@@ -21,9 +21,10 @@ jest.mock("../../../src/core/backup/progressBackupService", () => ({
   markProgressBackupDirty: () => mockMarkProgressBackupDirty(),
 }));
 
-const mockUnlink = jest.fn();
+const mockReleaseFile = jest.fn();
+let mockLinkedUri: string | null = null;
 jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
-  unlinkProgressFile: () => mockUnlink(),
+  releaseUnlinkedFile: (uri: string) => mockReleaseFile(uri),
 }));
 
 const mockApplyImport = jest.fn();
@@ -57,7 +58,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getLastSyncedAtMs: () => null,
     isBackupNoticeSeen: () => false,
     getLastManualExportAtMs: () => null,
-    getLinkedProgressFile: () => null,
+    getLinkedProgressFile: () => (mockLinkedUri ? { uri: mockLinkedUri } : null),
   },
   lessonRepository: {
     getAllWithProgress: () => mockGetAllWithProgress(),
@@ -237,6 +238,30 @@ describe("WelcomeBackScreen", () => {
     expect(state.legalAccepted).toBe(false);
     expect(state.cloudBackupEnabled).toBe(true);
     expect(state.cloudBackupLastSyncedAtMs).toBeNull();
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
+  });
+
+  test("a failed reset keeps the linked file, a successful one gives up access afterwards", async () => {
+    mockLinkedUri = "content://drive/1";
+    mockReleaseFile.mockClear();
+    mockReplace.mockClear();
+    mockResetProgressAndDeleteBackup.mockImplementationOnce(() => {
+      throw new Error("database locked");
+    });
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+    await fireEvent.press(getByTestId("welcome-back-reset-trigger"));
+    await fireEvent.press(getByTestId("welcome-back-reset-confirm"));
+    expect(mockReleaseFile).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(getByText(/kon niet worden gewist/)).toBeTruthy();
+
+    // The real reset removes the link, so the address must have been read before it.
+    mockResetProgressAndDeleteBackup.mockImplementationOnce(() => {
+      mockLinkedUri = null;
+    });
+    await fireEvent.press(getByTestId("welcome-back-reset-trigger"));
+    await fireEvent.press(getByTestId("welcome-back-reset-confirm"));
+    expect(mockReleaseFile).toHaveBeenCalledWith("content://drive/1");
     expect(mockReplace).toHaveBeenCalledWith("/onboarding");
   });
 });

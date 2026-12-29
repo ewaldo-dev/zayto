@@ -149,6 +149,40 @@ describe("BackupScreen", () => {
     expect(getByText("Andere plek kiezen")).toBeTruthy();
   });
 
+  test("runs one action at a time across linking, saving, and restoring", async () => {
+    let answer: (result: string) => void = () => undefined;
+    mockLink.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { getByLabelText, getByTestId, getByText, queryByText } = await render(<BackupScreen />);
+    await fireEvent(getByLabelText("Bestand automatisch bijwerken"), "valueChange", true);
+    await fireEvent.press(getByTestId("backup-export"));
+    await fireEvent.press(getByTestId("backup-import"));
+    expect(mockExport).not.toHaveBeenCalled();
+    expect(mockPick).not.toHaveBeenCalled();
+
+    await act(async () => answer("failed"));
+    expect(getByText(/Instellen is niet gelukt/)).toBeTruthy();
+    mockExport.mockResolvedValueOnce("saved");
+    await fireEvent.press(getByTestId("backup-export"));
+    await waitFor(() => expect(getByText(/Opgeslagen en gecontroleerd/)).toBeTruthy());
+    expect(queryByText(/Instellen is niet gelukt/)).toBeNull();
+  });
+
+  test("a new action keeps the message about a file that cannot be reached", async () => {
+    useAppStore.setState({
+      linkedProgressFile: {
+        uri: "content://x",
+        name: "zayto.json",
+        signature: null,
+        writtenAtMs: 1,
+        error: "no_access",
+      },
+    });
+    mockExport.mockResolvedValueOnce("cancelled");
+    const { getByTestId, getByText } = await render(<BackupScreen />);
+    await fireEvent.press(getByTestId("backup-export"));
+    expect(getByText(/kan het bestand niet meer bereiken/)).toBeTruthy();
+  });
+
   test("never claims that Google or Apple stored the automatic copy", () => {
     const base = { enabled: true, lastWrittenAtMs: Date.now() };
     expect(describeAutomaticCopy({ ...base, isIos: false })).toContain(

@@ -16,6 +16,8 @@ import { LinkedFileSection } from "./components/LinkedFileSection";
 import { RestorePreviewSheet } from "./components/RestorePreviewSheet";
 import { TransferMessageBox } from "./components/TransferMessageBox";
 import { useAutomaticCopyController } from "./hooks/useAutomaticCopyController";
+import { useExclusiveTask } from "./hooks/useExclusiveTask";
+import { useLinkedFileController } from "./hooks/useLinkedFileController";
 import { useProgressTransferController } from "./hooks/useProgressTransferController";
 import {
   BACKUP_SCREEN_TITLE_NL,
@@ -32,7 +34,9 @@ import {
  */
 export default function BackupScreen() {
   const theme = useSuryoyeTheme();
-  const transfer = useProgressTransferController();
+  const task = useExclusiveTask();
+  const transfer = useProgressTransferController(task);
+  const linkedFile = useLinkedFileController(task);
   const copy = useAutomaticCopyController();
   const hasWorkingLink = useAppStore(
     (s) => s.linkedProgressFile !== null && s.linkedProgressFile.error === null
@@ -82,7 +86,7 @@ export default function BackupScreen() {
           </NoticeBox>
         ) : null}
 
-        <LinkedFileSection />
+        <LinkedFileSection ctrl={linkedFile} />
 
         <View style={styles.section}>
           <SectionHeader variant="title" title="Zelf opslaan" style={styles.sectionHeader} />
@@ -149,6 +153,7 @@ export default function BackupScreen() {
               label="Vorige voortgang bekijken"
               sublabel="Van voor de laatste keer terugzetten"
               onPress={transfer.openSafetyCopy}
+              disabled={transfer.busy !== null}
               showDivider
             />
           ) : null}
@@ -158,6 +163,7 @@ export default function BackupScreen() {
               label="Opzijgezette kopie bekijken"
               sublabel="Een automatische kopie die niet is teruggezet"
               onPress={transfer.openSetAsideCopy}
+              disabled={transfer.busy !== null}
               showDivider
             />
           ) : null}

@@ -2,7 +2,7 @@ import React from "react";
 import { AlertCircle, CheckCircle2, Info } from "lucide-react-native";
 import { NoticeBox } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import type { TransferMessage } from "../hooks/useProgressTransferController";
+import type { TransferMessage } from "../hooks/useExclusiveTask";
 
 /** Announces the outcome of saving or reading a progress file. */
 export function TransferMessageBox({ message }: { message: TransferMessage | null }) {
