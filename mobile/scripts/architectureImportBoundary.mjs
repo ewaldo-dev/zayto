@@ -12,12 +12,7 @@ const PROTECTED_LOWER_LAYER_SEGMENTS = [
   ["theme"],
   ["db"],
 ];
-const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [
-  ["engine"],
-  ["store"],
-  ["db"],
-  ["features"],
-];
+const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [["engine"], ["store"], ["db"], ["features"]];
 const ALLOWED_UI_CORE_SEGMENTS = [["core", "utils"]];
 const FEATURE_LOWER_LAYER_DIRS = new Set(["engine", "model", "sessions"]);
 
