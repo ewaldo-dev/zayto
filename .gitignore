@@ -13,6 +13,8 @@ dist/
 build/
 mobile/android/
 mobile/ios/
+.gradle/
+.cxx/
 .env
 mobile/.env
 !mobile/.env.example
@@ -39,6 +41,9 @@ scraper/archive/
 
 # Multi-device visual verification outputs
 .verify/
+
+# Exported learner progress (unencrypted personal data)
+zayto-voortgang-*.json
 
 # Other
 mobile/assets/database/surayt.db-shm
