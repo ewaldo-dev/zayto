@@ -47,6 +47,7 @@
       "expo-status-bar",
       "./plugins/withIosOfflineAudio.js",
       "./plugins/withProgressBackup.js",
+      "./plugins/withTransparentNavigationBar.js",
       [
         "expo-audio",
         {
