@@ -207,9 +207,7 @@ describe.each<ThemeMode>(["light", "dark"])(
           expect(contrastRatio(colors.title, composited)).toBeGreaterThanOrEqual(
             WCAG_AA_TEXT_RATIO
           );
-          expect(contrastRatio(colors.body, composited)).toBeGreaterThanOrEqual(
-            WCAG_AA_TEXT_RATIO
-          );
+          expect(contrastRatio(colors.body, composited)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
         }
       }
     });

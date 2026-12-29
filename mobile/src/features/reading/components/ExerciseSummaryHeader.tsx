@@ -1,12 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Filter, Languages, Layers, List, Play, Type } from "lucide-react-native";
-import {
-  GoalProgressCard,
-  Pill,
-  PILL_ROW_HIT_SLOP,
-  SuryoyeButton,
-} from "@suryoye-ui";
+import { GoalProgressCard, Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
