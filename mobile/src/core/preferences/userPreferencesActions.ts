@@ -85,6 +85,7 @@ export interface CompleteOnboardingPreferencesInput {
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   cloudBackupEnabled?: boolean;
+  markBackupNoticeSeen?: boolean;
 }
 
 /**
@@ -98,7 +99,9 @@ export function completeOnboardingWithPreferences(
     const result = userPreferencesRepository.completeOnboarding(input);
     applyToStore(result.preferences);
     try {
-      markBackupNoticeSeenAndDirty();
+      if (input.markBackupNoticeSeen !== false) {
+        markBackupNoticeSeenAndDirty();
+      }
       const store = useAppStore.getState();
       if (input.cloudBackupEnabled !== undefined) {
         const backupState = setCloudBackupEnabled(input.cloudBackupEnabled);

@@ -1,5 +1,5 @@
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Cloud, CloudOff, GraduationCap, Volume2, VolumeX } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Check, GraduationCap } from "lucide-react-native";
 import { LearnerProfile } from "../../../core/db/repositories";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -32,25 +32,15 @@ interface OnboardingProfileStepProps {
   theme: SuryoyeTheme;
   compact?: boolean;
   profile: LearnerProfile;
-  autoPlay: boolean;
-  cloudBackupEnabled?: boolean;
   onSelectProfile: (profile: LearnerProfile) => void;
-  onToggleAutoPlay: () => void;
-  onToggleCloudBackup?: () => void;
 }
 
 export function OnboardingProfileStep({
   theme,
   compact = false,
   profile,
-  autoPlay,
-  cloudBackupEnabled = true,
   onSelectProfile,
-  onToggleAutoPlay,
-  onToggleCloudBackup,
 }: OnboardingProfileStepProps) {
-  const showBackupToggle = Platform.OS !== "web" && Boolean(onToggleCloudBackup);
-  const osBackupLabel = Platform.OS === "ios" ? "iCloud-back-up" : "Google-back-up";
   return (
     <View style={styles.stepWrap} testID="onboarding-profile-step">
       <View
@@ -106,64 +96,6 @@ export function OnboardingProfileStep({
           );
         })}
       </View>
-
-      <Pressable
-        testID="onboarding-audio-toggle"
-        onPress={onToggleAutoPlay}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: autoPlay }}
-        style={[
-          styles.audioToggleRow,
-          compact && styles.audioToggleRowCompact,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
-        <View style={[styles.audioIconCircle, { backgroundColor: theme.surfaceElevated }]}>
-          {autoPlay ? (
-            <Volume2 size={16} color={theme.primaryText} />
-          ) : (
-            <VolumeX size={16} color={theme.textSecondary} />
-          )}
-        </View>
-        <View style={styles.choiceTextWrap}>
-          <Text style={[styles.audioLabel, { color: theme.textPrimary }]}>
-            {autoPlay ? "Geluid speelt automatisch af" : "Geluid alleen als ik tik"}
-          </Text>
-          <Text style={[styles.audioSub, { color: theme.textSecondary }]}>Tik om te wisselen</Text>
-        </View>
-      </Pressable>
-
-      {showBackupToggle ? (
-        <Pressable
-          testID="onboarding-backup-toggle"
-          onPress={onToggleCloudBackup}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: cloudBackupEnabled }}
-          style={[
-            styles.backupToggleRow,
-            compact && styles.backupToggleRowCompact,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <View style={[styles.audioIconCircle, { backgroundColor: theme.surfaceElevated }]}>
-            {cloudBackupEnabled ? (
-              <Cloud size={16} color={theme.oliveText} />
-            ) : (
-              <CloudOff size={16} color={theme.textSecondary} />
-            )}
-          </View>
-          <View style={styles.choiceTextWrap}>
-            <Text style={[styles.audioLabel, { color: theme.textPrimary }]}>
-              Voortgang bewaren via back-up
-            </Text>
-            <Text style={[styles.audioSub, { color: theme.textSecondary }]}>
-              {cloudBackupEnabled
-                ? `Via je eigen ${osBackupLabel} (zonder account)`
-                : "Uitgeschakeld. Voortgang blijft alleen op dit toestel."}
-            </Text>
-          </View>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -216,7 +148,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
-  choiceTextWrap: { flex: 1 },
+  choiceTextWrap: { flex: 1, minWidth: 0 },
   infoTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, marginBottom: 2 },
   infoDesc: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
   radioCircle: {
@@ -227,43 +159,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  audioToggleRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    marginTop: 14,
-  },
-  audioToggleRowCompact: {
-    paddingVertical: 9,
-    marginTop: 10,
-  },
-  backupToggleRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    marginTop: 8,
-  },
-  backupToggleRowCompact: {
-    paddingVertical: 9,
-    marginTop: 6,
-  },
-  audioIconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  audioLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  audioSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11, marginTop: 1 },
 });

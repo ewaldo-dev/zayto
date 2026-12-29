@@ -34,17 +34,18 @@ import { MicPermissionState, useMicPermission } from "../../hooks/useMicPermissi
 import { OnboardingErrorNotice } from "./components/OnboardingErrorNotice";
 import { OnboardingMicStatus, OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
+import { OnboardingReadyStep } from "./components/OnboardingReadyStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
 import {
   resolveOnboardingMicChoice,
   resolveOnboardingSpeakingMode,
 } from "./model/onboardingPreferencesModel";
 
-type OnboardingStepKey = "welcome" | "microphone" | "profile";
+type OnboardingStepKey = "welcome" | "microphone" | "profile" | "ready";
 type OnboardingSaveError = "legal" | "speaking" | "complete";
 
-const NATIVE_STEPS: OnboardingStepKey[] = ["welcome", "microphone", "profile"];
-const WEB_STEPS: OnboardingStepKey[] = ["welcome", "profile"];
+const NATIVE_STEPS: OnboardingStepKey[] = ["welcome", "microphone", "profile", "ready"];
+const WEB_STEPS: OnboardingStepKey[] = ["welcome", "profile", "ready"];
 const SAVE_ERROR_MESSAGES: Record<OnboardingSaveError, string> = {
   legal: "Je akkoord kon niet worden opgeslagen. Probeer het opnieuw.",
   speaking: "Je keuze kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -105,12 +106,12 @@ export default function OnboardingScreen() {
     mic.state
   );
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
-  const [autoPlay, setAutoPlay] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
   const [cloudBackupEnabled, setCloudBackupEnabled] = useState(true);
   const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
   const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
 
-  const currentStep = steps[stepIndex] ?? "profile";
+  const currentStep = steps[stepIndex] ?? "ready";
 
   const openLegalUrl = (url: string) => {
     void openThemedExternalUrl(url, theme);
@@ -135,7 +136,11 @@ export default function OnboardingScreen() {
   const saveAndNavigate = (
     selectedProfile: LearnerProfile,
     selectedAutoPlay: boolean,
-    destination: "lesson" | "placement" | "dashboard"
+    destination: "lesson" | "placement" | "dashboard",
+    options?: {
+      cloudBackupEnabled?: boolean;
+      markBackupNoticeSeen?: boolean;
+    }
   ) => {
     const micChoice = resolveOnboardingMicChoice({ micStatus, optedSilentOnMicStep });
     const scriptSpeakingMode = resolveOnboardingSpeakingMode({
@@ -143,11 +148,13 @@ export default function OnboardingScreen() {
       micChoice,
       profile: selectedProfile,
     });
+    const effectiveCloudBackup = options?.cloudBackupEnabled ?? cloudBackupEnabled;
     const completed = completeOnboardingWithPreferences({
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
-      cloudBackupEnabled: Platform.OS === "web" ? undefined : cloudBackupEnabled,
+      cloudBackupEnabled: Platform.OS === "web" ? undefined : effectiveCloudBackup,
+      ...(options?.markBackupNoticeSeen === false ? { markBackupNoticeSeen: false } : {}),
     });
     if (!completed) {
       setSaveError("complete");
@@ -176,8 +183,11 @@ export default function OnboardingScreen() {
   };
 
   const handleSkip = () => {
-    if (currentStep === "welcome") return;
-    saveAndNavigate("beginner", false, "dashboard");
+    if (currentStep === "welcome" || currentStep === "ready") return;
+    saveAndNavigate("beginner", true, "dashboard", {
+      cloudBackupEnabled: true,
+      markBackupNoticeSeen: false,
+    });
   };
 
   const handleOptSilentOnMicStep = () => {
@@ -234,6 +244,12 @@ export default function OnboardingScreen() {
       return;
     }
 
+    if (currentStep === "profile") {
+      triggerSelectionHaptic();
+      advanceStep();
+      return;
+    }
+
     saveAndNavigate(profile, autoPlay, profile === "reader" ? "placement" : "lesson");
   };
 
@@ -255,6 +271,7 @@ export default function OnboardingScreen() {
       if (micStatus === "denied") return "Doorgaan zonder microfoon";
       return "Microfoon inschakelen";
     }
+    if (currentStep === "profile") return "Volgende";
     return profile === "reader" ? "Start leestest" : "Start mijn eerste les";
   })();
 
@@ -298,7 +315,7 @@ export default function OnboardingScreen() {
         )}
 
         <View style={styles.topSideRight}>
-          {currentStep !== "welcome" && (
+          {currentStep !== "welcome" && currentStep !== "ready" && (
             <Pressable onPress={handleSkip} hitSlop={10} accessibilityRole="button">
               <Text style={[styles.skipText, { color: theme.textSecondary }]}>Overslaan</Text>
             </Pressable>
@@ -343,12 +360,20 @@ export default function OnboardingScreen() {
             theme={theme}
             compact={isCompactHeight}
             profile={profile}
-            autoPlay={autoPlay}
-            cloudBackupEnabled={cloudBackupEnabled}
             onSelectProfile={(nextProfile) => {
               triggerSelectionHaptic();
               setProfile(nextProfile);
             }}
+          />
+        )}
+
+        {currentStep === "ready" && (
+          <OnboardingReadyStep
+            theme={theme}
+            compact={isCompactHeight}
+            profile={profile}
+            autoPlay={autoPlay}
+            cloudBackupEnabled={cloudBackupEnabled}
             onToggleAutoPlay={() => {
               triggerSelectionHaptic();
               setAutoPlay((prev) => !prev);

@@ -18,6 +18,7 @@ jest.mock("lucide-react-native", () => ({
   Cloud: () => null,
   CloudOff: () => null,
   GraduationCap: () => null,
+  Leaf: () => null,
   Mic: () => null,
   MoveLeft: () => null,
   Settings: () => null,
@@ -181,8 +182,10 @@ describe("OnboardingScreen", () => {
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  test("requests microphone only on user tap and routes beginners to lesson 1", async () => {
-    const { getByLabelText, getByText } = await render(<OnboardingScreen />);
+  test("requests microphone only on user tap, completes 4-step flow with defaults ON, and routes beginners to lesson 1", async () => {
+    const { getByLabelText, getByText, queryByTestId, queryByText } = await render(
+      <OnboardingScreen />
+    );
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
     await fireEvent.press(getByText("Akkoord en doorgaan"));
@@ -204,11 +207,22 @@ describe("OnboardingScreen", () => {
       expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
     });
 
+    // Step 3: only starting-point options, no audio or backup toggles
+    expect(queryByTestId("onboarding-audio-toggle")).toBeNull();
+    expect(queryByTestId("onboarding-backup-toggle")).toBeNull();
+    expect(getByText("Overslaan")).toBeTruthy();
+
+    await fireEvent.press(getByText("Volgende"));
+
+    // Step 4: ready summary, preferences ON by default, skip hidden
+    expect(getByText("Klaar voor je eerste les")).toBeTruthy();
+    expect(queryByText("Overslaan")).toBeNull();
+
     await fireEvent.press(getByText("Start mijn eerste les"));
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       cloudBackupEnabled: true,
     });
@@ -241,11 +255,13 @@ describe("OnboardingScreen", () => {
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
     await fireEvent.press(getByText("Ik kan Serto al lezen"));
+    await fireEvent.press(getByText("Volgende"));
+    expect(getByText("Klaar voor je leestest")).toBeTruthy();
     await fireEvent.press(getByText("Start leestest"));
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "reader",
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       cloudBackupEnabled: true,
     });
@@ -276,10 +292,11 @@ describe("OnboardingScreen", () => {
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
+    await fireEvent.press(getByText("Volgende"));
     await fireEvent.press(getByText("Start mijn eerste les"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       cloudBackupEnabled: true,
     });
@@ -304,17 +321,57 @@ describe("OnboardingScreen", () => {
       expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
     });
 
+    await fireEvent.press(getByText("Volgende"));
     await fireEvent.press(getByText("Start mijn eerste les"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       cloudBackupEnabled: true,
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
   });
 
-  test("persists silent speaking mode when skipping onboarding from Step 2 without granting microphone", async () => {
+  test("preserves profile and preference toggles when navigating back from Step 4 to Step 3", async () => {
+    const { getByLabelText, getByTestId, getByText } = await render(<OnboardingScreen />);
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+    await fireEvent.press(getByText("Niet nu, niet meespreken"));
+
+    await fireEvent.press(getByText("Ik spreek of versta al Surayt"));
+    await fireEvent.press(getByText("Volgende"));
+
+    await fireEvent.press(getByTestId("onboarding-audio-toggle"));
+    await fireEvent.press(getByTestId("onboarding-backup-toggle"));
+    expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toEqual({
+      checked: false,
+    });
+    expect(getByTestId("onboarding-backup-toggle").props.accessibilityState).toEqual({
+      checked: false,
+    });
+
+    await fireEvent.press(getByLabelText("Vorige stap"));
+    expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+
+    await fireEvent.press(getByText("Volgende"));
+    expect(getByTestId("onboarding-audio-toggle").props.accessibilityState).toEqual({
+      checked: false,
+    });
+    expect(getByTestId("onboarding-backup-toggle").props.accessibilityState).toEqual({
+      checked: false,
+    });
+
+    await fireEvent.press(getByText("Start mijn eerste les"));
+    expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
+      learnerProfile: "heritage",
+      scriptAutoPlayAudio: false,
+      scriptSpeakingMode: "silent",
+      cloudBackupEnabled: false,
+    });
+  });
+
+  test("persists explicit defaults and leaves backup notice unseen when skipping onboarding", async () => {
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
@@ -323,15 +380,16 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Overslaan"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       cloudBackupEnabled: true,
+      markBackupNoticeSeen: false,
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
   });
 
-  test("stays on profile step, shows an error, and retries when onboarding completion fails", async () => {
+  test("stays on ready step, shows an error, and retries when onboarding completion fails", async () => {
     mockCompleteOnboardingWithPreferences.mockReturnValueOnce(false);
     const { getByLabelText, getByRole, getByText } = await render(<OnboardingScreen />);
 
@@ -340,16 +398,17 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Niet nu, niet meespreken"));
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
+    await fireEvent.press(getByText("Volgende"));
     await fireEvent.press(getByText("Start mijn eerste les"));
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       cloudBackupEnabled: true,
     });
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
+    expect(getByText("Klaar voor je eerste les")).toBeTruthy();
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(
       getByRole("alert", {
@@ -431,11 +490,12 @@ describe("OnboardingScreen", () => {
     });
 
     await fireEvent.press(getByText("Ik spreek of versta al Surayt"));
+    await fireEvent.press(getByText("Volgende"));
     await fireEvent.press(getByText("Start mijn eerste les"));
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       cloudBackupEnabled: true,
     });
@@ -531,7 +591,7 @@ describe("OnboardingScreen", () => {
     dimsSpy.mockRestore();
   });
 
-  test("applies compact height spacing on steps 2 and 3 at 320x533 viewport", async () => {
+  test("applies compact height spacing on steps 2, 3, and 4 at 320x533 viewport", async () => {
     const dimsSpy = jest.spyOn(Dimensions, "get").mockReturnValue({
       width: 320,
       height: 533,
@@ -548,9 +608,15 @@ describe("OnboardingScreen", () => {
     expect(privacyStyle.padding).toBe(12);
 
     await fireEvent.press(getByText("Niet nu, niet meespreken"));
+    expect(getByTestId("onboarding-profile-step")).toBeTruthy();
+
+    await fireEvent.press(getByText("Volgende"));
+    const prefsCardStyle = StyleSheet.flatten(
+      getByTestId("onboarding-ready-prefs-card").props.style
+    );
+    expect(prefsCardStyle.marginTop).toBe(12);
     const audioToggleStyle = StyleSheet.flatten(getByTestId("onboarding-audio-toggle").props.style);
-    expect(audioToggleStyle.marginTop).toBe(10);
-    expect(audioToggleStyle.paddingVertical).toBe(9);
+    expect(audioToggleStyle.paddingVertical).toBe(10);
     dimsSpy.mockRestore();
   });
 });
