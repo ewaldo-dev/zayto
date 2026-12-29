@@ -51,11 +51,11 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
   const learnedCount = useWordMetric ? wordLearned : scriptLearnedCount;
   const learnedLabel = useWordMetric
     ? learnedCount === 1
-      ? "Geleerd woord"
-      : "Geleerde woorden"
+      ? "Woord"
+      : "Woorden"
     : learnedCount === 1
-      ? "Geleerde letter"
-      : "Geleerde letters";
+      ? "Letter"
+      : "Letters";
 
   const passedChapters = lessons.filter((l) => l.chapterState === "passed").length;
   const completedLessonsCount =
@@ -63,17 +63,18 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
   const completedLessonsLabel =
     passedChapters > 0
       ? completedLessonsCount === 1
-        ? "Behaald hoofdstuk"
-        : "Behaalde hoofdstukken"
+        ? "Hoofdstuk"
+        : "Hoofdstukken"
       : completedLessonsCount === 1
-        ? "Behaalde schriftles"
-        : "Behaalde schriftlessen";
+        ? "Schriftles"
+        : "Schriftlessen";
 
   const primary = progress.primaryAction;
   let resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
   if (primary) {
     if (primary.kind === "script_lesson") {
-      resumeLabel = `Verder bij: Deel 1 (${scriptPhase.completedCount} van ${scriptPhase.totalCount} schriftlessen behaald)`;
+      const nextLessonNumber = Math.min(scriptPhase.completedCount + 1, scriptPhase.totalCount);
+      resumeLabel = `Verder bij: Deel 1, schriftles ${nextLessonNumber} van ${scriptPhase.totalCount}`;
     } else if (primary.kind === "script_phase_exam") {
       resumeLabel = "Verder bij: Deel 1 (Fasetoets 1: Het Schrift)";
     } else if (primary.kind === "lesson") {

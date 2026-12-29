@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
 import {
   BottomSheet,
   LevelBadge,
+  Pill,
   SheetHeader,
   SummaryStatTile,
   SurfaceCard,
@@ -24,7 +25,7 @@ export default function WelcomeBackScreen() {
   const compact = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
   const ctrl = useWelcomeBackController();
   const { summary } = ctrl;
-  const showStreakTile = summary.currentStreak > 0;
+  const showStreakPill = summary.currentStreak > 0;
 
   return (
     <SafeAreaView
@@ -84,15 +85,29 @@ export default function WelcomeBackScreen() {
           style={styles.summaryCard}
         >
           <View style={styles.levelRow}>
-            <LevelBadge tier={summary.levelProgress.tier} size={36} />
-            <View style={styles.levelTextCol}>
-              <Text style={[styles.levelTitle, { color: theme.textPrimary }]}>
-                {`Level ${summary.levelProgress.level}: ${summary.levelProgress.tier.titleNl}`}
-              </Text>
-              <Text style={[styles.levelXp, { color: theme.textSecondary }]}>
-                {`${summary.totalXp.toLocaleString("nl-NL")} XP behaald`}
-              </Text>
+            <View style={styles.levelIdentity}>
+              <LevelBadge tier={summary.levelProgress.tier} size={36} />
+              <View style={styles.levelTextCol}>
+                <Text style={[styles.levelTitle, { color: theme.textPrimary }]}>
+                  {`Level ${summary.levelProgress.level}: ${summary.levelProgress.tier.titleNl}`}
+                </Text>
+                <Text style={[styles.levelXp, { color: theme.textSecondary }]}>
+                  {`${summary.totalXp.toLocaleString("nl-NL")} XP behaald`}
+                </Text>
+              </View>
             </View>
+            {showStreakPill ? (
+              <Pill
+                testID="welcome-back-streak-pill"
+                label={
+                  summary.currentStreak === 1
+                    ? "1 dag reeks"
+                    : `${summary.currentStreak} dagen reeks`
+                }
+                tone="gold"
+                size="sm"
+              />
+            ) : null}
           </View>
 
           <View
@@ -112,33 +127,18 @@ export default function WelcomeBackScreen() {
             <SummaryStatTile
               value={summary.learnedCount}
               label={summary.learnedLabel}
-              tone="olive"
-              compact={showStreakTile}
+              tone="neutral"
             />
             <SummaryStatTile
               value={summary.completedLessonsCount}
               label={summary.completedLessonsLabel}
-              tone="primary"
-              compact={showStreakTile}
+              tone="neutral"
             />
-            {showStreakTile ? (
-              <SummaryStatTile
-                value={summary.currentStreak}
-                label={summary.currentStreak === 1 ? "Dag reeks" : "Dagen reeks"}
-                tone="saffron"
-                compact
-              />
-            ) : null}
           </View>
         </SurfaceCard>
       </ScrollView>
 
-      <View
-        style={[
-          styles.bottomDock,
-          { backgroundColor: theme.background, borderTopColor: theme.border },
-        ]}
-      >
+      <View style={[styles.bottomDock, { backgroundColor: theme.background }]}>
         <SuryoyeButton
           testID="welcome-back-continue-btn"
           label="Verder leren"
@@ -249,8 +249,17 @@ const styles = StyleSheet.create({
   summaryCard: { width: "100%", gap: 12 },
   levelRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  levelIdentity: {
+    flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    flex: 1,
+    minWidth: 160,
   },
   levelTextCol: { flex: 1, minWidth: 0 },
   levelTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, lineHeight: 20 },
@@ -279,9 +288,8 @@ const styles = StyleSheet.create({
   },
   bottomDock: {
     paddingHorizontal: 22,
-    paddingTop: 12,
+    paddingTop: 20,
     paddingBottom: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",

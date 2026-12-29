@@ -102,28 +102,67 @@ describe("WelcomeBackScreen", () => {
     });
   });
 
-  test("renders official Serto greeting, resume point, and 2-tile row when streak is 0", async () => {
-    const { getByText, queryByText } = await render(<WelcomeBackScreen />);
+  test("renders official Serto greeting, resume point, and 2-tile row without streak pill when streak is 0", async () => {
+    const { getByTestId, getByText, queryByTestId, queryByText } = await render(
+      <WelcomeBackScreen />
+    );
 
     expect(getByText(/ܒܫܰܝܢܐ/)).toBeTruthy();
     expect(getByText("Welkom terug")).toBeTruthy();
     expect(getByText("Verder bij: Les 2: Familie")).toBeTruthy();
-    expect(getByText("Geleerde woorden")).toBeTruthy();
-    expect(getByText("Behaald hoofdstuk")).toBeTruthy();
+    expect(getByText("Woorden")).toBeTruthy();
+    expect(getByText("Hoofdstuk")).toBeTruthy();
+    expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
+    expect(queryByTestId("welcome-back-streak-pill")).toBeNull();
     expect(queryByText(/reeks/i)).toBeNull();
   });
 
-  test("renders 3-tile row when streak is positive and completed-course fallback when all chapters passed", async () => {
+  test("renders streak pill in header with 2 stat tiles and completed-course fallback when all chapters passed", async () => {
     useAppStore.setState({ totalXp: 1500, currentStreak: 7 });
     mockResolveLearningProgress.mockReturnValue({
       primaryAction: { kind: "completed" },
     });
 
-    const { getByText } = await render(<WelcomeBackScreen />);
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
 
-    expect(getByText("Dagen reeks")).toBeTruthy();
-    expect(getByText("7")).toBeTruthy();
+    expect(getByTestId("welcome-back-streak-pill")).toBeTruthy();
+    expect(getByText("7 dagen reeks")).toBeTruthy();
+    expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
     expect(getByText("Alle hoofdstukken afgerond. Klaar om te herhalen.")).toBeTruthy();
+  });
+
+  test("renders action-oriented Part 1 resume text and short script stat labels", async () => {
+    mockGetAllWithProgress.mockReturnValue([
+      { id: "lesson_03_slomo", orderIndex: 1, titleNl: "Begroeten", chapterState: "locked" },
+    ]);
+    mockGetVocabularyBreakdown.mockReturnValue({
+      learningCount: 0,
+      reviewCount: 0,
+      masteredCount: 0,
+      dueNowCount: 0,
+      newCount: 100,
+    });
+    mockGetScriptLearnedCount.mockReturnValue(14);
+    mockGetScriptLessonProgress.mockReturnValue({
+      script_01_letters_a: { status: "completed", bestScore: 100, updatedAt: 1000 },
+      script_02_letters_b: { status: "completed", bestScore: 95, updatedAt: 2000 },
+      script_03_letters_c: { status: "completed", bestScore: 90, updatedAt: 3000 },
+    });
+    mockResolveLearningProgress.mockReturnValue({
+      primaryAction: {
+        kind: "script_lesson",
+        lesson: { id: "script_04_joining_forms", orderIndex: 4, titleNl: "Verbindingsvormen" },
+      },
+    });
+    useAppStore.setState({ totalXp: 120, currentStreak: 1 });
+
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+
+    expect(getByText("1 dag reeks")).toBeTruthy();
+    expect(getByText("Verder bij: Deel 1, schriftles 4 van 6")).toBeTruthy();
+    expect(getByText("Letters")).toBeTruthy();
+    expect(getByText("Schriftlessen")).toBeTruthy();
+    expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
   });
 
   test("Verder leren clears welcome_back_pending without marking backup dirty and navigates to tabs", async () => {

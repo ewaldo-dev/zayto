@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.inner,
     borderWidth: 1,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     paddingHorizontal: 8,
   },
   tileRegular: {
