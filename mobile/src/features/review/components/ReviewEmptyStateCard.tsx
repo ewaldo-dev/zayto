@@ -13,6 +13,7 @@ import { SurfaceCard, SuryoyeButton, Pill, PILL_ICON_SIZE, resolvePillColors } f
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";
+import { ReviewStatusCard } from "./ReviewStatusCard";
 
 interface ReviewEmptyStateCardProps {
   copy: ReviewEmptyCopy;
@@ -61,41 +62,19 @@ export function ReviewEmptyStateCard({
   const neutralColors = resolvePillColors("neutral", theme);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
 
-  const ReviewTabIcon = TAB_ICONS.review;
-
   const handleToggleHowItWorks = () => {
     triggerSelectionHaptic();
     setShowHowItWorks((prev) => !prev);
   };
 
   return (
-    <SurfaceCard
+    <ReviewStatusCard
       testID="review-empty-card"
-      tone="elevated"
-      padding={compact ? "md" : "lg"}
-      style={styles.card}
+      Icon={TAB_ICONS.review}
+      title={copy.title}
+      body={copy.body}
+      compact={compact}
     >
-      <View
-        style={[
-          styles.iconCircle,
-          compact && styles.iconCircleCompact,
-          { backgroundColor: theme.primarySoft },
-        ]}
-      >
-        <ReviewTabIcon size={compact ? 26 : 30} color={theme.primaryText} />
-      </View>
-
-      <Text
-        style={[styles.cardTitle, compact && styles.cardTitleCompact, { color: theme.textPrimary }]}
-      >
-        {copy.title}
-      </Text>
-      <Text
-        style={[styles.cardBody, compact && styles.cardBodyCompact, { color: theme.textSecondary }]}
-      >
-        {copy.body}
-      </Text>
-
       <View style={[styles.pillarRow, compact && styles.pillarRowCompact]}>
         {PRACTICE_PILLARS.map(({ key, label, Icon }) => (
           <Pill
@@ -154,51 +133,11 @@ export function ReviewEmptyStateCard({
           ))}
         </SurfaceCard>
       )}
-    </SurfaceCard>
+    </ReviewStatusCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  iconCircleCompact: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginBottom: 10,
-  },
-  cardTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 20,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  cardTitleCompact: {
-    fontSize: 18,
-    marginBottom: 6,
-  },
-  cardBody: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-    marginBottom: 16,
-  },
-  cardBodyCompact: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 12,
-  },
   pillarRow: {
     flexDirection: "row",
     flexWrap: "wrap",

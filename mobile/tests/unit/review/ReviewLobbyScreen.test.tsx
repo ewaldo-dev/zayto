@@ -132,6 +132,21 @@ describe("ReviewLobbyScreen responsive layout", () => {
     dimsSpy.mockRestore();
   });
 
+  test("shows the empty card with its learn path action and help panel", async () => {
+    mockPush.mockClear();
+    mockBreakdown.learningCount = 0;
+
+    const { getByTestId, getByText, queryByText } = await render(<ReviewLobbyScreen />);
+    expect(getByTestId("review-empty-card")).toBeTruthy();
+
+    await fireEvent.press(getByText("Naar leerpad"));
+    expect(mockPush).toHaveBeenCalledWith("/(tabs)/learn");
+
+    expect(queryByText(/nieuwe lessen volgen/)).toBeNull();
+    await fireEvent.press(getByText("Hoe werkt Oefenen?"));
+    expect(getByText(/nieuwe lessen volgen/)).toBeTruthy();
+  });
+
   test("starts a struggle session from the struggle words card", async () => {
     mockPush.mockClear();
     mockStruggleWords = [{ id: "w1" }, { id: "w2" }];
