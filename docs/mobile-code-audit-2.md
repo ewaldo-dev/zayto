@@ -3,7 +3,7 @@
 Date: 2026-12-26 (second research round)
 Scope: Shared UI components in `mobile/src/` (React Native / Expo). Read-only audit. No application
 code was changed.
-Baseline: `docs/mobile-code-audit.md` items are treated as completed and are not re-audited.
+Baseline: `docs/completed/mobile-code-audit.md` items are treated as completed and are not re-audited.
 
 ## 1. Summary
 
@@ -1145,7 +1145,7 @@ bespoke; sessions move to `SessionTopBar`.
   and cards adopt `BottomSheet`, `Pill`, `SurfaceCard`.
 - **`AudioPromptCard` wrapper.** Stays the quiz-specific stimulus card (uses `SurfaceCard`,
   `AudioPlaybackControls`, exam `playsLeft` text).
-- **Previously excluded items** from `docs/mobile-code-audit.md` Section 4 (`LevelUpModal`,
+- **Previously excluded items** from `docs/completed/mobile-code-audit.md` Section 4 (`LevelUpModal`,
   `FeedbackSheetModal` interior, detail modal interiors, phase sections, reader screens, typography
   primitives, builders, hooks, exam stage merge, hero CTAs) remain excluded.
 

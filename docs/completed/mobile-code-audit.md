@@ -1,6 +1,8 @@
 # Code Audit: Zayto Mobile (React Native / Expo)
 
-Date: 2026-12-25 (updated after commits `6644f1c` and `f3eff58`)
+**Status:** Done (archived 2026-12-29). All 19 Priority Matrix items are closed (18 Done, 1 Won't migrate with hardened replacement in `f7019fe`). Follow-up UI cleanup continues in [mobile-code-audit-2.md](../mobile-code-audit-2.md).
+
+Date: 2026-12-25 (completed and archived 2026-12-29)
 Scope: `mobile/` (Expo app). Original audit was read-only; status notes below track completed refactors.
 
 ## 1. Summary
@@ -429,4 +431,4 @@ Existing standard APIs already used well (no action needed): `useSyncExternalSto
 | `useKeyboardHeight` lift style/container (3.5) | Low | Low | Low | Done (`keyboardLiftStyle` returned from `useKeyboardHeight`; adopted in `LessonScreen`, `ReviewSessionScreen`, `ExamScreen`; `useKeyboardHeight.test.ts`) |
 | mm:ss formatter and typed route casts (3.6) | Low | Low | Low | Done (`engine/timeFormat.ts` + `timeFormat.test.ts`; all 67 `as any` route casts removed across 15 files; 0 `\bas any\b` in `mobile/src/`) |
 
-Recommended next order: finish adopting `ScreenTopBar` and `EmptyStateView` on the remaining detail screens (2.10), then tackle the remaining low-risk inline primitives (`SearchField`, `AudioIconButton`, `WordListRow`, `Pill`, `SuryoyeButton`/summary primitives in 2.7) and `hapticsUtils` cleanup (3.4); only after that move to 2.4, 2.5, and 2.6. Run targeted unit tests for touched logic during work, run `npm run typecheck` once at the end of a code task, and let CI (`ci.yml`) enforce `check:arch`, lint, formatting, and the full test suite. For modal and exam changes, explicitly verify Android (edge-to-edge, hardware back, split-screen) and iOS (keyboard events and safe areas).
+Archive note (2026-12-29): all items in this audit are complete or explicitly closed (`AudioPlaylist` rejected on Expo SDK 58; `useAudioSequencePlayer` hardened in `f7019fe`). Active follow-up work is tracked in [mobile-code-audit-2.md](../mobile-code-audit-2.md).
