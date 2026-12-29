@@ -15,6 +15,7 @@ import {
   ReadingTextItem,
   studyContentRepository,
 } from "../../../core/db/repositories";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { cleanSertoDisplay, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -195,7 +196,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
               filteredReadings.map((story, idx) => {
                 const totalParas = story.paragraphs.length;
                 const glossaryCount = story.glossary.length;
-                const hasAudio = story.paragraphs.some((p) => Boolean(p.audioUrl));
+                const hasAudio = story.paragraphs.some((p) => hasPlayableAudio(p));
                 const isCompleted = completedIds.has(story.id);
                 const savedPart = bookmarks[story.id] ?? 0;
                 const showBookmark = !isCompleted && savedPart > 0 && totalParas > 1;

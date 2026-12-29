@@ -7,6 +7,7 @@ import type {
   ReadingParagraphItem,
   ReadingScriptMode,
 } from "../../../core/db/repositories";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { AlignedSentencePair } from "../model/readingTextModel";
@@ -71,7 +72,7 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
             Deel {paragraphIndex + 1} van {totalParagraphs}
           </Text>
           <View style={styles.paraHeaderActions}>
-            {Boolean(paragraph.audioUrl) && (
+            {hasPlayableAudio(paragraph) && (
               <Pill
                 label={isPlaying ? "Pauzeer" : isPaused ? "Hervat" : "Luister"}
                 size="sm"

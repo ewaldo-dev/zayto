@@ -14,6 +14,7 @@ import {
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
 import {
   AlignedSentencePair,
@@ -61,7 +62,9 @@ export function useReadingDetailController(
 
   const audioParaIndices = useMemo(
     () =>
-      alignedParagraphs.filter((entry) => Boolean(entry.para.audioUrl)).map((entry) => entry.pIdx),
+      alignedParagraphs
+        .filter((entry) => hasPlayableAudio(entry.para))
+        .map((entry) => entry.pIdx),
     [alignedParagraphs]
   );
 
@@ -158,7 +161,7 @@ export function useReadingDetailController(
       const clamped = Math.max(0, Math.min(alignedParagraphs.length - 1, nextIdx));
       setCurrentParaIdx(clamped);
       studyContentRepository.setReadingBookmark(story.id, clamped);
-      if (alignedParagraphs[clamped]?.para.audioUrl) {
+      if (hasPlayableAudio(alignedParagraphs[clamped]?.para)) {
         if (pausedParaIdx !== null && pausedParaIdx !== clamped) {
           stopAudio();
         }
@@ -177,7 +180,7 @@ export function useReadingDetailController(
     (pIdx: number) => {
       if (!story) return;
       const entry = alignedParagraphs[pIdx];
-      if (!entry?.para.audioUrl) return;
+      if (!hasPlayableAudio(entry?.para)) return;
       toggleSingle(pIdx, true);
     },
     [story, alignedParagraphs, toggleSingle]

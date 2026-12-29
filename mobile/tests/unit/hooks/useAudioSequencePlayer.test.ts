@@ -372,4 +372,255 @@ describe("useAudioSequencePlayer", () => {
     expect(result.current.activeIdx).toBeNull();
     expect(result.current.isAutoPlaying).toBe(false);
   });
+
+  it("T3: stop() and resetKey change stop owned playback without disturbing foreign audio or previews", async () => {
+    const { result, rerender } = await renderHook(
+      ({ resetKey }: { resetKey: string }) => useAudioSequencePlayer({ items: ITEMS, resetKey }),
+      { initialProps: { resetKey: "story_a" } }
+    );
+
+    // Owned paused playback is stopped via stopOwned
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    expect(result.current.pausedIdx).toBe(0);
+
+    await act(async () => {
+      result.current.stop();
+    });
+    expect(mockStopOwned).toHaveBeenCalledTimes(1);
+    expect(mockStop).toHaveBeenCalledTimes(1);
+    expect(result.current.pausedIdx).toBeNull();
+    expect(result.current.activeIdx).toBeNull();
+
+    // Foreign owner active: stop() and resetKey change must NOT kill foreign audio or previews
+    mockStop.mockClear();
+    mockStopOwned.mockClear();
+    mockStopPreview.mockClear();
+
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    mockActiveOwnerToken = Symbol("foreign_screen");
+
+    await act(async () => {
+      result.current.stop();
+    });
+    expect(mockStopOwned).toHaveBeenCalledTimes(1);
+    expect(mockStop).not.toHaveBeenCalled();
+    expect(mockStopPreview).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await rerender({ resetKey: "story_b" });
+    });
+    expect(mockStop).not.toHaveBeenCalled();
+    expect(mockStopPreview).not.toHaveBeenCalled();
+  });
+
+  it("T4: ignores stale onFinished callbacks after stop() or switching items", async () => {
+    const { result } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    const staleCallback = mockFinishCallbacks.get("item_0");
+    expect(staleCallback).toBeDefined();
+
+    await act(async () => {
+      result.current.stop();
+    });
+    mockPlayPronunciation.mockClear();
+
+    await act(async () => {
+      staleCallback?.();
+    });
+    expect(mockPlayPronunciation).not.toHaveBeenCalled();
+    expect(result.current.activeIdx).toBeNull();
+    expect(result.current.isAutoPlaying).toBe(false);
+  });
+
+  it("T5: pauseActive() invalidates in-flight resume() so audio never restarts behind a gloss modal", async () => {
+    let resolveResume!: (ok: boolean) => void;
+    mockResume.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveResume = resolve;
+        })
+    );
+
+    const { result } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+    await act(async () => {
+      result.current.toggleSingle(0);
+    });
+
+    // Simulate status already transitioning to playing when user opens gloss modal before resume settles
+    mockState = { activeItemId: "item_0", status: "playing", errorItemId: null };
+    await act(async () => {
+      result.current.pauseActive();
+      resolveResume(false);
+    });
+
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
+    expect(result.current.pausedIdx).toBe(0);
+    expect(result.current.isAutoPlaying).toBe(false);
+  });
+
+  it("T6: plays and auto-advances over audioAltUrl-only items and trims whitespace URLs", async () => {
+    const altItems = [
+      { itemId: "item_0", audioUrl: "https://example.com/0.mp3" },
+      { itemId: "item_blank", audioUrl: "   ", audioAltUrl: "  " },
+      { itemId: "item_alt", audioUrl: "   ", audioAltUrl: "https://example.com/alt.mp3" },
+    ];
+    const { result } = await renderHook(() => useAudioSequencePlayer({ items: altItems }));
+
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    expect(mockPlayPronunciation).toHaveBeenLastCalledWith(
+      "item_0",
+      "https://example.com/0.mp3",
+      1,
+      null,
+      expect.any(Object)
+    );
+
+    await finishActiveItem("item_0");
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(2);
+    expect(mockPlayPronunciation).toHaveBeenLastCalledWith(
+      "item_alt",
+      null,
+      1,
+      "https://example.com/alt.mp3",
+      expect.any(Object)
+    );
+  });
+
+  it("T7: toggleSequence() seamlessly adopts an already-playing single item without restarting", async () => {
+    const onItemStart = jest.fn();
+    const { result } = await renderHook(() =>
+      useAudioSequencePlayer({ items: ITEMS, onItemStart })
+    );
+
+    await act(async () => {
+      result.current.toggleSingle(0, false);
+    });
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
+    expect(result.current.isAutoPlaying).toBe(false);
+
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
+    expect(result.current.isAutoPlaying).toBe(true);
+    expect(onItemStart).toHaveBeenLastCalledWith(0, "resume", true);
+
+    await finishActiveItem("item_0");
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(2);
+    expect(mockPlayPronunciation.mock.calls[1][0]).toBe("item_2");
+  });
+
+  it("T8: stops orphaned audio and clears indices when items shrinks out of bounds", async () => {
+    const { result, rerender } = await renderHook(
+      ({ items }: { items: typeof ITEMS }) => useAudioSequencePlayer({ items }),
+      { initialProps: { items: ITEMS } }
+    );
+
+    await act(async () => {
+      result.current.toggleSingle(2, true);
+    });
+    const staleCallback = mockFinishCallbacks.get("item_2");
+    expect(result.current.activeIdx).toBe(2);
+
+    mockStopOwned.mockClear();
+    await act(async () => {
+      await rerender({ items: [ITEMS[0]] });
+    });
+
+    expect(mockStopOwned).toHaveBeenCalledTimes(1);
+    expect(result.current.activeIdx).toBeNull();
+    expect(result.current.pausedIdx).toBeNull();
+    expect(result.current.isAutoPlaying).toBe(false);
+
+    mockPlayPronunciation.mockClear();
+    await act(async () => {
+      staleCallback?.();
+    });
+    expect(mockPlayPronunciation).not.toHaveBeenCalled();
+
+    // Repeat for a paused out-of-bounds item
+    await act(async () => {
+      await rerender({ items: ITEMS });
+    });
+    await act(async () => {
+      result.current.toggleSingle(2);
+    });
+    await act(async () => {
+      result.current.toggleSingle(2);
+    });
+    expect(result.current.pausedIdx).toBe(2);
+
+    mockStopOwned.mockClear();
+    await act(async () => {
+      await rerender({ items: [ITEMS[0]] });
+    });
+    expect(mockStopOwned).toHaveBeenCalledTimes(1);
+    expect(result.current.pausedIdx).toBeNull();
+  });
+
+  it("T9: play -> pause (and pauseActive) -> resume -> onFinished auto-advances cleanly", async () => {
+    const { result } = await renderHook(() => useAudioSequencePlayer({ items: ITEMS }));
+
+    // Case A: pause via toggleSequence(), resume via toggleSequence()
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    expect(result.current.pausedIdx).toBe(0);
+
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    expect(mockResume).toHaveBeenCalledTimes(1);
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
+    expect(result.current.isAutoPlaying).toBe(true);
+
+    await finishActiveItem("item_0");
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(2);
+    expect(mockPlayPronunciation.mock.calls[1][0]).toBe("item_2");
+
+    // Case B: pause via pauseActive(), resume via toggleSingle(0, true)
+    await act(async () => {
+      result.current.stop();
+    });
+    mockPlayPronunciation.mockClear();
+    mockResume.mockClear();
+
+    await act(async () => {
+      result.current.toggleSequence();
+    });
+    await act(async () => {
+      expect(result.current.pauseActive()).toBe(0);
+    });
+    await act(async () => {
+      result.current.toggleSingle(0, true);
+    });
+    expect(mockResume).toHaveBeenCalledTimes(1);
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
+
+    await finishActiveItem("item_0");
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(2);
+    expect(mockPlayPronunciation.mock.calls[1][0]).toBe("item_2");
+  });
 });
