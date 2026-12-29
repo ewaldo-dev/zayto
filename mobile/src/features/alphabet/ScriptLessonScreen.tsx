@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native";
 import { EmptyStateView, Pill, SmoothProgressBar } from "@suryoye-ui";
+import { computeUniqueQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { SILENT_MODE_LABEL_NL } from "../../core/config/learningPreferencesCopy";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -54,7 +55,7 @@ export default function ScriptLessonScreen() {
 
   const progressPct = ctrl.showBriefing
     ? 0
-    : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
+    : computeUniqueQuizProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
 
   const handleExit = () => {
     navigateBackOrReplace(router, "/(tabs)");

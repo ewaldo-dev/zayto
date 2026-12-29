@@ -73,7 +73,7 @@ export default function AlphabetPracticeScreen() {
 
   const current = ctrl.current;
   const isAnswered = ctrl.selectedId !== null;
-  const progressPct = computeQuizProgressPct(ctrl.currentIndex, ctrl.questions.length, isAnswered);
+  const progressPct = computeQuizProgressPct(ctrl.currentIndex, ctrl.questions.length, isAnswered, 6);
   const isCorrect = ctrl.selectedId === current?.correctOptionId;
 
   return (

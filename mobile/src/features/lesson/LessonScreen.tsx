@@ -11,7 +11,7 @@ import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
-import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
+import { computeUniqueQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
 import { LessonFooterBar } from "./components/LessonFooterBar";
@@ -141,12 +141,7 @@ export default function LessonScreen() {
   const step = ctrl.currentStep;
   const isTypingStep = step?.type === "nl_to_surayt_type";
   const isSentenceBuildStep = step?.type === "sentence_build";
-  const progressPct = computeQuizProgressPct(
-    ctrl.currentIdx,
-    ctrl.steps.length,
-    ctrl.isAnswered,
-    4
-  );
+  const progressPct = computeUniqueQuizProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
 
   return (
     <SafeAreaView

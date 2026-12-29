@@ -183,6 +183,7 @@ export function useScriptLessonController({
     };
   }, []);
   const [stepIndex, setStepIndex] = useState(0);
+  const [resolvedStepCount, setResolvedStepCount] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [joiningIndex, setJoiningIndex] = useState(0);
   const [visitedJoiningIndices, setVisitedJoiningIndices] = useState<number[]>([0]);
@@ -205,6 +206,7 @@ export function useScriptLessonController({
     setQueue(freshDeck ? [...freshDeck.steps] : []);
     setShowBriefing(!isTargetedMode && !skipBriefing);
     setStepIndex(0);
+    setResolvedStepCount(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
@@ -368,7 +370,9 @@ export function useScriptLessonController({
       setQueue([...freshDeck.steps]);
     }
     completedSpeakStepRef.current = new Set();
+    finishingRef.current = false;
     setStepIndex(0);
+    setResolvedStepCount(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
@@ -402,6 +406,9 @@ export function useScriptLessonController({
       triggerSelectionHaptic();
       handleSelectJoiningIndex(joiningCta.nextUnvisitedIndex);
       return;
+    }
+    if (activeStep?.kind === "intro") {
+      setResolvedStepCount((prev) => prev + 1);
     }
     if (stepIndex + 1 >= queue.length) {
       void finishLesson(firstPassCorrect);
@@ -444,6 +451,7 @@ export function useScriptLessonController({
       if (!activeStep.isRetry) {
         setFirstPassCorrect((prev) => prev + 1);
       }
+      setResolvedStepCount((prev) => prev + 1);
       triggerNotificationHaptic("success");
     } else {
       triggerNotificationHaptic("error");
@@ -452,6 +460,8 @@ export function useScriptLessonController({
           ...prev,
           { kind: "quiz", question: activeStep.question, isRetry: true },
         ]);
+      } else {
+        setResolvedStepCount((prev) => prev + 1);
       }
     }
   };
@@ -495,8 +505,9 @@ export function useScriptLessonController({
         });
     }
 
+    setResolvedStepCount((prev) => prev + 1);
     if (stepIndex + 1 >= queue.length) {
-      finishLesson(firstPassCorrect, nextBonus);
+      void finishLesson(firstPassCorrect, nextBonus);
       return;
     }
     setStepIndex((prev) => prev + 1);
@@ -524,9 +535,10 @@ export function useScriptLessonController({
       setFirstPassCorrect(nextCorrect);
     }
     setCompletedWriteCount((prev) => prev + 1);
+    setResolvedStepCount((prev) => prev + 1);
 
     if (stepIndex + 1 >= queue.length) {
-      finishLesson(nextCorrect);
+      void finishLesson(nextCorrect);
       return;
     }
     triggerSelectionHaptic();
@@ -559,9 +571,11 @@ export function useScriptLessonController({
     triggerSelectionHaptic();
     const refreshed = buildDeckForParams(silentMode);
     completedSpeakStepRef.current = new Set();
+    finishingRef.current = false;
     setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);
     setStepIndex(0);
+    setResolvedStepCount(0);
     setSelectedId(null);
     setJoiningIndex(0);
     setVisitedJoiningIndices([0]);
@@ -617,6 +631,8 @@ export function useScriptLessonController({
     hasSessionProgress,
     queue,
     stepIndex,
+    initialStepCount: deck?.steps.length ?? 0,
+    resolvedStepCount,
     activeStep,
     activeSilentCheck,
     nextScriptLesson,

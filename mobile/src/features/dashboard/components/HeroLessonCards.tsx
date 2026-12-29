@@ -1,7 +1,12 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Award, Clock, Layers, RotateCcw } from "lucide-react-native";
-import { useSuryoyeTheme } from "../../../theme/colors";
+import { SmoothProgressBar } from "@suryoye-ui";
+import {
+  computeVisibleProgressPct,
+  formatChapterRoundMetaNl,
+} from "../../../core/progress/goalGradientModel";
+import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LearningNextAction } from "../../../engine/learningProgress";
@@ -132,12 +137,15 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
       </Text>
 
       <View style={styles.heroProgressWrap}>
-        <View style={styles.heroProgressTrack}>
-          <View style={[styles.heroProgressFill, { width: `${lesson.progressPercent}%` }]} />
-        </View>
+        <SmoothProgressBar
+          progressPct={computeVisibleProgressPct(lesson.learnedWords, lesson.totalWords)}
+          trackColor={withAlpha(theme.onPrimary, 0.25)}
+          fillColor={theme.onPrimary}
+          height={6}
+        />
         <View style={styles.heroProgressMetaRow}>
           <Text style={styles.heroProgressMeta}>
-            Ronde {roundMeta.currentRound} van {roundMeta.totalRounds}
+            {formatChapterRoundMetaNl(roundMeta.currentRound, roundMeta.totalRounds, "before_round")}
           </Text>
           <View style={styles.heroProgressDuration}>
             <Clock size={11} color={theme.onPrimaryMuted} />

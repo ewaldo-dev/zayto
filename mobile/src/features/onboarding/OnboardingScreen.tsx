@@ -11,7 +11,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
-import { SuryoyeButton } from "@suryoye-ui";
+import { SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import { computeOnboardingProgressPct } from "../../core/progress/goalGradientModel";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
 import {
   triggerImpactHaptic,
@@ -296,20 +297,18 @@ export default function OnboardingScreen() {
         </View>
 
         {steps.length > 1 && (
-          <View style={styles.dotsCenterOverlay} pointerEvents="none">
-            <View style={styles.dotsRow}>
-              {steps.map((stepKey, idx) => (
-                <View
-                  key={stepKey}
-                  style={[
-                    styles.dot,
-                    {
-                      backgroundColor: idx <= stepIndex ? theme.primary : theme.border,
-                      width: idx === stepIndex ? 24 : 8,
-                    },
-                  ]}
-                />
-              ))}
+          <View style={styles.progressCenterOverlay} pointerEvents="none">
+            <View style={styles.progressColumn}>
+              <Text style={[styles.stepLabel, { color: theme.textSecondary }]}>
+                Stap {stepIndex + 1} van {steps.length}
+              </Text>
+              <SmoothProgressBar
+                fullWidth
+                progressPct={computeOnboardingProgressPct(stepIndex, steps.length)}
+                trackColor={theme.surface}
+                fillColor={theme.primary}
+                height={5}
+              />
             </View>
           </View>
         )}
@@ -450,17 +449,27 @@ const styles = StyleSheet.create({
   },
   topSideLeft: { minWidth: 64, alignItems: "flex-start" },
   topSideRight: { minWidth: 64, alignItems: "flex-end" },
-  dotsCenterOverlay: {
+  progressCenterOverlay: {
     position: "absolute",
     top: 0,
-    right: 0,
+    right: 76,
     bottom: 0,
-    left: 0,
+    left: 76,
     alignItems: "center",
     justifyContent: "center",
   },
-  dotsRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  dot: { height: 8, borderRadius: 4 },
+  progressColumn: {
+    width: "100%",
+    maxWidth: 168,
+    alignItems: "center",
+    gap: 5,
+  },
+  stepLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+    lineHeight: 14,
+    fontVariant: ["tabular-nums"],
+  },
   skipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   scrollContent: {
     flexGrow: 1,

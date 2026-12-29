@@ -24,7 +24,7 @@ import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
 import { resolveQuizFeedbackContext } from "../quiz/model/quizScriptDisplay";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
-import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
+import { computeUniqueQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
 import { isScriptReviewStep } from "./model/reviewBatchBuilder";
@@ -102,12 +102,7 @@ export default function ReviewSessionScreen() {
     );
   }
 
-  const progressPct = computeQuizProgressPct(
-    ctrl.currentIdx,
-    ctrl.steps.length,
-    ctrl.isAnswered,
-    5
-  );
+  const progressPct = computeUniqueQuizProgressPct(ctrl.resolvedCardCount, ctrl.initialCardCount);
   const reps = currentStep.repetitions ?? 0;
 
   const promptLabel = isScriptReviewStep(currentStep)
@@ -146,25 +141,24 @@ export default function ReviewSessionScreen() {
             height={8}
           />
 
-          <View style={styles.topRightMeta}>
-            {ctrl.writingMutedForSession && (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  ctrl.handleUnmuteWritingSession();
-                }}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Schrijven weer aanzetten"
-              >
-                <PenOff size={14} color={theme.textMuted} />
-              </Pressable>
-            )}
-            {silentMode && <VolumeX size={14} color={theme.textMuted} />}
-            <Text style={[styles.counter, { color: theme.textMuted }]}>
-              {ctrl.currentIdx + 1}/{ctrl.steps.length}
-            </Text>
-          </View>
+          {(ctrl.writingMutedForSession || silentMode) && (
+            <View style={styles.topRightMeta}>
+              {ctrl.writingMutedForSession && (
+                <Pressable
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    ctrl.handleUnmuteWritingSession();
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Schrijven weer aanzetten"
+                >
+                  <PenOff size={14} color={theme.textMuted} />
+                </Pressable>
+              )}
+              {silentMode && <VolumeX size={14} color={theme.textMuted} />}
+            </View>
+          )}
         </View>
 
         <ScrollView
@@ -330,7 +324,6 @@ const styles = StyleSheet.create({
   },
   closeBtn: { padding: 4 },
   topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
-  counter: { fontSize: 12, fontFamily: "NotoSans-Bold" },
   stageContent: {
     flexGrow: 1,
     justifyContent: "center",

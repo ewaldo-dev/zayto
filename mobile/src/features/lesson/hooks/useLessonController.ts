@@ -57,6 +57,8 @@ export function useLessonController(
   const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey, false));
   const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
+  const [initialStepCount, setInitialStepCount] = useState<number>(initialLoaded.steps.length);
+  const [resolvedStepCount, setResolvedStepCount] = useState<number>(0);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [writingMutedForSession, setWritingMutedForSession] = useState(false);
   const writingMutedRef = useRef(false);
@@ -130,7 +132,11 @@ export function useLessonController(
         const retryStep = buildRetryLessonStep(currentStep, roundData?.distractorPool ?? null);
         if (retryStep) {
           setSteps((prev) => [...prev, retryStep]);
+        } else {
+          setResolvedStepCount((prev) => prev + 1);
         }
+      } else {
+        setResolvedStepCount((prev) => prev + 1);
       }
     },
     [currentStep, roundData?.distractorPool, handlePlayAudio]
@@ -164,6 +170,8 @@ export function useLessonController(
       d1OutcomeBySentenceRef.current = {};
       setRoundData(loaded.roundData);
       setSteps(loaded.steps);
+      setInitialStepCount(loaded.steps.length);
+      setResolvedStepCount(0);
       setCurrentIdx(0);
       setSentenceBuildPicked([]);
       setTotalQuizAttempts(0);
@@ -297,6 +305,9 @@ export function useLessonController(
     if (!options?.skipHaptic) {
       triggerSelectionHaptic();
     }
+    if (!quizState.isAnswered && currentStep) {
+      setResolvedStepCount((prev) => prev + 1);
+    }
     if (currentIdx + 1 < steps.length) {
       setCurrentIdx((prev) => prev + 1);
       resetStepAnswerState();
@@ -426,6 +437,8 @@ export function useLessonController(
     exitMessage,
     roundData,
     steps,
+    initialStepCount,
+    resolvedStepCount,
     currentIdx,
     currentStep,
     selectedOptionId: quizState.selectedOptionId,

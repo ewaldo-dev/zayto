@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Award, BookOpen, ChevronRight } from "lucide-react-native";
 import { Pill, SurfaceCard } from "@suryoye-ui";
+import { formatMilestoneProximityNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../../engine/learningProgress";
@@ -16,6 +17,13 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
 
   if (progress.isScriptGateActive && progress.scriptPhase) {
     const scriptPhase = progress.scriptPhase;
+    const scriptProximityNl = formatMilestoneProximityNl(
+      scriptPhase.completedCount,
+      scriptPhase.totalCount,
+      "les",
+      "lessen",
+      "Fasetoets 1"
+    );
     return (
       <SurfaceCard
         tone="elevated"
@@ -80,6 +88,11 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
             <BookOpen size={11} color={theme.textMuted} />
           </View>
         </View>
+        {scriptProximityNl ? (
+          <Text style={[styles.proximityHint, { color: theme.primaryText }]}>
+            {scriptProximityNl}
+          </Text>
+        ) : null}
       </SurfaceCard>
     );
   }
@@ -93,6 +106,15 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
   const displayPhaseNumber = getDisplayPhaseNumber(currentPhase.phase.id);
   const phaseExamPassed = currentPhase.phaseExamPassed;
   const phaseExamReady = currentPhase.isPhaseExamReady;
+  const phaseProximityNl = phaseExamPassed
+    ? undefined
+    : formatMilestoneProximityNl(
+        currentPhase.passedChapters,
+        currentPhase.totalChapters,
+        "hoofdstuk",
+        "hoofdstukken",
+        `Fasetoets ${displayPhaseNumber}`
+      );
 
   const pendingExamLabel =
     progress.pendingExamsCount === 1 ? "Toets klaar" : `${progress.pendingExamsCount} toetsen`;
@@ -191,6 +213,16 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
           />
         </View>
       </View>
+      {phaseProximityNl ? (
+        <Text
+          style={[
+            styles.proximityHint,
+            { color: phaseExamReady ? theme.oliveText : theme.primaryText },
+          ]}
+        >
+          {phaseProximityNl}
+        </Text>
+      ) : null}
     </SurfaceCard>
   );
 };
@@ -255,5 +287,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
+  },
+  proximityHint: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 8,
   },
 });

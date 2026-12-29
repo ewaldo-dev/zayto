@@ -2,7 +2,8 @@ import React, { useCallback, useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { EmptyStateView, ScreenTopBar } from "@suryoye-ui";
+import { EmptyStateView, ScreenTopBar, SmoothProgressBar } from "@suryoye-ui";
+import { computeStoryProgressPct } from "../../core/progress/goalGradientModel";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -44,10 +45,18 @@ export default function ChapterStoryScreen() {
 
   const { story } = ctrl;
   const activeStepNum = ctrl.phase === "intro" ? 1 : ctrl.phase === "read" ? 2 : 3;
-  const stepBadgeLabel =
-    ctrl.phase === "read" && ctrl.readingMode === "post_completion_review"
-      ? "Nabespreking"
-      : `Stap ${activeStepNum}/3`;
+  const isPostReview = ctrl.phase === "read" && ctrl.readingMode === "post_completion_review";
+  const stepBadgeLabel = isPostReview ? "Nabespreking" : `Stap ${activeStepNum}/3`;
+  const currentQuestion = ctrl.shuffledQuestions[ctrl.questionIndex];
+  const isCurrentQuestionAnswered = Boolean(
+    currentQuestion && ctrl.answersByQuestionId[currentQuestion.id] !== undefined
+  );
+  const storyProgressPct = computeStoryProgressPct(
+    ctrl.phase,
+    ctrl.questionIndex,
+    ctrl.shuffledQuestions.length,
+    isCurrentQuestionAnswered
+  );
   const canUseModalSentenceNl = canShowModalSentenceNl(ctrl.readingMode);
 
   return (
@@ -62,6 +71,19 @@ export default function ChapterStoryScreen() {
           <Text style={[styles.stepPillText, { color: theme.textMuted }]}>{stepBadgeLabel}</Text>
         }
       />
+
+      {!isPostReview && (
+        <View style={styles.progressBarWrap}>
+          <SmoothProgressBar
+            fullWidth
+            progressPct={storyProgressPct}
+            trackColor={theme.surface}
+            fillColor={theme.primary}
+            height={4}
+            radius={0}
+          />
+        </View>
+      )}
 
       {ctrl.phase === "intro" && (
         <View style={[styles.mainWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
@@ -115,6 +137,10 @@ export default function ChapterStoryScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
+  progressBarWrap: {
+    ...centeredContentStyle,
+    width: "100%",
+  },
   mainWrap: { flex: 1, ...centeredContentStyle, width: "100%" },
   stepPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
 });

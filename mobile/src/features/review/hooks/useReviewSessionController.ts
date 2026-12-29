@@ -115,6 +115,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
   const [currentIdx, setCurrentIdx] = useState(0);
 
   const [isCompleted, setIsCompleted] = useState(false);
+  const [resolvedCardCount, setResolvedCardCount] = useState(0);
   const [firstTryTotal, setFirstTryTotal] = useState(0);
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [remainingWordDueCount, setRemainingWordDueCount] = useState(0);
@@ -152,7 +153,11 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
               isRetry: true,
             } as ReviewStep,
           ]);
+        } else {
+          setResolvedCardCount((n) => n + 1);
         }
+      } else {
+        setResolvedCardCount((n) => n + 1);
       }
 
       if (!silentMode) {
@@ -251,6 +256,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
       initialScriptCount: next.scriptCount,
     });
     setCurrentIdx(0);
+    setResolvedCardCount(0);
     setIsCompleted(false);
     setFirstTryTotal(0);
     setFirstTryCorrect(0);
@@ -326,6 +332,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
   return {
     steps,
     initialCardCount,
+    resolvedCardCount,
     initialWordCount,
     initialScriptCount,
     currentIdx,

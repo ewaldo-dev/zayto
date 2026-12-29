@@ -146,6 +146,7 @@ describe("CourseProgressStrip", () => {
     ).toBeUndefined();
     expect(render7.getByText("Toets klaar")).toBeTruthy();
     expect(render7.getByText("3/5")).toBeTruthy();
+    expect(render7.getByText("Nog 2 hoofdstukken tot Fasetoets 7")).toBeTruthy();
     expect(render7.getByRole("button").props.accessibilityLabel).toBe(
       "Fase 7: Verdieping alledaags leven, 3 van 5 hoofdstukken gehaald, 1 toets staat klaar"
     );

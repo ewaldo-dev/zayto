@@ -33,6 +33,7 @@ import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
+import { DailyGoalStrip } from "./components/DailyGoalStrip";
 import { formatDueCountsNl } from "../review/model/reviewDueModel";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
@@ -198,6 +199,11 @@ export default function DashboardScreen() {
     router.push("/(tabs)/review");
   };
 
+  const openStats = () => {
+    triggerSelectionHaptic();
+    router.push("/(tabs)/stats");
+  };
+
   const openSettings = () => {
     triggerSelectionHaptic();
     router.push("/settings");
@@ -260,6 +266,9 @@ export default function DashboardScreen() {
 
         {/* 2. Compact Course Progress Strip (Part 1 Script or Active Phase) */}
         <CourseProgressStrip progress={progress} onPress={openLearnPath} />
+
+        {/* 2b. Compact Daily Goal Strip (only once todayXp > 0, Guardrail #1) */}
+        <DailyGoalStrip onPress={openStats} />
 
         {/* 3. Adaptive Primary Action Hero Card */}
         {progress.primaryAction && (

@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
+import { computeVisibleProgressPct } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "../../../theme/typography";
 import { ActivePathCardModel } from "./activePathCardModel";
@@ -119,7 +120,7 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
                 styles.edgeProgressFill,
                 {
                   backgroundColor: fillColor,
-                  width: `${Math.min(100, Math.max(0, model.progressPercent ?? 0))}%`,
+                  width: `${computeVisibleProgressPct(model.progressPercent ?? 0, 100)}%`,
                 },
               ]}
             />
