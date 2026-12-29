@@ -929,7 +929,19 @@ via `PressableScale`, haptic-free (callers own haptics).
 leading icon sizes normalize to 40; `ArrowRight` in struggle card normalizes to `ChevronRight`;
 `accessibilityLabel` passed by callers; background press opacity normalized to `PressableScale`.
 
-### 3.13 `SpeakingStudioDrawer` + `useSpeakingItemState` (split state and UI)
+### 3.13 `SpeakingStudioDrawer` + `useSpeakingItemState` (split state and UI) [COMPLETED]
+
+Completed, with these deviations from the proposal below:
+
+- The hook lives in `mobile/src/features/dictionary/hooks/useSpeakingItemState.ts`, because
+  `WordDetailPracticeBar` is its only consumer. It has no callback, reloads itself when the item
+  changes, and ignores late refreshes of a previous item.
+- `SpeakingStudioCard` was only used in `reference` mode, so its status, pin, `mode`, and repository
+  code was dead and is removed. It no longer touches speaking progress.
+- `SpeakingStudioDrawer` renders no `SurfaceCard` (both callers already are or provide the card),
+  takes `contrastTipNl`, and leaves `footerSlot` on `SpeakingStudioCard`.
+- Collapsing must keep unmounting the drawer: that stops recording and playback and deletes temp
+  files (covered by `SpeakingStudioDrawer.cleanup.test.tsx`).
 
 **Proposal:**
 
@@ -1236,7 +1248,7 @@ Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI bl
 | `BottomDock` (3.10) [COMPLETED] | Medium | Low to medium | Low to medium | Done: 8 docks; keyboard/safe-area device check open |
 | `TabScreenHeader` (3.11) [COMPLETED] | Low to medium | Low | Low | Done: 4 tab screens, title 24, 44dp title row |
 | `NavRowCard` (3.12) [COMPLETED] | Low to medium | Low | Low | Done: 5 catalogued files plus `SpeakingQueueBanner` and `LearnPathScriptPhase` |
-| `SpeakingStudioDrawer` + `useSpeakingItemState` (3.13) | Low to medium | Medium | Medium | Splits state from UI; speaking tests |
+| `SpeakingStudioDrawer` + `useSpeakingItemState` (3.13) [COMPLETED] | Low to medium | Medium | Medium | Done: hook in `features/dictionary/hooks/`, card-free drawer, dead practice mode removed |
 | `ReviewStatusCard` (3.14) [COMPLETED] | Low | Low | Low | Done: empty and caught-up cards |
 | `GlossaryWordDetail` (3.15) [COMPLETED] | Low | Low | Low | Done: 2 sheets; story gloss audio fallback |
 
@@ -1278,8 +1290,8 @@ Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI bl
     Dictionary headers; migrate ReferenceLibraryPane story/surcofo rows, Review struggle card,
     Dashboard placement cards, ChapterStoryPathRow available card.
 13. **PR-13: `SpeakingStudioDrawer` + `useSpeakingItemState` (3.13) + `ReviewStatusCard` (3.14)
-    (+ optional `GlossaryWordDetail` 3.15).** Split speaking state/UI; unify review shell and tokens;
-    run speaking and review tests. 3.14 and 3.15 are completed; 3.13 is open.
+    (+ optional `GlossaryWordDetail` 3.15) [COMPLETED].** Split speaking state/UI; unify review shell and tokens;
+    run speaking and review tests.
 
 Each PR should keep `npm run typecheck` to the end of the code task and let CI own lint, formatting,
 `check:arch`, and full tests. For UI changes, check 320dp, font scaling, dark mode tokens, and
