@@ -1,6 +1,7 @@
 import {
   feedbackRepository,
   progressBackupRepository,
+  saveOfferRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../../../core/preferences/userPreferencesActions";
@@ -22,6 +23,7 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
   store.setLastManualExportAtMs(progressBackupRepository.getLastManualExportAtMs());
   store.setLinkedProgressFile(progressBackupRepository.getLinkedProgressFile());
+  store.setSaveOffer(saveOfferRepository.getState());
   store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
   store.setCrashReportingEnabled(crashReportingEnabled);
   syncSentryActivation(legalAccepted, crashReportingEnabled);

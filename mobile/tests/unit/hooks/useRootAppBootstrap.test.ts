@@ -86,6 +86,7 @@ jest.mock("../../../src/engine/tracker", () => ({
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  saveOfferRepository: { getState: () => ({ shownCount: 0, lastShownAtMs: null }) },
   studyContentRepository: {
     getOnboardingPreferences: () => ({
       scriptAutoPlayAudio: false,

@@ -188,6 +188,8 @@ export function useWelcomeBackController() {
       setErrorMessage("Kon niet verdergaan. Probeer het opnieuw.");
       return;
     }
+    // A reinstall drops the file link, so offer it again once the learner reaches the tabs.
+    useAppStore.getState().setSaveOfferArmed(true);
     router.replace("/(tabs)");
   };
 

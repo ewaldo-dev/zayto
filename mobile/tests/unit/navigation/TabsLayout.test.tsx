@@ -30,6 +30,10 @@ jest.mock("expo-router", () => {
   return { Tabs: MockTabs };
 });
 
+jest.mock("../../../src/features/backup/hooks/useSaveOfferGate", () => ({
+  useSaveOfferGate: jest.fn(),
+}));
+
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 48, bottom: 20, left: 12 }),
 }));

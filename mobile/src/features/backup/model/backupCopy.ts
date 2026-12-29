@@ -53,6 +53,14 @@ export function describeAutomaticCopy({
   return lastWrittenAtMs === null && !isIos ? written : `${written} ${limit}`;
 }
 
+export const SAVE_OFFER_FOOTNOTE_NL =
+  "Je vindt dit ook bij Instellingen, onder Voortgang bewaren. Het bestand is niet versleuteld.";
+
+export function describeSaveOffer(totalXp: number): string {
+  const earned = totalXp > 0 ? `Je hebt al ${totalXp.toLocaleString("nl-NL")} XP verdiend. ` : "";
+  return `${earned}Kies één keer een plek voor je bestand. Daarna werkt Zayto het vanzelf bij na elke les.`;
+}
+
 export function describeLinkedFile(link: LinkedProgressFile | null, nowMs?: number): string {
   if (link === null) {
     return "Kies één keer een plek voor het bestand. Staat het alleen op je telefoon, dan ben je het kwijt als je telefoon kapotgaat.";

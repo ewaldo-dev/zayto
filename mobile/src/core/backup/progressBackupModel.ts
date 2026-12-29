@@ -32,6 +32,8 @@ export const RESTORED_SNAPSHOT_AT_META_KEY = "backup_restored_snapshot_at";
 export const LAST_MANUAL_EXPORT_AT_META_KEY = "backup_last_manual_export_at";
 /** File outside the app that is kept up to date (`LinkedProgressFile` JSON). Never backed up. */
 export const LINKED_PROGRESS_FILE_META_KEY = "backup_linked_progress_file";
+/** How often the full-screen save offer was shown on this device. Never backed up. */
+export const SAVE_OFFER_META_KEY = "backup_save_offer_state";
 export const SPEAKING_PROGRESS_MIGRATED_META_KEY = "speaking_progress_migrated_v1";
 export const SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY = "srs_meaning_qualified_backfilled";
 

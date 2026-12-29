@@ -362,6 +362,7 @@ export async function recordLessonCompletion(bonusXp = 15): Promise<void> {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  useAppStore.getState().setSaveOfferArmed(true);
   markProgressBackupDirty();
   scheduleDeferredProgressBackupSync((syncedAtMs) => {
     useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);

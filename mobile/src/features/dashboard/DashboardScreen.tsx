@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { isLinkedProgressFileSupported } from "../../core/backup/linkedProgressFile";
 import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
 import { isBetaRequiringReinstall } from "../../core/config/releaseChannel";
 import { progressBackupRepository } from "../../core/db/repositories";
@@ -18,6 +19,7 @@ import {
   DASHBOARD_LINKED_FILE_ERROR_NL,
   DASHBOARD_NOTICE_NL,
 } from "../backup/model/backupCopy";
+import { isBackupNoticeOnHold } from "../backup/model/saveOfferPolicy";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
@@ -38,6 +40,7 @@ export default function DashboardScreen() {
   const currentStreak = useAppStore((s) => s.currentStreak);
   const lastManualExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
   const linkedProgressFile = useAppStore((s) => s.linkedProgressFile);
+  const saveOffer = useAppStore((s) => s.saveOffer);
   const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
   const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
   const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(
@@ -111,7 +114,9 @@ export default function DashboardScreen() {
     hasAnyProgress &&
     (hasLinkedFileError ||
       isBetaExportRequired ||
-      (!isBackupNoticeSeen && linkedProgressFile === null));
+      (!isBackupNoticeSeen &&
+        linkedProgressFile === null &&
+        !isBackupNoticeOnHold(isLinkedProgressFileSupported(), saveOffer)));
 
   const markNoticeDismissed = () => {
     try {

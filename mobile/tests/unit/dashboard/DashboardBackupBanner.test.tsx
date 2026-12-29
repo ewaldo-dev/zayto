@@ -91,10 +91,23 @@ describe("Dashboard backup upgrade banner", () => {
       cloudBackupNoticeSeen: false,
       lastManualExportAtMs: null,
       linkedProgressFile: null,
+      saveOffer: { shownCount: 1, lastShownAtMs: 1 },
       totalXp: 120,
       currentStreak: 2,
       scriptMode: "dual",
     });
+  });
+
+  test("waits for the full-screen offer on Android", async () => {
+    const originalOs = Platform.OS;
+    (Platform as { OS: string }).OS = "android";
+    try {
+      useAppStore.setState({ saveOffer: { shownCount: 0, lastShownAtMs: null } });
+      const view = await render(<DashboardScreen />);
+      expect(view.queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
+    } finally {
+      (Platform as { OS: string }).OS = originalOs;
+    }
   });
 
   test("reports a linked file that can no longer be updated, without a dismiss button", async () => {

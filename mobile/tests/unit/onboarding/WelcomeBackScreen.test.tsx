@@ -49,6 +49,7 @@ const mockGetVocabularyBreakdown = jest.fn(() => ({
 const mockGetScriptLearnedCount = jest.fn(() => 0);
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  saveOfferRepository: { getState: () => ({ shownCount: 0, lastShownAtMs: null }) },
   progressBackupRepository: {
     setWelcomeBackPending: (pending: boolean) => mockSetWelcomeBackPending(pending),
     getRestoredSnapshotAtMs: () => new Date(2025, 0, 5, 21, 40).getTime(),

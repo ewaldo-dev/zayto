@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { LinkedProgressFile } from "../core/backup/progressBackupModel";
+import type { SaveOfferState } from "../core/db/repositories/SaveOfferRepository";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
 import {
   DEFAULT_USER_PREFERENCES,
@@ -51,6 +52,9 @@ interface AppState extends UserPreferences {
   cloudBackupWriteFailed: boolean;
   lastManualExportAtMs: number | null;
   linkedProgressFile: LinkedProgressFile | null;
+  /** Transient: a session was completed or progress restored since the last save offer. */
+  saveOfferArmed: boolean;
+  saveOffer: SaveOfferState;
   feedbackShakeEnabled: boolean;
   crashReportingEnabled: boolean;
   pendingFeedbackCount: number;
@@ -68,6 +72,8 @@ interface AppState extends UserPreferences {
   setCloudBackupWriteFailed: (failed: boolean) => void;
   setLastManualExportAtMs: (timestampMs: number | null) => void;
   setLinkedProgressFile: (link: LinkedProgressFile | null) => void;
+  setSaveOfferArmed: (armed: boolean) => void;
+  setSaveOffer: (state: SaveOfferState) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setCrashReportingEnabled: (enabled: boolean) => void;
   setPendingFeedbackCount: (count: number) => void;
@@ -106,6 +112,8 @@ export const useAppStore = create<AppState>((set) => ({
   cloudBackupWriteFailed: false,
   lastManualExportAtMs: null,
   linkedProgressFile: null,
+  saveOfferArmed: false,
+  saveOffer: { shownCount: 0, lastShownAtMs: null },
   feedbackShakeEnabled: true,
   crashReportingEnabled: DEFAULT_CRASH_REPORTING_ENABLED,
   pendingFeedbackCount: 0,
@@ -140,6 +148,8 @@ export const useAppStore = create<AppState>((set) => ({
   setCloudBackupWriteFailed: (failed) => set({ cloudBackupWriteFailed: failed }),
   setLastManualExportAtMs: (timestampMs) => set({ lastManualExportAtMs: timestampMs }),
   setLinkedProgressFile: (link) => set({ linkedProgressFile: link }),
+  setSaveOfferArmed: (armed) => set({ saveOfferArmed: armed }),
+  setSaveOffer: (state) => set({ saveOffer: state }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),
