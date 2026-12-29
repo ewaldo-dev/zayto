@@ -1,7 +1,14 @@
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
-import { GoalProgressCard, NoticeBox, Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
+import {
+  GoalProgressCard,
+  NoticeBox,
+  Pill,
+  ResultHero,
+  ResultSummaryLayout,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
@@ -76,11 +83,8 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
     const awardedXp = completionResult?.awardedXp ?? 0;
 
     return (
-      <View style={styles.completeWrap}>
-        <ScrollView
-          contentContainerStyle={styles.completeBody}
-          showsVerticalScrollIndicator={false}
-        >
+      <ResultSummaryLayout
+        hero={
           <ResultHero
             icon={<CheckCircle2 size={34} color={allRight ? theme.oliveText : theme.primaryText} />}
             kicker="VERHAAL AFGEROND"
@@ -98,14 +102,14 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
                 style={styles.xpPill}
               />
             )}
+            <Text style={[styles.completeNote, { color: theme.textSecondary }]}>
+              {allRight
+                ? "Je hebt de rode draad en details van dit Surayt-verhaal goed begrepen."
+                : "Je hebt het hele verhaal doorgenomen. Lees het gerust nog eens rustig na met de audio erbij."}
+            </Text>
           </ResultHero>
-
-          <Text style={[styles.completeNote, { color: theme.textSecondary }]}>
-            {allRight
-              ? "Je hebt de rode draad en details van dit Surayt-verhaal goed begrepen."
-              : "Je hebt het hele verhaal doorgenomen. Lees het gerust nog eens rustig na met de audio erbij."}
-          </Text>
-
+        }
+        progress={
           <GoalProgressCard
             title="Dagdoel"
             meta={daily.metaNl}
@@ -113,37 +117,38 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
             hint={daily.hintNl}
             tone={daily.reached ? "olive" : "saffron"}
           />
-        </ScrollView>
+        }
+        actions={
+          <>
+            <SuryoyeButton
+              label="Terug naar leerpad"
+              variant="primary"
+              trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
+              accessibilityLabel="Terug naar leerpad"
+              onPress={onFinishToPath}
+              style={styles.fullWidthBtn}
+            />
 
-        <View style={styles.completeActions}>
-          <SuryoyeButton
-            label="Terug naar leerpad"
-            variant="primary"
-            trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
-            accessibilityLabel="Terug naar leerpad"
-            onPress={onFinishToPath}
-            style={styles.fullWidthBtn}
-          />
+            <SuryoyeButton
+              label="Teruglezen met vertaling"
+              variant="secondary"
+              icon={<BookOpen size={16} color={theme.textPrimary} />}
+              accessibilityLabel="Teruglezen met vertaling"
+              onPress={onOpenPostReview}
+              style={styles.fullWidthBtn}
+            />
 
-          <SuryoyeButton
-            label="Teruglezen met vertaling"
-            variant="secondary"
-            icon={<BookOpen size={16} color={theme.textPrimary} />}
-            accessibilityLabel="Teruglezen met vertaling"
-            onPress={onOpenPostReview}
-            style={styles.fullWidthBtn}
-          />
-
-          <SuryoyeButton
-            label="Verhaal opnieuw oefenen"
-            variant="ghost"
-            icon={<RotateCcw size={15} color={theme.textSecondary} />}
-            accessibilityLabel="Verhaal opnieuw oefenen"
-            onPress={onRestartStory}
-            style={styles.fullWidthBtn}
-          />
-        </View>
-      </View>
+            <SuryoyeButton
+              label="Verhaal opnieuw oefenen"
+              variant="ghost"
+              icon={<RotateCcw size={15} color={theme.textSecondary} />}
+              accessibilityLabel="Verhaal opnieuw oefenen"
+              onPress={onRestartStory}
+              style={styles.fullWidthBtn}
+            />
+          </>
+        }
+      />
     );
   }
 
@@ -245,17 +250,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
   },
-  completeWrap: {
-    flex: 1,
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    paddingTop: 28,
-    paddingBottom: 20,
-  },
-  completeBody: {
-    alignItems: "center",
-    gap: 10,
-  },
   xpPill: {
     alignSelf: "center",
     marginTop: 10,
@@ -266,8 +260,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     textAlign: "center",
     paddingHorizontal: 10,
-    marginTop: 4,
+    marginTop: 8,
   },
-  completeActions: { gap: 10 },
   fullWidthBtn: { width: "100%" },
 });

@@ -70,6 +70,26 @@ export default function ChapterStoryScreen() {
   );
   const canUseModalSentenceNl = canShowModalSentenceNl(ctrl.readingMode);
 
+  if (ctrl.phase === "complete") {
+    return (
+      <StoryComprehensionView
+        storyTitleNl={story.titleNl}
+        questions={ctrl.shuffledQuestions}
+        questionIndex={ctrl.questionIndex}
+        answersByQuestionId={ctrl.answersByQuestionId}
+        correctCount={ctrl.correctAnswersCount}
+        isComplete
+        completionResult={ctrl.completionResult}
+        onSelectAnswer={ctrl.handleSelectAnswer}
+        onAdvance={ctrl.handleAdvanceQuestion}
+        onReturnToStory={ctrl.returnToStoryFromQuestions}
+        onFinishToPath={handleBack}
+        onOpenPostReview={ctrl.handleOpenPostCompletionReview}
+        onRestartStory={ctrl.handleRestartStory}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScreenTopBar
@@ -117,7 +137,7 @@ export default function ChapterStoryScreen() {
         />
       )}
 
-      {(ctrl.phase === "questions" || ctrl.phase === "complete") && (
+      {ctrl.phase === "questions" && (
         <View style={[styles.mainWrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
           <StoryComprehensionView
             storyTitleNl={story.titleNl}
@@ -125,7 +145,7 @@ export default function ChapterStoryScreen() {
             questionIndex={ctrl.questionIndex}
             answersByQuestionId={ctrl.answersByQuestionId}
             correctCount={ctrl.correctAnswersCount}
-            isComplete={ctrl.phase === "complete"}
+            isComplete={false}
             completionResult={ctrl.completionResult}
             onSelectAnswer={ctrl.handleSelectAnswer}
             onAdvance={ctrl.handleAdvanceQuestion}
