@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native";
-import { EmptyStateView, Pill, SmoothProgressBar } from "@suryoye-ui";
+import { MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native";
+import { EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
+import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { SILENT_MODE_LABEL_NL } from "../../core/config/learningPreferencesCopy";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -54,7 +55,7 @@ export default function ScriptLessonScreen() {
 
   const progressPct = ctrl.showBriefing
     ? 0
-    : Math.round(((ctrl.stepIndex + 1) / Math.max(1, ctrl.queue.length)) * 100);
+    : computeUniqueStepProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
 
   const handleExit = () => {
     navigateBackOrReplace(router, "/(tabs)");
@@ -122,58 +123,60 @@ export default function ScriptLessonScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      {/* 1. Calm 3-Element Tunnel-Vision Top Bar: Back + Smooth Animated Bar + Neutral Mute */}
+      {/* 1. Calm Session Top Bar: Back + Smooth Animated Bar + Silent Toggle + Wrapping Mute Strip */}
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
-          <Pressable
-            onPress={exitGuard.requestExit}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Sluiten"
-          >
-            <ArrowLeft size={22} color={theme.textPrimary} />
-          </Pressable>
-
-          <SmoothProgressBar progressPct={progressPct} />
-
-          {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
-            <Pill
-              label="Spreken uit"
-              tone="elevated"
-              bordered
-              haptic
-              onPress={ctrl.handleUnmuteSpeakingSession}
-              accessibilityLabel="Spreken weer aanzetten"
-              leadingIcon={<MicOff size={14} color={theme.textSecondary} />}
-            />
-          )}
-
-          {!ctrl.showBriefing && ctrl.writingMutedForSession && (
-            <Pill
-              label="Schrijven uit"
-              tone="elevated"
-              bordered
-              haptic
-              onPress={ctrl.handleUnmuteWritingSession}
-              accessibilityLabel="Schrijven weer aanzetten"
-              leadingIcon={<PenOff size={14} color={theme.textSecondary} />}
-            />
-          )}
-
-          <Pill
-            label={ctrl.silentMode ? "Stil" : "Geluid"}
-            tone={ctrl.silentMode ? "elevated" : "neutral"}
-            bordered
-            onPress={ctrl.toggleSilent}
-            accessibilityRole="switch"
-            checked={ctrl.silentMode}
-            accessibilityLabel={SILENT_MODE_LABEL_NL}
-            leadingIcon={
-              ctrl.silentMode ? (
-                <VolumeX size={14} color={theme.textSecondary} />
-              ) : (
-                <Volume2 size={14} color={theme.textSecondary} />
-              )
+          <SessionTopBar
+            progressPct={progressPct}
+            onClose={exitGuard.requestExit}
+            closeIcon="back"
+            closeAccessibilityLabel="Sluiten"
+            rightSlot={
+              <Pill
+                label={ctrl.silentMode ? "Stil" : "Geluid"}
+                tone={ctrl.silentMode ? "elevated" : "neutral"}
+                bordered
+                onPress={ctrl.toggleSilent}
+                accessibilityRole="switch"
+                checked={ctrl.silentMode}
+                accessibilityLabel={SILENT_MODE_LABEL_NL}
+                leadingIcon={
+                  ctrl.silentMode ? (
+                    <VolumeX size={14} color={theme.textSecondary} />
+                  ) : (
+                    <Volume2 size={14} color={theme.textSecondary} />
+                  )
+                }
+              />
+            }
+            statusStrip={
+              (!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode) ||
+              (!ctrl.showBriefing && ctrl.writingMutedForSession) ? (
+                <>
+                  {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
+                    <Pill
+                      label="Spreken uit"
+                      tone="elevated"
+                      bordered
+                      haptic
+                      onPress={ctrl.handleUnmuteSpeakingSession}
+                      accessibilityLabel="Spreken weer aanzetten"
+                      leadingIcon={<MicOff size={14} color={theme.textSecondary} />}
+                    />
+                  )}
+                  {!ctrl.showBriefing && ctrl.writingMutedForSession && (
+                    <Pill
+                      label="Schrijven uit"
+                      tone="elevated"
+                      bordered
+                      haptic
+                      onPress={ctrl.handleUnmuteWritingSession}
+                      accessibilityLabel="Schrijven weer aanzetten"
+                      leadingIcon={<PenOff size={14} color={theme.textSecondary} />}
+                    />
+                  )}
+                </>
+              ) : undefined
             }
           />
         </View>

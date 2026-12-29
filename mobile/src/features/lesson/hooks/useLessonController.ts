@@ -24,6 +24,10 @@ import {
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
 import { suraytAudio } from "../../../engine/audio";
+import {
+  markProgressBackupDirty,
+  scheduleDeferredProgressBackupSync,
+} from "../../../core/backup/progressBackupService";
 import { recordLessonCompletion, recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
@@ -35,6 +39,7 @@ import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQui
 import { buildRetryLessonStep, persistLessonStepAttempt } from "../model/lessonAnswerPersister";
 import {
   LessonCompletionResolution,
+  LessonCompletionSnapshot,
   resolveLessonCompletionState,
   resolveLessonSessionMode,
 } from "../model/lessonCompletionModel";
@@ -56,6 +61,8 @@ export function useLessonController(
   const [initialLoaded] = useState(() => loadLessonRoundForMode(id, sessionMode, examKey, false));
   const [roundData, setRoundData] = useState<LessonRoundData | null>(initialLoaded.roundData);
   const [steps, setSteps] = useState<LessonStep[]>(initialLoaded.steps);
+  const [initialStepCount, setInitialStepCount] = useState<number>(initialLoaded.steps.length);
+  const [resolvedStepCount, setResolvedStepCount] = useState<number>(0);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [writingMutedForSession, setWritingMutedForSession] = useState(false);
   const writingMutedRef = useRef(false);
@@ -75,10 +82,14 @@ export function useLessonController(
   const [isCompleted, setIsCompleted] = useState(initialLoaded.isCompleted);
   const [completionResolution, setCompletionResolution] =
     useState<LessonCompletionResolution | null>(initialLoaded.completionResolution);
+  const [completionSnapshot, setCompletionSnapshot] = useState<LessonCompletionSnapshot | null>(
+    null
+  );
 
   const mountedRouteKeyRef = useRef<string>(routeKey);
   const completingRef = useRef<boolean>(false);
   const speakingCompletingRef = useRef<boolean>(false);
+  const lastAdvancedStepRef = useRef<string | null>(null);
   const d1OutcomeBySentenceRef = useRef<Record<string, boolean>>({});
 
   const currentStep = steps[currentIdx] ?? null;
@@ -126,7 +137,11 @@ export function useLessonController(
         const retryStep = buildRetryLessonStep(currentStep, roundData?.distractorPool ?? null);
         if (retryStep) {
           setSteps((prev) => [...prev, retryStep]);
+        } else {
+          setResolvedStepCount((prev) => prev + 1);
         }
+      } else {
+        setResolvedStepCount((prev) => prev + 1);
       }
     },
     [currentStep, roundData?.distractorPool, handlePlayAudio]
@@ -160,6 +175,8 @@ export function useLessonController(
       d1OutcomeBySentenceRef.current = {};
       setRoundData(loaded.roundData);
       setSteps(loaded.steps);
+      setInitialStepCount(loaded.steps.length);
+      setResolvedStepCount(0);
       setCurrentIdx(0);
       setSentenceBuildPicked([]);
       setTotalQuizAttempts(0);
@@ -167,6 +184,7 @@ export function useLessonController(
       setSpokenCountThisRun(0);
       setSessionSpeakingMuted(false);
       setCompletionResolution(loaded.completionResolution);
+      setCompletionSnapshot(null);
       setIsCompleted(loaded.isCompleted);
       resetSessionAnswerState();
     },
@@ -289,60 +307,83 @@ export function useLessonController(
   };
 
   const handleContinue = async (options?: { skipHaptic?: boolean }) => {
+    if (completingRef.current) return;
     if (!options?.skipHaptic) {
       triggerSelectionHaptic();
     }
     if (currentIdx + 1 < steps.length) {
+      const stepId = `${currentIdx}_${currentStep?.stepKey ?? ""}`;
+      if (lastAdvancedStepRef.current === stepId) return;
+      lastAdvancedStepRef.current = stepId;
+      if (!quizState.isAnswered && currentStep) {
+        setResolvedStepCount((prev) => prev + 1);
+      }
       setCurrentIdx((prev) => prev + 1);
       resetStepAnswerState();
       return;
     }
 
-    if (completingRef.current) return;
+    if (!quizState.isAnswered && currentStep) {
+      setResolvedStepCount((prev) => prev + 1);
+    }
     completingRef.current = true;
 
-    await quizState.waitForInFlightAnswer();
+    try {
+      await quizState.waitForInFlightAnswer();
 
-    const isPureRefresherRound =
-      sessionMode === "normal" &&
-      Boolean(roundData) &&
-      roundData!.batchWords.length > 0 &&
-      roundData!.refresherWordIds.length === roundData!.batchWords.length;
+      if (isRemediationMode && examKey && id) {
+        try {
+          const lessonList = roundData?.lesson
+            ? [roundData.lesson]
+            : lessonRepository.getAllWithProgress({ includeNonPath: true });
+          if (doesLessonMatchExamKey(id, examKey, lessonList)) {
+            examRepository.clearRemediation(examKey);
+          }
+        } catch {}
+      }
 
-    const liveSnapshot =
-      sessionMode === "normal" && id
-        ? readLiveCompletionSnapshot(id, roundData?.lesson.titleNl ?? "", 4)
-        : null;
-
-    const resolution = resolveLessonCompletionState({
-      mode: sessionMode,
-      snapshot: liveSnapshot,
-      fallbackTitleNl: roundData?.lesson.titleNl,
-      examKey,
-      isPureRefresherRound,
-      isEntryShortcut: false,
-    });
-
-    setCompletionResolution(resolution);
-    setIsCompleted(true);
-    triggerNotificationHaptic("success");
-    if (isRemediationMode && examKey && id) {
-      try {
-        const lessonList = roundData?.lesson
-          ? [roundData.lesson]
-          : lessonRepository.getAllWithProgress({ includeNonPath: true });
-        if (doesLessonMatchExamKey(id, examKey, lessonList)) {
-          examRepository.clearRemediation(examKey);
+      if (!isSpeakingCatchUpMode) {
+        try {
+          await recordLessonCompletion(15);
+          quizState.addSessionXp(15);
+        } catch (err) {
+          console.warn("Failed to record lesson completion XP:", err);
         }
-      } catch {}
+      } else {
+        markProgressBackupDirty();
+        scheduleDeferredProgressBackupSync((syncedAtMs) => {
+          useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
+        });
+      }
+
+      const isPureRefresherRound =
+        sessionMode === "normal" &&
+        Boolean(roundData) &&
+        roundData!.batchWords.length > 0 &&
+        roundData!.refresherWordIds.length === roundData!.batchWords.length;
+
+      const liveSnapshot =
+        sessionMode === "normal" && id
+          ? readLiveCompletionSnapshot(id, roundData?.lesson.titleNl ?? "", 4)
+          : null;
+
+      const resolution = resolveLessonCompletionState({
+        mode: sessionMode,
+        snapshot: liveSnapshot,
+        fallbackTitleNl: roundData?.lesson.titleNl,
+        examKey,
+        isPureRefresherRound,
+        isEntryShortcut: false,
+      });
+
+      setCompletionSnapshot(liveSnapshot);
+      setCompletionResolution(resolution);
+      setIsCompleted(true);
+      triggerNotificationHaptic("success");
+      useAppStore.getState().triggerPendingLevelUp();
+    } finally {
+      completingRef.current = false;
     }
-    if (!isSpeakingCatchUpMode) {
-      try {
-        await recordLessonCompletion(15);
-        quizState.addSessionXp(15);
-      } catch {}
-    }
-    useAppStore.getState().triggerPendingLevelUp();
   };
 
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
@@ -412,6 +453,8 @@ export function useLessonController(
     exitMessage,
     roundData,
     steps,
+    initialStepCount,
+    resolvedStepCount,
     currentIdx,
     currentStep,
     selectedOptionId: quizState.selectedOptionId,
@@ -432,6 +475,7 @@ export function useLessonController(
     silentMode: reviewSilentMode,
     isCompleted,
     completionResolution,
+    completionSnapshot,
     loadRound,
     handlePlayAudio,
     handleSelectOption: quizState.handleSelectOption,

@@ -9,6 +9,17 @@ import { useAppStore } from "../../../src/store/useAppStore";
 const mockResolveInitial = jest.fn();
 const mockSave = jest.fn();
 const mockCompleteOnboarding = jest.fn();
+const mockMarkBackupNoticeSeenAndDirty = jest.fn();
+const mockMarkProgressBackupDirty = jest.fn();
+const mockSetCloudBackupEnabled = jest.fn();
+const mockSyncProgressBackupSnapshot = jest.fn();
+
+jest.mock("../../../src/core/backup/progressBackupService", () => ({
+  markBackupNoticeSeenAndDirty: (...args: unknown[]) => mockMarkBackupNoticeSeenAndDirty(...args),
+  markProgressBackupDirty: (...args: unknown[]) => mockMarkProgressBackupDirty(...args),
+  setCloudBackupEnabled: (...args: unknown[]) => mockSetCloudBackupEnabled(...args),
+  syncProgressBackupSnapshot: (...args: unknown[]) => mockSyncProgressBackupSnapshot(...args),
+}));
 
 jest.mock("../../../src/core/db/repositories", () => ({
   userPreferencesRepository: {
@@ -21,6 +32,11 @@ jest.mock("../../../src/core/db/repositories", () => ({
 describe("userPreferencesActions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockSetCloudBackupEnabled.mockImplementation((enabled: boolean) => ({
+      enabled,
+      lastSyncedAtMs: enabled ? 123456 : null,
+    }));
+    mockSyncProgressBackupSnapshot.mockReturnValue(123456);
     useAppStore.getState().applyUserPreferences(DEFAULT_USER_PREFERENCES);
   });
 
@@ -128,5 +144,43 @@ describe("userPreferencesActions", () => {
     expect(useAppStore.getState().scriptSpeakingMode).toBe("focus");
     expect(warnSpy).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
+  });
+
+  test("completeOnboarding marks backup notice seen by default and skips marking when markBackupNoticeSeen is false", () => {
+    mockCompleteOnboarding.mockReturnValue({
+      onboarding: {
+        completed: true,
+        learnerProfile: "beginner",
+        legalAcceptedAt: null,
+        legalVersion: null,
+      },
+      preferences: { ...DEFAULT_USER_PREFERENCES, scriptAutoPlayAudio: true },
+    });
+
+    expect(
+      completeOnboardingWithPreferences({
+        learnerProfile: "beginner",
+        scriptAutoPlayAudio: true,
+        scriptSpeakingMode: "all",
+        cloudBackupEnabled: true,
+      })
+    ).toBe(true);
+    expect(mockMarkBackupNoticeSeenAndDirty).toHaveBeenCalledTimes(1);
+    expect(mockSetCloudBackupEnabled).toHaveBeenCalledWith(true);
+
+    mockMarkBackupNoticeSeenAndDirty.mockClear();
+    mockSetCloudBackupEnabled.mockClear();
+
+    expect(
+      completeOnboardingWithPreferences({
+        learnerProfile: "beginner",
+        scriptAutoPlayAudio: true,
+        scriptSpeakingMode: "silent",
+        cloudBackupEnabled: true,
+        markBackupNoticeSeen: false,
+      })
+    ).toBe(true);
+    expect(mockMarkBackupNoticeSeenAndDirty).not.toHaveBeenCalled();
+    expect(mockSetCloudBackupEnabled).toHaveBeenCalledWith(true);
   });
 });

@@ -24,17 +24,19 @@ describe("SummaryStatTile", () => {
       const tileNode = valueNode.parent;
 
       expect(tileNode?.props.accessible).toBe(true);
-      expect(valueNode.props.numberOfLines).toBe(1);
-      expect(valueNode.props.adjustsFontSizeToFit).toBe(true);
-      expect(valueNode.props.minimumFontScale).toBe(0.75);
+      expect(valueNode.props.numberOfLines).toBeUndefined();
       expect(labelNode.props.numberOfLines).toBeUndefined();
 
+      const tileStyle = StyleSheet.flatten(tileNode?.props.style) as {
+        justifyContent?: string;
+      };
       const valueStyle = StyleSheet.flatten(valueNode.props.style) as {
         color?: string;
         fontVariant?: string[];
       };
       const labelStyle = StyleSheet.flatten(labelNode.props.style) as { color?: string };
 
+      expect(tileStyle.justifyContent).toBe("flex-start");
       expect(valueStyle.color).toBe(expectedValueColor);
       expect(valueStyle.fontVariant).toEqual(["tabular-nums"]);
       expect(labelStyle.color).toBe(theme.textSecondary);

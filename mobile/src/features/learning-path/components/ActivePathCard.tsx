@@ -1,7 +1,9 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { useSuryoyeTheme } from "../../../theme/colors";
+import { SmoothProgressBar } from "@suryoye-ui";
+import { computeVisibleProgressPct } from "../../../core/progress/goalGradientModel";
+import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "../../../theme/typography";
 import { ActivePathCardModel } from "./activePathCardModel";
 
@@ -47,7 +49,9 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
   const sertoColor = titleColor;
   const metaColor = mutedInk;
   const arrowColor = mutedInk;
-  const trackColor = isDarkInk ? "rgba(35, 31, 28, 0.16)" : "rgba(255, 255, 255, 0.22)";
+  const trackColor = isDarkInk
+    ? withAlpha(theme.onSaffron, 0.16)
+    : withAlpha(theme.onPrimary, 0.22);
   const fillColor = titleColor;
 
   const hasProgress = typeof model.progressPercent === "number" && model.progressPercent > 0;
@@ -72,9 +76,7 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
         <View style={styles.row}>
           <View style={styles.textCol}>
             {Boolean(model.kickerNl) && (
-              <Text style={[styles.kicker, { color: kickerColor }]} numberOfLines={1}>
-                {model.kickerNl}
-              </Text>
+              <Text style={[styles.kicker, { color: kickerColor }]}>{model.kickerNl}</Text>
             )}
 
             <Text style={[styles.title, { color: titleColor }]} numberOfLines={2}>
@@ -103,9 +105,7 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
             )}
 
             {Boolean(model.metaNl) && (
-              <Text style={[styles.meta, { color: metaColor }]} numberOfLines={1}>
-                {model.metaNl}
-              </Text>
+              <Text style={[styles.meta, { color: metaColor }]}>{model.metaNl}</Text>
             )}
           </View>
 
@@ -113,17 +113,14 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
         </View>
 
         {hasProgress && (
-          <View style={[styles.edgeProgressTrack, { backgroundColor: trackColor }]}>
-            <View
-              style={[
-                styles.edgeProgressFill,
-                {
-                  backgroundColor: fillColor,
-                  width: `${Math.min(100, Math.max(0, model.progressPercent ?? 0))}%`,
-                },
-              ]}
-            />
-          </View>
+          <SmoothProgressBar
+            fullWidth
+            progressPct={computeVisibleProgressPct(model.progressPercent ?? 0, 100)}
+            trackColor={trackColor}
+            fillColor={fillColor}
+            height={3.5}
+            radius={0}
+          />
         )}
       </Pressable>
     </View>
@@ -148,6 +145,7 @@ const styles = StyleSheet.create({
   },
   textCol: {
     flex: 1,
+    minWidth: 0,
     paddingRight: 10,
   },
   kicker: {
@@ -196,12 +194,5 @@ const styles = StyleSheet.create({
   },
   arrow: {
     flexShrink: 0,
-  },
-  edgeProgressTrack: {
-    width: "100%",
-    height: 3.5,
-  },
-  edgeProgressFill: {
-    height: "100%",
   },
 });

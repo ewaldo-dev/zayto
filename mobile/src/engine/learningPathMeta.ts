@@ -86,11 +86,6 @@ export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | n
   );
 }
 
-export function getDisplayPhaseNumberForOrder(orderIndex: number): number | null {
-  const phase = findLearningPhaseForOrder(orderIndex);
-  return phase ? getDisplayPhaseNumber(phase.id) : null;
-}
-
 export const SHORT_LESSON_TITLES: Record<number, string> = {
   1: "Hallo & bedankt",
   2: "Ouders, oom & opa",

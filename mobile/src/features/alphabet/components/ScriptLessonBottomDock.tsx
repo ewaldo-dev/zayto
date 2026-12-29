@@ -2,9 +2,10 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from "lucide-react-native";
 import { SuryoyeButton } from "@suryoye-ui";
+import { MixedScriptText } from "../../../components/typography/MixedScriptText";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { SURAYT_FONTS } from "../../../theme/typography";
 
 export interface ScriptLessonBottomDockProps {
   kind: "intro" | "quiz";
@@ -85,17 +86,14 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
                   ) : (
                     <XCircle size={18} color={theme.errorText} />
                   )}
-                  <Text style={[styles.feedbackLine, { color: theme.textPrimary }]}>
-                    {explanationNl.split(/([\u0700-\u074F\u200D]+)/g).map((part, idx) =>
-                      /[\u0700-\u074F]/.test(part) ? (
-                        <Text key={idx} style={styles.inlineSerto}>
-                          {padSertoText(part)}
-                        </Text>
-                      ) : (
-                        part
-                      )
-                    )}
-                  </Text>
+                  <View style={styles.feedbackLineWrap}>
+                    <MixedScriptText
+                      text={explanationNl}
+                      fontSize={13}
+                      lineHeight={18}
+                      color={theme.textPrimary}
+                    />
+                  </View>
                 </View>
                 <SuryoyeButton
                   label={isLastStep ? "Bekijk resultaat" : "Volgende"}
@@ -143,9 +141,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     flexShrink: 0,
   },
-  backStepLabel: {
-    fontSize: 14,
-  },
   dockPrimaryFlex: {
     flex: 1,
     minWidth: 160,
@@ -165,17 +160,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  feedbackLine: {
+  feedbackLineWrap: {
     flex: 1,
     minWidth: 0,
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  inlineSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 19,
-    includeFontPadding: true,
   },
   dockHintWrap: {
     minHeight: 48,

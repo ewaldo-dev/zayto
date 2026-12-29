@@ -38,6 +38,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
     >
       <Pressable
         onPress={() => onOpenExam(action.examKey)}
+        accessibilityRole="button"
         style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
       >
         <View style={styles.heroTopRow}>
@@ -99,7 +100,11 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.saffron, shadowColor: theme.saffron }]}>
-      <Pressable onPress={targetRoute} style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}>
+      <Pressable
+        onPress={targetRoute}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
+      >
         <View style={styles.heroTopRow}>
           <View style={styles.kickerRow}>
             <Award size={14} color={theme.onSaffron} />

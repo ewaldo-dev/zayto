@@ -42,8 +42,11 @@ interface AppState extends UserPreferences {
   lastLevelUpActiveAtMs: number | null;
   xpGainEvent: XpGainEvent | null;
 
-  // In-app feedback state (hydrated from SQLite app_meta + feedback_outbox)
+  // In-app feedback & backup state (hydrated from SQLite app_meta + feedback_outbox)
   legalAccepted: boolean;
+  cloudBackupEnabled: boolean;
+  cloudBackupLastSyncedAtMs: number | null;
+  cloudBackupNoticeSeen: boolean;
   feedbackShakeEnabled: boolean;
   crashReportingEnabled: boolean;
   pendingFeedbackCount: number;
@@ -55,6 +58,9 @@ interface AppState extends UserPreferences {
   // Actions
   applyUserPreferences: (preferences: Partial<UserPreferences>) => void;
   setLegalAccepted: (accepted: boolean) => void;
+  setCloudBackupEnabled: (enabled: boolean) => void;
+  setCloudBackupLastSyncedAtMs: (timestampMs: number | null) => void;
+  setCloudBackupNoticeSeen: (seen: boolean) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setCrashReportingEnabled: (enabled: boolean) => void;
   setPendingFeedbackCount: (count: number) => void;
@@ -87,6 +93,9 @@ export const useAppStore = create<AppState>((set) => ({
   xpGainEvent: null,
 
   legalAccepted: false,
+  cloudBackupEnabled: true,
+  cloudBackupLastSyncedAtMs: null,
+  cloudBackupNoticeSeen: false,
   feedbackShakeEnabled: true,
   crashReportingEnabled: DEFAULT_CRASH_REPORTING_ENABLED,
   pendingFeedbackCount: 0,
@@ -115,6 +124,9 @@ export const useAppStore = create<AppState>((set) => ({
         : {}),
     }),
   setLegalAccepted: (accepted) => set({ legalAccepted: accepted }),
+  setCloudBackupEnabled: (enabled) => set({ cloudBackupEnabled: enabled }),
+  setCloudBackupLastSyncedAtMs: (timestampMs) => set({ cloudBackupLastSyncedAtMs: timestampMs }),
+  setCloudBackupNoticeSeen: (seen) => set({ cloudBackupNoticeSeen: seen }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),

@@ -78,6 +78,10 @@ function RootLayout() {
                 options={{ headerShown: false, gestureEnabled: false }}
               />
               <Stack.Screen
+                name="welcome-back"
+                options={{ headerShown: false, gestureEnabled: false }}
+              />
+              <Stack.Screen
                 name="exam/[key]"
                 options={{ headerShown: false, gestureEnabled: false }}
               />

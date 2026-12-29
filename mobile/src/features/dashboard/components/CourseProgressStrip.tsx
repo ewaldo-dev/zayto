@@ -1,194 +1,207 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Award, BookOpen, ChevronRight } from "lucide-react-native";
-import { Pill, SurfaceCard } from "@suryoye-ui";
+import { ChevronRight } from "lucide-react-native";
+import { SurfaceCard } from "@suryoye-ui";
+import { formatMilestoneProximityNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { TABULAR_NUMS } from "../../../theme/tokens";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../../engine/learningProgress";
 
 interface CourseProgressStripProps {
   progress: LearningProgressSnapshot;
+  compact?: boolean;
   onPress: () => void;
 }
 
-export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progress, onPress }) => {
+interface ProgressSegment {
+  key: string;
+  fillPct: number;
+}
+
+const EXAM_READY_SEGMENT_PCT = 80;
+const MIN_IN_PROGRESS_SEGMENT_PCT = 18;
+const MAX_IN_PROGRESS_SEGMENT_PCT = 68;
+
+function resolveInProgressPct(rawPct: number): number {
+  const safe = Number.isFinite(rawPct) ? rawPct : 0;
+  return Math.max(
+    MIN_IN_PROGRESS_SEGMENT_PCT,
+    Math.min(MAX_IN_PROGRESS_SEGMENT_PCT, Math.round(safe))
+  );
+}
+
+/**
+ * Dashboard phase progress card.
+ * - `compact={true}` (2-column Bento alongside DailyGoalStrip): ultra-minimal Option B2 layout
+ *   with vertically centered 8px olive segments and a calm secondary line only for exam status.
+ * - `compact={false}` (full-width when todayXp <= 0): shows full `"Fase X: <Titel>"` header
+ *   plus calm proximity (>= 50%) or exam status subtext.
+ * - Uses one calm olive family (`theme.oliveText`) over `theme.borderStrong` tracks, with an
+ *   honest 80% notch for `ready_for_exam`/`needs_remediation` chapters (Guardrail #8).
+ */
+export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
+  progress,
+  compact = false,
+  onPress,
+}) => {
   const theme = useSuryoyeTheme();
+
+  let titleNl: string;
+  let ratioNl: string;
+  let a11yLabel: string;
+  let statusSubtextNl: string | undefined;
+  let segments: ProgressSegment[];
 
   if (progress.isScriptGateActive && progress.scriptPhase) {
     const scriptPhase = progress.scriptPhase;
-    return (
-      <SurfaceCard
-        tone="elevated"
-        padding="sm"
-        onPress={onPress}
-        accessibilityLabel={`Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`}
-        style={styles.container}
-      >
-        <View style={styles.topRow}>
-          <Text style={[styles.phaseTitle, { color: theme.textPrimary }]}>Fase 1: Het schrift</Text>
-
-          <View style={styles.rightMeta}>
-            <Text style={[styles.chapterCount, { color: theme.textSecondary }]}>
-              {scriptPhase.completedCount}/{scriptPhase.totalCount}
-            </Text>
-            <ChevronRight size={14} color={theme.textMuted} />
-          </View>
-        </View>
-
-        <View style={styles.segmentsRow}>
-          {scriptPhase.lessons.map((item) => {
-            const isCompleted = item.state === "completed";
-            const isActive = item.state === "active";
-            const isInProgress = item.state === "in_progress";
-
-            return (
-              <View
-                key={item.lesson.id}
-                style={[
-                  styles.segmentTrack,
-                  {
-                    backgroundColor: isCompleted ? theme.olive : theme.surface,
-                    borderWidth: isActive ? 1.5 : 0,
-                    borderColor: isActive ? theme.primary : "transparent",
-                  },
-                ]}
-              >
-                {isInProgress && (
-                  <View
-                    style={[
-                      styles.segmentPartialFill,
-                      {
-                        width: "50%",
-                        backgroundColor: theme.primary,
-                      },
-                    ]}
-                  />
-                )}
-              </View>
-            );
-          })}
-
-          <View
-            style={[
-              styles.phaseNode,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-              },
-            ]}
-          >
-            <BookOpen size={11} color={theme.textMuted} />
-          </View>
-        </View>
-      </SurfaceCard>
+    const isScriptReady = scriptPhase.completedCount >= scriptPhase.totalCount;
+    const fullProximityNl = formatMilestoneProximityNl(
+      scriptPhase.completedCount,
+      scriptPhase.totalCount,
+      "les",
+      "lessen",
+      "Fasetoets 1"
     );
+
+    titleNl = compact ? "Fase 1" : "Fase 1: Het schrift";
+    ratioNl = `${scriptPhase.completedCount}/${scriptPhase.totalCount}`;
+    statusSubtextNl = compact ? (isScriptReady ? "Fasetoets klaar" : undefined) : fullProximityNl;
+    a11yLabel = `Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
+    segments = scriptPhase.lessons.map((item) => ({
+      key: item.lesson.id,
+      fillPct:
+        item.state === "completed"
+          ? 100
+          : item.state === "in_progress" || (item.state === "active" && item.bestScore !== null)
+            ? resolveInProgressPct(item.bestScore ?? 50)
+            : 0,
+    }));
+  } else {
+    const currentPhase = progress.currentPhase;
+    if (!currentPhase || progress.totalChaptersCount === 0) {
+      return null;
+    }
+
+    const displayPhaseNumber = getDisplayPhaseNumber(currentPhase.phase.id);
+    const phaseExamPassed = currentPhase.phaseExamPassed;
+    const phaseExamReady = currentPhase.isPhaseExamReady;
+    const phasePendingExamsCount = currentPhase.lessons.filter(
+      (lesson) =>
+        lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation"
+    ).length;
+    const pendingExamsCount =
+      phasePendingExamsCount > 0 ? phasePendingExamsCount : progress.pendingExamsCount;
+    const pendingExamLabel =
+      pendingExamsCount === 1 ? "Toets klaar" : `${pendingExamsCount} toetsen klaar`;
+
+    const fullProximityNl = phaseExamPassed
+      ? undefined
+      : formatMilestoneProximityNl(
+          currentPhase.passedChapters,
+          currentPhase.totalChapters,
+          "hoofdstuk",
+          "hoofdstukken",
+          `Fasetoets ${displayPhaseNumber}`
+        );
+
+    titleNl = compact
+      ? `Fase ${displayPhaseNumber}`
+      : `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}`;
+    ratioNl = `${currentPhase.passedChapters}/${currentPhase.totalChapters}`;
+
+    if (phaseExamPassed) {
+      statusSubtextNl = "Fase behaald";
+    } else if (phaseExamReady) {
+      statusSubtextNl = compact ? "Fasetoets klaar" : fullProximityNl;
+    } else if (pendingExamsCount > 0) {
+      statusSubtextNl = pendingExamLabel;
+    } else if (!compact) {
+      statusSubtextNl = fullProximityNl;
+    }
+
+    a11yLabel = `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
+
+    segments = currentPhase.lessons.map((lesson) => {
+      if (lesson.chapterState === "passed") {
+        return { key: lesson.id, fillPct: 100 };
+      }
+      if (lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation") {
+        return { key: lesson.id, fillPct: EXAM_READY_SEGMENT_PCT };
+      }
+      if (lesson.chapterState === "in_progress") {
+        return { key: lesson.id, fillPct: resolveInProgressPct(lesson.progressPercent) };
+      }
+      return { key: lesson.id, fillPct: 0 };
+    });
   }
 
-  const currentPhase = progress.currentPhase;
-
-  if (!currentPhase || progress.totalChaptersCount === 0) {
-    return null;
-  }
-
-  const displayPhaseNumber = getDisplayPhaseNumber(currentPhase.phase.id);
-  const phaseExamPassed = currentPhase.phaseExamPassed;
-  const phaseExamReady = currentPhase.isPhaseExamReady;
-
-  const pendingExamLabel =
-    progress.pendingExamsCount === 1 ? "Toets klaar" : `${progress.pendingExamsCount} toetsen`;
-  const pendingExamA11y =
-    progress.pendingExamsCount > 0
-      ? progress.pendingExamsCount === 1
-        ? ", 1 toets staat klaar"
-        : `, ${progress.pendingExamsCount} toetsen staan klaar`
-      : "";
+  const segmentHeight = compact && !statusSubtextNl && segments.length < 5 ? 8 : 6;
+  const segmentRadius = segmentHeight / 2;
 
   return (
     <SurfaceCard
       tone="elevated"
       padding="sm"
       onPress={onPress}
-      accessibilityLabel={`Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${pendingExamA11y}`}
-      style={styles.container}
+      accessibilityLabel={a11yLabel}
+      style={styles.card}
     >
-      <View style={styles.topRow}>
-        <Text style={[styles.phaseTitle, { color: theme.textPrimary }]}>
-          Fase {displayPhaseNumber}: {currentPhase.phase.title}
-        </Text>
-
-        <View style={styles.rightMeta}>
-          <Text style={[styles.chapterCount, { color: theme.textSecondary }]}>
-            {currentPhase.passedChapters}/{currentPhase.totalChapters}
-          </Text>
-          <ChevronRight size={14} color={theme.textMuted} />
+      <View
+        style={styles.inner}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        <View style={styles.topRow}>
+          <Text style={[styles.phaseTitle, { color: theme.textPrimary }]}>{titleNl}</Text>
+          <View style={styles.rightMeta}>
+            <Text style={[styles.chapterCount, { color: theme.textSecondary }]}>{ratioNl}</Text>
+            <ChevronRight size={14} color={theme.textMuted} />
+          </View>
         </View>
-      </View>
 
-      {progress.pendingExamsCount > 0 && (
-        <View style={styles.badgeRow}>
-          <Pill size="xs" tone="primary" label={pendingExamLabel} />
-        </View>
-      )}
+        <View style={[styles.bodyArea, compact && styles.compactBodyArea]}>
+          <View style={[styles.segmentsRow, compact && styles.compactSegmentsRow]}>
+            {segments.map((segment) => {
+              const isFull = segment.fillPct >= 100;
+              const isPartial = segment.fillPct > 0 && segment.fillPct < 100;
 
-      <View style={styles.segmentsRow}>
-        {currentPhase.lessons.map((lesson) => {
-          const isPassed = lesson.chapterState === "passed";
-          const isExamPending =
-            lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation";
-          const isInProgress = lesson.chapterState === "in_progress";
-
-          return (
-            <View
-              key={lesson.id}
-              style={[
-                styles.segmentTrack,
-                {
-                  backgroundColor: isPassed
-                    ? theme.olive
-                    : isExamPending
-                      ? theme.primary
-                      : theme.surface,
-                },
-              ]}
-            >
-              {isInProgress && (
+              return (
                 <View
+                  key={segment.key}
                   style={[
-                    styles.segmentPartialFill,
+                    styles.segmentTrack,
                     {
-                      width: `${Math.max(12, lesson.progressPercent)}%`,
-                      backgroundColor: theme.primary,
+                      height: segmentHeight,
+                      borderRadius: segmentRadius,
+                      backgroundColor: isFull ? theme.oliveIndicator : theme.borderStrong,
                     },
                   ]}
-                />
-              )}
-            </View>
-          );
-        })}
+                >
+                  {isPartial && (
+                    <View
+                      style={[
+                        styles.segmentPartialFill,
+                        {
+                          width: `${segment.fillPct}%`,
+                          minWidth: segmentHeight,
+                          borderRadius: segmentRadius,
+                          backgroundColor: theme.oliveIndicator,
+                        },
+                      ]}
+                    />
+                  )}
+                </View>
+              );
+            })}
+          </View>
 
-        <View
-          style={[
-            styles.phaseNode,
-            {
-              backgroundColor: phaseExamPassed
-                ? theme.olive
-                : phaseExamReady
-                  ? theme.saffron
-                  : theme.surface,
-              borderColor: phaseExamPassed
-                ? theme.olive
-                : phaseExamReady
-                  ? theme.saffronIndicator
-                  : theme.border,
-            },
-          ]}
-        >
-          <Award
-            size={11}
-            color={
-              phaseExamPassed ? theme.onOlive : phaseExamReady ? theme.onSaffron : theme.textMuted
-            }
-          />
+          {statusSubtextNl ? (
+            <Text style={[styles.statusSubtext, { color: theme.textSecondary }]}>
+              {statusSubtextNl}
+            </Text>
+          ) : null}
         </View>
       </View>
     </SurfaceCard>
@@ -196,64 +209,69 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 14,
+  card: {
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+  },
+  inner: {
+    flex: 1,
+    justifyContent: "space-between",
+    gap: 10,
   },
   topRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 8,
-    gap: 8,
+    columnGap: 6,
+    rowGap: 2,
   },
   phaseTitle: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     lineHeight: 18,
     flex: 1,
     minWidth: 0,
   },
-  badgeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 6,
-    marginTop: -2,
-    marginBottom: 8,
-  },
   rightMeta: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 2,
     flexShrink: 0,
     paddingTop: 1,
   },
   chapterCount: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
+    lineHeight: 16,
+    fontVariant: [...TABULAR_NUMS],
+  },
+  bodyArea: {
+    justifyContent: "center",
+    gap: 8,
+  },
+  compactBodyArea: {
+    minHeight: 38,
   },
   segmentsRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
+  compactSegmentsRow: {
+    gap: 4,
+  },
   segmentTrack: {
     flex: 1,
-    height: 6,
-    borderRadius: 999,
     overflow: "hidden",
   },
   segmentPartialFill: {
     height: "100%",
-    borderRadius: 999,
   },
-  phaseNode: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
+  statusSubtext: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

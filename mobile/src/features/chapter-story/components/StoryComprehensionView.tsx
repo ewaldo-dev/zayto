@@ -1,7 +1,9 @@
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
-import { Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
+import { GoalProgressCard, Pill, ResultHero, SuryoyeButton } from "@suryoye-ui";
+import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
+import { useAppStore } from "../../../store/useAppStore";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -46,6 +48,9 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
   onRestartStory,
 }) => {
   const theme = useSuryoyeTheme();
+  const todayXp = useAppStore((s) => s.todayXp);
+  const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
 
   useStoreReviewPrompt({
     eligible: isComplete && questions.length > 0 && correctCount === questions.length,
@@ -100,6 +105,14 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
               ? "Je hebt de rode draad en details van dit Surayt-verhaal goed begrepen."
               : "Je hebt het hele verhaal doorgenomen. Lees het gerust nog eens rustig na met de audio erbij."}
           </Text>
+
+          <GoalProgressCard
+            title="Dagdoel"
+            meta={daily.metaNl}
+            progressPct={daily.pct}
+            hint={daily.hintNl}
+            tone={daily.reached ? "olive" : "saffron"}
+          />
         </ScrollView>
 
         <View style={styles.completeActions}>
@@ -128,7 +141,6 @@ export const StoryComprehensionView: React.FC<StoryComprehensionViewProps> = ({
             accessibilityLabel="Verhaal opnieuw oefenen"
             onPress={onRestartStory}
             style={styles.fullWidthBtn}
-            labelStyle={{ color: theme.textSecondary }}
           />
         </View>
       </View>

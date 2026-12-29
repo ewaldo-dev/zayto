@@ -1,16 +1,18 @@
 import { useCallback } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
+import { CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
 import {
   AudioIconButton,
   EmptyStateView,
   Pill,
-  SmoothProgressBar,
+  PressableScale,
+  SessionTopBar,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -20,7 +22,6 @@ import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
-import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { AlphabetPracticeSummary } from "./components/AlphabetPracticeSummary";
 import { useAlphabetPracticeController } from "./hooks/useAlphabetPracticeController";
@@ -65,6 +66,7 @@ export default function AlphabetPracticeScreen() {
       <AlphabetPracticeSummary
         correctCount={ctrl.correctCount}
         totalCount={ctrl.questions.length}
+        earnedXp={ctrl.sessionXp}
         onRestart={ctrl.handleRestart}
         onBack={handleBack}
       />
@@ -73,46 +75,50 @@ export default function AlphabetPracticeScreen() {
 
   const current = ctrl.current;
   const isAnswered = ctrl.selectedId !== null;
-  const progressPct = computeQuizProgressPct(ctrl.currentIndex, ctrl.questions.length, isAnswered);
+  const progressPct = computeUniqueStepProgressPct(
+    ctrl.currentIndex + (isAnswered ? 1 : 0),
+    ctrl.questions.length
+  );
   const isCorrect = ctrl.selectedId === current?.correctOptionId;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Pressable
-          onPress={exitGuard.requestExit}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Terug"
-        >
-          <ArrowLeft size={22} color={theme.textPrimary} />
-        </Pressable>
-        <SmoothProgressBar progressPct={progressPct} height={7} radius={4} />
-        <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
-          {ctrl.currentIndex + 1}/{ctrl.questions.length}
-        </Text>
-        {ctrl.writingMuted && ctrl.quizFocus !== "write" && (
-          <Pressable
-            onPress={ctrl.handleUnmuteWriting}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Schrijven weer aanzetten"
-          >
-            <PenOff size={18} color={theme.textMuted} />
-          </Pressable>
-        )}
-        <Pressable
-          onPress={ctrl.toggleSilent}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen"}
-        >
-          {ctrl.silentMode ? (
-            <VolumeX size={20} color={theme.textMuted} />
-          ) : (
-            <Volume2 size={20} color={theme.primaryText} />
-          )}
-        </Pressable>
+        <SessionTopBar
+          progressPct={progressPct}
+          onClose={exitGuard.requestExit}
+          closeIcon="back"
+          closeAccessibilityLabel="Terug"
+          rightSlot={
+            <>
+              <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
+                {ctrl.currentIndex + 1}/{ctrl.questions.length}
+              </Text>
+              {ctrl.writingMuted && ctrl.quizFocus !== "write" && (
+                <PressableScale
+                  onPress={ctrl.handleUnmuteWriting}
+                  accessibilityRole="button"
+                  accessibilityLabel="Schrijven weer aanzetten"
+                  style={styles.headerIconBtn}
+                >
+                  <PenOff size={18} color={theme.textMuted} />
+                </PressableScale>
+              )}
+              <PressableScale
+                onPress={ctrl.toggleSilent}
+                accessibilityRole="button"
+                accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen"}
+                style={styles.headerIconBtn}
+              >
+                {ctrl.silentMode ? (
+                  <VolumeX size={20} color={theme.textMuted} />
+                ) : (
+                  <Volume2 size={20} color={theme.primaryText} />
+                )}
+              </PressableScale>
+            </>
+          }
+        />
       </View>
 
       {current && (
@@ -276,6 +282,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     ...centeredContentStyle,
+  },
+  headerIconBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   stepCounter: {
     fontFamily: SURAYT_FONTS.latinBold,

@@ -115,6 +115,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
   const [currentIdx, setCurrentIdx] = useState(0);
 
   const [isCompleted, setIsCompleted] = useState(false);
+  const [resolvedCardCount, setResolvedCardCount] = useState(0);
   const [firstTryTotal, setFirstTryTotal] = useState(0);
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [remainingWordDueCount, setRemainingWordDueCount] = useState(0);
@@ -122,6 +123,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
 
   const retriedItemIdsRef = useRef<Set<string>>(new Set());
   const isFinishingRef = useRef(false);
+  const lastAdvancedStepRef = useRef<string | null>(null);
   const mountedRouteKeyRef = useRef(routeKey);
 
   const currentStep = steps[currentIdx] ?? null;
@@ -152,7 +154,11 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
               isRetry: true,
             } as ReviewStep,
           ]);
+        } else {
+          setResolvedCardCount((n) => n + 1);
         }
+      } else {
+        setResolvedCardCount((n) => n + 1);
       }
 
       if (!silentMode) {
@@ -244,6 +250,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     const next = buildInitialBatch(mode, silentMode, writingMutedForSession);
     retriedItemIdsRef.current = new Set();
     isFinishingRef.current = false;
+    lastAdvancedStepRef.current = null;
     setBatchMeta({
       steps: next.steps,
       initialCardCount: next.steps.length,
@@ -251,6 +258,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
       initialScriptCount: next.scriptCount,
     });
     setCurrentIdx(0);
+    setResolvedCardCount(0);
     setIsCompleted(false);
     setFirstTryTotal(0);
     setFirstTryCorrect(0);
@@ -286,6 +294,9 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
   const handleNext = async () => {
     triggerSelectionHaptic();
     if (currentIdx + 1 < steps.length) {
+      const stepId = `${currentIdx}_${steps[currentIdx]?.stepKey ?? ""}`;
+      if (lastAdvancedStepRef.current === stepId) return;
+      lastAdvancedStepRef.current = stepId;
       setCurrentIdx((n) => n + 1);
       resetStepAnswerState();
       return;
@@ -294,22 +305,31 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     if (isFinishingRef.current) return;
     isFinishingRef.current = true;
 
-    await quizState.waitForInFlightAnswer();
-
-    // Complete round cleanly with bonus XP and summary view (never infinite loop)
     try {
-      await recordLessonCompletion(ROUND_COMPLETION_BONUS_XP);
-      quizState.addSessionXp(ROUND_COMPLETION_BONUS_XP);
-      useAppStore.getState().triggerPendingLevelUp();
-    } catch {
-      // Ignore transient XP bonus errors
+      await quizState.waitForInFlightAnswer();
+
+      // Complete round cleanly with bonus XP and summary view (never infinite loop)
+      try {
+        await recordLessonCompletion(ROUND_COMPLETION_BONUS_XP);
+        quizState.addSessionXp(ROUND_COMPLETION_BONUS_XP);
+        useAppStore.getState().triggerPendingLevelUp();
+      } catch {
+        // Ignore transient XP bonus errors
+      }
+      try {
+        const includeScript = !studyContentRepository.isScriptPhaseSkipped();
+        setRemainingWordDueCount(analyticsRepository.getVocabularyBreakdown().dueNowCount);
+        setRemainingScriptDueCount(
+          includeScript ? analyticsRepository.getDueScriptReviewCount(Date.now(), true) : 0
+        );
+      } catch {
+        setRemainingWordDueCount(0);
+        setRemainingScriptDueCount(0);
+      }
+      setIsCompleted(true);
+    } finally {
+      isFinishingRef.current = false;
     }
-    const includeScript = !studyContentRepository.isScriptPhaseSkipped();
-    setRemainingWordDueCount(analyticsRepository.getVocabularyBreakdown().dueNowCount);
-    setRemainingScriptDueCount(
-      includeScript ? analyticsRepository.getDueScriptReviewCount(Date.now(), true) : 0
-    );
-    setIsCompleted(true);
   };
 
   const exitItemLabel =
@@ -326,6 +346,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
   return {
     steps,
     initialCardCount,
+    resolvedCardCount,
     initialWordCount,
     initialScriptCount,
     currentIdx,

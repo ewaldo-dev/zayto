@@ -7,6 +7,7 @@ import {
   triggerSelectionHaptic,
 } from "../../../src/core/utils/hapticsUtils";
 import { SuryoyeButton, SuryoyeButtonVariant } from "@suryoye-ui";
+import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
@@ -28,6 +29,7 @@ describe("SuryoyeButton", () => {
     ["growth", theme.olive, theme.onOlive],
     ["saffron", theme.saffron, theme.onSaffron],
     ["terracotta", theme.terracotta, theme.onTerracotta],
+    ["error", theme.error, theme.onError],
     ["ghost", "transparent", theme.textPrimary],
   ])("renders %s variant with WCAG tokens", async (variant, expectedBg, expectedInk) => {
     const { getByRole, getByText } = await render(
@@ -173,5 +175,24 @@ describe("SuryoyeButton", () => {
     await rerender(<SuryoyeButton label="Test" haptic="success" onPress={onPress} />);
     await fireEvent.press(getByRole("button"));
     expect(triggerNotificationHaptic).toHaveBeenCalledWith("success");
+  });
+
+  test("renders error variant with dark mode WCAG tokens", async () => {
+    const darkTheme = buildSuryoyeTheme("dark");
+    useAppStore.setState({ themeMode: "dark" });
+    const { getByRole, getByText, unmount } = await render(
+      <SuryoyeButton label="Wis" variant="error" onPress={jest.fn()} />
+    );
+    try {
+      const buttonStyle = StyleSheet.flatten(getByRole("button").props.style) as {
+        backgroundColor?: string;
+      };
+      const labelStyle = StyleSheet.flatten(getByText("Wis").props.style) as { color?: string };
+      expect(buttonStyle.backgroundColor).toBe(darkTheme.error);
+      expect(labelStyle.color).toBe(darkTheme.onError);
+    } finally {
+      await unmount();
+      useAppStore.setState({ themeMode: "light" });
+    }
   });
 });

@@ -1,6 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, Mic, ShieldCheck, WifiOff } from "lucide-react-native";
-import { SurfaceCard } from "@suryoye-ui";
+import { Check } from "lucide-react-native";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 
@@ -12,12 +11,6 @@ interface OnboardingWelcomeStepProps {
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
 }
-
-const TRUST_POINTS = [
-  { key: "account", icon: ShieldCheck, labelNl: "Geen account nodig" },
-  { key: "offline", icon: WifiOff, labelNl: "Voortgang blijft lokaal op je toestel" },
-  { key: "mic", icon: Mic, labelNl: "Spraakopnames verlaten je telefoon nooit" },
-] as const;
 
 export function OnboardingWelcomeStep({
   theme,
@@ -56,33 +49,7 @@ export function OnboardingWelcomeStep({
         Je begint met kleine rondes van 2 tot 3 letters, helemaal op jouw eigen tempo.
       </Text>
 
-      <SurfaceCard
-        testID="onboarding-trust-card"
-        tone="surface"
-        padding="sm"
-        style={[styles.trustCard, compact && styles.trustCardCompact]}
-      >
-        {TRUST_POINTS.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <View key={item.key} style={styles.trustRow}>
-              <IconComponent size={15} color={theme.oliveText} strokeWidth={2.1} />
-              <Text style={[styles.trustText, { color: theme.textSecondary }]}>{item.labelNl}</Text>
-            </View>
-          );
-        })}
-      </SurfaceCard>
-
-      <View
-        style={[
-          styles.consentCard,
-          compact && styles.consentCardCompact,
-          {
-            backgroundColor: legalAccepted ? theme.primarySoft : theme.surfaceElevated,
-            borderColor: legalAccepted ? theme.primary : theme.border,
-          },
-        ]}
-      >
+      <View style={[styles.consentBlock, compact && styles.consentBlockCompact]}>
         <Pressable
           onPress={onToggleLegal}
           accessibilityRole="checkbox"
@@ -107,22 +74,12 @@ export function OnboardingWelcomeStep({
         </Pressable>
 
         <View style={styles.consentLinksRow}>
-          <Pressable
-            onPress={onOpenPrivacy}
-            accessibilityRole="link"
-            hitSlop={6}
-            style={styles.consentLinkBtn}
-          >
+          <Pressable onPress={onOpenPrivacy} accessibilityRole="link" style={styles.consentLinkBtn}>
             <Text style={[styles.consentLink, { color: theme.primaryText }]}>
               Privacyverklaring
             </Text>
           </Pressable>
-          <Pressable
-            onPress={onOpenTerms}
-            accessibilityRole="link"
-            hitSlop={6}
-            style={styles.consentLinkBtn}
-          >
+          <Pressable onPress={onOpenTerms} accessibilityRole="link" style={styles.consentLinkBtn}>
             <Text style={[styles.consentLink, { color: theme.primaryText }]}>
               Gebruikersvoorwaarden
             </Text>
@@ -172,6 +129,8 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 29,
     textAlign: "center",
+    maxWidth: 260,
+    alignSelf: "center",
     marginBottom: 8,
   },
   titleCompact: {
@@ -190,45 +149,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
-  trustCard: {
+  consentBlock: {
     width: "100%",
-    gap: 8,
-    marginTop: 18,
+    marginTop: 36,
+    gap: 4,
   },
-  trustCardCompact: {
-    marginTop: 12,
-    gap: 6,
-  },
-  trustRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  trustText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
-    flex: 1,
-  },
-  consentCard: {
-    width: "100%",
-    borderRadius: 14,
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    marginTop: 14,
-    gap: 10,
-  },
-  consentCardCompact: {
-    marginTop: 10,
-    paddingVertical: 10,
-    gap: 8,
+  consentBlockCompact: {
+    marginTop: 24,
+    gap: 2,
   },
   consentCheckRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 32,
+    minHeight: 44,
   },
   checkbox: {
     width: 22,
@@ -247,14 +181,15 @@ const styles = StyleSheet.create({
   consentLinksRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 16,
+    columnGap: 16,
     paddingLeft: 34,
   },
   consentLinkBtn: {
-    paddingVertical: 2,
+    minHeight: 44,
+    justifyContent: "center",
   },
   consentLink: {
-    fontFamily: SURAYT_FONTS.latinBold,
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     textDecorationLine: "underline",
   },

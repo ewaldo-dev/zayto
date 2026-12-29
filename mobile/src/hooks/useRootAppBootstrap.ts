@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { initializeDatabase } from "../db/client";
-import { feedbackRepository, studyContentRepository } from "../core/db/repositories";
+import { consumeFreshDatabaseImportFlag, initializeDatabase } from "../db/client";
+import {
+  reconcileBackupOnStartup,
+  resetProgressBackupRuntimeState,
+  syncProgressBackupSnapshot,
+} from "../core/backup/progressBackupService";
+import {
+  feedbackRepository,
+  progressBackupRepository,
+  studyContentRepository,
+} from "../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
@@ -39,6 +48,19 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
     }
     initializeDatabase()
       .then(() => {
+        const wasFreshDbImport = consumeFreshDatabaseImportFlag();
+        let backupStartup = {
+          restoredFromBackup: false,
+          showWelcomeBack: false,
+          backupEnabled: true,
+          lastSyncedAtMs: null as number | null,
+        };
+        try {
+          backupStartup = reconcileBackupOnStartup(wasFreshDbImport);
+        } catch (backupErr) {
+          console.warn("Failed to reconcile progress backup on startup:", backupErr);
+        }
+
         let hydratedByDevSeed = false;
         if (__DEV__) {
           try {
@@ -52,6 +74,14 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         }
         if (!hydratedByDevSeed) {
           hydrateUserPreferencesFromDb();
+        } else {
+          resetProgressBackupRuntimeState();
+          backupStartup = {
+            restoredFromBackup: false,
+            showWelcomeBack: progressBackupRepository.isWelcomeBackPending(),
+            backupEnabled: progressBackupRepository.getBackupEnabled(),
+            lastSyncedAtMs: progressBackupRepository.getLastSyncedAtMs(),
+          };
         }
         try {
           syncUserStatsFromDb();
@@ -60,6 +90,9 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
           const legalAccepted = Boolean(prefs.legalAcceptedAt);
           const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
           store.setLegalAccepted(legalAccepted);
+          store.setCloudBackupEnabled(backupStartup.backupEnabled);
+          store.setCloudBackupLastSyncedAtMs(backupStartup.lastSyncedAtMs);
+          store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
           store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
           store.setCrashReportingEnabled(crashReportingEnabled);
           syncSentryActivation(legalAccepted, crashReportingEnabled);
@@ -87,7 +120,8 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
     };
   }, [dbRetryToken]);
 
-  // Automatic midnight & foreground sync of todayXp, totalXp, and streak
+  // Automatic midnight & foreground sync of todayXp, totalXp, and streak;
+  // checkpoint WAL (TRUNCATE) and sync local backup snapshot on background only.
   useEffect(() => {
     if (!dbReady) return;
     const sub = AppState.addEventListener("change", (nextState) => {
@@ -96,6 +130,15 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
           syncUserStatsFromDb();
           if (useAppStore.getState().legalAccepted) {
             void feedbackSyncService.flushPending();
+          }
+        } catch {}
+      } else if (nextState === "background") {
+        try {
+          const syncedAtMs = syncProgressBackupSnapshot({
+            checkpointMode: "TRUNCATE",
+          });
+          if (syncedAtMs !== null) {
+            useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
           }
         } catch {}
       }

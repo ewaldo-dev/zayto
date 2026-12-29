@@ -1,18 +1,15 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowRight, CheckCircle2, Flame, Sparkles } from "lucide-react-native";
+import { StyleSheet } from "react-native";
+import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react-native";
 import {
+  GoalProgressCard,
   ResultHero,
-  SectionHeader,
-  SmoothProgressBar,
+  ResultSummaryLayout,
   SummaryStatTile,
-  SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
-import { SURAYT_FONTS } from "../../../theme/typography";
+import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { centeredContentStyle } from "../../../theme/layout";
 import { useAppStore } from "../../../store/useAppStore";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
@@ -57,8 +54,8 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const mixLabel =
     wordCount > 0 && scriptCount > 0 ? "Woorden en tekens" : scriptCount > 0 ? "Tekens" : "Woorden";
 
-  const dailyPct = Math.min(100, Math.round((todayXp / Math.max(1, dailyGoalXp)) * 100));
-  const dailyGoalReached = todayXp >= dailyGoalXp;
+  const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
+  const goalTitle = currentStreak > 0 ? `Dagdoel (${currentStreak}d reeks)` : "Dagdoel";
   const allDueFinished = mode === "due" && remainingDueCount === 0;
 
   useStoreReviewPrompt({
@@ -72,11 +69,8 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   ).totalCount;
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
-    >
-      <ScrollView contentContainerStyle={styles.wrapper}>
+    <ResultSummaryLayout
+      hero={
         <ResultHero
           icon={
             allDueFinished ? (
@@ -95,105 +89,64 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
           }
           tone="olive"
           size="lg"
-          style={styles.hero}
         />
-
-        <View style={styles.kpiRow}>
+      }
+      stats={
+        <>
           <SummaryStatTile value={cardCount} label={mixLabel} tone="olive" />
           <SummaryStatTile value={`${accuracy}%`} label="Goed" tone="primary" />
           <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
-        </View>
-
-        <SurfaceCard tone="elevated" padding="md" style={styles.goalCard}>
-          <SectionHeader
-            variant="title"
-            icon={
-              <Flame
-                size={15}
-                color={dailyGoalReached ? theme.oliveText : theme.saffronText}
-                fill={dailyGoalReached ? theme.olive : theme.saffronText}
-              />
-            }
-            title={`Dagdoel (${currentStreak}d reeks)`}
-            right={
-              <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
-                {todayXp} / {dailyGoalXp} XP
-              </Text>
-            }
-            style={styles.goalHeader}
-          />
-          <SmoothProgressBar
-            fullWidth
-            progressPct={Math.max(dailyPct, todayXp > 0 ? 5 : 0)}
-            trackColor={theme.surface}
-            fillColor={dailyGoalReached ? theme.olive : theme.saffronIndicator}
-            height={7}
-          />
-        </SurfaceCard>
-
-        <View style={styles.actions}>
-          {canContinueDue ? (
-            <>
+        </>
+      }
+      progress={
+        <GoalProgressCard
+          title={goalTitle}
+          meta={daily.metaNl}
+          progressPct={daily.pct}
+          hint={daily.hintNl}
+          tone={daily.reached ? "olive" : "saffron"}
+        />
+      }
+      actions={
+        canContinueDue ? (
+          <>
+            <SuryoyeButton
+              label={`Nog een ronde (${nextRoundSize})`}
+              variant="growth"
+              trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
+              onPress={onNextRound}
+              style={styles.fullWidthBtn}
+            />
+            <SuryoyeButton
+              label="Klaar"
+              variant="secondary"
+              onPress={onFinish}
+              style={styles.fullWidthBtn}
+            />
+          </>
+        ) : (
+          <>
+            <SuryoyeButton
+              label="Klaar"
+              variant="growth"
+              onPress={onFinish}
+              style={styles.fullWidthBtn}
+            />
+            {mode === "early" && (
               <SuryoyeButton
-                label={`Nog een ronde (${nextRoundSize})`}
-                variant="growth"
-                trailingIcon={<ArrowRight size={18} color={theme.onOlive} />}
+                label="Nog een rondje"
+                variant="secondary"
                 onPress={onNextRound}
                 style={styles.fullWidthBtn}
               />
-              <SuryoyeButton
-                label="Klaar"
-                variant="secondary"
-                onPress={onFinish}
-                style={styles.fullWidthBtn}
-              />
-            </>
-          ) : (
-            <>
-              <SuryoyeButton
-                label="Klaar"
-                variant="growth"
-                onPress={onFinish}
-                style={styles.fullWidthBtn}
-              />
-              {mode === "early" && (
-                <SuryoyeButton
-                  label="Nog een rondje"
-                  variant="secondary"
-                  onPress={onNextRound}
-                  style={styles.fullWidthBtn}
-                />
-              )}
-            </>
-          )}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+            )}
+          </>
+        )
+      }
+    />
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
-  wrapper: {
-    flexGrow: 1,
-    ...centeredContentStyle,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 20,
-  },
-  hero: {
-    marginBottom: 22,
-  },
-  kpiRow: { flexDirection: "row", gap: 10, width: "100%", marginBottom: 14 },
-  goalCard: {
-    width: "100%",
-    marginBottom: 22,
-  },
-  goalHeader: {
-    marginBottom: 8,
-  },
-  goalMeta: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  actions: { width: "100%", gap: 10 },
   fullWidthBtn: { width: "100%" },
 });

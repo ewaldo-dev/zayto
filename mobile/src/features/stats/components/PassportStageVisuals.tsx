@@ -1,14 +1,12 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { EmptyStateView, SectionHeader } from "@suryoye-ui";
+import { CircularProgressRing, EmptyStateView, SectionHeader } from "@suryoye-ui";
+import { normalizeSegmentedBarPcts } from "../../../core/progress/goalGradientModel";
 import { VocabularyBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
-
-const ACTIVE_RING_R = 13;
-const ACTIVE_RING_CIRCUMFERENCE = 2 * Math.PI * ACTIVE_RING_R;
 
 export const PassportSealSvg: React.FC<{ size?: number }> = ({ size = 32 }) => {
   const theme = useSuryoyeTheme();
@@ -46,33 +44,17 @@ export const PassportSealSvg: React.FC<{ size?: number }> = ({ size = 32 }) => {
 
 export const ActiveProgressRingSvg: React.FC<{ ratio: number }> = ({ ratio }) => {
   const theme = useSuryoyeTheme();
-  const clamped = Math.max(0.08, Math.min(1, ratio));
-  const dashOffset = ACTIVE_RING_CIRCUMFERENCE * (1 - clamped);
+  const safePct = Number.isFinite(ratio) ? Math.max(0, Math.min(100, ratio * 100)) : 0;
   return (
-    <Svg width={32} height={32} viewBox="0 0 32 32">
-      <Circle
-        cx={16}
-        cy={16}
-        r={ACTIVE_RING_R}
-        stroke={theme.primarySoft}
-        strokeWidth={2.8}
-        fill="none"
-      />
-      <Circle
-        cx={16}
-        cy={16}
-        r={ACTIVE_RING_R}
-        stroke={theme.primary}
-        strokeWidth={2.8}
-        strokeLinecap="round"
-        strokeDasharray={`${ACTIVE_RING_CIRCUMFERENCE} ${ACTIVE_RING_CIRCUMFERENCE}`}
-        strokeDashoffset={dashOffset}
-        rotation={-90}
-        origin="16, 16"
-        fill="none"
-      />
-      <Circle cx={16} cy={16} r={3.5} fill={theme.primary} />
-    </Svg>
+    <CircularProgressRing
+      progressPct={safePct}
+      size={32}
+      strokeWidth={2.8}
+      trackColor={theme.primarySoft}
+      fillColor={theme.primaryIndicator}
+    >
+      <View style={[styles.activeRingDot, { backgroundColor: theme.primaryIndicator }]} />
+    </CircularProgressRing>
   );
 };
 
@@ -93,6 +75,10 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
   const newWordsCount = hasWords ? Math.max(0, totalWords - learnedWords) : 0;
   const masteredPct = hasWords ? (breakdown.masteredCount / totalWords) * 100 : 0;
   const inProgressPct = hasWords ? (inProgressWords / totalWords) * 100 : 0;
+  const [visibleMasteredPct, visibleInProgressPct] = normalizeSegmentedBarPcts([
+    masteredPct,
+    inProgressPct,
+  ]);
 
   return (
     <View style={[styles.sectionBlock, styles.vocabDivider, { borderTopColor: theme.border }]}>
@@ -110,20 +96,30 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
 
       {hasWords ? (
         <>
-          <View style={[styles.vocabTrack, { backgroundColor: theme.surface }]}>
-            {masteredPct > 0 && (
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Woordenschat: ${learnedWords} van ${totalWords} woorden`}
+            accessibilityValue={{
+              min: 0,
+              max: 100,
+              now: Math.round((learnedWords / totalWords) * 100),
+            }}
+            style={[styles.vocabTrack, { backgroundColor: theme.surface }]}
+          >
+            {visibleMasteredPct > 0 && (
               <View
                 style={[
                   styles.vocabSegment,
-                  { width: `${masteredPct}%`, backgroundColor: theme.olive },
+                  { width: `${visibleMasteredPct}%`, backgroundColor: theme.oliveIndicator },
                 ]}
               />
             )}
-            {inProgressPct > 0 && (
+            {visibleInProgressPct > 0 && (
               <View
                 style={[
                   styles.vocabSegment,
-                  { width: `${inProgressPct}%`, backgroundColor: theme.saffronIndicator },
+                  { width: `${visibleInProgressPct}%`, backgroundColor: theme.saffronIndicator },
                 ]}
               />
             )}
@@ -131,7 +127,7 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
 
           <View style={styles.vocabLegend}>
             <View style={styles.vocabLegendItem}>
-              <View style={[styles.vocabDot, { backgroundColor: theme.olive }]} />
+              <View style={[styles.vocabDot, { backgroundColor: theme.oliveIndicator }]} />
               <Text style={[styles.vocabCount, { color: theme.textPrimary }]}>
                 {breakdown.masteredCount.toLocaleString("nl-NL")}
               </Text>
@@ -168,6 +164,11 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
 };
 
 const styles = StyleSheet.create({
+  activeRingDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
   sectionBlock: {
     gap: 10,
   },

@@ -94,6 +94,9 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     const indicators = [
       theme.goldBorder,
       theme.saffronIndicator,
+      theme.oliveIndicator,
+      theme.primaryIndicator,
+      theme.switchTrackOff,
       theme.primaryText,
       theme.terracottaText,
       theme.oliveText,
@@ -123,9 +126,26 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     );
   });
 
-  test("Pill error tone and ExamWarningBanner errorText on surfaceElevated achieve >= 4.5:1", () => {
+  test("Pill error tone, failedBanner, and ExamWarningBanner errorText achieve >= 4.5:1", () => {
     expect(contrastRatio(theme.errorText, theme.surfaceElevated)).toBeGreaterThanOrEqual(
       WCAG_AA_TEXT_RATIO
+    );
+    const failedBannerBg = compositeToHex(theme.terracottaSoft, theme.surfaceElevated);
+    expect(contrastRatio(theme.errorText, failedBannerBg)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+    const failedBannerOnSurface = compositeToHex(theme.terracottaSoft, theme.surface);
+    expect(contrastRatio(theme.errorText, failedBannerOnSurface)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+  });
+
+  test("switch track and thumb tokens meet >= 3.0:1 non-text contrast", () => {
+    expect(contrastRatio(theme.onPrimary, theme.primary)).toBeGreaterThanOrEqual(
+      WCAG_AA_NON_TEXT_RATIO
+    );
+    expect(contrastRatio(theme.switchTrackOff, theme.surface)).toBeGreaterThanOrEqual(
+      WCAG_AA_NON_TEXT_RATIO
     );
   });
 });

@@ -1,0 +1,107 @@
+import {
+  examRepository,
+  scriptSpeakingRepository,
+  studyContentRepository,
+} from "../../../core/db/repositories";
+import { recordLessonCompletion } from "../../../engine/tracker";
+import {
+  resolveScriptPhaseSummary,
+  SCRIPT_PASS_THRESHOLD_PCT,
+  ScriptLessonDeck,
+} from "../engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
+import type { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
+
+export interface CompleteScriptLessonParams {
+  deck: ScriptLessonDeck;
+  finalCorrect: number;
+  finalSpeakBonusXp: number;
+  isSpeakingCatchUpMode: boolean;
+  isRemediationMode: boolean;
+  isWeakMode: boolean;
+  examKey?: string;
+  allScriptItemIds: string[];
+  pendingSpeakPersist: Promise<unknown>;
+}
+
+/**
+ * Computes final script lesson summary metrics and persists completion state,
+ * remediation clearance, and remaining XP after any in-flight speaking writes.
+ */
+export async function completeScriptLessonSession({
+  deck,
+  finalCorrect,
+  finalSpeakBonusXp,
+  isSpeakingCatchUpMode,
+  isRemediationMode,
+  isWeakMode,
+  examKey,
+  allScriptItemIds,
+  pendingSpeakPersist,
+}: CompleteScriptLessonParams): Promise<ScriptLessonSummaryMeta> {
+  const persistAfterPendingSpeak = async (remainingXp: number, label: string) => {
+    try {
+      await pendingSpeakPersist;
+      await recordLessonCompletion(remainingXp);
+    } catch (err) {
+      console.warn(label, err);
+    }
+  };
+
+  if (isSpeakingCatchUpMode) {
+    const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
+    const earnedXp = finalSpeakBonusXp > 0 ? Math.max(5, finalSpeakBonusXp) : 0;
+    const remainingXp = Math.max(0, earnedXp - finalSpeakBonusXp);
+    if (earnedXp > 0) {
+      await persistAfterPendingSpeak(remainingXp, "Failed to record speaking catch-up XP:");
+    }
+    return {
+      accuracyPct: 100,
+      passed: true,
+      earnedXp,
+      spokenCoverage: {
+        spoken: speakingSummary.spokenCount,
+        total: speakingSummary.totalCount,
+      },
+    };
+  }
+
+  const totalBase = Math.max(1, deck.totalQuizQuestions);
+  const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
+  const earnedXp = Math.max(
+    10,
+    finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
+  );
+  const remainingLessonXp = Math.max(0, earnedXp - finalSpeakBonusXp);
+  let passed = isRemediationMode || isWeakMode ? true : accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
+  let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
+
+  try {
+    if (isRemediationMode) {
+      examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
+    } else if (!isWeakMode) {
+      const res = studyContentRepository.recordScriptLessonCompletion(
+        deck.lesson.id,
+        accuracyPct,
+        SCRIPT_PASS_THRESHOLD_PCT
+      );
+      passed = res.passed;
+      const progressMap = studyContentRepository.getScriptLessonProgress();
+      const phaseSummary = resolveScriptPhaseSummary(progressMap, false);
+      scriptProgress = {
+        completedLessons: phaseSummary.completedCount,
+        totalLessons: phaseSummary.totalCount,
+      };
+    }
+  } catch (err) {
+    console.warn("Failed to record script lesson completion state:", err);
+  }
+
+  await persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:");
+  return {
+    accuracyPct,
+    passed,
+    earnedXp,
+    scriptProgress,
+  };
+}

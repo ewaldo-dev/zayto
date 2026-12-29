@@ -85,6 +85,24 @@ export const DEV_PRESETS = {
   sentence_rtl_test: atChapter(5, "in_progress", { todayXp: 65, streakDays: 7 }),
   story_stress_test: chapterPreset(PART_2_CORE_END, { level: 11, todayXp: 0, streakDays: 0 }),
 
+  // Welcome back (simulated OS backup restore)
+  welcome_back_script: scriptPreset(
+    { completedCount: 3 },
+    { totalXp: 180, todayXp: 0, streakDays: 0, welcomeBackPending: true }
+  ),
+  welcome_back_chapter: atChapter(3, "in_progress", {
+    level: 3,
+    todayXp: 55,
+    streakDays: 5,
+    welcomeBackPending: true,
+  }),
+  welcome_back_complete: chapterPreset(PART_2_CORE_END, {
+    level: 12,
+    todayXp: 0,
+    streakDays: 0,
+    welcomeBackPending: true,
+  }),
+
   // Main course milestones
   mid_phase_1: atChapter(3, "in_progress", { level: 3, todayXp: 55 }),
   chapter_3_exam_ready: atChapter(3, "ready_for_exam", { level: 3, todayXp: 55 }),

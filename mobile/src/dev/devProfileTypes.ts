@@ -75,6 +75,8 @@ export interface DevPresetConfig {
   onboardingMicMode?: DevOnboardingMicMode;
   /** Marks onboarding + legal consent complete even when no learning progress is seeded. */
   onboardingCompleted?: boolean;
+  /** Simulates a restored OS backup landing on /welcome-back with backup notice marked seen. */
+  welcomeBackPending?: boolean;
   /** Optional SRS due/struggle seeding for review lobby screenshots and testing. */
   reviewDue?: DevReviewDueConfig;
 }
@@ -105,5 +107,6 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   passedPhaseExams: number[];
   onboardingMicMode: DevOnboardingMicMode;
   onboardingCompleted: boolean;
+  welcomeBackPending: boolean;
   reviewDue: ResolvedReviewDueConfig;
 }

@@ -1,0 +1,193 @@
+import React from "react";
+import { fireEvent, render } from "@testing-library/react-native";
+import WelcomeBackScreen from "../../../src/features/onboarding/WelcomeBackScreen";
+import { useAppStore } from "../../../src/store/useAppStore";
+
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
+  SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
+const mockReplace = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ replace: mockReplace }),
+}));
+
+const mockResetProgressAndDeleteBackup = jest.fn();
+const mockMarkProgressBackupDirty = jest.fn();
+jest.mock("../../../src/core/backup/progressBackupService", () => ({
+  resetProgressAndDeleteBackup: () => mockResetProgressAndDeleteBackup(),
+  markProgressBackupDirty: () => mockMarkProgressBackupDirty(),
+}));
+
+const mockSetWelcomeBackPending = jest.fn();
+const mockGetAllWithProgress = jest.fn();
+const mockGetAllResults = jest.fn(() => ({}));
+const mockGetActiveSessionSummaries = jest.fn(() => []);
+const mockGetScriptLessonProgress = jest.fn(() => ({}));
+const mockIsScriptPhaseSkipped = jest.fn(() => false);
+const mockGetVocabularyBreakdown = jest.fn(() => ({
+  learningCount: 5,
+  reviewCount: 4,
+  masteredCount: 3,
+  dueNowCount: 2,
+  newCount: 100,
+}));
+const mockGetScriptLearnedCount = jest.fn(() => 0);
+
+jest.mock("../../../src/core/db/repositories", () => ({
+  progressBackupRepository: {
+    setWelcomeBackPending: (pending: boolean) => mockSetWelcomeBackPending(pending),
+  },
+  lessonRepository: {
+    getAllWithProgress: () => mockGetAllWithProgress(),
+  },
+  examRepository: {
+    getAllResults: () => mockGetAllResults(),
+    getActiveSessionSummaries: () => mockGetActiveSessionSummaries(),
+  },
+  studyContentRepository: {
+    getScriptLessonProgress: () => mockGetScriptLessonProgress(),
+    isScriptPhaseSkipped: () => mockIsScriptPhaseSkipped(),
+  },
+  analyticsRepository: {
+    getVocabularyBreakdown: () => mockGetVocabularyBreakdown(),
+    getScriptLearnedCount: () => mockGetScriptLearnedCount(),
+  },
+  feedbackRepository: {
+    getShakeEnabled: () => true,
+    getCrashReportingEnabled: () => false,
+  },
+}));
+
+const mockHydrateUserPreferencesFromDb = jest.fn();
+jest.mock("../../../src/core/preferences/userPreferencesActions", () => ({
+  hydrateUserPreferencesFromDb: () => mockHydrateUserPreferencesFromDb(),
+}));
+
+const mockSyncUserStatsFromDb = jest.fn();
+jest.mock("../../../src/engine/tracker", () => ({
+  syncUserStatsFromDb: () => mockSyncUserStatsFromDb(),
+}));
+
+const mockResolveLearningProgress = jest.fn();
+jest.mock("../../../src/engine/learningProgress", () => ({
+  resolveLearningProgress: (...args: unknown[]) => mockResolveLearningProgress(...args),
+}));
+
+jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
+  syncSentryActivation: jest.fn(),
+}));
+
+describe("WelcomeBackScreen", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetAllWithProgress.mockReturnValue([
+      { id: "lesson_03_slomo", orderIndex: 1, titleNl: "Begroeten", chapterState: "passed" },
+      { id: "lesson_04_iqartho", orderIndex: 2, titleNl: "Familie", chapterState: "unlocked" },
+    ]);
+    mockResolveLearningProgress.mockReturnValue({
+      primaryAction: {
+        kind: "lesson",
+        lesson: { id: "lesson_04_iqartho", orderIndex: 2, titleNl: "Familie" },
+      },
+    });
+    useAppStore.setState({
+      totalXp: 340,
+      currentStreak: 0,
+      legalAccepted: true,
+      cloudBackupEnabled: false,
+      cloudBackupLastSyncedAtMs: 1700000000000,
+    });
+  });
+
+  test("renders official Serto greeting, resume point, and 2-tile row without streak pill when streak is 0", async () => {
+    const { getByTestId, getByText, queryByTestId, queryByText } = await render(
+      <WelcomeBackScreen />
+    );
+
+    expect(getByText(/ܒܫܰܝܢܐ/)).toBeTruthy();
+    expect(getByText("Welkom terug")).toBeTruthy();
+    expect(getByText("Verder bij: Les 2: Ouders, oom & opa")).toBeTruthy();
+    expect(getByText("Woorden")).toBeTruthy();
+    expect(getByText("Hoofdstuk")).toBeTruthy();
+    expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
+    expect(queryByTestId("welcome-back-streak-pill")).toBeNull();
+    expect(queryByText(/reeks/i)).toBeNull();
+  });
+
+  test("renders streak pill in header with 2 stat tiles and completed-course fallback when all chapters passed", async () => {
+    useAppStore.setState({ totalXp: 1500, currentStreak: 7 });
+    mockResolveLearningProgress.mockReturnValue({
+      primaryAction: { kind: "completed" },
+    });
+
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+
+    expect(getByTestId("welcome-back-streak-pill")).toBeTruthy();
+    expect(getByText("7 dagen reeks")).toBeTruthy();
+    expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
+    expect(getByText("Alle hoofdstukken afgerond. Klaar om te herhalen.")).toBeTruthy();
+  });
+
+  test("renders action-oriented Part 1 resume text and short script stat labels", async () => {
+    mockGetAllWithProgress.mockReturnValue([
+      { id: "lesson_03_slomo", orderIndex: 1, titleNl: "Begroeten", chapterState: "locked" },
+    ]);
+    mockGetVocabularyBreakdown.mockReturnValue({
+      learningCount: 0,
+      reviewCount: 0,
+      masteredCount: 0,
+      dueNowCount: 0,
+      newCount: 100,
+    });
+    mockGetScriptLearnedCount.mockReturnValue(14);
+    mockGetScriptLessonProgress.mockReturnValue({
+      script_01_letters_a: { status: "completed", bestScore: 100, updatedAt: 1000 },
+      script_02_letters_b: { status: "completed", bestScore: 95, updatedAt: 2000 },
+      script_03_letters_c: { status: "completed", bestScore: 90, updatedAt: 3000 },
+    });
+    mockResolveLearningProgress.mockReturnValue({
+      primaryAction: {
+        kind: "script_lesson",
+        lesson: { id: "script_04_joining_forms", order: 4, titleNl: "Verbindingsvormen" },
+      },
+    });
+    useAppStore.setState({ totalXp: 120, currentStreak: 1 });
+
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+
+    expect(getByText("1 dag reeks")).toBeTruthy();
+    expect(getByText("Verder bij: Deel 1, schriftles 4 van 6")).toBeTruthy();
+    expect(getByText("Letters")).toBeTruthy();
+    expect(getByText("Schriftlessen")).toBeTruthy();
+    expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
+  });
+
+  test("Verder leren clears welcome_back_pending without marking backup dirty and navigates to tabs", async () => {
+    const { getByTestId } = await render(<WelcomeBackScreen />);
+
+    await fireEvent.press(getByTestId("welcome-back-continue-btn"));
+
+    expect(mockSetWelcomeBackPending).toHaveBeenCalledWith(false);
+    expect(mockMarkProgressBackupDirty).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
+  });
+
+  test("Opnieuw beginnen opens confirmation sheet and resets progress + Zustand cleanly on confirm", async () => {
+    const { getByTestId } = await render(<WelcomeBackScreen />);
+
+    await fireEvent.press(getByTestId("welcome-back-reset-trigger"));
+    await fireEvent.press(getByTestId("welcome-back-reset-confirm"));
+
+    expect(mockResetProgressAndDeleteBackup).toHaveBeenCalledTimes(1);
+    expect(mockHydrateUserPreferencesFromDb).toHaveBeenCalledTimes(1);
+    expect(mockSyncUserStatsFromDb).toHaveBeenCalledTimes(1);
+    const state = useAppStore.getState();
+    expect(state.legalAccepted).toBe(false);
+    expect(state.cloudBackupEnabled).toBe(true);
+    expect(state.cloudBackupLastSyncedAtMs).toBeNull();
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
+  });
+});

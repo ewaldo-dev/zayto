@@ -118,6 +118,7 @@ jest.mock("react-native-reanimated", () => {
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
     cancelAnimation: jest.fn(),
+    withDelay: (_delay: number, value: unknown) => value,
     withTiming: jest.fn(<T>(toValue: T) => toValue),
     withSpring: jest.fn(<T>(toValue: T) => toValue),
     withSequence: <T>(...values: T[]) => values[values.length - 1],
@@ -145,6 +146,32 @@ jest.mock("react-native-keyboard-controller", () => ({
     addListener: jest.fn(() => ({ remove: jest.fn() })),
   },
 }));
+
+jest.mock("react-native-svg", () => {
+  const SvgMock = ({
+    children,
+    ...props
+  }: {
+    children?: mockReact.ReactNode;
+    [key: string]: unknown;
+  }) => mockReact.createElement(mockView, props, children);
+
+  return {
+    __esModule: true,
+    default: SvgMock,
+    Svg: SvgMock,
+    Circle: SvgMock,
+    G: SvgMock,
+    Path: SvgMock,
+    Polygon: SvgMock,
+    Rect: SvgMock,
+    Ellipse: SvgMock,
+    Line: SvgMock,
+    Defs: SvgMock,
+    LinearGradient: SvgMock,
+    Stop: SvgMock,
+  };
+});
 
 jest.mock("lucide-react-native", () => {
   const iconStubCache = new Map<string, () => null>();

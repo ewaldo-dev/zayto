@@ -109,6 +109,7 @@ function buildDisabledProfile(
     passedPhaseExams: [],
     onboardingMicMode: "system",
     onboardingCompleted: false,
+    welcomeBackPending: false,
     reviewDue: { dueWordCount: 0, struggleWordCount: 0, listeningPassed: false },
   };
 }
@@ -266,6 +267,9 @@ export function resolveDevExperienceConfig(
   const onboardingCompleted = Boolean(
     fileConfig.onboardingCompleted ?? presetBase?.onboardingCompleted ?? false
   );
+  const welcomeBackPending = Boolean(
+    fileConfig.welcomeBackPending ?? presetBase?.welcomeBackPending ?? false
+  );
   const reviewDue = normalizeReviewDue(fileConfig.reviewDue ?? presetBase?.reviewDue);
 
   return {
@@ -280,6 +284,7 @@ export function resolveDevExperienceConfig(
     passedPhaseExams,
     onboardingMicMode,
     onboardingCompleted,
+    welcomeBackPending,
     reviewDue,
   };
 }
@@ -297,6 +302,7 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     chapters: profile.chapters,
     passedPhaseExams: profile.passedPhaseExams,
     onboardingCompleted: profile.onboardingCompleted,
+    welcomeBackPending: profile.welcomeBackPending,
     reviewDue: profile.reviewDue,
   });
 }

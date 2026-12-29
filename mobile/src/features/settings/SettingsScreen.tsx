@@ -1,9 +1,13 @@
-import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { ComponentRef, useRef } from "react";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useLocalSearchParams } from "expo-router";
+import Animated from "react-native-reanimated";
 import {
   AlertTriangle,
   BookOpen,
+  Cloud,
+  CloudOff,
   CloudUpload,
   FileText,
   Info,
@@ -33,14 +37,18 @@ import { getScriptDisplayModeSummaryNl } from "../../core/config/scriptDisplayMo
 import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { RADII } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
+import { BackupInfoSheet } from "./components/BackupInfoSheet";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
+import { useBackupRowHighlight } from "./hooks/useBackupRowHighlight";
 import { useSettingsController } from "./hooks/useSettingsController";
+import { formatBackupTimestampRelative } from "./model/backupTimestampFormatter";
 
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy
@@ -49,7 +57,27 @@ import { useSettingsController } from "./hooks/useSettingsController";
 export default function SettingsScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { highlightAnimatedStyle, handlePrivacySectionLayout } = useBackupRowHighlight({
+    enabled: focus === "backup" && !ctrl.isWeb,
+    isDark: theme.isDark,
+    scrollViewRef,
+  });
+
   const scriptModeSublabel = `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
+  const isIos = Platform.OS === "ios";
+  const osBackupName = isIos ? "iCloud-back-up" : "Google-back-up";
+  const backupSublabel = ctrl.cloudBackupEnabled
+    ? `Via je eigen ${osBackupName}`
+    : "Uitgeschakeld, blijft alleen op dit toestel";
+  const backupMetaText = ctrl.cloudBackupEnabled
+    ? ctrl.cloudBackupLastSyncedAtMs !== null
+      ? `Klaargezet ${formatBackupTimestampRelative(ctrl.cloudBackupLastSyncedAtMs)}`
+      : ctrl.hasAnyXp
+        ? "Wordt klaargezet bij je volgende sessie"
+        : "Wordt klaargezet na je eerste les"
+    : undefined;
 
   return (
     <SafeAreaView
@@ -58,7 +86,11 @@ export default function SettingsScreen() {
     >
       <SettingsTopBar title="Instellingen" />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <SettingsSection title="Leervoorkeuren">
           <SettingsToggleRow
             icon={
@@ -241,7 +273,40 @@ export default function SettingsScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection title="Privacy en gegevens">
+        <SettingsSection title="Privacy en gegevens" onLayout={handlePrivacySectionLayout}>
+          {!ctrl.isWeb ? (
+            <View>
+              <Animated.View
+                testID="settings-backup-highlight-overlay"
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  styles.backupHighlightOverlay,
+                  { backgroundColor: theme.oliveSoft },
+                  highlightAnimatedStyle,
+                ]}
+              />
+              <SettingsToggleRow
+                testID="settings-backup-row"
+                icon={
+                  ctrl.cloudBackupEnabled ? (
+                    <Cloud size={19} color={theme.oliveText} />
+                  ) : (
+                    <CloudOff size={19} color={theme.textSecondary} />
+                  )
+                }
+                label="Back-up van voortgang"
+                sublabel={backupSublabel}
+                metaText={backupMetaText}
+                noticeText={ctrl.backupErrorNotice ?? undefined}
+                onInfoPress={ctrl.openBackupInfoSheet}
+                infoAccessibilityLabel="Hoe werkt dit? Tik voor uitleg"
+                value={ctrl.cloudBackupEnabled}
+                onValueChange={ctrl.handleToggleCloudBackup}
+                accessibilityLabel="Back-up van voortgang"
+              />
+            </View>
+          ) : null}
           <SettingsToggleRow
             icon={<ShieldCheck size={19} color={theme.textSecondary} />}
             label="Anonieme crashrapporten"
@@ -255,6 +320,7 @@ export default function SettingsScreen() {
             value={ctrl.crashReportingEnabled}
             onValueChange={ctrl.handleToggleCrashReporting}
             accessibilityLabel="Anonieme crashrapporten"
+            showDivider={!ctrl.isWeb}
           />
           <SettingsActionRow
             icon={<FileText size={19} color={theme.textSecondary} />}
@@ -297,6 +363,11 @@ export default function SettingsScreen() {
         scriptMode={ctrl.scriptMode}
         onSelectScriptMode={ctrl.handleSelectScriptMode}
         onClose={ctrl.closeScriptModeSheet}
+      />
+      <BackupInfoSheet
+        visible={ctrl.backupInfoSheetOpen}
+        isIos={isIos}
+        onClose={ctrl.closeBackupInfoSheet}
       />
     </SafeAreaView>
   );
@@ -363,5 +434,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: "center",
     marginTop: 4,
+  },
+  backupHighlightOverlay: {
+    borderTopLeftRadius: RADII.surfaceCard,
+    borderTopRightRadius: RADII.surfaceCard,
   },
 });

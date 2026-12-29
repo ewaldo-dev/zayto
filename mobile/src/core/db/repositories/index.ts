@@ -4,6 +4,7 @@ import { ChapterStoryRepository } from "./ChapterStoryRepository";
 import { ExamRepository } from "./ExamRepository";
 import { FeedbackRepository } from "./FeedbackRepository";
 import { LessonRepository } from "./LessonRepository";
+import { ProgressBackupRepository } from "./ProgressBackupRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
 import { StoreReviewRepository } from "./StoreReviewRepository";
@@ -66,6 +67,10 @@ export {
   LessonWithProgress,
   LessonRoundData,
 } from "./LessonRepository";
+export {
+  ProgressBackupRepository,
+  RestoreProgressSnapshotResult,
+} from "./ProgressBackupRepository";
 export {
   AnalyticsRepository,
   DueReviewCard,
@@ -136,6 +141,7 @@ export const examRepository = new ExamRepository();
 export const feedbackRepository = new FeedbackRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
+export const progressBackupRepository = new ProgressBackupRepository();
 export const analyticsRepository = new AnalyticsRepository();
 export const chapterStoryRepository = new ChapterStoryRepository();
 export const speakingProgressRepository = new SpeakingProgressRepository();

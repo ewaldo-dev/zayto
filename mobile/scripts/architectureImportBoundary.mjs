@@ -12,13 +12,8 @@ const PROTECTED_LOWER_LAYER_SEGMENTS = [
   ["theme"],
   ["db"],
 ];
-const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [
-  ["engine"],
-  ["store"],
-  ["db"],
-  ["core", "db"],
-  ["features"],
-];
+const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [["engine"], ["store"], ["db"], ["features"]];
+const ALLOWED_UI_CORE_SEGMENTS = [["core", "utils"]];
 const FEATURE_LOWER_LAYER_DIRS = new Set(["engine", "model", "sessions"]);
 
 const IS_WINDOWS = process.platform === "win32";
@@ -66,9 +61,21 @@ function isProtectedLowerLayer(filePath, srcRoot) {
 }
 
 function isForbiddenUiDependency(resolvedTarget, srcRoot) {
-  return FORBIDDEN_UI_DEPENDENCY_SEGMENTS.some((segments) =>
-    isInsideOrEqual(path.resolve(srcRoot, ...segments), resolvedTarget)
-  );
+  if (
+    FORBIDDEN_UI_DEPENDENCY_SEGMENTS.some((segments) =>
+      isInsideOrEqual(path.resolve(srcRoot, ...segments), resolvedTarget)
+    )
+  ) {
+    return true;
+  }
+  const coreRoot = path.resolve(srcRoot, "core");
+  if (isInsideOrEqual(coreRoot, resolvedTarget)) {
+    const isAllowedCore = ALLOWED_UI_CORE_SEGMENTS.some((segments) =>
+      isInsideOrEqual(path.resolve(srcRoot, ...segments), resolvedTarget)
+    );
+    return !isAllowedCore;
+  }
+  return false;
 }
 
 function getScriptKind(fileName) {
@@ -219,6 +226,10 @@ export function checkUiImportBoundary({ filePath, specifier, srcRoot }) {
       return `Suryoye UI must remain pure UI and must not import from engine/store/db/features (found "${specifier}").`;
     }
     return null;
+  }
+
+  if (usesBareSrc) {
+    return `Bare "src/..." imports are forbidden across the codebase (found "${specifier}"); use "@/" or relative imports (or "@suryoye-ui" for shared UI).`;
   }
 
   const targetsUiMap =

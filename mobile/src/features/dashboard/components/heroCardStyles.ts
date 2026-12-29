@@ -7,7 +7,6 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidPillBg = withAlpha(theme.onSolid, 0.2);
   const solidPreviewTileBg = withAlpha(theme.onSolid, 0.14);
   const solidPreviewMoreBg = withAlpha(theme.onSolid, 0.1);
-  const solidProgressTrackBg = withAlpha(theme.onSolid, 0.25);
   const solidStepLockedBg = withAlpha(theme.onSolid, 0.22);
   const inkPillBg = withAlpha(theme.onSaffron, 0.12);
   const inkBorder = withAlpha(theme.onSaffron, 0.16);
@@ -39,7 +38,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       minWidth: 0,
     },
     heroKicker: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 11,
       letterSpacing: 1.1,
       color: theme.onSolidMuted,
@@ -56,18 +55,18 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       backgroundColor: inkPillBg,
     },
     heroPillText: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 12,
       color: theme.onSolid,
     },
     heroMainTitle: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 20,
       color: theme.onSolid,
       marginTop: 2,
     },
     heroSubText: {
-      fontFamily: "NotoSans-Regular",
+      fontFamily: SURAYT_FONTS.latinRegular,
       fontSize: 13,
       lineHeight: 19,
       color: theme.onSolidMuted,
@@ -119,12 +118,12 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       color: theme.onSolidMuted,
     },
     scriptHeroTitle: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 21,
       color: theme.onSolid,
     },
     scriptHeroActivity: {
-      fontFamily: "NotoSans-Regular",
+      fontFamily: SURAYT_FONTS.latinRegular,
       fontSize: 13,
       color: theme.onSolidMuted,
       marginTop: 3,
@@ -140,42 +139,40 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       gap: 8,
     },
     heroTitleNl: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 16,
       color: theme.onSolid,
       marginTop: 8,
     },
     heroProgressWrap: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
+      flexDirection: "column",
+      gap: 6,
       marginTop: 12,
       marginBottom: 16,
     },
-    heroProgressTrack: {
-      flex: 1,
-      height: 6,
-      borderRadius: 999,
-      backgroundColor: solidProgressTrackBg,
-      overflow: "hidden",
-    },
-    heroProgressFill: {
-      height: "100%",
-      borderRadius: 999,
-      backgroundColor: theme.onSolid,
-    },
     heroProgressMetaRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
-      gap: 8,
+      justifyContent: "space-between",
+      columnGap: 8,
+      rowGap: 4,
     },
     heroProgressDuration: {
       flexDirection: "row",
       alignItems: "center",
       gap: 3,
+      flexShrink: 0,
     },
     heroProgressMeta: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
+      fontSize: 11,
+      color: theme.onSolidMuted,
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    heroProgressDurationText: {
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 11,
       color: theme.onSolidMuted,
       flexShrink: 0,
@@ -196,11 +193,11 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       flexShrink: 0,
     },
     recoveryStepNum: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 10,
     },
     recoveryStepLabel: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 12,
       color: theme.onSolid,
       flexShrink: 1,
@@ -215,12 +212,12 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       flexShrink: 0,
     },
     recoveryStepLockedNum: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 10,
       color: theme.onSolidMuted,
     },
     recoveryStepMuted: {
-      fontFamily: "NotoSans-Regular",
+      fontFamily: SURAYT_FONTS.latinRegular,
       fontSize: 12,
       color: theme.onSolidMuted,
       flexShrink: 1,
@@ -239,7 +236,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       marginTop: 16,
     },
     heroHint: {
-      fontFamily: "NotoSans-Regular",
+      fontFamily: SURAYT_FONTS.latinRegular,
       fontSize: 12,
       color: theme.onSolidMuted,
       flex: 1,
@@ -255,14 +252,15 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       flexShrink: 0,
     },
     heroCtaText: {
-      fontFamily: "NotoSans-Bold",
+      fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 13,
     },
     secondaryEscapeRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginTop: 14,
+      minHeight: 44,
+      marginTop: 10,
       paddingTop: 11,
       borderTopWidth: 1,
       gap: 8,
@@ -274,7 +272,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       borderTopColor: inkBorder,
     },
     secondaryEscapeText: {
-      fontFamily: "NotoSans-Regular",
+      fontFamily: SURAYT_FONTS.latinRegular,
       fontSize: 12,
       color: theme.onSolidMuted,
       flexShrink: 1,

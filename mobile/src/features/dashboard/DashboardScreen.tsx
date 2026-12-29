@@ -1,7 +1,9 @@
-import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
+import { progressBackupRepository } from "../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers, Settings } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -22,6 +24,8 @@ import { ScriptLessonId } from "../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
+import { DailyGoalStrip } from "./components/DailyGoalStrip";
+import { DashboardBackupNoticeCard } from "./components/DashboardBackupNoticeCard";
 import { formatDueCountsNl } from "../review/model/reviewDueModel";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
@@ -57,6 +61,12 @@ export default function DashboardScreen() {
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
+  const cloudBackupEnabled = useAppStore((s) => s.cloudBackupEnabled);
+  const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
+  const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
+  const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(
+    () => cloudBackupNoticeSeen || progressBackupRepository.isBackupNoticeSeen()
+  );
 
   const {
     progress,
@@ -67,7 +77,8 @@ export default function DashboardScreen() {
     wordOfTheDay,
     scriptPhase,
     onboardingPrefs,
-  } = useDashboardSnapshot();
+    refreshSnapshot,
+  } = useDashboardSnapshot({ enabled: !welcomeBackPending });
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
 
@@ -93,12 +104,62 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (didCheckOnboardingRef.current) return;
     didCheckOnboardingRef.current = true;
+    if (welcomeBackPending) {
+      router.replace("/welcome-back");
+      return;
+    }
     const needsLegalConsent = !onboardingPrefs.legalAcceptedAt;
     const needsInitialOnboarding = isBrandNewScriptLearner && !onboardingPrefs.completed;
     if (needsLegalConsent || needsInitialOnboarding) {
       router.replace("/onboarding");
     }
-  }, [isBrandNewScriptLearner, onboardingPrefs.completed, onboardingPrefs.legalAcceptedAt, router]);
+  }, [
+    isBrandNewScriptLearner,
+    onboardingPrefs.completed,
+    onboardingPrefs.legalAcceptedAt,
+    router,
+    welcomeBackPending,
+  ]);
+
+  if (welcomeBackPending) {
+    return null;
+  }
+
+  const hasAnyProgress =
+    totalXp > 0 || totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped;
+  const showDailyGoalTile = todayXp > 0;
+  const hasCourseProgress = Boolean(
+    (progress.isScriptGateActive && progress.scriptPhase) ||
+    (progress.currentPhase && progress.totalChaptersCount > 0)
+  );
+  const isBackupNoticeSeen = backupNoticeDismissed || cloudBackupNoticeSeen;
+  const showBackupUpgradeNotice =
+    Platform.OS !== "web" &&
+    onboardingPrefs.completed &&
+    cloudBackupEnabled &&
+    !isBackupNoticeSeen &&
+    hasAnyProgress;
+
+  const markNoticeDismissed = () => {
+    try {
+      markBackupNoticeSeenAndDirty();
+    } catch {
+      // Non-blocking: still dismiss locally in UI.
+    }
+    useAppStore.getState().setCloudBackupNoticeSeen(true);
+    setBackupNoticeDismissed(true);
+  };
+
+  const dismissBackupNotice = () => {
+    triggerSelectionHaptic();
+    markNoticeDismissed();
+  };
+
+  const openBackupSettingsFromNotice = () => {
+    triggerSelectionHaptic();
+    markNoticeDismissed();
+    router.push({ pathname: "/settings", params: { focus: "backup" } });
+  };
 
   const openAlphabetOverview = () => {
     triggerImpactHaptic("light");
@@ -146,6 +207,11 @@ export default function DashboardScreen() {
     router.push("/(tabs)/review");
   };
 
+  const openStats = () => {
+    triggerSelectionHaptic();
+    router.push("/(tabs)/stats");
+  };
+
   const openSettings = () => {
     triggerSelectionHaptic();
     router.push("/settings");
@@ -154,24 +220,12 @@ export default function DashboardScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Compact Top Header: Greeting label + Settings icon, then Surayt greeting + Streak & Level Pills */}
-        <View style={styles.greetingTopRow}>
-          <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
-            {greeting.nl.toUpperCase()}
-          </Text>
-          <Pressable
-            onPress={openSettings}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Instellingen"
-            style={({ pressed }) => [styles.settingsBtn, { opacity: pressed ? 0.65 : 1 }]}
-          >
-            <Settings size={21} color={theme.textSecondary} />
-          </Pressable>
-        </View>
-
+        {/* 1. Compact Top Header: Surayt greeting + Settings icon & Streak/Level Pills */}
         <View style={styles.heroHeader}>
           <View style={styles.greetingWrap}>
+            <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
+              {greeting.nl.toUpperCase()}
+            </Text>
             <DualScriptText
               serto={greeting.serto}
               latin={greeting.latin}
@@ -181,35 +235,43 @@ export default function DashboardScreen() {
             />
           </View>
 
-          <View style={styles.headerPills}>
-            <Pill
-              label={`${currentStreak}`}
-              tone={tone}
-              size="md"
-              accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
-              leadingIcon={
-                <Flame
-                  size={PILL_ICON_SIZE.md}
-                  color={colors.text}
-                  fill={tone === "olive" ? theme.olive : colors.text}
-                />
-              }
-            />
+          <View style={styles.headerActions}>
+            <PressableScale
+              onPress={openSettings}
+              accessibilityRole="button"
+              accessibilityLabel="Instellingen"
+              style={styles.settingsBtn}
+            >
+              <Settings size={21} color={theme.textSecondary} />
+            </PressableScale>
 
-            <Pill
-              label={`Lvl ${levelProg.level}`}
-              tone="elevated"
-              size="md"
-              accessibilityLabel={`Level ${levelProg.level}`}
-              leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
-            />
+            <View style={styles.headerPills}>
+              <Pill
+                label={`${currentStreak}`}
+                tone={tone}
+                size="md"
+                accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
+                leadingIcon={
+                  <Flame
+                    size={PILL_ICON_SIZE.md}
+                    color={colors.text}
+                    fill={tone === "olive" ? theme.olive : colors.text}
+                  />
+                }
+              />
+
+              <Pill
+                label={`Lvl ${levelProg.level}`}
+                tone="elevated"
+                size="md"
+                accessibilityLabel={`Level ${levelProg.level}`}
+                leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
+              />
+            </View>
           </View>
         </View>
 
-        {/* 2. Compact Course Progress Strip (Part 1 Script or Active Phase) */}
-        <CourseProgressStrip progress={progress} onPress={openLearnPath} />
-
-        {/* 3. Adaptive Primary Action Hero Card */}
+        {/* 2. Adaptive Primary Action Hero Card */}
         {progress.primaryAction && (
           <DashboardHeroCard
             action={progress.primaryAction}
@@ -217,7 +279,30 @@ export default function DashboardScreen() {
             onOpenExam={openExam}
             onOpenReview={openReview}
             onOpenScriptLesson={openScriptLesson}
+            onExamExpired={refreshSnapshot}
           />
+        )}
+
+        {/* 3. ZAY-34 Backup Upgrade Notice */}
+        {showBackupUpgradeNotice ? (
+          <DashboardBackupNoticeCard
+            onOpenSettings={openBackupSettingsFromNotice}
+            onDismiss={dismissBackupNotice}
+          />
+        ) : null}
+
+        {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments; full-width at 0 XP) */}
+        {(showDailyGoalTile || hasCourseProgress) && (
+          <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
+            {showDailyGoalTile && (
+              <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
+            )}
+            <CourseProgressStrip
+              progress={progress}
+              compact={showDailyGoalTile}
+              onPress={openLearnPath}
+            />
+          </View>
         )}
 
         {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
@@ -355,43 +440,47 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 28,
   },
-  greetingTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 2,
-  },
   settingsBtn: {
-    width: 28,
-    height: 28,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
+    borderRadius: 10,
   },
   heroHeader: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    rowGap: 8,
-    marginBottom: 12,
+    gap: 10,
+    marginBottom: 8,
   },
   greetingWrap: {
     flex: 1,
     minWidth: 0,
-    paddingRight: 10,
   },
   greetingNl: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
+    lineHeight: 15,
     letterSpacing: 1.1,
+  },
+  headerActions: {
+    alignItems: "flex-end",
+    gap: 8,
+    flexShrink: 0,
   },
   headerPills: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "flex-end",
     flexWrap: "wrap",
-    maxWidth: "100%",
     gap: 8,
+  },
+  progressBentoRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 14,
   },
   bentoRow: {
     flexDirection: "row",

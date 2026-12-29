@@ -1,7 +1,12 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Award, Clock, Layers, RotateCcw } from "lucide-react-native";
-import { useSuryoyeTheme } from "../../../theme/colors";
+import { SmoothProgressBar } from "@suryoye-ui";
+import {
+  computeVisibleProgressPct,
+  formatChapterRoundMetaNl,
+} from "../../../core/progress/goalGradientModel";
+import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LearningNextAction } from "../../../engine/learningProgress";
@@ -10,7 +15,7 @@ import {
   getLessonRoundMeta,
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
-import { DashboardHeroActionHandlers, formatHeroPhasePillNl } from "./HeroCardParts";
+import { DashboardHeroActionHandlers } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
@@ -33,6 +38,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
   return (
     <Pressable
       onPress={() => onOpenScriptLesson(lesson.id)}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.heroCard,
         {
@@ -47,9 +53,6 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
         <Text style={styles.heroKicker}>
           LES {lesson.order} VAN {totalCount}
         </Text>
-        <View style={styles.heroPill}>
-          <Text style={styles.heroPillText}>Fase 1: Het schrift</Text>
-        </View>
       </View>
 
       <View style={styles.scriptTilesRow}>
@@ -89,7 +92,6 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
   const { lesson } = action;
-  const phasePillLabel = formatHeroPhasePillNl(lesson.orderIndex);
   const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
   const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
   const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords, 4);
@@ -97,6 +99,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
   return (
     <Pressable
       onPress={() => onOpenLesson(lesson.id)}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.heroCard,
         {
@@ -111,11 +114,6 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
         <Text style={styles.heroKicker}>
           {lesson.learnedWords > 0 ? "GA VERDER" : "VOLGENDE LES"}
         </Text>
-        {phasePillLabel && (
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>{phasePillLabel}</Text>
-          </View>
-        )}
       </View>
 
       <DualScriptText
@@ -132,16 +130,24 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
       </Text>
 
       <View style={styles.heroProgressWrap}>
-        <View style={styles.heroProgressTrack}>
-          <View style={[styles.heroProgressFill, { width: `${lesson.progressPercent}%` }]} />
-        </View>
+        <SmoothProgressBar
+          fullWidth
+          progressPct={computeVisibleProgressPct(lesson.learnedWords, lesson.totalWords)}
+          trackColor={withAlpha(theme.onPrimary, 0.25)}
+          fillColor={theme.onPrimary}
+          height={6}
+        />
         <View style={styles.heroProgressMetaRow}>
           <Text style={styles.heroProgressMeta}>
-            Ronde {roundMeta.currentRound} van {roundMeta.totalRounds}
+            {formatChapterRoundMetaNl(
+              roundMeta.currentRound,
+              roundMeta.totalRounds,
+              "before_round"
+            )}
           </Text>
           <View style={styles.heroProgressDuration}>
             <Clock size={11} color={theme.onPrimaryMuted} />
-            <Text style={styles.heroProgressMeta}>± {estMinutes} min</Text>
+            <Text style={styles.heroProgressDurationText}>± {estMinutes} min</Text>
           </View>
         </View>
       </View>
@@ -182,7 +188,11 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}>
-      <Pressable onPress={onOpenReview} style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}>
+      <Pressable
+        onPress={onOpenReview}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
+      >
         <View style={styles.heroTopRow}>
           <View style={styles.kickerRow}>
             <Award size={14} color={theme.onOlive} />
@@ -215,7 +225,8 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
       {action.refreshLesson && refreshTitle && (
         <Pressable
           onPress={() => onOpenLesson(action.refreshLesson!.id, { mode: "refresh" })}
-          hitSlop={6}
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8 }}
           style={({ pressed }) => [
             styles.secondaryEscapeRow,
             styles.secondaryEscapeSolidBorder,

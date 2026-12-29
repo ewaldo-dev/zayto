@@ -1,6 +1,14 @@
-import React, { useEffect } from "react";
-import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import React, { useCallback, useEffect } from "react";
+import {
+  AccessibilityValue,
+  LayoutChangeEvent,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useReducedMotion,
@@ -16,6 +24,8 @@ export interface SmoothProgressBarProps {
   height?: number;
   radius?: number;
   fullWidth?: boolean;
+  accessibilityLabel?: string;
+  accessibilityValue?: AccessibilityValue;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -29,8 +39,9 @@ export function clampProgressPct(progressPct: number): number {
 
 /**
  * Calm, ease-out animated linear progress bar shared across script, review,
- * vocabulary, and reading exercise flows. Animates via GPU `scaleX` with static
- * `transformOrigin: "left"` so no Yoga layout recalculations or onLayout flashes occur.
+ * vocabulary, exam, and reading flows.
+ * Uses a percentage fallback before the first `onLayout` (and in Jest) so frame 0
+ * never jumps, then switches to pure GPU `translateX` with zero per-frame Yoga relayouts.
  */
 export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   progressPct,
@@ -39,12 +50,16 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   height = 7,
   radius = 999,
   fullWidth = false,
+  accessibilityLabel,
+  accessibilityValue,
   style,
 }) => {
   const theme = useSuryoyeTheme();
   const reducedMotion = Boolean(useReducedMotion());
   const clamped = clampProgressPct(progressPct);
+  const capRadius = Math.min(radius, height / 2);
   const animatedProgress = useSharedValue(clamped);
+  const trackWidth = useSharedValue(0);
 
   useEffect(() => {
     animatedProgress.set(
@@ -57,23 +72,68 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
     );
   }, [clamped, animatedProgress, reducedMotion]);
 
-  const fillStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: animatedProgress.value / 100 }],
-  }));
+  useEffect(() => {
+    return () => {
+      cancelAnimation(animatedProgress);
+    };
+  }, [animatedProgress]);
+
+  const handleTrackLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const nextWidth = event.nativeEvent.layout.width;
+      if (Number.isFinite(nextWidth) && nextWidth > 0) {
+        trackWidth.set(nextWidth);
+      }
+    },
+    [trackWidth]
+  );
+
+  const fillStyle = useAnimatedStyle(() => {
+    const p = animatedProgress.value;
+    const widthPx = trackWidth.value;
+    if (widthPx > 0) {
+      const minPct = Math.min(100, (height / widthPx) * 100);
+      const effectivePct = p > 0 ? Math.max(p, minPct) : 0;
+      return {
+        width: widthPx,
+        minWidth: 0,
+        transform: [{ translateX: -widthPx * (1 - effectivePct / 100) }],
+        opacity: p <= 0 ? 0 : 1,
+      };
+    }
+    return {
+      width: `${p}%`,
+      minWidth: p > 0 ? height : 0,
+      opacity: p <= 0 ? 0 : 1,
+    };
+  }, [animatedProgress, trackWidth, height]);
 
   return (
     <View
+      accessible
+      onLayout={handleTrackLayout}
       style={[
         styles.track,
-        { backgroundColor: trackColor ?? theme.border, height, borderRadius: radius },
+        {
+          backgroundColor: trackColor ?? theme.border,
+          height,
+          minHeight: height,
+          maxHeight: height,
+          borderRadius: radius,
+        },
         fullWidth && styles.fullWidth,
         style,
       ]}
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={accessibilityValue ?? { min: 0, max: 100, now: Math.round(clamped) }}
     >
       <Animated.View
-        style={[styles.fill, { backgroundColor: fillColor ?? theme.primary }, fillStyle]}
+        style={[
+          styles.fill,
+          { backgroundColor: fillColor ?? theme.primary, borderRadius: capRadius },
+          fillStyle,
+        ]}
       />
     </View>
   );
@@ -89,8 +149,6 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   fill: {
-    width: "100%",
     height: "100%",
-    transformOrigin: "left",
   },
 });

@@ -12,8 +12,8 @@ jest.mock("expo-router", () => ({
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Award: () => null,
-  BookOpen: () => null,
-  CheckCircle2: () => null,
+  ChevronRight: () => null,
+  Flame: () => null,
   RotateCcw: () => null,
 }));
 

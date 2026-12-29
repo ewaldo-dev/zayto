@@ -1,7 +1,6 @@
 import {
   findLearningPhaseForOrder,
   getDisplayPhaseNumber,
-  getDisplayPhaseNumberForOrder,
 } from "../../../src/engine/learningPathMeta";
 
 describe("visible phase numbering for lesson hero cards", () => {
@@ -19,11 +18,9 @@ describe("visible phase numbering for lesson hero cards", () => {
     const phase = findLearningPhaseForOrder(order);
     expect(phase).not.toBeNull();
     expect(getDisplayPhaseNumber(phase!.id)).toBe(visible);
-    expect(getDisplayPhaseNumberForOrder(order)).toBe(visible);
   });
 
   test.each([0, 46, 98, 99])("returns null for non-path order %i", (order) => {
     expect(findLearningPhaseForOrder(order)).toBeNull();
-    expect(getDisplayPhaseNumberForOrder(order)).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight, CheckCircle2, RotateCcw } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText } from "../../../theme/typography";
+import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
@@ -149,12 +149,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   feedbackText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
     flex: 1,
   },
   feedbackSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 22,
     lineHeight: Math.round(22 * 1.55),
     paddingHorizontal: 2,
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   dialogueNlText: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     marginTop: 4,
   },

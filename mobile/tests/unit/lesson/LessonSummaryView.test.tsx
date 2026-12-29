@@ -5,7 +5,9 @@ import { resolveLessonCompletionState } from "../../../src/features/lesson/model
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Award: () => null,
+  ChevronRight: () => null,
   ClipboardCheck: () => null,
+  Flame: () => null,
   RotateCcw: () => null,
   Sparkles: () => null,
 }));
@@ -47,6 +49,7 @@ describe("LessonSummaryView", () => {
     expect(getByText("4")).toBeTruthy();
     expect(getByText("92%")).toBeTruthy();
     expect(getByText("+55")).toBeTruthy();
+    expect(getByText("Dagdoel")).toBeTruthy();
 
     await fireEvent.press(getByText("Start hoofdstuktoets"));
     expect(onPrimary).toHaveBeenCalledTimes(1);
@@ -128,5 +131,31 @@ describe("LessonSummaryView", () => {
 
     expect(onPrimary).not.toHaveBeenCalled();
     expect(onSecondary).not.toHaveBeenCalled();
+  });
+
+  test("renders chapter GoalProgressCard when completionSnapshot is provided", async () => {
+    const midSnapshot = {
+      ...baseSnapshot,
+      roundNumber: 4,
+      totalRounds: 5,
+      learnedWords: 16,
+    };
+    const resolution = resolveLessonCompletionState({ mode: "normal", snapshot: midSnapshot });
+
+    const { getByText } = await render(
+      <LessonSummaryView
+        resolution={resolution}
+        completionSnapshot={midSnapshot}
+        wordCount={4}
+        accuracy={100}
+        sessionXp={45}
+        onPrimaryAction={jest.fn()}
+        onSecondaryAction={jest.fn()}
+      />
+    );
+
+    expect(getByText("Hoofdstukvoortgang")).toBeTruthy();
+    expect(getByText("16 / 20 woorden")).toBeTruthy();
+    expect(getByText("Nog 1 ronde tot de hoofdstuktoets")).toBeTruthy();
   });
 });

@@ -1,6 +1,7 @@
 import React from "react";
 import { Text, View, StyleSheet } from "react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { SertoTileBuilder } from "../../../components/exercises/SertoTileBuilder";
 import { SentenceWordBuilder } from "../../../components/exercises/SentenceWordBuilder";
 import { PhoneticTypeInput } from "../../../components/exercises/PhoneticTypeInput";
@@ -182,7 +183,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
 
 const styles = StyleSheet.create({
   promptLabel: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     textAlign: "center",
     marginBottom: 16,

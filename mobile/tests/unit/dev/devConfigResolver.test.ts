@@ -387,6 +387,40 @@ describe("resolveDevExperienceConfig", () => {
     expect(invalidEnv.onboardingMicMode).toBe("granted");
   });
 
+  test("resolves welcomeBack presets and includes welcomeBackPending in fingerprint", () => {
+    const wbScript = resolveDevExperienceConfig(
+      { enabled: true, preset: "welcome_back_script" },
+      {}
+    );
+    expect(wbScript.welcomeBackPending).toBe(true);
+    expect(wbScript.streakDays).toBe(0);
+    expect(wbScript.todayXp).toBe(0);
+    expect(wbScript.scriptPhase.completedIds).toHaveLength(3);
+
+    const wbChapter = resolveDevExperienceConfig(
+      { enabled: true, preset: "welcome_back_chapter" },
+      {}
+    );
+    expect(wbChapter.welcomeBackPending).toBe(true);
+    expect(wbChapter.streakDays).toBe(5);
+    expect(wbChapter.chapters[3]).toBe("in_progress");
+
+    const wbComplete = resolveDevExperienceConfig(
+      { enabled: true, preset: "welcome_back_complete" },
+      {}
+    );
+    expect(wbComplete.welcomeBackPending).toBe(true);
+    expect(wbComplete.streakDays).toBe(0);
+    expect(wbComplete.chapters[34]).toBe("passed");
+
+    const withoutFlag = resolveDevExperienceConfig(
+      { enabled: true, preset: "welcome_back_chapter", welcomeBackPending: false },
+      {}
+    );
+    expect(withoutFlag.welcomeBackPending).toBe(false);
+    expect(computeProfileFingerprint(wbChapter)).not.toBe(computeProfileFingerprint(withoutFlag));
+  });
+
   test.each(DEV_PRESET_NAMES)("resolves registered preset %s with valid invariants", (name) => {
     const profile = resolveDevExperienceConfig({ enabled: true, preset: name }, {});
     expect(profile.enabled).toBe(true);

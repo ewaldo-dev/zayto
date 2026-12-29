@@ -1,17 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { PenOff, VolumeX, X } from "lucide-react-native";
+import { PenOff, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { SURAYT_FONTS } from "../../theme/typography";
 import { suraytAudio } from "../../engine/audio";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useAppStore } from "../../store/useAppStore";
-import { EmptyStateView, Pill, SmoothProgressBar } from "@suryoye-ui";
+import { EmptyStateView, Pill, PressableScale, SessionTopBar } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
@@ -24,7 +26,6 @@ import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
 import { resolveQuizFeedbackContext } from "../quiz/model/quizScriptDisplay";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
-import { computeQuizProgressPct } from "../quiz/sessions/BaseQuizSession";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
 import { isScriptReviewStep } from "./model/reviewBatchBuilder";
@@ -102,12 +103,7 @@ export default function ReviewSessionScreen() {
     );
   }
 
-  const progressPct = computeQuizProgressPct(
-    ctrl.currentIdx,
-    ctrl.steps.length,
-    ctrl.isAnswered,
-    5
-  );
+  const progressPct = computeUniqueStepProgressPct(ctrl.resolvedCardCount, ctrl.initialCardCount);
   const reps = currentStep.repetitions ?? 0;
 
   const promptLabel = isScriptReviewStep(currentStep)
@@ -129,42 +125,31 @@ export default function ReviewSessionScreen() {
         onLayout={onContainerLayout}
       >
         <View style={styles.topBar}>
-          <Pressable
-            onPress={exitGuard.requestExit}
-            hitSlop={10}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Sluiten"
-          >
-            <X size={22} color={theme.textSecondary} />
-          </Pressable>
-
-          <SmoothProgressBar
+          <SessionTopBar
             progressPct={progressPct}
-            trackColor={theme.surface}
-            fillColor={theme.olive}
-            height={8}
+            onClose={exitGuard.requestExit}
+            closeAccessibilityLabel="Sluiten"
+            rightSlot={
+              ctrl.writingMutedForSession || silentMode ? (
+                <View style={styles.topRightMeta}>
+                  {ctrl.writingMutedForSession && (
+                    <PressableScale
+                      onPress={() => {
+                        triggerSelectionHaptic();
+                        ctrl.handleUnmuteWritingSession();
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Schrijven weer aanzetten"
+                      style={styles.unmuteIconBtn}
+                    >
+                      <PenOff size={18} color={theme.textMuted} />
+                    </PressableScale>
+                  )}
+                  {silentMode && <VolumeX size={16} color={theme.textMuted} />}
+                </View>
+              ) : undefined
+            }
           />
-
-          <View style={styles.topRightMeta}>
-            {ctrl.writingMutedForSession && (
-              <Pressable
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  ctrl.handleUnmuteWritingSession();
-                }}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Schrijven weer aanzetten"
-              >
-                <PenOff size={14} color={theme.textMuted} />
-              </Pressable>
-            )}
-            {silentMode && <VolumeX size={14} color={theme.textMuted} />}
-            <Text style={[styles.counter, { color: theme.textMuted }]}>
-              {ctrl.currentIdx + 1}/{ctrl.steps.length}
-            </Text>
-          </View>
         </View>
 
         <ScrollView
@@ -330,7 +315,12 @@ const styles = StyleSheet.create({
   },
   closeBtn: { padding: 4 },
   topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
-  counter: { fontSize: 12, fontFamily: "NotoSans-Bold" },
+  unmuteIconBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   stageContent: {
     flexGrow: 1,
     justifyContent: "center",
@@ -347,7 +337,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   promptLabel: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     textAlign: "center",
     marginBottom: 16,

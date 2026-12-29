@@ -4,6 +4,7 @@ import * as ui from "@suryoye-ui";
 import type {
   AudioIconButtonProps,
   BottomSheetProps,
+  CircularProgressRingProps,
   PillTone,
   SectionHeaderProps,
   SectionHeaderVariant,
@@ -16,7 +17,9 @@ describe("@suryoye-ui public API", () => {
   test("exposes every pure UI component from the public barrel", () => {
     expect(ui.AudioIconButton).toBeDefined();
     expect(ui.BottomSheet).toBeDefined();
+    expect(ui.CircularProgressRing).toBeDefined();
     expect(ui.EmptyStateView).toBeDefined();
+    expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
@@ -25,11 +28,13 @@ describe("@suryoye-ui public API", () => {
     expect(ui.Pill).toBeDefined();
     expect(ui.PressableScale).toBeDefined();
     expect(ui.ResultHero).toBeDefined();
+    expect(ui.ResultSummaryLayout).toBeDefined();
     expect(ui.ScreenTopBar).toBeDefined();
     expect(ui.ScrollOverflowHint).toBeDefined();
     expect(ui.SectionHeader).toBeDefined();
     expect(ui.SearchField).toBeDefined();
     expect(ui.SegmentedControl).toBeDefined();
+    expect(ui.SessionTopBar).toBeDefined();
     expect(ui.SheetActionRow).toBeDefined();
     expect(ui.SheetHeader).toBeDefined();
     expect(ui.SheetOptionRow).toBeDefined();
@@ -82,6 +87,7 @@ describe("@suryoye-ui public API", () => {
       option?: SegmentedControlOption<string>;
       audioProps?: AudioIconButtonProps;
       sheetProps?: BottomSheetProps;
+      ringProps?: CircularProgressRingProps;
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
       surfaceCardProps?: SurfaceCardProps;

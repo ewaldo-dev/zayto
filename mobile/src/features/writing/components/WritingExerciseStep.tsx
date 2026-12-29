@@ -279,17 +279,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
   },
-  hintToggleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    alignSelf: "flex-start",
-    paddingVertical: 2,
-  },
-  hintToggleText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
   promptRight: {
     flexDirection: "row",
     alignItems: "center",

@@ -4,6 +4,12 @@ import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockLoadRound = jest.fn();
 const mockUpdateUserPreferences = jest.fn();
+const mockRecordLessonCompletion = jest.fn();
+
+jest.mock("../../../src/engine/tracker", () => ({
+  recordLessonCompletion: (...args: unknown[]) => mockRecordLessonCompletion(...args),
+  recordSpeakingPractice: jest.fn(async (xp: number) => xp),
+}));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerNotificationHaptic: jest.fn(),
@@ -137,5 +143,20 @@ describe("useLessonController writing session lifecycle", () => {
     });
     expect(mockUpdateUserPreferences).toHaveBeenCalledWith({ reviewSilentMode: false });
     expect(result.current.sessionSpeakingMuted).toBe(true);
+  });
+
+  test("fails open to summary when recordLessonCompletion throws SQLITE_BUSY", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockRecordLessonCompletion.mockRejectedValueOnce(new Error("SQLITE_BUSY"));
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+
+    await act(async () => {
+      await result.current.handleContinue({ skipHaptic: true });
+    });
+
+    expect(mockRecordLessonCompletion).toHaveBeenCalledWith(15);
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.completionResolution).not.toBeNull();
+    warnSpy.mockRestore();
   });
 });

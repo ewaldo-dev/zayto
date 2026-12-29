@@ -3,10 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Lock } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LessonWithProgress } from "../../../core/db/repositories";
-import {
-  getDisplayPhaseNumberForOrder,
-  getShortLessonTitle,
-} from "../../../engine/learningPathMeta";
+import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
 import { createHeroCardStyles } from "./heroCardStyles";
@@ -16,11 +13,7 @@ export interface DashboardHeroActionHandlers {
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
-}
-
-export function formatHeroPhasePillNl(orderIndex: number): string | null {
-  const displayPhaseNumber = getDisplayPhaseNumberForOrder(orderIndex);
-  return displayPhaseNumber !== null ? `Fase ${displayPhaseNumber}` : null;
+  onExamExpired?: () => void;
 }
 
 interface HeroSecondaryLessonLinkProps {
@@ -63,7 +56,8 @@ export const HeroSecondaryLessonLink: React.FC<HeroSecondaryLessonLinkProps> = (
   return (
     <Pressable
       onPress={() => onOpenLesson(lesson.id)}
-      hitSlop={6}
+      accessibilityRole="button"
+      hitSlop={{ top: 8, bottom: 8 }}
       style={({ pressed }) => [
         styles.secondaryEscapeRow,
         borderStyle,

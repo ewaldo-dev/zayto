@@ -2,7 +2,16 @@ import { useCallback, useRef, useState } from "react";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { feedbackRepository, ScriptSpeakingMode } from "../../../core/db/repositories";
+import {
+  markProgressBackupDirty,
+  scheduleDeferredProgressBackupSync,
+  setCloudBackupEnabled,
+} from "../../../core/backup/progressBackupService";
+import {
+  feedbackRepository,
+  progressBackupRepository,
+  ScriptSpeakingMode,
+} from "../../../core/db/repositories";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { suraytAudio } from "../../../engine/audio";
@@ -33,7 +42,10 @@ export function useSettingsController() {
   const router = useRouter();
   const isWeb = Platform.OS === "web";
 
+  const totalXp = useAppStore((s) => s.totalXp);
   const legalAccepted = useAppStore((s) => s.legalAccepted);
+  const cloudBackupEnabled = useAppStore((s) => s.cloudBackupEnabled);
+  const cloudBackupLastSyncedAtMs = useAppStore((s) => s.cloudBackupLastSyncedAtMs);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
   const crashReportingEnabled = useAppStore((s) => s.crashReportingEnabled);
   const pendingCount = useAppStore((s) => s.pendingFeedbackCount);
@@ -44,10 +56,15 @@ export function useSettingsController() {
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
   const setShakeEnabled = useAppStore((s) => s.setFeedbackShakeEnabled);
   const setCrashReportingEnabled = useAppStore((s) => s.setCrashReportingEnabled);
+  const setStoreCloudBackupEnabled = useAppStore((s) => s.setCloudBackupEnabled);
+  const setStoreCloudBackupLastSyncedAtMs = useAppStore((s) => s.setCloudBackupLastSyncedAtMs);
+  const setStoreCloudBackupNoticeSeen = useAppStore((s) => s.setCloudBackupNoticeSeen);
   const requestOpenFeedbackModal = useAppStore((s) => s.requestOpenFeedbackModal);
 
   const [scriptModeSheetOpen, setScriptModeSheetOpen] = useState(false);
   const [speakingSheetOpen, setSpeakingSheetOpen] = useState(false);
+  const [backupInfoSheetOpen, setBackupInfoSheetOpen] = useState(false);
+  const [backupErrorNotice, setBackupErrorNotice] = useState<string | null>(null);
   const speakingSheetOpenRef = useRef(false);
   const pendingSpeakingModeRef = useRef<ScriptSpeakingMode | null>(null);
   const [micRequesting, setMicRequesting] = useState(false);
@@ -163,10 +180,36 @@ export function useSettingsController() {
   const micDenied = !isWeb && mic.state === "denied";
   const micRevokedNotice = Boolean(!isWeb && scriptSpeakingMode !== "silent" && micDenied);
 
+  const handleToggleCloudBackup = (nextValue: boolean) => {
+    setBackupErrorNotice(null);
+    try {
+      if (!nextValue) {
+        const result = setCloudBackupEnabled(false);
+        setStoreCloudBackupEnabled(result.enabled);
+        setStoreCloudBackupLastSyncedAtMs(result.lastSyncedAtMs);
+        setStoreCloudBackupNoticeSeen(true);
+        return;
+      }
+      progressBackupRepository.setBackupEnabled(true);
+      setStoreCloudBackupEnabled(true);
+      markProgressBackupDirty();
+      scheduleDeferredProgressBackupSync(
+        (syncedAtMs) => {
+          useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
+        },
+        { checkpointMode: "PASSIVE", force: true }
+      );
+    } catch (err) {
+      console.warn("Failed to persist cloud backup preference:", err);
+      setBackupErrorNotice("Je back-upinstelling kon niet worden opgeslagen. Probeer het opnieuw.");
+    }
+  };
+
   const handleToggleShake = (nextValue: boolean) => {
     try {
       feedbackRepository.setShakeEnabled(nextValue);
       setShakeEnabled(nextValue);
+      markProgressBackupDirty();
     } catch (err) {
       console.warn("Failed to persist shake feedback preference:", err);
     }
@@ -176,6 +219,7 @@ export function useSettingsController() {
     try {
       feedbackRepository.setCrashReportingEnabled(nextValue);
       setCrashReportingEnabled(nextValue);
+      markProgressBackupDirty();
     } catch (err) {
       console.warn("Failed to persist crash reporting preference:", err);
       // Always honor in-memory opt-out immediately even if SQLite persistence fails.
@@ -207,6 +251,14 @@ export function useSettingsController() {
     void openManualStoreReview(getThemedExternalUrlColors(theme));
   };
 
+  const openBackupInfoSheet = () => {
+    setBackupInfoSheetOpen(true);
+  };
+
+  const closeBackupInfoSheet = () => {
+    setBackupInfoSheetOpen(false);
+  };
+
   const openAbout = () => {
     router.push("/settings/about");
   };
@@ -224,6 +276,9 @@ export function useSettingsController() {
     reviewSilentMode,
     scriptModeSheetOpen,
     speakingSheetOpen,
+    backupInfoSheetOpen,
+    openBackupInfoSheet,
+    closeBackupInfoSheet,
     handleToggleSilentMode,
     openScriptModeSheet,
     closeScriptModeSheet,
@@ -239,11 +294,16 @@ export function useSettingsController() {
     handleToggleAutoPlayAudio,
     shakeEnabled,
     crashReportingEnabled,
+    cloudBackupEnabled,
+    cloudBackupLastSyncedAtMs,
+    backupErrorNotice,
+    hasAnyXp: totalXp > 0,
     pendingCount,
     failedCount,
     retrying,
     needsRestart,
     requestOpenFeedbackModal,
+    handleToggleCloudBackup,
     handleToggleShake,
     handleToggleCrashReporting,
     handleRetryFailed,

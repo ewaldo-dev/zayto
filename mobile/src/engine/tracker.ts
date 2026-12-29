@@ -14,6 +14,10 @@ import {
   TrackerBatchAttemptEntry,
   TrackerCardDecision,
 } from "../core/db/repositories";
+import {
+  markProgressBackupDirty,
+  scheduleDeferredProgressBackupSync,
+} from "../core/backup/progressBackupService";
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -188,6 +192,7 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
+  markProgressBackupDirty();
   if (xpEarned > 0) {
     useAppStore.getState().emitXpGain(xpEarned);
   }
@@ -219,6 +224,7 @@ export async function recordExerciseAttemptsBatch(
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, immediateLevelUpModal);
+  markProgressBackupDirty();
 }
 
 export interface RecordDialogueAttemptOptions {
@@ -293,6 +299,7 @@ export async function recordDialogueAttempt(
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  markProgressBackupDirty();
   if (xpEarned > 0) {
     useAppStore.getState().emitXpGain(xpEarned);
   }
@@ -316,8 +323,27 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  markProgressBackupDirty();
   useAppStore.getState().emitXpGain(xpEarned);
   return xpEarned;
+}
+
+/**
+ * Syncs XP, Level-Up modal, toast, and deferred backup after a Chapter Story completion
+ * whose DB write already ran atomically in `ChapterStoryRepository`.
+ */
+export function recordStoryCompletionRewards(xpAwarded: number): void {
+  const oldTotalXp = useAppStore.getState().totalXp;
+  const synced = refreshStatsAfterActivity();
+  checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  useAppStore.getState().triggerPendingLevelUp();
+  if (xpAwarded > 0) {
+    useAppStore.getState().emitXpGain(xpAwarded);
+  }
+  markProgressBackupDirty();
+  scheduleDeferredProgressBackupSync((syncedAtMs) => {
+    useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
+  });
 }
 
 /**
@@ -336,4 +362,8 @@ export async function recordLessonCompletion(bonusXp = 15): Promise<void> {
 
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  markProgressBackupDirty();
+  scheduleDeferredProgressBackupSync((syncedAtMs) => {
+    useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
+  });
 }

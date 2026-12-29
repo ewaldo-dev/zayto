@@ -61,7 +61,11 @@ export function isExamRoute(pathname: string | null | undefined): boolean {
  */
 export function isOnboardingRoute(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
-  return pathname === "/onboarding" || pathname.startsWith("/onboarding/");
+  return (
+    pathname === "/onboarding" ||
+    pathname.startsWith("/onboarding/") ||
+    pathname === "/welcome-back"
+  );
 }
 
 const EXACT_SCREEN_LABELS: Record<string, string> = {
@@ -81,6 +85,7 @@ const EXACT_SCREEN_LABELS: Record<string, string> = {
   "/settings/about": "Over Zayto en bronnen",
   "/settings/licenses": "Open-source licenties",
   "/onboarding": "Kennismaking",
+  "/welcome-back": "Welkom terug",
   "/review-session": "Oefensessie",
   "/alphabet": "Het schrift",
   "/alphabet/practice": "Schrift oefenen",

@@ -76,6 +76,23 @@ describe("activePathCardModel", () => {
     expect(model.accessibilityActionNl).toBe("Ga verder met les");
   });
 
+  it("uses Small-Area Laatste ronde copy on the final round of a multi-round chapter", () => {
+    const model = buildChapterActiveCardModel({
+      orderIndex: 1,
+      shortTitle: SHORT_LESSON_TITLES[1],
+      titleSuraytSerto: "ܫܠܳܡܳܐ",
+      titleSuraytLat: "shlomo",
+      learnedWords: 12,
+      totalWords: 16,
+      progressPercent: 75,
+      roundMeta: { totalRounds: 4, completedRounds: 3, currentRound: 4 },
+      isReadyForExam: false,
+      isNeedsRemediation: false,
+    });
+
+    expect(model.metaNl).toBe("Laatste ronde (12/16)");
+  });
+
   it("keeps upcoming lesson card minimal with no kicker or progress line", () => {
     const model = buildChapterActiveCardModel({
       orderIndex: 2,

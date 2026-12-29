@@ -1,5 +1,12 @@
 import { asc, eq, inArray, like } from "drizzle-orm";
 import { LEGAL_VERSION } from "../core/config/legalUrls";
+import {
+  CLOUD_BACKUP_ENABLED_META_KEY,
+  CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY,
+  CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
+  WELCOME_BACK_PENDING_META_KEY,
+} from "../core/backup/progressBackupModel";
+import { deleteBackupSnapshotFile } from "../core/backup/progressBackupStorage";
 import { BaseRepository } from "../core/db/repositories/BaseRepository";
 import { STORE_REVIEW_META_KEY } from "../core/db/repositories/StoreReviewRepository";
 import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
@@ -46,6 +53,10 @@ const USER_META_KEYS_TO_CLEAR = [
   "feedback_shake_enabled",
   "crash_reporting_enabled",
   STORE_REVIEW_META_KEY,
+  CLOUD_BACKUP_ENABLED_META_KEY,
+  CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
+  CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY,
+  WELCOME_BACK_PENDING_META_KEY,
 ];
 
 export interface DevSeedApplySummary {
@@ -117,6 +128,9 @@ export class DevSeedRepository extends BaseRepository {
     let passedChaptersCount = 0;
     let uniqueCardsCount = 0;
     let reviewDueSummary: ReviewDueSeedingSummary = { dueWordCount: 0, struggleWordCount: 0 };
+
+    // Clear any stale backup snapshot on disk so dev presets start cleanly.
+    deleteBackupSnapshotFile();
 
     // Synchronous transaction callback required by Drizzle expo-sqlite & sql.js drivers.
     this.db.transaction((tx) => {
@@ -393,6 +407,21 @@ export class DevSeedRepository extends BaseRepository {
           .values({ key: ONBOARDING_PREFS_META_KEY, value: valueJson })
           .onConflictDoUpdate({ target: appMeta.key, set: { value: valueJson } })
           .run();
+
+        if (profile.welcomeBackPending) {
+          const welcomeBackMetaEntries: (typeof appMeta.$inferInsert)[] = [
+            { key: WELCOME_BACK_PENDING_META_KEY, value: "1" },
+            { key: CLOUD_BACKUP_NOTICE_SEEN_META_KEY, value: "1" },
+            { key: CLOUD_BACKUP_ENABLED_META_KEY, value: "1" },
+            { key: CLOUD_BACKUP_LAST_SYNCED_AT_META_KEY, value: String(nowMs) },
+          ];
+          for (const entry of welcomeBackMetaEntries) {
+            tx.insert(appMeta)
+              .values(entry)
+              .onConflictDoUpdate({ target: appMeta.key, set: { value: entry.value } })
+              .run();
+          }
+        }
       }
 
       // 6. Persist fingerprint in app_meta
