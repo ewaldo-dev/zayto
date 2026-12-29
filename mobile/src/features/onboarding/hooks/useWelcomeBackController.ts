@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { useRouter } from "expo-router";
+import { formatBackupTimestampRelative } from "../../../core/backup/backupTimestampFormatter";
 import { resetProgressAndDeleteBackup } from "../../../core/backup/progressBackupService";
 import {
   analyticsRepository,
   examRepository,
-  feedbackRepository,
   lessonRepository,
   progressBackupRepository,
   studyContentRepository,
@@ -18,7 +18,7 @@ import { syncUserStatsFromDb } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { resolveScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
-import { syncSentryActivation } from "../../feedback/engine/sentrySetup";
+import { hydrateStoreFlagsFromDb } from "../../backup/engine/hydrateStoreFlags";
 
 export interface WelcomeBackSummary {
   levelProgress: LevelProgress;
@@ -148,6 +148,12 @@ export function useWelcomeBackController() {
     const state = useAppStore.getState();
     return buildWelcomeBackSummary(state.totalXp, state.currentStreak);
   });
+  const [restoredUntilLabel] = useState<string | null>(() => {
+    const restoredAtMs = progressBackupRepository.getRestoredSnapshotAtMs();
+    return restoredAtMs === null
+      ? null
+      : `Hersteld tot en met ${formatBackupTimestampRelative(restoredAtMs)}`;
+  });
   const [resetSheetOpen, setResetSheetOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const submittingRef = useRef(false);
@@ -189,15 +195,7 @@ export function useWelcomeBackController() {
       resetProgressAndDeleteBackup();
       hydrateUserPreferencesFromDb();
       syncUserStatsFromDb();
-      const store = useAppStore.getState();
-      const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
-      store.setLegalAccepted(false);
-      store.setCloudBackupEnabled(true);
-      store.setCloudBackupLastSyncedAtMs(null);
-      store.setCloudBackupNoticeSeen(false);
-      store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
-      store.setCrashReportingEnabled(crashReportingEnabled);
-      syncSentryActivation(false, crashReportingEnabled);
+      hydrateStoreFlagsFromDb();
     } catch (err) {
       console.warn("Failed to reset restored learner progress:", err);
       submittingRef.current = false;
@@ -209,6 +207,7 @@ export function useWelcomeBackController() {
 
   return {
     summary,
+    restoredUntilLabel,
     resetSheetOpen,
     errorMessage,
     handleContinue,

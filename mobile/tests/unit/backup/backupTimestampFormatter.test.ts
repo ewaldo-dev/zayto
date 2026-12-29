@@ -1,4 +1,4 @@
-import { formatBackupTimestampRelative } from "../../../src/features/settings/model/backupTimestampFormatter";
+import { formatBackupTimestampRelative } from "../../../src/core/backup/backupTimestampFormatter";
 
 describe("formatBackupTimestampRelative", () => {
   test("formats same local calendar day as 'vandaag HH:mm'", () => {

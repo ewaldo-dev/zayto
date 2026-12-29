@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import DashboardScreen from "../../../src/features/dashboard/DashboardScreen";
+import { BETA_REINSTALL_WARNING_NL } from "../../../src/features/backup/model/backupCopy";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
@@ -88,6 +89,7 @@ describe("Dashboard backup upgrade banner", () => {
       themeMode: "light",
       cloudBackupEnabled: true,
       cloudBackupNoticeSeen: false,
+      lastManualExportAtMs: null,
       totalXp: 120,
       currentStreak: 2,
       scriptMode: "dual",
@@ -105,7 +107,9 @@ describe("Dashboard backup upgrade banner", () => {
       );
 
       expect(getByTestId("dashboard-backup-upgrade-notice")).toBeTruthy();
-      expect(getByText("Voortgang wordt voortaan automatisch bewaard.")).toBeTruthy();
+      expect(
+        getByText("Verwijder je Zayto of wissel je van telefoon? Sla eerst je voortgang op.")
+      ).toBeTruthy();
       expect(queryByText("Fijn")).toBeNull();
 
       const badgeStyle = StyleSheet.flatten(
@@ -115,15 +119,17 @@ describe("Dashboard backup upgrade banner", () => {
         width: 36,
         height: 36,
         borderRadius: 10,
-        backgroundColor: theme.oliveSoft,
+        backgroundColor: theme.goldSoft,
       });
 
-      const linkTextStyle = StyleSheet.flatten(getByText("Aanpassen").props.style as never) as {
+      const linkTextStyle = StyleSheet.flatten(
+        getByText("Voortgang opslaan").props.style as never
+      ) as {
         color?: string;
       };
       expect(linkTextStyle.color).toBe(theme.primaryText);
 
-      const linkBtn = getByLabelText("Aanpassen");
+      const linkBtn = getByLabelText("Voortgang opslaan");
       const linkBtnStyle = StyleSheet.flatten(linkBtn.props.style as never) as {
         minHeight?: number;
       };
@@ -147,15 +153,44 @@ describe("Dashboard backup upgrade banner", () => {
     expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
   });
 
-  test("marks notice seen and navigates to /settings?focus=backup when tapping 'Aanpassen'", async () => {
+  test("marks notice seen and navigates to /settings/backup when tapping 'Voortgang opslaan'", async () => {
     const { getByLabelText, queryByTestId } = await render(<DashboardScreen />);
 
-    await fireEvent.press(getByLabelText("Aanpassen"));
+    await fireEvent.press(getByLabelText("Voortgang opslaan"));
     expect(mockMarkBackupNoticeSeenAndDirty).toHaveBeenCalledTimes(1);
     expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: "/settings",
-      params: { focus: "backup" },
+    expect(mockPush).toHaveBeenCalledWith("/settings/backup");
+  });
+
+  describe("beta build that needs a reinstall", () => {
+    const originalEnv = process.env.EXPO_PUBLIC_APP_ENV;
+    const originalOs = Platform.OS;
+
+    beforeEach(() => {
+      process.env.EXPO_PUBLIC_APP_ENV = "preview";
+      Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+      mockIsBackupNoticeSeen.mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      process.env.EXPO_PUBLIC_APP_ENV = originalEnv;
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+    });
+
+    test("cannot be dismissed and stays after opening the backup screen", async () => {
+      const { getByText, getByLabelText, queryByLabelText } = await render(<DashboardScreen />);
+
+      expect(getByText(BETA_REINSTALL_WARNING_NL)).toBeTruthy();
+      expect(queryByLabelText("Melding sluiten")).toBeNull();
+      await fireEvent.press(getByLabelText("Voortgang opslaan"));
+      expect(mockPush).toHaveBeenCalledWith("/settings/backup");
+      expect(getByText(BETA_REINSTALL_WARNING_NL)).toBeTruthy();
+    });
+
+    test("disappears after a verified export", async () => {
+      useAppStore.setState({ lastManualExportAtMs: 1700000000000 });
+      const { queryByTestId } = await render(<DashboardScreen />);
+      expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
     });
   });
 });

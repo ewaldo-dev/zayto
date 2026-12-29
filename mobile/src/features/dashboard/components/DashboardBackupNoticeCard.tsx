@@ -1,21 +1,24 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ChevronRight, Cloud, X } from "lucide-react-native";
+import { ChevronRight, HardDrive, X } from "lucide-react-native";
 import { PressableScale, SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface DashboardBackupNoticeCardProps {
-  onOpenSettings: () => void;
-  onDismiss: () => void;
+  text: string;
+  onOpenBackup: () => void;
+  /** Omitted while the learner still has to save a file before leaving a beta build. */
+  onDismiss?: () => void;
 }
 
 /**
- * One-time Dashboard upgrade banner informing existing learners that progress backup
- * is enabled by default, with >= 44x44pt Settings and dismiss tap targets.
+ * Dashboard notice asking learners to save their progress before uninstalling or switching
+ * phones, with >= 44x44pt save and dismiss tap targets.
  */
 export const DashboardBackupNoticeCard: React.FC<DashboardBackupNoticeCardProps> = ({
-  onOpenSettings,
+  text,
+  onOpenBackup,
   onDismiss,
 }) => {
   const theme = useSuryoyeTheme();
@@ -29,36 +32,36 @@ export const DashboardBackupNoticeCard: React.FC<DashboardBackupNoticeCardProps>
     >
       <View
         testID="dashboard-backup-icon-badge"
-        style={[styles.iconBadge, { backgroundColor: theme.oliveSoft }]}
+        style={[styles.iconBadge, { backgroundColor: theme.goldSoft }]}
       >
-        <Cloud size={18} color={theme.oliveText} />
+        <HardDrive size={18} color={theme.warningText} />
       </View>
 
       <View style={styles.body}>
-        <Text style={[styles.text, { color: theme.textPrimary }]}>
-          Voortgang wordt voortaan automatisch bewaard.
-        </Text>
+        <Text style={[styles.text, { color: theme.textPrimary }]}>{text}</Text>
         <PressableScale
           testID="dashboard-backup-notice-settings"
-          onPress={onOpenSettings}
+          onPress={onOpenBackup}
           accessibilityRole="button"
-          accessibilityLabel="Aanpassen"
+          accessibilityLabel="Voortgang opslaan"
           style={styles.linkBtn}
         >
-          <Text style={[styles.linkText, { color: theme.primaryText }]}>Aanpassen</Text>
+          <Text style={[styles.linkText, { color: theme.primaryText }]}>Voortgang opslaan</Text>
           <ChevronRight size={14} color={theme.primaryText} />
         </PressableScale>
       </View>
 
-      <PressableScale
-        testID="dashboard-backup-notice-dismiss"
-        onPress={onDismiss}
-        accessibilityRole="button"
-        accessibilityLabel="Melding sluiten"
-        style={styles.dismissBtn}
-      >
-        <X size={18} color={theme.textMuted} />
-      </PressableScale>
+      {onDismiss ? (
+        <PressableScale
+          testID="dashboard-backup-notice-dismiss"
+          onPress={onDismiss}
+          accessibilityRole="button"
+          accessibilityLabel="Melding sluiten"
+          style={styles.dismissBtn}
+        >
+          <X size={18} color={theme.textMuted} />
+        </PressableScale>
+      ) : null}
     </SurfaceCard>
   );
 };

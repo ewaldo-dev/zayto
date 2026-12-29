@@ -15,8 +15,7 @@ jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Check: () => null,
   CheckCircle2: () => null,
-  Cloud: () => null,
-  CloudOff: () => null,
+  HardDrive: () => null,
   GraduationCap: () => null,
   Leaf: () => null,
   Mic: () => null,
@@ -72,6 +71,10 @@ jest.mock("../../../src/core/preferences/userPreferencesActions", () => ({
 
 jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
   syncSentryActivation: (...args: unknown[]) => mockSyncSentryActivation(...args),
+}));
+
+jest.mock("../../../src/features/backup/components/OnboardingRestoreSection", () => ({
+  OnboardingRestoreSection: () => null,
 }));
 
 describe("OnboardingScreen", () => {

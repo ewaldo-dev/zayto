@@ -1,5 +1,5 @@
 import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { Cloud, Leaf, Volume2, VolumeX } from "lucide-react-native";
+import { HardDrive, Leaf, Volume2, VolumeX } from "lucide-react-native";
 import { SurfaceCard } from "@suryoye-ui";
 import { LearnerProfile } from "../../../core/db/repositories";
 import { SuryoyeTheme } from "../../../theme/colors";
@@ -40,12 +40,11 @@ export function OnboardingReadyStep({
 }: OnboardingReadyStepProps) {
   const showBackupToggle = Platform.OS !== "web";
   const isWeb = Platform.OS === "web";
-  const osBackupLabel = Platform.OS === "ios" ? "iCloud-back-up" : "Google-back-up";
   const titleText = profile === "reader" ? "Klaar voor je leestest" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
   const audioSublabel = autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt";
   const backupSublabel = cloudBackupEnabled
-    ? `Via je eigen ${osBackupLabel}`
+    ? "Automatische kopie via je toestel. Niet gegarandeerd."
     : "Uitgeschakeld, blijft alleen op dit toestel";
 
   return (
@@ -123,7 +122,7 @@ export function OnboardingReadyStep({
               testID="onboarding-backup-toggle"
               onPress={onToggleCloudBackup}
               accessibilityRole="switch"
-              accessibilityLabel="Back-up van voortgang"
+              accessibilityLabel="Kopie van je voortgang"
               accessibilityHint={backupSublabel}
               accessibilityState={{ checked: cloudBackupEnabled }}
               style={({ pressed }) => [
@@ -133,11 +132,11 @@ export function OnboardingReadyStep({
               ]}
             >
               <View style={styles.iconSlot}>
-                <Cloud size={18} color={theme.textSecondary} />
+                <HardDrive size={18} color={theme.textSecondary} />
               </View>
               <View style={styles.textCol}>
                 <Text style={[styles.prefLabel, { color: theme.textPrimary }]}>
-                  Back-up van voortgang
+                  Kopie van je voortgang
                 </Text>
                 <Text style={[styles.prefSub, { color: theme.textSecondary }]}>
                   {backupSublabel}

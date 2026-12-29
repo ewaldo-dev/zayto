@@ -1,0 +1,84 @@
+import { formatBackupTimestampRelative } from "../../../core/backup/backupTimestampFormatter";
+import type { BackupRestoreIssue } from "../../../core/backup/progressBackupModel";
+import type {
+  ProgressExportResult,
+  ProgressImportError,
+  ProgressImportResult,
+  ProgressSummary,
+} from "../../../core/backup/progressBackupTransfer";
+
+export const BACKUP_SCREEN_TITLE_NL = "Voortgang bewaren";
+export const UNINSTALL_WARNING_NL = "Verwijder je Zayto, sla dan eerst een bestand op.";
+export const BETA_REINSTALL_WARNING_NL =
+  "De definitieve versie kan deze beta niet bijwerken. Je moet de beta eerst verwijderen. Sla nu je voortgang op.";
+export const DASHBOARD_NOTICE_NL =
+  "Verwijder je Zayto of wissel je van telefoon? Sla eerst je voortgang op.";
+export const FRESH_START_NOTE_NL =
+  "Zet je opgeslagen bestand terug. Begin je opnieuw, dan kan een oudere automatische kopie worden vervangen.";
+
+interface AutomaticCopyStatusInput {
+  isIos: boolean;
+  enabled: boolean;
+  lastWrittenAtMs: number | null;
+  nowMs?: number;
+}
+
+/**
+ * Describes only what the app can know: when the local copy was written, never whether
+ * Google or Apple picked it up.
+ */
+export function describeAutomaticCopy({
+  isIos,
+  enabled,
+  lastWrittenAtMs,
+  nowMs,
+}: AutomaticCopyStatusInput): string {
+  if (!enabled) return "Uitgeschakeld.";
+  const written =
+    lastWrittenAtMs === null
+      ? "Nog geen lokale kopie. Die volgt na je eerste les."
+      : `Lokale kopie gemaakt: ${formatBackupTimestampRelative(lastWrittenAtMs, nowMs)}.`;
+  const limit = isIos
+    ? "iCloud-back-up helpt alleen als je een iPhone instelt of herstelt, niet als je alleen Zayto opnieuw installeert."
+    : "Zayto kan niet zien of Google die heeft opgehaald.";
+  return lastWrittenAtMs === null && !isIos ? written : `${written} ${limit}`;
+}
+
+export const EXPORT_MESSAGES_NL: Record<Exclude<ProgressExportResult, "cancelled">, string> = {
+  saved: "Opgeslagen en gecontroleerd. Bewaar het bestand ook buiten deze telefoon.",
+  failed: "Opslaan is niet gelukt. Controleer of er ruimte is of kies een andere plek.",
+  empty: "Er is nog geen voortgang om op te slaan.",
+};
+
+export const IMPORT_ERROR_MESSAGES_NL: Record<ProgressImportError, string> = {
+  too_large: "Dit bestand is te groot voor een voortgangsbestand van Zayto.",
+  invalid: "Dit is geen geldig voortgangsbestand of het is beschadigd.",
+  newer_version: "Dit bestand komt uit een nieuwere versie. Werk Zayto eerst bij.",
+  empty: "In dit bestand staat geen voortgang.",
+  read_failed: "Het bestand kon niet worden gelezen. Probeer het opnieuw.",
+};
+
+export const RESTORE_ERROR_MESSAGES_NL: Record<
+  Exclude<ProgressImportResult, "restored">,
+  string
+> = {
+  safety_copy_failed:
+    "Je huidige voortgang kon niet eerst worden veiliggesteld. Er is niets gewijzigd.",
+  failed: "Terugzetten is niet gelukt. Je huidige voortgang is niet gewijzigd.",
+};
+
+export const RESTORE_ISSUE_MESSAGES_NL: Record<BackupRestoreIssue, string> = {
+  corrupt:
+    "De automatische kopie kon niet worden gelezen. Heb je zelf een bestand opgeslagen, zet dat dan terug.",
+  newer_version:
+    "Er staat een kopie uit een nieuwere versie klaar. Werk Zayto bij om die terug te zetten.",
+  restore_available: "Er staat een eerdere kopie van je voortgang klaar.",
+};
+
+export function describeProgressSummary(summary: ProgressSummary, nowMs?: number): string {
+  const lessons = summary.lessonsCompleted === 1 ? "1 les" : `${summary.lessonsCompleted} lessen`;
+  const exams =
+    summary.examsPassed === 1 ? "1 toets behaald" : `${summary.examsPassed} toetsen behaald`;
+  const date = formatBackupTimestampRelative(summary.exportedAtMs, nowMs);
+  return `${summary.totalXp.toLocaleString("nl-NL")} XP, ${lessons}, ${exams}. Bijgewerkt ${date}.`;
+}

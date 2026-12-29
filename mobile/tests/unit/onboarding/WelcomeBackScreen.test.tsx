@@ -39,6 +39,11 @@ const mockGetScriptLearnedCount = jest.fn(() => 0);
 jest.mock("../../../src/core/db/repositories", () => ({
   progressBackupRepository: {
     setWelcomeBackPending: (pending: boolean) => mockSetWelcomeBackPending(pending),
+    getRestoredSnapshotAtMs: () => new Date(2025, 0, 5, 21, 40).getTime(),
+    getBackupEnabled: () => true,
+    getLastSyncedAtMs: () => null,
+    isBackupNoticeSeen: () => false,
+    getLastManualExportAtMs: () => null,
   },
   lessonRepository: {
     getAllWithProgress: () => mockGetAllWithProgress(),
@@ -48,6 +53,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getActiveSessionSummaries: () => mockGetActiveSessionSummaries(),
   },
   studyContentRepository: {
+    getOnboardingPreferences: () => ({ legalAcceptedAt: null }),
     getScriptLessonProgress: () => mockGetScriptLessonProgress(),
     isScriptPhaseSkipped: () => mockIsScriptPhaseSkipped(),
   },
@@ -163,6 +169,13 @@ describe("WelcomeBackScreen", () => {
     expect(getByText("Letters")).toBeTruthy();
     expect(getByText("Schriftlessen")).toBeTruthy();
     expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
+  });
+
+  test("shows until which moment progress was restored", async () => {
+    const { getByTestId } = await render(<WelcomeBackScreen />);
+    expect(getByTestId("welcome-back-restored-until").props.children).toMatch(
+      /^Hersteld tot en met .*21:40$/
+    );
   });
 
   test("Verder leren clears welcome_back_pending without marking backup dirty and navigates to tabs", async () => {
