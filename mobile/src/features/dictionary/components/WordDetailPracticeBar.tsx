@@ -3,14 +3,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChevronDown, ChevronUp, Mic, PenTool, Pin } from "lucide-react-native";
 import { SurfaceCard } from "@suryoye-ui";
-import { speakingProgressRepository, type SpeakingStatus } from "../../../core/db/repositories";
-import { ShadowRecorderControl } from "../../../components/exercises/ShadowRecorderControl";
+import type { SpeakingOutcome, SpeakingStatus } from "../../../core/db/repositories";
+import { SpeakingStudioDrawer } from "../../../components/exercises/SpeakingStudioDrawer";
 import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { extractWordPhoneticTipNl } from "../../../engine/speakingEngine";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DEFAULT_WORD_MIN_RECORD_MS } from "../../quiz/model/shadowPrompt";
+import { useSpeakingItemState } from "../hooks/useSpeakingItemState";
 
 interface WordDetailPracticeBarProps {
   word: WordRow;
@@ -29,7 +30,7 @@ const STATUS_SHORT_NL: Record<SpeakingStatus, string> = {
 /**
  * Compact 1-row action bar pairing "Schrijf" with an expandable offline "Spreek in"
  * pronunciation studio (including speaking status and pin toggle). Expands the
- * A/B ShadowRecorderControl drawer directly underneath when tapped.
+ * A/B SpeakingStudioDrawer directly underneath when tapped.
  */
 export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
   word,
@@ -41,21 +42,12 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
   const hasAudio = Boolean(word.audioUrl || word.audioAltUrl);
   const canWrite = hasSerto && Boolean(onOpenWrite);
   const [expanded, setExpanded] = useState(false);
-  const [itemState, setItemState] = useState(() =>
-    speakingProgressRepository.getItemState(word.id)
-  );
+  const { itemState, togglePin, recordOutcome } = useSpeakingItemState(word.id, "word");
 
   if (!canWrite && !hasAudio) return null;
 
-  const handleTogglePin = () => {
-    triggerSelectionHaptic();
-    speakingProgressRepository.togglePinned(word.id, "word");
-    setItemState(speakingProgressRepository.getItemState(word.id));
-  };
-
-  const handleRecordOutcome = (outcome: "confident" | "needs_practice") => {
-    speakingProgressRepository.recordOutcome(word.id, "word", outcome);
-    setItemState(speakingProgressRepository.getItemState(word.id));
+  const handleRecordOutcome = (outcome: SpeakingOutcome) => {
+    recordOutcome(outcome);
     setExpanded(false);
   };
 
@@ -128,7 +120,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
             </Pressable>
 
             <Pressable
-              onPress={handleTogglePin}
+              onPress={togglePin}
               accessibilityRole="button"
               accessibilityState={{ selected: itemState.pinned }}
               accessibilityLabel={
@@ -150,24 +142,16 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
       </View>
 
       {hasAudio && expanded && (
-        <SurfaceCard tone="surface" padding="sm" style={styles.studioDrawer}>
-          <Text style={[styles.promptLabel, { color: theme.textPrimary }]}>
-            {`Spreek "${latinDisplay}" na`}
-          </Text>
-          <ShadowRecorderControl
-            key={`studio_word_${word.id}`}
+        <SurfaceCard tone="surface" padding="sm">
+          <SpeakingStudioDrawer
             prompt={{
               id: `studio_word_${word.id}`,
               audioUrl: word.audioUrl,
               audioAltUrl: word.audioAltUrl,
               minRecordMs: DEFAULT_WORD_MIN_RECORD_MS,
             }}
-            autoPlayNative={false}
-            showSlowOption
-            showPrePermissionCard
+            promptLabelNl={`Spreek "${latinDisplay}" na`}
             kinestheticCheckNl={extractWordPhoneticTipNl(word.suraytLat)}
-            doneLabelNl="Zeker"
-            needsPracticeLabelNl="Bewaar"
             onNeedsPractice={() => handleRecordOutcome("needs_practice")}
             onComplete={() => handleRecordOutcome("confident")}
           />
@@ -244,13 +228,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  studioDrawer: {
-    gap: 10,
-  },
-  promptLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    textAlign: "center",
   },
 });

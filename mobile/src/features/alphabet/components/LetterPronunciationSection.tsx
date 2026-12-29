@@ -111,7 +111,6 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
             letter={letter}
             allLetters={allLetters}
             contrastTwin={contrastTwin}
-            mode="reference"
             onSelectLetter={onSelectLetter}
           />
         )}

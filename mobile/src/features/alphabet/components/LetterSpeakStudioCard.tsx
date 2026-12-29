@@ -18,9 +18,7 @@ interface LetterSpeakStudioCardProps {
   letter: AlphabetLetterItem;
   allLetters: readonly AlphabetLetterItem[];
   contrastTwin: ContrastTwinHint | null;
-  mode?: "practice" | "reference";
   onSelectLetter: (letter: AlphabetLetterItem) => void;
-  onSpeakingStateChanged?: () => void;
 }
 
 /**
@@ -30,9 +28,7 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
   letter,
   allLetters,
   contrastTwin,
-  mode = "reference",
   onSelectLetter,
-  onSpeakingStateChanged,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -71,15 +67,11 @@ export const LetterSpeakStudioCard: React.FC<LetterSpeakStudioCardProps> = ({
   return (
     <SpeakingStudioCard
       key={letter.id}
-      itemId={letter.id}
-      itemKind="letter"
       shadowPrompt={shadowPrompt}
       promptLabelNl={speakPrompt.audioSourceLabelNl}
       subtitleTagNl={speakPrompt.articulationZoneNl}
       kinestheticCheckNl={speakPrompt.kinestheticCheckNl}
       contrastTipNl={speakPrompt.dutchContrastWarningNl}
-      mode={mode}
-      onSpeakingStateChanged={onSpeakingStateChanged}
       footerSlot={
         twinLetter ? (
           <Pressable
