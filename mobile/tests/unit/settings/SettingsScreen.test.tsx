@@ -614,7 +614,7 @@ describe("SettingsScreen", () => {
     }
   });
 
-  test("renders compact ON backup row with status strip and opens/closes BackupInfoSheet", async () => {
+  test("renders plain ON backup meta line and opens BackupInfoSheet from inline Info icon", async () => {
     const now = new Date();
     const todayTs = new Date(
       now.getFullYear(),
@@ -629,44 +629,43 @@ describe("SettingsScreen", () => {
       cloudBackupLastSyncedAtMs: todayTs,
     });
 
-    const { getByTestId, getByText, queryByTestId } = await render(<SettingsScreen />);
+    const { getByLabelText, getByText, queryByTestId } = await render(<SettingsScreen />);
 
     expect(getByText("Back-up van voortgang")).toBeTruthy();
     expect(getByText(/Via je eigen (Google|iCloud)-back-up/)).toBeTruthy();
-    expect(getByTestId("settings-backup-status-strip")).toBeTruthy();
-    expect(getByText("Klaargezet: vandaag 00:57")).toBeTruthy();
+    expect(queryByTestId("settings-backup-status-strip")).toBeNull();
+    expect(getByText("Klaargezet vandaag 00:57")).toBeTruthy();
     expect(queryByTestId("backup-info-sheet")).toBeNull();
 
-    await fireEvent.press(getByTestId("settings-backup-info-button"));
+    await fireEvent.press(getByLabelText("Hoe werkt back-up van voortgang?"));
     expect(getByText("Automatisch via je toestel")).toBeTruthy();
     expect(getByText("Alleen leervoortgang en voorkeuren")).toBeTruthy();
     expect(getByText("Uitzetten en offline leren")).toBeTruthy();
   });
 
-  test("renders compact ON backup row without snapshot and OFF state with subtle info link", async () => {
+  test("renders ON without snapshot and OFF state with inline Info icon and no meta line", async () => {
     useAppStore.setState({
       cloudBackupEnabled: true,
       cloudBackupLastSyncedAtMs: null,
     });
-    const { getByText, queryByTestId, rerender } = await render(<SettingsScreen />);
+    const { getByLabelText, getByText, queryByText, rerender } = await render(<SettingsScreen />);
 
     expect(getByText("Wordt klaargezet na je eerste les")).toBeTruthy();
-    expect(queryByTestId("settings-backup-status-strip")).not.toBeNull();
 
     await act(async () => {
       useAppStore.setState({ cloudBackupEnabled: false });
     });
     await rerender(<SettingsScreen />);
 
-    expect(getByText("Uitgeschakeld (blijft alleen op dit toestel)")).toBeTruthy();
-    expect(queryByTestId("settings-backup-status-strip")).toBeNull();
-    expect(getByText("Hoe werkt dit?")).toBeTruthy();
+    expect(getByText("Uitgeschakeld, blijft alleen op dit toestel")).toBeTruthy();
+    expect(queryByText("Wordt klaargezet na je eerste les")).toBeNull();
+    expect(getByLabelText("Hoe werkt back-up van voortgang?")).toBeTruthy();
   });
 
   test("closes BackupInfoSheet via SheetHeader close button", async () => {
-    const { getByTestId, getByLabelText, queryByText } = await render(<SettingsScreen />);
+    const { getByLabelText, queryByText } = await render(<SettingsScreen />);
 
-    await fireEvent.press(getByTestId("settings-backup-info-button"));
+    await fireEvent.press(getByLabelText("Hoe werkt back-up van voortgang?"));
     expect(queryByText("Automatisch via je toestel")).not.toBeNull();
 
     await fireEvent.press(getByLabelText("Sluiten"));

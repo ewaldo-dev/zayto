@@ -102,7 +102,7 @@ describe("Dashboard backup upgrade banner", () => {
       );
 
       expect(getByTestId("dashboard-backup-upgrade-notice")).toBeTruthy();
-      expect(getByText("Nieuw: je voortgang blijft voortaan bewaard na herinstallatie.")).toBeTruthy();
+      expect(getByText("Voortgang wordt voortaan automatisch bewaard.")).toBeTruthy();
       expect(queryByText("Fijn")).toBeNull();
 
       const badgeStyle = StyleSheet.flatten(

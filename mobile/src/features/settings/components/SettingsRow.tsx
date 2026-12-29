@@ -1,6 +1,6 @@
 import React, { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { ChevronRight, ExternalLink } from "lucide-react-native";
+import { ChevronRight, ExternalLink, Info } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -29,9 +29,11 @@ interface SettingsActionRowProps extends BaseRowProps {
 }
 
 interface SettingsToggleRowProps extends BaseRowProps {
+  metaText?: string;
   helperText?: string;
   noticeText?: string;
-  footer?: ReactNode;
+  onInfoPress?: () => void;
+  infoAccessibilityLabel?: string;
   testID?: string;
   value: boolean;
   onValueChange: (nextValue: boolean) => void;
@@ -138,16 +140,18 @@ export function SettingsActionRow({
 }
 
 /**
- * Two-layer toggle settings row: header (icon, label, sublabel, Switch) and full-width bottom copy/footer.
+ * Toggle settings row with optional inline info trigger and title-aligned helper/meta lines.
  */
 export function SettingsToggleRow({
   icon,
   label,
   sublabel,
+  metaText,
   helperText,
   noticeText,
   statusText,
-  footer,
+  onInfoPress,
+  infoAccessibilityLabel,
   testID,
   showDivider = false,
   value,
@@ -157,9 +161,10 @@ export function SettingsToggleRow({
   disabled = false,
 }: SettingsToggleRowProps) {
   const theme = useSuryoyeTheme();
-  const hasBottomLayer = Boolean(helperText || noticeText || statusText || footer);
+  const hasBottomLayer = Boolean(metaText || helperText || noticeText || statusText);
   const labelColor = disabled ? theme.disabledText : theme.textPrimary;
   const sublabelColor = disabled ? theme.disabledText : theme.textMuted;
+  const infoIconColor = disabled ? theme.disabledText : theme.textMuted;
 
   return (
     <View testID={testID}>
@@ -168,7 +173,22 @@ export function SettingsToggleRow({
         <View style={styles.toggleHeader}>
           <View style={styles.iconSlot}>{icon}</View>
           <View style={styles.textCol}>
-            <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+            <View style={styles.labelRow}>
+              <Text style={[styles.label, styles.labelShrink, { color: labelColor }]}>{label}</Text>
+              {onInfoPress ? (
+                <Pressable
+                  onPress={() => {
+                    triggerSelectionHaptic();
+                    onInfoPress();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={infoAccessibilityLabel ?? `Meer informatie over ${label}`}
+                  style={({ pressed }) => [styles.infoBtn, { opacity: pressed ? 0.65 : 1 }]}
+                >
+                  <Info size={16} color={infoIconColor} />
+                </Pressable>
+              ) : null}
+            </View>
             {sublabel ? (
               <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
             ) : null}
@@ -189,6 +209,16 @@ export function SettingsToggleRow({
         </View>
         {hasBottomLayer ? (
           <View style={styles.toggleBottom}>
+            {metaText ? (
+              <Text
+                style={[
+                  styles.metaText,
+                  { color: disabled ? theme.disabledText : theme.textMuted },
+                ]}
+              >
+                {metaText}
+              </Text>
+            ) : null}
             {helperText ? (
               <Text
                 style={[
@@ -205,7 +235,6 @@ export function SettingsToggleRow({
             {statusText ? (
               <Text style={[styles.statusText, { color: theme.terracottaText }]}>{statusText}</Text>
             ) : null}
-            {footer}
           </View>
         ) : null}
       </View>
@@ -230,7 +259,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: ROW_PADDING_H,
     paddingVertical: 12,
-    gap: 8,
+    gap: 4,
   },
   toggleHeader: {
     flexDirection: "row",
@@ -238,7 +267,25 @@ const styles = StyleSheet.create({
     gap: ROW_GAP,
   },
   toggleBottom: {
-    gap: 6,
+    paddingLeft: ICON_SLOT_WIDTH + ROW_GAP,
+    gap: 4,
+  },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: 6,
+  },
+  labelShrink: {
+    flexShrink: 1,
+  },
+  infoBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    marginVertical: -12,
+    marginHorizontal: -12,
+    alignItems: "center",
+    justifyContent: "center",
   },
   iconSlot: {
     width: ICON_SLOT_WIDTH,
@@ -270,6 +317,11 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 17,
+  },
+  metaText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 16,
   },
   helperText: {
     fontFamily: SURAYT_FONTS.latinRegular,

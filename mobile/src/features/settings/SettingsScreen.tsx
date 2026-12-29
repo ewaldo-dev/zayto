@@ -1,5 +1,5 @@
 import React, { ComponentRef, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import Animated, {
@@ -14,7 +14,6 @@ import Animated, {
 import {
   AlertTriangle,
   BookOpen,
-  ChevronRight,
   Cloud,
   CloudOff,
   CloudUpload,
@@ -44,7 +43,6 @@ import {
 import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
 import { getScriptDisplayModeSummaryNl } from "../../core/config/scriptDisplayModeOptions";
 import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { RADII } from "../../theme/tokens";
@@ -126,59 +124,12 @@ export default function SettingsScreen() {
   const osBackupName = isIos ? "iCloud-back-up" : "Google-back-up";
   const backupSublabel = ctrl.cloudBackupEnabled
     ? `Via je eigen ${osBackupName}`
-    : "Uitgeschakeld (blijft alleen op dit toestel)";
-  const backupStatusText =
-    ctrl.cloudBackupLastSyncedAtMs !== null
-      ? `Klaargezet: ${formatBackupTimestampRelative(ctrl.cloudBackupLastSyncedAtMs)}`
-      : "Wordt klaargezet na je eerste les";
-
-  const handleOpenBackupInfo = () => {
-    triggerSelectionHaptic();
-    ctrl.openBackupInfoSheet();
-  };
-
-  const backupFooter = ctrl.cloudBackupEnabled ? (
-    <View
-      testID="settings-backup-status-strip"
-      style={[styles.backupStatusStrip, { backgroundColor: theme.surface }]}
-    >
-      <View style={styles.backupStatusLeft}>
-        <View
-          style={[
-            styles.backupStatusDot,
-            {
-              backgroundColor:
-                ctrl.cloudBackupLastSyncedAtMs !== null ? theme.success : theme.textMuted,
-            },
-          ]}
-        />
-        <Text style={[styles.backupStatusText, { color: theme.textSecondary }]}>
-          {backupStatusText}
-        </Text>
-      </View>
-      <Pressable
-        testID="settings-backup-info-button"
-        onPress={handleOpenBackupInfo}
-        accessibilityRole="button"
-        accessibilityLabel="Hoe werkt back-up van voortgang?"
-        style={({ pressed }) => [styles.backupInfoBtn, { opacity: pressed ? 0.65 : 1 }]}
-      >
-        <Text style={[styles.backupInfoBtnText, { color: theme.primaryText }]}>Hoe werkt dit?</Text>
-        <ChevronRight size={14} color={theme.primaryText} />
-      </Pressable>
-    </View>
-  ) : (
-    <Pressable
-      testID="settings-backup-info-button"
-      onPress={handleOpenBackupInfo}
-      accessibilityRole="button"
-      accessibilityLabel="Hoe werkt back-up van voortgang?"
-      style={({ pressed }) => [styles.backupOffInfoLink, { opacity: pressed ? 0.65 : 1 }]}
-    >
-      <Text style={[styles.backupInfoBtnText, { color: theme.primaryText }]}>Hoe werkt dit?</Text>
-      <ChevronRight size={14} color={theme.primaryText} />
-    </Pressable>
-  );
+    : "Uitgeschakeld, blijft alleen op dit toestel";
+  const backupMetaText = ctrl.cloudBackupEnabled
+    ? ctrl.cloudBackupLastSyncedAtMs !== null
+      ? `Klaargezet ${formatBackupTimestampRelative(ctrl.cloudBackupLastSyncedAtMs)}`
+      : "Wordt klaargezet na je eerste les"
+    : undefined;
 
   return (
     <SafeAreaView
@@ -403,7 +354,9 @@ export default function SettingsScreen() {
                 }
                 label="Back-up van voortgang"
                 sublabel={backupSublabel}
-                footer={backupFooter}
+                metaText={backupMetaText}
+                onInfoPress={ctrl.openBackupInfoSheet}
+                infoAccessibilityLabel="Hoe werkt back-up van voortgang?"
                 value={ctrl.cloudBackupEnabled}
                 onValueChange={ctrl.handleToggleCloudBackup}
                 accessibilityLabel="Back-up van voortgang"
@@ -541,56 +494,5 @@ const styles = StyleSheet.create({
   backupHighlightOverlay: {
     borderTopLeftRadius: RADII.surfaceCard,
     borderTopRightRadius: RADII.surfaceCard,
-  },
-  backupStatusStrip: {
-    minHeight: 44,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    columnGap: 8,
-    rowGap: 4,
-  },
-  backupStatusLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  backupStatusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    flexShrink: 0,
-  },
-  backupStatusText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
-  backupInfoBtn: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    flexShrink: 0,
-  },
-  backupOffInfoLink: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    justifyContent: "center",
-    gap: 2,
-  },
-  backupInfoBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
 });

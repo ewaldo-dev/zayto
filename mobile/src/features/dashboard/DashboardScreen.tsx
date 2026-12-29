@@ -275,7 +275,7 @@ export default function DashboardScreen() {
         {showBackupUpgradeNotice ? (
           <SurfaceCard
             testID="dashboard-backup-upgrade-notice"
-            tone="surface"
+            tone="elevated"
             padding="sm"
             style={styles.backupNoticeCard}
           >
@@ -287,7 +287,7 @@ export default function DashboardScreen() {
             </View>
             <View style={styles.backupNoticeBody}>
               <Text style={[styles.backupNoticeText, { color: theme.textPrimary }]}>
-                Nieuw: je voortgang blijft voortaan bewaard na herinstallatie.
+                Voortgang wordt voortaan automatisch bewaard.
               </Text>
               <Pressable
                 testID="dashboard-backup-notice-settings"

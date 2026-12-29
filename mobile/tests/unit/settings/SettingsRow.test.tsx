@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import {
   SettingsActionRow,
@@ -11,10 +11,12 @@ import { SURAYT_FONTS } from "../../../src/theme/typography";
 
 const mockChevronRight = jest.fn((_props: { color?: string; size?: number }) => null);
 const mockExternalLink = jest.fn((_props: { color?: string; size?: number }) => null);
+const mockInfo = jest.fn((_props: { color?: string; size?: number }) => null);
 
 jest.mock("lucide-react-native", () => ({
   ChevronRight: (props: { color?: string; size?: number }) => mockChevronRight(props),
   ExternalLink: (props: { color?: string; size?: number }) => mockExternalLink(props),
+  Info: (props: { color?: string; size?: number }) => mockInfo(props),
 }));
 
 function expectNoOpacityOnAncestors(
@@ -289,14 +291,17 @@ describe("SettingsRow", () => {
     }
   );
 
-  test("renders SettingsToggleRow footer slot below the header layer", async () => {
+  test("renders SettingsToggleRow metaText and inline Info button with 44pt target", async () => {
+    const onInfoPress = jest.fn();
     const { getByTestId, getByText, getByLabelText } = await render(
       <SettingsToggleRow
         testID="backup-toggle-row"
         icon={<View testID="cloud-icon" />}
         label="Back-up van voortgang"
         sublabel="Via je eigen Google-back-up"
-        footer={<Text testID="custom-footer">Klaargezet: vandaag 00:57</Text>}
+        metaText="Klaargezet vandaag 00:57"
+        onInfoPress={onInfoPress}
+        infoAccessibilityLabel="Hoe werkt back-up van voortgang?"
         value
         onValueChange={jest.fn()}
       />
@@ -304,7 +309,17 @@ describe("SettingsRow", () => {
 
     expect(getByTestId("backup-toggle-row")).toBeTruthy();
     expect(getByLabelText("Back-up van voortgang")).toBeTruthy();
-    expect(getByTestId("custom-footer")).toBeTruthy();
-    expect(getByText("Klaargezet: vandaag 00:57")).toBeTruthy();
+    expect(getByText("Klaargezet vandaag 00:57")).toBeTruthy();
+
+    const infoBtn = getByLabelText("Hoe werkt back-up van voortgang?");
+    const infoBtnStyle = StyleSheet.flatten(infoBtn.props.style as never) as {
+      minWidth?: number;
+      minHeight?: number;
+    };
+    expect(infoBtnStyle.minWidth).toBeGreaterThanOrEqual(44);
+    expect(infoBtnStyle.minHeight).toBeGreaterThanOrEqual(44);
+
+    await fireEvent.press(infoBtn);
+    expect(onInfoPress).toHaveBeenCalledTimes(1);
   });
 });
