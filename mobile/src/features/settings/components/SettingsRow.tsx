@@ -1,6 +1,6 @@
 import React, { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { ChevronRight, ExternalLink, Info } from "lucide-react-native";
+import { ChevronRight, ExternalLink } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -140,7 +140,7 @@ export function SettingsActionRow({
 }
 
 /**
- * Toggle settings row with optional inline info trigger and title-aligned helper/meta lines.
+ * Toggle settings row with optional full-width info trigger and title-aligned helper/meta lines.
  */
 export function SettingsToggleRow({
   icon,
@@ -164,7 +164,108 @@ export function SettingsToggleRow({
   const hasBottomLayer = Boolean(metaText || helperText || noticeText || statusText);
   const labelColor = disabled ? theme.disabledText : theme.textPrimary;
   const sublabelColor = disabled ? theme.disabledText : theme.textMuted;
-  const infoIconColor = disabled ? theme.disabledText : theme.textMuted;
+  const metaColor = disabled ? theme.disabledText : theme.textMuted;
+  const helperColor = disabled ? theme.disabledText : theme.textSecondary;
+  const infoLinkColor = disabled ? theme.disabledText : theme.primaryText;
+
+  const switchControl = (
+    <Switch
+      value={value}
+      onValueChange={(nextValue) => {
+        if (disabled) return;
+        onValueChange(nextValue);
+      }}
+      disabled={disabled}
+      trackColor={{
+        false: disabled ? theme.disabledSurface : theme.switchTrackOff,
+        true: disabled ? theme.disabledSurface : theme.primary,
+      }}
+      thumbColor={disabled ? theme.disabledText : theme.onPrimary}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled }}
+    />
+  );
+
+  if (onInfoPress) {
+    const resolvedInfoAccessibilityLabel = [
+      label,
+      sublabel,
+      metaText,
+      helperText,
+      noticeText,
+      statusText,
+      infoAccessibilityLabel ?? "Hoe werkt dit? Tik voor uitleg",
+    ]
+      .filter((part): part is string => Boolean(part && part.trim()))
+      .map((part) => part.trim().replace(/\.+$/, ""))
+      .filter(Boolean)
+      .join(". ");
+
+    return (
+      <View testID={testID}>
+        <RowDivider visible={showDivider} />
+        <View style={styles.toggleInfoRow}>
+          <Pressable
+            onPress={
+              disabled
+                ? undefined
+                : () => {
+                    triggerSelectionHaptic();
+                    onInfoPress();
+                  }
+            }
+            disabled={disabled}
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={resolvedInfoAccessibilityLabel}
+            accessibilityState={{ disabled }}
+            style={({ pressed }) => [
+              styles.toggleInfoTrigger,
+              !disabled && pressed ? { backgroundColor: theme.pressTint } : undefined,
+            ]}
+          >
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <View style={styles.toggleInfoHeader}>
+                <View style={[styles.iconSlot, styles.iconSlotTop]}>{icon}</View>
+                <View style={styles.toggleInfoTitleCol}>
+                  <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+                </View>
+              </View>
+              <View style={styles.toggleInfoBottom}>
+                {sublabel ? (
+                  <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
+                ) : null}
+                {metaText ? (
+                  <Text style={[styles.metaText, { color: metaColor }]}>{metaText}</Text>
+                ) : null}
+                {helperText ? (
+                  <Text style={[styles.helperText, { color: helperColor }]}>{helperText}</Text>
+                ) : null}
+                {noticeText ? (
+                  <Text style={[styles.helperText, { color: theme.terracottaText }]}>
+                    {noticeText}
+                  </Text>
+                ) : null}
+                {statusText ? (
+                  <Text style={[styles.statusText, { color: theme.terracottaText }]}>
+                    {statusText}
+                  </Text>
+                ) : null}
+                <View style={styles.infoLinkRow}>
+                  <Text style={[styles.infoLinkText, { color: infoLinkColor }]}>
+                    Hoe werkt dit?
+                  </Text>
+                  <ChevronRight size={13} color={infoLinkColor} />
+                </View>
+              </View>
+            </View>
+          </Pressable>
+          <View style={styles.switchWrap}>{switchControl}</View>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View testID={testID}>
@@ -173,68 +274,20 @@ export function SettingsToggleRow({
         <View style={styles.toggleHeader}>
           <View style={styles.iconSlot}>{icon}</View>
           <View style={styles.textCol}>
-            <View style={styles.labelRow}>
-              <Text style={[styles.label, styles.labelShrink, { color: labelColor }]}>{label}</Text>
-              {onInfoPress ? (
-                <Pressable
-                  onPress={() => {
-                    if (disabled) return;
-                    triggerSelectionHaptic();
-                    onInfoPress();
-                  }}
-                  disabled={disabled}
-                  hitSlop={{ top: 10, bottom: 10 }}
-                  accessibilityRole="button"
-                  accessibilityLabel={infoAccessibilityLabel ?? `Meer informatie over ${label}`}
-                  accessibilityState={{ disabled }}
-                  style={({ pressed }) => [
-                    styles.infoBtn,
-                    { opacity: pressed && !disabled ? 0.65 : 1 },
-                  ]}
-                >
-                  <Info size={16} color={infoIconColor} />
-                </Pressable>
-              ) : null}
-            </View>
+            <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
             {sublabel ? (
               <Text style={[styles.sublabel, { color: sublabelColor }]}>{sublabel}</Text>
             ) : null}
           </View>
-          <Switch
-            value={value}
-            onValueChange={disabled ? undefined : onValueChange}
-            disabled={disabled}
-            trackColor={{
-              false: disabled ? theme.disabledSurface : theme.switchTrackOff,
-              true: disabled ? theme.disabledSurface : theme.primary,
-            }}
-            thumbColor={disabled ? theme.disabledText : theme.onPrimary}
-            accessibilityLabel={accessibilityLabel ?? label}
-            accessibilityHint={accessibilityHint}
-            accessibilityState={{ disabled }}
-          />
+          {switchControl}
         </View>
         {hasBottomLayer ? (
           <View style={styles.toggleBottom}>
             {metaText ? (
-              <Text
-                style={[
-                  styles.metaText,
-                  { color: disabled ? theme.disabledText : theme.textMuted },
-                ]}
-              >
-                {metaText}
-              </Text>
+              <Text style={[styles.metaText, { color: metaColor }]}>{metaText}</Text>
             ) : null}
             {helperText ? (
-              <Text
-                style={[
-                  styles.helperText,
-                  { color: disabled ? theme.disabledText : theme.textSecondary },
-                ]}
-              >
-                {helperText}
-              </Text>
+              <Text style={[styles.helperText, { color: helperColor }]}>{helperText}</Text>
             ) : null}
             {noticeText ? (
               <Text style={[styles.helperText, { color: theme.terracottaText }]}>{noticeText}</Text>
@@ -277,20 +330,47 @@ const styles = StyleSheet.create({
     paddingLeft: ICON_SLOT_WIDTH + ROW_GAP,
     gap: 4,
   },
-  labelRow: {
+  toggleInfoRow: {
+    position: "relative",
+  },
+  toggleInfoTrigger: {
+    width: "100%",
+    minHeight: 44,
+    paddingHorizontal: ROW_PADDING_H,
+    paddingVertical: 12,
+  },
+  toggleInfoHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: ROW_GAP,
+    paddingRight: 72,
+  },
+  toggleInfoTitleCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  toggleInfoBottom: {
+    paddingLeft: DIVIDER_INSET - ROW_PADDING_H,
+    marginTop: 2,
+    gap: 2,
+  },
+  infoLinkRow: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
-    columnGap: 6,
+    gap: 2,
+    marginTop: 4,
   },
-  labelShrink: {
+  infoLinkText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 16,
     flexShrink: 1,
   },
-  infoBtn: {
-    minWidth: 28,
-    minHeight: 24,
-    paddingHorizontal: 4,
-    alignItems: "center",
+  switchWrap: {
+    position: "absolute",
+    top: 6,
+    right: ROW_PADDING_H,
+    minHeight: 44,
     justifyContent: "center",
   },
   iconSlot: {

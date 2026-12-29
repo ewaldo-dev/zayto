@@ -300,7 +300,7 @@ export default function SettingsScreen() {
                 metaText={backupMetaText}
                 noticeText={ctrl.backupErrorNotice ?? undefined}
                 onInfoPress={ctrl.openBackupInfoSheet}
-                infoAccessibilityLabel="Hoe werkt back-up van voortgang?"
+                infoAccessibilityLabel="Hoe werkt dit? Tik voor uitleg"
                 value={ctrl.cloudBackupEnabled}
                 onValueChange={ctrl.handleToggleCloudBackup}
                 accessibilityLabel="Back-up van voortgang"
