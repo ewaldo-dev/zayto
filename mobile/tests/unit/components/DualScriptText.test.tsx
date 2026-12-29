@@ -5,6 +5,7 @@ import type { WordRow } from "../../../src/db/schema";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("lucide-react-native", () => ({
+  Turtle: () => null,
   Volume2: () => null,
 }));
 

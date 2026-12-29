@@ -6,12 +6,16 @@ import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 import { preventOrphanWrap } from "../../../src/theme/typography";
 
+const mockPush = jest.fn();
+let mockStruggleWords: { id: string }[] = [];
+
 jest.mock("lucide-react-native", () => ({
   AlertCircle: () => null,
   ArrowRight: () => null,
   BookOpen: () => null,
   CheckCircle2: () => null,
   ChevronDown: () => null,
+  ChevronRight: () => null,
   ChevronUp: () => null,
   Compass: () => null,
   Home: () => null,
@@ -29,7 +33,7 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useFocusEffect: () => undefined,
 }));
 
@@ -53,7 +57,7 @@ const mockSaveUserPreferences = jest.fn();
 jest.mock("../../../src/core/db/repositories", () => ({
   analyticsRepository: {
     getVocabularyBreakdown: () => mockBreakdown,
-    getStruggleWords: () => [],
+    countStruggleWords: (limit: number) => Math.min(limit, mockStruggleWords.length),
     getDueScriptReviewCount: () => 0,
     getScriptLearnedCount: () => mockScriptLearnedCount,
   },
@@ -126,6 +130,35 @@ describe("ReviewLobbyScreen responsive layout", () => {
 
     expect(cardStyle.padding).toBe(20);
     dimsSpy.mockRestore();
+  });
+
+  test("shows the empty card with its learn path action and help panel", async () => {
+    mockPush.mockClear();
+    mockBreakdown.learningCount = 0;
+
+    const { getByTestId, getByText, queryByText } = await render(<ReviewLobbyScreen />);
+    expect(getByTestId("review-empty-card")).toBeTruthy();
+
+    await fireEvent.press(getByText("Naar leerpad"));
+    expect(mockPush).toHaveBeenCalledWith("/(tabs)/learn");
+
+    expect(queryByText(/nieuwe lessen volgen/)).toBeNull();
+    await fireEvent.press(getByText("Hoe werkt Oefenen?"));
+    expect(getByText(/nieuwe lessen volgen/)).toBeTruthy();
+  });
+
+  test("starts a struggle session from the struggle words card", async () => {
+    mockPush.mockClear();
+    mockStruggleWords = [{ id: "w1" }, { id: "w2" }];
+
+    const { getByText } = await render(<ReviewLobbyScreen />);
+    await fireEvent.press(getByText("Moeilijke woorden (2)"));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/review-session",
+      params: { mode: "struggle", silent: "0" },
+    });
+    mockStruggleWords = [];
   });
 
   test("uses singular and combined grammar for caught-up body and meta copy", async () => {

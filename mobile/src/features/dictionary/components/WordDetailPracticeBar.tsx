@@ -82,7 +82,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
               styles.writeBtn,
               {
                 backgroundColor: theme.surface,
-                borderColor: theme.primary,
+                borderColor: theme.primaryIndicator,
                 opacity: pressed ? 0.85 : 1,
               },
             ]}
@@ -106,7 +106,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
                 styles.speakBtn,
                 {
                   backgroundColor: expanded ? theme.primarySoft : theme.surface,
-                  borderColor: expanded ? theme.primary : theme.border,
+                  borderColor: expanded ? theme.primaryIndicator : theme.border,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
@@ -138,7 +138,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
                 styles.pinBtn,
                 {
                   backgroundColor: itemState.pinned ? theme.primarySoft : theme.surface,
-                  borderColor: itemState.pinned ? theme.primary : theme.border,
+                  borderColor: itemState.pinned ? theme.primaryIndicator : theme.border,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}

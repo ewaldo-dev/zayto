@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Pill, SurfaceCard } from "@suryoye-ui";
-import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
+import { SurfaceCard } from "@suryoye-ui";
+import { BoundAudioPlaybackControls } from "../../../components/audio/AudioPlaybackControls";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { useAppStore } from "../../../store/useAppStore";
@@ -71,23 +72,12 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
         </Text>
       )}
 
-      <View style={styles.audioControlsRow}>
-        <Pill
-          label="0.75x"
-          size="sm"
-          tone="neutral"
-          bordered
-          accessibilityLabel="Langzaam afspelen"
-          onPress={() => onPlayAudio(0.75)}
-        />
-
-        <BoundAudioIconButton
+      <View style={styles.audioControls}>
+        <BoundAudioPlaybackControls
           itemId={word.id}
           size="hero"
-          variant="solid"
-          playingIcon="volume"
-          onPress={() => onPlayAudio(1.0)}
-          accessibilityLabel="Beluister uitspraak"
+          onPlay={() => onPlayAudio(1.0)}
+          onPlaySlow={() => onPlayAudio(0.75)}
         />
       </View>
     </SurfaceCard>
@@ -107,18 +97,14 @@ const styles = StyleSheet.create({
   divider: { width: "45%", height: 1, marginVertical: 20 },
   introTranslation: {
     width: "100%",
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 23,
     lineHeight: 32,
     textAlign: "center",
     includeFontPadding: true,
   },
-  pluralHint: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 6 },
-  audioControlsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 18,
+  pluralHint: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 6 },
+  audioControls: {
     marginTop: 28,
   },
 });

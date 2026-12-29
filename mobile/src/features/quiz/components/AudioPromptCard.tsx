@@ -1,59 +1,39 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Turtle } from "lucide-react-native";
-import { AudioIconButton, PILL_ICON_SIZE, Pill, SurfaceCard } from "@suryoye-ui";
+import { StyleSheet, Text } from "react-native";
+import { SurfaceCard } from "@suryoye-ui";
+import { BoundAudioPlaybackControls } from "../../../components/audio/AudioPlaybackControls";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface AudioPromptCardProps {
+  /** Id of the played clip, so the controls can show loading and playing. */
+  itemId?: string;
   onPlayNormal: () => void;
   onPlaySlow?: () => void;
+  /** Exams offer the normal speed only. */
   examMode?: boolean;
-  playsLeft?: number;
 }
 
 export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
+  itemId,
   onPlayNormal,
   onPlaySlow,
   examMode = false,
-  playsLeft,
 }) => {
   const theme = useSuryoyeTheme();
-  const hasLimit = examMode && playsLeft !== undefined;
-  const disabled = hasLimit && playsLeft <= 0;
 
   return (
     <SurfaceCard tone="elevated" padding="lg" style={styles.stimulusCard}>
-      <AudioIconButton
+      <BoundAudioPlaybackControls
+        itemId={itemId}
         size="hero"
-        variant="solid"
-        playingIcon="volume"
-        disabled={disabled}
-        onPress={onPlayNormal}
-        accessibilityLabel="Speel audio af"
+        onPlay={onPlayNormal}
+        onPlaySlow={examMode ? undefined : onPlaySlow}
       />
-
-      {examMode ? (
-        <Text selectable={false} style={[styles.playsLeftText, { color: theme.textMuted }]}>
-          {hasLimit
-            ? playsLeft > 0
-              ? `Nog ${playsLeft}x beluisteren`
-              : "Maximum aantal keer afgespeeld"
-            : "Tik om opnieuw te beluisteren"}
+      {examMode && (
+        <Text selectable={false} style={[styles.replayHint, { color: theme.textMuted }]}>
+          Tik om opnieuw te beluisteren
         </Text>
-      ) : (
-        onPlaySlow && (
-          <View style={styles.slowPillWrap}>
-            <Pill
-              label="Langzaam (0.75x)"
-              size="sm"
-              tone="neutral"
-              bordered
-              onPress={onPlaySlow}
-              accessibilityLabel="Langzaam afspelen (0.75x)"
-              leadingIcon={<Turtle size={PILL_ICON_SIZE.sm} color={theme.textSecondary} />}
-            />
-          </View>
-        )
       )}
     </SurfaceCard>
   );
@@ -64,12 +44,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 18,
   },
-  playsLeftText: {
-    fontFamily: "NotoSans-Regular",
+  replayHint: {
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     marginTop: 12,
-  },
-  slowPillWrap: {
-    marginTop: 14,
   },
 });

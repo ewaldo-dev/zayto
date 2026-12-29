@@ -2,6 +2,7 @@ import type {
   ExerciseQuestionStatus,
   ExerciseRowItem,
   LessonExerciseItem,
+  ReadingScriptMode,
   ReadingTextItem,
 } from "../../../core/db/repositories";
 import { containsSyriacScript } from "../../../theme/typography";
@@ -71,20 +72,40 @@ function normalizeTabKey(rawKey?: string): ExerciseSectionTabKey {
 }
 
 /**
+ * Returns true if the row carries an answer. With a `scriptMode`, only content that is
+ * visible in that mode counts, so reveal buttons never open an empty answer.
+ */
+export function hasExerciseAnswer(
+  row: ExerciseRowItem,
+  scriptMode?: ReadingScriptMode,
+  showAllNl = true
+): boolean {
+  const fields = row.answerFields ?? [];
+  if (!scriptMode) {
+    return Boolean(row.answerNl || row.answerLat || row.answerSerto || fields.length > 0);
+  }
+  if (row.answerNl) return true;
+
+  const showLatin = scriptMode === "both" || scriptMode === "latin";
+  const showSerto = scriptMode === "both" || scriptMode === "serto";
+  if (fields.length > 0) {
+    return fields.some((field) =>
+      Boolean(
+        (showLatin && field.latin) || (showSerto && field.serto) || (showAllNl && field.noteNl)
+      )
+    );
+  }
+  return Boolean((showLatin && row.answerLat) || (showSerto && row.answerSerto));
+}
+
+/**
  * Returns true if an exercise row is a learner-trackable item (not a pure worked example
  * and not an empty row).
  */
 export function isTrackableExerciseRow(row: ExerciseRowItem): boolean {
   if (row.isExample) return false;
   const hasPrompt = row.cells.some((c) => c.trim().length > 0);
-  const hasAnswer = Boolean(
-    row.questionNl ||
-    row.answerNl ||
-    row.answerLat ||
-    row.answerSerto ||
-    (row.answerFields && row.answerFields.length > 0)
-  );
-  return hasPrompt || hasAnswer;
+  return hasPrompt || Boolean(row.questionNl) || hasExerciseAnswer(row);
 }
 
 /**

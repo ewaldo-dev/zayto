@@ -1,4 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
+import { analyticsRepository } from "../../../src/core/db/repositories";
+import { suraytAudio } from "../../../src/engine/audio";
 import { useReviewSessionController } from "../../../src/features/review/hooks/useReviewSessionController";
 
 const mockGetVocabularyBreakdown = jest.fn(() => ({ dueNowCount: 0 }));
@@ -41,7 +44,7 @@ jest.mock("../../../src/core/db/repositories", () => {
     analyticsRepository: {
       getVocabularyBreakdown: () => mockGetVocabularyBreakdown(),
       getDueScriptReviewCount: () => mockGetDueScriptReviewCount(),
-      getStruggleReviewCards: () => [
+      getStruggleReviewCards: jest.fn(() => [
         {
           word: SAMPLE_WORDS[0],
           status: "learning",
@@ -52,7 +55,7 @@ jest.mock("../../../src/core/db/repositories", () => {
           avgResponseMs: 1200,
           passedPillars: ["vocabulary", "listening", "serto_reading", "grammar_roots"],
         },
-      ],
+      ]),
       getLearnedPracticeQueue: () => [],
       getDueReviewQueue: () => [],
       getDueScriptReviewQueue: () => [],
@@ -108,6 +111,25 @@ describe("useReviewSessionController final-card completion guard", () => {
     expect(result.current.isCompleted).toBe(true);
     expect(mockGetVocabularyBreakdown).toHaveBeenCalledTimes(1);
     expect(mockGetDueScriptReviewCount).toHaveBeenCalledTimes(1);
+  });
+
+  test("plays the answered word with its fallback recording", async () => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+    const word = { ...SAMPLE_WORDS[0], audioAltUrl: "https://example.com/alt.mp3" };
+    jest
+      .mocked(analyticsRepository.getStruggleReviewCards)
+      .mockReturnValueOnce([{ ...analyticsRepository.getStruggleReviewCards()[0], word }]);
+    const { result } = await renderHook(() => useReviewSessionController("struggle", false));
+
+    await act(async () => {
+      void result.current.handleTileSubmit(true);
+    });
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(
+      word.id,
+      word.audioUrl,
+      1.0,
+      word.audioAltUrl
+    );
   });
 
   test("unmutes writing through its own session state", async () => {

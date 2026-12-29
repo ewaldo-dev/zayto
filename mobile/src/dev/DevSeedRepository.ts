@@ -12,7 +12,6 @@ import {
   SAVE_OFFER_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
 } from "../core/backup/progressBackupModel";
-import { deleteBackupSnapshotFile } from "../core/backup/progressBackupStorage";
 import { BaseRepository } from "../core/db/repositories/BaseRepository";
 import { STORE_REVIEW_META_KEY } from "../core/db/repositories/StoreReviewRepository";
 import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
@@ -49,9 +48,21 @@ import {
   buildDailyActivityRows,
 } from "./devSeedRowBuilders";
 
-const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
+export const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
 const INSERT_CHUNK_SIZE = 40;
-const USER_META_KEYS_TO_CLEAR = [
+/** Learner progress in delete order; shared with the emulator seeder. */
+export const USER_PROGRESS_TABLES = [
+  srsReviewLogs,
+  srsCards,
+  dailyActivity,
+  examSessions,
+  examResults,
+  studyMilestones,
+  speakingProgress,
+  feedbackOutbox,
+];
+export const USER_META_PREFIXES_TO_CLEAR = ["reading_bookmark:", "reading_ex_progress:"];
+export const USER_META_KEYS_TO_CLEAR = [
   ONBOARDING_PREFS_META_KEY,
   USER_PREFERENCES_META_KEY,
   "reading_preferences",
@@ -141,23 +152,16 @@ export class DevSeedRepository extends BaseRepository {
     let uniqueCardsCount = 0;
     let reviewDueSummary: ReviewDueSeedingSummary = { dueWordCount: 0, struggleWordCount: 0 };
 
-    // Clear any stale backup snapshot on disk so dev presets start cleanly.
-    deleteBackupSnapshotFile();
-
     // Synchronous transaction callback required by Drizzle expo-sqlite & sql.js drivers.
     this.db.transaction((tx) => {
       // 1. Clear user-progress tables only (static curriculum tables and one-time migration flags stay intact).
-      tx.delete(srsReviewLogs).run();
-      tx.delete(srsCards).run();
-      tx.delete(dailyActivity).run();
-      tx.delete(examSessions).run();
-      tx.delete(examResults).run();
-      tx.delete(studyMilestones).run();
-      tx.delete(speakingProgress).run();
-      tx.delete(feedbackOutbox).run();
+      for (const table of USER_PROGRESS_TABLES) tx.delete(table).run();
       tx.delete(appMeta).where(inArray(appMeta.key, USER_META_KEYS_TO_CLEAR)).run();
-      tx.delete(appMeta).where(like(appMeta.key, "reading_bookmark:%")).run();
-      tx.delete(appMeta).where(like(appMeta.key, "reading_ex_progress:%")).run();
+      for (const prefix of USER_META_PREFIXES_TO_CLEAR) {
+        tx.delete(appMeta)
+          .where(like(appMeta.key, `${prefix}%`))
+          .run();
+      }
 
       // 2. Batch script phase milestones
       const milestoneRows: (typeof studyMilestones.$inferInsert)[] = [];

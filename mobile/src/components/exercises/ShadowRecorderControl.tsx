@@ -9,16 +9,10 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { Gauge, Mic, ShieldCheck, Volume2, VolumeX } from "lucide-react-native";
+import { Mic, ShieldCheck, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
-import {
-  NoticeBox,
-  OpenSettingsButton,
-  Pill,
-  PILL_ICON_SIZE,
-  PILL_ROW_HIT_SLOP,
-  SuryoyeButton,
-} from "@suryoye-ui";
+import { NoticeBox, OpenSettingsButton, SuryoyeButton } from "@suryoye-ui";
+import { AudioPlaybackControls } from "../audio/AudioPlaybackControls";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { PlaybackPhase, useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
@@ -103,8 +97,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   }));
 
   const isNativeActive = rec.playbackPhase === "native";
-  const isSlowActive = isNativeActive && rec.activeNativeRate === 0.75;
-  const isNormalActive = isNativeActive && !isSlowActive;
+  const activeNativeRate = rec.activeNativeRate === 0.75 ? 0.75 : 1;
   const isWeb = Platform.OS === "web";
   const hasRecording = !isWeb && Boolean(rec.recordedUri);
   const showSoftAsk = !isWeb && showPrePermissionCard && rec.permissionState === "unknown";
@@ -120,43 +113,12 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
       {/* Phase 1: Single symmetric Listen + 0.75x row (pre-recording or web) */}
       {!hasRecording && (
-        <View style={styles.audioRow}>
-          <Pill
-            label="Luister"
-            size="md"
-            tone={isNormalActive ? "solidPrimary" : "elevated"}
-            bordered
-            selected={isNormalActive}
-            hitSlop={PILL_ROW_HIT_SLOP}
-            onPress={rec.playNativeNormal}
-            accessibilityLabel="Speel voorbeeld uitspraak af"
-            leadingIcon={
-              <Volume2
-                size={PILL_ICON_SIZE.md}
-                color={isNormalActive ? theme.onPrimary : theme.textSecondary}
-              />
-            }
-          />
-
-          {showSlowOption && (
-            <Pill
-              label="0.75x"
-              size="md"
-              tone={isSlowActive ? "solidPrimary" : "elevated"}
-              bordered
-              selected={isSlowActive}
-              hitSlop={PILL_ROW_HIT_SLOP}
-              onPress={rec.playNativeSlow}
-              accessibilityLabel="Speel langzaam af op 0.75 keer snelheid"
-              leadingIcon={
-                <Gauge
-                  size={PILL_ICON_SIZE.md}
-                  color={isSlowActive ? theme.onPrimary : theme.textSecondary}
-                />
-              }
-            />
-          )}
-        </View>
+        <AudioPlaybackControls
+          size="compact"
+          activeRate={isNativeActive ? activeNativeRate : null}
+          onPlay={rec.playNativeNormal}
+          onPlaySlow={showSlowOption ? rec.playNativeSlow : undefined}
+        />
       )}
 
       {/* Phase 1a: Just-in-Time privacy explanation before OS permission */}
@@ -290,13 +252,6 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
 
 const styles = StyleSheet.create({
   container: { width: "100%", alignItems: "center", gap: 16 },
-  audioRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
   softAskCard: {
     width: "100%",
   },

@@ -241,7 +241,7 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
               styles.visualPill,
               {
                 backgroundColor: theme.surfaceElevated,
-                borderColor: dragIndex !== null ? theme.primary : theme.border,
+                borderColor: dragIndex !== null ? theme.primaryIndicator : theme.border,
               },
             ]}
           >

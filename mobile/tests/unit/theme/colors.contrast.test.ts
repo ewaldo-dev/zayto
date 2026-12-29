@@ -347,3 +347,15 @@ describe("Static source guard against low-contrast accent usage", () => {
     expect(violations).toEqual([]);
   });
 });
+
+test("reading, story and dictionary borders use indicator tokens instead of raw fills", () => {
+  const srcRoot = path.resolve(__dirname, "../../../src/features");
+  const offenders = ["reading", "chapter-story", "dictionary"]
+    .flatMap((feature) => walkSourceFiles(path.join(srcRoot, feature)))
+    // The selected letter there is a solid fill, and its border matches that fill.
+    .filter((file) => !file.endsWith("AlphabetPickerModal.tsx"))
+    .filter((file) =>
+      /border(Left)?Color:[^,}]*theme\.(primary|olive)\b/.test(fs.readFileSync(file, "utf8"))
+    );
+  expect(offenders).toEqual([]);
+});

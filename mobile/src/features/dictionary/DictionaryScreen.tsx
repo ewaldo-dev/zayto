@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
+import { FlatList, Platform, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { SURAYT_FONTS } from "../../theme/typography";
-import { KeyboardScrollSpacer } from "@suryoye-ui";
+import { KeyboardScrollSpacer, TabScreenHeader } from "@suryoye-ui";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
 import { AlphabetModeBar } from "./components/AlphabetModeBar";
@@ -164,10 +163,9 @@ export default function DictionaryScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <View style={[styles.naslagBar, { borderBottomColor: theme.border }]}>
-        <View style={styles.naslagBarInner}>
-          <Text style={[styles.naslagTitle, { color: theme.textPrimary }]}>Naslag</Text>
+        <TabScreenHeader title="Naslag">
           <NaslagSectionTabs activeSection={activeSection} onSelectSection={handleSelectSection} />
-        </View>
+        </TabScreenHeader>
       </View>
 
       {activeSection !== "words" ? (
@@ -181,7 +179,6 @@ export default function DictionaryScreen() {
             activeFilter={ctrl.effectiveFilter}
             hasActiveOptions={hasActiveOptions}
             recentSearches={ctrl.recentSearches}
-            hideTitle
             onChangeQuery={ctrl.handleChangeQuery}
             onSubmitSearch={ctrl.recordRecentSearch}
             onSelectSuggestion={ctrl.handleSelectSuggestion}
@@ -289,18 +286,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   naslagBar: {
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  naslagBarInner: {
-    ...centeredContentStyle,
-    gap: 10,
-  },
-  naslagTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 22,
-    letterSpacing: -0.3,
   },
   listWrap: { ...centeredContentStyle, flex: 1, position: "relative" },
   listAnimatedWrap: { flex: 1 },

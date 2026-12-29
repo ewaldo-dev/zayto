@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Eye, EyeOff, Pause, Play, RotateCcw } from "lucide-react-native";
-import { NoticeBox, Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
+import { BottomDock, NoticeBox, Pill, PILL_ROW_HIT_SLOP, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { ReadingScriptMode } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -143,125 +143,115 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
         })}
       </ScrollView>
 
-      <View
-        style={[
-          styles.bottomDock,
-          {
-            backgroundColor: theme.surfaceElevated,
-            borderTopColor: theme.border,
-            paddingBottom: Math.max(bottomInset + 10, 14),
-          },
-        ]}
-      >
-        <View style={styles.bottomDockStack}>
-          <View style={styles.bottomDockInner}>
-            <Pill
-              label={ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}
-              size="sm"
-              tone={ctrl.playbackRate === 0.75 ? "primary" : "neutral"}
-              bordered
-              selected={ctrl.playbackRate === 0.75}
-              haptic
-              hitSlop={PILL_ROW_HIT_SLOP}
-              onPress={ctrl.handleTogglePlaybackRate}
-              accessibilityLabel={`Afspeelsnelheid ${ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}, tik om te wisselen`}
-            />
+      <BottomDock tone="elevated" bottomInset={bottomInset}>
+        <View style={styles.bottomDockInner}>
+          <Pill
+            label={ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}
+            size="sm"
+            tone={ctrl.playbackRate === 0.75 ? "primary" : "neutral"}
+            bordered
+            selected={ctrl.playbackRate === 0.75}
+            haptic
+            hitSlop={PILL_ROW_HIT_SLOP}
+            onPress={ctrl.handleTogglePlaybackRate}
+            accessibilityLabel={`Afspeelsnelheid ${ctrl.playbackRate === 0.75 ? "0.75x" : "1.0x"}, tik om te wisselen`}
+          />
 
-            <Pressable
-              onPress={() => {
-                if (ctrl.isAutoPlaying || isSequencePaused) {
-                  triggerSelectionHaptic();
-                }
-                ctrl.handleToggleAutoPlay();
-              }}
-              style={[
-                styles.playAllBtn,
-                {
-                  backgroundColor:
-                    ctrl.isAutoPlaying || isSequencePaused ? theme.primarySoft : theme.surface,
-                  borderColor:
-                    ctrl.isAutoPlaying || isSequencePaused ? theme.primary : theme.border,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                ctrl.isAutoPlaying
-                  ? "Pauzeer verhaal"
-                  : isSequencePaused
-                    ? "Hervat verhaal"
-                    : "Speel alles af"
+          <Pressable
+            onPress={() => {
+              if (ctrl.isAutoPlaying || isSequencePaused) {
+                triggerSelectionHaptic();
               }
-            >
-              {ctrl.isAutoPlaying ? (
-                <Pause size={15} color={theme.primaryText} />
-              ) : (
-                <Play size={15} color={theme.primaryText} />
-              )}
-              <Text style={[styles.playAllText, { color: theme.primaryText }]}>
-                {ctrl.isAutoPlaying ? "Pauzeer" : isSequencePaused ? "Hervat" : "Speel alles"}
-              </Text>
-            </Pressable>
-
-            {ctrl.readingMode === "reading" && (
-              <SuryoyeButton
-                label="Vragen"
-                variant="primary"
-                size="sm"
-                onPress={ctrl.goToQuestions}
-                accessibilityLabel="Naar begripsvragen"
-                trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
-                style={styles.inlineDockBtn}
-              />
+              ctrl.handleToggleAutoPlay();
+            }}
+            style={[
+              styles.playAllBtn,
+              {
+                backgroundColor:
+                  ctrl.isAutoPlaying || isSequencePaused ? theme.primarySoft : theme.surface,
+                borderColor:
+                  ctrl.isAutoPlaying || isSequencePaused ? theme.primaryIndicator : theme.border,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              ctrl.isAutoPlaying
+                ? "Pauzeer verhaal"
+                : isSequencePaused
+                  ? "Hervat verhaal"
+                  : "Speel alles af"
+            }
+          >
+            {ctrl.isAutoPlaying ? (
+              <Pause size={15} color={theme.primaryText} />
+            ) : (
+              <Play size={15} color={theme.primaryText} />
             )}
+            <Text style={[styles.playAllText, { color: theme.primaryText }]}>
+              {ctrl.isAutoPlaying ? "Pauzeer" : isSequencePaused ? "Hervat" : "Speel alles"}
+            </Text>
+          </Pressable>
 
-            {ctrl.readingMode === "post_completion_review" && (
-              <SuryoyeButton
-                label="Opnieuw"
-                variant="secondary"
-                size="sm"
-                onPress={ctrl.handleRestartStory}
-                accessibilityLabel="Verhaal opnieuw oefenen"
-                icon={<RotateCcw size={14} color={theme.textPrimary} />}
-                style={styles.inlineDockBtn}
-              />
-            )}
-          </View>
-
-          {ctrl.readingMode === "question_review" && (
+          {ctrl.readingMode === "reading" && (
             <SuryoyeButton
-              label="Terug naar vragen"
+              label="Vragen"
               variant="primary"
               size="sm"
               onPress={ctrl.goToQuestions}
-              accessibilityLabel="Terug naar vragen"
+              accessibilityLabel="Naar begripsvragen"
               trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              style={styles.inlineDockBtn}
             />
           )}
 
           {ctrl.readingMode === "post_completion_review" && (
             <SuryoyeButton
-              label="Terug naar leerpad"
-              variant="primary"
+              label="Opnieuw"
+              variant="secondary"
               size="sm"
-              onPress={onExitToPath}
-              accessibilityLabel="Terug naar leerpad"
-              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              onPress={ctrl.handleRestartStory}
+              accessibilityLabel="Verhaal opnieuw oefenen"
+              icon={<RotateCcw size={14} color={theme.textPrimary} />}
+              style={styles.inlineDockBtn}
             />
           )}
         </View>
-      </View>
+
+        {ctrl.readingMode === "question_review" && (
+          <SuryoyeButton
+            label="Terug naar vragen"
+            variant="primary"
+            size="sm"
+            onPress={ctrl.goToQuestions}
+            accessibilityLabel="Terug naar vragen"
+            trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+          />
+        )}
+
+        {ctrl.readingMode === "post_completion_review" && (
+          <SuryoyeButton
+            label="Terug naar leerpad"
+            variant="primary"
+            size="sm"
+            onPress={onExitToPath}
+            accessibilityLabel="Terug naar leerpad"
+            trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+          />
+        )}
+      </BottomDock>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  mainWrap: { flex: 1, ...centeredContentStyle, width: "100%" },
+  mainWrap: { flex: 1 },
   controlsBar: {
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   controlsInner: {
+    ...centeredContentStyle,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -270,17 +260,12 @@ const styles = StyleSheet.create({
   },
   scriptGroup: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   scrollContent: {
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 24,
     gap: 12,
   },
-  bottomDock: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-  },
-  bottomDockStack: { gap: 8 },
   bottomDockInner: {
     flexDirection: "row",
     flexWrap: "wrap",

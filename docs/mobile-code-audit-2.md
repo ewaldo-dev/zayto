@@ -670,7 +670,7 @@ subtitle, meta `NN%`, tone olive, resume `SuryoyeButton` moves directly below th
 **Risks:** card radius/title tokens normalize (16/14 -> 16, 13/13.5 -> 13); move resume button below
 card; tests that locate `Ga verder waar je was` must still pass.
 
-### 3.7 `ExerciseEvalButtons` (order standardized)
+### 3.7 `ExerciseEvalButtons` (order standardized) [COMPLETED as `ExerciseEvalRow`]
 
 **Proposal:** `mobile/src/features/reading/components/ExerciseEvalButtons.tsx` (about 85 LOC).
 
@@ -701,7 +701,19 @@ interface ExerciseEvalButtonsProps {
 **Risks:** button order flips on two cards; typography normalization; 320dp label wrap; keep locked
 state outside (component always enabled; parent clears status on re-tap).
 
-### 3.8 `ExerciseAnswerBlock` (reading answer key)
+### 3.8 `ExerciseAnswerBlock` (reading answer key) [COMPLETED]
+
+Completed: added `mobile/src/features/reading/components/ExerciseAnswerBlock.tsx` and used it in
+`GroupedGrammarCard`, `ExerciseFocusView`, and `OpenQuestionCard`. The proposal below is kept as the
+original analysis. Where the result differs:
+
+- Built on `NoticeBox` (`success` for answers, `neutral` without a title for the worked example), with
+  a `variant` prop instead of `tone` and no own box styles.
+- Titles are "Modelantwoord" for open questions and "Antwoord" for grammar, in list and focus view.
+- `hasExerciseAnswer(row, scriptMode, showAllNl)` gates the reveal button, so a row with nothing to
+  show in the active script gets no button and no empty box. Grammar self-evaluation stays reachable.
+- Serto answers are padded but never passed through `cleanSertoDisplay`, because parentheses carry
+  meaning in the bundled answers.
 
 **Proposal:** `mobile/src/features/reading/components/ExerciseAnswerBlock.tsx` (about 100 LOC).
 
@@ -730,7 +742,21 @@ interface ExerciseAnswerBlockProps {
 `scriptMode` gating and `showAllNl` note display; Serto line heights must stay at 1.55x scale; tests
 for answer reveal.
 
-### 3.9 `AudioPlaybackControls` (listen + 0.75x slow pair)
+### 3.9 `AudioPlaybackControls` (listen + 0.75x slow pair) [COMPLETED]
+
+Completed: added `mobile/src/components/audio/AudioPlaybackControls.tsx` (next to
+`BoundAudioIconButton`) with a plain and a `BoundAudioPlaybackControls` variant, used by
+`AudioPromptCard` (practice only), `LessonIntroCard`, the `AlphabetPracticeScreen` prompt card, and
+`ShadowRecorderControl` phase 1. The proposal below is kept as the original analysis. Where the
+result differs:
+
+- The bound variant reads loading, playing, and rate from the audio manager.
+  `useAudioItemPlaybackRate` returns a rate only while the clip is loading or playing.
+- Compact play is `AudioIconButton` `lg` `soft` (not `md`) with a 12dp gap to the pill.
+- `loading` blocks only the speed that is loading, so switching speed stays possible.
+- `LessonIntroCard` and the `QuizFeedbackDock` replay button no longer announce "Stop audio" for a
+  button that replays.
+- The `StoryReadingView` and `ReadingAudioBar` speed toggles were already `Pill`s.
 
 **Proposal:** `mobile/src/components/exercises/AudioPlaybackControls.tsx` (about 110 LOC), built on
 `AudioIconButton` (2.3) and `Pill`.
@@ -781,7 +807,14 @@ haunted get playback phase), hero size normalization (78/60 -> 64), compact play
 instead of `Luister` label, 320dp horizontal fit with `0.75x` Pill; run `ShadowSpeakStage`,
 `SpeakShadowStep`, `ScriptSpeakStage`, `ShadowRecorderControl` tests.
 
-### 3.10 `BottomDock` (shared action/footer dock shell)
+### 3.10 `BottomDock` (shared action/footer dock shell) [COMPLETED]
+
+Completed: added `mobile/src/components/suryoye-ui/layout/BottomDock.tsx`, exported via
+`@suryoye-ui`, with eight adopters: the seven in the table below plus the "Start les" bar in
+`ScriptLessonBriefingView`. Only `StoryReadingView` and `ReadingAudioBar` pass `bottomInset`.
+`OnboardingScreen` and the welcome-back screen keep their own narrower layout. The dropped
+`minHeight: 74` never applied, because the dock buttons are already at least 48dp high. Keyboard lift,
+system navigation bars, and 320dp with large fonts still need a device check.
 
 **Proposal:** `mobile/src/components/suryoye-ui/BottomDock.tsx` (about 45 LOC).
 
@@ -814,7 +847,15 @@ dock. **Risks:** keyboard lift (`LessonFooterBar` inside `Animated.View` lift co
 must remain part of the lift), safe-area inset math for reading bars, `StoryReadingView` bottom dock
 stacks two rows (audit the `gap: 8` requirement via `style`/children), verify 320dp.
 
-### 3.11 `TabScreenHeader`
+### 3.11 `TabScreenHeader` [COMPLETED]
+
+Completed: added `mobile/src/components/suryoye-ui/layout/TabScreenHeader.tsx` (`title`,
+`subtitle`, `right`, `children`) and adopted it in Stats, LearnPath, ReviewLobby, and Dictionary.
+Deviations from the proposal: the component has no horizontal padding and no `bordered` prop, so
+each screen keeps its own gutter (Dictionary keeps its hairline bar); the title row has
+`minHeight: 44` so titles align across tabs; bottom padding is `SPACING.cardGap`; the LearnPath and
+ReviewLobby gutters moved from 18 to 16. Also removed the unused `hideTitle` branch from
+`DictionaryHeader`.
 
 **Proposal:** `mobile/src/components/suryoye-ui/TabScreenHeader.tsx` (about 65 LOC).
 
@@ -849,7 +890,16 @@ with `hideTitle` at `DictionaryScreen.tsx:184`), which can use `Pill`/icon primi
 title size normalization (28/22 -> 24), 320dp wrap of title + right Pill, Dictionary tabs under title,
 tests targeting the old header wrappers.
 
-### 3.12 `NavRowCard` (pressable chevron card row)
+### 3.12 `NavRowCard` (pressable chevron card row) [COMPLETED]
+
+Completed: added `mobile/src/components/suryoye-ui/layout/NavRowCard.tsx` (`children`, `leading`,
+`trailing`, `accent`, `onPress`, `accessibilityLabel`; haptic-free). `accent` uses
+`primaryIndicator` or `oliveIndicator` (`>= 3:1` in both themes) instead of `style` overrides, and
+`trailing` stays visual only so no button is nested. Adopted at the sites listed below plus two
+uncatalogued ones: `SpeakingQueueBanner` and the alphabet reference and placement cards of
+`LearnPathScriptPhase` (the phase and rail logic is unchanged). Kept custom: the Surcofo previous
+and next pager, inline text links, `CompletedPartAnchorCard` (expands in place), and dashboard
+tiles.
 
 **Proposal:** `mobile/src/components/suryoye-ui/NavRowCard.tsx` (about 60 LOC), built on
 `SurfaceCard onPress`.
@@ -916,7 +966,12 @@ lines 42-66 (state/pin/outcome) and 154-182 (drawer; styles 252-262).
 button, reference mode) and `WordDetailPracticeBar` compact row shells separate; run existing
 speaking/studio tests.
 
-### 3.14 `ReviewStatusCard` (unify tokens and shell)
+### 3.14 `ReviewStatusCard` (unify tokens and shell) [COMPLETED]
+
+Completed: added `mobile/src/features/review/components/ReviewStatusCard.tsx`, adopted by
+`ReviewEmptyStateCard` and `ReviewCaughtUpCard`. It takes `Icon: LucideIcon` instead of a rendered
+node so the card owns icon size and color, and passes `testID` to `SurfaceCard`. The card shadow was
+dropped.
 
 **Proposal:** `mobile/src/features/review/components/ReviewStatusCard.tsx` (about 90 LOC), built on
 `SurfaceCard`.
@@ -945,7 +1000,12 @@ through a wrapper View if tests assert it.
 **Risks:** radius/padding visual change; `testID`s; compact branch; `ReviewDueHeroCard` stays custom
 olive hero (prior audit Section 4).
 
-### 3.15 `GlossaryWordDetail` (optional, low value)
+### 3.15 `GlossaryWordDetail` (optional, low value) [COMPLETED]
+
+Completed: added `mobile/src/components/glossary/GlossaryWordDetail.tsx`, placed outside `features/`
+because both `chapter-story` and `reading` use it. It pads but never strips Serto: the story sheet
+passes `cleanSertoDisplay(...)`, the Fušoqe sheet keeps its annotations. Also fixed: story word
+glosses now carry `audioAltUrl`, so playback falls back when the primary URL fails.
 
 **Proposal:** `mobile/src/features/reading/components/GlossaryWordDetail.tsx` (about 55 LOC): props
 `{ serto?: string | null; latin: string; translationNl: string; meta?: string | null; children?: React.ReactNode }`
@@ -1011,7 +1071,7 @@ No single mega feedback component is proposed (would require 10+ variant props).
 (single submit SuryoyeButton inside scroll in FeedbackSheetModal). The remaining 9 interiors duplicate
 (1) uppercase section labels -> `SectionHeader kicker` (DictionaryOptionsSheet, ScriptLessonSettingsSheet,
 VerbConjugationModal, GrammarTermSheet, ExerciseStorySheet), (2) content cards/boxes -> `SurfaceCard` /
-`NoticeBox`, (3) single-word glossary detail -> `GlossaryWordDetail` (2 sheets, optional), (4) chips ->
+`NoticeBox`, (3) single-word glossary detail -> `GlossaryWordDetail` (2 sheets) [COMPLETED], (4) chips ->
 `Pill`, (5) empty state -> `EmptyStateView inline`. `FeedbackSheetModal` is already on `BottomSheet`
 (`FeedbackSheetModal.tsx:232-267`); the prior audit's exclusion applies to its form interior, not its
 shell.
@@ -1036,10 +1096,12 @@ shell.
 
 | Component (LOC) | Lines (styles) | Contract | Decision |
 |---|---|---|---|
-| `reference`-like rows: `ReferenceLibraryPane.tsx` (446) | 200-275, 311-336 (386-442) | Pressable bordered card row: optional 40px badge, rich text (Serto/Latin/NL/meta), `ChevronRight 20` | `NavRowCard` (3.12) |
-| `learning-path/components/ChapterStoryPathRow.tsx` (138) | 67-88 (107-116) | Rail-adjacent available card: text + `Lees` Pill | `PathStopRow` stays; `availableCard` -> `NavRowCard` |
-| `ReviewLobbyScreen.tsx` (323) | 214-238 (303-322) | Pressable bordered card: 40px icon + title/sub + `ArrowRight` | `NavRowCard` (trailing normalized to ChevronRight) |
-| `DashboardScreen.tsx` (488) | 231-276 (457-468) | Pressable placement/shortcut card rows | `NavRowCard` |
+| `reference`-like rows: `ReferenceLibraryPane.tsx` (446) | 200-275, 311-336 (386-442) | Pressable bordered card row: optional 40px badge, rich text (Serto/Latin/NL/meta), `ChevronRight 20` | `NavRowCard` (3.12) [COMPLETED] |
+| `learning-path/components/ChapterStoryPathRow.tsx` (138) | 67-88 (107-116) | Rail-adjacent available card: text + `Lees` Pill | `PathStopRow` stays; `availableCard` -> `NavRowCard` [COMPLETED] |
+| `ReviewLobbyScreen.tsx` (323) | 214-238 (303-322) | Pressable bordered card: 40px icon + title/sub + `ArrowRight` | `NavRowCard` (trailing normalized to ChevronRight) [COMPLETED] |
+| `DashboardScreen.tsx` (488) | 231-276 (457-468) | Pressable placement/shortcut card rows | `NavRowCard` [COMPLETED] |
+| `components/exercises/SpeakingQueueBanner.tsx` | - | Pressable card: round icon + title/sub + `ArrowRight` | `NavRowCard` [COMPLETED], uncatalogued |
+| `learning-path/components/LearnPathScriptPhase.tsx` | - | Two pressable chevron strips (alphabet reference, placement test) | `NavRowCard` [COMPLETED], uncatalogued |
 | `dictionary/components/DictionaryWordRow.tsx` (184) | 40-105 (113-183) | Bordered card row: absolute status accent, two-column LTR/RTL text (Serto), audio button + ChevronRight | Keep local (two-column Serto + status accent + compact/stacked geometry) |
 | `suryoye-ui/WordListRow.tsx` (204) | 40-154 (156-204) | Divider row (no border): primary/secondary/serto siblings + optional audio + trailing | Keep (sheet/list idiom; already shared) |
 | `alphabet/components/AlphabetExampleRow.tsx` (151) | 44-103 (106-151) | Bordered card row: whole-row audio toggle, inline error, no-audio tag, Serto | Keep local (whole-row audio toggle + error contract) |
@@ -1061,10 +1123,10 @@ dictionary/example/rail/sheet-rows/settings rows remain distinct contracts and s
 | `WritingTrainerScreen.tsx` (156) | `ScreenTopBar` inline + right `BoundAudioIconButton` | 78-94 | Keep (already good) |
 | `AlphabetHubScreen.tsx` (453) | `ScreenTopBar` centered + right practice pill | 85-106 | Keep; right pill -> `Pill solidPrimary` (2.1b) |
 | `ChapterStoryScreen.tsx` (121) | `ScreenTopBar` | 56 | Keep |
-| `StatsScreen.tsx` (147) | Custom title 28 + Settings `PressableScale` | 25-39 (114-132) | `TabScreenHeader` (3.11) |
-| `LearnPathScreen.tsx` (165) | Custom title 24 + subtitle 13 | 30-35 (129-140) | `TabScreenHeader` |
-| `ReviewLobbyScreen.tsx` (323) | Custom title 24 + right sound Pill + subtitle 13 | 152-179 (271-294) | `TabScreenHeader` |
-| `DictionaryScreen.tsx` (314) | Custom `naslagBar`: title 22 + `NaslagSectionTabs` + bottom hairline | 166-171 (290-304) | `TabScreenHeader` with `children` + `bordered` |
+| `StatsScreen.tsx` (147) | Custom title 28 + Settings `PressableScale` | 25-39 (114-132) | `TabScreenHeader` (3.11) [COMPLETED] |
+| `LearnPathScreen.tsx` (165) | Custom title 24 + subtitle 13 | 30-35 (129-140) | `TabScreenHeader` [COMPLETED] |
+| `ReviewLobbyScreen.tsx` (323) | Custom title 24 + right sound Pill + subtitle 13 | 152-179 (271-294) | `TabScreenHeader` [COMPLETED] |
+| `DictionaryScreen.tsx` (314) | Custom `naslagBar`: title 22 + `NaslagSectionTabs` + bottom hairline | 166-171 (290-304) | `TabScreenHeader` with `children`; the hairline bar stays in the screen [COMPLETED] |
 | `DashboardScreen.tsx` (488) | Greeting kicker + `DualScriptText` + streak/level pills | 147-212 (371-419) | Keep custom (Surayt greeting + KPI pills) |
 | Session screens (`LessonScreen`, `ReviewSessionScreen`, `ScriptLessonScreen`, `AlphabetPracticeScreen`) | Custom session top bars | 3.1 table | `SessionTopBar` (3.1) [COMPLETED] |
 | Settings sub-screens (`SettingsScreen`, `AboutScreen`, `LicensesScreen`) | `SettingsTopBar` -> `ScreenTopBar` | - | Keep |
@@ -1168,15 +1230,15 @@ Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI bl
 | `NoticeBox` (3.4) [COMPLETED] | Medium to high | Low to medium | Low to medium | Done: `warningText` on `goldSoft`, distinct `info`, opt-in `live`, ADR-004 Serto safe; deleted `OnboardingErrorNotice`, migrated `WritingFeedbackStrip` |
 | `ResultSummaryLayout` (3.5) [COMPLETED] | Medium | Low | Low | Done: `embedded` mode, all 7 adopters migrated, `ScriptLessonScreen` double `SafeAreaView` removed; `ExamReportLayout` stays |
 | `ProgressSummaryCard` (3.6) [COMPLETED] | Medium | Low | Low | Done: consolidated onto existing `GoalProgressCard` (`ExerciseSummaryHeader` migrated, no duplicate primitive) |
-| `ExerciseEvalButtons` (3.7) | Medium | Low | Low | Order `[Nog oefenen \| Begrepen]`; ADR-012 win |
-| `ExerciseAnswerBlock` (3.8) | Medium | Low | Low | 3 reading cards; ADR-012 win |
-| `AudioPlaybackControls` (3.9) | Medium | Medium | Medium | Speaking flow; hero 64/compact icon; speed Pills |
-| `BottomDock` (3.10) | Medium | Low to medium | Low to medium | 7 docks; keyboard/safe-area verification |
-| `TabScreenHeader` (3.11) | Low to medium | Low | Low | 4 tab screens; title 24 normalization |
-| `NavRowCard` (3.12) | Low to medium | Low | Low | 5-6 chevron cards; Serto/meta children flexible |
+| `ExerciseEvalButtons` (3.7) [COMPLETED] | Medium | Low | Low | Done as `ExerciseEvalRow`: 3 reading cards, order `[Nog oefenen \| Begrepen]` |
+| `ExerciseAnswerBlock` (3.8) [COMPLETED] | Medium | Low | Low | Done: 3 reading cards on `NoticeBox`; script-aware reveal gate |
+| `AudioPlaybackControls` (3.9) [COMPLETED] | Medium | Medium | Medium | Done: hero and compact variants bound to the audio manager, 4 adopters |
+| `BottomDock` (3.10) [COMPLETED] | Medium | Low to medium | Low to medium | Done: 8 docks; keyboard/safe-area device check open |
+| `TabScreenHeader` (3.11) [COMPLETED] | Low to medium | Low | Low | Done: 4 tab screens, title 24, 44dp title row |
+| `NavRowCard` (3.12) [COMPLETED] | Low to medium | Low | Low | Done: 5 catalogued files plus `SpeakingQueueBanner` and `LearnPathScriptPhase` |
 | `SpeakingStudioDrawer` + `useSpeakingItemState` (3.13) | Low to medium | Medium | Medium | Splits state from UI; speaking tests |
-| `ReviewStatusCard` (3.14) | Low | Low | Low | Token + shell unify; testIDs |
-| `GlossaryWordDetail` (3.15) | Low | Low | Low | Optional; 2 sheets |
+| `ReviewStatusCard` (3.14) [COMPLETED] | Low | Low | Low | Done: empty and caught-up cards |
+| `GlossaryWordDetail` (3.15) [COMPLETED] | Low | Low | Low | Done: 2 sheets; story gloss audio fallback |
 
 ## 8. Execution Batches (PR groups, recommended order)
 
@@ -1206,18 +1268,18 @@ Files still above 500 LOC, kept whole on purpose (500 is a review ceiling; CI bl
    blocks and OpenQuestionCard answer block; confirm ADR-012 sizes below 500.
 9. **PR-9: `SessionTopBar` (3.1) [COMPLETED].** Added `layout/SessionTopBar.tsx`, migrated the 4
    session screens, and moved mute pills to the wrapping `statusStrip`.
-10. **PR-10: `AudioPlaybackControls` (3.9).** Migrate `AudioPromptCard`, `LessonIntroCard`,
+10. **PR-10: `AudioPlaybackControls` (3.9) [COMPLETED].** Migrate `AudioPromptCard`, `LessonIntroCard`,
     `AlphabetPracticeScreen` prompt card, `ShadowRecorderControl` Phase 1; speed toggles in
     `StoryReadingView` and `ReadingAudioBar` to `Pill`; run speaking/audio tests.
-11. **PR-11: `BottomDock` (3.10).** Migrate LessonFooterBar, ReviewSessionScreen dock,
+11. **PR-11: `BottomDock` (3.10) [COMPLETED].** Migrate LessonFooterBar, ReviewSessionScreen dock,
     ScriptLessonBottomDock, StoryComprehensionView footer, WritingActionBar, StoryReadingView bottom
     dock, ReadingAudioBar; verify keyboard lift and safe-area insets.
-12. **PR-12: `TabScreenHeader` (3.11) + `NavRowCard` (3.12).** Migrate Stats, LearnPath, ReviewLobby,
+12. **PR-12: `TabScreenHeader` (3.11) + `NavRowCard` (3.12) [COMPLETED].** Migrate Stats, LearnPath, ReviewLobby,
     Dictionary headers; migrate ReferenceLibraryPane story/surcofo rows, Review struggle card,
     Dashboard placement cards, ChapterStoryPathRow available card.
 13. **PR-13: `SpeakingStudioDrawer` + `useSpeakingItemState` (3.13) + `ReviewStatusCard` (3.14)
     (+ optional `GlossaryWordDetail` 3.15).** Split speaking state/UI; unify review shell and tokens;
-    run speaking and review tests.
+    run speaking and review tests. 3.14 and 3.15 are completed; 3.13 is open.
 
 Each PR should keep `npm run typecheck` to the end of the code task and let CI own lint, formatting,
 `check:arch`, and full tests. For UI changes, check 320dp, font scaling, dark mode tokens, and

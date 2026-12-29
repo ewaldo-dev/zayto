@@ -69,7 +69,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
           padding="md"
           style={[
             styles.card,
-            isHighlightedAudio && { borderColor: theme.primary, borderWidth: 1.5 },
+            isHighlightedAudio && { borderColor: theme.primaryIndicator, borderWidth: 1.5 },
           ]}
         >
           <View style={styles.cardHeader}>
@@ -263,7 +263,7 @@ export const StorySentenceCard: React.FC<StorySentenceCardProps> = React.memo(
             <View
               style={[
                 styles.nlBox,
-                { backgroundColor: theme.surface, borderLeftColor: theme.primary },
+                { backgroundColor: theme.surface, borderLeftColor: theme.primaryIndicator },
               ]}
             >
               <Text style={[styles.nlText, { color: theme.textSecondary }]}>

@@ -9,12 +9,11 @@ flowchart LR
     Agent["Developer / AI Agent"] --> CLI["npm run verify:devices"]
     CLI --> Metro["Expo Metro Server (Windows localhost:8081/8082)"]
     CLI --> Android["android-driver.mjs (Windows WHPX + adb reverse)"]
-    CLI --> IOS["ios-driver.mjs (SSH :2222 + reverse tunnel)"]
 
     Android --> AP["zayto_pixel_9 (Android 15 Phone)"]
     Android --> AT["zayto_pixel_tablet (Android 15 Tablet)"]
 
-    IOS --> MacVM["dockurr/macos (WSL2 KVM, macOS 15.8.3, 12 vCPU, 16 GB RAM)"]
+    MacVM["dockurr/macos (WSL2 KVM, macOS 15.8.3, 12 vCPU, 16 GB RAM)"]
     MacVM --> IP["iPhone 16 Pro (iOS 18.2 Simulator)"]
     MacVM --> IPD["iPad Pro 11-inch M4 (iOS 18.2 Simulator)"]
 
@@ -157,9 +156,19 @@ npm run verify:android -- --headless --all-android --port 8082
 
 # iOS verification: --mode dev-client is unavailable because expo-dev-client is not installed.
 
-# Optional cross-platform Maestro interactive YAML flow
-npm run verify:devices -- --headless --flow scripts/verify/maestro/smoke-nav.yaml
 ```
+
+### Seeded Progress & Maestro Routes (Android release build)
+
+`device-test.mjs` puts a preset from `mobile/src/dev/devPresets.ts` into an installed release build and runs Maestro routes. It only uses a read-only emulator that it started itself, never a real phone. Maestro is expected on PATH or unpacked in `~/.maestro`.
+
+```powershell
+npm run device -- build              # production APK into .verify/apk/
+npm run device -- seed mid_phase_1   # emulator stays open; close it with: npm run device -- stop
+npm run device -- run all            # smoke-nav, save-offer, backup-roundtrip
+```
+
+Presets per screen, pitfalls, and storage failure procedures: [device-test skill](../.claude/skills/device-test/SKILL.md).
 
 ### Starting and Stopping the macOS Container (Ubuntu WSL2)
 
@@ -175,5 +184,4 @@ cd ~/dockur-macos && docker compose down
 - [verify-devices.mjs](../mobile/scripts/verify-devices.mjs): CLI entry point and staged orchestrator.
 - [metro-manager.mjs](../mobile/scripts/verify/metro-manager.mjs): Metro lifecycle and URL builder (`exp://` and `zayto://`).
 - [android-driver.mjs](../mobile/scripts/verify/android-driver.mjs): WHPX AVD boot, `adb reverse`, overlay dismissal, UI XML dump, and PNG capture.
-- [ios-driver.mjs](../mobile/scripts/verify/ios-driver.mjs): SSH reverse tunnel (`8081` + custom port), `xcrun simctl` automation, and `scp` screenshot retrieval.
-- [smoke-nav.yaml](../mobile/scripts/verify/maestro/smoke-nav.yaml): Cross-platform Maestro navigation smoke flow.
+- [device-test.mjs](../mobile/scripts/device-test.mjs): Emulator build, preset seeding, and Maestro routes (`mobile/scripts/device/`, `mobile/scripts/verify/maestro/`).

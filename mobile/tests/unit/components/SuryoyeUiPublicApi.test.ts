@@ -8,6 +8,12 @@ import type {
   NoticeBoxColors,
   NoticeBoxProps,
   NoticeBoxTone,
+  BottomDockProps,
+  GlossaryWordDetailProps,
+  NavRowCardAccent,
+  NavRowCardProps,
+  TabScreenHeaderProps,
+  PillProps,
   PillTone,
   SectionHeaderProps,
   SectionHeaderVariant,
@@ -19,12 +25,14 @@ import type {
 describe("@suryoye-ui public API", () => {
   test("exposes every pure UI component from the public barrel", () => {
     expect(ui.AudioIconButton).toBeDefined();
+    expect(ui.BottomDock).toBeDefined();
     expect(ui.BottomSheet).toBeDefined();
     expect(ui.CircularProgressRing).toBeDefined();
     expect(ui.EmptyStateView).toBeDefined();
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
+    expect(ui.NavRowCard).toBeDefined();
     expect(ui.NoticeBox).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
     expect(ui.OptionSheet).toBeDefined();
@@ -46,6 +54,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.SummaryStatTile).toBeDefined();
     expect(ui.SurfaceCard).toBeDefined();
     expect(ui.SuryoyeButton).toBeDefined();
+    expect(ui.TabScreenHeader).toBeDefined();
     expect(ui.WordListRow).toBeDefined();
   });
 
@@ -87,6 +96,7 @@ describe("@suryoye-ui public API", () => {
 
   test("exposes public prop and variant types", () => {
     const typeSurface: {
+      pillProps?: PillProps;
       pillTone?: PillTone;
       buttonVariant?: SuryoyeButtonVariant;
       option?: SegmentedControlOption<string>;
@@ -99,6 +109,11 @@ describe("@suryoye-ui public API", () => {
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
       surfaceCardProps?: SurfaceCardProps;
+      bottomDockProps?: BottomDockProps;
+      glossaryWordDetailProps?: GlossaryWordDetailProps;
+      navRowCardAccent?: NavRowCardAccent;
+      navRowCardProps?: NavRowCardProps;
+      tabScreenHeaderProps?: TabScreenHeaderProps;
     } = {};
 
     expect(typeSurface).toEqual({});

@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  ActivityIndicator,
   Insets,
   Pressable,
   StyleProp,
@@ -73,6 +74,7 @@ export interface StaticPillProps extends PillBaseProps {
   checked?: undefined;
   haptic?: undefined;
   disabled?: undefined;
+  loading?: undefined;
   hitSlop?: undefined;
 }
 
@@ -84,6 +86,8 @@ export interface InteractiveButtonPillProps extends PillBaseProps {
   checked?: undefined;
   haptic?: boolean;
   disabled?: boolean;
+  /** Replaces the leading icon with a spinner and blocks presses, like `AudioIconButton`. */
+  loading?: boolean;
   hitSlop?: Insets | number;
 }
 
@@ -95,6 +99,7 @@ export interface InteractiveSwitchPillProps extends PillBaseProps {
   selected?: undefined;
   haptic?: boolean;
   disabled?: boolean;
+  loading?: undefined;
   hitSlop?: Insets | number;
 }
 
@@ -136,10 +141,12 @@ export const Pill: React.FC<PillProps> = ({
   selected,
   checked,
   haptic = false,
-  disabled = false,
+  disabled: disabledProp = false,
+  loading = false,
   hitSlop,
 }) => {
   const theme = useSuryoyeTheme();
+  const disabled = disabledProp || loading;
 
   const isDisabledInteractive = Boolean(onPress && disabled);
   const isActiveDisabled = Boolean(selected || checked);
@@ -187,7 +194,15 @@ export const Pill: React.FC<PillProps> = ({
 
   const content = (
     <>
-      {leadingIcon}
+      {loading ? (
+        <ActivityIndicator
+          testID="pill-loading"
+          size={PILL_ICON_SIZE[effectiveSize]}
+          color={colors.text}
+        />
+      ) : (
+        leadingIcon
+      )}
       <Text selectable={selectable} style={labelStyle} numberOfLines={numberOfLines}>
         {displayLabel}
       </Text>
@@ -216,6 +231,7 @@ export const Pill: React.FC<PillProps> = ({
       : {
           ...(selected !== undefined ? { selected } : {}),
           ...(disabled ? { disabled: true } : {}),
+          ...(loading ? { busy: true } : {}),
         };
 
   return (

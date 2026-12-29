@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { BookOpen, CheckCircle2, ChevronRight, RotateCcw, Volume2 } from "lucide-react-native";
+import { BookOpen, CheckCircle2, RotateCcw, Volume2 } from "lucide-react-native";
 import {
   EmptyStateView,
   KeyboardScrollSpacer,
+  NavRowCard,
   SearchField,
   SectionHeader,
   SurfaceCard,
@@ -205,76 +206,71 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                   story.titleNl.trim().toLowerCase() !== story.titleSuraytLat.trim().toLowerCase();
 
                 return (
-                  <SurfaceCard
+                  <NavRowCard
                     key={story.id}
-                    tone="elevated"
-                    padding="md"
+                    accent={isCompleted ? "olive" : undefined}
                     onPress={() => {
                       triggerSelectionHaptic();
                       router.push({ pathname: "/reading/[id]", params: { id: story.id } });
                     }}
-                    style={[styles.storyCard, isCompleted && { borderColor: theme.olive }]}
-                  >
-                    <View
-                      style={[
-                        styles.orderBadge,
-                        { backgroundColor: isCompleted ? theme.oliveSoft : theme.primarySoft },
-                      ]}
-                    >
-                      {isCompleted ? (
-                        <CheckCircle2 size={20} color={theme.oliveText} />
-                      ) : (
-                        <Text style={[styles.orderBadgeText, { color: theme.primaryText }]}>
-                          {story.orderIndex || idx + 1}
-                        </Text>
-                      )}
-                    </View>
-                    <View style={styles.storyMeta}>
-                      {Boolean(story.titleSuraytSerto) && (
-                        <Text style={[styles.storySerto, { color: theme.textPrimary }]}>
-                          {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
-                        </Text>
-                      )}
-                      <Text style={[styles.storyLatin, { color: theme.textPrimary }]}>
-                        {story.titleSuraytLat}
-                      </Text>
-                      {showDistinctNl && (
-                        <Text style={[styles.storyNl, { color: theme.textSecondary }]}>
-                          {story.titleNl}
-                        </Text>
-                      )}
-                      <View style={styles.metaRow}>
-                        <Text style={[styles.metaChip, { color: theme.textMuted }]}>
-                          {totalParas} delen
-                        </Text>
-                        {hasAudio && (
-                          <View style={styles.glossMeta}>
-                            <Volume2 size={11} color={theme.primaryText} />
-                            <Text style={[styles.metaChip, { color: theme.primaryText }]}>
-                              Audio
-                            </Text>
-                          </View>
-                        )}
-                        {glossaryCount > 0 && (
-                          <View style={styles.glossMeta}>
-                            <BookOpen size={11} color={theme.primaryText} />
-                            <Text style={[styles.metaChip, { color: theme.primaryText }]}>
-                              {glossaryCount} woorden
-                            </Text>
-                          </View>
-                        )}
-                        {showBookmark && (
-                          <Text style={[styles.metaChip, { color: theme.primaryText }]}>
-                            Deel {Math.min(savedPart + 1, totalParas)} van {totalParas}
+                    leading={
+                      <View
+                        style={[
+                          styles.orderBadge,
+                          { backgroundColor: isCompleted ? theme.oliveSoft : theme.primarySoft },
+                        ]}
+                      >
+                        {isCompleted ? (
+                          <CheckCircle2 size={20} color={theme.oliveText} />
+                        ) : (
+                          <Text style={[styles.orderBadgeText, { color: theme.primaryText }]}>
+                            {story.orderIndex || idx + 1}
                           </Text>
                         )}
-                        {isCompleted && (
-                          <Text style={[styles.metaChip, { color: theme.oliveText }]}>Gelezen</Text>
-                        )}
                       </View>
+                    }
+                  >
+                    {Boolean(story.titleSuraytSerto) && (
+                      <Text style={[styles.storySerto, { color: theme.textPrimary }]}>
+                        {padSertoText(cleanSertoDisplay(story.titleSuraytSerto))}
+                      </Text>
+                    )}
+                    <Text style={[styles.storyLatin, { color: theme.textPrimary }]}>
+                      {story.titleSuraytLat}
+                    </Text>
+                    {showDistinctNl && (
+                      <Text style={[styles.storyNl, { color: theme.textSecondary }]}>
+                        {story.titleNl}
+                      </Text>
+                    )}
+                    <View style={styles.metaRow}>
+                      <Text style={[styles.metaChip, { color: theme.textMuted }]}>
+                        {totalParas} delen
+                      </Text>
+                      {hasAudio && (
+                        <View style={styles.glossMeta}>
+                          <Volume2 size={11} color={theme.primaryText} />
+                          <Text style={[styles.metaChip, { color: theme.primaryText }]}>Audio</Text>
+                        </View>
+                      )}
+                      {glossaryCount > 0 && (
+                        <View style={styles.glossMeta}>
+                          <BookOpen size={11} color={theme.primaryText} />
+                          <Text style={[styles.metaChip, { color: theme.primaryText }]}>
+                            {glossaryCount} woorden
+                          </Text>
+                        </View>
+                      )}
+                      {showBookmark && (
+                        <Text style={[styles.metaChip, { color: theme.primaryText }]}>
+                          Deel {Math.min(savedPart + 1, totalParas)} van {totalParas}
+                        </Text>
+                      )}
+                      {isCompleted && (
+                        <Text style={[styles.metaChip, { color: theme.oliveText }]}>Gelezen</Text>
+                      )}
                     </View>
-                    <ChevronRight size={20} color={theme.textMuted} />
-                  </SurfaceCard>
+                  </NavRowCard>
                 );
               })
             )}
@@ -311,26 +307,20 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                           : sec.blocks.tables.filter((t) => !(t.length === 1 && t[0]?.length === 1))
                               .length;
                       return (
-                        <SurfaceCard
+                        <NavRowCard
                           key={sec.id}
-                          tone="elevated"
-                          padding="md"
                           onPress={() => {
                             triggerSelectionHaptic();
                             router.push({ pathname: "/surcofo/[id]", params: { id: sec.id } });
                           }}
-                          style={styles.surcofoRowCard}
                         >
-                          <View style={styles.surcofoTextWrap}>
-                            <Text style={[styles.surcofoTitle, { color: theme.textPrimary }]}>
-                              {sec.titleNl}
-                            </Text>
-                            <Text style={[styles.surcofoSub, { color: theme.textMuted }]}>
-                              {tableCount} {tableCount === 1 ? "overzicht" : "overzichten"}
-                            </Text>
-                          </View>
-                          <ChevronRight size={20} color={theme.textMuted} />
-                        </SurfaceCard>
+                          <Text style={[styles.surcofoTitle, { color: theme.textPrimary }]}>
+                            {sec.titleNl}
+                          </Text>
+                          <Text style={[styles.surcofoSub, { color: theme.textMuted }]}>
+                            {tableCount} {tableCount === 1 ? "overzicht" : "overzichten"}
+                          </Text>
+                        </NavRowCard>
                       );
                     })}
                   </View>
@@ -367,11 +357,6 @@ const styles = StyleSheet.create({
   emptyCard: {
     marginTop: 8,
   },
-  storyCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
   orderBadge: {
     width: 40,
     height: 40,
@@ -380,7 +365,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   orderBadgeText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  storyMeta: { flex: 1, minWidth: 0 },
   storySerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 21,
@@ -404,13 +388,6 @@ const styles = StyleSheet.create({
   metaChip: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   groupBlock: { gap: 8, marginTop: 4 },
   groupList: { gap: 10 },
-  surcofoRowCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  surcofoTextWrap: { flex: 1, minWidth: 0 },
   surcofoTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, lineHeight: 20 },
   surcofoSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
 });

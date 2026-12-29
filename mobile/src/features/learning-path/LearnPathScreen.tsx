@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowDown, ArrowUp } from "lucide-react-native";
+import { TabScreenHeader } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -27,12 +28,7 @@ export default function LearnPathScreen() {
         scrollEventThrottle={64}
         onLayout={(e) => ctrl.handleScrollViewportLayout(e.nativeEvent.layout.height)}
       >
-        <View style={styles.topHeader}>
-          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
-          <Text style={[styles.counterSub, { color: theme.textSecondary }]}>
-            {ctrl.headerSubtitle}
-          </Text>
-        </View>
+        <TabScreenHeader title="Leerpad" subtitle={ctrl.headerSubtitle} />
 
         <LearnPathScriptPhase
           summary={ctrl.scriptSummary}
@@ -122,21 +118,8 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scrollContent: {
     ...centeredContentStyle,
-    paddingHorizontal: 18,
-    paddingTop: 12,
+    paddingHorizontal: 16,
     paddingBottom: 64,
-  },
-  topHeader: {
-    marginBottom: 16,
-  },
-  screenTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 24,
-  },
-  counterSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    marginTop: 2,
   },
   jumpWrap: {
     position: "absolute",

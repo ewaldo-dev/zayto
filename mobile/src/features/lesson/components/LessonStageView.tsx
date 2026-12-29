@@ -8,7 +8,7 @@ import { PhoneticTypeInput } from "../../../components/exercises/PhoneticTypeInp
 import { SpeakShadowStep } from "../../../components/exercises/SpeakShadowStep";
 import { Pill } from "@suryoye-ui";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
-import { LessonStep } from "../../../engine/lessonSession";
+import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import { AudioPromptCard } from "../../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../../quiz/components/QuizOptionList";
 import { WordQuizStimulus } from "../../quiz/components/WordQuizStimulus";
@@ -167,6 +167,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
 
           {(step.type === "audio_only" || step.type === "dialogue_listen") && (
             <AudioPromptCard
+              itemId={isSentenceLessonStep(step) ? step.sentence.id : step.word.id}
               onPlayNormal={() => ctrl.handlePlayAudio(1.0)}
               onPlaySlow={() => ctrl.handlePlayAudio(0.75)}
             />

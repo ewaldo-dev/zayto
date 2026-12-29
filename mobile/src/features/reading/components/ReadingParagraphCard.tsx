@@ -66,7 +66,10 @@ export const ReadingParagraphCard: React.FC<ReadingParagraphCardProps> = React.m
       <SurfaceCard
         tone="elevated"
         padding="md"
-        style={[styles.paraCard, (isPlaying || isPaused) && { borderColor: theme.primary }]}
+        style={[
+          styles.paraCard,
+          (isPlaying || isPaused) && { borderColor: theme.primaryIndicator },
+        ]}
       >
         <View style={[styles.paraHeader, { borderBottomColor: theme.border }]}>
           <Text style={[styles.paraIndexLabel, { color: theme.textMuted }]}>

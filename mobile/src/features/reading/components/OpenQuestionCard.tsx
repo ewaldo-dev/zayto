@@ -20,7 +20,8 @@ import type {
 } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import { extractRowScripts } from "../model/readingExerciseModel";
+import { extractRowScripts, hasExerciseAnswer } from "../model/readingExerciseModel";
+import { ExerciseAnswerBlock } from "./ExerciseAnswerBlock";
 import { ExerciseEvalRow } from "./ExerciseEvalRow";
 
 interface OpenQuestionCardProps {
@@ -60,6 +61,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
   const showEval = expanded || revealAnswer || Boolean(status);
 
   const hasHint = typeof row.hintParagraphIndex === "number";
+  const canReveal = hasExerciseAnswer(row, scriptMode, showAllNl);
 
   return (
     <SurfaceCard
@@ -68,9 +70,9 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
       style={[
         styles.card,
         status === "understood"
-          ? { borderColor: theme.olive }
+          ? { borderColor: theme.oliveIndicator }
           : status === "practice"
-            ? { borderColor: theme.primary }
+            ? { borderColor: theme.primaryIndicator }
             : undefined,
       ]}
     >
@@ -166,7 +168,7 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
           />
         )}
 
-        {Boolean(row.answerNl) && (
+        {canReveal && (
           <Pill
             label={revealAnswer ? "Verberg antwoord" : "Toon antwoord"}
             size="sm"
@@ -196,10 +198,13 @@ export const OpenQuestionCard: React.FC<OpenQuestionCardProps> = ({
         </NoticeBox>
       )}
 
-      {revealAnswer && Boolean(row.answerNl) && (
-        <NoticeBox tone="success" title="Modelantwoord">
-          {row.answerNl}
-        </NoticeBox>
+      {revealAnswer && (
+        <ExerciseAnswerBlock
+          row={row}
+          scriptMode={scriptMode}
+          showAllNl={showAllNl}
+          title="Modelantwoord"
+        />
       )}
 
       {showEval && (

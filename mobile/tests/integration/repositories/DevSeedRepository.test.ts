@@ -333,6 +333,8 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(queue.every((card) => card.passedPillars.includes("vocabulary"))).toBe(true);
     expect(queue.every((card) => card.passedPillars.includes("listening"))).toBe(true);
     expect(analyticsRepo.getStruggleWords(10)).toHaveLength(2);
+    expect(analyticsRepo.countStruggleWords(10)).toBe(2);
+    expect(analyticsRepo.countStruggleWords(1)).toBe(1);
 
     const dueIds = new Set(queue.map((card) => card.word.id));
     const nonDueWordCards = db

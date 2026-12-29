@@ -183,7 +183,8 @@
        - **Buttons:** Use `SuryoyeButton` (`variant`, `icon`, `disabled`, `loading`, `haptic`) for standard CTAs. Always use theme contrast tokens (`onPrimary`, `onOlive`, `onSaffron`, `onSuccess`, `onTerracotta`, `onError`), never hardcoded `#FFFFFF`.
        - **Progress bars:** Use `SmoothProgressBar` (`progressPct` with finite 0-100 clamping, `trackColor`, `fillColor`, `height`, `radius`, `style`) instead of inline `progressTrack`/`progressFill` views.
        - **Haptics:** Use `mobile/src/core/utils/hapticsUtils.ts` (`triggerSelectionHaptic`, `triggerImpactHaptic`, `triggerNotificationHaptic`); direct `expo-haptics` imports outside `hapticsUtils.ts` are blocked by `check-architecture.mjs`.
-       - **Bottom sheets, top bars, empty states & 2.10 primitives:** Use `BottomSheet` (with `keyboardAware` for modal sheets containing a `TextInput`), `SheetHeader`, `SheetOptionRow`/`SheetActionRow`, `ScreenTopBar`, `EmptyStateView`, `AudioIconButton` (and `BoundAudioIconButton` in `mobile/src/components/audio/` for isolated per-item playback status), `Pill`, `SearchField`, `SegmentedControl`, and `WordListRow`.
+       - **Bottom sheets, top bars, bottom docks, empty states & 2.10 primitives:** Use `BottomSheet` (with `keyboardAware` for modal sheets containing a `TextInput`), `SheetHeader`, `SheetOptionRow`/`SheetActionRow`, `ScreenTopBar`, `BottomDock`, `EmptyStateView`, `AudioIconButton` (and `BoundAudioIconButton` in `mobile/src/components/audio/` for isolated per-item playback status, and `AudioPlaybackControls` there for the listen and 0.75x pair), `Pill`, `SearchField`, `SegmentedControl`, and `WordListRow`.
+       - **Tab headers & navigation cards:** Use `TabScreenHeader` for bottom-tab titles (the screen owns the horizontal gutter) and `NavRowCard` for pressable card rows that lead to another screen.
   4. **Native dev build & intentional keyboard architecture split:**
      - **Android dev build required (no Expo Go):** `react-native-keyboard-controller` is installed in `mobile/package.json` for native Android overlay-IME handling (`<KeyboardProvider>` in `mobile/src/app/_layout.tsx`). `expo-dev-client` was removed from the production dependencies so release bundles stay free of the generated `exp+zayto` scheme and dev-launcher stubs; local native dev builds run through `expo run:android`. Any new native module requires an explicit native rebuild / dev build callout.
      - **Intentional split by window model:**
@@ -213,13 +214,14 @@
      - **Quality gates are non-negotiable:** WCAG AA contrast in light and dark mode, `>= 44x44pt` effective touch targets (with vertical-only `hitSlop` in tight rows to prevent overlapping tap zones), 320dp wrap safety without truncation, and single-owner haptics.
 - **Exceptions:**
   - The ADR-019 high-risk boundary still applies: do not opportunistically refactor exam/proctoring logic, Serto render primitives (`DualScriptText`, `MixedScriptText`, `padSertoText`), or learning-path phase sections.
+    - Deliberate exception: the two shortcut cards above the rail in `LearnPathScriptPhase` (alphabet reference and placement test) use `NavRowCard`. The rail and phase logic stay untouched.
   - Genuine functional or domain variations stay local: proctoring timers and strike UI in `ExamTopBar`, Serto typography and line-height invariants, reading/exam domain content inside sheets and detail modals, and transport controls whose icon semantics differ (`ReadingAudioBar` play/pause vs the speaker `AudioIconButton`).
 - **Consequences:**
   - Accessibility, contrast, and interaction bugs are fixed once in shared primitives instead of per screen.
   - Learners see predictable, consistent UI across features, reducing cognitive load.
   - Diffs from coding agents become smaller and easier to review because changes touch shared primitives instead of copying local variants.
   - Deliberate trade-off: less pixel-specific customization per screen in exchange for faster delivery and lower maintenance cost.
-  - [docs/mobile-code-audit-2.md](mobile-code-audit-2.md) provides the executable migration batches (Pill, AudioIconButton, SurfaceCard, SectionHeader, NoticeBox, ResultSummaryLayout, SessionTopBar, and others) that apply this ADR.
+  - [docs/mobile-code-audit-2.md](mobile-code-audit-2.md) provides the executable migration batches (Pill, AudioIconButton, SurfaceCard, SectionHeader, NoticeBox, ResultSummaryLayout, SessionTopBar, BottomDock, and others) that apply this ADR.
 
 ---
 

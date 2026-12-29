@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
 import { LevelUpModal } from "../../../src/components/shell/LevelUpModal";
 import {
@@ -11,6 +11,7 @@ import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 import { padSertoText } from "../../../src/theme/typography";
 
+const mockInsets = { top: 44, bottom: 34, left: 0, right: 0 };
 const mockStatusBar = jest.fn((_props: { style?: string; animated?: boolean }) => null);
 
 jest.mock("expo-status-bar", () => ({
@@ -19,7 +20,7 @@ jest.mock("expo-status-bar", () => ({
 
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
-  useSafeAreaInsets: () => ({ top: 44, bottom: 34, left: 0, right: 0 }),
+  useSafeAreaInsets: () => mockInsets,
 }));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
@@ -84,6 +85,39 @@ describe("LevelUpModal", () => {
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
   });
+
+  test.each([
+    ["android", 48, 0, { bottom: 0, height: 48 }],
+    ["android", 0, 48, { right: 0, width: 48 }],
+    ["android", 24, 0, null],
+    ["ios", 34, 0, null],
+  ] as const)(
+    "%s with insets bottom=%s right=%s keeps dark system buttons readable",
+    async (os, bottom, right, expected) => {
+      const original = { os: Platform.OS, ...mockInsets };
+      Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+      Object.assign(mockInsets, { bottom, right });
+      try {
+        useAppStore.setState({
+          pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
+          showLevelUpModal: true,
+        });
+        const { queryByTestId } = await render(<LevelUpModal />);
+        const strip = queryByTestId("level-up-navigation-bar");
+        if (!expected) {
+          expect(strip).toBeNull();
+          return;
+        }
+        expect(StyleSheet.flatten(strip?.props.style)).toMatchObject({
+          ...expected,
+          backgroundColor: buildSuryoyeTheme("light").onSolid,
+        });
+      } finally {
+        Object.defineProperty(Platform, "OS", { configurable: true, value: original.os });
+        Object.assign(mockInsets, { bottom: original.bottom, right: original.right });
+      }
+    }
+  );
 
   test("returns null when hidden or missing pendingLevelUp", async () => {
     const { queryByTestId } = await render(<LevelUpModal />);

@@ -89,6 +89,31 @@ describe("ReadingAudioBar", () => {
     expect(onNextAudio).toHaveBeenCalledTimes(1);
   });
 
+  test("marks unavailable steps as disabled without fading them below contrast", async () => {
+    const { getByLabelText } = await render(
+      <ReadingAudioBar
+        activeParagraphIndex={0}
+        totalParagraphs={3}
+        hasPrevAudio={false}
+        hasNextAudio
+        isPlaying={false}
+        isPaused={false}
+        isLoading={false}
+        playbackRate={1.0}
+        onTogglePlay={jest.fn()}
+        onPrevAudio={jest.fn()}
+        onNextAudio={jest.fn()}
+        onToggleSpeed={jest.fn()}
+      />
+    );
+    const previous = getByLabelText("Vorige audio-alinea");
+    expect(previous.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(StyleSheet.flatten(previous.props.style).opacity).toBeUndefined();
+    expect(getByLabelText("Volgende audio-alinea").props.accessibilityState).toMatchObject({
+      disabled: false,
+    });
+  });
+
   test.each([
     ["fresh start", {}, "Speel audio af", 0],
     ["pause", { isPlaying: true }, "Pauzeer audio", 1],

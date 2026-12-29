@@ -107,7 +107,8 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
         title: `Woordenlijst: ${shortTitle}`,
         items: listItems,
         testID: "chapter-word-list",
-        onPlayAudio: (item) => suraytAudio.playPronunciation(item.id, item.audioUrl),
+        onPlayAudio: (item) =>
+          suraytAudio.playPronunciation(item.id, item.audioUrl, 1.0, item.audioAltUrl),
       }}
     />
   );

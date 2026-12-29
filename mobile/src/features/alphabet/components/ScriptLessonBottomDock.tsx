@@ -1,10 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from "lucide-react-native";
-import { NoticeBox, SuryoyeButton } from "@suryoye-ui";
+import { BottomDock, NoticeBox, SuryoyeButton } from "@suryoye-ui";
 import { MixedScriptText } from "../../../components/typography/MixedScriptText";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { centeredContentStyle } from "../../../theme/layout";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 export interface ScriptLessonBottomDockProps {
@@ -40,94 +39,78 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
   const theme = useSuryoyeTheme();
 
   return (
-    <View style={[styles.bottomDock, { borderTopColor: theme.border }]}>
-      <View style={styles.bottomDockInner}>
-        {kind === "intro" ? (
-          <View style={styles.introDockRow}>
-            {canGoBackIntro && (
-              <SuryoyeButton
-                label="Vorige"
-                variant="secondary"
-                size="sm"
-                haptic="none"
-                icon={<ArrowLeft size={16} color={theme.textPrimary} />}
-                onPress={onStepBack}
-                style={styles.backStepBtn}
-              />
-            )}
+    <BottomDock>
+      {kind === "intro" ? (
+        <View style={styles.introDockRow}>
+          {canGoBackIntro && (
             <SuryoyeButton
-              label={introCtaLabel}
-              onPress={onAdvance}
-              variant="primary"
-              trailingIcon={
-                !introCtaIsJoiningStep ? (
-                  <ArrowRight size={17} color={theme.onPrimary} />
-                ) : undefined
-              }
-              style={styles.dockPrimaryFlex}
+              label="Vorige"
+              variant="secondary"
+              size="sm"
+              haptic="none"
+              icon={<ArrowLeft size={16} color={theme.textPrimary} />}
+              onPress={onStepBack}
+              style={styles.backStepBtn}
             />
-          </View>
-        ) : selectedId !== null && explanationNl !== undefined ? (
-          (() => {
-            const isCorrectAnswer = selectedId === correctOptionId;
-            return (
-              <View style={styles.feedbackDock}>
-                <NoticeBox
-                  tone={isCorrectAnswer ? "success" : "error"}
-                  title={isCorrectAnswer ? "Goed!" : "Nog even oefenen"}
-                  live
-                  icon={
-                    isCorrectAnswer ? (
-                      <CheckCircle2 size={18} color={theme.oliveText} />
-                    ) : (
-                      <XCircle size={18} color={theme.errorText} />
-                    )
-                  }
-                >
-                  <MixedScriptText
-                    text={explanationNl}
-                    fontSize={13}
-                    lineHeight={18}
-                    color={theme.textPrimary}
-                  />
-                </NoticeBox>
-                <SuryoyeButton
-                  label={isLastStep ? "Bekijk resultaat" : "Volgende"}
-                  onPress={onAdvance}
-                  variant={isCorrectAnswer ? "growth" : "primary"}
-                  trailingIcon={
-                    <ArrowRight
-                      size={17}
-                      color={isCorrectAnswer ? theme.onOlive : theme.onPrimary}
-                    />
-                  }
-                  style={styles.dockPrimaryBtn}
+          )}
+          <SuryoyeButton
+            label={introCtaLabel}
+            onPress={onAdvance}
+            variant="primary"
+            trailingIcon={
+              !introCtaIsJoiningStep ? <ArrowRight size={17} color={theme.onPrimary} /> : undefined
+            }
+            style={styles.dockPrimaryFlex}
+          />
+        </View>
+      ) : selectedId !== null && explanationNl !== undefined ? (
+        (() => {
+          const isCorrectAnswer = selectedId === correctOptionId;
+          return (
+            <View style={styles.feedbackDock}>
+              <NoticeBox
+                tone={isCorrectAnswer ? "success" : "error"}
+                title={isCorrectAnswer ? "Goed!" : "Nog even oefenen"}
+                live
+                icon={
+                  isCorrectAnswer ? (
+                    <CheckCircle2 size={18} color={theme.oliveText} />
+                  ) : (
+                    <XCircle size={18} color={theme.errorText} />
+                  )
+                }
+              >
+                <MixedScriptText
+                  text={explanationNl}
+                  fontSize={13}
+                  lineHeight={18}
+                  color={theme.textPrimary}
                 />
-              </View>
-            );
-          })()
-        ) : (
-          <View style={styles.dockHintWrap}>
-            <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
-              Kies het juiste antwoord
-            </Text>
-          </View>
-        )}
-      </View>
-    </View>
+              </NoticeBox>
+              <SuryoyeButton
+                label={isLastStep ? "Bekijk resultaat" : "Volgende"}
+                onPress={onAdvance}
+                variant={isCorrectAnswer ? "growth" : "primary"}
+                trailingIcon={
+                  <ArrowRight size={17} color={isCorrectAnswer ? theme.onOlive : theme.onPrimary} />
+                }
+                style={styles.dockPrimaryBtn}
+              />
+            </View>
+          );
+        })()
+      ) : (
+        <View style={styles.dockHintWrap}>
+          <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
+            Kies het juiste antwoord
+          </Text>
+        </View>
+      )}
+    </BottomDock>
   );
 };
 
 const styles = StyleSheet.create({
-  bottomDock: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  bottomDockInner: {
-    ...centeredContentStyle,
-  },
   introDockRow: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -33,6 +33,7 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
     return (
       <View style={styles.wrap}>
         <AudioPromptCard
+          itemId={step.itemId}
           onPlayNormal={() =>
             suraytAudio.playPronunciation(step.itemId, step.audioUrl, 1.0, step.audioAltUrl)
           }

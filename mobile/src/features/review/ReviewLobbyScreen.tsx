@@ -2,11 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { AlertCircle, ArrowRight, Volume2, VolumeX } from "lucide-react-native";
+import { AlertCircle, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
-import { CARD_SHADOW, LETTER_SPACING } from "../../theme/tokens";
-import { preventOrphanWrap } from "../../theme/typography";
+import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../core/preferences/userPreferencesActions";
 import { useAppStore } from "../../store/useAppStore";
@@ -18,7 +17,7 @@ import {
   studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
-import { Pill, SurfaceCard } from "@suryoye-ui";
+import { NavRowCard, Pill, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
@@ -40,7 +39,7 @@ interface ReviewLobbyState {
 
 function readReviewLobbyState(): ReviewLobbyState {
   const breakdown = analyticsRepository.getVocabularyBreakdown();
-  const struggleCount = analyticsRepository.getStruggleWords(10).length;
+  const struggleCount = analyticsRepository.countStruggleWords(10);
   const scriptExamResult = examRepository.getResult(SCRIPT_PHASE_EXAM_KEY);
   const isScriptPhaseSkipped = studyContentRepository.isScriptPhaseSkipped();
   const scriptPhase = resolveScriptPhaseSummary(
@@ -145,18 +144,14 @@ export default function ReviewLobbyScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          isCompactHeight && styles.scrollContentCompact,
-          vm.isEmptyState && styles.scrollContentEmpty,
-        ]}
+        contentContainerStyle={[styles.scrollContent, vm.isEmptyState && styles.scrollContentEmpty]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.headerBlock, isCompactHeight && styles.headerBlockCompact]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Oefenen</Text>
-
-            {vm.showSoundToggle && (
+        <TabScreenHeader
+          title="Oefenen"
+          subtitle={vm.headerSubtitle}
+          right={
+            vm.showSoundToggle ? (
               <Pill
                 testID="review-sound-pill"
                 label={reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
@@ -174,12 +169,9 @@ export default function ReviewLobbyScreen() {
                   )
                 }
               />
-            )}
-          </View>
-          <Text style={[styles.screenSubtitle, { color: theme.textSecondary }]}>
-            {vm.headerSubtitle}
-          </Text>
-        </View>
+            ) : null
+          }
+        />
 
         {totalDueCount > 0 ? (
           <ReviewDueHeroCard
@@ -214,25 +206,21 @@ export default function ReviewLobbyScreen() {
         )}
 
         {state.struggleCount > 0 && (
-          <SurfaceCard
-            tone="elevated"
-            padding="md"
+          <NavRowCard
             onPress={() => startSession("struggle")}
-            style={styles.struggleCard}
+            leading={
+              <View style={[styles.struggleIcon, { backgroundColor: theme.terracottaSoft }]}>
+                <AlertCircle size={18} color={theme.terracottaText} />
+              </View>
+            }
           >
-            <View style={[styles.struggleIcon, { backgroundColor: theme.terracottaSoft }]}>
-              <AlertCircle size={18} color={theme.terracottaText} />
-            </View>
-            <View style={styles.struggleTextWrap}>
-              <Text style={[styles.struggleTitle, { color: theme.textPrimary }]}>
-                Moeilijke woorden ({state.struggleCount})
-              </Text>
-              <Text style={[styles.struggleSub, { color: theme.textSecondary }]}>
-                Gericht oefenen op woorden waar je eerder fouten mee maakte
-              </Text>
-            </View>
-            <ArrowRight size={17} color={theme.textMuted} />
-          </SurfaceCard>
+            <Text style={[styles.struggleTitle, { color: theme.textPrimary }]}>
+              Moeilijke woorden ({state.struggleCount})
+            </Text>
+            <Text style={[styles.struggleSub, { color: theme.textSecondary }]}>
+              Gericht oefenen op woorden waar je eerder fouten mee maakte
+            </Text>
+          </NavRowCard>
         )}
 
         <SpeakingQueueBanner
@@ -255,40 +243,11 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scrollContent: {
     ...centeredContentStyle,
-    paddingHorizontal: 18,
-    paddingTop: 12,
+    paddingHorizontal: 16,
     paddingBottom: 32,
-  },
-  scrollContentCompact: {
-    paddingTop: 8,
   },
   scrollContentEmpty: {
     flexGrow: 1,
-  },
-  headerBlock: {
-    marginBottom: 18,
-  },
-  headerBlockCompact: {
-    marginBottom: 12,
-  },
-  headerRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 10,
-  },
-  screenTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 24,
-    letterSpacing: LETTER_SPACING.screenTitle,
-    flexShrink: 1,
-  },
-  screenSubtitle: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 4,
   },
   emptyCenterWrap: {
     flex: 1,
@@ -298,21 +257,18 @@ const styles = StyleSheet.create({
   emptyCenterWrapCompact: {
     paddingBottom: 16,
   },
-  struggleCard: {
-    ...CARD_SHADOW,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
   struggleIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    flexShrink: 0,
   },
-  struggleTextWrap: { flex: 1, flexShrink: 1, minWidth: 0 },
-  struggleTitle: { fontFamily: "NotoSans-Bold", fontSize: 15 },
-  struggleSub: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 2, lineHeight: 17 },
+  struggleTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
+  struggleSub: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    marginTop: 2,
+    lineHeight: 17,
+  },
 });

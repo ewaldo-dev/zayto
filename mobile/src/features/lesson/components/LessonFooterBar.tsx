@@ -1,7 +1,7 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SuryoyeButton } from "@suryoye-ui";
+import { BottomDock, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import { QuizFeedbackDock } from "../../quiz/components/QuizFeedbackDock";
@@ -30,12 +30,7 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
   if (!showDock) return null;
 
   return (
-    <View
-      style={[
-        styles.bottomDock,
-        { borderTopColor: theme.border, backgroundColor: theme.background },
-      ]}
-    >
+    <BottomDock>
       {step?.type === "intro" && (
         <SuryoyeButton
           label="Begrepen"
@@ -68,19 +63,11 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
           onNext={ctrl.handleContinue}
         />
       )}
-    </View>
+    </BottomDock>
   );
 };
 
 const styles = StyleSheet.create({
-  bottomDock: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-    borderTopWidth: 1,
-    minHeight: 74,
-    justifyContent: "center",
-  },
   fullWidthBtn: {
     width: "100%",
   },

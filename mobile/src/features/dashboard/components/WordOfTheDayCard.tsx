@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
-  wotdKicker: { fontFamily: "NotoSans-Bold", fontSize: 10, letterSpacing: 1.1 },
+  wotdKicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, letterSpacing: 1.1 },
   wotdMainRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -115,6 +116,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  wotdTranslation: { fontFamily: "NotoSans-Bold", fontSize: 15, flexShrink: 1, minWidth: 0 },
-  wotdRoot: { fontFamily: "NotoSans-Bold", fontSize: 12, flexShrink: 0 },
+  wotdTranslation: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, flexShrink: 1, minWidth: 0 },
+  wotdRoot: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, flexShrink: 0 },
 });

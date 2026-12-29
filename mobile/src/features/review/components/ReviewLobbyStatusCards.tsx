@@ -1,9 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react-native";
-import { Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { CARD_SHADOW, RADII, SPACING } from "../../../theme/tokens";
+import { SURAYT_FONTS } from "../../../theme/typography";
+import { RADII, SPACING } from "../../../theme/tokens";
 import { formatDueCountsNl } from "../model/reviewDueModel";
+import { ReviewStatusCard } from "./ReviewStatusCard";
 
 interface ReviewDueHeroCardProps {
   wordDueCount: number;
@@ -98,32 +100,14 @@ export function ReviewCaughtUpCard({
   const theme = useSuryoyeTheme();
 
   return (
-    <SurfaceCard
+    <ReviewStatusCard
       testID="review-caught-up-card"
-      tone="elevated"
-      padding={compact ? "md" : "lg"}
-      style={styles.card}
+      Icon={CheckCircle2}
+      tone="olive"
+      title="Helemaal bijgewerkt voor vandaag"
+      body={caughtUpBody}
+      compact={compact}
     >
-      <View
-        style={[
-          styles.iconCircle,
-          compact && styles.iconCircleCompact,
-          { backgroundColor: theme.oliveSoft },
-        ]}
-      >
-        <CheckCircle2 size={compact ? 26 : 30} color={theme.oliveText} />
-      </View>
-      <Text
-        style={[styles.cardTitle, compact && styles.cardTitleCompact, { color: theme.textPrimary }]}
-      >
-        Helemaal bijgewerkt voor vandaag
-      </Text>
-      <Text
-        style={[styles.cardBody, compact && styles.cardBodyCompact, { color: theme.textSecondary }]}
-      >
-        {caughtUpBody}
-      </Text>
-
       {learnedCount > 0 ? (
         <View style={styles.earlyActionWrap}>
           <SuryoyeButton
@@ -149,7 +133,7 @@ export function ReviewCaughtUpCard({
           style={[styles.fullWidthBtn, compact && styles.btnCompact]}
         />
       )}
-    </SurfaceCard>
+    </ReviewStatusCard>
   );
 }
 
@@ -177,7 +161,7 @@ const styles = StyleSheet.create({
   },
   kickerRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 },
   heroKicker: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     letterSpacing: 1.1,
     flexShrink: 1,
@@ -185,9 +169,9 @@ const styles = StyleSheet.create({
   heroPill: {
     flexShrink: 0,
   },
-  heroTitle: { fontFamily: "NotoSans-Bold", fontSize: 22, marginBottom: 6 },
+  heroTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 22, marginBottom: 6 },
   heroBody: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 20,
     marginBottom: 18,
@@ -202,51 +186,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroCtaText: {
-    fontFamily: "NotoSans-Bold",
+    fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     flexShrink: 1,
     textAlign: "center",
-  },
-  card: {
-    ...CARD_SHADOW,
-    alignItems: "center",
-    marginBottom: SPACING.cardGap,
-  },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  iconCircleCompact: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginBottom: 10,
-  },
-  cardTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 19,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  cardTitleCompact: {
-    fontSize: 18,
-    marginBottom: 6,
-  },
-  cardBody: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 14,
-    lineHeight: 21,
-    textAlign: "center",
-    marginBottom: 20,
-  },
-  cardBodyCompact: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 14,
   },
   earlyActionWrap: {
     width: "100%",
@@ -256,7 +199,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   btnMeta: {
-    fontFamily: "NotoSans-Regular",
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 16,
     textAlign: "center",

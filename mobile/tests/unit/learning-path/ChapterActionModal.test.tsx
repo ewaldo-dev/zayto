@@ -144,6 +144,7 @@ describe("ChapterActionModal", () => {
     const word = makeWord("w_evening", {
       suraytLat: "adcaṣriye",
       audioUrl: "https://example.com/evening.mp3",
+      audioAltUrl: "https://example.com/evening-alt.mp3",
     });
 
     const { getByLabelText } = await render(
@@ -161,7 +162,9 @@ describe("ChapterActionModal", () => {
     await fireEvent.press(getByLabelText("Beluister adcaṣriye"));
     expect(mockPlayPronunciation).toHaveBeenCalledWith(
       "w_evening",
-      "https://example.com/evening.mp3"
+      "https://example.com/evening.mp3",
+      1.0,
+      "https://example.com/evening-alt.mp3"
     );
   });
 

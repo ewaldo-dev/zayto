@@ -4,7 +4,7 @@ import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
 import * as schema from "../../src/db/schema";
 
-const TEST_SCHEMA_SQL = `
+export const TEST_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS app_meta (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT NOT NULL

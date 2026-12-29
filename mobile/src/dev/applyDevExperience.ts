@@ -1,3 +1,4 @@
+import { deleteBackupSnapshotFile } from "../core/backup/progressBackupStorage";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { getLevelProgress } from "../engine/levels";
 import { SCRIPT_LESSONS } from "../features/alphabet/engine/scriptCurriculum";
@@ -26,6 +27,8 @@ export function applyDevExperienceOnStartup(): DevSeedApplySummary | null {
     return null;
   }
 
+  // A stale backup snapshot on disk would otherwise be restored over the preset.
+  deleteBackupSnapshotFile();
   const summary = devSeedRepository.applyProfile(profile, fingerprint);
   hydrateUserPreferencesFromDb();
   const levelProg = getLevelProgress(summary.totalXp);

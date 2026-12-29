@@ -108,7 +108,11 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
                 {
                   minWidth: tabMinWidth,
                   backgroundColor: isActive ? theme.primarySoft : theme.surfaceElevated,
-                  borderColor: isActive ? theme.primary : isDone ? theme.olive : theme.border,
+                  borderColor: isActive
+                    ? theme.primaryIndicator
+                    : isDone
+                      ? theme.oliveIndicator
+                      : theme.border,
                 },
               ]}
             >

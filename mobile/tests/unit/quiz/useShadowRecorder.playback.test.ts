@@ -341,6 +341,32 @@ describe("useShadowRecorder (playback)", () => {
     expect(shadowRecorderMocks.createAudioPlayer).not.toHaveBeenCalled();
   });
 
+  test("autoPlayNative shows the normal speed as active until the clip ends", async () => {
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: true })
+    );
+    expect(result.current.playbackPhase).toBe("native");
+    expect(result.current.activeNativeRate).toBe(1);
+
+    await act(async () => settleMockNative("finished"));
+    expect(result.current.playbackPhase).toBe("idle");
+    expect(result.current.activeNativeRate).toBeNull();
+  });
+
+  test.each([
+    ["refused", () => Promise.resolve(false)],
+    ["failing", () => Promise.reject(new Error("no audio"))],
+  ])("autoPlayNative returns to idle after a %s start", async (_name, start) => {
+    shadowRecorderMocks.playPronunciation.mockImplementationOnce(start);
+    const { result } = await renderHook(() =>
+      useShadowRecorder(BASE_PROMPT, { autoPlayNative: true })
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.playbackPhase).toBe("idle");
+  });
+
   test("autoPlayNative stops owned playback on handlePressIn and clears ownership on failure", async () => {
     const { result, unmount } = await renderHook(() =>
       useShadowRecorder(BASE_PROMPT, { autoPlayNative: true })
@@ -351,6 +377,7 @@ describe("useShadowRecorder (playback)", () => {
       await result.current.handlePressIn();
     });
     expect(shadowRecorderMocks.stopOwned).toHaveBeenCalledTimes(1);
+    expect(result.current.playbackPhase).toBe("idle");
     await unmount();
 
     // When autoplay resolves false, unmount must not call stopOwned.

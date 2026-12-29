@@ -116,6 +116,25 @@ function isCardDueForReview(status: string, nextReviewAt: number, nowMs: number)
   return status !== "new" && nextReviewAt <= nowMs;
 }
 
+const STRUGGLE_WORD_CANDIDATES = and(
+  eq(srsCards.itemType, "word"),
+  ne(srsCards.status, "new"),
+  eq(srsCards.meaningQualified, 1),
+  gt(srsCards.totalReviews, 0)
+);
+
+type StruggleCardFields = Pick<
+  typeof srsCards.$inferSelect,
+  "repetitions" | "meaningQualified" | "lapses" | "totalReviews" | "totalCorrect"
+>;
+
+function isStruggleCard(card: StruggleCardFields): boolean {
+  return (
+    isWordLearnedForCurriculum(card.repetitions, card.meaningQualified) &&
+    (card.lapses > 0 || card.totalCorrect < card.totalReviews)
+  );
+}
+
 export class AnalyticsRepository extends BaseRepository {
   private hydrateDueCards(
     slice: { word: WordRow; card: typeof srsCards.$inferSelect }[]
@@ -477,6 +496,23 @@ export class AnalyticsRepository extends BaseRepository {
     };
   }
 
+  /** Number of struggle words up to `limit`, without loading the words themselves. */
+  countStruggleWords(limit: number): number {
+    const cards = this.db
+      .select({
+        repetitions: srsCards.repetitions,
+        meaningQualified: srsCards.meaningQualified,
+        lapses: srsCards.lapses,
+        totalReviews: srsCards.totalReviews,
+        totalCorrect: srsCards.totalCorrect,
+      })
+      .from(srsCards)
+      .innerJoin(words, eq(words.id, srsCards.itemId))
+      .where(STRUGGLE_WORD_CANDIDATES)
+      .all();
+    return Math.min(limit, cards.filter(isStruggleCard).length);
+  }
+
   getStruggleWords(limit = 10): StruggleWordItem[] {
     const rows = this.db
       .select({
@@ -485,20 +521,9 @@ export class AnalyticsRepository extends BaseRepository {
       })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(
-        and(
-          eq(srsCards.itemType, "word"),
-          ne(srsCards.status, "new"),
-          eq(srsCards.meaningQualified, 1),
-          gt(srsCards.totalReviews, 0)
-        )
-      )
+      .where(STRUGGLE_WORD_CANDIDATES)
       .all()
-      .filter(
-        ({ card }) =>
-          isWordLearnedForCurriculum(card.repetitions, card.meaningQualified) &&
-          (card.lapses > 0 || card.totalCorrect < card.totalReviews)
-      );
+      .filter(({ card }) => isStruggleCard(card));
 
     rows.sort((a, b) => {
       if (b.card.lapses !== a.card.lapses) return b.card.lapses - a.card.lapses;

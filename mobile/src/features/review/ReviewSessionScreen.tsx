@@ -13,7 +13,7 @@ import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientMo
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useAppStore } from "../../store/useAppStore";
-import { EmptyStateView, Pill, PressableScale, SessionTopBar } from "@suryoye-ui";
+import { BottomDock, EmptyStateView, Pill, PressableScale, SessionTopBar } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
@@ -223,7 +223,8 @@ export default function ReviewSessionScreen() {
                           suraytAudio.playPronunciation(
                             currentStep.word.id,
                             currentStep.word.audioUrl,
-                            1.0
+                            1.0,
+                            currentStep.word.audioAltUrl
                           )
                   }
                 />
@@ -240,18 +241,21 @@ export default function ReviewSessionScreen() {
 
               {currentStep.type === "audio_only" && (
                 <AudioPromptCard
+                  itemId={currentStep.word.id}
                   onPlayNormal={() =>
                     suraytAudio.playPronunciation(
                       currentStep.word.id,
                       currentStep.word.audioUrl,
-                      1.0
+                      1.0,
+                      currentStep.word.audioAltUrl
                     )
                   }
                   onPlaySlow={() =>
                     suraytAudio.playPronunciation(
                       currentStep.word.id,
                       currentStep.word.audioUrl,
-                      0.75
+                      0.75,
+                      currentStep.word.audioAltUrl
                     )
                   }
                 />
@@ -268,12 +272,7 @@ export default function ReviewSessionScreen() {
         </ScrollView>
 
         {ctrl.isAnswered && (
-          <View
-            style={[
-              styles.bottomDock,
-              { borderTopColor: theme.border, backgroundColor: theme.background },
-            ]}
-          >
+          <BottomDock>
             <QuizFeedbackDock
               isCorrect={Boolean(ctrl.isLastCorrect)}
               isRetry={Boolean(currentStep.isRetry)}
@@ -296,7 +295,7 @@ export default function ReviewSessionScreen() {
               prefixLabel="Juist: "
               onNext={ctrl.handleNext}
             />
-          </View>
+          </BottomDock>
         )}
       </Animated.View>
     </SafeAreaView>
@@ -305,16 +304,13 @@ export default function ReviewSessionScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  outer: { flex: 1, ...centeredContentStyle },
+  outer: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 12,
-    gap: 12,
   },
-  closeBtn: { padding: 4 },
   topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
   unmuteIconBtn: {
     width: 44,
@@ -323,6 +319,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stageContent: {
+    ...centeredContentStyle,
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 18,
@@ -342,13 +339,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "center",
     marginBottom: 16,
-  },
-  bottomDock: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-    borderTopWidth: 1,
-    minHeight: 74,
-    justifyContent: "center",
   },
 });

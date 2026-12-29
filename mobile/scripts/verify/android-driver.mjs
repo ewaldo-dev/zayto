@@ -1,6 +1,8 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, execSync, spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { findSerialForAvd } from "../device/devicePolicy.mjs";
 import { buildRouteUrl } from "./metro-manager.mjs";
 
 export const ANDROID_DEVICE_MAP = {
@@ -61,16 +63,17 @@ function getAvdNameForSerial(adb, serial) {
   }
 }
 
-function findRunningSerialForAvd(adb, avdName) {
-  for (const serial of listRunningEmulators(adb)) {
-    if (getAvdNameForSerial(adb, serial) === avdName) {
-      return serial;
-    }
-  }
-  return null;
+export function findRunningSerialForAvd(adb, avdName) {
+  return findSerialForAvd(listRunningEmulators(adb), avdName, (serial) =>
+    getAvdNameForSerial(adb, serial)
+  );
 }
 
-async function bootOrReuseAvd(sdk, avdName, { headless = true, timeoutMs = 120000 }) {
+export async function bootOrReuseAvd(
+  sdk,
+  avdName,
+  { headless = true, timeoutMs = 120000, extraArgs = [] }
+) {
   runAdb(sdk.adb, ["start-server"]);
   const existing = findRunningSerialForAvd(sdk.adb, avdName);
   if (existing) {
@@ -78,8 +81,7 @@ async function bootOrReuseAvd(sdk, avdName, { headless = true, timeoutMs = 12000
     return { serial: existing, startedByUs: false, child: null };
   }
 
-  const before = new Set(listRunningEmulators(sdk.adb));
-  const args = ["-avd", avdName, "-no-audio", "-no-boot-anim"];
+  const args = ["-avd", avdName, "-no-audio", "-no-boot-anim", ...extraArgs];
   if (headless) args.push("-no-window", "-gpu", "swiftshader_indirect");
 
   console.log(`[android] Booting AVD ${avdName}${headless ? " (headless)" : ""}...`);
@@ -95,13 +97,7 @@ async function bootOrReuseAvd(sdk, avdName, { headless = true, timeoutMs = 12000
     if (child.exitCode !== null) {
       throw new Error(`Android emulator for ${avdName} exited early (code ${child.exitCode})`);
     }
-    if (!serial) {
-      const current = listRunningEmulators(sdk.adb);
-      serial =
-        current.find((s) => !before.has(s) && getAvdNameForSerial(sdk.adb, s) === avdName) ??
-        current.find((s) => !before.has(s)) ??
-        null;
-    }
+    serial ??= findRunningSerialForAvd(sdk.adb, avdName);
     if (serial) {
       try {
         const booted = runAdb(sdk.adb, [
@@ -191,22 +187,38 @@ function sanitizeRouteName(route) {
   return route.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "_");
 }
 
-function tryRunMaestro(serial, flowPath, outDir) {
-  try {
-    execFileSync("maestro", ["--version"], {
-      stdio: "ignore",
-      shell: process.platform === "win32",
-    });
-  } catch {
-    return { ran: false, note: "Maestro CLI not installed on PATH; skipped YAML flow." };
+/** Maestro from PATH, or the unpacked release in `~/.maestro` (no PATH change needed). */
+function resolveMaestro() {
+  const binary = process.platform === "win32" ? "maestro.bat" : "maestro";
+  const dirs = [
+    ...(process.env.PATH ?? "").split(path.delimiter),
+    path.join(os.homedir(), ".maestro", "bin"),
+  ];
+  const found = dirs.map((dir) => path.join(dir, binary)).find((file) => fs.existsSync(file));
+  if (!found) {
+    throw new Error("Maestro CLI not found on PATH or in ~/.maestro/bin.");
   }
-  execFileSync("maestro", ["test", "--device", serial, flowPath], {
-    cwd: outDir,
+  return found;
+}
+
+/** Runs one Maestro flow and throws when it fails, so callers always report the failure. */
+export function runMaestroFlow({ serial, flowPath, outDir, env = {} }) {
+  const maestro = resolveMaestro();
+  const args = ["test", "--no-ansi", "--device", serial, "--test-output-dir", outDir];
+  for (const [key, value] of Object.entries(env)) args.push("-e", `${key}=${value}`);
+  args.push(flowPath);
+
+  fs.mkdirSync(outDir, { recursive: true });
+  // Windows can only start `maestro.bat` through a shell, hence one quoted command line.
+  execSync([maestro, ...args].map((part) => `"${part}"`).join(" "), {
     stdio: "inherit",
-    shell: process.platform === "win32",
     timeout: 180000,
+    env: {
+      ...process.env,
+      MAESTRO_CLI_NO_ANALYTICS: "1",
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
+    },
   });
-  return { ran: true };
 }
 
 export async function runAndroidVerification({
@@ -311,7 +323,8 @@ export async function runAndroidVerification({
 
       let maestro = null;
       if (flowPath && pkgInstalled) {
-        maestro = tryRunMaestro(serial, flowPath, targetDir);
+        runMaestroFlow({ serial, flowPath, outDir: path.join(targetDir, "maestro") });
+        maestro = { ran: true };
       }
 
       const logcat = runAdb(sdk.adb, [
