@@ -2,7 +2,14 @@ import React from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertTriangle, Download, FileUp, HardDrive, RotateCcw } from "lucide-react-native";
-import { NoticeBox, Pill, SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import {
+  NoticeBox,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  SectionHeader,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { formatBackupTimestampRelative } from "../../core/backup/backupTimestampFormatter";
 import { isBetaRequiringReinstall } from "../../core/config/releaseChannel";
 import { useAppStore } from "../../store/useAppStore";
@@ -71,12 +78,22 @@ export default function BackupScreen() {
             action={
               <View style={styles.issueActions}>
                 {copy.restoreIssue === "restore_available" ? (
-                  <Pill label="Bekijken" tone="primary" onPress={transfer.openWaitingSnapshot} />
+                  <Pill
+                    label="Bekijken"
+                    tone="primary"
+                    haptic
+                    hitSlop={PILL_ROW_HIT_SLOP}
+                    disabled={transfer.busy !== null}
+                    onPress={transfer.openWaitingSnapshot}
+                  />
                 ) : null}
                 <Pill
                   label={copy.restoreIssue === "corrupt" ? "Begrepen" : "Huidige voortgang houden"}
                   tone="neutral"
                   bordered
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  disabled={transfer.busy !== null}
                   onPress={copy.keepCurrentProgress}
                 />
               </View>

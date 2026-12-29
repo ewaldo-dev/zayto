@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { AlertTriangle, RefreshCw } from "lucide-react-native";
-import { NoticeBox, Pill } from "@suryoye-ui";
+import { NoticeBox, Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SettingsToggleRow } from "../../settings/components/SettingsRow";
 import { SettingsSection } from "../../settings/components/SettingsSection";
@@ -47,12 +47,18 @@ export function LinkedFileSection({
                 label="Probeer opnieuw"
                 tone="error"
                 bordered
+                haptic
+                hitSlop={PILL_ROW_HIT_SLOP}
+                disabled={ctrl.busy}
                 onPress={() => void ctrl.retry()}
               />
               <Pill
                 label="Andere plek kiezen"
                 tone="neutral"
                 bordered
+                haptic
+                hitSlop={PILL_ROW_HIT_SLOP}
+                disabled={ctrl.busy}
                 onPress={() => void ctrl.chooseFile()}
               />
             </View>
