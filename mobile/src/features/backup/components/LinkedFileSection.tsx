@@ -11,11 +11,7 @@ import { describeLinkedFile, LINKED_FILE_ERRORS_NL } from "../model/backupCopy";
 /**
  * Lets the learner choose a file once, after which Zayto updates it at every save point.
  */
-export function LinkedFileSection({
-  ctrl,
-}: {
-  ctrl: ReturnType<typeof useLinkedFileController>;
-}) {
+export function LinkedFileSection({ ctrl }: { ctrl: ReturnType<typeof useLinkedFileController> }) {
   const theme = useSuryoyeTheme();
 
   if (!ctrl.supported) return null;
