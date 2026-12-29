@@ -40,7 +40,9 @@ describe("AboutScreen and LicensesScreen", () => {
   });
 
   test("AboutScreen shows brand anchor, language variant note, feedback link, and approved attribution", async () => {
-    const { getByText, getAllByText, queryByRole, queryByText } = await render(<AboutScreen />);
+    const { getByRole, getByText, getAllByText, queryByRole, queryByText } = await render(
+      <AboutScreen />
+    );
 
     expect(getByText("Zayto")).toBeTruthy();
     expect(getByText("Versie 1.0.0")).toBeTruthy();
@@ -61,9 +63,13 @@ describe("AboutScreen and LicensesScreen", () => {
     expect(getByText("textbook.surayt.com")).toBeTruthy();
     expect(getByText("corpus.surayt.com")).toBeTruthy();
     expect(getByText("morephrem.com")).toBeTruthy();
-    expect(queryByRole("link", { name: "textbook.surayt.com" })).toBeNull();
-    expect(queryByRole("link", { name: "corpus.surayt.com" })).toBeNull();
-    expect(queryByRole("link", { name: "morephrem.com" })).toBeNull();
+    expect(queryByRole("link", { name: /textbook\.surayt\.com/ })).toBeNull();
+    expect(queryByRole("link", { name: /corpus\.surayt\.com/ })).toBeNull();
+    expect(queryByRole("link", { name: /morephrem\.com/ })).toBeNull();
+
+    for (const name of [/^Aramaic-Online Project\./, /^CC BY 4\.0 licentie/, /^github\.com/]) {
+      expect(getByRole("link", { name })).toBeTruthy();
+    }
 
     await fireEvent.press(getByText("Aramaic-Online Project"));
     await fireEvent.press(getByText("CC BY 4.0 licentie"));

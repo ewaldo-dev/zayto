@@ -100,8 +100,6 @@ export const LearningPathActionSheet: React.FC<LearningPathActionSheetProps> = (
       onClose={onClose}
       scrollable={!listMode}
       ownBottomPadding={listMode}
-      maxHeight="82%"
-      contentPaddingHorizontal={20}
       header={
         listMode ? (
           <SheetHeader

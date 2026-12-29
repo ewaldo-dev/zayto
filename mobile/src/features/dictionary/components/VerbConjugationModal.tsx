@@ -42,15 +42,11 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
       visible
       onClose={onClose}
       scrollable
-      scrollHint
       scrollResetKey={word.id}
-      maxHeight="84%"
-      scrollContentContainerStyle={styles.body}
       header={
         <SheetHeader
           title={word.suraytLat}
           subtitle={word.translationNl}
-          closeVariant="plain"
           onClose={onClose}
           trailing={
             hasAudio ? (
@@ -66,31 +62,33 @@ export const VerbConjugationModal: React.FC<VerbConjugationModalProps> = ({
         />
       }
     >
-      {groupedByTense.map(([tense, rows]) => (
-        <View key={tense} style={styles.tenseBlock}>
-          <SectionHeader variant="kicker" title={tense} />
-          <SurfaceCard tone="surface" padding="none">
-            {rows.map((r, idx) => (
-              <View
-                key={`${tense}_${r.person}_${idx}`}
-                style={[
-                  styles.row,
-                  idx < rows.length - 1 && {
-                    borderBottomColor: theme.border,
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
-              >
-                <Text style={[styles.personCol, { color: theme.textMuted }]}>{r.person}</Text>
-                <Text style={[styles.latCol, { color: theme.textPrimary }]}>{r.suraytLat}</Text>
-                <Text style={[styles.sertoCol, { color: theme.textPrimary }]}>
-                  {padSertoText(r.suraytSerto)}
-                </Text>
-              </View>
-            ))}
-          </SurfaceCard>
-        </View>
-      ))}
+      <View style={styles.body}>
+        {groupedByTense.map(([tense, rows]) => (
+          <View key={tense} style={styles.tenseBlock}>
+            <SectionHeader variant="kicker" title={tense} />
+            <SurfaceCard tone="surface" padding="none">
+              {rows.map((r, idx) => (
+                <View
+                  key={`${tense}_${r.person}_${idx}`}
+                  style={[
+                    styles.row,
+                    idx < rows.length - 1 && {
+                      borderBottomColor: theme.border,
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.personCol, { color: theme.textMuted }]}>{r.person}</Text>
+                  <Text style={[styles.latCol, { color: theme.textPrimary }]}>{r.suraytLat}</Text>
+                  <Text style={[styles.sertoCol, { color: theme.textPrimary }]}>
+                    {padSertoText(r.suraytSerto)}
+                  </Text>
+                </View>
+              ))}
+            </SurfaceCard>
+          </View>
+        ))}
+      </View>
     </BottomSheet>
   );
 };

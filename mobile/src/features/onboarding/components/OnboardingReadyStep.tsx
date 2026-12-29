@@ -1,13 +1,9 @@
-import { Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Leaf, Volume2, VolumeX } from "lucide-react-native";
-import { SurfaceCard } from "@suryoye-ui";
+import { SettingsToggleRow, SurfaceCard } from "@suryoye-ui";
 import { LearnerProfile } from "../../../core/db/repositories";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-
-const ROW_PADDING_H = 16;
-const ICON_SLOT_WIDTH = 28;
-const ROW_GAP = 12;
 
 const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
   beginner:
@@ -23,7 +19,7 @@ interface OnboardingReadyStepProps {
   compact?: boolean;
   profile: LearnerProfile;
   autoPlay: boolean;
-  onToggleAutoPlay: () => void;
+  onAutoPlayChange: (nextValue: boolean) => void;
 }
 
 export function OnboardingReadyStep({
@@ -31,12 +27,11 @@ export function OnboardingReadyStep({
   compact = false,
   profile,
   autoPlay,
-  onToggleAutoPlay,
+  onAutoPlayChange,
 }: OnboardingReadyStepProps) {
-  const isWeb = Platform.OS === "web";
   const titleText = profile === "reader" ? "Klaar voor je leestest" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
-  const audioSublabel = autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt";
+  const AudioIcon = autoPlay ? Volume2 : VolumeX;
 
   return (
     <View style={styles.stepWrap} testID="onboarding-ready-step">
@@ -66,45 +61,14 @@ export function OnboardingReadyStep({
         testID="onboarding-ready-prefs-card"
         style={[styles.prefsCard, compact && styles.prefsCardCompact]}
       >
-        <Pressable
+        <SettingsToggleRow
           testID="onboarding-audio-toggle"
-          onPress={onToggleAutoPlay}
-          accessibilityRole="switch"
-          accessibilityLabel="Geluid automatisch"
-          accessibilityHint={audioSublabel}
-          accessibilityState={{ checked: autoPlay }}
-          style={({ pressed }) => [
-            styles.prefRow,
-            compact && styles.prefRowCompact,
-            pressed ? { backgroundColor: theme.surface } : undefined,
-          ]}
-        >
-          <View style={styles.iconSlot}>
-            {autoPlay ? (
-              <Volume2 size={18} color={theme.textSecondary} />
-            ) : (
-              <VolumeX size={18} color={theme.textSecondary} />
-            )}
-          </View>
-          <View style={styles.textCol}>
-            <Text style={[styles.prefLabel, { color: theme.textPrimary }]}>Geluid automatisch</Text>
-            <Text style={[styles.prefSub, { color: theme.textSecondary }]}>{audioSublabel}</Text>
-          </View>
-          <View
-            pointerEvents="none"
-            importantForAccessibility="no-hide-descendants"
-            accessibilityElementsHidden={true}
-          >
-            <Switch
-              testID="onboarding-audio-switch"
-              value={autoPlay}
-              onValueChange={isWeb ? onToggleAutoPlay : undefined}
-              focusable={isWeb ? false : undefined}
-              trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
-              thumbColor={theme.onPrimary}
-            />
-          </View>
-        </Pressable>
+          icon={<AudioIcon size={18} color={theme.textSecondary} />}
+          label="Geluid automatisch"
+          sublabel={autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt"}
+          value={autoPlay}
+          onValueChange={onAutoPlayChange}
+        />
       </SurfaceCard>
     </View>
   );
@@ -161,36 +125,5 @@ const styles = StyleSheet.create({
   },
   prefsCardCompact: {
     marginTop: 12,
-  },
-  prefRow: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: ROW_PADDING_H,
-    paddingVertical: 12,
-    gap: ROW_GAP,
-  },
-  prefRowCompact: {
-    paddingVertical: 10,
-  },
-  iconSlot: {
-    width: ICON_SLOT_WIDTH,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  textCol: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  prefLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  prefSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
   },
 });

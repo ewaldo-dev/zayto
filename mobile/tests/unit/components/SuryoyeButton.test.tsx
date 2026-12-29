@@ -1,6 +1,7 @@
 import React from "react";
 import * as ReactNative from "react-native";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet } from "react-native";
+import { ArrowLeft, ArrowRight } from "lucide-react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import {
   triggerImpactHaptic,
@@ -9,12 +10,19 @@ import {
 } from "../../../src/core/utils/hapticsUtils";
 import { SuryoyeButton, SuryoyeButtonVariant } from "@suryoye-ui";
 import { useAppStore } from "../../../src/store/useAppStore";
-import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
+import { contrastRatio } from "../../helpers/contrast";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerImpactHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
   triggerNotificationHaptic: jest.fn(),
+}));
+
+const mockIcon = jest.fn((_name: string, _props: { color?: string; size?: number }) => null);
+jest.mock("lucide-react-native", () => ({
+  ArrowLeft: (props: { color?: string; size?: number }) => mockIcon("leading", props),
+  ArrowRight: (props: { color?: string; size?: number }) => mockIcon("trailing", props),
 }));
 
 describe("SuryoyeButton", () => {
@@ -66,16 +74,14 @@ describe("SuryoyeButton", () => {
         label="Verder"
         variant="saffron"
         style={{ flex: 1 }}
-        icon={<View testID="leading-icon" />}
-        trailingIcon={<View testID="trailing-icon" />}
+        icon={ArrowLeft}
+        trailingIcon={ArrowRight}
         onPress={jest.fn()}
       />
     );
 
     const buttonStyle = StyleSheet.flatten(getByRole("button").props.style) as { flex?: number };
     expect(buttonStyle.flex).toBe(1);
-    expect(getByTestId("leading-icon")).toBeTruthy();
-    expect(getByTestId("trailing-icon")).toBeTruthy();
     const iconWrapStyle = StyleSheet.flatten(getByTestId("verder-btn-icon-wrap").props.style) as {
       flexShrink?: number;
       alignItems?: string;
@@ -100,31 +106,95 @@ describe("SuryoyeButton", () => {
     });
   });
 
-  test("scales lineHeight from custom labelStyle fontSize while preserving explicit lineHeight", async () => {
-    const { getByText, rerender } = await render(
-      <SuryoyeButton label="Klein" labelStyle={{ fontSize: 13 }} onPress={jest.fn()} />
-    );
-    expect(
-      (StyleSheet.flatten(getByText("Klein").props.style) as { lineHeight?: number }).lineHeight
-    ).toBe(17);
+  test.each<SuryoyeButtonVariant>([
+    "primary",
+    "secondary",
+    "growth",
+    "saffron",
+    "terracotta",
+    "error",
+    "ghost",
+  ])("gives both %s icons the ink of the label, also while disabled", async (variant) => {
+    for (const [disabled, size, iconSize] of [
+      [false, "md", 17],
+      [true, "sm", 15],
+    ] as const) {
+      mockIcon.mockClear();
+      const { getByText, unmount } = await render(
+        <SuryoyeButton
+          label="Actie"
+          variant={variant}
+          size={size}
+          disabled={disabled}
+          icon={ArrowLeft}
+          trailingIcon={ArrowRight}
+          onPress={jest.fn()}
+        />
+      );
+      const { color } = StyleSheet.flatten(getByText("Actie").props.style);
+      for (const name of ["leading", "trailing"]) {
+        expect(mockIcon).toHaveBeenCalledWith(name, { size: iconSize, color });
+      }
+      await unmount();
+    }
+  });
 
-    await rerender(
-      <SuryoyeButton label="Groot" labelStyle={{ fontSize: 16 }} onPress={jest.fn()} />
+  test("uses a proportional line height for both sizes", async () => {
+    const { getByText } = await render(
+      <>
+        <SuryoyeButton label="Normaal" onPress={jest.fn()} />
+        <SuryoyeButton label="Klein" size="sm" onPress={jest.fn()} />
+      </>
     );
-    expect(
-      (StyleSheet.flatten(getByText("Groot").props.style) as { lineHeight?: number }).lineHeight
-    ).toBe(21);
+    expect(StyleSheet.flatten(getByText("Normaal").props.style).lineHeight).toBe(20);
+    expect(StyleSheet.flatten(getByText("Klein").props.style).lineHeight).toBe(18);
+  });
 
-    await rerender(
-      <SuryoyeButton
-        label="Aangepast"
-        labelStyle={{ fontSize: 16, lineHeight: 26 }}
-        onPress={jest.fn()}
-      />
+  describe.each<ThemeMode>(["light", "dark"])("disabled tokens (%s mode)", (mode) => {
+    const modeTheme = buildSuryoyeTheme(mode);
+
+    beforeEach(() => useAppStore.setState({ themeMode: mode }));
+    afterEach(() => useAppStore.setState({ themeMode: "light" }));
+
+    test.each<SuryoyeButtonVariant>(["primary", "growth", "saffron", "terracotta", "error"])(
+      "keeps the label of a disabled %s button readable",
+      async (variant) => {
+        const { getByRole, getByText } = await render(
+          <SuryoyeButton label="Actie" variant={variant} disabled onPress={jest.fn()} />
+        );
+        const surface = StyleSheet.flatten(getByRole("button").props.style).backgroundColor;
+        const ink = StyleSheet.flatten(getByText("Actie").props.style).color;
+
+        expect(surface).toBe(modeTheme.disabledSurface);
+        expect(ink).toBe(modeTheme.textMuted);
+        expect(contrastRatio(String(ink), String(surface))).toBeGreaterThanOrEqual(4.5);
+      }
     );
-    expect(
-      (StyleSheet.flatten(getByText("Aangepast").props.style) as { lineHeight?: number }).lineHeight
-    ).toBe(26);
+
+    test.each<SuryoyeButtonVariant>(["secondary", "ghost"])(
+      "keeps a disabled %s button distinct from the enabled one",
+      async (variant) => {
+        const { getByRole, getByText, rerender } = await render(
+          <SuryoyeButton label="Actie" variant={variant} onPress={jest.fn()} />
+        );
+        const enabledBorder = StyleSheet.flatten(getByRole("button").props.style).borderColor;
+        const enabledInk = StyleSheet.flatten(getByText("Actie").props.style).color;
+
+        await rerender(
+          <SuryoyeButton label="Actie" variant={variant} disabled onPress={jest.fn()} />
+        );
+        const button = StyleSheet.flatten(getByRole("button").props.style);
+        const ink = StyleSheet.flatten(getByText("Actie").props.style).color;
+
+        expect(button.backgroundColor).toBe(modeTheme.disabledSurface);
+        expect(ink).toBe(modeTheme.disabledText);
+        expect(ink).not.toBe(enabledInk);
+        if (variant === "secondary") {
+          expect(button.borderColor).toBe(modeTheme.border);
+          expect(button.borderColor).not.toBe(enabledBorder);
+        }
+      }
+    );
   });
 
   test("uses the natural line height on Android with enlarged system fonts", async () => {

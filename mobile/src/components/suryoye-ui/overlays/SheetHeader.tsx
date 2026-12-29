@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { X } from "lucide-react-native";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { SURAYT_FONTS } from "@/theme/typography";
@@ -20,10 +20,8 @@ export interface SheetHeaderProps {
   onClose: () => void;
   closeDisabled?: boolean;
   closeAccessibilityLabel?: string;
-  closeVariant?: "circle" | "plain";
   bordered?: boolean;
   titleAccessibilityRole?: "header";
-  style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
 }
 
@@ -41,34 +39,22 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
   onClose,
   closeDisabled = false,
   closeAccessibilityLabel = "Sluiten",
-  closeVariant = "circle",
   bordered = false,
   titleAccessibilityRole,
-  style,
   children,
 }) => {
   const theme = useSuryoyeTheme();
-
-  const isSimpleTitleOnly = Boolean(title) && !subtitle && !pill && !icon && !leading;
 
   return (
     <View
       style={[
         styles.wrapper,
         bordered && [styles.borderedWrapper, { borderBottomColor: theme.border }],
-        style,
       ]}
     >
       <View style={styles.row}>
         {leading ? (
           <View style={styles.leadingWrap}>{leading}</View>
-        ) : isSimpleTitleOnly ? (
-          <Text
-            style={[styles.title, styles.titleFlex, { color: theme.textPrimary }]}
-            accessibilityRole={titleAccessibilityRole}
-          >
-            {title}
-          </Text>
         ) : (
           <View style={styles.titleCol}>
             <View style={styles.titleRow}>
@@ -98,24 +84,19 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
           <Pressable
             onPress={onClose}
             disabled={closeDisabled}
-            hitSlop={trailing ? { top: 10, bottom: 10, left: 4, right: 10 } : 10}
             accessibilityRole="button"
             accessibilityLabel={closeAccessibilityLabel}
             accessibilityState={{ disabled: closeDisabled }}
-            style={[
-              styles.closeBtnBase,
-              closeVariant === "circle"
-                ? [
-                    styles.closeBtnCircle,
-                    { backgroundColor: closeDisabled ? theme.disabledSurface : theme.surface },
-                  ]
-                : styles.closeBtnPlain,
-            ]}
+            style={styles.closeBtn}
           >
-            <X
-              size={closeVariant === "circle" ? 18 : 20}
-              color={closeDisabled ? theme.disabledText : theme.textSecondary}
-            />
+            <View
+              style={[
+                styles.closeCircle,
+                { backgroundColor: closeDisabled ? theme.disabledSurface : theme.surface },
+              ]}
+            >
+              <X size={18} color={closeDisabled ? theme.disabledText : theme.textSecondary} />
+            </View>
           </Pressable>
         </View>
       </View>
@@ -127,12 +108,11 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 14,
+    marginBottom: 8,
   },
   borderedWrapper: {
-    marginBottom: 0,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
+    marginBottom: 12,
+    paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   row: {
@@ -144,11 +124,15 @@ const styles = StyleSheet.create({
   leadingWrap: {
     flex: 1,
     minWidth: 0,
+    minHeight: 44,
     alignItems: "flex-start",
+    justifyContent: "center",
   },
   titleCol: {
     flex: 1,
     minWidth: 0,
+    minHeight: 44,
+    justifyContent: "center",
   },
   titleRow: {
     flexDirection: "row",
@@ -158,10 +142,6 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 17,
-  },
-  titleFlex: {
-    flex: 1,
-    minWidth: 0,
   },
   titleShrink: {
     flexShrink: 1,
@@ -184,18 +164,20 @@ const styles = StyleSheet.create({
     gap: 8,
     flexShrink: 0,
   },
-  closeBtnBase: {
+  /** A real 44pt target (web ignores hitSlop); the margin keeps the circle on the content edge. */
+  closeBtn: {
+    width: 44,
+    height: 44,
+    marginRight: -6,
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
   },
-  closeBtnCircle: {
+  closeCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
-  },
-  closeBtnPlain: {
-    minWidth: 32,
-    minHeight: 32,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

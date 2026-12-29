@@ -13,15 +13,14 @@ import { shouldShowSaveOffer } from "../model/saveOfferPolicy";
  * it opens, so a double tap, a second entry point, or closing the app never causes a repeat.
  *
  * This is the only moment to decide: a refused offer lapses until the next passed session, so
- * the screen never appears later, for example when returning from settings. Only an open
- * level-up keeps the offer waiting; `useSaveOfferGate` asks again as soon as that is closed.
+ * the screen never appears later, for example when returning from settings. Only call it through
+ * `claimPostSessionOffer`, which keeps the offer waiting while a level-up is open.
  */
 export function claimSaveOffer(nowMs: number = Date.now()): boolean {
   const store = useAppStore.getState();
   if (!store.saveOfferArmed) return false;
-  const isLevelUpActive = store.showLevelUpModal || store.pendingLevelUp !== null;
-  if (isLevelUpActive) return false;
   store.setSaveOfferArmed(false);
+  // A linked file on Android, or an own export where linking is not available.
   const hasSavedFile = isLinkedProgressFileSupported()
     ? store.linkedProgressFile !== null
     : store.lastManualExportAtMs !== null;
@@ -29,9 +28,6 @@ export function claimSaveOffer(nowMs: number = Date.now()): boolean {
   try {
     const isDue = shouldShowSaveOffer({
       supported: Platform.OS !== "web",
-      armed: true,
-      hasSavedFile,
-      isLevelUpActive,
       lastReviewPromptAtMs: storeReviewRepository.getState().lastPromptedAtMs,
       hasPassedExam: Object.values(examRepository.getAllResults()).some((r) => r.passed),
       state: store.saveOffer,

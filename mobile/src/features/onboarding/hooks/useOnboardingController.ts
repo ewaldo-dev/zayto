@@ -145,7 +145,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     const scriptSpeakingMode = resolveOnboardingSpeakingMode({
       isWeb: Platform.OS === "web",
       micChoice,
-      profile: selectedProfile,
     });
     const completed = completeOnboardingWithPreferences({
       learnerProfile: selectedProfile,
@@ -282,10 +281,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       triggerSelectionHaptic();
       setProfile(nextProfile);
     },
-    toggleAutoPlay: () => {
-      triggerSelectionHaptic();
-      setAutoPlay((prev) => !prev);
-    },
+    setAutoPlay,
     handleBack,
     handleSkip,
     handleOptSilentOnMicStep,

@@ -148,7 +148,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             <SuryoyeButton
               label="Klaar"
               variant="primary"
-              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              trailingIcon={ArrowRight}
               onPress={onBack}
               style={styles.actionBtn}
             />
@@ -156,7 +156,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             <SuryoyeButton
               label="Start fasetoets 1: Het schrift"
               variant="saffron"
-              trailingIcon={<ArrowRight size={16} color={theme.onSaffron} />}
+              trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}
               style={styles.actionBtn}
             />
@@ -164,7 +164,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             <SuryoyeButton
               label="Terug naar voortgang"
               variant="growth"
-              trailingIcon={<ArrowRight size={16} color={theme.onOlive} />}
+              trailingIcon={ArrowRight}
               onPress={onBack}
               style={styles.actionBtn}
             />
@@ -172,7 +172,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             <SuryoyeButton
               label={`Volgende: ${nextScriptLesson.dashboardTitleNl}`}
               variant="primary"
-              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              trailingIcon={ArrowRight}
               onPress={() => onOpenNextLesson(nextScriptLesson.id)}
               style={styles.actionBtn}
             />
@@ -180,7 +180,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             <SuryoyeButton
               label="Start fasetoets 1: Het schrift"
               variant="saffron"
-              trailingIcon={<ArrowRight size={16} color={theme.onSaffron} />}
+              trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}
               style={styles.actionBtn}
             />
@@ -188,7 +188,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             <SuryoyeButton
               label="Opnieuw proberen"
               variant="primary"
-              icon={<RotateCcw size={16} color={theme.onPrimary} />}
+              icon={RotateCcw}
               onPress={onRestart}
               style={styles.actionBtn}
             />

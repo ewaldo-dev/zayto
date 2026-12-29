@@ -47,9 +47,7 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
           <SuryoyeButton
             label={primaryLabel}
             variant={isTerracotta ? "terracotta" : "primary"}
-            trailingIcon={
-              <ArrowRight size={18} color={isTerracotta ? theme.onTerracotta : theme.onPrimary} />
-            }
+            trailingIcon={ArrowRight}
             onPress={onStartRemediation}
             style={styles.fullWidthBtn}
           />

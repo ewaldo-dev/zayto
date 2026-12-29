@@ -1,18 +1,23 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowRight, Check, Download, FileCheck, FolderOpen, HardDrive } from "lucide-react-native";
-import { ResultHero, ResultSummaryLayout, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import {
+  ResultHero,
+  ResultSummaryLayout,
+  SettingsToggleRow,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { SettingsToggleRow } from "../settings/components/SettingsRow";
 import { TransferMessageBox } from "./components/TransferMessageBox";
 import { useAutomaticCopyToggle } from "./hooks/useAutomaticCopyController";
 import { useSaveOfferController } from "./hooks/useSaveOfferController";
 import { describeSaveOffer, SAVE_OFFER_FOOTNOTE_NL } from "./model/backupCopy";
 
 /**
- * Optional full-screen offer (/save-progress) after the first passed lesson: Android links a
+ * Optional full-screen offer (/save-progress) after a passed session: Android links a
  * file that Zayto keeps up to date, iOS saves a file once. The outcome appears on the same
  * screen, so the learner always continues from a clear end state.
  */
@@ -46,10 +51,8 @@ export default function SaveOfferScreen() {
             label={offer.hasNextLesson ? "Start volgende les" : "Klaar"}
             onPress={offer.leave}
             disabled={offer.busy}
-            icon={offer.hasNextLesson ? undefined : <Check size={17} color={theme.onPrimary} />}
-            trailingIcon={
-              offer.hasNextLesson ? <ArrowRight size={17} color={theme.onPrimary} /> : undefined
-            }
+            icon={offer.hasNextLesson ? undefined : Check}
+            trailingIcon={offer.hasNextLesson ? ArrowRight : undefined}
           />
         }
       />
@@ -77,7 +80,7 @@ export default function SaveOfferScreen() {
             loading={offer.busy}
             disabled={offer.busy}
             haptic="selection"
-            icon={<SaveIcon size={17} color={theme.onPrimary} />}
+            icon={SaveIcon}
           />
           <SuryoyeButton
             testID="save-offer-later"
@@ -94,14 +97,13 @@ export default function SaveOfferScreen() {
                 icon={<HardDrive size={19} color={theme.textSecondary} />}
                 label="Kopie via je toestel"
                 sublabel="Een extra, zonder garantie"
-                noticeText={
+                alert={
                   copy.settingFailed
                     ? "Je keuze kon niet worden opgeslagen. Probeer het opnieuw."
                     : undefined
                 }
                 value={copy.enabled}
                 onValueChange={copy.toggleEnabled}
-                accessibilityLabel="Automatische kopie via je toestel"
                 disabled={offer.busy}
               />
             </SurfaceCard>

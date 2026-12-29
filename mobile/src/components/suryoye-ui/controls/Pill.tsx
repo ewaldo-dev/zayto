@@ -60,7 +60,6 @@ export interface PillBaseProps {
   uppercase?: boolean;
   numberOfLines?: number;
   style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -132,7 +131,6 @@ export const Pill: React.FC<PillProps> = ({
   uppercase = false,
   numberOfLines,
   style,
-  textStyle,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -188,8 +186,7 @@ export const Pill: React.FC<PillProps> = ({
     sizeStyles.text,
     { color: colors.text },
     uppercase && !pureSyriac && styles.uppercase,
-    sertoOverride,
-    textStyle,
+    sertoOverride ?? styles.tabularNums,
   ];
 
   const content = (
@@ -305,7 +302,7 @@ export function resolvePillColors(
       return { bg: theme.error, text: theme.onError, border: theme.error };
     case "primary":
     default:
-      return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primaryText };
+      return { bg: theme.primarySoft, text: theme.primaryText, border: theme.primaryIndicator };
   }
 }
 
@@ -325,6 +322,10 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: SURAYT_FONTS.latinBold,
     flexShrink: 1,
+  },
+  /** Keeps counters and timers from shifting while they change. */
+  tabularNums: {
+    fontVariant: ["tabular-nums"],
   },
   uppercase: {
     letterSpacing: LETTER_SPACING.badge,

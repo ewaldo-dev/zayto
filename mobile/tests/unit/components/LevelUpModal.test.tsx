@@ -9,6 +9,7 @@ import {
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { contrastRatio } from "../../helpers/contrast";
 import { padSertoText } from "../../../src/theme/typography";
 
 const mockInsets = { top: 44, bottom: 34, left: 0, right: 0 };
@@ -181,6 +182,26 @@ describe("LevelUpModal", () => {
     expect(triggerImpactHaptic).toHaveBeenCalledWith("heavy");
 
     unmount();
+  });
+
+  test.each(
+    (["light", "dark"] as const).flatMap((mode) =>
+      LEVEL_TIERS.map((tier) => [mode, tier.titleNl, tier] as const)
+    )
+  )("keeps the continue label readable in %s mode on tier %s", async (mode, _title, tier) => {
+    useAppStore.setState({
+      themeMode: mode,
+      pendingLevelUp: { fromLevel: 1, toLevel: 2, tier, totalXp: 100 },
+      showLevelUpModal: true,
+    });
+    const { getByTestId, getByText } = await render(<LevelUpModal />);
+    const surface = StyleSheet.flatten(
+      getByTestId("level-up-continue-btn").props.style
+    ).backgroundColor;
+    const ink = StyleSheet.flatten(getByText("Doorgaan").props.style).color;
+
+    expect(surface).toBe(tier.secondaryColor);
+    expect(contrastRatio(String(ink), String(surface))).toBeGreaterThanOrEqual(4.5);
   });
 
   test("applies tier secondaryColor on SuryoyeButton and dismisses via button and back", async () => {

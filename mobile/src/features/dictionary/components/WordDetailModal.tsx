@@ -120,19 +120,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
       visible
       onClose={handleClose}
       scrollable
-      scrollHint
       scrollResetKey={word.id}
-      scrollContentContainerStyle={styles.body}
-      maxHeight="86%"
-      backdropAccessibilityLabel="Sluit woorddetails"
       header={
-        <SheetHeader
-          leading={headerLeading}
-          trailing={headerTrailing}
-          closeVariant="plain"
-          onClose={handleClose}
-          style={styles.headerSpacing}
-        >
+        <SheetHeader leading={headerLeading} trailing={headerTrailing} onClose={handleClose}>
           {hasWordAudioError && (
             <Text style={[styles.audioErrorBanner, { color: theme.terracottaText }]}>
               Audio niet beschikbaar
@@ -141,84 +131,83 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         </SheetHeader>
       }
     >
-      <View style={styles.heroBlock}>
-        {sertoDisplay.length > 0 && (
-          <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
-            {sertoDisplay}
-          </Text>
-        )}
-        <Text style={[styles.heroLatin, { color: theme.textSecondary }]}>{latinDisplay}</Text>
-        <Text style={[styles.heroNl, { color: theme.textPrimary }]}>{word.translationNl}</Text>
-      </View>
-
-      <WordDetailMetaStrip entry={entry} activeLessonOrder={activeLessonOrder} theme={theme} />
-
-      <WordDetailPracticeBar
-        key={`practice_${word.id}`}
-        word={word}
-        latinDisplay={latinDisplay}
-        hasSerto={sertoDisplay.length > 0}
-        theme={theme}
-        onOpenWrite={onOpenWrite}
-      />
-
-      {previousEntry && onNavigateBack && (
-        <View style={styles.inlineStatusRow}>
-          <Pill label={statusLabel} tone={statusTone} size="xs" />
+      <View style={styles.body}>
+        <View style={styles.heroBlock}>
+          {sertoDisplay.length > 0 && (
+            <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
+              {sertoDisplay}
+            </Text>
+          )}
+          <Text style={[styles.heroLatin, { color: theme.textSecondary }]}>{latinDisplay}</Text>
+          <Text style={[styles.heroNl, { color: theme.textPrimary }]}>{word.translationNl}</Text>
         </View>
-      )}
 
-      {hasConjugations && (
-        <SuryoyeButton
-          label="Bekijk werkwoordvervoegingen"
-          variant="secondary"
-          haptic="selection"
-          icon={<BookText size={16} color={theme.textPrimary} />}
-          onPress={() => {
-            suraytAudio.stop();
-            onOpenConjugations(word);
-          }}
-        />
-      )}
+        <WordDetailMetaStrip entry={entry} activeLessonOrder={activeLessonOrder} theme={theme} />
 
-      {context && (
-        <WordDetailChipSection
-          title="Opgebouwd uit"
-          icon={<Layers size={14} color={theme.primaryText} />}
-          entries={context.componentWords}
-          showStatusDot
+        <WordDetailPracticeBar
+          key={`practice_${word.id}`}
+          word={word}
+          latinDisplay={latinDisplay}
+          hasSerto={sertoDisplay.length > 0}
           theme={theme}
-          onSelectWord={onSelectRelatedWord}
+          onOpenWrite={onOpenWrite}
         />
-      )}
 
-      {context && (
-        <WordDetailExamplesCard
-          key={`examples_${word.id}`}
-          targetWord={word}
-          expressions={context.expressions}
-          sentences={context.exampleSentences}
-          theme={theme}
-          onSelectExpression={onSelectRelatedWord}
-        />
-      )}
+        {previousEntry && onNavigateBack && (
+          <View style={styles.inlineStatusRow}>
+            <Pill label={statusLabel} tone={statusTone} size="xs" />
+          </View>
+        )}
 
-      {context && (
-        <WordDetailChipSection
-          title="Verwante woorden"
-          entries={context.relatedWords}
-          theme={theme}
-          onSelectWord={onSelectRelatedWord}
-        />
-      )}
+        {hasConjugations && (
+          <SuryoyeButton
+            label="Bekijk werkwoordvervoegingen"
+            variant="secondary"
+            haptic="selection"
+            icon={BookText}
+            onPress={() => {
+              suraytAudio.stop();
+              onOpenConjugations(word);
+            }}
+          />
+        )}
+
+        {context && (
+          <WordDetailChipSection
+            title="Opgebouwd uit"
+            icon={<Layers size={14} color={theme.primaryText} />}
+            entries={context.componentWords}
+            showStatusDot
+            theme={theme}
+            onSelectWord={onSelectRelatedWord}
+          />
+        )}
+
+        {context && (
+          <WordDetailExamplesCard
+            key={`examples_${word.id}`}
+            targetWord={word}
+            expressions={context.expressions}
+            sentences={context.exampleSentences}
+            theme={theme}
+            onSelectExpression={onSelectRelatedWord}
+          />
+        )}
+
+        {context && (
+          <WordDetailChipSection
+            title="Verwante woorden"
+            entries={context.relatedWords}
+            theme={theme}
+            onSelectWord={onSelectRelatedWord}
+          />
+        )}
+      </View>
     </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  headerSpacing: {
-    marginBottom: 10,
-  },
   audioErrorBanner: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,

@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { BookOpen } from "lucide-react-native";
 import { BottomSheet, SectionHeader, SheetHeader, SurfaceCard } from "@suryoye-ui";
 import type { ReadingParagraphItem, ReadingScriptMode } from "../../../core/db/repositories";
@@ -44,65 +44,59 @@ export const ExerciseStorySheet: React.FC<ExerciseStorySheetProps> = ({
       visible={visible}
       onClose={onClose}
       scrollable
-      scrollHint
       scrollResetKey={`${storyTitleNl}:${highlightedIndex ?? "none"}`}
       tone="canvas"
-      maxHeight="78%"
-      showHandle={false}
-      contentPaddingHorizontal={0}
-      contentPaddingTop={0}
-      backdropAccessibilityLabel="Sluit verhaal"
-      scrollContentContainerStyle={styles.scrollContent}
       header={
         <SheetHeader
           title={storyTitleNl}
           icon={<BookOpen size={16} color={theme.primaryText} />}
-          closeVariant="plain"
           bordered
           onClose={onClose}
         />
       }
     >
-      {orderedIndices.map((pIdx) => {
-        const para = paragraphs[pIdx];
-        const isHighlighted = pIdx === highlightedIndex;
-        return (
-          <SurfaceCard
-            key={`sheet_p_${pIdx}`}
-            tone="elevated"
-            padding="sm"
-            style={[
-              styles.paraCard,
-              isHighlighted && {
-                backgroundColor: theme.primarySoft,
-                borderColor: theme.primaryIndicator,
-              },
-            ]}
-          >
-            <SectionHeader
-              variant="kicker"
-              title={`Deel ${pIdx + 1}${isHighlighted ? " (gekoppelde passage)" : ""}`}
-            />
-            {showSerto && Boolean(para.serto) && (
-              <Text style={[styles.paraSerto, { color: theme.textPrimary }]}>
-                {padSertoText(para.serto)}
-              </Text>
-            )}
-            {showLatin && Boolean(para.latin) && (
-              <Text style={[styles.paraLat, { color: theme.textPrimary }]}>{para.latin}</Text>
-            )}
-            {Boolean(para.nl) && (
-              <Text style={[styles.paraNl, { color: theme.textSecondary }]}>{para.nl}</Text>
-            )}
-          </SurfaceCard>
-        );
-      })}
+      <View style={styles.body}>
+        {orderedIndices.map((pIdx) => {
+          const para = paragraphs[pIdx];
+          const isHighlighted = pIdx === highlightedIndex;
+          return (
+            <SurfaceCard
+              key={`sheet_p_${pIdx}`}
+              tone="elevated"
+              padding="sm"
+              style={[
+                styles.paraCard,
+                isHighlighted && {
+                  backgroundColor: theme.primarySoft,
+                  borderColor: theme.primaryIndicator,
+                },
+              ]}
+            >
+              <SectionHeader
+                variant="kicker"
+                title={`Deel ${pIdx + 1}${isHighlighted ? " (gekoppelde passage)" : ""}`}
+              />
+              {showSerto && Boolean(para.serto) && (
+                <Text style={[styles.paraSerto, { color: theme.textPrimary }]}>
+                  {padSertoText(para.serto)}
+                </Text>
+              )}
+              {showLatin && Boolean(para.latin) && (
+                <Text style={[styles.paraLat, { color: theme.textPrimary }]}>{para.latin}</Text>
+              )}
+              {Boolean(para.nl) && (
+                <Text style={[styles.paraNl, { color: theme.textSecondary }]}>{para.nl}</Text>
+              )}
+            </SurfaceCard>
+          );
+        })}
+      </View>
     </BottomSheet>
   );
 };
 
 const styles = StyleSheet.create({
-  scrollContent: { padding: 16, gap: 12 },
+  body: { gap: 12 },
   paraCard: {
     gap: 6,
   },

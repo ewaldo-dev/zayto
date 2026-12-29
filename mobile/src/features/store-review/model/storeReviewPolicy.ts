@@ -5,6 +5,8 @@ export const STORE_REVIEW_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
 export const MAX_STORE_REVIEW_PROMPTS = 2;
 export const LEVEL_UP_SUPPRESSION_MS = 30 * 1000;
 export const STORE_REVIEW_PROMPT_DELAY_MS = 1400;
+/** Other offers stay quiet this long, so a review request is never followed by a question. */
+export const STORE_REVIEW_QUIET_MS = 10 * 60 * 1000;
 
 export type StoreReviewPeakMoment =
   | "script_phase_exam_passed"

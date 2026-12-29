@@ -189,7 +189,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                   actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
                   actionVariant="primary"
                   actionHaptic="selection"
-                  actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
+                  actionIcon={RotateCcw}
                   onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
                 />
               </SurfaceCard>
@@ -291,7 +291,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                   actionLabel={normalizedQuery.length > 0 ? "Wis zoekopdracht" : undefined}
                   actionVariant="primary"
                   actionHaptic="selection"
-                  actionIcon={<RotateCcw size={15} color={theme.onPrimary} />}
+                  actionIcon={RotateCcw}
                   onAction={normalizedQuery.length > 0 ? () => setSearchQuery("") : undefined}
                 />
               </SurfaceCard>

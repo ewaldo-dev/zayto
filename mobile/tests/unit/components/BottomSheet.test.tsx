@@ -1,6 +1,6 @@
 import React from "react";
 import { FlatList, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
-import { fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render, within } from "@testing-library/react-native";
 import { BottomSheet, SheetHeader, SheetOptionRow } from "@suryoye-ui";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
@@ -53,12 +53,7 @@ describe("BottomSheet family", () => {
     const onClose = jest.fn();
 
     const { getByTestId, getByLabelText } = await render(
-      <BottomSheet
-        testID="test-sheet-modal"
-        visible
-        onClose={onClose}
-        backdropAccessibilityLabel="Sluit test"
-      >
+      <BottomSheet testID="test-sheet-modal" visible onClose={onClose}>
         <SheetHeader title="Testtitel" onClose={onClose} />
         <FlatList
           testID="inner-list"
@@ -81,7 +76,7 @@ describe("BottomSheet family", () => {
       ancestor = ancestor.parent;
     }
 
-    await fireEvent.press(getByLabelText("Sluit test"));
+    await fireEvent.press(getByLabelText("Sluit venster"));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(getByLabelText("Sluiten"));
@@ -125,33 +120,42 @@ describe("BottomSheet family", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
 
     const radioRow = getByRole("radio");
-    expect(radioRow.props.accessibilityState).toEqual({ selected: false, disabled: false });
+    expect(radioRow.props.accessibilityState).toEqual({
+      selected: false,
+      checked: false,
+      disabled: false,
+    });
     await fireEvent.press(radioRow);
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  test("respects explicit contentPaddingTop when showHandle is false", async () => {
+  test("gives every sheet the same height, width, side padding, and handle", async () => {
     const { getByTestId } = await render(
-      <BottomSheet
-        testID="custom-top-sheet"
-        visible
-        showHandle={false}
-        contentPaddingHorizontal={16}
-        contentPaddingTop={0}
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="uniform-sheet" visible onClose={jest.fn()}>
         <Text>Inhoud</Text>
       </BottomSheet>
     );
 
-    const modal = getByTestId("custom-top-sheet");
-    const rootView = modal.children[0] as unknown as {
-      children: { props: { style: unknown } }[];
+    const rootView = getByTestId("uniform-sheet").children[0] as unknown as {
+      children: { props: { style: StyleProp<ViewStyle> }; children: unknown[] }[];
     };
     const sheetView = rootView.children[1];
-    expect(sheetView.props.style).toEqual(
-      expect.arrayContaining([expect.objectContaining({ paddingTop: 0, paddingHorizontal: 16 })])
+    expect(StyleSheet.flatten(sheetView.props.style)).toMatchObject({
+      maxHeight: "86%",
+      maxWidth: 600,
+      paddingHorizontal: 20,
+      paddingTop: 10,
+    });
+    expect(sheetView.children).toHaveLength(2);
+  });
+
+  test("SheetHeader close button is a real 44pt target without hitSlop", async () => {
+    const { getByLabelText } = await render(
+      <SheetHeader title="Een lange titel die mag afbreken" onClose={jest.fn()} />
     );
+    const closeButton = getByLabelText("Sluiten");
+    expect(StyleSheet.flatten(closeButton.props.style)).toMatchObject({ width: 44, height: 44 });
+    expect(closeButton.props.hitSlop).toBeUndefined();
   });
 
   test("applies 4-sided modal-local safe-area insets including landscape left and right", async () => {
@@ -217,13 +221,7 @@ describe("BottomSheet family", () => {
     mockKeyboardState.keyboardHeightSv.value = 300;
 
     const { getByTestId } = await render(
-      <BottomSheet
-        testID="kb-open-flatlist-sheet"
-        visible
-        keyboardAware
-        maxHeight="82%"
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-open-flatlist-sheet" visible keyboardAware onClose={jest.fn()}>
         <Text>Zoeklijst</Text>
       </BottomSheet>
     );
@@ -249,8 +247,6 @@ describe("BottomSheet family", () => {
         visible
         keyboardAware
         scrollable
-        maxHeight="88%"
-        scrollContentContainerStyle={{ paddingBottom: 0, gap: 12 }}
         onClose={jest.fn()}
       >
         <Text>Formulier</Text>
@@ -259,26 +255,15 @@ describe("BottomSheet family", () => {
 
     const modal = getByTestId("kb-open-scroll-sheet");
     const rootView = modal.children[0] as unknown as {
-      children: {
-        props: { style: StyleProp<ViewStyle> };
-        children: {
-          type: unknown;
-          props: {
-            style?: StyleProp<ViewStyle>;
-            contentContainerStyle?: StyleProp<ViewStyle>;
-          };
-        }[];
-      }[];
+      children: { props: { style: StyleProp<ViewStyle> } }[];
     };
     const sheetView = rootView.children[1];
     const sheetFlat = StyleSheet.flatten(sheetView.props.style) as ViewStyle;
     expect(sheetFlat.paddingBottom).toBe(300);
     expect(sheetFlat.maxHeight).toBe("100%");
 
-    const scroll = sheetView.children.find((child) => child.type === "RCTScrollView");
-    expect(scroll).toBeDefined();
-    const contentFlat = StyleSheet.flatten(scroll!.props.contentContainerStyle) as ViewStyle;
-    expect(contentFlat.gap).toBe(12);
+    const scroll = getByTestId("kb-open-scroll-sheet-scroll");
+    const contentFlat = StyleSheet.flatten(scroll.props.contentContainerStyle) as ViewStyle;
     expect(contentFlat.paddingBottom).toBe(16);
   });
 
@@ -291,7 +276,6 @@ describe("BottomSheet family", () => {
         visible
         scrollable
         header={<SheetHeader title="Lijstopties" onClose={jest.fn()} />}
-        scrollContentContainerStyle={{ paddingBottom: 4, gap: 10 }}
         onClose={jest.fn()}
       >
         <Text>Optie 1</Text>
@@ -300,39 +284,25 @@ describe("BottomSheet family", () => {
 
     const modal = getByTestId("scrollable-sheet");
     const rootView = modal.children[0] as unknown as {
-      children: {
-        props: { style: StyleProp<ViewStyle> };
-        children: {
-          type: unknown;
-          props: {
-            style?: StyleProp<ViewStyle>;
-            contentContainerStyle?: StyleProp<ViewStyle>;
-            nestedScrollEnabled?: boolean;
-            showsVerticalScrollIndicator?: boolean;
-            keyboardShouldPersistTaps?: string;
-            keyboardDismissMode?: string;
-          };
-        }[];
-      }[];
+      children: { props: { style: StyleProp<ViewStyle> } }[];
     };
     const sheetView = rootView.children[1];
     const sheetFlat = StyleSheet.flatten(sheetView.props.style) as ViewStyle;
     expect(sheetFlat.paddingBottom).toBe(0);
 
-    const scroll = sheetView.children.find((child) => child.type === "RCTScrollView");
-    expect(scroll).toBeDefined();
-    expect(scroll!.props.nestedScrollEnabled).toBe(true);
-    expect(scroll!.props.showsVerticalScrollIndicator).toBe(true);
-    expect(scroll!.props.keyboardShouldPersistTaps).toBe("handled");
-    expect(scroll!.props.keyboardDismissMode).toBe("on-drag");
-    expect(StyleSheet.flatten(scroll!.props.style)).toMatchObject({ flexGrow: 0, flexShrink: 1 });
-    expect(StyleSheet.flatten(scroll!.props.contentContainerStyle)).toMatchObject({
-      gap: 10,
+    const scroll = getByTestId("scrollable-sheet-scroll");
+    expect(within(scroll).queryByText("Lijstopties")).toBeNull();
+    expect(scroll.props.nestedScrollEnabled).toBe(true);
+    expect(scroll.props.showsVerticalScrollIndicator).toBe(true);
+    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+    expect(scroll.props.keyboardDismissMode).toBe("on-drag");
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ flexGrow: 0, flexShrink: 1 });
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
       paddingBottom: 64,
     });
   });
 
-  test("scrollHint derives testIDs, keeps constant paddingBottom, and sets scrollEventThrottle=64", async () => {
+  test("scroll hint derives testIDs, keeps constant paddingBottom, and sets scrollEventThrottle=64", async () => {
     mockInsets.bottom = 16;
 
     const { getByTestId, rerender } = await render(
@@ -340,7 +310,6 @@ describe("BottomSheet family", () => {
         testID="hint-sheet"
         visible
         scrollable
-        scrollHint
         scrollResetKey="item_a"
         onClose={jest.fn()}
       >
@@ -363,7 +332,6 @@ describe("BottomSheet family", () => {
         testID="hint-sheet"
         visible
         scrollable
-        scrollHint
         scrollResetKey="item_a"
         onClose={jest.fn()}
       >
@@ -390,7 +358,6 @@ describe("BottomSheet family", () => {
         testID="hint-sheet"
         visible
         scrollable
-        scrollHint
         scrollResetKey="item_a"
         onClose={jest.fn()}
       >
@@ -411,7 +378,6 @@ describe("BottomSheet family", () => {
         testID="hint-sheet"
         visible={false}
         scrollable
-        scrollHint
         scrollResetKey="item_a"
         onClose={jest.fn()}
       >
@@ -423,7 +389,6 @@ describe("BottomSheet family", () => {
         testID="hint-sheet"
         visible
         scrollable
-        scrollHint
         scrollResetKey="item_a"
         onClose={jest.fn()}
       >
@@ -438,7 +403,6 @@ describe("BottomSheet family", () => {
         testID="hint-sheet"
         visible
         scrollable
-        scrollHint
         scrollResetKey="item_a"
         onClose={jest.fn()}
       >
@@ -454,18 +418,11 @@ describe("BottomSheet family", () => {
     });
   });
 
-  test("keyboardAware keeps ScrollView mounted and suppresses scrollHint when keyboard opens", async () => {
+  test("keyboardAware keeps ScrollView mounted and suppresses the scroll hint when keyboard opens", async () => {
     mockInsets.bottom = 16;
 
     const { getByTestId, rerender } = await render(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        scrollHint
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
@@ -474,14 +431,7 @@ describe("BottomSheet family", () => {
     await fireEvent(scrollBefore, "layout", { nativeEvent: { layout: { height: 200 } } });
     await fireEvent(scrollBefore, "contentSizeChange", 320, 420);
     await rerender(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        scrollHint
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
@@ -498,26 +448,12 @@ describe("BottomSheet family", () => {
     mockKeyboardState.keyboardHeightSv.value = 280;
 
     await rerender(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        scrollHint
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
     await rerender(
-      <BottomSheet
-        testID="kb-hint-sheet"
-        visible
-        keyboardAware
-        scrollable
-        scrollHint
-        onClose={jest.fn()}
-      >
+      <BottomSheet testID="kb-hint-sheet" visible keyboardAware scrollable onClose={jest.fn()}>
         <Text>Formulier</Text>
       </BottomSheet>
     );
@@ -537,18 +473,12 @@ describe("BottomSheet family", () => {
     const onClose = jest.fn();
 
     const { getByTestId, getByLabelText } = await render(
-      <BottomSheet
-        testID="locked-sheet"
-        visible
-        dismissDisabled
-        backdropAccessibilityLabel="Sluit vergrendeld"
-        onClose={onClose}
-      >
+      <BottomSheet testID="locked-sheet" visible dismissDisabled onClose={onClose}>
         <Text>Bezig...</Text>
       </BottomSheet>
     );
 
-    await fireEvent.press(getByLabelText("Sluit vergrendeld"));
+    await fireEvent.press(getByLabelText("Sluit venster"));
     getByTestId("locked-sheet").props.onRequestClose();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -653,6 +583,7 @@ describe("BottomSheet family", () => {
       const unselectedRow = getByLabelText("Uit");
       expect(unselectedRow.props.accessibilityState).toEqual({
         selected: false,
+        checked: false,
         disabled: true,
       });
       const unselectedStyle = StyleSheet.flatten(unselectedRow.props.style) as {
@@ -676,6 +607,7 @@ describe("BottomSheet family", () => {
       const selectedRow = getByLabelText("Gekozen");
       expect(selectedRow.props.accessibilityState).toEqual({
         selected: true,
+        checked: true,
         disabled: true,
       });
       const selectedStyle = StyleSheet.flatten(selectedRow.props.style) as {

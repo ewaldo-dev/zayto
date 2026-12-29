@@ -30,6 +30,7 @@ import {
   WELCOME_BACK_PENDING_META_KEY,
 } from "../../backup/progressBackupModel";
 import { BaseRepository } from "./BaseRepository";
+import { REMINDER_META_KEY } from "./ReminderRepository";
 import {
   DEFAULT_NEW_SRS_CARD_RESET,
   RestoreMode,
@@ -48,6 +49,7 @@ const USER_META_KEYS_TO_RESET: readonly string[] = [
   LAST_MANUAL_EXPORT_AT_META_KEY,
   LINKED_PROGRESS_FILE_META_KEY,
   SAVE_OFFER_META_KEY,
+  REMINDER_META_KEY,
 ];
 
 /**

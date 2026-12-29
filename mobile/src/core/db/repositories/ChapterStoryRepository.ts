@@ -10,6 +10,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { toLocalIsoDate } from "../../utils/localDate";
 
 const EXCLUDED_STORY_KINDS: readonly SentenceKind[] = [
   "title_audio",
@@ -50,14 +51,6 @@ export interface StoryCompletionResult {
   isFirstCompletion: boolean;
   bestScore: number;
   awardedXp: number;
-}
-
-function getTodayIsoDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function compareGlossPriority(
@@ -244,7 +237,7 @@ export class ChapterStoryRepository extends BaseRepository {
     storyId: string,
     scorePct: number,
     firstCompletionXp = 25,
-    todayIso = getTodayIsoDate()
+    todayIso = toLocalIsoDate()
   ): StoryCompletionResult {
     const trimmedStoryId = storyId.trim();
     if (!trimmedStoryId) {

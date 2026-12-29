@@ -10,6 +10,7 @@ import {
   WordRow,
   words,
 } from "../../../db/schema";
+import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
@@ -115,6 +116,14 @@ const REVIEW_STATUS_ORDER: Record<string, number> = {
 function isCardDueForReview(status: string, nextReviewAt: number, nowMs: number): boolean {
   return status !== "new" && nextReviewAt <= nowMs;
 }
+
+/** SQL twin of `isWordLearnedForCurriculum` for words that left the "new" status. */
+const LEARNED_WORD_WHERE = and(
+  eq(srsCards.itemType, "word"),
+  ne(srsCards.status, "new"),
+  gte(srsCards.repetitions, 1),
+  ne(srsCards.meaningQualified, 0)
+);
 
 const STRUGGLE_WORD_CANDIDATES = and(
   eq(srsCards.itemType, "word"),
@@ -496,6 +505,26 @@ export class AnalyticsRepository extends BaseRepository {
     };
   }
 
+  /** Same number as `getVocabularyBreakdown().dueNowCount`, without loading the cards. */
+  countDueWords(nowMs = Date.now()): number {
+    const row = this.db
+      .select({ count: sql<number>`count(*)` })
+      .from(srsCards)
+      .where(and(LEARNED_WORD_WHERE, lte(srsCards.nextReviewAt, nowMs)))
+      .get();
+    return row?.count ?? 0;
+  }
+
+  hasLearnedWord(): boolean {
+    const row = this.db
+      .select({ found: sql<number>`1` })
+      .from(srsCards)
+      .where(LEARNED_WORD_WHERE)
+      .limit(1)
+      .get();
+    return row !== undefined;
+  }
+
   /** Number of struggle words up to `limit`, without loading the words themselves. */
   countStruggleWords(limit: number): number {
     const cards = this.db
@@ -566,10 +595,7 @@ export class AnalyticsRepository extends BaseRepository {
 
     for (let i = daysCount - 1; i >= 0; i--) {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      const iso = `${year}-${month}-${day}`;
+      const iso = toLocalIsoDate(d);
       const entry = activityMap.get(iso);
 
       const reviews = entry?.reviewsCompleted ?? 0;

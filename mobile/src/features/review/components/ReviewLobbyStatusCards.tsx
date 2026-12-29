@@ -114,7 +114,7 @@ export function ReviewCaughtUpCard({
             testID="review-early-btn"
             label="Vroeg herhalen"
             variant="growth"
-            icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
+            icon={RotateCcw}
             onPress={onStartEarly}
             style={[styles.fullWidthBtn, compact && styles.btnCompact]}
           />
@@ -128,7 +128,7 @@ export function ReviewCaughtUpCard({
           label="Alfabet oefenen"
           variant="growth"
           haptic="impact"
-          icon={<RotateCcw size={16} color={theme.onOlive} style={styles.btnIcon} />}
+          icon={RotateCcw}
           onPress={onPracticeAlphabet}
           style={[styles.fullWidthBtn, compact && styles.btnCompact]}
         />

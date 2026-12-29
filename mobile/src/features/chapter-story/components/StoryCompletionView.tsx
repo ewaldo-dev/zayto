@@ -88,7 +88,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           <SuryoyeButton
             label="Terug naar leerpad"
             variant="primary"
-            trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
+            trailingIcon={ArrowRight}
             accessibilityLabel="Terug naar leerpad"
             onPress={onFinishToPath}
             style={styles.fullWidthBtn}
@@ -97,7 +97,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           <SuryoyeButton
             label="Teruglezen met vertaling"
             variant="secondary"
-            icon={<BookOpen size={16} color={theme.textPrimary} />}
+            icon={BookOpen}
             accessibilityLabel="Teruglezen met vertaling"
             onPress={onOpenPostReview}
             style={styles.fullWidthBtn}
@@ -106,7 +106,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           <SuryoyeButton
             label="Verhaal opnieuw oefenen"
             variant="ghost"
-            icon={<RotateCcw size={15} color={theme.textSecondary} />}
+            icon={RotateCcw}
             accessibilityLabel="Verhaal opnieuw oefenen"
             onPress={onRestartStory}
             style={styles.fullWidthBtn}

@@ -8,7 +8,7 @@ import {
   SCROLL_OVERFLOW_HINT_SHOW_THRESHOLD,
   ScrollOverflowHint,
   useScrollOverflowHint,
-} from "@suryoye-ui";
+} from "../../../src/components/suryoye-ui/layout/ScrollOverflowHint";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("react-native-svg", () => {

@@ -131,7 +131,7 @@ describe("BackupScreen", () => {
   test("links a file once and shows when it can no longer be reached", async () => {
     mockLink.mockResolvedValueOnce("not_supported");
     const { getByLabelText, getByText } = await render(<BackupScreen />);
-    await fireEvent(getByLabelText("Bestand automatisch bijwerken"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Bestand automatisch bijwerken"));
     await waitFor(() => expect(getByText(/Kies een andere plek/)).toBeTruthy());
 
     await act(async () => {
@@ -153,7 +153,7 @@ describe("BackupScreen", () => {
     let answer: (result: string) => void = () => undefined;
     mockLink.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     const { getByLabelText, getByTestId, getByText, queryByText } = await render(<BackupScreen />);
-    await fireEvent(getByLabelText("Bestand automatisch bijwerken"), "valueChange", true);
+    await fireEvent.press(getByLabelText("Bestand automatisch bijwerken"));
     await fireEvent.press(getByTestId("backup-export"));
     await fireEvent.press(getByTestId("backup-import"));
     expect(mockExport).not.toHaveBeenCalled();

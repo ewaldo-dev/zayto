@@ -7,6 +7,7 @@ import { LessonRepository } from "./LessonRepository";
 import { ProgressBackupRepository } from "./ProgressBackupRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
+import { ReminderRepository } from "./ReminderRepository";
 import { SaveOfferRepository } from "./SaveOfferRepository";
 import { StoreReviewRepository } from "./StoreReviewRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
@@ -117,6 +118,12 @@ export {
   ComputeNextCard,
   ComputeNextDialogueCard,
 } from "./TrackerRepository";
+export {
+  ReminderRepository,
+  REMINDER_META_KEY,
+  ReminderPreset,
+  ReminderState,
+} from "./ReminderRepository";
 export { SaveOfferRepository, SaveOfferState } from "./SaveOfferRepository";
 export {
   StoreReviewRepository,
@@ -146,6 +153,7 @@ export const analyticsRepository = new AnalyticsRepository();
 export const chapterStoryRepository = new ChapterStoryRepository();
 export const speakingProgressRepository = new SpeakingProgressRepository();
 export const scriptSpeakingRepository = new ScriptSpeakingRepository();
+export const reminderRepository = new ReminderRepository();
 export const saveOfferRepository = new SaveOfferRepository();
 export const storeReviewRepository = new StoreReviewRepository();
 export const trackerRepository = new TrackerRepository();

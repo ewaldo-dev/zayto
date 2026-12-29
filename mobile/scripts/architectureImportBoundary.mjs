@@ -23,6 +23,8 @@ const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [
 ];
 const ALLOWED_UI_HOOKS = [["hooks", "useKeyboardHeight"]];
 const UI_GROUP_DIRS = new Set(["controls", "display", "feedback", "layout", "overlays"]);
+/** Not exported from the barrel (ADR-021); only the own unit test may import them. */
+const INTERNAL_UI_MODULES = ["layout/ScrollOverflowHint"];
 const ALLOWED_UI_CORE_SEGMENTS = [["core", "utils"]];
 const FEATURE_LOWER_LAYER_DIRS = new Set(["engine", "model", "sessions"]);
 
@@ -275,6 +277,19 @@ export function checkUiImportBoundary({ filePath, specifier, srcRoot }) {
     return `Lower-layer and error-isolation modules must not import Suryoye UI components: "${specifier}".`;
   }
   if (aliasExact) return null;
+  const isOwnUnitTest = INTERNAL_UI_MODULES.some(
+    (modulePath) =>
+      isRelative &&
+      isSamePath(resolvedTarget, path.resolve(uiRoot, modulePath)) &&
+      isSamePath(
+        fileNative,
+        path.resolve(
+          mobileRootNative,
+          `tests/unit/components/${path.posix.basename(modulePath)}.test.tsx`
+        )
+      )
+  );
+  if (isOwnUnitTest) return null;
   return `Suryoye UI must only be imported via the exact "${UI_PUBLIC_ALIAS}" alias outside src/components/suryoye-ui (found "${specifier}").`;
 }
 

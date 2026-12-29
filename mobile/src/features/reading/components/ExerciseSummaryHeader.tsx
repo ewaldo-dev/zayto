@@ -85,7 +85,7 @@ export const ExerciseSummaryHeader: React.FC<ExerciseSummaryHeaderProps> = ({
           label="Ga verder waar je was"
           variant="primary"
           haptic="selection"
-          icon={<Play size={14} color={theme.onPrimary} />}
+          icon={Play}
           onPress={onResume}
         />
       )}

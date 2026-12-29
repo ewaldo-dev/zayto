@@ -1,14 +1,15 @@
-import React, { ReactNode } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React from "react";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
-import { ExternalLink, MessageSquarePlus } from "lucide-react-native";
-import { SurfaceCard } from "@suryoye-ui";
+import { MessageSquarePlus } from "lucide-react-native";
+import { SettingsActionRow, SettingsRowGroup, SettingsTextRow, SurfaceCard } from "@suryoye-ui";
 import { SOURCE_URLS } from "../../core/config/legalUrls";
 import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { SPACING } from "../../theme/tokens";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { SettingsTopBar } from "./components/SettingsTopBar";
@@ -58,70 +59,6 @@ const ABOUT_SOURCE_ITEMS: readonly AboutSourceItem[] = [
   },
 ];
 
-interface AboutLinkRowProps {
-  label: string;
-  sublabel: string;
-  onPress: () => void;
-  showDivider?: boolean;
-  leadingIcon?: ReactNode;
-}
-
-function AboutLinkRow({
-  label,
-  sublabel,
-  onPress,
-  showDivider = false,
-  leadingIcon,
-}: AboutLinkRowProps) {
-  const theme = useSuryoyeTheme();
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="link"
-      style={({ pressed }) => [
-        styles.linkRow,
-        leadingIcon ? styles.iconLinkRow : undefined,
-        showDivider ? [styles.linkDivider, { borderTopColor: theme.border }] : undefined,
-        { opacity: pressed ? 0.72 : 1 },
-      ]}
-    >
-      {leadingIcon}
-      <View style={styles.linkTextCol}>
-        <Text style={[styles.linkText, { color: theme.primaryText }]}>{label}</Text>
-        <Text style={[styles.linkSub, { color: theme.textMuted }]}>{sublabel}</Text>
-      </View>
-      <ExternalLink size={16} color={theme.primaryText} />
-    </Pressable>
-  );
-}
-
-interface AboutTextSourceRowProps {
-  label: string;
-  sublabel: string;
-  showDivider?: boolean;
-}
-
-function AboutTextSourceRow({ label, sublabel, showDivider = false }: AboutTextSourceRowProps) {
-  const theme = useSuryoyeTheme();
-
-  return (
-    <View
-      style={[
-        styles.linkRow,
-        showDivider ? [styles.linkDivider, { borderTopColor: theme.border }] : undefined,
-      ]}
-    >
-      <View style={styles.linkTextCol}>
-        <Text selectable style={[styles.sourceTextLabel, { color: theme.textSecondary }]}>
-          {label}
-        </Text>
-        <Text style={[styles.linkSub, { color: theme.textMuted }]}>{sublabel}</Text>
-      </View>
-    </View>
-  );
-}
-
 /**
  * About Zayto and sources screen (/settings/about) explaining the standardized
  * Šlomo Surayt course variant and displaying approved attribution links.
@@ -156,109 +93,110 @@ export default function AboutScreen() {
           </Text>
         </View>
 
-        <SurfaceCard tone="elevated" padding="md" style={styles.card}>
-          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Over de taalvariant</Text>
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
-            Zayto volgt de gestandaardiseerde Šlomo Surayt-leergang en de spelling en grammatica van
-            het Surayt-Aramaic Online Project (AOP/SAOP). Surayt is een levende taal: lokale dorps-
-            of streekvarianten kunnen in uitspraak en woordkeuze afwijken van de standaardvorm in
-            deze app.
-          </Text>
-          <Pressable
-            onPress={requestOpenFeedbackModal}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.feedbackLink,
-              { borderTopColor: theme.border, opacity: pressed ? 0.7 : 1 },
-            ]}
-          >
-            <MessageSquarePlus size={16} color={theme.primaryText} />
-            <Text style={[styles.feedbackLinkText, { color: theme.primaryText }]}>
-              Opmerking over een woord of uitspraak? Geef feedback
+        <SurfaceCard tone="elevated" padding="none">
+          <View style={styles.cardText}>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+              Over de taalvariant
             </Text>
-          </Pressable>
-        </SurfaceCard>
-
-        <SurfaceCard tone="elevated" padding="md" style={styles.card}>
-          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Bronvermelding</Text>
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
-            Een belangrijk deel van de woordenlijsten, dialogen, leesteksten, vertalingen en
-            audio-opnames is afkomstig van{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>Šlomo Surayt</Text>{" "}
-            (textbook.surayt.com), ontwikkeld binnen het{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>
-              Aramaic-Online Project (AOP)
-            </Text>{" "}
-            en het{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>
-              Surayt-Aramaic Online Project (SAOP)
-            </Text>{" "}
-            onder leiding van{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>Prof. Dr. Shabo Talay</Text>,{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>
-              Freie Universität Berlin
+            <Text style={[styles.body, { color: theme.textSecondary }]}>
+              Zayto volgt de gestandaardiseerde Šlomo Surayt-leergang en de spelling en grammatica
+              van het Surayt-Aramaic Online Project (AOP/SAOP). Surayt is een levende taal: lokale
+              dorps- of streekvarianten kunnen in uitspraak en woordkeuze afwijken van de
+              standaardvorm in deze app.
             </Text>
-            ,{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>
-              Bar Hebraeus Verlag / St. Ephrem Monastery
-            </Text>{" "}
-            en <Text style={[styles.bold, { color: theme.textPrimary }]}>projectpartners</Text>{" "}
-            (medegefinancierd door het{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>Erasmus+</Text> programma van
-            de Europese Unie). Dit materiaal wordt in Zayto gebruikt met schriftelijke toestemming
-            van{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>Prof. Dr. Shabo Talay</Text>{" "}
-            onder de licentie{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>CC BY 4.0</Text> (of, waar CC
-            BY 4.0 niet volledig geldt, een gratis, niet-exclusieve licentie voor niet-commercieel
-            educatief gebruik).
-          </Text>
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>Wijzigingen:</Text> de teksten
-            zijn voor Zayto bewerkt en opnieuw ingedeeld in interactieve lessen en oefeningen,
-            aangevuld met Nederlandse vertalingen en leerondersteuning, en de audio is lokaal in de
-            app gebundeld voor offline gebruik. Zayto volgt de{" "}
-            <Text style={[styles.bold, { color: theme.textPrimary }]}>
-              AOP/SAOP-spelling en -grammatica
-            </Text>
-            . Zayto is niet aangesloten bij en wordt niet onderschreven door de licentiegevers.
-          </Text>
-
-          <View style={[styles.linksWrap, { borderTopColor: theme.border }]}>
-            {ABOUT_SOURCE_ITEMS.map((item, index) =>
-              item.kind === "link" ? (
-                <AboutLinkRow
-                  key={item.label}
-                  label={item.label}
-                  sublabel={item.sublabel}
-                  showDivider={index > 0}
-                  onPress={() => openUrl(item.url)}
-                />
-              ) : (
-                <AboutTextSourceRow
-                  key={item.label}
-                  label={item.label}
-                  sublabel={item.sublabel}
-                  showDivider={index > 0}
-                />
-              )
-            )}
+          </View>
+          <View style={[styles.rows, { borderTopColor: theme.border }]}>
+            <SettingsActionRow
+              icon={<MessageSquarePlus size={18} color={theme.primaryText} />}
+              label="Opmerking over een woord of uitspraak? Geef feedback"
+              trailing="none"
+              onPress={requestOpenFeedbackModal}
+            />
           </View>
         </SurfaceCard>
 
-        <SurfaceCard tone="elevated" padding="md" style={styles.card}>
-          <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Open source</Text>
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
-            De broncode van de Zayto-app is open source (GPL-3.0 met App Store- en Google
-            Play-uitzondering) en openbaar in te zien op GitHub. Dit geldt alleen voor de
-            app-software; de naam en het logo van Zayto, het Šlomo Surayt-lesmateriaal en de
-            audio-opnames vallen buiten de open-source code-licentie.
-          </Text>
-          <View style={[styles.linksWrap, { borderTopColor: theme.border }]}>
-            <AboutLinkRow
+        <SurfaceCard tone="elevated" padding="none">
+          <View style={styles.cardText}>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Bronvermelding</Text>
+            <Text style={[styles.body, { color: theme.textSecondary }]}>
+              Een belangrijk deel van de woordenlijsten, dialogen, leesteksten, vertalingen en
+              audio-opnames is afkomstig van{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>Šlomo Surayt</Text>{" "}
+              (textbook.surayt.com), ontwikkeld binnen het{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>
+                Aramaic-Online Project (AOP)
+              </Text>{" "}
+              en het{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>
+                Surayt-Aramaic Online Project (SAOP)
+              </Text>{" "}
+              onder leiding van{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>Prof. Dr. Shabo Talay</Text>
+              ,{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>
+                Freie Universität Berlin
+              </Text>
+              ,{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>
+                Bar Hebraeus Verlag / St. Ephrem Monastery
+              </Text>{" "}
+              en <Text style={[styles.bold, { color: theme.textPrimary }]}>projectpartners</Text>{" "}
+              (medegefinancierd door het{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>Erasmus+</Text> programma
+              van de Europese Unie). Dit materiaal wordt in Zayto gebruikt met schriftelijke
+              toestemming van{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>Prof. Dr. Shabo Talay</Text>{" "}
+              onder de licentie{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>CC BY 4.0</Text> (of, waar
+              CC BY 4.0 niet volledig geldt, een gratis, niet-exclusieve licentie voor
+              niet-commercieel educatief gebruik).
+            </Text>
+            <Text style={[styles.body, { color: theme.textSecondary }]}>
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>Wijzigingen:</Text> de
+              teksten zijn voor Zayto bewerkt en opnieuw ingedeeld in interactieve lessen en
+              oefeningen, aangevuld met Nederlandse vertalingen en leerondersteuning, en de audio is
+              lokaal in de app gebundeld voor offline gebruik. Zayto volgt de{" "}
+              <Text style={[styles.bold, { color: theme.textPrimary }]}>
+                AOP/SAOP-spelling en -grammatica
+              </Text>
+              . Zayto is niet aangesloten bij en wordt niet onderschreven door de licentiegevers.
+            </Text>
+          </View>
+          <View style={[styles.rows, { borderTopColor: theme.border }]}>
+            <SettingsRowGroup>
+              {ABOUT_SOURCE_ITEMS.map((item) =>
+                item.kind === "link" ? (
+                  <SettingsActionRow
+                    key={item.label}
+                    label={item.label}
+                    sublabel={item.sublabel}
+                    trailing="external"
+                    onPress={() => openUrl(item.url)}
+                  />
+                ) : (
+                  <SettingsTextRow key={item.label} label={item.label} sublabel={item.sublabel} />
+                )
+              )}
+            </SettingsRowGroup>
+          </View>
+        </SurfaceCard>
+
+        <SurfaceCard tone="elevated" padding="none">
+          <View style={styles.cardText}>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Open source</Text>
+            <Text style={[styles.body, { color: theme.textSecondary }]}>
+              De broncode van de Zayto-app is open source (GPL-3.0 met App Store- en Google
+              Play-uitzondering) en openbaar in te zien op GitHub. Dit geldt alleen voor de
+              app-software; de naam en het logo van Zayto, het Šlomo Surayt-lesmateriaal en de
+              audio-opnames vallen buiten de open-source code-licentie.
+            </Text>
+          </View>
+          <View style={[styles.rows, { borderTopColor: theme.border }]}>
+            <SettingsActionRow
+              icon={<GitHubIcon color={theme.textSecondary} />}
               label="github.com/ewaldo-dev/zayto"
               sublabel="Broncode van Zayto op GitHub"
-              leadingIcon={<GitHubIcon color={theme.textSecondary} />}
+              trailing="external"
               onPress={() => openUrl(SOURCE_URLS.githubRepo)}
             />
           </View>
@@ -299,7 +237,8 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
   },
-  card: {
+  cardText: {
+    padding: SPACING.cardPadding,
     gap: 10,
   },
   cardTitle: {
@@ -314,55 +253,7 @@ const styles = StyleSheet.create({
   bold: {
     fontFamily: SURAYT_FONTS.latinBold,
   },
-  feedbackLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    minHeight: 44,
-    paddingTop: 12,
-    marginTop: 2,
+  rows: {
     borderTopWidth: 1,
-  },
-  feedbackLinkText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    lineHeight: 18,
-    flexShrink: 1,
-  },
-  linksWrap: {
-    borderTopWidth: 1,
-    marginTop: 4,
-  },
-  linkRow: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 10,
-  },
-  iconLinkRow: {
-    gap: 12,
-  },
-  linkDivider: {
-    borderTopWidth: 1,
-  },
-  linkTextCol: {
-    flex: 1,
-    minWidth: 0,
-    paddingRight: 8,
-    gap: 1,
-  },
-  linkText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-  },
-  sourceTextLabel: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-  },
-  linkSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 16,
   },
 });

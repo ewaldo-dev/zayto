@@ -7,6 +7,8 @@ import {
   Pill,
   PILL_ROW_HIT_SLOP,
   SectionHeader,
+  SettingsActionRow,
+  SettingsToggleRow,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
@@ -16,7 +18,6 @@ import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { SettingsActionRow, SettingsToggleRow } from "../settings/components/SettingsRow";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { SettingsTopBar } from "../settings/components/SettingsTopBar";
 import { LinkedFileSection } from "./components/LinkedFileSection";
@@ -128,7 +129,7 @@ export default function BackupScreen() {
               loading={transfer.busy === "export"}
               disabled={transfer.busy !== null}
               haptic="selection"
-              icon={<Download size={17} color={theme.onPrimary} />}
+              icon={Download}
             />
             <SuryoyeButton
               testID="backup-import"
@@ -138,7 +139,7 @@ export default function BackupScreen() {
               disabled={transfer.busy !== null}
               variant="secondary"
               haptic="selection"
-              icon={<FileUp size={17} color={theme.textPrimary} />}
+              icon={FileUp}
             />
             <TransferMessageBox message={transfer.message} />
           </SurfaceCard>
@@ -150,19 +151,18 @@ export default function BackupScreen() {
             icon={<HardDrive size={19} color={theme.textSecondary} />}
             label="Kopie via je toestel"
             sublabel="Een extra, zonder garantie"
-            metaText={describeAutomaticCopy({
+            note={describeAutomaticCopy({
               isIos: Platform.OS === "ios",
               enabled: copy.enabled,
               lastWrittenAtMs: copy.lastWrittenAtMs,
             })}
-            noticeText={
+            alert={
               copy.settingFailed
                 ? "Je keuze kon niet worden opgeslagen. Probeer het opnieuw."
                 : undefined
             }
             value={copy.enabled}
             onValueChange={copy.toggleEnabled}
-            accessibilityLabel="Automatische kopie via je toestel"
           />
           {copy.safetyCopyAvailable ? (
             <SettingsActionRow
@@ -171,7 +171,6 @@ export default function BackupScreen() {
               sublabel="Van voor de laatste keer terugzetten"
               onPress={transfer.openSafetyCopy}
               disabled={transfer.busy !== null}
-              showDivider
             />
           ) : null}
           {copy.setAsideCopyAvailable ? (
@@ -181,7 +180,6 @@ export default function BackupScreen() {
               sublabel="Een automatische kopie die niet is teruggezet"
               onPress={transfer.openSetAsideCopy}
               disabled={transfer.busy !== null}
-              showDivider
             />
           ) : null}
         </SettingsSection>

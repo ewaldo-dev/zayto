@@ -3,8 +3,8 @@ import {
   SAVE_OFFER_REPEAT_MS,
   SaveOfferInput,
   shouldShowSaveOffer,
-  STORE_REVIEW_QUIET_MS,
 } from "../../../src/features/backup/model/saveOfferPolicy";
+import { STORE_REVIEW_QUIET_MS } from "../../../src/features/store-review/model/storeReviewPolicy";
 
 const NOW = 2_000_000_000_000;
 const DAY_AGO = NOW - SAVE_OFFER_REPEAT_MS;
@@ -12,9 +12,6 @@ const DAY_AGO = NOW - SAVE_OFFER_REPEAT_MS;
 function makeInput(overrides: Partial<SaveOfferInput> = {}): SaveOfferInput {
   return {
     supported: true,
-    armed: true,
-    hasSavedFile: false,
-    isLevelUpActive: false,
     lastReviewPromptAtMs: null,
     hasPassedExam: false,
     state: { shownCount: 0, lastShownAtMs: null },
@@ -30,9 +27,6 @@ describe("saveOfferPolicy", () => {
 
   test.each<[string, Partial<SaveOfferInput>]>([
     ["on unsupported platforms", { supported: false }],
-    ["without a new completed session", { armed: false }],
-    ["when a file is already linked", { hasSavedFile: true }],
-    ["during a level-up", { isLevelUpActive: true }],
     ["right after a review request", { lastReviewPromptAtMs: NOW - STORE_REVIEW_QUIET_MS + 1 }],
   ])("stays quiet %s", (_label, overrides) => {
     expect(shouldShowSaveOffer(makeInput(overrides))).toBe(false);
@@ -54,9 +48,18 @@ describe("saveOfferPolicy", () => {
 
   test("holds the dashboard notice only for an offer that is coming up or was just shown", () => {
     const never = { shownCount: 0, lastShownAtMs: null };
-    expect(isBackupNoticeOnHold(never, true, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold(never, false, NOW)).toBe(false);
-    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: NOW - 1 }, false, NOW)).toBe(true);
-    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: DAY_AGO }, true, NOW)).toBe(false);
+    expect(isBackupNoticeOnHold(never, true, null, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold(never, false, null, NOW)).toBe(false);
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: NOW - 1 }, false, null, NOW)).toBe(
+      true
+    );
+    expect(isBackupNoticeOnHold({ shownCount: 1, lastShownAtMs: DAY_AGO }, true, null, NOW)).toBe(
+      false
+    );
+  });
+  test("holds the dashboard notice for a day after the reminder offer", () => {
+    const never = { shownCount: 0, lastShownAtMs: null };
+    expect(isBackupNoticeOnHold(never, false, NOW - 1, NOW)).toBe(true);
+    expect(isBackupNoticeOnHold(never, false, DAY_AGO, NOW)).toBe(false);
   });
 });

@@ -27,15 +27,10 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
       onClose={onClose}
       scrollable
       tone="canvas"
-      showHandle={false}
-      contentPaddingHorizontal={0}
-      contentPaddingTop={0}
-      backdropAccessibilityLabel="Sluit uitleg"
       header={
         <SheetHeader
           title={`${def.labelNl} (${def.suraytLat})`}
           icon={<BookMarked size={16} color={theme.primaryText} />}
-          closeVariant="plain"
           bordered
           onClose={onClose}
         />
@@ -55,7 +50,7 @@ export const GrammarTermSheet: React.FC<GrammarTermSheetProps> = ({ termKey, onC
 };
 
 const styles = StyleSheet.create({
-  body: { padding: 16, gap: 10 },
+  body: { gap: 10 },
   sertoTerm: {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: 22,

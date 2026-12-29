@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { LinkedProgressFile } from "../core/backup/progressBackupModel";
+import type { ReminderState } from "../core/db/repositories/ReminderRepository";
 import type { SaveOfferState } from "../core/db/repositories/SaveOfferRepository";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
 import {
@@ -10,6 +11,8 @@ import { LevelUpEvent } from "../engine/levels";
 
 export type { ScriptDisplayMode } from "../core/preferences/userPreferencesModel";
 export type ThemeMode = "light" | "dark";
+/** What the OS allows for reminders now; separate from the stored choice. */
+export type ReminderDelivery = "allowed" | "askable" | "blocked";
 
 export interface SyncedUserStats {
   totalXp: number;
@@ -60,6 +63,11 @@ interface AppState extends UserPreferences {
   /** Transient: a session was completed or progress restored since the last save offer. */
   saveOfferArmed: boolean;
   saveOffer: SaveOfferState;
+  reminder: ReminderState;
+  /** Transient: a session was passed since the last chance to offer reminders. */
+  reminderOfferArmed: boolean;
+  /** Transient: `null` until the OS was asked for the first time after app start. */
+  reminderDelivery: ReminderDelivery | null;
   feedbackShakeEnabled: boolean;
   crashReportingEnabled: boolean;
   pendingFeedbackCount: number;
@@ -79,6 +87,11 @@ interface AppState extends UserPreferences {
   setLinkedProgressFile: (link: LinkedProgressFile | null) => void;
   setSaveOfferArmed: (armed: boolean) => void;
   setSaveOffer: (state: SaveOfferState) => void;
+  setReminder: (state: ReminderState) => void;
+  setReminderOfferArmed: (armed: boolean) => void;
+  setReminderDelivery: (delivery: ReminderDelivery) => void;
+  /** Arms or drops both offers that may follow a session. */
+  setPostSessionOffersArmed: (armed: boolean) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setCrashReportingEnabled: (enabled: boolean) => void;
   setPendingFeedbackCount: (count: number) => void;
@@ -119,6 +132,9 @@ export const useAppStore = create<AppState>((set) => ({
   linkedProgressFile: null,
   saveOfferArmed: false,
   saveOffer: { shownCount: 0, lastShownAtMs: null },
+  reminder: { preset: "off", offerCount: 0, lastOfferedAtMs: null, isOfferClosed: false },
+  reminderOfferArmed: false,
+  reminderDelivery: null,
   feedbackShakeEnabled: true,
   crashReportingEnabled: DEFAULT_CRASH_REPORTING_ENABLED,
   pendingFeedbackCount: 0,
@@ -155,6 +171,10 @@ export const useAppStore = create<AppState>((set) => ({
   setLinkedProgressFile: (link) => set({ linkedProgressFile: link }),
   setSaveOfferArmed: (armed) => set({ saveOfferArmed: armed }),
   setSaveOffer: (state) => set({ saveOffer: state }),
+  setReminder: (state) => set({ reminder: state }),
+  setReminderOfferArmed: (armed) => set({ reminderOfferArmed: armed }),
+  setReminderDelivery: (delivery) => set({ reminderDelivery: delivery }),
+  setPostSessionOffersArmed: (armed) => set({ saveOfferArmed: armed, reminderOfferArmed: armed }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),

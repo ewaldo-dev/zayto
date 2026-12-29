@@ -36,13 +36,10 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
       visible={visible}
       onClose={onClose}
       ownBottomPadding
-      maxHeight="78%"
-      contentPaddingHorizontal={16}
       header={
         <SheetHeader
           title="Spring naar letter"
           subtitle={`Gesorteerd op ${sortMode === "az_nl" ? "Nederlands" : "Surayt (Latijn)"}`}
-          closeVariant="plain"
           onClose={onClose}
         />
       }

@@ -56,7 +56,7 @@ export const AlphabetExampleRow: React.FC<AlphabetExampleRowProps> = ({
         styles.exampleRow,
         {
           backgroundColor: theme.surface,
-          borderColor: isPlaying ? theme.primary : theme.border,
+          borderColor: isPlaying ? theme.primaryIndicator : theme.border,
           opacity: pressed && hasAudio ? 0.78 : 1,
         },
       ]}

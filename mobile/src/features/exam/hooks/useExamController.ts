@@ -220,7 +220,7 @@ export function useExamController(examKey: string) {
         } catch {}
       } else {
         triggerNotificationHaptic("error");
-        useAppStore.getState().setSaveOfferArmed(false);
+        useAppStore.getState().setPostSessionOffersArmed(false);
         markProgressBackupDirty();
         scheduleDeferredProgressBackupSync();
       }

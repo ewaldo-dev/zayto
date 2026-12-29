@@ -76,8 +76,8 @@ export function OnboardingMicStep({
             ) : undefined
           }
         >
-          Geen probleem. Je kunt zonder microfoon oefenen en de microfoon later altijd aanzetten in
-          je toestelinstellingen.
+          Geen probleem. Je begint zonder meespreken. Later aanzetten kan bij Instellingen, onder
+          Meespreken.
         </NoticeBox>
       )}
     </View>

@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { ShadowComparePanel } from "../../../src/components/exercises/ShadowComparePanel";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
+import { contrastRatio } from "../../helpers/contrast";
 
 const mockUseReducedMotion = jest.fn(() => false);
 const mockCancelAnimation = jest.fn();
@@ -187,6 +188,30 @@ describe("ShadowComparePanel", () => {
       StyleSheet.flatten(getByTestId("shadow-eval-complete-btn").props.style).backgroundColor
     ).toBe(theme.olive);
   });
+
+  test.each<ThemeMode>(["light", "dark"])(
+    "keeps the locked instruction readable in %s mode",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const { getByTestId, getByText } = await render(
+        <ShadowComparePanel
+          playbackPhase="idle"
+          hasHeardOwnVoice={false}
+          doneLabelNl="Klinkt goed"
+          onPlayNative={jest.fn()}
+          onPlayUser={jest.fn()}
+          onRetry={jest.fn()}
+          onNeedsPractice={jest.fn()}
+          onComplete={jest.fn()}
+        />
+      );
+      const ink = StyleSheet.flatten(getByText("Luister eerst naar je stem").props.style).color;
+      const surface = StyleSheet.flatten(
+        getByTestId("shadow-eval-complete-btn").props.style
+      ).backgroundColor;
+      expect(contrastRatio(String(ink), String(surface))).toBeGreaterThanOrEqual(4.5);
+    }
+  );
 
   test.each<ThemeMode>(["light", "dark"])(
     "uses strictly neutral tokens on the A/B rail and ghost styling on secondary CTA in %s mode",

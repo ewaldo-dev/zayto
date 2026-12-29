@@ -4,7 +4,7 @@ import { analyticsRepository } from "../../../src/core/db/repositories";
 import { suraytAudio } from "../../../src/engine/audio";
 import { useReviewSessionController } from "../../../src/features/review/hooks/useReviewSessionController";
 
-const mockGetVocabularyBreakdown = jest.fn(() => ({ dueNowCount: 0 }));
+const mockCountDueWords = jest.fn(() => 0);
 const mockGetDueScriptReviewCount = jest.fn(() => 0);
 const mockRecordExerciseAttempt = jest.fn();
 const mockRecordLessonCompletion = jest.fn(async (_xp?: number) => undefined);
@@ -42,7 +42,7 @@ jest.mock("../../../src/core/db/repositories", () => {
       getAllVowels: () => [],
     },
     analyticsRepository: {
-      getVocabularyBreakdown: () => mockGetVocabularyBreakdown(),
+      countDueWords: () => mockCountDueWords(),
       getDueScriptReviewCount: () => mockGetDueScriptReviewCount(),
       getStruggleReviewCards: jest.fn(() => [
         {
@@ -66,7 +66,7 @@ jest.mock("../../../src/core/db/repositories", () => {
 describe("useReviewSessionController final-card completion guard", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockGetVocabularyBreakdown.mockReturnValue({ dueNowCount: 0 });
+    mockCountDueWords.mockReturnValue(0);
     mockGetDueScriptReviewCount.mockReturnValue(0);
   });
 
@@ -86,7 +86,7 @@ describe("useReviewSessionController final-card completion guard", () => {
     });
 
     // Clear mount-time calls so we only observe completion-time due-count reads.
-    mockGetVocabularyBreakdown.mockClear();
+    mockCountDueWords.mockClear();
     mockGetDueScriptReviewCount.mockClear();
 
     let nextDone = false;
@@ -99,7 +99,7 @@ describe("useReviewSessionController final-card completion guard", () => {
 
     expect(nextDone).toBe(false);
     expect(result.current.isCompleted).toBe(false);
-    expect(mockGetVocabularyBreakdown).not.toHaveBeenCalled();
+    expect(mockCountDueWords).not.toHaveBeenCalled();
     expect(mockGetDueScriptReviewCount).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -109,7 +109,7 @@ describe("useReviewSessionController final-card completion guard", () => {
 
     expect(nextDone).toBe(true);
     expect(result.current.isCompleted).toBe(true);
-    expect(mockGetVocabularyBreakdown).toHaveBeenCalledTimes(1);
+    expect(mockCountDueWords).toHaveBeenCalledTimes(1);
     expect(mockGetDueScriptReviewCount).toHaveBeenCalledTimes(1);
   });
 

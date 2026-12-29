@@ -120,6 +120,20 @@ describe("architectureImportBoundary external imports", () => {
     ).toBeNull();
   });
 
+  it("lets only the own unit test import an internal UI module", () => {
+    const specifier = "../../../src/components/suryoye-ui/layout/ScrollOverflowHint";
+    const ownTest = path.join(path.dirname(testConsumer), "ScrollOverflowHint.test.tsx");
+    expect(checkUiImportBoundary({ filePath: ownTest, specifier, srcRoot })).toBeNull();
+    expect(checkUiImportBoundary({ filePath: testConsumer, specifier, srcRoot })).not.toBeNull();
+    expect(
+      checkUiImportBoundary({
+        filePath: ownTest,
+        specifier: "../../../src/components/suryoye-ui/controls/Pill",
+        srcRoot,
+      })
+    ).not.toBeNull();
+  });
+
   it("rejects relative, src-alias, and subpath imports of the UI map", () => {
     expect(
       checkUiImportBoundary({

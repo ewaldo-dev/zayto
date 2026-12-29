@@ -1,5 +1,5 @@
 // Tracks the latest published privacy/terms version on the public site.
-export const LEGAL_VERSION = "1.6";
+export const LEGAL_VERSION = "1.7";
 
 export const LEGAL_URLS = {
   privacyPolicy: "https://ewaldo-dev.github.io/zayto/privacy/",

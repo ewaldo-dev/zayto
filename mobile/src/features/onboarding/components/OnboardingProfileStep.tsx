@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Check, GraduationCap } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { GraduationCap } from "lucide-react-native";
+import { SheetOptionRow } from "@suryoye-ui";
 import { LearnerProfile } from "../../../core/db/repositories";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -57,44 +58,21 @@ export function OnboardingProfileStep({
         Hoe bekend ben je met Surayt?
       </Text>
 
-      <View style={[styles.cardList, compact && styles.cardListCompact]}>
-        {PROFILE_OPTIONS.map((opt) => {
-          const selected = profile === opt.id;
-          return (
-            <Pressable
-              key={opt.id}
-              onPress={() => onSelectProfile(opt.id)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              style={[
-                styles.choiceCard,
-                compact && styles.choiceCardCompact,
-                {
-                  backgroundColor: selected ? theme.primarySoft : theme.surfaceElevated,
-                  borderColor: selected ? theme.primaryIndicator : theme.border,
-                },
-              ]}
-            >
-              <View style={styles.choiceTextWrap}>
-                <Text style={[styles.infoTitle, { color: theme.textPrimary }]}>{opt.titleNl}</Text>
-                <Text style={[styles.infoDesc, { color: theme.textSecondary }]}>
-                  {opt.subtitleNl}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.radioCircle,
-                  {
-                    borderColor: selected ? theme.primaryIndicator : theme.textMuted,
-                    backgroundColor: selected ? theme.primary : "transparent",
-                  },
-                ]}
-              >
-                {selected && <Check size={14} color={theme.onPrimary} />}
-              </View>
-            </Pressable>
-          );
-        })}
+      <View
+        accessibilityRole="radiogroup"
+        style={[styles.cardList, compact && styles.cardListCompact]}
+      >
+        {PROFILE_OPTIONS.map((opt) => (
+          <SheetOptionRow
+            key={opt.id}
+            title={opt.titleNl}
+            subtitle={opt.subtitleNl}
+            selected={profile === opt.id}
+            accessibilityRole="radio"
+            haptic={false}
+            onPress={() => onSelectProfile(opt.id)}
+          />
+        ))}
       </View>
     </View>
   );
@@ -136,27 +114,4 @@ const styles = StyleSheet.create({
   },
   cardList: { width: "100%", gap: 10, marginTop: 8 },
   cardListCompact: { gap: 8, marginTop: 4 },
-  choiceCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    padding: 14,
-  },
-  choiceCardCompact: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  choiceTextWrap: { flex: 1, minWidth: 0 },
-  infoTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, marginBottom: 2 },
-  infoDesc: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
-  radioCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });

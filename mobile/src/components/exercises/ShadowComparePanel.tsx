@@ -144,21 +144,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
     onPlayUser();
   };
 
-  const handleRetryPress = () => {
-    triggerSelectionHaptic();
-    onRetry();
-  };
-
   const completeLabel = isWaitingForManualUserPlay ? "Luister eerst naar je stem" : doneLabelNl;
-  const completeIcon = isWaitingForManualUserPlay ? (
-    <Mic size={16} color={theme.textMuted} />
-  ) : (
-    <Check
-      size={17}
-      color={isCompleteDisabled ? theme.textMuted : theme.onOlive}
-      strokeWidth={2.8}
-    />
-  );
 
   return (
     <View style={styles.evalStage}>
@@ -235,19 +221,15 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
         </View>
 
         {onNeedsPractice && (
-          <Pressable
+          <SuryoyeButton
             testID="shadow-rerecord-btn"
-            onPress={handleRetryPress}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Opnieuw opnemen"
-            style={({ pressed }) => [styles.reRecordAction, { opacity: pressed ? 0.7 : 1 }]}
-          >
-            <RotateCcw size={13} color={theme.textSecondary} />
-            <Text style={[styles.reRecordText, { color: theme.textSecondary }]}>
-              Opnieuw opnemen
-            </Text>
-          </Pressable>
+            label="Opnieuw opnemen"
+            variant="ghost"
+            size="sm"
+            haptic="selection"
+            icon={RotateCcw}
+            onPress={onRetry}
+          />
         )}
       </SurfaceCard>
 
@@ -272,9 +254,8 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             disabled={isCompleteDisabled}
             accessibilityHint={isCompleteDisabled ? "Luister eerst naar je eigen stem" : undefined}
             onPress={onComplete}
-            icon={completeIcon}
-            style={styles.primaryEvalBtn}
-            labelStyle={[styles.primaryEvalLabel, isCompleteDisabled && { color: theme.textMuted }]}
+            icon={isWaitingForManualUserPlay ? Mic : Check}
+            style={styles.fullWidthBtn}
           />
         </Animated.View>
 
@@ -285,9 +266,8 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             variant="ghost"
             haptic="selection"
             onPress={onNeedsPractice}
-            icon={<Bookmark size={15} color={theme.textPrimary} />}
-            style={styles.secondaryEvalBtn}
-            labelStyle={styles.secondaryEvalLabel}
+            icon={Bookmark}
+            style={styles.fullWidthBtn}
           />
         ) : (
           <SuryoyeButton
@@ -296,9 +276,8 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             variant="ghost"
             haptic="selection"
             onPress={onRetry}
-            icon={<RotateCcw size={15} color={theme.textPrimary} />}
-            style={styles.secondaryEvalBtn}
-            labelStyle={styles.secondaryEvalLabel}
+            icon={RotateCcw}
+            style={styles.fullWidthBtn}
           />
         )}
       </View>
@@ -353,18 +332,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  reRecordAction: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  reRecordText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12.5,
-  },
   tipLine: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
@@ -380,22 +347,7 @@ const styles = StyleSheet.create({
   ctaWrap: {
     width: "100%",
   },
-  primaryEvalBtn: {
+  fullWidthBtn: {
     width: "100%",
-    minHeight: 48,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  primaryEvalLabel: {
-    fontSize: 15,
-  },
-  secondaryEvalBtn: {
-    width: "100%",
-    minHeight: 48,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  secondaryEvalLabel: {
-    fontSize: 14,
   },
 });

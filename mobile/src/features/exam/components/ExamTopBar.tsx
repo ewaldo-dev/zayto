@@ -45,7 +45,6 @@ const ExamTimerPill: React.FC<ExamTimerPillProps> = ({
       selectable={false}
       leadingIcon={<Clock size={13} color={isLowTime ? theme.errorText : theme.textSecondary} />}
       style={styles.fixedPill}
-      textStyle={[styles.tabularText, { color: isLowTime ? theme.errorText : theme.textPrimary }]}
     />
   );
 };
@@ -126,7 +125,6 @@ export const ExamTopBar: React.FC<ExamTopBarProps> = ({
               leadingIcon={<AlertTriangle size={12} color={theme.errorText} />}
               accessibilityLabel={`Waarschuwing ${clampedWarnings} van 2`}
               style={styles.fixedPill}
-              textStyle={styles.tabularText}
             />
           )}
 
@@ -179,10 +177,6 @@ const styles = StyleSheet.create({
   fixedPill: {
     flexShrink: 0,
     gap: 4,
-  },
-  tabularText: {
-    fontSize: 12,
-    fontVariant: ["tabular-nums"],
   },
   metaRow: {
     flexDirection: "row",

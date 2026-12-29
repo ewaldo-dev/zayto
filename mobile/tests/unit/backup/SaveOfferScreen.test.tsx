@@ -3,7 +3,7 @@ import { BackHandler } from "react-native";
 import { act, fireEvent, render, renderHook } from "@testing-library/react-native";
 import SaveOfferScreen from "../../../src/features/backup/SaveOfferScreen";
 import { claimSaveOffer } from "../../../src/features/backup/engine/saveOfferEngine";
-import { useSaveOfferGate } from "../../../src/features/backup/hooks/useSaveOfferGate";
+import { usePostSessionOfferGate } from "../../../src/features/post-session/hooks/usePostSessionOfferGate";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockRouter = { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() };
@@ -48,6 +48,8 @@ jest.mock("../../../src/core/backup/progressBackupStorage", () => ({
 }));
 jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: { getAllResults: () => ({}) },
+  reminderRepository: {},
+  trackerRepository: {},
   saveOfferRepository: { recordShown: () => ({ shownCount: 1, lastShownAtMs: 5 }) },
   storeReviewRepository: { getState: () => ({ lastPromptedAtMs: mockLastReviewPromptAtMs }) },
 }));
@@ -73,6 +75,7 @@ describe("save offer", () => {
       linkedProgressFile: null,
       lastManualExportAtMs: null,
       saveOfferArmed: true,
+      reminderOfferArmed: false,
       saveOffer: { shownCount: 0, lastShownAtMs: null },
       showLevelUpModal: false,
       pendingLevelUp: null,
@@ -139,7 +142,7 @@ describe("save offer", () => {
 
   test("turns the device copy off from the offer", async () => {
     const view = await render(<SaveOfferScreen />);
-    await fireEvent(view.getByLabelText("Automatische kopie via je toestel"), "valueChange", false);
+    await fireEvent.press(view.getByLabelText("Kopie via je toestel"));
     expect(mockToggleCopy).toHaveBeenCalledWith(false);
     expect(mockReadOldCopies).not.toHaveBeenCalled();
   });
@@ -187,7 +190,7 @@ describe("save offer", () => {
 
   test("the tabs open the offer, but wait while a level-up is open", async () => {
     useAppStore.setState({ showLevelUpModal: true });
-    await renderHook(() => useSaveOfferGate());
+    await renderHook(() => usePostSessionOfferGate());
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(useAppStore.getState().saveOfferArmed).toBe(true);
     await act(async () => useAppStore.setState({ showLevelUpModal: false }));
@@ -209,6 +212,9 @@ describe("save offer", () => {
     mockLink.mockReturnValue(new Promise(() => undefined));
     const view = await render(<SaveOfferScreen />);
     await fireEvent.press(view.getByTestId("save-offer-choose"));
-    expect(view.getByLabelText("Automatische kopie via je toestel").props.disabled).toBe(true);
+    const row = view.getByLabelText("Kopie via je toestel");
+    expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(row);
+    expect(mockToggleCopy).not.toHaveBeenCalled();
   });
 });

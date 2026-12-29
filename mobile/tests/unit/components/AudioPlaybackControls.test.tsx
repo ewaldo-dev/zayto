@@ -148,4 +148,19 @@ describe("AudioPlaybackControls", () => {
     expect(onPlaySlow).not.toHaveBeenCalled();
     expect(onPlay).toHaveBeenCalledTimes(1);
   });
+
+  test("disabled blocks both controls", async () => {
+    const onPlay = jest.fn();
+    const onPlaySlow = jest.fn();
+    const { getByLabelText } = await render(
+      <AudioPlaybackControls size="compact" onPlay={onPlay} onPlaySlow={onPlaySlow} disabled />
+    );
+
+    for (const label of [PLAY, SLOW]) {
+      expect(getByLabelText(label).props.accessibilityState.disabled).toBe(true);
+      await fireEvent.press(getByLabelText(label));
+    }
+    expect(onPlay).not.toHaveBeenCalled();
+    expect(onPlaySlow).not.toHaveBeenCalled();
+  });
 });

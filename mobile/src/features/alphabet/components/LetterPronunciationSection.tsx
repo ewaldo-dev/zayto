@@ -96,7 +96,7 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
               <SuryoyeButton
                 label="Bekijk de 7 klinkers"
                 variant="secondary"
-                trailingIcon={<ArrowRight size={15} color={theme.textPrimary} />}
+                trailingIcon={ArrowRight}
                 onPress={onOpenVowelsTab}
                 style={styles.vowelBridgeAction}
               />
@@ -111,7 +111,6 @@ export const LetterPronunciationSection: React.FC<LetterPronunciationSectionProp
             letter={letter}
             allLetters={allLetters}
             contrastTwin={contrastTwin}
-            mode="reference"
             onSelectLetter={onSelectLetter}
           />
         )}

@@ -60,7 +60,7 @@ const VowelSymbolCard: React.FC<{
         styles.symbolCard,
         {
           backgroundColor: theme.surfaceElevated,
-          borderColor: isPlaying ? theme.primary : theme.border,
+          borderColor: isPlaying ? theme.primaryIndicator : theme.border,
           opacity: pressed && hasAudio ? 0.82 : 1,
         },
       ]}

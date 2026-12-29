@@ -1,174 +1,72 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronDown, ChevronUp, Mic, Pin } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Mic } from "lucide-react-native";
+import { SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import {
-  SpeakingItemKind,
-  speakingProgressRepository,
-  SpeakingStatus,
-} from "../../core/db/repositories";
+import type { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
-import { Pill, SurfaceCard } from "@suryoye-ui";
-import { ShadowRecorderControl } from "./ShadowRecorderControl";
+import { SpeakingStudioDrawer } from "./SpeakingStudioDrawer";
 
 export interface SpeakingStudioCardProps {
-  itemId: string;
-  itemKind: SpeakingItemKind;
   shadowPrompt: ShadowPrompt;
   promptLabelNl: string;
   subtitleTagNl?: string | null;
   kinestheticCheckNl?: string | null;
   contrastTipNl?: string | null;
-  mode?: "practice" | "reference";
   footerSlot?: React.ReactNode;
-  onSpeakingStateChanged?: () => void;
 }
 
-const STATUS_LABEL_NL: Record<SpeakingStatus, string> = {
-  unspoken: "Nog niet gesproken",
-  needs_practice: "Oefenen",
-  confident: "Zeker",
-};
-
 /**
- * Reusable collapsible offline A/B pronunciation studio.
- * - "practice" mode (default): shows persisted speaking status and Pin (word detail now uses WordDetailPracticeBar).
- * - "reference" mode (used by Alphabet Reference): neutral, status-free A/B audio mirror without
- *   performance pressure or a separate speaking Pin button.
+ * Collapsible offline A/B audio mirror for free practice. It never reads or saves speaking
+ * progress; word detail uses WordDetailPracticeBar for that.
  */
 export const SpeakingStudioCard: React.FC<SpeakingStudioCardProps> = ({
-  itemId,
-  itemKind,
   shadowPrompt,
   promptLabelNl,
   subtitleTagNl,
   kinestheticCheckNl,
   contrastTipNl,
-  mode = "practice",
   footerSlot,
-  onSpeakingStateChanged,
 }) => {
   const theme = useSuryoyeTheme();
-  const isReferenceMode = mode === "reference";
   const [expanded, setExpanded] = useState(false);
-  const [itemState, setItemState] = useState(() => speakingProgressRepository.getItemState(itemId));
-
-  const handleTogglePin = () => {
-    triggerSelectionHaptic();
-    speakingProgressRepository.togglePinned(itemId, itemKind);
-    setItemState(speakingProgressRepository.getItemState(itemId));
-    onSpeakingStateChanged?.();
-  };
-
-  const handleRecordOutcome = (outcome: "confident" | "needs_practice") => {
-    speakingProgressRepository.recordOutcome(itemId, itemKind, outcome);
-    setItemState(speakingProgressRepository.getItemState(itemId));
-    setExpanded(false);
-    onSpeakingStateChanged?.();
-  };
-
-  const statusTone =
-    itemState.status === "confident"
-      ? "olive"
-      : itemState.status === "needs_practice"
-        ? "gold"
-        : "elevated";
+  const ChevronIcon = expanded ? ChevronUp : ChevronDown;
 
   return (
     <SurfaceCard tone="surface" padding="sm" style={styles.card}>
-      <View style={styles.topRow}>
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            setExpanded((prev) => !prev);
-          }}
-          accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          style={styles.expandHeader}
-        >
-          <View style={[styles.micBadge, { backgroundColor: theme.primarySoft }]}>
-            <Mic size={15} color={theme.primaryText} />
-          </View>
-          <View style={styles.headerTextWrap}>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              {isReferenceMode ? "Zelf uitspreken en vergelijken" : "Spreek zelf in en vergelijk"}
-            </Text>
-            <View style={styles.metaRow}>
-              {isReferenceMode ? (
-                <Text style={[styles.zoneText, { color: theme.textMuted }]}>
-                  {subtitleTagNl
-                    ? `Vrijblijvend oefenen (${subtitleTagNl})`
-                    : "Vrijblijvend oefenen"}
-                </Text>
-              ) : (
-                <>
-                  <Pill label={STATUS_LABEL_NL[itemState.status]} tone={statusTone} size="xs" />
-                  {subtitleTagNl ? (
-                    <Text style={[styles.zoneText, { color: theme.textMuted }]}>
-                      {subtitleTagNl}
-                    </Text>
-                  ) : null}
-                </>
-              )}
-            </View>
-          </View>
-          {expanded ? (
-            <ChevronUp size={18} color={theme.textSecondary} />
-          ) : (
-            <ChevronDown size={18} color={theme.textSecondary} />
-          )}
-        </Pressable>
-
-        {!isReferenceMode && (
-          <Pressable
-            onPress={handleTogglePin}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityState={{ selected: itemState.pinned }}
-            accessibilityLabel={
-              itemState.pinned ? "Verwijder pin voor uitspraak" : "Pin voor uitspraak"
-            }
-            style={[
-              styles.pinBtn,
-              {
-                backgroundColor: itemState.pinned ? theme.primarySoft : theme.surfaceElevated,
-                borderColor: itemState.pinned ? theme.primary : theme.border,
-              },
-            ]}
-          >
-            <Pin size={15} color={itemState.pinned ? theme.primaryText : theme.textMuted} />
-          </Pressable>
-        )}
-      </View>
+      <Pressable
+        onPress={() => {
+          triggerSelectionHaptic();
+          setExpanded((prev) => !prev);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        style={styles.expandHeader}
+      >
+        <View style={[styles.micBadge, { backgroundColor: theme.primarySoft }]}>
+          <Mic size={15} color={theme.primaryText} />
+        </View>
+        <View style={styles.headerTextWrap}>
+          <Text style={[styles.title, { color: theme.textPrimary }]}>
+            Zelf uitspreken en vergelijken
+          </Text>
+          <Text style={[styles.zoneText, { color: theme.textMuted }]}>
+            {subtitleTagNl ? `Vrijblijvend oefenen (${subtitleTagNl})` : "Vrijblijvend oefenen"}
+          </Text>
+        </View>
+        <ChevronIcon size={18} color={theme.textSecondary} />
+      </Pressable>
 
       {expanded && (
         <View style={[styles.studioBody, { borderTopColor: theme.border }]}>
-          <Text style={[styles.promptLabel, { color: theme.textPrimary }]}>{promptLabelNl}</Text>
-          {contrastTipNl ? (
-            <Text style={[styles.contrastTip, { color: theme.textSecondary }]}>
-              {contrastTipNl}
-            </Text>
-          ) : null}
-
-          <ShadowRecorderControl
-            key={shadowPrompt.id}
+          <SpeakingStudioDrawer
             prompt={shadowPrompt}
-            autoPlayNative={false}
-            showSlowOption
-            showPrePermissionCard
-            kinestheticCheckNl={kinestheticCheckNl ?? null}
-            doneLabelNl={isReferenceMode ? "Klaar" : "Zeker"}
-            needsPracticeLabelNl={isReferenceMode ? undefined : "Bewaar"}
-            onNeedsPractice={
-              isReferenceMode ? undefined : () => handleRecordOutcome("needs_practice")
-            }
-            onComplete={
-              isReferenceMode ? () => setExpanded(false) : () => handleRecordOutcome("confident")
-            }
+            promptLabelNl={promptLabelNl}
+            contrastTipNl={contrastTipNl}
+            kinestheticCheckNl={kinestheticCheckNl}
+            onComplete={() => setExpanded(false)}
           />
-
           {footerSlot}
         </View>
       )}
@@ -181,13 +79,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 10,
   },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
   expandHeader: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -202,30 +94,10 @@ const styles = StyleSheet.create({
   },
   headerTextWrap: { flex: 1, minWidth: 0, gap: 3 },
   title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
-  metaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  zoneText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11, flexShrink: 1 },
-  pinBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  zoneText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 11 },
   studioBody: {
     paddingTop: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 10,
-  },
-  promptLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  contrastTip: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: "center",
   },
 });

@@ -14,10 +14,13 @@ import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup"
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { hydrateStoreFlagsFromDb } from "../features/backup/engine/hydrateStoreFlags";
+import { startReminderSync } from "../features/reminders/engine/reminderSync";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
 
 export interface RootAppBootstrapState {
   dbReady: boolean;
+  /** False when consent and other flags could not be read, even though the database opened. */
+  storeHydrated: boolean;
   dbError: boolean;
   retryInit: () => void;
 }
@@ -29,6 +32,7 @@ export interface RootAppBootstrapState {
  */
 export function useRootAppBootstrap(): RootAppBootstrapState {
   const [dbReady, setDbReady] = useState(false);
+  const [storeHydrated, setStoreHydrated] = useState(false);
   const [dbError, setDbError] = useState(false);
   const [dbRetryToken, setDbRetryToken] = useState(0);
 
@@ -39,6 +43,7 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
 
   useEffect(() => {
     let mounted = true;
+    let stopReminderSync: (() => void) | null = null;
     try {
       purgeOrphanedTempRecordings();
     } catch {
@@ -75,6 +80,10 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         try {
           syncUserStatsFromDb();
           const { legalAccepted } = hydrateStoreFlagsFromDb();
+          if (mounted) {
+            setStoreHydrated(true);
+            stopReminderSync = startReminderSync();
+          }
           setLinkedFileListener((link) => useAppStore.getState().setLinkedProgressFile(link));
           setAfterSyncListener((pass) => void syncLinkedProgressFile(pass));
           void syncLinkedProgressFile();
@@ -101,6 +110,7 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
       setBackupWriteStatusListener(null);
       setLinkedFileListener(null);
       setAfterSyncListener(null);
+      stopReminderSync?.();
       feedbackSyncService.stopNetworkSync();
     };
   }, [dbRetryToken]);
@@ -131,5 +141,5 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
     return () => sub.remove();
   }, [dbReady]);
 
-  return { dbReady, dbError, retryInit };
+  return { dbReady, storeHydrated, dbError, retryInit };
 }

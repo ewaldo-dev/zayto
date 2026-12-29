@@ -152,8 +152,8 @@ describe("AudioIconButton", () => {
     expect(softBtn.props.accessibilityLabel).toBe("Hervat audio");
     expect(StyleSheet.flatten(softBtn.props.style)).toMatchObject({
       backgroundColor: theme.primarySoft,
-      borderColor: theme.primary,
-      borderWidth: 1,
+      borderColor: theme.primaryIndicator,
+      borderWidth: 1.5,
     });
 
     await rerender(<AudioIconButton variant="solid" paused onPress={jest.fn()} />);
@@ -172,5 +172,43 @@ describe("AudioIconButton", () => {
 
     await rerender(<AudioIconButton playing playingIcon="stop" onPress={jest.fn()} />);
     expect(getByRole("button").props.accessibilityLabel).toBe("Stop audio");
+  });
+
+  it.each([
+    ["soft", "light"],
+    ["soft", "dark"],
+    ["surface", "light"],
+    ["surface", "dark"],
+    ["elevated", "light"],
+    ["elevated", "dark"],
+  ] as const)(
+    "marks a playing %s button with a ring, not a fill, in %s mode",
+    async (variant, mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const theme = buildSuryoyeTheme(mode);
+      const { getByRole, rerender } = await render(
+        <AudioIconButton variant={variant} size="lg" onPress={jest.fn()} />
+      );
+      const idle = StyleSheet.flatten(getByRole("button").props.style);
+
+      await rerender(<AudioIconButton variant={variant} size="lg" playing onPress={jest.fn()} />);
+      expect(StyleSheet.flatten(getByRole("button").props.style)).toMatchObject({
+        backgroundColor: theme.primarySoft,
+        borderColor: theme.primaryIndicator,
+        borderWidth: 1.5,
+        width: idle.width,
+        height: idle.height,
+      });
+    }
+  );
+
+  it("drops the playing ring when disabled", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const { getByRole } = await render(<AudioIconButton playing disabled onPress={jest.fn()} />);
+    expect(StyleSheet.flatten(getByRole("button").props.style)).toMatchObject({
+      backgroundColor: theme.disabledSurface,
+      borderColor: theme.border,
+      borderWidth: 1,
+    });
   });
 });

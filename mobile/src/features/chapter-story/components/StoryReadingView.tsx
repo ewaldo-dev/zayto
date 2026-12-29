@@ -199,7 +199,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
               size="sm"
               onPress={ctrl.goToQuestions}
               accessibilityLabel="Naar begripsvragen"
-              trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+              trailingIcon={ArrowRight}
               style={styles.inlineDockBtn}
             />
           )}
@@ -211,7 +211,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
               size="sm"
               onPress={ctrl.handleRestartStory}
               accessibilityLabel="Verhaal opnieuw oefenen"
-              icon={<RotateCcw size={14} color={theme.textPrimary} />}
+              icon={RotateCcw}
               style={styles.inlineDockBtn}
             />
           )}
@@ -224,7 +224,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
             size="sm"
             onPress={ctrl.goToQuestions}
             accessibilityLabel="Terug naar vragen"
-            trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+            trailingIcon={ArrowRight}
           />
         )}
 
@@ -235,7 +235,7 @@ export const StoryReadingView: React.FC<StoryReadingViewProps> = ({
             size="sm"
             onPress={onExitToPath}
             accessibilityLabel="Terug naar leerpad"
-            trailingIcon={<ArrowRight size={16} color={theme.onPrimary} />}
+            trailingIcon={ArrowRight}
           />
         )}
       </BottomDock>

@@ -1,9 +1,8 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { AlertTriangle, RefreshCw } from "lucide-react-native";
-import { NoticeBox, Pill, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
+import { NoticeBox, Pill, PILL_ROW_HIT_SLOP, SettingsToggleRow } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SettingsToggleRow } from "../../settings/components/SettingsRow";
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import type { useLinkedFileController } from "../hooks/useLinkedFileController";
 import { describeLinkedFile, LINKED_FILE_ERRORS_NL } from "../model/backupCopy";
@@ -24,8 +23,8 @@ export function LinkedFileSection({ ctrl }: { ctrl: ReturnType<typeof useLinkedF
           icon={<RefreshCw size={19} color={theme.textSecondary} />}
           label="Bestand automatisch bijwerken"
           sublabel="Na elke les, herhaling of toets"
-          metaText={describeLinkedFile(ctrl.link)}
-          noticeText={ctrl.message?.text}
+          note={describeLinkedFile(ctrl.link)}
+          alert={ctrl.message?.text}
           value={ctrl.link !== null}
           onValueChange={(nextValue) => void ctrl.toggle(nextValue)}
           disabled={ctrl.busy}

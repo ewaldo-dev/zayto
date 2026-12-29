@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { centeredContentStyle } from "@/theme/layout";
 import { SURAYT_FONTS } from "@/theme/typography";
@@ -18,7 +19,7 @@ export interface EmptyStateViewProps {
   actionLabel?: string;
   actionVariant?: SuryoyeButtonVariant;
   actionHaptic?: SuryoyeButtonHaptic;
-  actionIcon?: React.ReactNode;
+  actionIcon?: LucideIcon;
   onAction?: () => void;
   icon?: React.ReactNode;
   testID?: string;

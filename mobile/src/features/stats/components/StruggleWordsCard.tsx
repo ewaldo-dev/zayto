@@ -50,7 +50,7 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
             accessibilityLabel="Oefen moeilijke woorden"
             haptic="impact"
             onPress={onPracticeStruggles}
-            icon={<Play size={14} color={theme.onPrimary} fill={theme.onPrimary} />}
+            icon={Play}
             style={styles.practiceBtn}
           />
 

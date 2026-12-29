@@ -63,6 +63,7 @@ jest.mock("../../../src/core/backup/progressBackupService", () => ({
   syncProgressBackupSnapshot: (opts: unknown) => mockSyncProgressBackupSnapshot(opts),
 }));
 
+const mockReadReminder = jest.fn(() => ({ preset: "evening" }));
 let mockLastSyncedAtMs: number | null = null;
 const mockSetListener = jest.fn();
 const mockSyncLinkedFile = jest.fn().mockResolvedValue(undefined);
@@ -88,6 +89,7 @@ jest.mock("../../../src/engine/tracker", () => ({
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  reminderRepository: { getState: () => mockReadReminder() },
   saveOfferRepository: { getState: () => ({ shownCount: 0, lastShownAtMs: null }) },
   studyContentRepository: {
     getOnboardingPreferences: () => ({
@@ -118,6 +120,12 @@ jest.mock("../../../src/features/feedback/engine/feedbackSyncService", () => ({
     stopNetworkSync: () => mockStopNetSync(),
     flushPending: () => mockFlushPending(),
   },
+}));
+
+const mockStopReminders = jest.fn();
+const mockStartReminders = jest.fn(() => mockStopReminders);
+jest.mock("../../../src/features/reminders/engine/reminderSync", () => ({
+  startReminderSync: () => mockStartReminders(),
 }));
 
 jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
@@ -176,6 +184,23 @@ describe("useRootAppBootstrap", () => {
     }
     expect(mockRemoveAppState).toHaveBeenCalledTimes(1);
     expect(mockStopNetSync).toHaveBeenCalledTimes(1);
+    expect(mockStartReminders).toHaveBeenCalledTimes(1);
+    expect(mockStopReminders).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports hydration separately, so taps wait when stored flags cannot be read", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const healthy = await renderHook(() => useRootAppBootstrap());
+    await waitFor(() => expect(healthy.result.current.storeHydrated).toBe(true));
+    expect(useAppStore.getState().reminder.preset).toBe("evening");
+    await healthy.unmount();
+
+    mockReadReminder.mockImplementationOnce(() => {
+      throw new Error("locked");
+    });
+    const broken = await renderHook(() => useRootAppBootstrap());
+    await waitFor(() => expect(broken.result.current.dbReady).toBe(true));
+    expect(broken.result.current.storeHydrated).toBe(false);
   });
 
   it("skips a second preference hydration when the dev seed already hydrated", async () => {

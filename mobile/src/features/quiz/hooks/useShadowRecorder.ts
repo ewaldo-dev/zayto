@@ -244,9 +244,9 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     isPreparingRef.current = true;
     let audioModeActivated = false;
     try {
+      // An earlier hint stays until this attempt ends, so the mic never moves under the finger.
       discardTrackedRecording();
       resetPlaybackUi();
-      setHintText(null);
 
       if (permissionState !== "granted") {
         isPressingRef.current = false;
@@ -390,6 +390,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     }
     setRecordedDurationMs(elapsedMs);
     setHasHeardOwnVoice(false);
+    setHintText(null);
     setTrackedRecordedUri(uri);
     try {
       await playABComparison(uri, elapsedMs);
@@ -404,6 +405,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     discardTrackedRecording();
     resetPlaybackUi();
     setHasHeardOwnVoice(false);
+    setHintText(null);
   };
 
   return {

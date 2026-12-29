@@ -166,7 +166,7 @@ export default function WelcomeBackScreen() {
           label="Verder leren"
           onPress={ctrl.handleContinue}
           variant="primary"
-          trailingIcon={<ArrowRight size={17} color={theme.onPrimary} />}
+          trailingIcon={ArrowRight}
           style={styles.primaryBtn}
         />
 
@@ -176,7 +176,7 @@ export default function WelcomeBackScreen() {
           onPress={ctrl.openResetSheet}
           variant="ghost"
           size="sm"
-          icon={<RotateCcw size={14} color={theme.textSecondary} />}
+          icon={RotateCcw}
           style={styles.resetBtn}
         />
       </View>

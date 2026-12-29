@@ -71,9 +71,10 @@ describe("ExamTopBar", () => {
     );
 
     const initialTimer = getByText("0:32");
-    expect((StyleSheet.flatten(initialTimer.props.style) as { color?: string }).color).toBe(
-      theme.textPrimary
-    );
+    expect(StyleSheet.flatten(initialTimer.props.style)).toMatchObject({
+      color: theme.textSecondary,
+      fontVariant: ["tabular-nums"],
+    });
 
     await act(async () => {
       jest.advanceTimersByTime(2_000);

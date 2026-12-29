@@ -19,6 +19,9 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerNotificationHaptic: jest.fn(),
 }));
 
+const mockPlayNative = jest.fn();
+let mockHeaderState = { hasRecording: true, isRecording: false };
+
 jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { Pressable, Text, View } =
@@ -42,10 +45,9 @@ jest.mock("../../../src/components/exercises/ShadowRecorderControl", () => {
         View,
         null,
         renderHeader?.({
-          hasRecording: true,
-          isRecording: false,
+          ...mockHeaderState,
           playbackPhase: "idle",
-          playNativeNormal: jest.fn(),
+          playNativeNormal: mockPlayNative,
         }),
         React.createElement(
           Pressable,
@@ -86,6 +88,7 @@ const WAW_SILENT_CHECK: SilentSoundCheck = {
 describe("ScriptSpeakStage reversible speaking toggle", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHeaderState = { hasRecording: true, isRecording: false };
   });
 
   test("switches to silent fallback on cant-speak and returns to recorder on can-speak-again", async () => {
@@ -208,5 +211,23 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
 
     await fireEvent.press(getByText("Ik kan weer spreken"));
     expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ["plays the example", false, 1],
+    ["stays silent while recording", true, 0],
+  ])("tapping the letter %s", async (_label, isRecording, expectedCalls) => {
+    mockHeaderState = { hasRecording: false, isRecording };
+    const { getByLabelText } = await render(
+      <ScriptSpeakStage
+        prompt={WAW_PROMPT}
+        silentMode={false}
+        onComplete={jest.fn()}
+        onMuteSpeakingSession={jest.fn()}
+      />
+    );
+
+    await fireEvent.press(getByLabelText("Tik op het teken om te luisteren"));
+    expect(mockPlayNative).toHaveBeenCalledTimes(expectedCalls);
   });
 });

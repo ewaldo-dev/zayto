@@ -186,13 +186,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
           label={revealed ? "Verberg antwoord" : "Toon antwoord"}
           variant={revealed ? "secondary" : "primary"}
           haptic="selection"
-          icon={
-            revealed ? (
-              <EyeOff size={15} color={theme.textPrimary} />
-            ) : (
-              <Eye size={15} color={theme.onPrimary} />
-            )
-          }
+          icon={revealed ? EyeOff : Eye}
           onPress={() => setRevealed((prev) => !prev)}
         />
       )}
@@ -209,9 +203,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
           onPress={() => {
             if (safeIdx > 0) onChangeIndex(safeIdx - 1);
           }}
-          icon={
-            <ChevronLeft size={16} color={safeIdx === 0 ? theme.disabledText : theme.textPrimary} />
-          }
+          icon={ChevronLeft}
           style={styles.navBtn}
         />
 
@@ -224,12 +216,7 @@ export const ExerciseFocusView: React.FC<ExerciseFocusViewProps> = ({
           onPress={() => {
             if (safeIdx < items.length - 1) onChangeIndex(safeIdx + 1);
           }}
-          trailingIcon={
-            <ChevronRight
-              size={16}
-              color={safeIdx >= items.length - 1 ? theme.disabledText : theme.textPrimary}
-            />
-          }
+          trailingIcon={ChevronRight}
           style={styles.navBtn}
         />
       </View>

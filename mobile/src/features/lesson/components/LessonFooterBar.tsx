@@ -2,7 +2,6 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { ArrowRight } from "lucide-react-native";
 import { BottomDock, SuryoyeButton } from "@suryoye-ui";
-import { useSuryoyeTheme } from "../../../theme/colors";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import { QuizFeedbackDock } from "../../quiz/components/QuizFeedbackDock";
 import { resolveQuizFeedbackContext } from "../../quiz/model/quizScriptDisplay";
@@ -21,8 +20,6 @@ interface LessonFooterBarProps {
  * no footer action.
  */
 export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) => {
-  const theme = useSuryoyeTheme();
-
   const showDock =
     step?.type === "intro" ||
     (step?.type === "sentence_build" && !ctrl.isAnswered) ||
@@ -35,7 +32,7 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
         <SuryoyeButton
           label="Begrepen"
           variant="primary"
-          trailingIcon={<ArrowRight size={18} color={theme.onPrimary} />}
+          trailingIcon={ArrowRight}
           onPress={ctrl.handleContinue}
           style={styles.fullWidthBtn}
         />

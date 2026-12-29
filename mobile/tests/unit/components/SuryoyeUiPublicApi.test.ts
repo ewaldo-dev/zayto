@@ -18,9 +18,16 @@ import type {
   SectionHeaderProps,
   SectionHeaderVariant,
   SegmentedControlOption,
+  SettingsActionRowProps,
+  SettingsTextRowProps,
+  SettingsToggleRowProps,
   SurfaceCardProps,
+  SuryoyeButtonProps,
   SuryoyeButtonVariant,
 } from "@suryoye-ui";
+
+/** Building blocks of one shared component; screens use that component instead. */
+const INTERNAL_MODULES = ["layout/ScrollOverflowHint", "overlays/BottomSheetFrame"];
 
 describe("@suryoye-ui public API", () => {
   test("exposes every pure UI component from the public barrel", () => {
@@ -42,11 +49,14 @@ describe("@suryoye-ui public API", () => {
     expect(ui.ResultHero).toBeDefined();
     expect(ui.ResultSummaryLayout).toBeDefined();
     expect(ui.ScreenTopBar).toBeDefined();
-    expect(ui.ScrollOverflowHint).toBeDefined();
     expect(ui.SectionHeader).toBeDefined();
     expect(ui.SearchField).toBeDefined();
     expect(ui.SegmentedControl).toBeDefined();
     expect(ui.SessionTopBar).toBeDefined();
+    expect(ui.SettingsActionRow).toBeDefined();
+    expect(ui.SettingsRowGroup).toBeDefined();
+    expect(ui.SettingsTextRow).toBeDefined();
+    expect(ui.SettingsToggleRow).toBeDefined();
     expect(ui.SheetActionRow).toBeDefined();
     expect(ui.SheetHeader).toBeDefined();
     expect(ui.SheetOptionRow).toBeDefined();
@@ -58,7 +68,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.WordListRow).toBeDefined();
   });
 
-  test("re-exports every .tsx file inside suryoye-ui subpackages", () => {
+  test("re-exports every .tsx file inside suryoye-ui subpackages except internal parts", () => {
     const uiRoot = path.resolve(__dirname, "../../../src/components/suryoye-ui");
     const indexSource = fs.readFileSync(path.join(uiRoot, "index.ts"), "utf8");
     const exportedPaths = new Set(
@@ -75,7 +85,8 @@ describe("@suryoye-ui public API", () => {
       }
     }
 
-    expect(tsxModules.sort()).toEqual(Array.from(exportedPaths).sort());
+    expect(INTERNAL_MODULES.filter((module) => exportedPaths.has(module))).toEqual([]);
+    expect(tsxModules.sort()).toEqual([...exportedPaths, ...INTERNAL_MODULES].sort());
   });
 
   test("exposes representative helpers and keeps shell/error UI outside the barrel", () => {
@@ -84,8 +95,6 @@ describe("@suryoye-ui public API", () => {
     expect(ui.resolvePillColors).toBeDefined();
     expect(ui.clampProgressPct).toBeDefined();
     expect(ui.computeKeyboardSpacerHeight).toBeDefined();
-    expect(ui.computeScrollOverflowHintVisible).toBeDefined();
-    expect(ui.useScrollOverflowHint).toBeDefined();
     expect("AppErrorView" in ui).toBe(false);
     expect("RootErrorBoundary" in ui).toBe(false);
     expect("RootErrorCatcher" in ui).toBe(false);
@@ -98,6 +107,7 @@ describe("@suryoye-ui public API", () => {
     const typeSurface: {
       pillProps?: PillProps;
       pillTone?: PillTone;
+      buttonProps?: SuryoyeButtonProps;
       buttonVariant?: SuryoyeButtonVariant;
       option?: SegmentedControlOption<string>;
       audioProps?: AudioIconButtonProps;
@@ -108,6 +118,9 @@ describe("@suryoye-ui public API", () => {
       noticeBoxTone?: NoticeBoxTone;
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
+      settingsActionRowProps?: SettingsActionRowProps;
+      settingsTextRowProps?: SettingsTextRowProps;
+      settingsToggleRowProps?: SettingsToggleRowProps;
       surfaceCardProps?: SurfaceCardProps;
       bottomDockProps?: BottomDockProps;
       glossaryWordDetailProps?: GlossaryWordDetailProps;

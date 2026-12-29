@@ -154,7 +154,7 @@ export const ScriptLessonBriefingView: React.FC<ScriptLessonBriefingViewProps> =
         <SuryoyeButton
           label="Start les"
           variant="primary"
-          trailingIcon={<ArrowRight size={17} color={theme.onPrimary} />}
+          trailingIcon={ArrowRight}
           onPress={onStart}
           style={styles.startBtn}
         />

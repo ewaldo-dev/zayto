@@ -55,15 +55,7 @@ export const ScriptQuizStage: React.FC<ScriptQuizStageProps> = ({
 
   return (
     <View style={styles.quizStage}>
-      {!examMode && isRetry && (
-        <Pill
-          label="HERKANSING"
-          tone="gold"
-          size="xs"
-          uppercase
-          textStyle={styles.retryBadgeText}
-        />
-      )}
+      {!examMode && isRetry && <Pill label="HERKANSING" tone="gold" size="xs" uppercase />}
 
       <View style={styles.promptWrap}>
         <Text
@@ -94,7 +86,6 @@ export const ScriptQuizStage: React.FC<ScriptQuizStageProps> = ({
             accessibilityLabel={examMode ? "Opnieuw afspelen" : "Speel af"}
             onPress={handlePlayAudio}
             style={styles.audioTrigger}
-            textStyle={styles.audioTriggerText}
           />
         )}
       </View>
@@ -115,10 +106,6 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     gap: 18,
-  },
-  retryBadgeText: {
-    fontSize: 10,
-    letterSpacing: 0.8,
   },
   promptWrap: {
     alignItems: "center",
@@ -144,8 +131,5 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginTop: 4,
     gap: 8,
-  },
-  audioTriggerText: {
-    fontSize: 14,
   },
 });

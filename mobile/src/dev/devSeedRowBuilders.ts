@@ -1,4 +1,5 @@
 import { dailyActivity, examResults, SkillPillar, srsCards, srsReviewLogs } from "../db/schema";
+import { toLocalIsoDate } from "../core/utils/localDate";
 import { isScriptVariantLetter, ScriptItemKind } from "../engine/scriptItemKind";
 import { SCRIPT_LESSONS } from "../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
@@ -21,17 +22,10 @@ export interface ScriptVowelMeta {
   latinValue: string | null;
 }
 
-function formatIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function addDaysToDate(baseDate: Date, deltaDays: number): string {
   const copy = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
   copy.setDate(copy.getDate() + deltaDays);
-  return formatIsoDate(copy);
+  return toLocalIsoDate(copy);
 }
 
 export function appendChapterWordRows(
@@ -448,7 +442,7 @@ export function buildDailyActivityRows(
     }
     if (todayXp > 0) {
       rows.push({
-        dateIso: formatIsoDate(nowDate),
+        dateIso: toLocalIsoDate(nowDate),
         studySeconds: Math.max(60, Math.round(todayXp * 2)),
         reviewsCompleted: Math.max(1, Math.round(todayXp / 8)),
         lessonsCompleted: 1,
@@ -490,7 +484,7 @@ export function buildDailyActivityRows(
 
   if (todayXp > 0) {
     rows.push({
-      dateIso: formatIsoDate(nowDate),
+      dateIso: toLocalIsoDate(nowDate),
       studySeconds: Math.max(60, Math.round(todayXp * 2)),
       reviewsCompleted: Math.max(1, Math.round(todayXp / 8)),
       lessonsCompleted: 1,

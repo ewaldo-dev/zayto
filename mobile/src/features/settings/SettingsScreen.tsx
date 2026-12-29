@@ -19,7 +19,13 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react-native";
-import { NoticeBox, OpenSettingsButton, Pill } from "@suryoye-ui";
+import {
+  NoticeBox,
+  OpenSettingsButton,
+  Pill,
+  SettingsActionRow,
+  SettingsToggleRow,
+} from "@suryoye-ui";
 import {
   PREFERENCE_PAUSED_HINT_NL,
   PREFERENCE_PAUSED_STATUS_NL,
@@ -36,9 +42,9 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
+import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
-import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
@@ -51,6 +57,9 @@ import { useSettingsController } from "./hooks/useSettingsController";
 export default function SettingsScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
+  const pausedAlert = ctrl.reviewSilentMode
+    ? `${PREFERENCE_PAUSED_STATUS_NL}. ${PREFERENCE_PAUSED_HINT_NL}.`
+    : undefined;
   const scriptModeSublabel = `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
 
   return (
@@ -74,7 +83,6 @@ export default function SettingsScreen() {
             sublabel={SILENT_MODE_SUBLABEL_NL}
             value={ctrl.reviewSilentMode}
             onValueChange={ctrl.handleToggleSilentMode}
-            accessibilityLabel={SILENT_MODE_LABEL_NL}
           />
           <SettingsActionRow
             icon={
@@ -88,11 +96,9 @@ export default function SettingsScreen() {
             }
             label={SPEAKING_SETTINGS_TITLE_NL}
             sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
-            statusText={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_STATUS_NL : undefined}
+            alert={pausedAlert}
             disabled={ctrl.reviewSilentMode}
-            accessibilityHint={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_HINT_NL : undefined}
             onPress={ctrl.openSpeakingSheet}
-            showDivider
           />
           <SettingsToggleRow
             icon={
@@ -109,18 +115,15 @@ export default function SettingsScreen() {
             value={ctrl.scriptAutoPlayAudio}
             onValueChange={ctrl.handleToggleAutoPlayAudio}
             disabled={ctrl.reviewSilentMode}
-            statusText={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_STATUS_NL : undefined}
-            accessibilityLabel="Geluid automatisch afspelen"
-            accessibilityHint={ctrl.reviewSilentMode ? PREFERENCE_PAUSED_HINT_NL : undefined}
-            showDivider
+            alert={pausedAlert}
           />
           <SettingsActionRow
             icon={<BookOpen size={19} color={theme.textSecondary} />}
             label={SCRIPT_MODE_SETTING_TITLE_NL}
             sublabel={scriptModeSublabel}
             onPress={ctrl.openScriptModeSheet}
-            showDivider
           />
+          {!ctrl.isWeb ? <ReminderSettingsRow /> : null}
         </SettingsSection>
 
         {ctrl.micRevokedNotice ? (
@@ -145,7 +148,7 @@ export default function SettingsScreen() {
               icon={<HardDrive size={19} color={theme.primaryText} />}
               label={BACKUP_SCREEN_TITLE_NL}
               sublabel="Zelf opslaan en terugzetten"
-              statusText={ctrl.backupStatusText}
+              alert={ctrl.backupStatusText}
               onPress={ctrl.openBackup}
             />
           </SettingsSection>
@@ -168,7 +171,6 @@ export default function SettingsScreen() {
               label="Schudden voor feedback"
               value={ctrl.shakeEnabled}
               onValueChange={ctrl.handleToggleShake}
-              showDivider
             />
           ) : null}
           <SettingsActionRow
@@ -176,8 +178,6 @@ export default function SettingsScreen() {
             label="Ondersteuning"
             onPress={() => ctrl.openUrl(LEGAL_URLS.support)}
             trailing="external"
-            accessibilityRole="link"
-            showDivider
           />
         </SettingsSection>
 
@@ -214,26 +214,22 @@ export default function SettingsScreen() {
         <SettingsSection title="Over Zayto">
           {ctrl.canReviewInStore ? (
             <SettingsActionRow
-              icon={<Star size={15} color={theme.primaryText} fill={theme.primaryText} />}
+              icon={<Star size={19} color={theme.primaryText} />}
               label={ctrl.storeReviewCopy.ctaTitle}
               sublabel={ctrl.storeReviewCopy.ctaSubtitle}
               onPress={ctrl.openStoreReview}
               trailing="external"
-              accessibilityRole="link"
-              emphasis="accent"
             />
           ) : null}
           <SettingsActionRow
             icon={<Info size={19} color={theme.textSecondary} />}
             label="Over Zayto en bronnen"
             onPress={ctrl.openAbout}
-            showDivider={ctrl.canReviewInStore}
           />
           <SettingsActionRow
             icon={<BookOpen size={19} color={theme.textSecondary} />}
             label="Open-source licenties"
             onPress={ctrl.openLicenses}
-            showDivider
           />
           <SettingsActionRow
             icon={<GitHubIcon color={theme.textSecondary} />}
@@ -241,8 +237,6 @@ export default function SettingsScreen() {
             sublabel="Zayto is open source"
             onPress={() => ctrl.openUrl(SOURCE_URLS.githubRepo)}
             trailing="external"
-            accessibilityRole="link"
-            showDivider
           />
         </SettingsSection>
 
@@ -251,31 +245,26 @@ export default function SettingsScreen() {
             icon={<ShieldCheck size={19} color={theme.textSecondary} />}
             label="Anonieme crashrapporten"
             sublabel="Helpt fouten oplossen via Sentry EU (zonder persoonsgegevens)"
-            helperText="Ben je jonger dan 16 jaar? Vraag eerst toestemming aan een ouder of verzorger."
-            noticeText={
+            note="Ben je jonger dan 16 jaar? Vraag eerst toestemming aan een ouder of verzorger."
+            alert={
               ctrl.needsRestart
                 ? "Volledige crashrapportage is actief na opnieuw opstarten van de app."
                 : undefined
             }
             value={ctrl.crashReportingEnabled}
             onValueChange={ctrl.handleToggleCrashReporting}
-            accessibilityLabel="Anonieme crashrapporten"
           />
           <SettingsActionRow
             icon={<FileText size={19} color={theme.textSecondary} />}
             label="Privacyverklaring"
             onPress={() => ctrl.openUrl(LEGAL_URLS.privacyPolicy)}
             trailing="external"
-            accessibilityRole="link"
-            showDivider
           />
           <SettingsActionRow
             icon={<Scale size={19} color={theme.textSecondary} />}
             label="Gebruikersvoorwaarden"
             onPress={() => ctrl.openUrl(LEGAL_URLS.termsOfUse)}
             trailing="external"
-            accessibilityRole="link"
-            showDivider
           />
         </SettingsSection>
 

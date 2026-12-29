@@ -11,6 +11,7 @@ import {
 } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { SURAYT_FONTS } from "../../../src/theme/typography";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerSelectionHaptic: jest.fn(),
@@ -31,6 +32,25 @@ describe("Pill", () => {
     const { getByText, queryByRole } = await render(<Pill label="Record 92%" tone="olive" />);
     expect(getByText("Record 92%")).toBeTruthy();
     expect(queryByRole("button")).toBeNull();
+  });
+
+  it("keeps Latin digits tabular and leaves Serto labels on their own typography", async () => {
+    const { getByText } = await render(
+      <>
+        <Pill label="4:23" />
+        <Pill label="ܫܠܡܐ" />
+      </>
+    );
+    expect(StyleSheet.flatten(getByText("4:23").props.style).fontVariant).toEqual(["tabular-nums"]);
+
+    const serto = StyleSheet.flatten(getByText("\u2009ܫܠܡܐ\u2009").props.style);
+    expect(serto).toMatchObject({
+      fontFamily: SURAYT_FONTS.sertoRegular,
+      fontSize: 17,
+      includeFontPadding: true,
+      paddingHorizontal: 2,
+    });
+    expect(serto.fontVariant).toBeUndefined();
   });
 
   it("renders icons and supports uppercase styling", async () => {
@@ -221,6 +241,17 @@ describe("Pill", () => {
     expect(selectedStyle.borderWidth).toBe(1);
     expect(selectedStyle.opacity).toBe(1);
     expect(selectedLabel.color).toBe(theme.textSecondary);
+  });
+
+  it("borders the primary tone with the same indicator token as a playing audio button", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const theme = buildSuryoyeTheme(mode);
+      expect(resolvePillColors("primary", theme)).toEqual({
+        bg: theme.primarySoft,
+        text: theme.primaryText,
+        border: theme.primaryIndicator,
+      });
+    }
   });
 
   describe("solid score tones", () => {

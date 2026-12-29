@@ -2,7 +2,6 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { RotateCcw } from "lucide-react-native";
 import { BottomDock, SuryoyeButton } from "@suryoye-ui";
-import { useSuryoyeTheme } from "../../../theme/colors";
 
 interface WritingActionBarProps {
   hasInk: boolean;
@@ -24,8 +23,6 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
   onReset,
   onPrimaryPress,
 }) => {
-  const theme = useSuryoyeTheme();
-
   return (
     <BottomDock>
       <View style={styles.row}>
@@ -35,7 +32,7 @@ export const WritingActionBar: React.FC<WritingActionBarProps> = ({
           size="sm"
           disabled={!hasInk}
           accessibilityLabel="Wissen"
-          icon={<RotateCcw size={18} color={hasInk ? theme.textPrimary : theme.disabledText} />}
+          icon={RotateCcw}
           onPress={onReset}
         />
 

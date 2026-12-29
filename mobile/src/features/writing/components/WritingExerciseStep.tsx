@@ -193,9 +193,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             disabled={!ctrl.hasInk}
             onPress={ctrl.resetCanvas}
             accessibilityLabel="Wissen"
-            icon={
-              <RotateCcw size={16} color={ctrl.hasInk ? theme.textPrimary : theme.disabledText} />
-            }
+            icon={RotateCcw}
           />
 
           {attempts >= 1 && ctrl.evaluation && ctrl.evaluation.tier !== "pass" && (

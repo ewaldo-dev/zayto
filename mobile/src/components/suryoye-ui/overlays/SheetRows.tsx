@@ -36,7 +36,11 @@ export const SheetOptionRow: React.FC<SheetOptionRowProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
-  const baseState = accessibilityRole === "switch" ? { checked: selected } : { selected };
+  // Android announces a radio through `checked`; iOS reads `selected`.
+  const baseState = {
+    ...(accessibilityRole !== "switch" && { selected }),
+    ...(accessibilityRole !== "button" && { checked: selected }),
+  };
   const accessibilityState = disabled ? { ...baseState, disabled: true } : baseState;
   const disabledColor = selected ? theme.textSecondary : theme.disabledText;
   const textColor = disabled ? disabledColor : theme.textPrimary;

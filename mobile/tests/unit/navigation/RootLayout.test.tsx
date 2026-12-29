@@ -26,8 +26,21 @@ jest.mock("react-native-gesture-handler", () => ({
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 48, bottom: 20, left: 32 }),
 }));
+let mockStoreHydrated = true;
+const mockReminderTapHandler = jest.fn();
+jest.mock("../../../src/features/reminders/components/ReminderTapHandler", () => ({
+  ReminderTapHandler: ({ isReady }: { isReady: boolean }) => {
+    mockReminderTapHandler(isReady);
+    return null;
+  },
+}));
 jest.mock("../../../src/hooks/useRootAppBootstrap", () => ({
-  useRootAppBootstrap: () => ({ dbReady: true, dbError: null, retryInit: jest.fn() }),
+  useRootAppBootstrap: () => ({
+    dbReady: true,
+    storeHydrated: mockStoreHydrated,
+    dbError: null,
+    retryInit: jest.fn(),
+  }),
 }));
 jest.mock("../../../src/components/shell/AudioErrorBanner", () => ({
   AudioErrorBanner: () => null,
@@ -57,9 +70,19 @@ describe("RootLayout safe areas", () => {
     expect(tabs?.[0].options.contentStyle).toEqual({ backgroundColor: background });
   });
 
-  it("turns off swipe-back on the save step, so leaving always continues the lesson", async () => {
+  it.each(["save-progress", "reminder-offer"])(
+    "turns off swipe-back on %s, so leaving always continues the lesson",
+    async (name) => {
+      await render(<RootLayout />);
+      const screen = mockScreenProps.mock.calls.find(([props]) => props.name === name);
+      expect(screen?.[0].options.gestureEnabled).toBe(false);
+    }
+  );
+
+  it.each([true, false])("handles reminder taps only after hydration: %s", async (hydrated) => {
+    mockStoreHydrated = hydrated;
     await render(<RootLayout />);
-    const save = mockScreenProps.mock.calls.find(([props]) => props.name === "save-progress");
-    expect(save?.[0].options.gestureEnabled).toBe(false);
+    expect(mockReminderTapHandler).toHaveBeenLastCalledWith(hydrated);
+    mockStoreHydrated = true;
   });
 });
