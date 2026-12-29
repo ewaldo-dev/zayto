@@ -39,8 +39,15 @@ let isDirty = false;
 let lastSyncedSignature: string | null = null;
 let isSyncInFlight = false;
 let pendingSyncOptions: SyncProgressBackupOptions | null = null;
+/** What one sync pass computed. `payload` is null when nothing had to be exported. */
+export interface ProgressSyncPass {
+  signature: string;
+  payload: ProgressBackupPayload | null;
+}
+
 let deferredHandle: { cancel?: () => void } | null = null;
-let afterSyncListener: (() => void) | null = null;
+let afterSyncListener: ((pass: ProgressSyncPass | null) => void) | null = null;
+let lastPass: ProgressSyncPass | null = null;
 let writeStatusListener: ((failed: boolean) => void) | null = null;
 
 /**
@@ -50,8 +57,13 @@ export function setBackupWriteStatusListener(listener: ((failed: boolean) => voi
   writeStatusListener = listener;
 }
 
-/** Registers follow-up work for every save point, whether or not the snapshot changed. */
-export function setAfterSyncListener(listener: (() => void) | null): void {
+/**
+ * Registers follow-up work for every save point, whether or not the snapshot changed. The
+ * listener gets what this pass already computed; it is only current during that same call.
+ */
+export function setAfterSyncListener(
+  listener: ((pass: ProgressSyncPass | null) => void) | null
+): void {
   afterSyncListener = listener;
 }
 
@@ -229,6 +241,7 @@ export function reconcileBackupOnStartup(
 }
 
 function executeSyncPass(options: SyncProgressBackupOptions): number | null {
+  lastPass = null;
   const checkpointMode = options.checkpointMode ?? "PASSIVE";
   checkpointDatabaseWal(checkpointMode);
 
@@ -243,6 +256,7 @@ function executeSyncPass(options: SyncProgressBackupOptions): number | null {
   if (isSnapshotAwaitingChoice()) return null;
 
   const currentSignature = progressBackupRepository.getProgressStateSignature();
+  lastPass = { signature: currentSignature, payload: null };
   const snapshotExists = backupSnapshotFileExists();
   if (!options.force && !isDirty && snapshotExists && currentSignature === lastSyncedSignature) {
     return null;
@@ -255,6 +269,7 @@ function executeSyncPass(options: SyncProgressBackupOptions): number | null {
 
   const exportedAtMs = Math.floor(options.nowMs ?? Date.now());
   const payload = progressBackupRepository.exportProgressSnapshot(exportedAtMs);
+  lastPass = { signature: currentSignature, payload };
 
   if (!hasRestoredLearningProgress(payload)) {
     // Safety invariant: a fresh install without learning progress never writes a snapshot,
@@ -303,7 +318,9 @@ export function syncProgressBackupSnapshot(options: SyncProgressBackupOptions = 
     }
   } finally {
     isSyncInFlight = false;
-    afterSyncListener?.();
+    const pass = lastPass;
+    lastPass = null;
+    afterSyncListener?.(pass);
   }
   return lastResult;
 }

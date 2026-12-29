@@ -5,6 +5,7 @@ import {
   LinkedProgressFile,
   serializeProgressBackup,
 } from "./progressBackupModel";
+import type { ProgressSyncPass } from "./progressBackupService";
 import {
   createLinkedDocument,
   releaseLinkedDocument,
@@ -17,7 +18,8 @@ const LINKED_FILE_MIME_TYPE = "application/json";
 export type LinkProgressFileResult = "linked" | "cancelled" | "failed" | "empty" | "not_supported";
 
 let changeListener: ((link: LinkedProgressFile | null) => void) | null = null;
-let inFlight: Promise<void> | null = null;
+let isSyncing = false;
+let inFlight: Promise<void> = Promise.resolve();
 let rerunRequested = false;
 
 /** Android only: iOS offers no lasting write access to a picked file through Expo. */
@@ -80,13 +82,13 @@ export async function unlinkProgressFile(): Promise<void> {
   }
 }
 
-async function writeCurrentProgress(): Promise<void> {
+async function writeCurrentProgress(pass?: ProgressSyncPass | null): Promise<void> {
   const link = progressBackupRepository.getLinkedProgressFile();
   if (!link) return;
-  const signature = progressBackupRepository.getProgressStateSignature();
+  const signature = pass?.signature ?? progressBackupRepository.getProgressStateSignature();
   if (link.error === null && link.signature === signature) return;
   const nowMs = Date.now();
-  const payload = progressBackupRepository.exportProgressSnapshot(nowMs);
+  const payload = pass?.payload ?? progressBackupRepository.exportProgressSnapshot(nowMs);
   // An empty database must never replace progress in the learner's own file.
   if (!hasRestoredLearningProgress(payload)) return;
 
@@ -99,30 +101,37 @@ async function writeCurrentProgress(): Promise<void> {
   );
 }
 
+async function runLinkedSync(pass?: ProgressSyncPass | null): Promise<void> {
+  try {
+    let current = pass;
+    do {
+      rerunRequested = false;
+      await writeCurrentProgress(current);
+      // Progress may have changed while writing, so a repeat always reads it again.
+      current = null;
+    } while (rerunRequested);
+  } catch (err) {
+    console.warn("Failed to update the linked progress file:", err);
+  } finally {
+    isSyncing = false;
+  }
+}
+
 /**
  * Brings the linked file up to date when progress changed. Safe to call at every save point:
  * overlapping calls are coalesced, and the stored signature only changes after a verified
  * write, so an interrupted write is repeated at the next save point or app start.
+ *
+ * `pass` is what the automatic copy just computed. It is used before this function returns,
+ * so it can never be older than the database.
  */
-export function syncLinkedProgressFile(): Promise<void> {
+export function syncLinkedProgressFile(pass?: ProgressSyncPass | null): Promise<void> {
   if (!isLinkedProgressFileSupported()) return Promise.resolve();
-  if (inFlight) {
+  if (isSyncing) {
     rerunRequested = true;
     return inFlight;
   }
-  inFlight = (async () => {
-    // Yield first, so `inFlight` is set before any work can trigger another sync.
-    await Promise.resolve();
-    try {
-      do {
-        rerunRequested = false;
-        await writeCurrentProgress();
-      } while (rerunRequested);
-    } catch (err) {
-      console.warn("Failed to update the linked progress file:", err);
-    } finally {
-      inFlight = null;
-    }
-  })();
+  isSyncing = true;
+  inFlight = runLinkedSync(pass);
   return inFlight;
 }

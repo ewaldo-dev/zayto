@@ -19,13 +19,17 @@ jest.mock("../../../src/core/backup/zaytoFilesModule", () => ({
 let mockStoredLink: LinkedProgressFile | null = null;
 let mockSignature = "sig-1";
 let mockXp = 40;
+const mockReads = jest.fn();
 jest.mock("../../../src/core/db/repositories", () => ({
   progressBackupRepository: {
     getLinkedProgressFile: () => mockStoredLink,
     setLinkedProgressFile: (link: LinkedProgressFile | null) => {
       mockStoredLink = link;
     },
-    getProgressStateSignature: () => mockSignature,
+    getProgressStateSignature: () => {
+      mockReads("signature");
+      return mockSignature;
+    },
     exportProgressSnapshot: (nowMs: number) => ({
       schemaVersion: 1,
       exportedAtMs: nowMs,
@@ -111,13 +115,27 @@ describe("linkedProgressFile", () => {
     expect(mockStoredLink).toMatchObject({ signature: "sig-2", error: null });
   });
 
+  test("reuses what the automatic copy just computed", async () => {
+    await syncLinkedProgressFile({ signature: "sig-2", payload: null });
+    expect(mockReads).not.toHaveBeenCalled();
+    expect(mockStoredLink?.signature).toBe("sig-2");
+  });
+
+  test("recovers after a write that timed out", async () => {
+    mockWrite.mockResolvedValueOnce("failed");
+    await syncLinkedProgressFile();
+    expect(mockStoredLink).toMatchObject({ error: "failed", writtenAtMs: 1 });
+    await syncLinkedProgressFile();
+    expect(mockStoredLink).toMatchObject({ signature: "sig-2", error: null });
+  });
+
   test("picks up progress made while a write is running", async () => {
     mockWrite.mockImplementationOnce(async () => {
       mockSignature = "sig-3";
-      void syncLinkedProgressFile();
+      void syncLinkedProgressFile({ signature: "outdated", payload: null });
       return "saved";
     });
-    await syncLinkedProgressFile();
+    await syncLinkedProgressFile({ signature: "sig-2", payload: null });
     expect(mockWrite).toHaveBeenCalledTimes(2);
     expect(mockStoredLink?.signature).toBe("sig-3");
   });

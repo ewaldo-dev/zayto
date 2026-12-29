@@ -89,7 +89,7 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
           syncUserStatsFromDb();
           const { legalAccepted } = hydrateStoreFlagsFromDb();
           setLinkedFileListener((link) => useAppStore.getState().setLinkedProgressFile(link));
-          setAfterSyncListener(() => void syncLinkedProgressFile());
+          setAfterSyncListener((pass) => void syncLinkedProgressFile(pass));
           void syncLinkedProgressFile();
           const store = useAppStore.getState();
           store.setCloudBackupEnabled(backupStartup.backupEnabled);
