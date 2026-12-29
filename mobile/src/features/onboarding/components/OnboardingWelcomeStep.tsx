@@ -74,11 +74,7 @@ export function OnboardingWelcomeStep({
         </Pressable>
 
         <View style={styles.consentLinksRow}>
-          <Pressable
-            onPress={onOpenPrivacy}
-            accessibilityRole="link"
-            style={styles.consentLinkBtn}
-          >
+          <Pressable onPress={onOpenPrivacy} accessibilityRole="link" style={styles.consentLinkBtn}>
             <Text style={[styles.consentLink, { color: theme.primaryText }]}>
               Privacyverklaring
             </Text>

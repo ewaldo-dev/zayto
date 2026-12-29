@@ -5,14 +5,7 @@ import { useRouter } from "expo-router";
 import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
 import { progressBackupRepository } from "../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
-import {
-  BookOpen,
-  CheckCircle2,
-  ChevronRight,
-  Flame,
-  Layers,
-  Settings,
-} from "lucide-react-native";
+import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers, Settings } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { useAppStore } from "../../store/useAppStore";

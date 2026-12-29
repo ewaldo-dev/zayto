@@ -125,9 +125,7 @@ export interface UseDashboardSnapshotOptions {
  * and refreshes on tab focus. Live exam countdown ticking is owned locally by
  * `ResumeExamHeroCard`, which invokes `refreshSnapshot()` once on timer expiry.
  */
-export function useDashboardSnapshot(
-  options: UseDashboardSnapshotOptions = {}
-): DashboardSnapshot {
+export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}): DashboardSnapshot {
   const enabled = options.enabled ?? true;
   const [raw, setRaw] = useState<RawDashboardData>(() =>
     enabled ? readRawDashboardData() : createEmptyRawDashboardData()
@@ -138,7 +136,9 @@ export function useDashboardSnapshot(
     if (!enabled) return;
     try {
       syncUserStatsFromDb();
-      useAppStore.getState().setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
+      useAppStore
+        .getState()
+        .setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
     } catch {
       // Ignore transient sync errors on initial DB bootstrap
     }

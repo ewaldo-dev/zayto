@@ -139,7 +139,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           />
         )
       }
-      dailyInlineStatus={showScriptProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined}
+      dailyInlineStatus={
+        showScriptProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined
+      }
       actions={
         <>
           {isSpeakingCatchUpMode ? (

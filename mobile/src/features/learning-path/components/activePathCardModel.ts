@@ -83,7 +83,8 @@ export function buildChapterActiveCardModel(input: ChapterActiveCardInput): Acti
 
   const hasProgress = learnedWords > 0;
   const cleanedSerto = cleanSertoDisplay(titleSuraytSerto);
-  const isFinalRound = roundMeta.totalRounds === 1 || roundMeta.currentRound >= roundMeta.totalRounds;
+  const isFinalRound =
+    roundMeta.totalRounds === 1 || roundMeta.currentRound >= roundMeta.totalRounds;
 
   return {
     tone: "primary",

@@ -1,4 +1,7 @@
-import { findLearningPhaseForOrder, getDisplayPhaseNumber } from "../../../src/engine/learningPathMeta";
+import {
+  findLearningPhaseForOrder,
+  getDisplayPhaseNumber,
+} from "../../../src/engine/learningPathMeta";
 
 describe("visible phase numbering for lesson hero cards", () => {
   test.each([

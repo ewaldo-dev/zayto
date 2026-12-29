@@ -43,9 +43,7 @@ export function OnboardingReadyStep({
   const osBackupLabel = Platform.OS === "ios" ? "iCloud-back-up" : "Google-back-up";
   const titleText = profile === "reader" ? "Klaar voor je leestest" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
-  const audioSublabel = autoPlay
-    ? "Spreekt woorden direct uit"
-    : "Alleen afspelen wanneer je tikt";
+  const audioSublabel = autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt";
   const backupSublabel = cloudBackupEnabled
     ? `Via je eigen ${osBackupLabel}`
     : "Uitgeschakeld, blijft alleen op dit toestel";

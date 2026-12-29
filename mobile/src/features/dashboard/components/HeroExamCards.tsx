@@ -25,7 +25,9 @@ export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({
   const notifiedExpiryRef = useRef<string | null>(null);
   const deadlineMs = action.session.startedAt + action.session.timeLimitSec * 1000;
   const remainingSec =
-    tickNowMs === null ? action.remainingSec : Math.max(0, Math.ceil((deadlineMs - tickNowMs) / 1000));
+    tickNowMs === null
+      ? action.remainingSec
+      : Math.max(0, Math.ceil((deadlineMs - tickNowMs) / 1000));
 
   useEffect(() => {
     notifiedExpiryRef.current = null;
