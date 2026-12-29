@@ -16,7 +16,6 @@ interface DictionaryHeaderProps {
   activeFilter: DictionaryFilter;
   hasActiveOptions: boolean;
   recentSearches: string[];
-  hideTitle?: boolean;
   onChangeQuery: (text: string) => void;
   onSubmitSearch: (term: string) => void;
   onSelectSuggestion: (term: string) => void;
@@ -25,8 +24,8 @@ interface DictionaryHeaderProps {
 }
 
 /**
- * Minimal two-layer fixed header for the Reference (Naslag) screen:
- * a single title/count/options bar and a clean bilingual search input.
+ * Fixed header of the dictionary section: a word count/options bar and a clean
+ * bilingual search input.
  */
 export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   query,
@@ -35,7 +34,6 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   activeFilter,
   hasActiveOptions,
   recentSearches,
-  hideTitle = false,
   onChangeQuery,
   onSubmitSearch,
   onSelectSuggestion,
@@ -54,15 +52,8 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
-        {!hideTitle ? (
-          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Naslag</Text>
-        ) : (
-          <Text style={[styles.countText, { color: theme.textMuted }]}>{countLabel}</Text>
-        )}
+        <Text style={[styles.countText, { color: theme.textMuted }]}>{countLabel}</Text>
         <View style={styles.titleRight}>
-          {!hideTitle && (
-            <Text style={[styles.countText, { color: theme.textMuted }]}>{countLabel}</Text>
-          )}
           <Pressable
             onPress={() => {
               triggerSelectionHaptic();
@@ -173,10 +164,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 8,
-  },
-  screenTitle: {
-    fontSize: 22,
-    fontFamily: SURAYT_FONTS.latinBold,
   },
   titleRight: {
     flexDirection: "row",

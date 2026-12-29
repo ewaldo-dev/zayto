@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { AlertCircle, ArrowRight, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
-import { CARD_SHADOW, LETTER_SPACING } from "../../theme/tokens";
+import { CARD_SHADOW } from "../../theme/tokens";
 import { preventOrphanWrap } from "../../theme/typography";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../core/preferences/userPreferencesActions";
@@ -18,7 +18,7 @@ import {
   studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
-import { Pill, SurfaceCard } from "@suryoye-ui";
+import { Pill, SurfaceCard, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
@@ -145,18 +145,14 @@ export default function ReviewLobbyScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          isCompactHeight && styles.scrollContentCompact,
-          vm.isEmptyState && styles.scrollContentEmpty,
-        ]}
+        contentContainerStyle={[styles.scrollContent, vm.isEmptyState && styles.scrollContentEmpty]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.headerBlock, isCompactHeight && styles.headerBlockCompact]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Oefenen</Text>
-
-            {vm.showSoundToggle && (
+        <TabScreenHeader
+          title="Oefenen"
+          subtitle={vm.headerSubtitle}
+          right={
+            vm.showSoundToggle ? (
               <Pill
                 testID="review-sound-pill"
                 label={reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
@@ -174,12 +170,9 @@ export default function ReviewLobbyScreen() {
                   )
                 }
               />
-            )}
-          </View>
-          <Text style={[styles.screenSubtitle, { color: theme.textSecondary }]}>
-            {vm.headerSubtitle}
-          </Text>
-        </View>
+            ) : null
+          }
+        />
 
         {totalDueCount > 0 ? (
           <ReviewDueHeroCard
@@ -255,40 +248,11 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scrollContent: {
     ...centeredContentStyle,
-    paddingHorizontal: 18,
-    paddingTop: 12,
+    paddingHorizontal: 16,
     paddingBottom: 32,
-  },
-  scrollContentCompact: {
-    paddingTop: 8,
   },
   scrollContentEmpty: {
     flexGrow: 1,
-  },
-  headerBlock: {
-    marginBottom: 18,
-  },
-  headerBlockCompact: {
-    marginBottom: 12,
-  },
-  headerRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 10,
-  },
-  screenTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 24,
-    letterSpacing: LETTER_SPACING.screenTitle,
-    flexShrink: 1,
-  },
-  screenSubtitle: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 4,
   },
   emptyCenterWrap: {
     flex: 1,

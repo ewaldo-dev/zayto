@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Settings } from "lucide-react-native";
-import { PressableScale } from "@suryoye-ui";
+import { PressableScale, TabScreenHeader } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -22,21 +22,23 @@ export default function StatsScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Voortgang</Text>
-          <PressableScale
-            onPress={() => {
-              triggerSelectionHaptic();
-              router.push("/settings");
-            }}
-            activeScale={0.94}
-            accessibilityRole="button"
-            accessibilityLabel="Instellingen"
-            style={styles.settingsBtn}
-          >
-            <Settings size={22} color={theme.textPrimary} />
-          </PressableScale>
-        </View>
+        <TabScreenHeader
+          title="Voortgang"
+          right={
+            <PressableScale
+              onPress={() => {
+                triggerSelectionHaptic();
+                router.push("/settings");
+              }}
+              activeScale={0.94}
+              accessibilityRole="button"
+              accessibilityLabel="Instellingen"
+              style={styles.settingsBtn}
+            >
+              <Settings size={22} color={theme.textPrimary} />
+            </PressableScale>
+          }
+        />
 
         <RankHeroCard
           levelProgress={ctrl.levelProgress}
@@ -108,19 +110,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     ...centeredContentStyle,
     paddingHorizontal: 16,
-    paddingTop: 12,
     paddingBottom: 32,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 14,
-  },
-  screenTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 28,
-    letterSpacing: LETTER_SPACING.screenTitle,
   },
   settingsBtn: {
     width: 44,

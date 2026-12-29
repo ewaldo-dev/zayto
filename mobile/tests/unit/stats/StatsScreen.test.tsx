@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { ScriptMasteryBreakdown, VocabularyBreakdown } from "../../../src/core/db/repositories";
 import StatsScreen from "../../../src/features/stats/StatsScreen";
@@ -99,6 +100,19 @@ jest.mock("../../../src/features/stats/hooks/useStatsController", () => ({
 describe("StatsScreen shortcut script stage", () => {
   beforeEach(() => {
     mockPush.mockClear();
+  });
+
+  test("keeps a 44x44 settings button in the tab header that opens settings", async () => {
+    const { getByLabelText } = await render(<StatsScreen />);
+    const settingsBtn = getByLabelText("Instellingen");
+    const style = StyleSheet.flatten(settingsBtn.props.style);
+
+    expect(style.width).toBeGreaterThanOrEqual(44);
+    expect(style.height).toBeGreaterThanOrEqual(44);
+
+    await fireEvent.press(settingsBtn);
+
+    expect(mockPush).toHaveBeenCalledWith("/settings");
   });
 
   test("navigates to the alphabet practice route from Alfabet oefenen", async () => {

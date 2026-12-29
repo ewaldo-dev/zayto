@@ -47,6 +47,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.SummaryStatTile).toBeDefined();
     expect(ui.SurfaceCard).toBeDefined();
     expect(ui.SuryoyeButton).toBeDefined();
+    expect(ui.TabScreenHeader).toBeDefined();
     expect(ui.WordListRow).toBeDefined();
   });
 

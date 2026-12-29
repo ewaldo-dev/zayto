@@ -26,3 +26,4 @@ export * from "./layout/ScrollOverflowHint";
 export * from "./layout/SectionHeader";
 export * from "./layout/SessionTopBar";
 export * from "./layout/SurfaceCard";
+export * from "./layout/TabScreenHeader";
