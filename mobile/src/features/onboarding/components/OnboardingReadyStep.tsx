@@ -12,11 +12,11 @@ const DIVIDER_INSET = ROW_PADDING_H + ICON_SLOT_WIDTH + ROW_GAP;
 
 const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
   beginner:
-    "Je begint bij de basis van het Serto-schrift. Je kunt dit altijd aanpassen in Instellingen.",
+    "Je begint bij de basis van het Serto-schrift. Je voorkeuren hieronder pas je later altijd aan in instellingen.",
   heritage:
-    "Je koppelt bekende klanken direct aan het Serto-schrift. Je kunt dit altijd aanpassen in Instellingen.",
+    "Je koppelt bekende klanken direct aan het Serto-schrift. Je voorkeuren hieronder pas je later altijd aan in instellingen.",
   reader:
-    "We starten met een korte leestest om je startpunt te bepalen. Je kunt dit altijd aanpassen in Instellingen.",
+    "We starten met een korte leestest om je startpunt te bepalen. Je voorkeuren hieronder pas je later altijd aan in instellingen.",
 };
 
 interface OnboardingReadyStepProps {
@@ -39,9 +39,16 @@ export function OnboardingReadyStep({
   onToggleCloudBackup,
 }: OnboardingReadyStepProps) {
   const showBackupToggle = Platform.OS !== "web";
+  const isWeb = Platform.OS === "web";
   const osBackupLabel = Platform.OS === "ios" ? "iCloud-back-up" : "Google-back-up";
   const titleText = profile === "reader" ? "Klaar voor je leestest" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
+  const audioSublabel = autoPlay
+    ? "Spreekt woorden direct uit"
+    : "Alleen afspelen wanneer je tikt";
+  const backupSublabel = cloudBackupEnabled
+    ? `Via je eigen ${osBackupLabel}`
+    : "Uitgeschakeld, blijft alleen op dit toestel";
 
   return (
     <View style={styles.stepWrap} testID="onboarding-ready-step">
@@ -76,6 +83,7 @@ export function OnboardingReadyStep({
           onPress={onToggleAutoPlay}
           accessibilityRole="switch"
           accessibilityLabel="Geluid automatisch"
+          accessibilityHint={audioSublabel}
           accessibilityState={{ checked: autoPlay }}
           style={({ pressed }) => [
             styles.prefRow,
@@ -92,9 +100,7 @@ export function OnboardingReadyStep({
           </View>
           <View style={styles.textCol}>
             <Text style={[styles.prefLabel, { color: theme.textPrimary }]}>Geluid automatisch</Text>
-            <Text style={[styles.prefSub, { color: theme.textSecondary }]}>
-              {autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt"}
-            </Text>
+            <Text style={[styles.prefSub, { color: theme.textSecondary }]}>{audioSublabel}</Text>
           </View>
           <View
             pointerEvents="none"
@@ -104,7 +110,9 @@ export function OnboardingReadyStep({
             <Switch
               testID="onboarding-audio-switch"
               value={autoPlay}
-              trackColor={{ false: theme.border, true: theme.primary }}
+              onValueChange={isWeb ? onToggleAutoPlay : undefined}
+              focusable={isWeb ? false : undefined}
+              trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
               thumbColor={theme.onPrimary}
             />
           </View>
@@ -118,6 +126,7 @@ export function OnboardingReadyStep({
               onPress={onToggleCloudBackup}
               accessibilityRole="switch"
               accessibilityLabel="Back-up van voortgang"
+              accessibilityHint={backupSublabel}
               accessibilityState={{ checked: cloudBackupEnabled }}
               style={({ pressed }) => [
                 styles.prefRow,
@@ -133,9 +142,7 @@ export function OnboardingReadyStep({
                   Back-up van voortgang
                 </Text>
                 <Text style={[styles.prefSub, { color: theme.textSecondary }]}>
-                  {cloudBackupEnabled
-                    ? `Via je eigen ${osBackupLabel}`
-                    : "Uitgeschakeld, blijft alleen op dit toestel"}
+                  {backupSublabel}
                 </Text>
               </View>
               <View
@@ -146,7 +153,7 @@ export function OnboardingReadyStep({
                 <Switch
                   testID="onboarding-backup-switch"
                   value={cloudBackupEnabled}
-                  trackColor={{ false: theme.border, true: theme.primary }}
+                  trackColor={{ false: theme.switchTrackOff, true: theme.primary }}
                   thumbColor={theme.onPrimary}
                 />
               </View>

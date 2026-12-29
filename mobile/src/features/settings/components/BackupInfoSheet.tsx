@@ -38,6 +38,7 @@ export const BackupInfoSheet: React.FC<BackupInfoSheetProps> = ({ visible, isIos
       visible={visible}
       onClose={onClose}
       scrollable
+      contentPaddingHorizontal={0}
       testID="backup-info-sheet"
       header={
         <SheetHeader
@@ -62,6 +63,7 @@ export const BackupInfoSheet: React.FC<BackupInfoSheetProps> = ({ visible, isIos
 
 const styles = StyleSheet.create({
   content: {
+    paddingHorizontal: 18,
     paddingTop: 14,
     paddingBottom: 8,
     gap: 16,

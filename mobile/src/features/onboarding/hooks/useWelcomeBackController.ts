@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import { resetProgressAndDeleteBackup } from "../../../core/backup/progressBackupService";
 import {
@@ -11,6 +11,7 @@ import {
 } from "../../../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../../../core/preferences/userPreferencesActions";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { getDisplayPhaseNumber, getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { resolveLearningProgress } from "../../../engine/learningProgress";
 import { getLevelProgress, LevelProgress } from "../../../engine/levels";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
@@ -30,43 +31,57 @@ export interface WelcomeBackSummary {
   resumeLabel: string;
 }
 
+function buildFallbackSummary(totalXp: number, currentStreak: number): WelcomeBackSummary {
+  return {
+    levelProgress: getLevelProgress(totalXp),
+    totalXp,
+    currentStreak,
+    learnedCount: 0,
+    learnedLabel: "Letters",
+    completedLessonsCount: 0,
+    completedLessonsLabel: "Schriftlessen",
+    resumeLabel: "Klaar om verder te leren.",
+  };
+}
+
 function buildWelcomeBackSummary(totalXp: number, currentStreak: number): WelcomeBackSummary {
-  const nowMs = Date.now();
-  const lessons = lessonRepository.getAllWithProgress();
-  const examResults = examRepository.getAllResults();
-  const activeSessions = examRepository.getActiveSessionSummaries();
-  const scriptPhase = resolveScriptPhaseSummary(
-    studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped(),
-    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
-  );
-  const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
-  const scriptLearnedCount = scriptPhase.isSkipped
-    ? 0
-    : analyticsRepository.getScriptLearnedCount();
-  const progress = resolveLearningProgress(
-    lessons,
-    examResults,
-    activeSessions,
-    nowMs,
-    scriptPhase
-  );
+  try {
+    const nowMs = Date.now();
+    const lessons = lessonRepository.getAllWithProgress();
+    const examResults = examRepository.getAllResults();
+    const activeSessions = examRepository.getActiveSessionSummaries();
+    const scriptPhase = resolveScriptPhaseSummary(
+      studyContentRepository.getScriptLessonProgress(),
+      studyContentRepository.isScriptPhaseSkipped(),
+      examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+    );
+    const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
+    const scriptLearnedCount = scriptPhase.isSkipped
+      ? 0
+      : analyticsRepository.getScriptLearnedCount();
+    const progress = resolveLearningProgress(
+      lessons,
+      examResults,
+      activeSessions,
+      nowMs,
+      scriptPhase
+    );
 
-  const wordLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
-  const useWordMetric = wordLearned > 0 || scriptPhase.isSkipped || scriptPhase.isCompleted;
-  const learnedCount = useWordMetric ? wordLearned : scriptLearnedCount;
-  const learnedLabel = useWordMetric
-    ? learnedCount === 1
-      ? "Woord"
-      : "Woorden"
-    : learnedCount === 1
-      ? "Letter"
-      : "Letters";
+    const wordLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+    const useWordMetric = wordLearned > 0 || scriptPhase.isSkipped;
+    const learnedCount = useWordMetric ? wordLearned : scriptLearnedCount;
+    const learnedLabel = useWordMetric
+      ? learnedCount === 1
+        ? "Woord"
+        : "Woorden"
+      : learnedCount === 1
+        ? "Letter"
+        : "Letters";
 
-  const passedChapters = lessons.filter((l) => l.chapterState === "passed").length;
-  const completedLessonsCount = passedChapters > 0 ? passedChapters : scriptPhase.completedCount;
-  const completedLessonsLabel =
-    passedChapters > 0
+    const passedChapters = lessons.filter((l) => l.chapterState === "passed").length;
+    const useChapterMetric = passedChapters > 0 || scriptPhase.isSkipped || wordLearned > 0;
+    const completedLessonsCount = useChapterMetric ? passedChapters : scriptPhase.completedCount;
+    const completedLessonsLabel = useChapterMetric
       ? completedLessonsCount === 1
         ? "Hoofdstuk"
         : "Hoofdstukken"
@@ -74,68 +89,89 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
         ? "Schriftles"
         : "Schriftlessen";
 
-  const primary = progress.primaryAction;
-  let resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
-  if (primary) {
-    if (primary.kind === "script_lesson") {
-      const nextLessonNumber = Math.min(scriptPhase.completedCount + 1, scriptPhase.totalCount);
-      resumeLabel = `Verder bij: Deel 1, schriftles ${nextLessonNumber} van ${scriptPhase.totalCount}`;
-    } else if (primary.kind === "script_phase_exam") {
-      resumeLabel = "Verder bij: Deel 1 (Fasetoets 1: Het Schrift)";
-    } else if (primary.kind === "lesson") {
-      resumeLabel = `Verder bij: Les ${primary.lesson.orderIndex}: ${primary.lesson.titleNl}`;
-    } else if (primary.kind === "chapter_exam") {
-      resumeLabel = `Verder bij: Hoofdstuktoets ${primary.lesson.titleNl}`;
-    } else if (primary.kind === "phase_exam") {
-      resumeLabel = `Verder bij: Fasetoets ${primary.phase.title}`;
-    } else if (primary.kind === "remediate_exam") {
-      resumeLabel = "Verder bij: Herhaling voor toets";
-    } else if (primary.kind === "resume_exam" || primary.kind === "expired_exam") {
-      resumeLabel = "Verder bij: Openstaande toets";
-    } else if (primary.kind === "completed") {
-      resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
+    const primary = progress.primaryAction;
+    let resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
+    if (primary) {
+      if (primary.kind === "script_lesson") {
+        const lessonNum =
+          primary.lesson.order ?? Math.min(scriptPhase.completedCount + 1, scriptPhase.totalCount);
+        resumeLabel = `Verder bij: Deel 1, schriftles ${lessonNum} van ${scriptPhase.totalCount}`;
+      } else if (primary.kind === "script_phase_exam") {
+        resumeLabel = primary.needsRemediation
+          ? "Verder bij: Fouten oefenen voor Fasetoets 1: Het schrift"
+          : "Verder bij: Deel 1 (Fasetoets 1: Het schrift)";
+      } else if (primary.kind === "lesson") {
+        const shortTitle = getShortLessonTitle(primary.lesson.orderIndex, primary.lesson.titleNl);
+        resumeLabel = `Verder bij: Les ${primary.lesson.orderIndex}: ${shortTitle}`;
+      } else if (primary.kind === "chapter_exam") {
+        const shortTitle = getShortLessonTitle(primary.lesson.orderIndex, primary.lesson.titleNl);
+        resumeLabel = `Verder bij: Hoofdstuktoets ${shortTitle}`;
+      } else if (primary.kind === "phase_exam") {
+        const phaseNum = getDisplayPhaseNumber(primary.phase.id);
+        resumeLabel = primary.needsRemediation
+          ? `Verder bij: Fouten oefenen voor Fasetoets ${phaseNum}: ${primary.phase.title}`
+          : `Verder bij: Fasetoets ${phaseNum}: ${primary.phase.title}`;
+      } else if (primary.kind === "remediate_exam") {
+        const shortTitle = getShortLessonTitle(primary.lesson.orderIndex, primary.lesson.titleNl);
+        resumeLabel = `Verder bij: Fouten oefenen voor ${shortTitle}`;
+      } else if (primary.kind === "resume_exam" || primary.kind === "expired_exam") {
+        resumeLabel = "Verder bij: Openstaande toets";
+      } else if (primary.kind === "completed") {
+        resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
+      }
     }
-  }
 
-  return {
-    levelProgress: getLevelProgress(totalXp),
-    totalXp,
-    currentStreak,
-    learnedCount,
-    learnedLabel,
-    completedLessonsCount,
-    completedLessonsLabel,
-    resumeLabel,
-  };
+    return {
+      levelProgress: getLevelProgress(totalXp),
+      totalXp,
+      currentStreak,
+      learnedCount,
+      learnedLabel,
+      completedLessonsCount,
+      completedLessonsLabel,
+      resumeLabel,
+    };
+  } catch (err) {
+    console.warn("Failed to build welcome-back summary:", err);
+    return buildFallbackSummary(totalXp, currentStreak);
+  }
 }
 
 /**
  * Coordinates restored progress summary, continue action, and confirmed reset
- * for `WelcomeBackScreen`.
+ * for `WelcomeBackScreen`. Captures the summary once on mount so resetting
+ * progress does not re-query SQLite or flash zeroes during transition.
  */
 export function useWelcomeBackController() {
   const router = useRouter();
-  const totalXp = useAppStore((s) => s.totalXp);
-  const currentStreak = useAppStore((s) => s.currentStreak);
+  const [summary] = useState<WelcomeBackSummary>(() => {
+    const state = useAppStore.getState();
+    return buildWelcomeBackSummary(state.totalXp, state.currentStreak);
+  });
   const [resetSheetOpen, setResetSheetOpen] = useState(false);
-
-  const summary = useMemo(
-    () => buildWelcomeBackSummary(totalXp, currentStreak),
-    [totalXp, currentStreak]
-  );
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   const handleContinue = () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setErrorMessage(null);
     triggerImpactHaptic("light");
     try {
       progressBackupRepository.setWelcomeBackPending(false);
     } catch (err) {
       console.warn("Failed to clear welcome-back flag:", err);
+      submittingRef.current = false;
+      setErrorMessage("Kon niet verdergaan. Probeer het opnieuw.");
+      return;
     }
     router.replace("/(tabs)");
   };
 
   const openResetSheet = () => {
+    if (submittingRef.current) return;
     triggerSelectionHaptic();
+    setErrorMessage(null);
     setResetSheetOpen(true);
   };
 
@@ -144,6 +180,9 @@ export function useWelcomeBackController() {
   };
 
   const handleConfirmReset = () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setErrorMessage(null);
     triggerImpactHaptic("medium");
     setResetSheetOpen(false);
     try {
@@ -155,11 +194,15 @@ export function useWelcomeBackController() {
       store.setLegalAccepted(false);
       store.setCloudBackupEnabled(true);
       store.setCloudBackupLastSyncedAtMs(null);
+      store.setCloudBackupNoticeSeen(false);
       store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
       store.setCrashReportingEnabled(crashReportingEnabled);
       syncSentryActivation(false, crashReportingEnabled);
     } catch (err) {
       console.warn("Failed to reset restored learner progress:", err);
+      submittingRef.current = false;
+      setErrorMessage("Je voortgang kon niet worden gewist. Probeer het opnieuw.");
+      return;
     }
     router.replace("/onboarding");
   };
@@ -167,6 +210,7 @@ export function useWelcomeBackController() {
   return {
     summary,
     resetSheetOpen,
+    errorMessage,
     handleContinue,
     openResetSheet,
     closeResetSheet,

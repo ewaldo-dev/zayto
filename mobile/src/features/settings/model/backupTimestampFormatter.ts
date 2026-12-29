@@ -34,6 +34,9 @@ export function formatBackupTimestampRelative(
   timestampMs: number,
   nowMs: number = Date.now()
 ): string {
+  if (!Number.isFinite(timestampMs) || !Number.isFinite(nowMs)) {
+    return "";
+  }
   const date = new Date(timestampMs);
   const now = new Date(nowMs);
   const time = formatClockHm(date);

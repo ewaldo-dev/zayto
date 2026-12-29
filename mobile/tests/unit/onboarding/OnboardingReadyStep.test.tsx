@@ -36,7 +36,7 @@ describe("OnboardingReadyStep", () => {
     expect(beginner.getByText("Klaar voor je eerste les")).toBeTruthy();
     expect(
       beginner.getByText(
-        "Je begint bij de basis van het Serto-schrift. Je kunt dit altijd aanpassen in Instellingen."
+        "Je begint bij de basis van het Serto-schrift. Je voorkeuren hieronder pas je later altijd aan in instellingen."
       )
     ).toBeTruthy();
 
@@ -53,7 +53,7 @@ describe("OnboardingReadyStep", () => {
     expect(heritage.getByText("Klaar voor je eerste les")).toBeTruthy();
     expect(
       heritage.getByText(
-        "Je koppelt bekende klanken direct aan het Serto-schrift. Je kunt dit altijd aanpassen in Instellingen."
+        "Je koppelt bekende klanken direct aan het Serto-schrift. Je voorkeuren hieronder pas je later altijd aan in instellingen."
       )
     ).toBeTruthy();
 
@@ -70,7 +70,7 @@ describe("OnboardingReadyStep", () => {
     expect(reader.getByText("Klaar voor je leestest")).toBeTruthy();
     expect(
       reader.getByText(
-        "We starten met een korte leestest om je startpunt te bepalen. Je kunt dit altijd aanpassen in Instellingen."
+        "We starten met een korte leestest om je startpunt te bepalen. Je voorkeuren hieronder pas je later altijd aan in instellingen."
       )
     ).toBeTruthy();
   });
@@ -110,7 +110,9 @@ describe("OnboardingReadyStep", () => {
     for (const sw of switches) {
       expect(sw.props.disabled).toBeFalsy();
       expect(sw.props.enabled).not.toBe(false);
-      expect(sw.props.trackColorForFalse ?? sw.props.trackColor?.false).toBe(LIGHT_THEME.border);
+      expect(sw.props.trackColorForFalse ?? sw.props.trackColor?.false).toBe(
+        LIGHT_THEME.switchTrackOff
+      );
       expect(sw.props.trackColorForTrue ?? sw.props.trackColor?.true).toBe(LIGHT_THEME.primary);
       expect(sw.props.thumbTintColor ?? sw.props.thumbColor).toBe(LIGHT_THEME.onPrimary);
     }

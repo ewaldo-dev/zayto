@@ -59,6 +59,7 @@ export const SpeakingModeSheet: React.FC<SpeakingModeSheetProps> = ({
               title={opt.titleNl}
               subtitle={opt.subtitleNl}
               selected={isSelected}
+              disabled={micRequesting}
               accessibilityRole="radio"
               onPress={() => {
                 if (micRequesting) return;

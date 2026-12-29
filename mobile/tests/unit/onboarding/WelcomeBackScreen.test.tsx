@@ -109,7 +109,7 @@ describe("WelcomeBackScreen", () => {
 
     expect(getByText(/ܒܫܰܝܢܐ/)).toBeTruthy();
     expect(getByText("Welkom terug")).toBeTruthy();
-    expect(getByText("Verder bij: Les 2: Familie")).toBeTruthy();
+    expect(getByText("Verder bij: Les 2: Ouders, oom & opa")).toBeTruthy();
     expect(getByText("Woorden")).toBeTruthy();
     expect(getByText("Hoofdstuk")).toBeTruthy();
     expect(getByTestId("welcome-back-stats-row").props.children).toHaveLength(2);
@@ -151,7 +151,7 @@ describe("WelcomeBackScreen", () => {
     mockResolveLearningProgress.mockReturnValue({
       primaryAction: {
         kind: "script_lesson",
-        lesson: { id: "script_04_joining_forms", orderIndex: 4, titleNl: "Verbindingsvormen" },
+        lesson: { id: "script_04_joining_forms", order: 4, titleNl: "Verbindingsvormen" },
       },
     });
     useAppStore.setState({ totalXp: 120, currentStreak: 1 });

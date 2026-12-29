@@ -1,283 +1,52 @@
-import { useMemo, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ComponentRef, useEffect, useRef } from "react";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
-import { SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import { PressableScale, SmoothProgressBar, SuryoyeButton } from "@suryoye-ui";
+import { LEGAL_URLS } from "../../core/config/legalUrls";
 import { computeOnboardingProgressPct } from "../../core/progress/goalGradientModel";
-import { LEGAL_URLS, LEGAL_VERSION } from "../../core/config/legalUrls";
-import {
-  triggerImpactHaptic,
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../core/utils/hapticsUtils";
-import { openThemedExternalUrl } from "../../core/utils/openExternalUrl";
-import { LearnerProfile, studyContentRepository } from "../../core/db/repositories";
-import {
-  completeOnboardingWithPreferences,
-  updateUserPreferences,
-} from "../../core/preferences/userPreferencesActions";
-import type { DevOnboardingMicMode } from "../../dev/devProfileTypes";
-import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { syncSentryActivation } from "../feedback/engine/sentrySetup";
-import { MicPermissionState, useMicPermission } from "../../hooks/useMicPermission";
 import { OnboardingErrorNotice } from "./components/OnboardingErrorNotice";
-import { OnboardingMicStatus, OnboardingMicStep } from "./components/OnboardingMicStep";
+import { OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingReadyStep } from "./components/OnboardingReadyStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
 import {
-  resolveOnboardingMicChoice,
-  resolveOnboardingSpeakingMode,
-} from "./model/onboardingPreferencesModel";
-
-type OnboardingStepKey = "welcome" | "microphone" | "profile" | "ready";
-type OnboardingSaveError = "legal" | "speaking" | "complete";
-
-const NATIVE_STEPS: OnboardingStepKey[] = ["welcome", "microphone", "profile", "ready"];
-const WEB_STEPS: OnboardingStepKey[] = ["welcome", "profile", "ready"];
-const SAVE_ERROR_MESSAGES: Record<OnboardingSaveError, string> = {
-  legal: "Je akkoord kon niet worden opgeslagen. Probeer het opnieuw.",
-  speaking: "Je keuze kon niet worden opgeslagen. Probeer het opnieuw.",
-  complete:
-    "Je leergang kon niet worden opgeslagen. Je voortgang is niet gewijzigd. Probeer het opnieuw.",
-};
-
-function resolveDevOnboardingMicMode(): DevOnboardingMicMode {
-  if (typeof __DEV__ === "undefined" || !__DEV__) {
-    return "system";
-  }
-
-  const { resolveDevExperienceConfig } =
-    require("../../dev/devConfigResolver") as typeof import("../../dev/devConfigResolver");
-
-  const { DEV_STARTUP_CONFIG } =
-    require("../../dev/devStartupConfig") as typeof import("../../dev/devStartupConfig");
-  const profile = resolveDevExperienceConfig(DEV_STARTUP_CONFIG, process.env);
-  return profile.enabled ? profile.onboardingMicMode : "system";
-}
-
-function resolveOnboardingMicStatus(
-  micRequesting: boolean,
-  devMicOverride: boolean,
-  devMicMode: DevOnboardingMicMode,
-  permissionState: MicPermissionState
-): OnboardingMicStatus {
-  if (micRequesting) return "requesting";
-  if (devMicOverride) {
-    return devMicMode === "granted" || devMicMode === "denied" ? devMicMode : "idle";
-  }
-  return permissionState === "unknown" ? "idle" : permissionState;
-}
+  ONBOARDING_SAVE_ERROR_MESSAGES,
+  useOnboardingController,
+} from "./hooks/useOnboardingController";
 
 export default function OnboardingScreen() {
   const theme = useSuryoyeTheme();
-  const router = useRouter();
   const { height: windowHeight } = useWindowDimensions();
   const isCompactHeight = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
+  const ctrl = useOnboardingController(theme);
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const existingPrefs = useMemo(() => studyContentRepository.getOnboardingPreferences(), []);
-  const isLegalOnlyUpgrade = existingPrefs.completed && !existingPrefs.legalAcceptedAt;
-  const steps: OnboardingStepKey[] = isLegalOnlyUpgrade
-    ? ["welcome"]
-    : Platform.OS === "web"
-      ? WEB_STEPS
-      : NATIVE_STEPS;
-  const devMicMode = useMemo(() => resolveDevOnboardingMicMode(), []);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [legalAccepted, setLegalAccepted] = useState(Boolean(existingPrefs.legalAcceptedAt));
-  const mic = useMicPermission({ enabled: !isLegalOnlyUpgrade });
-  const [micRequesting, setMicRequesting] = useState(false);
-  const [devMicOverride, setDevMicOverride] = useState(devMicMode !== "system");
-  const micStatus = resolveOnboardingMicStatus(
-    micRequesting,
-    devMicOverride,
-    devMicMode,
-    mic.state
-  );
-  const [profile, setProfile] = useState<LearnerProfile>("beginner");
-  const [autoPlay, setAutoPlay] = useState(true);
-  const [cloudBackupEnabled, setCloudBackupEnabled] = useState(true);
-  const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
-  const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
-
-  const currentStep = steps[stepIndex] ?? "ready";
-
-  const openLegalUrl = (url: string) => {
-    void openThemedExternalUrl(url, theme);
-  };
-
-  const persistLegalConsent = (): boolean => {
-    try {
-      studyContentRepository.saveOnboardingPreferences({
-        legalAcceptedAt: new Date().toISOString(),
-        legalVersion: LEGAL_VERSION,
-      });
-    } catch (err) {
-      console.warn("Failed to persist legal consent:", err);
-      return false;
-    }
-    const store = useAppStore.getState();
-    store.setLegalAccepted(true);
-    syncSentryActivation(true, store.crashReportingEnabled);
-    return true;
-  };
-
-  const saveAndNavigate = (
-    selectedProfile: LearnerProfile,
-    selectedAutoPlay: boolean,
-    destination: "lesson" | "placement" | "dashboard",
-    options?: {
-      cloudBackupEnabled?: boolean;
-      markBackupNoticeSeen?: boolean;
-    }
-  ) => {
-    const micChoice = resolveOnboardingMicChoice({ micStatus, optedSilentOnMicStep });
-    const scriptSpeakingMode = resolveOnboardingSpeakingMode({
-      isWeb: Platform.OS === "web",
-      micChoice,
-      profile: selectedProfile,
-    });
-    const effectiveCloudBackup = options?.cloudBackupEnabled ?? cloudBackupEnabled;
-    const completed = completeOnboardingWithPreferences({
-      learnerProfile: selectedProfile,
-      scriptAutoPlayAudio: selectedAutoPlay,
-      scriptSpeakingMode,
-      cloudBackupEnabled: Platform.OS === "web" ? undefined : effectiveCloudBackup,
-      ...(options?.markBackupNoticeSeen === false ? { markBackupNoticeSeen: false } : {}),
-    });
-    if (!completed) {
-      setSaveError("complete");
-      return;
-    }
-    setSaveError(null);
-    triggerImpactHaptic("light");
-
-    if (destination === "placement") {
-      router.replace({ pathname: "/alphabet/exam", params: { mode: "placement" } });
-      return;
-    }
-    if (destination === "lesson") {
-      router.replace({
-        pathname: "/alphabet/lesson/[id]",
-        params: { id: "script_01_letters_a", skipBriefing: "1" },
-      });
-      return;
-    }
-    router.replace("/(tabs)");
-  };
-
-  const advanceStep = () => {
-    setSaveError(null);
-    setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
-  };
-
-  const handleSkip = () => {
-    if (currentStep === "welcome" || currentStep === "ready") return;
-    saveAndNavigate("beginner", true, "dashboard", {
-      cloudBackupEnabled: true,
-      markBackupNoticeSeen: false,
-    });
-  };
-
-  const handleOptSilentOnMicStep = () => {
-    if (!updateUserPreferences({ scriptSpeakingMode: "silent" })) {
-      setSaveError("speaking");
-      return;
-    }
-    setOptedSilentOnMicStep(true);
-    advanceStep();
-  };
-
-  const handleRequestMicrophone = async () => {
-    if (micRequesting) return;
-    triggerSelectionHaptic();
-    setMicRequesting(true);
-    setDevMicOverride(false);
-    const result = await mic.request();
-    setMicRequesting(false);
-    if (result.granted) {
-      setOptedSilentOnMicStep(false);
-      triggerNotificationHaptic("success");
-      advanceStep();
-    }
-  };
-
-  const handlePrimaryAction = () => {
-    if (currentStep === "welcome") {
-      if (!legalAccepted) return;
-      triggerSelectionHaptic();
-      if (!persistLegalConsent()) {
-        setSaveError("legal");
-        return;
-      }
-      setSaveError(null);
-      if (isLegalOnlyUpgrade) {
-        router.replace("/(tabs)");
-        return;
-      }
-      advanceStep();
-      return;
-    }
-
-    if (currentStep === "microphone") {
-      if (micStatus === "idle") {
-        void handleRequestMicrophone();
-        return;
-      }
-      if (micStatus === "requesting") return;
-      if (micStatus === "granted") {
-        setOptedSilentOnMicStep(false);
-      }
-      triggerSelectionHaptic();
-      advanceStep();
-      return;
-    }
-
-    if (currentStep === "profile") {
-      triggerSelectionHaptic();
-      advanceStep();
-      return;
-    }
-
-    saveAndNavigate(profile, autoPlay, profile === "reader" ? "placement" : "lesson");
-  };
-
-  const handleBack = () => {
-    if (stepIndex === 0) return;
-    triggerSelectionHaptic();
-    setSaveError(null);
-    setStepIndex((prev) => Math.max(0, prev - 1));
-  };
+  useEffect(() => {
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+  }, [ctrl.stepIndex]);
 
   const isPrimaryDisabled =
-    (currentStep === "welcome" && !legalAccepted) ||
-    (currentStep === "microphone" && micStatus === "requesting");
+    (ctrl.currentStep === "welcome" && !ctrl.legalAccepted) ||
+    (ctrl.currentStep === "microphone" && ctrl.micStatus === "requesting");
 
   const ctaLabel = (() => {
-    if (currentStep === "welcome") return "Akkoord en doorgaan";
-    if (currentStep === "microphone") {
-      if (micStatus === "granted") return "Volgende";
-      if (micStatus === "denied") return "Doorgaan zonder microfoon";
+    if (ctrl.currentStep === "welcome") return "Akkoord en doorgaan";
+    if (ctrl.currentStep === "microphone") {
+      if (ctrl.micStatus === "granted") return "Volgende";
+      if (ctrl.micStatus === "denied") return "Doorgaan zonder microfoon";
       return "Microfoon inschakelen";
     }
-    if (currentStep === "profile") return "Volgende";
-    return profile === "reader" ? "Start leestest" : "Start mijn eerste les";
+    if (ctrl.currentStep === "profile") return "Volgende";
+    return ctrl.profile === "reader" ? "Start leestest" : "Start mijn eerste les";
   })();
 
   const showMicSecondarySkip =
-    currentStep === "microphone" && (micStatus === "idle" || micStatus === "requesting");
+    ctrl.currentStep === "microphone" &&
+    (ctrl.micStatus === "idle" || ctrl.micStatus === "requesting");
 
   return (
     <SafeAreaView
@@ -289,24 +58,33 @@ export default function OnboardingScreen() {
         testID="onboarding-top-row"
       >
         <View style={styles.topSideLeft}>
-          {stepIndex > 0 && (
-            <Pressable onPress={handleBack} hitSlop={10} accessibilityLabel="Vorige stap">
-              <ArrowLeft size={22} color={theme.textPrimary} />
-            </Pressable>
+          {ctrl.stepIndex > 0 && (
+            <PressableScale
+              onPress={ctrl.handleBack}
+              disabled={ctrl.micRequesting}
+              accessibilityRole="button"
+              accessibilityLabel="Vorige stap"
+              style={styles.topActionBtn}
+            >
+              <ArrowLeft
+                size={22}
+                color={ctrl.micRequesting ? theme.disabledText : theme.textPrimary}
+              />
+            </PressableScale>
           )}
         </View>
 
-        {steps.length > 1 && (
-          <View style={styles.progressCenterOverlay} pointerEvents="none">
+        {ctrl.steps.length > 1 && (
+          <View style={styles.progressCenter}>
             <View style={styles.progressColumn}>
               <Text style={[styles.stepLabel, { color: theme.textSecondary }]}>
-                Stap {stepIndex + 1} van {steps.length}
+                Stap {ctrl.stepIndex + 1} van {ctrl.steps.length}
               </Text>
               <SmoothProgressBar
                 fullWidth
-                progressPct={computeOnboardingProgressPct(stepIndex, steps.length)}
+                progressPct={computeOnboardingProgressPct(ctrl.stepIndex, ctrl.steps.length)}
                 trackColor={theme.surface}
-                fillColor={theme.primary}
+                fillColor={theme.primaryIndicator}
                 height={5}
               />
             </View>
@@ -314,73 +92,73 @@ export default function OnboardingScreen() {
         )}
 
         <View style={styles.topSideRight}>
-          {currentStep !== "welcome" && currentStep !== "ready" && (
-            <Pressable onPress={handleSkip} hitSlop={10} accessibilityRole="button">
-              <Text style={[styles.skipText, { color: theme.textSecondary }]}>Overslaan</Text>
-            </Pressable>
+          {ctrl.currentStep !== "welcome" && ctrl.currentStep !== "ready" && (
+            <PressableScale
+              onPress={ctrl.handleSkip}
+              disabled={ctrl.micRequesting}
+              accessibilityRole="button"
+              style={styles.skipBtn}
+            >
+              <Text
+                style={[
+                  styles.skipText,
+                  { color: ctrl.micRequesting ? theme.disabledText : theme.textSecondary },
+                ]}
+              >
+                Overslaan
+              </Text>
+            </PressableScale>
           )}
         </View>
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={[
           styles.scrollContent,
           isCompactHeight && styles.scrollContentCompact,
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {currentStep === "welcome" && (
+        {ctrl.currentStep === "welcome" && (
           <OnboardingWelcomeStep
             theme={theme}
             compact={isCompactHeight}
-            legalAccepted={legalAccepted}
-            onToggleLegal={() => {
-              triggerSelectionHaptic();
-              setSaveError(null);
-              setLegalAccepted((prev) => !prev);
-            }}
-            onOpenPrivacy={() => openLegalUrl(LEGAL_URLS.privacyPolicy)}
-            onOpenTerms={() => openLegalUrl(LEGAL_URLS.termsOfUse)}
+            legalAccepted={ctrl.legalAccepted}
+            onToggleLegal={ctrl.toggleLegal}
+            onOpenPrivacy={() => ctrl.openLegalUrl(LEGAL_URLS.privacyPolicy)}
+            onOpenTerms={() => ctrl.openLegalUrl(LEGAL_URLS.termsOfUse)}
           />
         )}
 
-        {currentStep === "microphone" && (
+        {ctrl.currentStep === "microphone" && (
           <OnboardingMicStep
             theme={theme}
             compact={isCompactHeight}
-            micStatus={micStatus}
-            canAskAgain={mic.canAskAgain}
-            onOpenSettings={mic.openSettings}
+            micStatus={ctrl.micStatus}
+            canAskAgain={ctrl.mic.canAskAgain}
+            onOpenSettings={ctrl.mic.openSettings}
           />
         )}
 
-        {currentStep === "profile" && (
+        {ctrl.currentStep === "profile" && (
           <OnboardingProfileStep
             theme={theme}
             compact={isCompactHeight}
-            profile={profile}
-            onSelectProfile={(nextProfile) => {
-              triggerSelectionHaptic();
-              setProfile(nextProfile);
-            }}
+            profile={ctrl.profile}
+            onSelectProfile={ctrl.selectProfile}
           />
         )}
 
-        {currentStep === "ready" && (
+        {ctrl.currentStep === "ready" && (
           <OnboardingReadyStep
             theme={theme}
             compact={isCompactHeight}
-            profile={profile}
-            autoPlay={autoPlay}
-            cloudBackupEnabled={cloudBackupEnabled}
-            onToggleAutoPlay={() => {
-              triggerSelectionHaptic();
-              setAutoPlay((prev) => !prev);
-            }}
-            onToggleCloudBackup={() => {
-              triggerSelectionHaptic();
-              setCloudBackupEnabled((prev) => !prev);
-            }}
+            profile={ctrl.profile}
+            autoPlay={ctrl.autoPlay}
+            cloudBackupEnabled={ctrl.cloudBackupEnabled}
+            onToggleAutoPlay={ctrl.toggleAutoPlay}
+            onToggleCloudBackup={ctrl.toggleCloudBackup}
           />
         )}
       </ScrollView>
@@ -396,20 +174,22 @@ export default function OnboardingScreen() {
           },
         ]}
       >
-        {saveError ? <OnboardingErrorNotice message={SAVE_ERROR_MESSAGES[saveError]} /> : null}
+        {ctrl.saveError ? (
+          <OnboardingErrorNotice message={ONBOARDING_SAVE_ERROR_MESSAGES[ctrl.saveError]} />
+        ) : null}
 
         <SuryoyeButton
           label={ctaLabel}
-          onPress={handlePrimaryAction}
+          onPress={ctrl.handlePrimaryAction}
           variant="primary"
           disabled={isPrimaryDisabled}
           icon={
-            currentStep === "microphone" && micStatus === "idle" ? (
+            ctrl.currentStep === "microphone" && ctrl.micStatus === "idle" ? (
               <Mic size={17} color={isPrimaryDisabled ? theme.disabledText : theme.onPrimary} />
             ) : undefined
           }
           trailingIcon={
-            !(currentStep === "microphone" && micStatus === "idle") ? (
+            !(ctrl.currentStep === "microphone" && ctrl.micStatus === "idle") ? (
               <ArrowRight
                 size={17}
                 color={isPrimaryDisabled ? theme.disabledText : theme.onPrimary}
@@ -422,11 +202,12 @@ export default function OnboardingScreen() {
         {showMicSecondarySkip && (
           <SuryoyeButton
             label="Niet nu, niet meespreken"
-            onPress={handleOptSilentOnMicStep}
+            onPress={ctrl.handleOptSilentOnMicStep}
+            disabled={ctrl.micRequesting}
             variant="ghost"
+            size="sm"
             haptic="selection"
             style={styles.secondaryBtn}
-            labelStyle={[styles.secondaryBtnText, { color: theme.textSecondary }]}
           />
         )}
       </View>
@@ -439,22 +220,38 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    position: "relative",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
   },
   topRowCompact: {
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
-  topSideLeft: { minWidth: 64, alignItems: "flex-start" },
-  topSideRight: { minWidth: 64, alignItems: "flex-end" },
-  progressCenterOverlay: {
-    position: "absolute",
-    top: 0,
-    right: 76,
-    bottom: 0,
-    left: 76,
+  topSideLeft: {
+    minWidth: 72,
+    alignItems: "flex-start",
+    flexShrink: 0,
+  },
+  topSideRight: {
+    minWidth: 72,
+    alignItems: "flex-end",
+    flexShrink: 0,
+  },
+  topActionBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  skipBtn: {
+    minHeight: 44,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  progressCenter: {
+    flex: 1,
+    minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -504,8 +301,5 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     width: "100%",
     marginTop: 4,
-  },
-  secondaryBtnText: {
-    fontSize: 14,
   },
 });

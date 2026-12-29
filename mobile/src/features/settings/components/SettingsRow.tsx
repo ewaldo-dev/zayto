@@ -178,12 +178,19 @@ export function SettingsToggleRow({
               {onInfoPress ? (
                 <Pressable
                   onPress={() => {
+                    if (disabled) return;
                     triggerSelectionHaptic();
                     onInfoPress();
                   }}
+                  disabled={disabled}
+                  hitSlop={{ top: 10, bottom: 10 }}
                   accessibilityRole="button"
                   accessibilityLabel={infoAccessibilityLabel ?? `Meer informatie over ${label}`}
-                  style={({ pressed }) => [styles.infoBtn, { opacity: pressed ? 0.65 : 1 }]}
+                  accessibilityState={{ disabled }}
+                  style={({ pressed }) => [
+                    styles.infoBtn,
+                    { opacity: pressed && !disabled ? 0.65 : 1 },
+                  ]}
                 >
                   <Info size={16} color={infoIconColor} />
                 </Pressable>
@@ -198,7 +205,7 @@ export function SettingsToggleRow({
             onValueChange={disabled ? undefined : onValueChange}
             disabled={disabled}
             trackColor={{
-              false: disabled ? theme.disabledSurface : theme.border,
+              false: disabled ? theme.disabledSurface : theme.switchTrackOff,
               true: disabled ? theme.disabledSurface : theme.primary,
             }}
             thumbColor={disabled ? theme.disabledText : theme.onPrimary}
@@ -280,10 +287,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   infoBtn: {
-    minWidth: 44,
-    minHeight: 44,
-    marginVertical: -12,
-    marginHorizontal: -12,
+    minWidth: 28,
+    minHeight: 24,
+    paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
   },

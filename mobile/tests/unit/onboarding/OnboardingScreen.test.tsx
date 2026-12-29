@@ -273,7 +273,7 @@ describe("OnboardingScreen", () => {
     });
   });
 
-  test("persists silent speaking mode immediately on Step 2 opt-out and keeps it through Lesson 1 start", async () => {
+  test("tracks silent speaking mode on Step 2 opt-out and commits it atomically at Step 4", async () => {
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
     await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
@@ -281,15 +281,12 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(getByText("Niet nu, niet meespreken"));
     expect(mockRequestRecordingPermissionsAsync).not.toHaveBeenCalled();
-    expect(mockUpdateUserPreferences).toHaveBeenLastCalledWith({
-      scriptSpeakingMode: "silent",
-    });
+    expect(mockUpdateUserPreferences).not.toHaveBeenCalled();
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledWith({
       legalAcceptedAt: expect.any(String),
       legalVersion: LEGAL_VERSION,
     });
-    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
 
     await fireEvent.press(getByText("Volgende"));
@@ -300,6 +297,7 @@ describe("OnboardingScreen", () => {
       scriptSpeakingMode: "silent",
       cloudBackupEnabled: true,
     });
+    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: "/alphabet/lesson/[id]",
       params: { id: "script_01_letters_a", skipBriefing: "1" },
@@ -409,7 +407,6 @@ describe("OnboardingScreen", () => {
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(getByText("Klaar voor je eerste les")).toBeTruthy();
-    expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(
       getByRole("alert", {
         name: "Je leergang kon niet worden opgeslagen. Je voortgang is niet gewijzigd. Probeer het opnieuw.",
@@ -445,7 +442,7 @@ describe("OnboardingScreen", () => {
     warnSpy.mockRestore();
   });
 
-  test("mic opt-out only persists speaking mode and leaves silent practice and autoplay alone", async () => {
+  test("mic opt-out keeps silent practice and autoplay untouched until completion", async () => {
     useAppStore.setState({ reviewSilentMode: false, scriptAutoPlayAudio: true });
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
@@ -453,28 +450,9 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Akkoord en doorgaan"));
     await fireEvent.press(getByText("Niet nu, niet meespreken"));
 
-    expect(mockUpdateUserPreferences).toHaveBeenCalledWith({ scriptSpeakingMode: "silent" });
-    expect(mockUpdateUserPreferences).toHaveBeenCalledTimes(1);
+    expect(mockUpdateUserPreferences).not.toHaveBeenCalled();
     expect(useAppStore.getState().reviewSilentMode).toBe(false);
     expect(useAppStore.getState().scriptAutoPlayAudio).toBe(true);
-  });
-
-  test("stays on the microphone step and retries when speaking mode persistence fails", async () => {
-    useAppStore.setState({ scriptSpeakingMode: "all" });
-    mockUpdateUserPreferences.mockReturnValueOnce(false);
-    const { getByLabelText, getByRole, getByText } = await render(<OnboardingScreen />);
-
-    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
-    await fireEvent.press(getByText("Akkoord en doorgaan"));
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
-
-    expect(
-      getByRole("alert", { name: "Je keuze kon niet worden opgeslagen. Probeer het opnieuw." })
-    ).toBeTruthy();
-    expect(getByText("Niet nu, niet meespreken")).toBeTruthy();
-    expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
-
-    await fireEvent.press(getByText("Niet nu, niet meespreken"));
     expect(getByText("Hoe bekend ben je met Surayt?")).toBeTruthy();
   });
 
@@ -555,7 +533,7 @@ describe("OnboardingScreen", () => {
     });
   });
 
-  test("applies compact height layout and hairline dock divider on 320x533 viewport", async () => {
+  test("applies compact height layout and hairline dock divider on 320x533 viewport without trust card", async () => {
     const dimsSpy = jest.spyOn(Dimensions, "get").mockReturnValue({
       width: 320,
       height: 533,
@@ -563,18 +541,17 @@ describe("OnboardingScreen", () => {
       fontScale: 1,
     });
 
-    const { getByTestId } = await render(<OnboardingScreen />);
+    const { getByTestId, queryByTestId } = await render(<OnboardingScreen />);
     const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
-    const trustCardStyle = StyleSheet.flatten(getByTestId("onboarding-trust-card").props.style);
     const bottomDockStyle = StyleSheet.flatten(getByTestId("onboarding-bottom-dock").props.style);
 
-    expect(topRowStyle.paddingVertical).toBe(8);
-    expect(trustCardStyle.marginTop).toBe(12);
+    expect(topRowStyle.paddingVertical).toBe(4);
+    expect(queryByTestId("onboarding-trust-card")).toBeNull();
     expect(bottomDockStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth);
     dimsSpy.mockRestore();
   });
 
-  test("keeps normal spacing on 390x844 viewport", async () => {
+  test("keeps normal spacing on 390x844 viewport without trust card", async () => {
     const dimsSpy = jest.spyOn(Dimensions, "get").mockReturnValue({
       width: 390,
       height: 844,
@@ -582,12 +559,11 @@ describe("OnboardingScreen", () => {
       fontScale: 1,
     });
 
-    const { getByTestId } = await render(<OnboardingScreen />);
+    const { getByTestId, queryByTestId } = await render(<OnboardingScreen />);
     const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
-    const trustCardStyle = StyleSheet.flatten(getByTestId("onboarding-trust-card").props.style);
 
-    expect(topRowStyle.paddingVertical).toBe(14);
-    expect(trustCardStyle.marginTop).toBe(18);
+    expect(topRowStyle.paddingVertical).toBe(8);
+    expect(queryByTestId("onboarding-trust-card")).toBeNull();
     dimsSpy.mockRestore();
   });
 

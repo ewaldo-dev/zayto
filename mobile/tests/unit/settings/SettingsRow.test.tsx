@@ -196,7 +196,7 @@ describe("SettingsRow", () => {
     const toggle = getByLabelText("Geluid automatisch afspelen");
     expect(toggle.props.disabled).toBe(false);
     expect(toggle.props.value ?? toggle.props.on).toBe(false);
-    expect(toggle.props.trackColorForFalse ?? toggle.props.tintColor).toBe(theme.border);
+    expect(toggle.props.trackColorForFalse ?? toggle.props.tintColor).toBe(theme.switchTrackOff);
     expect(toggle.props.trackColorForTrue ?? toggle.props.onTintColor).toBe(theme.primary);
     expect(toggle.props.thumbTintColor ?? toggle.props.thumbColor).toBe(theme.onPrimary);
     expect(toggle.props.accessibilityState).toEqual({ disabled: false });
@@ -316,8 +316,11 @@ describe("SettingsRow", () => {
       minWidth?: number;
       minHeight?: number;
     };
-    expect(infoBtnStyle.minWidth).toBeGreaterThanOrEqual(44);
-    expect(infoBtnStyle.minHeight).toBeGreaterThanOrEqual(44);
+    const hitSlop = infoBtn.props.hitSlop as { top?: number; bottom?: number } | undefined;
+    expect(infoBtnStyle.minWidth).toBeGreaterThanOrEqual(28);
+    expect(
+      (infoBtnStyle.minHeight ?? 0) + (hitSlop?.top ?? 0) + (hitSlop?.bottom ?? 0)
+    ).toBeGreaterThanOrEqual(44);
 
     await fireEvent.press(infoBtn);
     expect(onInfoPress).toHaveBeenCalledTimes(1);

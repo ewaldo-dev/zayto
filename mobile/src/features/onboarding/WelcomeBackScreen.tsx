@@ -1,12 +1,4 @@
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
 import {
@@ -21,6 +13,7 @@ import {
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { OnboardingErrorNotice } from "./components/OnboardingErrorNotice";
 import { useWelcomeBackController } from "./hooks/useWelcomeBackController";
 
 /**
@@ -149,6 +142,8 @@ export default function WelcomeBackScreen() {
       </ScrollView>
 
       <View style={[styles.bottomDock, { backgroundColor: theme.background }]}>
+        {ctrl.errorMessage ? <OnboardingErrorNotice message={ctrl.errorMessage} /> : null}
+
         <SuryoyeButton
           testID="welcome-back-continue-btn"
           label="Verder leren"
@@ -158,29 +153,31 @@ export default function WelcomeBackScreen() {
           style={styles.primaryBtn}
         />
 
-        <Pressable
+        <SuryoyeButton
           testID="welcome-back-reset-trigger"
+          label="Opnieuw beginnen"
           onPress={ctrl.openResetSheet}
-          accessibilityRole="button"
-          accessibilityLabel="Opnieuw beginnen"
-          hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
-          style={({ pressed }) => [styles.resetLinkWrap, { opacity: pressed ? 0.65 : 1 }]}
-        >
-          <RotateCcw size={14} color={theme.textMuted} />
-          <Text style={[styles.resetLinkText, { color: theme.textMuted }]}>Opnieuw beginnen</Text>
-        </Pressable>
+          variant="ghost"
+          size="sm"
+          icon={<RotateCcw size={14} color={theme.textSecondary} />}
+          style={styles.resetBtn}
+        />
       </View>
 
       <BottomSheet
         visible={ctrl.resetSheetOpen}
         onClose={ctrl.closeResetSheet}
+        scrollable
         testID="welcome-back-reset-sheet"
+        header={
+          <SheetHeader
+            title="Opnieuw beginnen?"
+            subtitle="Je herstelde leervoortgang, behaalde toetsen en het lokale back-upbestand worden gewist. Dit kun je niet ongedaan maken."
+            titleAccessibilityRole="header"
+            onClose={ctrl.closeResetSheet}
+          />
+        }
       >
-        <SheetHeader
-          title="Opnieuw beginnen?"
-          subtitle="Je herstelde leervoortgang, behaalde toetsen en het lokale back-upbestand worden gewist. Dit kun je niet ongedaan maken."
-          onClose={ctrl.closeResetSheet}
-        />
         <View style={styles.sheetActions}>
           <SuryoyeButton
             testID="welcome-back-reset-cancel"
@@ -306,18 +303,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   primaryBtn: { width: "100%" },
-  resetLinkWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: 18,
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
-  resetLinkText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
+  resetBtn: {
+    marginTop: 10,
   },
   sheetActions: {
     gap: 10,

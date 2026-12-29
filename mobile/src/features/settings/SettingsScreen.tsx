@@ -1,16 +1,8 @@
-import React, { ComponentRef, useEffect, useRef, useState } from "react";
+import React, { ComponentRef, useRef } from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import {
   AlertTriangle,
   BookOpen,
@@ -54,12 +46,9 @@ import { SettingsActionRow, SettingsToggleRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
+import { useBackupRowHighlight } from "./hooks/useBackupRowHighlight";
 import { useSettingsController } from "./hooks/useSettingsController";
 import { formatBackupTimestampRelative } from "./model/backupTimestampFormatter";
-
-const BACKUP_SCROLL_SETTLE_MS = 120;
-const BACKUP_HIGHLIGHT_HOLD_MS = 900;
-const BACKUP_REDUCED_MOTION_HOLD_MS = 1200;
 
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy
@@ -69,55 +58,12 @@ export default function SettingsScreen() {
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const reducedMotion = useReducedMotion();
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [privacySectionY, setPrivacySectionY] = useState<number | null>(null);
-  const hasFocusedBackupRef = useRef(false);
-  const highlightOpacity = useSharedValue(0);
-
-  const highlightAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: highlightOpacity.value,
-  }));
-
-  useEffect(() => {
-    if (
-      focus !== "backup" ||
-      ctrl.isWeb ||
-      privacySectionY === null ||
-      hasFocusedBackupRef.current
-    ) {
-      return;
-    }
-
-    hasFocusedBackupRef.current = true;
-    let holdTimer: ReturnType<typeof setTimeout> | null = null;
-    const settleTimer = setTimeout(() => {
-      scrollViewRef.current?.scrollTo({
-        y: Math.max(0, privacySectionY - 16),
-        animated: !reducedMotion,
-      });
-
-      if (reducedMotion) {
-        highlightOpacity.value = 1;
-        holdTimer = setTimeout(() => {
-          highlightOpacity.value = 0;
-        }, BACKUP_REDUCED_MOTION_HOLD_MS);
-      } else {
-        highlightOpacity.value = withSequence(
-          withTiming(1, { duration: 260 }),
-          withDelay(BACKUP_HIGHLIGHT_HOLD_MS, withTiming(0, { duration: 550 }))
-        );
-      }
-    }, BACKUP_SCROLL_SETTLE_MS);
-
-    return () => {
-      clearTimeout(settleTimer);
-      if (holdTimer !== null) {
-        clearTimeout(holdTimer);
-      }
-      cancelAnimation(highlightOpacity);
-    };
-  }, [ctrl.isWeb, focus, highlightOpacity, privacySectionY, reducedMotion]);
+  const { highlightAnimatedStyle, handlePrivacySectionLayout } = useBackupRowHighlight({
+    enabled: focus === "backup" && !ctrl.isWeb,
+    isDark: theme.isDark,
+    scrollViewRef,
+  });
 
   const scriptModeSublabel = `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
   const isIos = Platform.OS === "ios";
@@ -128,7 +74,9 @@ export default function SettingsScreen() {
   const backupMetaText = ctrl.cloudBackupEnabled
     ? ctrl.cloudBackupLastSyncedAtMs !== null
       ? `Klaargezet ${formatBackupTimestampRelative(ctrl.cloudBackupLastSyncedAtMs)}`
-      : "Wordt klaargezet na je eerste les"
+      : ctrl.hasAnyXp
+        ? "Wordt klaargezet bij je volgende sessie"
+        : "Wordt klaargezet na je eerste les"
     : undefined;
 
   return (
@@ -325,12 +273,7 @@ export default function SettingsScreen() {
           />
         </SettingsSection>
 
-        <SettingsSection
-          title="Privacy en gegevens"
-          onLayout={(event) => {
-            setPrivacySectionY(event.nativeEvent.layout.y);
-          }}
-        >
+        <SettingsSection title="Privacy en gegevens" onLayout={handlePrivacySectionLayout}>
           {!ctrl.isWeb ? (
             <View>
               <Animated.View
@@ -355,6 +298,7 @@ export default function SettingsScreen() {
                 label="Back-up van voortgang"
                 sublabel={backupSublabel}
                 metaText={backupMetaText}
+                noticeText={ctrl.backupErrorNotice ?? undefined}
                 onInfoPress={ctrl.openBackupInfoSheet}
                 infoAccessibilityLabel="Hoe werkt back-up van voortgang?"
                 value={ctrl.cloudBackupEnabled}
