@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { suraytAudio } from "../../../src/engine/audio";
 import { useExamController } from "../../../src/features/exam/hooks/useExamController";
+import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockGetResult = jest.fn();
 const mockGetActiveSession = jest.fn();
@@ -102,6 +103,7 @@ describe("useExamController fallback phase exam titles", () => {
   );
 
   test("auto-finalizes an expired resumed session without saving a new active session", async () => {
+    useAppStore.setState({ saveOfferArmed: true });
     mockGetResult.mockReturnValue(null);
     mockGetActiveSession.mockReturnValue({
       ...makeActiveSession("chapter_lesson_1"),
@@ -114,6 +116,7 @@ describe("useExamController fallback phase exam titles", () => {
     expect(result.current.evaluation).not.toBeNull();
     expect(result.current.evaluation?.passed).toBe(false);
     expect(result.current.abortReason).toBe("De tijd voor deze toets is verlopen.");
+    expect(useAppStore.getState().saveOfferArmed).toBe(false);
     expect(mockSaveActiveSession).not.toHaveBeenCalled();
     expect(mockRecordOutcome).toHaveBeenCalledTimes(1);
   });

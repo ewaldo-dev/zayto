@@ -1,5 +1,6 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import * as ReactNative from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import {
   triggerImpactHaptic,
@@ -124,6 +125,28 @@ describe("SuryoyeButton", () => {
     expect(
       (StyleSheet.flatten(getByText("Aangepast").props.style) as { lineHeight?: number }).lineHeight
     ).toBe(26);
+  });
+
+  test("uses the natural line height on Android with enlarged system fonts", async () => {
+    const originalOs = Platform.OS;
+    const dimensions = jest
+      .spyOn(ReactNative, "useWindowDimensions")
+      .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1.5 });
+    const lineHeight = (node: { props: { style?: unknown } }) =>
+      (StyleSheet.flatten(node.props.style as never) as { lineHeight?: number }).lineHeight;
+    try {
+      (Platform as { OS: string }).OS = "android";
+      const android = await render(<SuryoyeButton label="Voortgang" onPress={jest.fn()} />);
+      expect(lineHeight(android.getByText("Voortgang"))).toBeUndefined();
+      await android.unmount();
+
+      (Platform as { OS: string }).OS = "ios";
+      const ios = await render(<SuryoyeButton label="Voortgang" onPress={jest.fn()} />);
+      expect(lineHeight(ios.getByText("Voortgang"))).toBe(20);
+    } finally {
+      (Platform as { OS: string }).OS = originalOs;
+      dimensions.mockRestore();
+    }
   });
 
   test("blocks presses and exposes disabled/busy accessibility states", async () => {

@@ -196,7 +196,7 @@ describe("useScriptExamController", () => {
   });
 
   it("credits partial placement lessons on fail without setting remediation and suppresses autoplay in silent mode", async () => {
-    useAppStore.setState({ reviewSilentMode: true });
+    useAppStore.setState({ reviewSilentMode: true, saveOfferArmed: true });
     mockEvaluateScript.mockReturnValue({
       totalCorrect: 0,
       totalQuestions: 1,
@@ -215,6 +215,7 @@ describe("useScriptExamController", () => {
     });
 
     expect(result.current.evaluation?.passed).toBe(false);
+    expect(useAppStore.getState().saveOfferArmed).toBe(false);
     expect(mockSetScriptPhaseSkipped).not.toHaveBeenCalled();
     expect(mockRecordOutcome).not.toHaveBeenCalled();
     expect(mockRecordScriptLessonCompletion).toHaveBeenCalledTimes(2);

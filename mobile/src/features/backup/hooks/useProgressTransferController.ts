@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "expo-router";
 import type { ProgressBackupPayload } from "../../../core/backup/progressBackupModel";
 import {
@@ -20,11 +20,7 @@ import {
   IMPORT_ERROR_MESSAGES_NL,
   RESTORE_ERROR_MESSAGES_NL,
 } from "../model/backupCopy";
-
-export interface TransferMessage {
-  tone: "success" | "error" | "info";
-  text: string;
-}
+import type { ExclusiveTask, TransferMessage } from "./useExclusiveTask";
 
 export interface RestorePreview {
   payload: ProgressBackupPayload;
@@ -36,24 +32,17 @@ export interface RestorePreview {
  * Coordinates saving progress to a file and restoring it after an explicit preview.
  * Shared by the backup screen and the onboarding restore entry.
  */
-export function useProgressTransferController() {
+export function useProgressTransferController(task: ExclusiveTask) {
   const router = useRouter();
-  const [busy, setBusy] = useState<"export" | "import" | null>(null);
-  const [message, setMessage] = useState<TransferMessage | null>(null);
   const [preview, setPreview] = useState<RestorePreview | null>(null);
-  const inFlightRef = useRef(false);
 
-  const runExclusive = async (kind: "export" | "import", task: () => Promise<void>) => {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
-    setBusy(kind);
+  const setMessage = (message: TransferMessage | null) => task.showMessage("import", message);
+
+  const openLocalCopy = (read: () => ProgressImportCandidate | null) => {
+    if (task.isRunning()) return;
     setMessage(null);
-    try {
-      await task();
-    } finally {
-      inFlightRef.current = false;
-      setBusy(null);
-    }
+    const candidate = read();
+    if (candidate) showCandidate(candidate);
   };
 
   const showCandidate = (candidate: ProgressImportCandidate) => {
@@ -70,7 +59,7 @@ export function useProgressTransferController() {
   };
 
   const exportProgress = () =>
-    runExclusive("export", async () => {
+    task.run("export", async () => {
       const nowMs = Date.now();
       const result = await exportProgressToFile(nowMs);
       if (result === "cancelled") return;
@@ -85,12 +74,12 @@ export function useProgressTransferController() {
     });
 
   const pickImport = () =>
-    runExclusive("import", async () => {
+    task.run("import", async () => {
       showCandidate(await pickProgressImport());
     });
 
   const confirmRestore = () => {
-    if (!preview || inFlightRef.current) return;
+    if (!preview || task.isRunning()) return;
     const result = applyProgressImport(preview.payload);
     setPreview(null);
     if (result !== "restored") {
@@ -104,17 +93,14 @@ export function useProgressTransferController() {
   };
 
   return {
-    busy,
-    message,
+    busy: task.running,
+    message: task.message && task.message.task !== "link" ? task.message : null,
     preview,
     exportProgress,
     pickImport,
-    openSafetyCopy: () => showCandidate(getSafetyCopyCandidate()),
-    openSetAsideCopy: () => {
-      const candidate = getSetAsideCopyCandidate();
-      if (candidate) showCandidate(candidate);
-    },
-    openWaitingSnapshot: () => showCandidate(getWaitingSnapshotCandidate()),
+    openSafetyCopy: () => openLocalCopy(getSafetyCopyCandidate),
+    openSetAsideCopy: () => openLocalCopy(getSetAsideCopyCandidate),
+    openWaitingSnapshot: () => openLocalCopy(getWaitingSnapshotCandidate),
     confirmRestore,
     cancelRestore: () => setPreview(null),
   };

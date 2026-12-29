@@ -22,9 +22,9 @@ const SIZE_METRICS: Record<
   ResultHeroSize,
   { badge: number; titleSize: number; titleLineHeight: number; badgeGap: number }
 > = {
-  sm: { badge: 60, titleSize: 18, titleLineHeight: 24, badgeGap: 12 },
-  md: { badge: 72, titleSize: 22, titleLineHeight: 28, badgeGap: 14 },
-  lg: { badge: 80, titleSize: 25, titleLineHeight: 31, badgeGap: 16 },
+  sm: { badge: 60, titleSize: 18, titleLineHeight: 26, badgeGap: 12 },
+  md: { badge: 72, titleSize: 22, titleLineHeight: 31, badgeGap: 14 },
+  lg: { badge: 80, titleSize: 25, titleLineHeight: 35, badgeGap: 16 },
 };
 
 /**

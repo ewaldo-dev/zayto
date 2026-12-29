@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { consumeFreshDatabaseImportFlag, initializeDatabase } from "../db/client";
+import { setLinkedFileListener, syncLinkedProgressFile } from "../core/backup/linkedProgressFile";
 import {
   reconcileBackupOnStartup,
   resetProgressBackupRuntimeState,
   setBackupWriteStatusListener,
+  setAfterSyncListener,
   syncProgressBackupSnapshot,
 } from "../core/backup/progressBackupService";
-import { progressBackupRepository } from "../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
@@ -46,17 +47,11 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
     initializeDatabase()
       .then(() => {
         const wasFreshDbImport = consumeFreshDatabaseImportFlag();
-        let backupStartup = {
-          restoredFromBackup: false,
-          showWelcomeBack: false,
-          backupEnabled: true,
-          lastSyncedAtMs: null as number | null,
-        };
         setBackupWriteStatusListener((failed) => {
           useAppStore.getState().setCloudBackupWriteFailed(failed);
         });
         try {
-          backupStartup = reconcileBackupOnStartup(wasFreshDbImport);
+          reconcileBackupOnStartup(wasFreshDbImport);
         } catch (backupErr) {
           console.warn("Failed to reconcile progress backup on startup:", backupErr);
         }
@@ -76,19 +71,13 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
           hydrateUserPreferencesFromDb();
         } else {
           resetProgressBackupRuntimeState();
-          backupStartup = {
-            restoredFromBackup: false,
-            showWelcomeBack: progressBackupRepository.isWelcomeBackPending(),
-            backupEnabled: progressBackupRepository.getBackupEnabled(),
-            lastSyncedAtMs: progressBackupRepository.getLastSyncedAtMs(),
-          };
         }
         try {
           syncUserStatsFromDb();
           const { legalAccepted } = hydrateStoreFlagsFromDb();
-          const store = useAppStore.getState();
-          store.setCloudBackupEnabled(backupStartup.backupEnabled);
-          store.setCloudBackupLastSyncedAtMs(backupStartup.lastSyncedAtMs);
+          setLinkedFileListener((link) => useAppStore.getState().setLinkedProgressFile(link));
+          setAfterSyncListener((pass) => void syncLinkedProgressFile(pass));
+          void syncLinkedProgressFile();
           feedbackSyncService.setQueueStatusListener(({ pendingCount, failedCount }) => {
             useAppStore.getState().setPendingFeedbackCount(pendingCount);
             useAppStore.getState().setFailedFeedbackCount(failedCount);
@@ -109,6 +98,9 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
       });
     return () => {
       mounted = false;
+      setBackupWriteStatusListener(null);
+      setLinkedFileListener(null);
+      setAfterSyncListener(null);
       feedbackSyncService.stopNetworkSync();
     };
   }, [dbRetryToken]);

@@ -3,6 +3,7 @@ import { useWindowDimensions } from "react-native";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AdaptiveTabBar, type ExpoTabsBarProps } from "../../components/shell/AdaptiveTabBar";
+import { useSaveOfferGate } from "../../features/backup/hooks/useSaveOfferGate";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { getNavigationLayoutMode, isSideNavigationMode } from "../../theme/layout";
 import { TAB_ICONS } from "../../theme/navigationIcons";
@@ -17,6 +18,7 @@ const {
 
 export default function TabsLayout() {
   const theme = useSuryoyeTheme();
+  useSaveOfferGate();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
 

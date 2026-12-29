@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import { formatBackupTimestampRelative } from "../../../core/backup/backupTimestampFormatter";
+import { releaseUnlinkedFile } from "../../../core/backup/linkedProgressFile";
 import { resetProgressAndDeleteBackup } from "../../../core/backup/progressBackupService";
 import {
   applyProgressImport,
@@ -187,6 +188,8 @@ export function useWelcomeBackController() {
       setErrorMessage("Kon niet verdergaan. Probeer het opnieuw.");
       return;
     }
+    // A reinstall drops the file link, so offer it again once the learner reaches the tabs.
+    useAppStore.getState().setSaveOfferArmed(true);
     router.replace("/(tabs)");
   };
 
@@ -228,7 +231,11 @@ export function useWelcomeBackController() {
     triggerImpactHaptic("medium");
     setResetSheetOpen(false);
     try {
+      const linkedUri = progressBackupRepository.getLinkedProgressFile()?.uri;
       resetProgressAndDeleteBackup();
+      // The reset also removed the link, so the learner's own file keeps the old progress. A
+      // write that is still running holds that same old progress and finishes first.
+      if (linkedUri) void releaseUnlinkedFile(linkedUri);
       hydrateStoreFromReplacedProgress();
     } catch (err) {
       console.warn("Failed to reset restored learner progress:", err);

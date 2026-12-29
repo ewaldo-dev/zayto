@@ -20,9 +20,12 @@ import {
   CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
   isBackupAllowlistedMetaKey,
   LAST_MANUAL_EXPORT_AT_META_KEY,
+  LINKED_PROGRESS_FILE_META_KEY,
+  LinkedProgressFile,
   PROGRESS_BACKUP_SCHEMA_VERSION,
   ProgressBackupPayload,
   RESTORED_SNAPSHOT_AT_META_KEY,
+  SAVE_OFFER_META_KEY,
   SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
 } from "../../backup/progressBackupModel";
@@ -43,6 +46,8 @@ const USER_META_KEYS_TO_RESET: readonly string[] = [
   BACKUP_RESTORE_ISSUE_META_KEY,
   RESTORED_SNAPSHOT_AT_META_KEY,
   LAST_MANUAL_EXPORT_AT_META_KEY,
+  LINKED_PROGRESS_FILE_META_KEY,
+  SAVE_OFFER_META_KEY,
 ];
 
 /**
@@ -112,6 +117,25 @@ export class ProgressBackupRepository extends BaseRepository {
 
   public setLastManualExportAtMs(timestampMs: number): void {
     this.setMetaValue(LAST_MANUAL_EXPORT_AT_META_KEY, String(Math.floor(timestampMs)));
+  }
+
+  public getLinkedProgressFile(): LinkedProgressFile | null {
+    const raw = this.getMetaValue(LINKED_PROGRESS_FILE_META_KEY);
+    if (!raw) return null;
+    try {
+      const link = JSON.parse(raw) as LinkedProgressFile;
+      return typeof link?.uri === "string" && link.uri.length > 0 ? link : null;
+    } catch {
+      return null;
+    }
+  }
+
+  public setLinkedProgressFile(link: LinkedProgressFile | null): void {
+    if (link === null) {
+      this.deleteMetaKey(LINKED_PROGRESS_FILE_META_KEY);
+      return;
+    }
+    this.setMetaValue(LINKED_PROGRESS_FILE_META_KEY, JSON.stringify(link));
   }
 
   public getSnapshotSignature(): string | null {

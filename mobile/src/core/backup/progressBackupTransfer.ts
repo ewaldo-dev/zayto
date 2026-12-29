@@ -1,6 +1,7 @@
 import { Directory, File } from "expo-file-system";
 import { Platform } from "react-native";
 import { progressBackupRepository } from "../db/repositories";
+import { withDocumentPicker } from "./documentPickerLock";
 import {
   BackupRestoreIssue,
   hasRestoredLearningProgress,
@@ -74,14 +75,17 @@ async function saveToPickedDirectory(
   fileName: string,
   content: string
 ): Promise<ProgressExportResult> {
-  let directory: Directory;
+  let directory: Directory | null;
   try {
-    directory = await Directory.pickDirectoryAsync();
+    directory = await withDocumentPicker<Directory | null>(null, () =>
+      Directory.pickDirectoryAsync()
+    );
   } catch (err) {
     if ((err as { code?: unknown } | null)?.code === PICKER_CANCELLED_CODE) return "cancelled";
     console.warn("Failed to open the folder picker:", err);
     return "failed";
   }
+  if (directory === null) return "cancelled";
   let file: File | null = null;
   try {
     file = directory.createFile(fileName, EXPORT_MIME_TYPE);
@@ -143,8 +147,8 @@ export function readImportCandidate(raw: string): ProgressImportCandidate {
 
 export async function pickProgressImport(): Promise<ProgressImportCandidate> {
   try {
-    const picked = await File.pickFileAsync({ mimeTypes: "*/*" });
-    if (picked.canceled) return { status: "cancelled" };
+    const picked = await withDocumentPicker(null, () => File.pickFileAsync({ mimeTypes: "*/*" }));
+    if (picked === null || picked.canceled) return { status: "cancelled" };
     if (picked.result.size > MAX_IMPORT_FILE_BYTES) {
       return { status: "error", error: "too_large" };
     }

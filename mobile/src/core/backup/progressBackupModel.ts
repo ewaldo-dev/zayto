@@ -30,6 +30,10 @@ export const BACKUP_RESTORE_ISSUE_META_KEY = "backup_restore_issue";
 export const RESTORED_SNAPSHOT_AT_META_KEY = "backup_restored_snapshot_at";
 /** Time of the last verified manual file export. */
 export const LAST_MANUAL_EXPORT_AT_META_KEY = "backup_last_manual_export_at";
+/** File outside the app that is kept up to date (`LinkedProgressFile` JSON). Never backed up. */
+export const LINKED_PROGRESS_FILE_META_KEY = "backup_linked_progress_file";
+/** How often the full-screen save offer was shown on this device. Never backed up. */
+export const SAVE_OFFER_META_KEY = "backup_save_offer_state";
 export const SPEAKING_PROGRESS_MIGRATED_META_KEY = "speaking_progress_migrated_v1";
 export const SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY = "srs_meaning_qualified_backfilled";
 
@@ -58,6 +62,18 @@ const BACKUP_META_ALLOWLIST_PREFIXES = ["reading_bookmark:", "reading_ex_progres
  * - `restore_available`: readable after an app update, waiting for the learner's choice.
  */
 export type BackupRestoreIssue = "corrupt" | "newer_version" | "restore_available";
+
+export type LinkedFileError = "no_access" | "failed" | "unverified";
+
+/** Learner-chosen file that Zayto keeps updating after each save point. */
+export interface LinkedProgressFile {
+  uri: string;
+  name: string;
+  /** Database state inside the last verified write, or `null` when a write is still due. */
+  signature: string | null;
+  writtenAtMs: number | null;
+  error: LinkedFileError | null;
+}
 
 export type ProgressBackupInspection =
   | { status: "ok"; payload: ProgressBackupPayload; droppedRows: number }
@@ -337,23 +353,6 @@ export function serializeProgressBackup(payload: ProgressBackupPayload): string 
   return JSON.stringify(payload);
 }
 
-/**
- * Computes a stable fingerprint string of all backed-up content excluding `exportedAtMs`,
- * allowing cheap read-only change detection on background transitions.
- */
-export function buildComparablePayloadFingerprint(payload: ProgressBackupPayload): string {
-  return JSON.stringify({
-    schemaVersion: payload.schemaVersion,
-    srsCards: payload.srsCards,
-    srsReviewLogs: payload.srsReviewLogs,
-    dailyActivity: payload.dailyActivity,
-    examResults: payload.examResults,
-    studyMilestones: payload.studyMilestones,
-    speakingProgress: payload.speakingProgress,
-    appMeta: payload.appMeta,
-  });
-}
-
 function countRows(raw: unknown): number {
   return Array.isArray(raw) ? raw.length : 0;
 }
@@ -398,15 +397,6 @@ export function inspectProgressBackup(raw: string): ProgressBackupInspection {
     (countRows(parsed.studyMilestones) - payload.studyMilestones.length) +
     (countRows(parsed.speakingProgress) - payload.speakingProgress.length);
   return { status: "ok", payload, droppedRows };
-}
-
-/**
- * Parses and validates a raw backup JSON string defensively.
- * Returns `null` for corrupt JSON, invalid top-level structure, or unsupported future schemas.
- */
-export function parseAndValidateProgressBackup(raw: string): ProgressBackupPayload | null {
-  const inspection = inspectProgressBackup(raw);
-  return inspection.status === "ok" ? inspection.payload : null;
 }
 
 /**

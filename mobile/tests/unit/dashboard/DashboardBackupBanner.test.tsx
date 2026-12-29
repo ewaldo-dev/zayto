@@ -90,14 +90,54 @@ describe("Dashboard backup upgrade banner", () => {
       cloudBackupEnabled: true,
       cloudBackupNoticeSeen: false,
       lastManualExportAtMs: null,
+      linkedProgressFile: null,
+      saveOffer: { shownCount: 1, lastShownAtMs: 1 },
+      saveOfferArmed: false,
       totalXp: 120,
       currentStreak: 2,
       scriptMode: "dual",
     });
   });
 
+  test("stays away once the learner saved a file", async () => {
+    useAppStore.setState({ lastManualExportAtMs: 1 });
+    const { queryByTestId } = await render(<DashboardScreen />);
+    expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
+  });
+
+  test("waits for the full-screen offer on Android", async () => {
+    const originalOs = Platform.OS;
+    (Platform as { OS: string }).OS = "android";
+    try {
+      useAppStore.setState({
+        saveOffer: { shownCount: 0, lastShownAtMs: null },
+        saveOfferArmed: true,
+      });
+      const view = await render(<DashboardScreen />);
+      expect(view.queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
+
+      useAppStore.setState({ saveOfferArmed: false });
+      await view.rerender(<DashboardScreen />);
+      expect(view.getByTestId("dashboard-backup-upgrade-notice")).toBeTruthy();
+    } finally {
+      (Platform as { OS: string }).OS = originalOs;
+    }
+  });
+
+  test("reports a linked file that can no longer be updated, without a dismiss button", async () => {
+    const link = { uri: "content://x", name: "x.json", signature: "s", writtenAtMs: 1 };
+    useAppStore.setState({ linkedProgressFile: { ...link, error: null } });
+    const view = await render(<DashboardScreen />);
+    expect(view.queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
+
+    useAppStore.setState({ linkedProgressFile: { ...link, error: "no_access" } });
+    await view.rerender(<DashboardScreen />);
+    expect(view.getByText(/kon niet worden bijgewerkt/)).toBeTruthy();
+    expect(view.queryByTestId("dashboard-backup-notice-dismiss")).toBeNull();
+  });
+
   test.each(["light", "dark"] as const)(
-    "renders streamlined banner with icon badge, flat link, and dismiss button (%s mode)",
+    "renders a shared warning notice with a save and a close button (%s mode)",
     async (mode) => {
       useAppStore.setState({ themeMode: mode });
       const theme = buildSuryoyeTheme(mode);
@@ -112,36 +152,21 @@ describe("Dashboard backup upgrade banner", () => {
       ).toBeTruthy();
       expect(queryByText("Fijn")).toBeNull();
 
-      const badgeStyle = StyleSheet.flatten(
-        getByTestId("dashboard-backup-icon-badge").props.style as never
-      ) as { width?: number; height?: number; borderRadius?: number; backgroundColor?: string };
-      expect(badgeStyle).toMatchObject({
-        width: 36,
-        height: 36,
-        borderRadius: 10,
+      const boxStyle = StyleSheet.flatten(
+        getByTestId("dashboard-backup-upgrade-notice").props.style as never
+      ) as { backgroundColor?: string; borderColor?: string };
+      expect(boxStyle).toMatchObject({
         backgroundColor: theme.goldSoft,
+        borderColor: theme.goldBorder,
       });
 
-      const linkTextStyle = StyleSheet.flatten(
-        getByText("Voortgang opslaan").props.style as never
-      ) as {
-        color?: string;
-      };
-      expect(linkTextStyle.color).toBe(theme.primaryText);
-
-      const linkBtn = getByLabelText("Voortgang opslaan");
-      const linkBtnStyle = StyleSheet.flatten(linkBtn.props.style as never) as {
-        minHeight?: number;
-      };
-      expect(linkBtnStyle.minHeight).toBeGreaterThanOrEqual(44);
-
-      const dismissBtn = getByLabelText("Melding sluiten");
-      const dismissStyle = StyleSheet.flatten(dismissBtn.props.style as never) as {
-        minWidth?: number;
-        minHeight?: number;
-      };
-      expect(dismissStyle.minWidth).toBeGreaterThanOrEqual(44);
-      expect(dismissStyle.minHeight).toBeGreaterThanOrEqual(44);
+      expect(getByText("Sluiten")).toBeTruthy();
+      for (const label of ["Voortgang opslaan", "Melding sluiten"]) {
+        const style = StyleSheet.flatten(getByLabelText(label).props.style as never) as {
+          minHeight?: number;
+        };
+        expect(style.minHeight).toBeGreaterThanOrEqual(44);
+      }
     }
   );
 
@@ -185,6 +210,19 @@ describe("Dashboard backup upgrade banner", () => {
       await fireEvent.press(getByLabelText("Voortgang opslaan"));
       expect(mockPush).toHaveBeenCalledWith("/settings/backup");
       expect(getByText(BETA_REINSTALL_WARNING_NL)).toBeTruthy();
+    });
+
+    test("only disappears for a linked file once its content was verified", async () => {
+      const link = { uri: "content://x", name: "x.json", signature: null, writtenAtMs: null };
+      useAppStore.setState({ linkedProgressFile: { ...link, error: "unverified" } });
+      const view = await render(<DashboardScreen />);
+      expect(view.getByText(BETA_REINSTALL_WARNING_NL)).toBeTruthy();
+
+      useAppStore.setState({
+        linkedProgressFile: { ...link, signature: "s", writtenAtMs: 1, error: null },
+      });
+      await view.rerender(<DashboardScreen />);
+      expect(view.queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
     });
 
     test("disappears after a verified export", async () => {

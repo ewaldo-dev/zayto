@@ -146,7 +146,7 @@ describe("userPreferencesActions", () => {
     warnSpy.mockRestore();
   });
 
-  test("completeOnboarding marks backup notice seen by default and skips marking when markBackupNoticeSeen is false", () => {
+  test("completeOnboarding leaves the copy choice and notice alone and only marks the copy outdated", () => {
     mockCompleteOnboarding.mockReturnValue({
       onboarding: {
         completed: true,
@@ -162,25 +162,11 @@ describe("userPreferencesActions", () => {
         learnerProfile: "beginner",
         scriptAutoPlayAudio: true,
         scriptSpeakingMode: "all",
-        cloudBackupEnabled: true,
-      })
-    ).toBe(true);
-    expect(mockMarkBackupNoticeSeenAndDirty).toHaveBeenCalledTimes(1);
-    expect(mockSetCloudBackupEnabled).toHaveBeenCalledWith(true);
-
-    mockMarkBackupNoticeSeenAndDirty.mockClear();
-    mockSetCloudBackupEnabled.mockClear();
-
-    expect(
-      completeOnboardingWithPreferences({
-        learnerProfile: "beginner",
-        scriptAutoPlayAudio: true,
-        scriptSpeakingMode: "silent",
-        cloudBackupEnabled: true,
-        markBackupNoticeSeen: false,
       })
     ).toBe(true);
     expect(mockMarkBackupNoticeSeenAndDirty).not.toHaveBeenCalled();
-    expect(mockSetCloudBackupEnabled).toHaveBeenCalledWith(true);
+    expect(mockSetCloudBackupEnabled).not.toHaveBeenCalled();
+    expect(mockMarkProgressBackupDirty).toHaveBeenCalledTimes(1);
+    expect(mockSyncProgressBackupSnapshot).not.toHaveBeenCalled();
   });
 });

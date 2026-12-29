@@ -11,6 +11,7 @@ import {
   reconcileBackupOnStartup,
   resetProgressAndDeleteBackup,
   resetProgressBackupRuntimeState,
+  setAfterSyncListener,
   setBackupWriteStatusListener,
   setCloudBackupEnabled,
   syncProgressBackupSnapshot,
@@ -507,5 +508,27 @@ describe("progressBackupService", () => {
     syncProgressBackupSnapshot({ force: true });
     expect(listener).toHaveBeenLastCalledWith(false);
     jest.restoreAllMocks();
+  });
+
+  test("hands each pass to follow-up work, and nothing when automatic copies are off", () => {
+    const listener = jest.fn();
+    setAfterSyncListener(listener);
+    try {
+      const payload = makePayload(30);
+      mockRepo.exportProgressSnapshot.mockReturnValue(payload);
+      const signature = mockRepo.getProgressStateSignature();
+      syncProgressBackupSnapshot({ force: true });
+      expect(listener).toHaveBeenLastCalledWith({
+        signature,
+        payload,
+        json: serializeProgressBackup(payload),
+      });
+
+      mockRepo.getBackupEnabled.mockReturnValueOnce(false);
+      syncProgressBackupSnapshot({ force: true });
+      expect(listener).toHaveBeenLastCalledWith(null);
+    } finally {
+      setAfterSyncListener(null);
+    }
   });
 });

@@ -88,7 +88,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   );
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(true);
-  const [cloudBackupEnabled, setCloudBackupEnabled] = useState(true);
   const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
   const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
 
@@ -138,11 +137,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const saveAndNavigate = (
     selectedProfile: LearnerProfile,
     selectedAutoPlay: boolean,
-    destination: "lesson" | "placement" | "dashboard",
-    options?: {
-      cloudBackupEnabled?: boolean;
-      markBackupNoticeSeen?: boolean;
-    }
+    destination: "lesson" | "placement" | "dashboard"
   ) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -152,13 +147,10 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       micChoice,
       profile: selectedProfile,
     });
-    const effectiveCloudBackup = options?.cloudBackupEnabled ?? cloudBackupEnabled;
     const completed = completeOnboardingWithPreferences({
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
-      cloudBackupEnabled: Platform.OS === "web" ? undefined : effectiveCloudBackup,
-      ...(options?.markBackupNoticeSeen === false ? { markBackupNoticeSeen: false } : {}),
     });
     if (!completed) {
       submittingRef.current = false;
@@ -201,10 +193,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const handleSkip = () => {
     if (micRequesting || submittingRef.current) return;
     if (currentStep !== "profile") return;
-    saveAndNavigate(profile, true, "dashboard", {
-      cloudBackupEnabled: true,
-      markBackupNoticeSeen: false,
-    });
+    saveAndNavigate(profile, true, "dashboard");
   };
 
   const handleOptSilentOnMicStep = () => {
@@ -282,7 +271,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     micStatus,
     profile,
     autoPlay,
-    cloudBackupEnabled,
     saveError,
     openLegalUrl,
     toggleLegal: () => {
@@ -297,10 +285,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     toggleAutoPlay: () => {
       triggerSelectionHaptic();
       setAutoPlay((prev) => !prev);
-    },
-    toggleCloudBackup: () => {
-      triggerSelectionHaptic();
-      setCloudBackupEnabled((prev) => !prev);
     },
     handleBack,
     handleSkip,

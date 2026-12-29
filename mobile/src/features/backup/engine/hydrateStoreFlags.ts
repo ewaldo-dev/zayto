@@ -1,6 +1,8 @@
+import { Platform } from "react-native";
 import {
   feedbackRepository,
   progressBackupRepository,
+  saveOfferRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
 import { hydrateUserPreferencesFromDb } from "../../../core/preferences/userPreferencesActions";
@@ -17,10 +19,13 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   const crashReportingEnabled = feedbackRepository.getCrashReportingEnabled();
   const store = useAppStore.getState();
   store.setLegalAccepted(legalAccepted);
-  store.setCloudBackupEnabled(progressBackupRepository.getBackupEnabled());
+  // The web build has no device copy, whatever the stored default says.
+  store.setCloudBackupEnabled(Platform.OS !== "web" && progressBackupRepository.getBackupEnabled());
   store.setCloudBackupLastSyncedAtMs(progressBackupRepository.getLastSyncedAtMs());
   store.setCloudBackupNoticeSeen(progressBackupRepository.isBackupNoticeSeen());
   store.setLastManualExportAtMs(progressBackupRepository.getLastManualExportAtMs());
+  store.setLinkedProgressFile(progressBackupRepository.getLinkedProgressFile());
+  store.setSaveOffer(saveOfferRepository.getState());
   store.setFeedbackShakeEnabled(feedbackRepository.getShakeEnabled());
   store.setCrashReportingEnabled(crashReportingEnabled);
   syncSentryActivation(legalAccepted, crashReportingEnabled);

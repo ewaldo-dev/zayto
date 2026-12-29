@@ -2,7 +2,14 @@ import React from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertTriangle, Download, FileUp, HardDrive, RotateCcw } from "lucide-react-native";
-import { NoticeBox, Pill, SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import {
+  NoticeBox,
+  Pill,
+  PILL_ROW_HIT_SLOP,
+  SectionHeader,
+  SurfaceCard,
+  SuryoyeButton,
+} from "@suryoye-ui";
 import { formatBackupTimestampRelative } from "../../core/backup/backupTimestampFormatter";
 import { isBetaRequiringReinstall } from "../../core/config/releaseChannel";
 import { useAppStore } from "../../store/useAppStore";
@@ -12,14 +19,18 @@ import { SURAYT_FONTS } from "../../theme/typography";
 import { SettingsActionRow, SettingsToggleRow } from "../settings/components/SettingsRow";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { SettingsTopBar } from "../settings/components/SettingsTopBar";
+import { LinkedFileSection } from "./components/LinkedFileSection";
 import { RestorePreviewSheet } from "./components/RestorePreviewSheet";
 import { TransferMessageBox } from "./components/TransferMessageBox";
 import { useAutomaticCopyController } from "./hooks/useAutomaticCopyController";
+import { useExclusiveTask } from "./hooks/useExclusiveTask";
+import { useLinkedFileController } from "./hooks/useLinkedFileController";
 import { useProgressTransferController } from "./hooks/useProgressTransferController";
 import {
   BACKUP_SCREEN_TITLE_NL,
   BETA_REINSTALL_WARNING_NL,
   describeAutomaticCopy,
+  LINKED_UNINSTALL_WARNING_NL,
   RESTORE_ISSUE_MESSAGES_NL,
   UNINSTALL_WARNING_NL,
 } from "./model/backupCopy";
@@ -30,8 +41,13 @@ import {
  */
 export default function BackupScreen() {
   const theme = useSuryoyeTheme();
-  const transfer = useProgressTransferController();
+  const task = useExclusiveTask();
+  const transfer = useProgressTransferController(task);
+  const linkedFile = useLinkedFileController(task);
   const copy = useAutomaticCopyController();
+  const hasWorkingLink = useAppStore(
+    (s) => s.linkedProgressFile !== null && s.linkedProgressFile.error === null
+  );
   const lastExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
 
   return (
@@ -47,7 +63,11 @@ export default function BackupScreen() {
           tone="warning"
           icon={<AlertTriangle size={17} color={theme.warningText} />}
         >
-          {isBetaRequiringReinstall() ? BETA_REINSTALL_WARNING_NL : UNINSTALL_WARNING_NL}
+          {hasWorkingLink
+            ? LINKED_UNINSTALL_WARNING_NL
+            : isBetaRequiringReinstall()
+              ? BETA_REINSTALL_WARNING_NL
+              : UNINSTALL_WARNING_NL}
         </NoticeBox>
 
         {copy.restoreIssue ? (
@@ -58,12 +78,22 @@ export default function BackupScreen() {
             action={
               <View style={styles.issueActions}>
                 {copy.restoreIssue === "restore_available" ? (
-                  <Pill label="Bekijken" tone="primary" onPress={transfer.openWaitingSnapshot} />
+                  <Pill
+                    label="Bekijken"
+                    tone="primary"
+                    haptic
+                    hitSlop={PILL_ROW_HIT_SLOP}
+                    disabled={transfer.busy !== null}
+                    onPress={transfer.openWaitingSnapshot}
+                  />
                 ) : null}
                 <Pill
                   label={copy.restoreIssue === "corrupt" ? "Begrepen" : "Huidige voortgang houden"}
                   tone="neutral"
                   bordered
+                  haptic
+                  hitSlop={PILL_ROW_HIT_SLOP}
+                  disabled={transfer.busy !== null}
                   onPress={copy.keepCurrentProgress}
                 />
               </View>
@@ -72,6 +102,8 @@ export default function BackupScreen() {
             {RESTORE_ISSUE_MESSAGES_NL[copy.restoreIssue]}
           </NoticeBox>
         ) : null}
+
+        <LinkedFileSection ctrl={linkedFile} />
 
         <View style={styles.section}>
           <SectionHeader variant="title" title="Zelf opslaan" style={styles.sectionHeader} />
@@ -112,7 +144,7 @@ export default function BackupScreen() {
           </SurfaceCard>
         </View>
 
-        <SettingsSection title="Automatische kopie">
+        <SettingsSection title="Extra kopie">
           <SettingsToggleRow
             testID="backup-automatic-row"
             icon={<HardDrive size={19} color={theme.textSecondary} />}
@@ -138,6 +170,7 @@ export default function BackupScreen() {
               label="Vorige voortgang bekijken"
               sublabel="Van voor de laatste keer terugzetten"
               onPress={transfer.openSafetyCopy}
+              disabled={transfer.busy !== null}
               showDivider
             />
           ) : null}
@@ -147,6 +180,7 @@ export default function BackupScreen() {
               label="Opzijgezette kopie bekijken"
               sublabel="Een automatische kopie die niet is teruggezet"
               onPress={transfer.openSetAsideCopy}
+              disabled={transfer.busy !== null}
               showDivider
             />
           ) : null}

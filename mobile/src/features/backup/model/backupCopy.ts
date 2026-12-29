@@ -1,5 +1,10 @@
 import { formatBackupTimestampRelative } from "../../../core/backup/backupTimestampFormatter";
-import type { BackupRestoreIssue } from "../../../core/backup/progressBackupModel";
+import type { LinkProgressFileResult } from "../../../core/backup/linkedProgressFile";
+import type {
+  BackupRestoreIssue,
+  LinkedFileError,
+  LinkedProgressFile,
+} from "../../../core/backup/progressBackupModel";
 import type {
   ProgressExportResult,
   ProgressImportError,
@@ -13,6 +18,10 @@ export const BETA_REINSTALL_WARNING_NL =
   "De definitieve versie kan deze beta niet bijwerken. Je moet de beta eerst verwijderen. Sla nu je voortgang op.";
 export const DASHBOARD_NOTICE_NL =
   "Verwijder je Zayto of wissel je van telefoon? Sla eerst je voortgang op.";
+export const LINKED_UNINSTALL_WARNING_NL =
+  "Verwijder je Zayto? Controleer dan eerst of je bestand hieronder is bijgewerkt en buiten Zayto staat.";
+export const DASHBOARD_LINKED_FILE_ERROR_NL =
+  "Je voortgangsbestand kon niet worden bijgewerkt. Controleer of het nog op dezelfde plek staat.";
 export const FRESH_START_NOTE_NL =
   "Zet je opgeslagen bestand terug. Begin je opnieuw, dan kan een oudere automatische kopie worden vervangen.";
 
@@ -43,6 +52,43 @@ export function describeAutomaticCopy({
     : "Zayto kan niet zien of Google die heeft opgehaald.";
   return lastWrittenAtMs === null && !isIos ? written : `${written} ${limit}`;
 }
+
+export const SAVE_OFFER_FOOTNOTE_NL =
+  "Je vindt dit ook bij Instellingen, onder Voortgang bewaren. Het bestand is niet versleuteld.";
+
+export function describeSaveOffer(totalXp: number, canLinkFile: boolean): string {
+  const earned = totalXp > 0 ? `Je hebt al ${totalXp.toLocaleString("nl-NL")} XP verdiend. ` : "";
+  return canLinkFile
+    ? `${earned}Kies één keer een plek voor je bestand. Daarna werkt Zayto het vanzelf bij na elke les.`
+    : `${earned}Sla je voortgang op als bestand, bijvoorbeeld in iCloud Drive. Doe dat opnieuw voordat je Zayto verwijdert of van telefoon wisselt.`;
+}
+
+export function describeLinkedFile(link: LinkedProgressFile | null, nowMs?: number): string {
+  if (link === null) {
+    return "Kies één keer een plek voor het bestand. Staat het alleen op je telefoon, dan ben je het kwijt als je telefoon kapotgaat.";
+  }
+  const updated =
+    link.writtenAtMs === null
+      ? "nog niet gecontroleerd"
+      : formatBackupTimestampRelative(link.writtenAtMs, nowMs);
+  return `${link.name}. Bijgewerkt: ${updated}.`;
+}
+
+export const LINKED_FILE_ERRORS_NL: Record<LinkedFileError, string> = {
+  no_access:
+    "Zayto kan het bestand niet meer bereiken. Misschien is het verplaatst, verwijderd of is er geen internet.",
+  failed: "Bijwerken is mislukt. Controleer of er genoeg ruimte is.",
+  unverified: "Het bestand is weggeschreven, maar Zayto kon het nog niet controleren.",
+};
+
+export const LINK_FILE_MESSAGES_NL: Record<
+  Exclude<LinkProgressFileResult, "linked" | "cancelled">,
+  string
+> = {
+  failed: "Instellen is niet gelukt. Probeer het opnieuw of kies een andere plek.",
+  empty: "Dit kan zodra je je eerste les hebt gedaan.",
+  not_supported: "Zayto mag een bestand op deze plek niet blijven bijwerken. Kies een andere plek.",
+};
 
 export const EXPORT_MESSAGES_NL: Record<Exclude<ProgressExportResult, "cancelled">, string> = {
   saved: "Opgeslagen en gecontroleerd. Bewaar het bestand ook buiten deze telefoon.",

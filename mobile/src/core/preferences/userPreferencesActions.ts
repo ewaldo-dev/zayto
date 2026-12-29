@@ -1,9 +1,4 @@
-import {
-  markBackupNoticeSeenAndDirty,
-  markProgressBackupDirty,
-  setCloudBackupEnabled,
-  syncProgressBackupSnapshot,
-} from "../backup/progressBackupService";
+import { markProgressBackupDirty } from "../backup/progressBackupService";
 import { userPreferencesRepository } from "../db/repositories";
 import { useAppStore } from "../../store/useAppStore";
 import {
@@ -84,8 +79,6 @@ export interface CompleteOnboardingPreferencesInput {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
-  cloudBackupEnabled?: boolean;
-  markBackupNoticeSeen?: boolean;
 }
 
 /**
@@ -98,24 +91,9 @@ export function completeOnboardingWithPreferences(
   try {
     const result = userPreferencesRepository.completeOnboarding(input);
     applyToStore(result.preferences);
-    try {
-      if (input.markBackupNoticeSeen !== false) {
-        markBackupNoticeSeenAndDirty();
-      }
-      const store = useAppStore.getState();
-      if (input.cloudBackupEnabled !== undefined) {
-        const backupState = setCloudBackupEnabled(input.cloudBackupEnabled);
-        store.setCloudBackupEnabled(backupState.enabled);
-        store.setCloudBackupLastSyncedAtMs(backupState.lastSyncedAtMs);
-      } else {
-        const syncedAtMs = syncProgressBackupSnapshot({ checkpointMode: "PASSIVE" });
-        if (syncedAtMs !== null) {
-          store.setCloudBackupLastSyncedAtMs(syncedAtMs);
-        }
-      }
-    } catch {
-      // Never block onboarding completion if snapshot sync fails.
-    }
+    // Enough here: there is no learning progress to copy yet. The flag is only a hint, because
+    // not every progress write sets it; each save point still compares the database itself.
+    markProgressBackupDirty();
     return true;
   } catch (err) {
     console.warn("Failed to complete onboarding preferences:", err);

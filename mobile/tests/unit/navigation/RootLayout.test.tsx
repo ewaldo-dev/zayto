@@ -3,7 +3,7 @@ import { render } from "@testing-library/react-native";
 import RootLayout from "../../../src/app/_layout";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
-type LayoutOptions = { contentStyle?: Record<string, unknown> };
+type LayoutOptions = { contentStyle?: Record<string, unknown>; gestureEnabled?: boolean };
 const mockStackProps = jest.fn<void, [{ screenOptions: LayoutOptions }]>();
 const mockScreenProps = jest.fn<void, [{ name: string; options: LayoutOptions }]>();
 
@@ -55,5 +55,11 @@ describe("RootLayout safe areas", () => {
     });
     const tabs = mockScreenProps.mock.calls.find(([props]) => props.name === "(tabs)");
     expect(tabs?.[0].options.contentStyle).toEqual({ backgroundColor: background });
+  });
+
+  it("turns off swipe-back on the save step, so leaving always continues the lesson", async () => {
+    await render(<RootLayout />);
+    const save = mockScreenProps.mock.calls.find(([props]) => props.name === "save-progress");
+    expect(save?.[0].options.gestureEnabled).toBe(false);
   });
 });

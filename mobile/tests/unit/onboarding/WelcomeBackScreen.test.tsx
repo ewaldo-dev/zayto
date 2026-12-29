@@ -21,6 +21,12 @@ jest.mock("../../../src/core/backup/progressBackupService", () => ({
   markProgressBackupDirty: () => mockMarkProgressBackupDirty(),
 }));
 
+const mockReleaseFile = jest.fn();
+let mockLinkedUri: string | null = null;
+jest.mock("../../../src/core/backup/linkedProgressFile", () => ({
+  releaseUnlinkedFile: (uri: string) => mockReleaseFile(uri),
+}));
+
 const mockApplyImport = jest.fn();
 const mockSafetyCopy = jest.fn();
 jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
@@ -44,6 +50,7 @@ const mockGetVocabularyBreakdown = jest.fn(() => ({
 const mockGetScriptLearnedCount = jest.fn(() => 0);
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  saveOfferRepository: { getState: () => ({ shownCount: 0, lastShownAtMs: null }) },
   progressBackupRepository: {
     setWelcomeBackPending: (pending: boolean) => mockSetWelcomeBackPending(pending),
     getRestoredSnapshotAtMs: () => new Date(2025, 0, 5, 21, 40).getTime(),
@@ -51,6 +58,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getLastSyncedAtMs: () => null,
     isBackupNoticeSeen: () => false,
     getLastManualExportAtMs: () => null,
+    getLinkedProgressFile: () => (mockLinkedUri ? { uri: mockLinkedUri } : null),
   },
   lessonRepository: {
     getAllWithProgress: () => mockGetAllWithProgress(),
@@ -230,6 +238,30 @@ describe("WelcomeBackScreen", () => {
     expect(state.legalAccepted).toBe(false);
     expect(state.cloudBackupEnabled).toBe(true);
     expect(state.cloudBackupLastSyncedAtMs).toBeNull();
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
+  });
+
+  test("a failed reset keeps the linked file, a successful one gives up access afterwards", async () => {
+    mockLinkedUri = "content://drive/1";
+    mockReleaseFile.mockClear();
+    mockReplace.mockClear();
+    mockResetProgressAndDeleteBackup.mockImplementationOnce(() => {
+      throw new Error("database locked");
+    });
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+    await fireEvent.press(getByTestId("welcome-back-reset-trigger"));
+    await fireEvent.press(getByTestId("welcome-back-reset-confirm"));
+    expect(mockReleaseFile).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(getByText(/kon niet worden gewist/)).toBeTruthy();
+
+    // The real reset removes the link, so the address must have been read before it.
+    mockResetProgressAndDeleteBackup.mockImplementationOnce(() => {
+      mockLinkedUri = null;
+    });
+    await fireEvent.press(getByTestId("welcome-back-reset-trigger"));
+    await fireEvent.press(getByTestId("welcome-back-reset-confirm"));
+    expect(mockReleaseFile).toHaveBeenCalledWith("content://drive/1");
     expect(mockReplace).toHaveBeenCalledWith("/onboarding");
   });
 });

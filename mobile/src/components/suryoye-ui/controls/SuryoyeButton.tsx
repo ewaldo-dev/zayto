@@ -1,10 +1,12 @@
 import React from "react";
 import {
   ActivityIndicator,
+  Platform,
   StyleProp,
   StyleSheet,
   Text,
   TextStyle,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
@@ -62,6 +64,7 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   labelStyle,
 }) => {
   const theme = useSuryoyeTheme();
+  const { fontScale } = useWindowDimensions();
   const isDisabled = disabled || loading;
   const isSmall = size === "sm";
 
@@ -116,8 +119,14 @@ export const SuryoyeButton: React.FC<SuryoyeButtonProps> = ({
   const showPressTint = variant === "secondary" || variant === "ghost";
   const baseFontSize = isSmall ? 13.5 : 15;
   const flattenedLabel = StyleSheet.flatten(labelStyle);
+  // Android enlarges line heights less than small text, which cuts off descenders ("g"). With
+  // enlarged system fonts the natural line height of the font is used instead.
+  const usesNaturalLineHeight = Platform.OS === "android" && fontScale > 1;
   const resolvedLineHeight =
-    flattenedLabel?.lineHeight ?? Math.round((flattenedLabel?.fontSize ?? baseFontSize) * 1.33);
+    flattenedLabel?.lineHeight ??
+    (usesNaturalLineHeight
+      ? undefined
+      : Math.round((flattenedLabel?.fontSize ?? baseFontSize) * 1.33));
 
   return (
     <PressableScale

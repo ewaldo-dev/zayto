@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -10,6 +10,7 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
+import { claimSaveOffer } from "../backup/engine/saveOfferEngine";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
@@ -44,6 +45,18 @@ export default function ScriptLessonScreen() {
     skipBriefing: skipBriefing === "1",
   });
   const [isDrawing, setIsDrawing] = useState(false);
+  const isLeavingSummaryRef = useRef(false);
+
+  useEffect(() => {
+    isLeavingSummaryRef.current = false;
+  }, [id, ctrl.summaryMeta]);
+
+  /** A second tap during the transition would replace the screen that is just opening. */
+  const leaveSummaryOnce = (navigate: () => void) => {
+    if (isLeavingSummaryRef.current) return;
+    isLeavingSummaryRef.current = true;
+    navigate();
+  };
 
   const activeWritePrompt = ctrl.activeStep?.kind === "write" ? ctrl.activeStep.prompt : null;
   const activeWriteTarget = useMemo(() => {
@@ -102,13 +115,21 @@ export default function ScriptLessonScreen() {
         isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
         nextScriptLesson={ctrl.nextScriptLesson}
         onStartPhaseExam={() =>
-          router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
+          leaveSummaryOnce(() =>
+            router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
+          )
         }
         onOpenNextLesson={(nextId) =>
-          router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextId } })
+          leaveSummaryOnce(() =>
+            router.replace(
+              claimSaveOffer()
+                ? { pathname: "/save-progress", params: { nextScriptLessonId: nextId } }
+                : { pathname: "/alphabet/lesson/[id]", params: { id: nextId } }
+            )
+          )
         }
         onRestart={ctrl.handleRestart}
-        onBack={handleExit}
+        onBack={() => leaveSummaryOnce(handleExit)}
       />
     );
   }

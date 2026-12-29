@@ -162,9 +162,7 @@ export default function OnboardingScreen() {
             compact={isCompactHeight}
             profile={ctrl.profile}
             autoPlay={ctrl.autoPlay}
-            cloudBackupEnabled={ctrl.cloudBackupEnabled}
             onToggleAutoPlay={ctrl.toggleAutoPlay}
-            onToggleCloudBackup={ctrl.toggleCloudBackup}
           />
         )}
       </ScrollView>
