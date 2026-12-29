@@ -4,7 +4,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -30,7 +29,6 @@ import {
   computeGridCardWidth,
   CONTENT_MAX_WIDTH,
 } from "../../theme/layout";
-import { SURAYT_FONTS } from "../../theme/typography";
 import { LetterCard } from "./components/LetterCard";
 import { LetterDetailModal } from "./components/LetterDetailModal";
 import { VowelTabView } from "./components/VowelTabView";

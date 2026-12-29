@@ -159,7 +159,9 @@ export default function SettingsScreen() {
             icon={<MicOff size={15} color={theme.warningText} />}
             style={styles.noticeOffset}
             action={
-              !ctrl.micCanAskAgain ? <OpenSettingsButton onPress={ctrl.openMicSettings} /> : undefined
+              !ctrl.micCanAskAgain ? (
+                <OpenSettingsButton onPress={ctrl.openMicSettings} />
+              ) : undefined
             }
           >
             <Text style={[styles.statusText, { color: theme.warningText }]}>
