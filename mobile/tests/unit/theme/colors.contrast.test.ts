@@ -94,6 +94,9 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     const indicators = [
       theme.goldBorder,
       theme.saffronIndicator,
+      theme.oliveIndicator,
+      theme.primaryIndicator,
+      theme.switchTrackOff,
       theme.primaryText,
       theme.terracottaText,
       theme.oliveText,

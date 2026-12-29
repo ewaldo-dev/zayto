@@ -28,11 +28,13 @@ describe("@suryoye-ui public API", () => {
     expect(ui.Pill).toBeDefined();
     expect(ui.PressableScale).toBeDefined();
     expect(ui.ResultHero).toBeDefined();
+    expect(ui.ResultSummaryLayout).toBeDefined();
     expect(ui.ScreenTopBar).toBeDefined();
     expect(ui.ScrollOverflowHint).toBeDefined();
     expect(ui.SectionHeader).toBeDefined();
     expect(ui.SearchField).toBeDefined();
     expect(ui.SegmentedControl).toBeDefined();
+    expect(ui.SessionTopBar).toBeDefined();
     expect(ui.SheetActionRow).toBeDefined();
     expect(ui.SheetHeader).toBeDefined();
     expect(ui.SheetOptionRow).toBeDefined();

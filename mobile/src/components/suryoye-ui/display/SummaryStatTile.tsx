@@ -42,7 +42,6 @@ export const SummaryStatTile: React.FC<SummaryStatTileProps> = ({
       accessible
       style={[
         styles.tile,
-        compact ? styles.tileCompact : styles.tileRegular,
         {
           backgroundColor: theme.surfaceElevated,
           borderColor: theme.border,
@@ -51,9 +50,6 @@ export const SummaryStatTile: React.FC<SummaryStatTileProps> = ({
       ]}
     >
       <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
         style={[
           styles.value,
           compact ? styles.valueCompact : styles.valueRegular,
@@ -84,11 +80,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     paddingHorizontal: 8,
-  },
-  tileRegular: {
-    paddingVertical: 14,
-  },
-  tileCompact: {
     paddingVertical: 14,
   },
   value: {

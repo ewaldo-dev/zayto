@@ -39,9 +39,12 @@ export const SURYOYE_PALETTE = {
     oliveText: "#4A5D44",
     successText: "#2E6F40",
     warningText: "#8C4D06",
-    errorText: "#B33A3A",
+    errorText: "#A62E2E",
     goldBorder: "#966E08",
     saffronIndicator: "#B57A22",
+    oliveIndicator: "#4A5D44",
+    primaryIndicator: "#832433",
+    switchTrackOff: "#786F63",
     sheetBackdrop: "rgba(35, 30, 23, 0.35)",
     celebrationBackdrop: "#120E0C",
     sheetHandle: "#D6CDBA",
@@ -100,6 +103,9 @@ export const SURYOYE_PALETTE = {
     errorText: "#F27979",
     goldBorder: "#D4AF37",
     saffronIndicator: "#E09F3E",
+    oliveIndicator: "#84A488",
+    primaryIndicator: "#E06B73",
+    switchTrackOff: "#7D7366",
     sheetBackdrop: "rgba(15, 12, 10, 0.55)",
     celebrationBackdrop: "#120E0C",
     sheetHandle: "#5A5044",
@@ -163,6 +169,9 @@ export interface SuryoyeTheme {
   // WCAG 1.4.11 graphical indicator & active border tokens (>= 3.0:1)
   goldBorder: string;
   saffronIndicator: string;
+  oliveIndicator: string;
+  primaryIndicator: string;
+  switchTrackOff: string;
   // Overlays & chrome
   sheetBackdrop: string;
   celebrationBackdrop: string;

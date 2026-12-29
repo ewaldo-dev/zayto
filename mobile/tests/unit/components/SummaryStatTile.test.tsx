@@ -24,9 +24,7 @@ describe("SummaryStatTile", () => {
       const tileNode = valueNode.parent;
 
       expect(tileNode?.props.accessible).toBe(true);
-      expect(valueNode.props.numberOfLines).toBe(1);
-      expect(valueNode.props.adjustsFontSizeToFit).toBe(true);
-      expect(valueNode.props.minimumFontScale).toBe(0.75);
+      expect(valueNode.props.numberOfLines).toBeUndefined();
       expect(labelNode.props.numberOfLines).toBeUndefined();
 
       const tileStyle = StyleSheet.flatten(tileNode?.props.style) as {

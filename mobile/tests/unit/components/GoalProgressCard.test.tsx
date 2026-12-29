@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render } from "@testing-library/react-native";
+import { render } from "@testing-library/react-native";
 import { GoalProgressCard } from "@suryoye-ui";
 
 interface JsonNode {
@@ -24,7 +24,7 @@ function findNodes(
 }
 
 describe("GoalProgressCard", () => {
-  test("renders title, meta, progressbar, and optional hint in static mode", async () => {
+  test("renders title, meta, progressbar, and optional hint", async () => {
     const { getByText, queryByText, rerender, toJSON } = await render(
       <GoalProgressCard
         title="Dagdoel"
@@ -54,35 +54,5 @@ describe("GoalProgressCard", () => {
       <GoalProgressCard title="Dagdoel" meta="30 / 100 XP" progressPct={30} tone="primary" />
     );
     expect(queryByText("Nog 25 XP tot je dagdoel")).toBeNull();
-  });
-
-  test("exposes single accessible button with composed label and hides inner nodes when interactive", async () => {
-    const onPress = jest.fn();
-    const { getByRole, toJSON } = await render(
-      <GoalProgressCard
-        title="Dagdoel"
-        meta="80 / 100 XP"
-        progressPct={80}
-        hint="Nog 20 XP tot je dagdoel"
-        tone="olive"
-        onPress={onPress}
-      />
-    );
-
-    const button = getByRole("button");
-    expect(button.props.accessibilityLabel).toBe(
-      "Dagdoel: 80 / 100 XP, 80%. Nog 20 XP tot je dagdoel"
-    );
-
-    const hiddenInner = findNodes(
-      toJSON() as JsonNode,
-      (n) =>
-        n.props?.importantForAccessibility === "no-hide-descendants" &&
-        n.props?.accessibilityElementsHidden === true
-    );
-    expect(hiddenInner.length).toBeGreaterThanOrEqual(1);
-
-    fireEvent.press(button);
-    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

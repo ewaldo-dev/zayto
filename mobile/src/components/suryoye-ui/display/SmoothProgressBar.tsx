@@ -1,6 +1,7 @@
-import React, { useEffect } from "react";
-import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import React, { useCallback, useEffect } from "react";
+import { LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useReducedMotion,
@@ -29,9 +30,9 @@ export function clampProgressPct(progressPct: number): number {
 
 /**
  * Calm, ease-out animated linear progress bar shared across script, review,
- * vocabulary, exam, and reading flows. Animates percentage width on the UI thread
- * with an explicit pill cap radius so both ends stay cleanly rounded at every
- * percentage without first-paint `onLayout` flashes.
+ * vocabulary, exam, and reading flows.
+ * Uses a percentage fallback before the first `onLayout` (and in Jest) so frame 0
+ * never jumps, then switches to pure GPU `translateX` with zero per-frame Yoga relayouts.
  */
 export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   progressPct,
@@ -47,6 +48,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   const clamped = clampProgressPct(progressPct);
   const capRadius = Math.min(radius, height / 2);
   const animatedProgress = useSharedValue(clamped);
+  const trackWidth = useSharedValue(0);
 
   useEffect(() => {
     animatedProgress.set(
@@ -59,17 +61,45 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
     );
   }, [clamped, animatedProgress, reducedMotion]);
 
+  useEffect(() => {
+    return () => {
+      cancelAnimation(animatedProgress);
+    };
+  }, [animatedProgress]);
+
+  const handleTrackLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const nextWidth = event.nativeEvent.layout.width;
+      if (Number.isFinite(nextWidth) && nextWidth > 0) {
+        trackWidth.set(nextWidth);
+      }
+    },
+    [trackWidth]
+  );
+
   const fillStyle = useAnimatedStyle(() => {
     const p = animatedProgress.value;
+    const widthPx = trackWidth.value;
+    if (widthPx > 0) {
+      const minPct = Math.min(100, (height / widthPx) * 100);
+      const effectivePct = p > 0 ? Math.max(p, minPct) : 0;
+      return {
+        width: widthPx,
+        minWidth: 0,
+        transform: [{ translateX: -widthPx * (1 - effectivePct / 100) }],
+        opacity: p <= 0 ? 0 : 1,
+      };
+    }
     return {
       width: `${p}%`,
       minWidth: p > 0 ? height : 0,
-      opacity: p <= 0 ? 0 : Math.min(1, p / 2),
+      opacity: p <= 0 ? 0 : 1,
     };
-  }, [animatedProgress, height]);
+  }, [animatedProgress, trackWidth, height]);
 
   return (
     <View
+      onLayout={handleTrackLayout}
       style={[
         styles.track,
         { backgroundColor: trackColor ?? theme.border, height, borderRadius: radius },

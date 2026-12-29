@@ -10,14 +10,14 @@ export interface CircularProgressRingProps {
   strokeWidth?: number;
   trackColor?: string;
   fillColor?: string;
+  accessibilityLabel?: string;
   children?: React.ReactNode;
 }
 
 /**
- * Pure SVG circular progress ring for cyclical targets such as daily XP goals.
- * Starts at 12 o'clock via standard SVG `<G transform="rotate(-90 cx cy)">`,
- * omits the active arc at 0% to prevent a stray round-cap dot, and centers
- * optional vector children (such as a completion check icon).
+ * Pure SVG circular progress ring for cyclical targets such as daily XP goals and
+ * active learning-path stages. Starts at 12 o'clock via `<G transform="rotate(-90 cx cy)">`,
+ * omits the active arc at 0% to prevent a stray round-cap dot, and guards invalid geometry.
  */
 export const CircularProgressRing: React.FC<CircularProgressRingProps> = ({
   progressPct,
@@ -25,22 +25,28 @@ export const CircularProgressRing: React.FC<CircularProgressRingProps> = ({
   strokeWidth = 4,
   trackColor,
   fillColor,
+  accessibilityLabel,
   children,
 }) => {
   const theme = useSuryoyeTheme();
   const clamped = clampProgressPct(progressPct);
-  const center = size / 2;
-  const radius = Math.max(1, (size - strokeWidth) / 2);
+  const safeSize = Number.isFinite(size) && size > 0 ? size : 38;
+  const safeStroke = Number.isFinite(strokeWidth)
+    ? Math.max(1, Math.min(safeSize / 2, strokeWidth))
+    : 4;
+  const center = safeSize / 2;
+  const radius = Math.max(1, (safeSize - safeStroke) / 2);
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - clamped / 100);
 
   return (
     <View
-      style={[styles.container, { width: size, height: size }]}
+      style={[styles.container, { width: safeSize, height: safeSize }]}
       accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
     >
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <Svg width={safeSize} height={safeSize} viewBox={`0 0 ${safeSize} ${safeSize}`}>
         <G transform={`rotate(-90 ${center} ${center})`}>
           <Circle
             cx={center}
@@ -48,7 +54,7 @@ export const CircularProgressRing: React.FC<CircularProgressRingProps> = ({
             r={radius}
             fill="none"
             stroke={trackColor ?? theme.borderStrong}
-            strokeWidth={strokeWidth}
+            strokeWidth={safeStroke}
           />
           {clamped > 0 && (
             <Circle
@@ -57,7 +63,7 @@ export const CircularProgressRing: React.FC<CircularProgressRingProps> = ({
               r={radius}
               fill="none"
               stroke={fillColor ?? theme.saffronIndicator}
-              strokeWidth={strokeWidth}
+              strokeWidth={safeStroke}
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}
