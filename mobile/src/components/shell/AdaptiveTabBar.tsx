@@ -1,6 +1,14 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { Tabs } from "expo-router";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "@/theme/colors";
@@ -10,7 +18,6 @@ import {
   MIN_TAB_BAR_BOTTOM_INSET,
   type NavigationLayoutMode,
 } from "@/theme/layout";
-import { RADII } from "@/theme/tokens";
 import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "@/theme/typography";
 
 export type ExpoTabsBarProps = Parameters<
@@ -26,6 +33,78 @@ const SIDEBAR_SERTO_FONT_SIZE = 22;
 const SIDEBAR_SERTO_LINE_HEIGHT = Math.round(SIDEBAR_SERTO_FONT_SIZE * SERTO_LINE_HEIGHT_SCALE);
 const ZAYTO_SERTO_WORDMARK = padSertoText("ܙܰܝܬܳܐ");
 const TAB_LABEL_MAX_FONT_SCALE = 1.15;
+
+const PILL_ANIMATION_DURATION_MS = 170;
+const PILL_INACTIVE_SCALE_X = 0.72;
+const PILL_RADIUS_STANDARD = 16;
+const PILL_RADIUS_COMPACT = 14;
+const SIDEBAR_ITEM_RADIUS = 16;
+
+interface TabIconPillProps {
+  routeName: string;
+  focused: boolean;
+  compact: boolean;
+  activeBg: string;
+  children: React.ReactNode;
+}
+
+/**
+ * Material 3 stadium pill indicator behind the tab icon.
+ * Animates only a dedicated GPU background layer (scaleX + opacity) so the
+ * icon stays crisp and never scales.
+ */
+function TabIconPill({ routeName, focused, compact, activeBg, children }: TabIconPillProps) {
+  const reducedMotion = useReducedMotion();
+  const progress = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    const target = focused ? 1 : 0;
+    if (reducedMotion) {
+      cancelAnimation(progress);
+      progress.value = target;
+    } else {
+      progress.value = withTiming(target, {
+        duration: PILL_ANIMATION_DURATION_MS,
+        easing: Easing.out(Easing.cubic),
+      });
+    }
+    return () => {
+      cancelAnimation(progress);
+    };
+  }, [focused, progress, reducedMotion]);
+
+  const animatedBgStyle = useAnimatedStyle(() => {
+    const value = reducedMotion ? (focused ? 1 : 0) : progress.value;
+    return {
+      opacity: value,
+      transform: [
+        {
+          scaleX: PILL_INACTIVE_SCALE_X + (1 - PILL_INACTIVE_SCALE_X) * value,
+        },
+      ],
+    };
+  }, [focused, reducedMotion]);
+
+  return (
+    <View
+      testID={`nav-pill-${routeName}`}
+      style={[styles.iconPill, compact && styles.iconPillCompact]}
+    >
+      <Animated.View
+        testID={`nav-pill-bg-${routeName}`}
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          styles.iconPillBg,
+          compact && styles.iconPillBgCompact,
+          { backgroundColor: activeBg },
+          animatedBgStyle,
+        ]}
+      />
+      {children}
+    </View>
+  );
+}
 
 /**
  * Renders a soft 12px gradient fade directly above the bottom tab bar so
@@ -49,7 +128,7 @@ function TabBarTopFade({ canvasColor }: { canvasColor: string }) {
 
 /**
  * Adaptive 3-tier navigation bar for Zayto:
- * - "bottom": portrait phone bottom bar with M3 active pill + label below
+ * - "bottom": portrait phone bottom bar with M3 stadium pill + label below
  * - "rail": landscape phone / portrait tablet left navigation rail
  * - "sidebar": expanded tablet / desktop left sidebar with full-row active pills
  */
@@ -160,15 +239,14 @@ export function AdaptiveTabBar({
             pressed && !focused ? { opacity: 0.78 } : null,
           ]}
         >
-          <View
-            style={[
-              styles.iconPill,
-              isCompactHeight && styles.iconPillCompact,
-              { backgroundColor: focused ? theme.primarySoft : "transparent" },
-            ]}
+          <TabIconPill
+            routeName={route.name}
+            focused={focused}
+            compact={isCompactHeight}
+            activeBg={theme.primarySoft}
           >
             {iconNode}
-          </View>
+          </TabIconPill>
           <Text
             style={[
               styles.compactLabel,
@@ -200,14 +278,14 @@ export function AdaptiveTabBar({
           pressed && !focused ? { opacity: 0.78 } : null,
         ]}
       >
-        <View
-          style={[
-            styles.iconPill,
-            { backgroundColor: focused ? theme.primarySoft : "transparent" },
-          ]}
+        <TabIconPill
+          routeName={route.name}
+          focused={focused}
+          compact={false}
+          activeBg={theme.primarySoft}
         >
           {iconNode}
-        </View>
+        </TabIconPill>
         <Text
           style={[
             styles.compactLabel,
@@ -336,7 +414,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     borderTopWidth: 1,
-    paddingTop: 6,
+    paddingTop: 9,
   },
   bottomItems: {
     flex: 1,
@@ -349,18 +427,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 2,
-    gap: 3,
+    gap: 4,
   },
   iconPill: {
     width: 56,
     height: 32,
-    borderRadius: RADII.pill,
+    borderRadius: PILL_RADIUS_STANDARD,
     alignItems: "center",
     justifyContent: "center",
   },
   iconPillCompact: {
     width: 52,
     height: 28,
+    borderRadius: PILL_RADIUS_COMPACT,
+  },
+  iconPillBg: {
+    borderRadius: PILL_RADIUS_STANDARD,
+  },
+  iconPillBgCompact: {
+    borderRadius: PILL_RADIUS_COMPACT,
   },
   compactLabel: {
     fontSize: 11,
@@ -387,7 +472,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 4,
-    gap: 3,
+    gap: 4,
   },
   railItemCompact: {
     minHeight: 48,
@@ -428,7 +513,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: 48,
     paddingHorizontal: 14,
-    borderRadius: RADII.inner,
+    borderRadius: SIDEBAR_ITEM_RADIUS,
     gap: 12,
   },
   sidebarIconWrap: {
