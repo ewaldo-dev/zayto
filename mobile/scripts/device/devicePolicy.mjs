@@ -14,6 +14,39 @@ export function assertDisposableEmulator(serial, marker) {
   }
 }
 
+/** Matches on the AVD name only: another emulator may come online while ours is still booting. */
+export function findSerialForAvd(serials, avdName, getAvdName) {
+  return serials.find((serial) => getAvdName(serial) === avdName) ?? null;
+}
+
+/** Route names for `target` ("all" or one name) with every preset they need, without duplicates. */
+export function resolveRoutes(routes, target) {
+  const names = target === "all" ? Object.keys(routes) : [target];
+  if (!names.every((name) => Object.hasOwn(routes, name ?? ""))) {
+    throw new Error(`Unknown route "${target}". Choose from: ${Object.keys(routes).join(", ")}`);
+  }
+  const steps = names.flatMap((name) => routes[name]);
+  const presets = steps.flatMap(({ preset, expectXpFrom }) => [preset, expectXpFrom ?? preset]);
+  return { names, presets: [...new Set(presets)] };
+}
+
+/** Runs `cleanups` in order until one works when `setup` fails, and keeps the setup error. */
+export async function withCleanupOnError(setup, cleanups) {
+  try {
+    return await setup();
+  } catch (error) {
+    for (const cleanup of cleanups) {
+      try {
+        cleanup();
+        break;
+      } catch {
+        // Try the next cleanup: the setup error below is the one that matters.
+      }
+    }
+    throw error;
+  }
+}
+
 /** `PRAGMA wal_checkpoint` exits with 0 even when it was blocked, so its output decides. */
 export function assertCheckpointComplete(output) {
   const match = /^(\d+)\|(-?\d+)\|(-?\d+)$/m.exec(output.trim());

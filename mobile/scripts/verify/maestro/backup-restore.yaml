@@ -9,10 +9,17 @@ appId: com.zayto.app
 - openLink: "zayto://settings/backup"
 - tapOn:
     id: "backup-import"
+# The document picker may open in another folder, so go to Downloads through its drawer first.
 - extendedWaitUntil:
-    visible: "zayto-voortgang.*"
+    visible: "Show roots|Hoofdmappen weergeven"
     timeout: 10000
-- tapOn: "zayto-voortgang.*"
+- tapOn: "Show roots|Hoofdmappen weergeven"
+- tapOn: "Downloads"
+# Full export name: the automatic backup file starts with the same words.
+- extendedWaitUntil:
+    visible: 'zayto-voortgang-\d{4}-\d{2}-\d{2}-\d{4}\.json'
+    timeout: 10000
+- tapOn: 'zayto-voortgang-\d{4}-\d{2}-\d{2}-\d{4}\.json'
 - extendedWaitUntil:
     visible:
       id: "restore-preview-confirm"

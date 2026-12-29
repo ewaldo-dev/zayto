@@ -20,7 +20,7 @@ export interface EnsureRuntimeTablesOptions {
  * Creates user-state runtime tables that are not shipped inside the static seed asset.
  */
 export function ensureRuntimeTables(
-  db: RawSqliteDb,
+  db: Pick<RawSqliteDb, "execSync">,
   options: EnsureRuntimeTablesOptions = {}
 ): void {
   const walPragma = options.enableWal === false ? "" : "PRAGMA journal_mode = WAL;\n    ";
@@ -98,7 +98,7 @@ export function ensureRuntimeTables(
   `);
 }
 
-export function ensureAdditiveCoreColumns(db: RawSqliteDb): void {
+export function ensureAdditiveCoreColumns(db: Pick<RawSqliteDb, "execSync">): void {
   for (const ddl of [
     "ALTER TABLE words ADD COLUMN priority_tier INTEGER NOT NULL DEFAULT 2;",
     "ALTER TABLE lesson_words ADD COLUMN order_index INTEGER NOT NULL DEFAULT 1000;",

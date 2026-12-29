@@ -6,6 +6,16 @@ import vm from "node:vm";
 interface DevicePolicyModule {
   assertDisposableEmulator: (serial: string, marker: string) => void;
   assertCheckpointComplete: (output: string) => void;
+  findSerialForAvd: (
+    serials: string[],
+    avdName: string,
+    getAvdName: (serial: string) => string
+  ) => string | null;
+  resolveRoutes: (
+    routes: Record<string, { preset: string; flow: string; expectXpFrom?: string }[]>,
+    target: string | undefined
+  ) => { names: string[]; presets: string[] };
+  withCleanupOnError: <T>(setup: () => Promise<T>, cleanups: (() => void)[]) => Promise<T>;
   pickNinja: (
     override: string | undefined,
     candidates: { path: string; version: string }[]
@@ -21,7 +31,7 @@ function loadDevicePolicy(): DevicePolicyModule {
     plugins: ["@babel/plugin-transform-modules-commonjs"],
   });
   const exports = {};
-  vm.runInNewContext(transformed?.code ?? "", { exports, Error, Number });
+  vm.runInNewContext(transformed?.code ?? "", { exports, Error, Number, Object, Set });
   return exports as DevicePolicyModule;
 }
 
@@ -40,6 +50,56 @@ describe("device test safety rules", () => {
     expect(() => policy.assertCheckpointComplete("0|0|0\n")).not.toThrow();
     expect(() => policy.assertCheckpointComplete("1|12|3")).toThrow(/busy/);
     expect(() => policy.assertCheckpointComplete("")).toThrow(/Unexpected/);
+  });
+
+  test("never picks a newly started emulator with another AVD name", () => {
+    const names: Record<string, string> = { "emulator-5554": "my_tablet", "emulator-5556": "" };
+    const getName = (serial: string) => names[serial];
+    const serials = Object.keys(names);
+    expect(policy.findSerialForAvd(serials, "zayto_pixel_9", getName)).toBeNull();
+    names["emulator-5556"] = "zayto_pixel_9";
+    expect(policy.findSerialForAvd(serials, "zayto_pixel_9", getName)).toBe("emulator-5556");
+  });
+
+  test("resolves routes to unique presets and rejects unknown names", () => {
+    const routes = {
+      nav: [{ preset: "mid", flow: "nav" }],
+      backup: [
+        { preset: "mid", flow: "export" },
+        { preset: "fresh", flow: "restore", expectXpFrom: "mid" },
+      ],
+    };
+    expect({ ...policy.resolveRoutes(routes, "all") }).toEqual({
+      names: ["nav", "backup"],
+      presets: ["mid", "fresh"],
+    });
+    expect([...policy.resolveRoutes(routes, "backup").names]).toEqual(["backup"]);
+    expect(() => policy.resolveRoutes(routes, "typo")).toThrow(/Unknown route "typo"/);
+    expect(() => policy.resolveRoutes(routes, undefined)).toThrow(/Unknown route/);
+    expect(() => policy.resolveRoutes(routes, "toString")).toThrow(/Unknown route/);
+  });
+
+  test("a failed cleanup never hides the setup error", async () => {
+    const setup = () => Promise.reject(new Error("adb root failed"));
+    const failing = jest.fn(() => {
+      throw new Error("emu kill failed");
+    });
+    const fallback = jest.fn();
+    const unused = jest.fn();
+
+    await expect(policy.withCleanupOnError(setup, [failing, fallback, unused])).rejects.toThrow(
+      "adb root failed"
+    );
+    expect(failing).toHaveBeenCalledTimes(1);
+    expect(fallback).toHaveBeenCalledTimes(1);
+    expect(unused).not.toHaveBeenCalled();
+    await expect(policy.withCleanupOnError(setup, [failing])).rejects.toThrow("adb root failed");
+  });
+
+  test("keeps the emulator when setup succeeds", async () => {
+    const cleanup = jest.fn();
+    await expect(policy.withCleanupOnError(async () => "ready", [cleanup])).resolves.toBe("ready");
+    expect(cleanup).not.toHaveBeenCalled();
   });
 
   test("prefers ZAYTO_NINJA, then the newest supported SDK version", () => {

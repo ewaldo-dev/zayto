@@ -37,7 +37,7 @@ export function buildEmulatorApk({ mobileRoot, sdkRoot, appEnv, apkPath }) {
     console.log(`[build] Ninja: ${env.ZAYTO_NINJA}`);
   }
 
-  const initScript = path.join(mobileRoot, "scripts", "device", "ninja.gradle");
+  const initScript = path.join(mobileRoot, "scripts", "device", "emulatorBuild.gradle");
   const args = ["assembleRelease", "-PreactNativeArchitectures=x86_64", "--console=plain"];
   execSync(`"${gradlew}" ${args.join(" ")} -I "${initScript}"`, {
     cwd: androidRoot,

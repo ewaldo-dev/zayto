@@ -2,6 +2,7 @@ import { execFileSync, execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { findSerialForAvd } from "../device/devicePolicy.mjs";
 import { buildRouteUrl } from "./metro-manager.mjs";
 
 export const ANDROID_DEVICE_MAP = {
@@ -63,12 +64,9 @@ function getAvdNameForSerial(adb, serial) {
 }
 
 export function findRunningSerialForAvd(adb, avdName) {
-  for (const serial of listRunningEmulators(adb)) {
-    if (getAvdNameForSerial(adb, serial) === avdName) {
-      return serial;
-    }
-  }
-  return null;
+  return findSerialForAvd(listRunningEmulators(adb), avdName, (serial) =>
+    getAvdNameForSerial(adb, serial)
+  );
 }
 
 export async function bootOrReuseAvd(
@@ -83,7 +81,6 @@ export async function bootOrReuseAvd(
     return { serial: existing, startedByUs: false, child: null };
   }
 
-  const before = new Set(listRunningEmulators(sdk.adb));
   const args = ["-avd", avdName, "-no-audio", "-no-boot-anim", ...extraArgs];
   if (headless) args.push("-no-window", "-gpu", "swiftshader_indirect");
 
@@ -100,13 +97,7 @@ export async function bootOrReuseAvd(
     if (child.exitCode !== null) {
       throw new Error(`Android emulator for ${avdName} exited early (code ${child.exitCode})`);
     }
-    if (!serial) {
-      const current = listRunningEmulators(sdk.adb);
-      serial =
-        current.find((s) => !before.has(s) && getAvdNameForSerial(sdk.adb, s) === avdName) ??
-        current.find((s) => !before.has(s)) ??
-        null;
-    }
+    serial ??= findRunningSerialForAvd(sdk.adb, avdName);
     if (serial) {
       try {
         const booted = runAdb(sdk.adb, [

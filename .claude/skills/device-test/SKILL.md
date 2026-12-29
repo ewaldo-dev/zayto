@@ -66,6 +66,8 @@ separate SQL. Open a screen directly with
 - **Save dialog:** Maestro can control it. Use `android:id/button1`, not the text "SAVE".
 - **Ninja:** version 1.10 fails on long Windows paths. The script needs 1.12+ from the Android SDK
   (`sdkmanager "cmake;3.31.6"`) or `ZAYTO_NINJA`.
+- **Variants:** `scripts/device/emulatorBuild.gradle` and `metro.config.js` rebuild the JS bundle when
+  `EXPO_PUBLIC_APP_ENV` changes. Without them a preview APK could contain production JS.
 - **Maestro:** expected in `~/.maestro/bin`; it does not need to be on PATH.
 
 ## Limits

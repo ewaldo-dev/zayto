@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getTableName } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import initSqlJs, { type Database, type SqlValue } from "sql.js";
 import {
@@ -7,30 +8,17 @@ import {
   resolveDevExperienceConfig,
 } from "../../src/dev/devConfigResolver";
 import { DEV_PRESET_NAMES, isDevPresetName } from "../../src/dev/devPresets";
-import { DevSeedRepository } from "../../src/dev/DevSeedRepository";
+import {
+  DEV_SEED_FINGERPRINT_KEY,
+  DevSeedRepository,
+  USER_META_KEYS_TO_CLEAR,
+  USER_META_PREFIXES_TO_CLEAR,
+  USER_PROGRESS_TABLES,
+} from "../../src/dev/DevSeedRepository";
+import { ensureAdditiveCoreColumns, ensureRuntimeTables } from "../../src/db/clientSchemaBootstrap";
 import * as schema from "../../src/db/schema";
-import { TEST_SCHEMA_SQL } from "../../tests/setup/createTestDrizzleDb";
 
 const BUNDLED_DB_PATH = path.resolve(__dirname, "../../assets/database/surayt.db");
-
-const USER_TABLES = [
-  "srs_review_logs",
-  "srs_cards",
-  "daily_activity",
-  "exam_sessions",
-  "exam_results",
-  "study_milestones",
-  "speaking_progress",
-  "feedback_outbox",
-];
-
-/** Migration and content flags: without these the app behaves like a fresh install. */
-export const PRESERVED_META_KEYS = [
-  "backup_reconciled_v1",
-  "content_version",
-  "srs_meaning_qualified_backfilled",
-  "speaking_progress_migrated_v1",
-];
 
 export interface PresetSeed {
   sql: string;
@@ -44,17 +32,22 @@ export function toSqlLiteral(value: SqlValue): string {
   throw new Error("Binary values are not supported in emulator seeds.");
 }
 
+/** Learner keys only, so migration and content flags of the installed app always stay intact. */
+const USER_META_WHERE = [
+  `WHERE key IN (${[...USER_META_KEYS_TO_CLEAR, DEV_SEED_FINGERPRINT_KEY].map(toSqlLiteral).join(", ")})`,
+  ...USER_META_PREFIXES_TO_CLEAR.map((prefix) => `key LIKE ${toSqlLiteral(`${prefix}%`)}`),
+].join(" OR ");
+
 /** Opens an in-memory copy of the bundled database; the file itself is only read. */
 export async function openBundledDbCopy(): Promise<Database> {
   const SQL = await initSqlJs({
     locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
   });
   const sqlDb = new SQL.Database(fs.readFileSync(BUNDLED_DB_PATH));
-  sqlDb.exec(TEST_SCHEMA_SQL);
-  const columns = sqlDb.exec("PRAGMA table_info(srs_cards)")[0].values.map((row) => row[1]);
-  if (!columns.includes("meaning_qualified")) {
-    sqlDb.run("ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;");
-  }
+  // Same bootstrap as the app: the bundled file lacks the runtime tables and newer columns.
+  const db = { execSync: (source: string) => void sqlDb.exec(source) };
+  ensureRuntimeTables(db, { enableWal: false });
+  ensureAdditiveCoreColumns(db);
   return sqlDb;
 }
 
@@ -81,13 +74,13 @@ export async function buildPresetSeed(preset: string, now: Date = new Date()): P
     const repository = new DevSeedRepository(drizzle(sqlDb, { schema }) as never);
     repository.applyProfile(profile, computeProfileFingerprint(profile), now);
 
-    const preserved = PRESERVED_META_KEYS.map(toSqlLiteral).join(", ");
+    const userTables = USER_PROGRESS_TABLES.map((table) => getTableName(table));
     const sql = [
       "BEGIN IMMEDIATE;",
-      ...USER_TABLES.map((table) => `DELETE FROM ${table};`),
-      `DELETE FROM app_meta WHERE key NOT IN (${preserved});`,
-      ...USER_TABLES.flatMap((table) => dumpInserts(sqlDb, table)),
-      ...dumpInserts(sqlDb, "app_meta", `WHERE key NOT IN (${preserved})`),
+      ...userTables.map((table) => `DELETE FROM ${table};`),
+      `DELETE FROM app_meta ${USER_META_WHERE};`,
+      ...userTables.flatMap((table) => dumpInserts(sqlDb, table)),
+      ...dumpInserts(sqlDb, "app_meta", USER_META_WHERE),
       "COMMIT;",
       "",
     ].join("\n");

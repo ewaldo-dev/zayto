@@ -13,8 +13,8 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Runs `presetSql.seed.ts` and returns the SQL file with the XP it should result in. */
-export function generateSeed({ mobileRoot, seedDir, preset }) {
+/** Runs `presetSql.seed.ts` once and returns per preset the SQL file and the XP it results in. */
+export function generateSeeds({ mobileRoot, seedDir, presets }) {
   execFileSync(
     process.execPath,
     [
@@ -25,12 +25,17 @@ export function generateSeed({ mobileRoot, seedDir, preset }) {
     ],
     {
       cwd: mobileRoot,
-      env: { ...process.env, ZAYTO_SEED_PRESET: preset, ZAYTO_SEED_DIR: seedDir },
+      env: { ...process.env, ZAYTO_SEED_PRESETS: presets.join(","), ZAYTO_SEED_DIR: seedDir },
       stdio: ["ignore", "ignore", "inherit"],
     }
   );
-  const { totalXp } = JSON.parse(fs.readFileSync(path.join(seedDir, `${preset}.json`), "utf8"));
-  return { sqlPath: path.join(seedDir, `${preset}.sql`), totalXp };
+  return new Map(
+    presets.map((preset) => {
+      const file = path.join(seedDir, preset);
+      const { totalXp } = JSON.parse(fs.readFileSync(`${file}.json`, "utf8"));
+      return [preset, { sqlPath: `${file}.sql`, totalXp }];
+    })
+  );
 }
 
 export function createDeviceShell(adb, serial) {
@@ -81,7 +86,9 @@ export async function seedEmulator({ adb, serial, seed, keepBackups }) {
   device.shell(`am force-stop ${APP_ID}`);
   assertCheckpointComplete(device.query("PRAGMA wal_checkpoint(TRUNCATE)"));
   device.run("push", seed.sqlPath, DEVICE_SEED_PATH);
-  device.shell(`sqlite3 -bail ${DB_PATH} < ${DEVICE_SEED_PATH}`);
+  device.shell(
+    `sqlite3 -bail ${DB_PATH} < ${DEVICE_SEED_PATH}; status=$?; rm -f ${DEVICE_SEED_PATH}; exit $status`
+  );
   assertCheckpointComplete(device.query("PRAGMA wal_checkpoint(TRUNCATE)"));
 
   if (!keepBackups) {
@@ -93,9 +100,10 @@ export async function seedEmulator({ adb, serial, seed, keepBackups }) {
       `rm -f ${DB_PATH}-wal ${DB_PATH}-shm ${DB_PATH}-journal`,
       `chown ${owner} ${DB_PATH}`,
       `chmod 600 ${DB_PATH}`,
-      `restorecon ${DB_PATH} 2>/dev/null`,
     ].join(" && ")
   );
+  // Only restores the SELinux label, so a missing or failing command is not fatal.
+  device.shell(`restorecon ${DB_PATH} 2>/dev/null || true`);
   const integrity = device.query("PRAGMA integrity_check");
   if (integrity !== "ok") throw new Error(`Database integrity check failed: ${integrity}`);
   const xp = Number(device.query("SELECT coalesce(sum(xp_earned), 0) FROM daily_activity"));

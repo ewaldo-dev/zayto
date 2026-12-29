@@ -1,0 +1,17 @@
+// Gradle init script of device-test.mjs, only used for emulator APKs.
+def ninjaPath = System.getenv("ZAYTO_NINJA")
+def appEnv = System.getenv("EXPO_PUBLIC_APP_ENV") ?: ""
+allprojects { project ->
+  project.plugins.withId("com.android.application") {
+    // Uses the Ninja chosen by apkBuilder.mjs (long path support on Windows).
+    if (ninjaPath) {
+      project.android.defaultConfig.externalNativeBuild.cmake.arguments(
+        "-DCMAKE_MAKE_PROGRAM=" + ninjaPath.replace("\\", "/")
+      )
+    }
+    // The bundle task does not declare this variable, so a second variant would reuse the old JS.
+    project.tasks.matching { it.name == "createBundleReleaseJsAndAssets" }.configureEach {
+      inputs.property("expoPublicAppEnv", appEnv)
+    }
+  }
+}

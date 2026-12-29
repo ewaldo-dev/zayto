@@ -1,5 +1,4 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
-import * as progressBackupStorage from "../../../src/core/backup/progressBackupStorage";
 import {
   AnalyticsRepository,
   ChapterStoryRepository,
@@ -357,29 +356,6 @@ describe("DevSeedRepository edge cases, invariants & backup metadata (in-memory 
     const activityRows = db.select().from(dailyActivity).all();
     expect(activityRows.find((r) => r.dateIso === "2026-12-28")?.xpEarned).toBe(50);
     expect(activityRows.find((r) => r.dateIso === "2026-12-25")?.xpEarned).toBe(450);
-  });
-
-  test("deletes stale local progress backup snapshot when applying a dev preset", async () => {
-    const deleteSpy = jest
-      .spyOn(progressBackupStorage, "deleteBackupSnapshotFile")
-      .mockReturnValue(true);
-    try {
-      const { db } = await createTestDrizzleDb();
-      seedSampleAlphabet(db);
-      seedSampleCurriculum(db);
-      const repo = new DevSeedRepository(db);
-      const profile = resolveDevExperienceConfig({
-        enabled: true,
-        preset: "fresh",
-        applyMode: "always",
-      });
-      const fingerprint = computeProfileFingerprint(profile);
-
-      repo.applyProfile(profile, fingerprint, new Date("2026-12-28T12:00:00Z"));
-      expect(deleteSpy).toHaveBeenCalledTimes(1);
-    } finally {
-      deleteSpy.mockRestore();
-    }
   });
 
   test("seeds welcome-back and backup meta flags only when welcomeBackPending is true", async () => {

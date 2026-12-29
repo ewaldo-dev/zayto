@@ -5,9 +5,12 @@ import type { Database } from "sql.js";
 import {
   buildPresetSeed,
   openBundledDbCopy,
-  PRESERVED_META_KEYS,
   toSqlLiteral,
 } from "../../../scripts/device/presetSeedSql";
+import { getTableName, is } from "drizzle-orm";
+import { SQLiteTable } from "drizzle-orm/sqlite-core";
+import * as schema from "../../../src/db/schema";
+import { USER_PROGRESS_TABLES } from "../../../src/dev/DevSeedRepository";
 
 const BUNDLED_DB_PATH = path.resolve(__dirname, "../../../assets/database/surayt.db");
 const NOW = new Date("2026-12-29T12:00:00.000Z");
@@ -16,6 +19,23 @@ const hashBundledDb = () =>
   createHash("sha256").update(fs.readFileSync(BUNDLED_DB_PATH)).digest("hex");
 
 const value = (db: Database, sql: string) => db.exec(sql)[0]?.values[0][0];
+
+/** Bundled learning content; `app_meta` is cleared per key instead of as a whole. */
+const NON_PROGRESS_TABLES = [
+  "app_meta",
+  "lessons",
+  "words",
+  "lesson_words",
+  "verb_conjugations",
+  "sentences",
+  "sentence_words",
+  "alphabet_letters",
+  "alphabet_vowels",
+  "grammar_sections",
+  "culture_notes",
+  "reading_texts",
+  "lesson_exercises",
+];
 
 describe("emulator preset seeds", () => {
   let installed: Database;
@@ -63,6 +83,7 @@ describe("emulator preset seeds", () => {
 
   test("keeps the system flags of the installed app", async () => {
     installed.run("UPDATE app_meta SET value = '999' WHERE key = 'content_version'");
+    installed.run("INSERT INTO app_meta (key, value) VALUES ('future_migration_v9', '1')");
     installed.exec((await buildPresetSeed("fresh_onboarded", NOW)).sql);
 
     expect(value(installed, "SELECT value FROM app_meta WHERE key = 'content_version'")).toBe(
@@ -71,7 +92,33 @@ describe("emulator preset seeds", () => {
     expect(value(installed, "SELECT value FROM app_meta WHERE key = 'backup_reconciled_v1'")).toBe(
       "1"
     );
-    expect(PRESERVED_META_KEYS).toContain("srs_meaning_qualified_backfilled");
+    expect(
+      value(
+        installed,
+        "SELECT count(*) FROM app_meta WHERE key IN ('future_migration_v9', 'srs_meaning_qualified_backfilled')"
+      )
+    ).toBe(2);
+  });
+
+  test("clears learner preferences and bookmarks of the installed app", async () => {
+    installed.run(
+      "INSERT INTO app_meta (key, value) VALUES ('reading_bookmark:1', 'x'), ('feedback_shake_enabled', '0')"
+    );
+    installed.exec((await buildPresetSeed("fresh_onboarded", NOW)).sql);
+    expect(
+      value(
+        installed,
+        "SELECT count(*) FROM app_meta WHERE key IN ('reading_bookmark:1', 'feedback_shake_enabled')"
+      )
+    ).toBe(0);
+  });
+
+  test("classifies every schema table as content or learner progress", () => {
+    const tables = Object.values(schema)
+      .filter((entry) => is(entry, SQLiteTable))
+      .map((table) => getTableName(table as SQLiteTable));
+    const progress = USER_PROGRESS_TABLES.map((table) => getTableName(table));
+    expect(tables.sort()).toEqual([...NON_PROGRESS_TABLES, ...progress].sort());
   });
 
   test("is one transaction and escapes quotes", async () => {

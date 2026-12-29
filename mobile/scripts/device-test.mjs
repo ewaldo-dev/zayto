@@ -3,11 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildEmulatorApk } from "./device/apkBuilder.mjs";
-import { assertDisposableEmulator } from "./device/devicePolicy.mjs";
+import {
+  assertDisposableEmulator,
+  resolveRoutes,
+  withCleanupOnError,
+} from "./device/devicePolicy.mjs";
 import {
   APP_ID,
   createDeviceShell,
-  generateSeed,
+  generateSeeds,
   MARKER_PROPERTY,
   seedEmulator,
   startApp,
@@ -27,13 +31,16 @@ const flowDir = path.join(mobileRoot, "scripts", "verify", "maestro");
 const AVD_NAME = ANDROID_DEVICE_MAP.phone;
 const APK_PROPERTY = "debug.zayto.apk";
 
-/** Each step seeds a preset and then runs a flow; `XP` keeps the value of the first step. */
+/**
+ * Each step seeds a preset and then runs a flow. The flow checks `XP`: the total of that preset, or
+ * of `expectXpFrom` when the flow brings back progress from another preset.
+ */
 const ROUTES = {
   "smoke-nav": [{ preset: "mid_phase_1", flow: "smoke-nav" }],
   "save-offer": [{ preset: "welcome_back_script", flow: "save-offer" }],
   "backup-roundtrip": [
     { preset: "mid_phase_1", flow: "backup-export" },
-    { preset: "fresh_onboarded", flow: "backup-restore" },
+    { preset: "fresh_onboarded", flow: "backup-restore", expectXpFrom: "mid_phase_1" },
   ],
 };
 
@@ -74,12 +81,14 @@ function parseArgs(argv) {
 
 const apkPathFor = (variant) => path.join(verifyRoot, "apk", `zayto-${variant}.apk`);
 
-function installApk(device, variant) {
-  const apkPath = apkPathFor(variant);
-  if (!fs.existsSync(apkPath)) {
-    throw new Error(`${apkPath} is missing. Run "npm run device -- build" first.`);
-  }
-  const hash = createHash("sha256").update(fs.readFileSync(apkPath)).digest("hex").slice(0, 32);
+async function hashFile(file) {
+  const hash = createHash("sha256");
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  return hash.digest("hex").slice(0, 32);
+}
+
+async function installApk(device, apkPath) {
+  const hash = await hashFile(apkPath);
   if (device.shell(`getprop ${APK_PROPERTY}`) === hash) return;
   // The emulator is disposable, so an app with another signature or older data can go.
   if (device.shell(`pm list packages ${APP_ID}`).includes(`package:${APP_ID}`)) {
@@ -91,28 +100,36 @@ function installApk(device, variant) {
 
 /** Boots a read-only emulator and marks it; an emulator opened by someone else is refused. */
 async function openDisposableEmulator(sdk, options) {
-  const running = findRunningSerialForAvd(sdk.adb, AVD_NAME);
-  if (running) {
-    const device = createDeviceShell(sdk.adb, running);
-    assertDisposableEmulator(running, device.shell(`getprop ${MARKER_PROPERTY}`));
-    installApk(device, options.variant);
-    return { serial: running, device, startedNow: false };
+  const apkPath = apkPathFor(options.variant);
+  if (!fs.existsSync(apkPath)) {
+    throw new Error(
+      `${apkPath} is missing. Run "npm run device -- build --variant ${options.variant}" first.`
+    );
   }
 
-  const { serial, child } = await bootOrReuseAvd(sdk, AVD_NAME, {
+  const { serial, startedByUs, child } = await bootOrReuseAvd(sdk, AVD_NAME, {
     headless: !options.window,
     extraArgs: ["-read-only", "-no-snapshot-save"],
   });
-  child.unref();
   const device = createDeviceShell(sdk.adb, serial);
-  device.run("root");
-  device.run("wait-for-device");
-  device.shell(`setprop ${MARKER_PROPERTY} 1`);
-  for (const scale of ["window_animation", "transition_animation", "animator_duration"]) {
-    device.shell(`settings put global ${scale}_scale 0`);
+  if (!startedByUs) {
+    assertDisposableEmulator(serial, device.shell(`getprop ${MARKER_PROPERTY}`));
+    await installApk(device, apkPath);
+    return { serial, device, startedNow: false };
   }
-  installApk(device, options.variant);
-  return { serial, device, startedNow: true };
+
+  child.unref();
+  const setup = async () => {
+    device.run("root");
+    device.run("wait-for-device");
+    device.shell(`setprop ${MARKER_PROPERTY} 1`);
+    for (const scale of ["window_animation", "transition_animation", "animator_duration"]) {
+      device.shell(`settings put global ${scale}_scale 0`);
+    }
+    await installApk(device, apkPath);
+    return { serial, device, startedNow: true };
+  };
+  return withCleanupOnError(setup, [() => device.run("emu", "kill"), () => child.kill()]);
 }
 
 /** Also rescans, because the save dialog otherwise keeps listing the deleted files. */
@@ -121,19 +138,17 @@ function clearExportedFiles(device) {
   device.shell("content call --uri content://media --method scan_volume --arg external_primary");
 }
 
-async function runRoute(sdk, emulator, name) {
+async function runRoute(sdk, emulator, name, seeds) {
   const startedAt = Date.now();
-  let expectedXp = null;
   clearExportedFiles(emulator.device);
   for (const step of ROUTES[name]) {
-    const seed = generateSeed({ mobileRoot, seedDir, preset: step.preset });
-    expectedXp ??= seed.totalXp;
+    const seed = seeds.get(step.preset);
     await seedEmulator({ adb: sdk.adb, serial: emulator.serial, seed, keepBackups: false });
     runMaestroFlow({
       serial: emulator.serial,
       flowPath: path.join(flowDir, `${step.flow}.yaml`),
       outDir: path.join(verifyRoot, "maestro", step.flow),
-      env: { XP: expectedXp },
+      env: { XP: seeds.get(step.expectXpFrom ?? step.preset).totalXp },
     });
   }
   console.log(`[run] ${name}: passed in ${Math.round((Date.now() - startedAt) / 1000)}s`);
@@ -154,19 +169,17 @@ async function main() {
     console.log(`[build] ${apkPath}`);
   } else if (command === "seed") {
     if (!target) throw new Error("Which preset? Example: npm run device -- seed mid_phase_1");
-    const seed = generateSeed({ mobileRoot, seedDir, preset: target });
+    const seed = generateSeeds({ mobileRoot, seedDir, presets: [target] }).get(target);
     const { serial, device } = await openDisposableEmulator(sdk, options);
     await seedEmulator({ adb: sdk.adb, serial, seed, keepBackups: options.keepBackups });
     startApp(device);
     console.log(`[seed] ${serial} stays open. Close it with: npm run device -- stop`);
   } else if (command === "run") {
-    const names = target === "all" ? Object.keys(ROUTES) : [target];
-    if (!names.every((name) => Object.hasOwn(ROUTES, name ?? ""))) {
-      throw new Error(`Unknown route "${target}". Choose from: ${Object.keys(ROUTES).join(", ")}`);
-    }
+    const { names, presets } = resolveRoutes(ROUTES, target);
+    const seeds = generateSeeds({ mobileRoot, seedDir, presets });
     const emulator = await openDisposableEmulator(sdk, options);
     try {
-      for (const name of names) await runRoute(sdk, emulator, name);
+      for (const name of names) await runRoute(sdk, emulator, name, seeds);
     } finally {
       if (emulator.startedNow && !options.keepAlive) emulator.device.run("emu", "kill");
     }
