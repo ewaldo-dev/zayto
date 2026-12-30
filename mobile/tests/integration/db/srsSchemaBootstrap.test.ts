@@ -11,8 +11,9 @@ import {
   ensureSrsSchema,
   migrateSrsProgressTables,
   prepareSrsStorage,
-  RECONCILE_SRS_REGISTRY_SQL,
+  createStatementRunner,
 } from "../../../src/db/srsSchemaBootstrap";
+import { reconcileSrsRegistry } from "../../../src/core/db/repositories/srsMaintenanceQueries";
 import { SURAYT_DB_V29_SCHEMA_SQL } from "../../fixtures/suraytDbV29Schema";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
 
@@ -83,7 +84,7 @@ function insertLog(
 }
 
 function reconcile(): void {
-  for (const statement of RECONCILE_SRS_REGISTRY_SQL) db.runSync(statement, []);
+  reconcileSrsRegistry(createStatementRunner(db));
 }
 
 function archivedIds(): string[] {
@@ -262,11 +263,11 @@ describe("migrateSrsProgressTables", () => {
     insertCard("w_1", "word");
     insertLog("w_1", "vocabulary", 1, 10);
     const before = snapshot();
-    const failing = {
+    const failing: RawSqliteDb = {
       ...db,
-      execSync(source: string) {
-        if (source.includes("INSERT INTO srs_item_pillars")) throw new Error("killed");
-        db.execSync(source);
+      runSync(source, params) {
+        if (source.includes('INSERT INTO "srs_item_pillars"')) throw new Error("killed");
+        return db.runSync(source, params);
       },
     };
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -293,9 +294,13 @@ describe("prepareSrsStorage", () => {
         calls.push(source);
         db.execSync(source);
       },
+      runSync(source, params) {
+        calls.push(source);
+        return db.runSync(source, params);
+      },
     });
     const indexCall = calls.findIndex((c) => c.includes("idx_logs_item_id"));
-    const rebuildCall = calls.findIndex((c) => c.includes("INSERT INTO srs_item_pillars"));
+    const rebuildCall = calls.findIndex((c) => c.includes('INSERT INTO "srs_item_pillars"'));
     expect(indexCall).toBeGreaterThanOrEqual(0);
     expect(rebuildCall).toBeGreaterThan(indexCall);
   });

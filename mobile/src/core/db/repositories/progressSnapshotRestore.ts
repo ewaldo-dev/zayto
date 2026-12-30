@@ -11,9 +11,6 @@ import {
   studyMilestones,
 } from "../../../db/schema";
 import {
-  CLASSIFY_REVIEW_LOGS_SQL,
-  REBUILD_ITEM_PILLARS_SQL,
-  RECONCILE_SRS_REGISTRY_SQL,
   SRS_FSRS5_MIGRATED_META_KEY,
   SRS_PROGRESS_TABLES_MIGRATED_META_KEY,
 } from "../../../db/srsSchemaBootstrap";
@@ -40,6 +37,11 @@ import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesMode
 import { convertLegacyCard } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
+import {
+  classifyReviewLogs,
+  rebuildItemPillars,
+  reconcileSrsRegistry,
+} from "./srsMaintenanceQueries";
 
 type BackupTransaction = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
@@ -190,13 +192,9 @@ export function restoreSnapshotInTransaction(
     tx.insert(sentencePractice).values(batch).onConflictDoNothing().run();
   });
 
-  for (const statement of [
-    ...CLASSIFY_REVIEW_LOGS_SQL,
-    ...REBUILD_ITEM_PILLARS_SQL,
-    ...RECONCILE_SRS_REGISTRY_SQL,
-  ]) {
-    tx.run(statement);
-  }
+  classifyReviewLogs(tx);
+  rebuildItemPillars(tx);
+  reconcileSrsRegistry(tx);
 
   insertChunked(payload.dailyActivity, (batch) => {
     tx.insert(dailyActivity).values(batch).onConflictDoNothing().run();

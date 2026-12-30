@@ -1,7 +1,15 @@
+import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
+import {
+  classifyReviewLogs,
+  rebuildItemPillars,
+  reconcileSrsRegistry,
+  SrsStatementRunner,
+} from "../core/db/repositories/srsMaintenanceQueries";
 import { convertLegacyCard } from "../engine/srs";
 import { getSrsItemPolicy } from "../engine/srsItemPolicy";
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
 import type { SrsItemType, SrsStatus } from "./schema";
+import type { SqliteParam } from "./seedReconciliation";
 
 /** `1` once sentence cards and logged pillars live in their own tables. */
 export const SRS_PROGRESS_TABLES_MIGRATED_META_KEY = "srs_progress_tables_migrated";
@@ -21,56 +29,6 @@ const LOG_COLUMNS = {
   interval_days_before: "INTEGER",
   interval_days_after: "INTEGER",
 };
-
-/** A card is active while its content exists and the review queues can show it. */
-const HAS_ACTIVE_CONTENT = `(
-  (item_type = 'word' AND EXISTS (SELECT 1 FROM words w WHERE w.id = srs_cards.item_id))
-  OR (item_type = 'letter'
-    AND EXISTS (SELECT 1 FROM alphabet_letters l WHERE l.id = srs_cards.item_id))
-  OR (item_type = 'vowel' AND EXISTS (
-    SELECT 1 FROM alphabet_vowels v
-    WHERE v.id = srs_cards.item_id AND v.system = 'surayt'
-      AND v.symbol_serto <> '' AND v.latin_value <> ''))
-)`;
-
-/** Keeps `srs_cards` in step with the content: adds, archives, and restores cards. */
-export const RECONCILE_SRS_REGISTRY_SQL: readonly string[] = [
-  `INSERT OR IGNORE INTO srs_cards (item_id, item_type, status, next_review_at)
-   SELECT id, 'word', 'new', 0 FROM words`,
-  `UPDATE srs_cards SET archived_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000
-   WHERE archived_at IS NULL AND NOT ${HAS_ACTIVE_CONTENT}`,
-  `UPDATE srs_cards SET archived_at = NULL
-   WHERE archived_at IS NOT NULL AND ${HAS_ACTIVE_CONTENT}`,
-];
-
-/** Fills in what logs from before the audit columns lack. */
-export const CLASSIFY_REVIEW_LOGS_SQL: readonly string[] = [
-  `UPDATE srs_review_logs SET item_type = COALESCE(
-     (SELECT c.item_type FROM srs_cards c WHERE c.item_id = srs_review_logs.item_id),
-     (SELECT 'sentence' FROM sentences s WHERE s.id = srs_review_logs.item_id))
-   WHERE item_type IS NULL`,
-  `UPDATE srs_review_logs SET attempt_type = 'contextual_practice'
-   WHERE item_type = 'sentence' AND attempt_type = 'scheduled'`,
-];
-
-/**
- * A pillar counts when it was passed after the latest scheduled mistake on the item, and after
- * the latest extra mistake on the pillar itself.
- * Needs `idx_logs_item_id`: without it, 20,000 logs take seconds instead of milliseconds.
- */
-export const REBUILD_ITEM_PILLARS_SQL: readonly string[] = [
-  `DELETE FROM srs_item_pillars`,
-  `INSERT INTO srs_item_pillars (item_id, skill_pillar, passed_at)
-   SELECT item_id, skill_pillar, MAX(reviewed_at) FROM srs_review_logs l
-   WHERE is_correct = 1 AND attempt_type IN ('scheduled', 'extra_practice')
-     AND NOT EXISTS (
-       SELECT 1 FROM srs_review_logs wrong
-       WHERE wrong.item_id = l.item_id AND wrong.is_correct = 0
-         AND wrong.reviewed_at >= l.reviewed_at
-         AND (wrong.attempt_type = 'scheduled'
-           OR (wrong.attempt_type = 'extra_practice' AND wrong.skill_pillar = l.skill_pillar)))
-   GROUP BY item_id, skill_pillar`,
-];
 
 function addMissingColumns(
   db: Pick<RawSqliteDb, "execSync" | "getAllSync">,
@@ -110,6 +68,17 @@ export function ensureSrsSchema(db: Pick<RawSqliteDb, "execSync" | "getAllSync">
   `);
 }
 
+/** Runs Drizzle statements on the raw handle, inside whatever transaction it has open. */
+export function createStatementRunner(db: Pick<RawSqliteDb, "runSync">): SrsStatementRunner {
+  const dialect = new SQLiteSyncDialect();
+  return {
+    run: (statement) => {
+      const query = dialect.sqlToQuery(statement);
+      db.runSync(query.sql, query.params as SqliteParam[]);
+    },
+  };
+}
+
 /** Runs a data step and marks it as done in one transaction, unless it already ran. */
 function runOnce(db: RawSqliteDb, flagKey: string, migrate: () => void): void {
   const flag = db.getFirstSync<{ value: string }>("SELECT value FROM app_meta WHERE key = ?", [
@@ -135,9 +104,9 @@ export function migrateSrsProgressTables(db: RawSqliteDb): void {
       SELECT item_id, correct_streak, lapses, last_reviewed_at FROM srs_cards
       WHERE item_type = 'sentence' AND total_reviews > 0;
     `);
-    for (const statement of [...CLASSIFY_REVIEW_LOGS_SQL, ...REBUILD_ITEM_PILLARS_SQL]) {
-      db.execSync(statement);
-    }
+    const runner = createStatementRunner(db);
+    classifyReviewLogs(runner);
+    rebuildItemPillars(runner);
   });
 }
 
@@ -212,9 +181,7 @@ export function prepareSrsStorage(db: RawSqliteDb): void {
     console.warn("Failed to migrate SRS cards to FSRS-5:", err);
   }
   try {
-    db.withTransactionSync(() => {
-      for (const statement of RECONCILE_SRS_REGISTRY_SQL) db.execSync(statement);
-    });
+    db.withTransactionSync(() => reconcileSrsRegistry(createStatementRunner(db)));
   } catch (err) {
     console.warn("Failed to reconcile the SRS registry:", err);
   }

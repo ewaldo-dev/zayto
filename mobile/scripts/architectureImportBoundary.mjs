@@ -320,3 +320,14 @@ export function checkSourceFilePlacement({ filePath, srcRoot }) {
   }
   return null;
 }
+
+/**
+ * Finds SQL text that reaches Drizzle as a plain string: `sql.raw()`, or a string, template, or
+ * variable passed straight to `db.run()` and its siblings, which Drizzle wraps in `sql.raw()`.
+ */
+export function hasUntypedDrizzleSql(sourceText) {
+  return (
+    /\bsql\.raw\s*\(/.test(sourceText) ||
+    /\b(?:db|tx)\.(?:run|all|get|values)\(\s*(?:["'`]|[\w$.]+\s*[,)])/.test(sourceText)
+  );
+}

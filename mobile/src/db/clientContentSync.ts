@@ -1,6 +1,10 @@
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
 import { SeedWordRecord, syncAndReconcileWords } from "./seedReconciliation";
-import { REBUILD_ITEM_PILLARS_SQL, RECONCILE_SRS_REGISTRY_SQL } from "./srsSchemaBootstrap";
+import {
+  rebuildItemPillars,
+  reconcileSrsRegistry,
+} from "../core/db/repositories/srsMaintenanceQueries";
+import { createStatementRunner } from "./srsSchemaBootstrap";
 
 export interface SeedContentTables {
   lessons: any[];
@@ -398,10 +402,9 @@ export function upsertBundledContent(
       WHERE id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
     `);
 
-    for (const statement of RECONCILE_SRS_REGISTRY_SQL) db.runSync(statement);
-    if (migratedStudied > 0) {
-      for (const statement of REBUILD_ITEM_PILLARS_SQL) db.runSync(statement);
-    }
+    const runner = createStatementRunner(db);
+    reconcileSrsRegistry(runner);
+    if (migratedStudied > 0) rebuildItemPillars(runner);
 
     db.runSync(
       `INSERT INTO app_meta (key, value) VALUES ('content_version', ?)

@@ -39,7 +39,10 @@ import {
   studyMilestones,
   words,
 } from "../db/schema";
-import { CLASSIFY_REVIEW_LOGS_SQL, REBUILD_ITEM_PILLARS_SQL } from "../db/srsSchemaBootstrap";
+import {
+  classifyReviewLogs,
+  rebuildItemPillars,
+} from "../core/db/repositories/srsMaintenanceQueries";
 import { DevApplyMode, DevScriptExamState, ResolvedDevExperienceProfile } from "./devProfileTypes";
 import {
   applyReviewDueSeeding,
@@ -401,9 +404,8 @@ export class DevSeedRepository extends BaseRepository {
           .values(logRows.slice(i, i + INSERT_CHUNK_SIZE))
           .run();
       }
-      for (const statement of [...CLASSIFY_REVIEW_LOGS_SQL, ...REBUILD_ITEM_PILLARS_SQL]) {
-        tx.run(statement);
-      }
+      classifyReviewLogs(tx);
+      rebuildItemPillars(tx);
       for (let i = 0; i < examRows.length; i += INSERT_CHUNK_SIZE) {
         tx.insert(examResults)
           .values(examRows.slice(i, i + INSERT_CHUNK_SIZE))
