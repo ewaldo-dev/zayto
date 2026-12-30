@@ -1,6 +1,7 @@
 import React from "react";
 import { ClipboardCheck, Lock } from "lucide-react-native";
 import type { LessonWithProgress } from "../../../core/db/repositories";
+import { describeLessonStart } from "../../../engine/lessonStartModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import { ChapterNodeModel, resolveRailConnectors } from "../engine/learnPathPhaseModel";
@@ -50,6 +51,8 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
     anchoredStoryProgress,
   } = model;
 
+  const { isStarted, hasHeadStart, lineNl } = describeLessonStart(lesson);
+
   const { topConnector, bottomConnector } = resolveRailConnectors({
     isFirst,
     isPassed,
@@ -95,7 +98,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
       <PathRowTag label="Fouten" tone="terracotta" />
     ) : !isLocked && isReadyForExam ? (
       <PathRowTag label="Toets" tone="primary" />
-    ) : !isLocked && !isPassed && lesson.learnedWords > 0 ? (
+    ) : !isLocked && !isPassed && isStarted ? (
       <PathRowTag label={`${lesson.progressPercent}%`} tone="primary" />
     ) : undefined;
 
@@ -122,6 +125,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
               totalWords: lesson.totalWords,
               progressPercent: lesson.progressPercent,
               roundMeta,
+              headStartNl: hasHeadStart ? lineNl : undefined,
               isReadyForExam,
               isNeedsRemediation,
             })}

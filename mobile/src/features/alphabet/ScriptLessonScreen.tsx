@@ -65,9 +65,7 @@ export default function ScriptLessonScreen() {
     });
   }, [activeWritePrompt]);
 
-  const progressPct = ctrl.showBriefing
-    ? 0
-    : computeUniqueStepProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
+  const progressPct = computeUniqueStepProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
 
   const handleExit = () => {
     navigateBackOrReplace(router, "/(tabs)");

@@ -46,6 +46,7 @@ function makeLesson(
     descriptionNl: "Testles",
     totalWords,
     learnedWords,
+    knownFromEarlier: 0,
     masteredWords: 0,
     progressPercent,
     examPassed,

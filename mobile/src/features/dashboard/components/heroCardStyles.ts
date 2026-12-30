@@ -245,6 +245,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     heroCtaBtn: {
       flexDirection: "row",
       alignItems: "center",
+      marginLeft: "auto",
       paddingHorizontal: 15,
       paddingVertical: 9,
       borderRadius: 999,

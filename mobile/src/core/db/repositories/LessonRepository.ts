@@ -11,7 +11,7 @@ import {
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
 import { ACTIVE_LEARNED_WORD_WHERE, queryStrongWordMastery } from "./srsCardQueries";
-import { isWordLearnedForCurriculum } from "./wordQualification";
+import { countLessonWords, EMPTY_LESSON_WORD_COUNTS } from "./lessonProgressCounts";
 import {
   chunkArray,
   extractNormalizedWordKeys,
@@ -49,6 +49,7 @@ export type { ChapterState } from "../../../engine/chapterStateModel";
 export interface LessonWithProgress extends LessonRow {
   totalWords: number;
   learnedWords: number;
+  knownFromEarlier: number;
   masteredWords: number;
   progressPercent: number;
   examPassed: boolean;
@@ -205,27 +206,10 @@ export class LessonRepository extends BaseRepository {
     const allExams = this.db.select().from(examResults).all();
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
 
-    const countsByLesson = new Map<string, { total: number; learned: number; mastered: number }>();
-    for (const r of wordProgressRows) {
-      if (!r.lessonId) continue;
-      const cur = countsByLesson.get(r.lessonId) ?? {
-        total: 0,
-        learned: 0,
-        mastered: 0,
-      };
-      cur.total += 1;
-      const isLearned = isWordLearnedForCurriculum(r.repetitions, r.meaningQualified);
-      if (isLearned) cur.learned += 1;
-      if (isLearned && strongMastery.get(r.wordId) === "mastered") cur.mastered += 1;
-      countsByLesson.set(r.lessonId, cur);
-    }
+    const countsByLesson = countLessonWords(wordProgressRows, allLessons, strongMastery);
 
     return allLessons.map((lesson) => {
-      const counts = countsByLesson.get(lesson.id) ?? {
-        total: 0,
-        learned: 0,
-        mastered: 0,
-      };
+      const counts = countsByLesson.get(lesson.id) ?? EMPTY_LESSON_WORD_COUNTS;
       const progressPercent =
         counts.total > 0 ? Math.round((counts.learned / counts.total) * 100) : 0;
       const exam = examByKey.get(`chapter_${lesson.id}`);
@@ -245,6 +229,7 @@ export class LessonRepository extends BaseRepository {
         ...lesson,
         totalWords: counts.total,
         learnedWords: counts.learned,
+        knownFromEarlier: counts.knownFromEarlier,
         masteredWords: counts.mastered,
         progressPercent,
         examPassed,

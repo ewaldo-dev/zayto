@@ -3,11 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { SurfaceCard } from "@suryoye-ui";
 import { formatMilestoneProximityNl } from "../../../core/progress/goalGradientModel";
+import type { LessonWithProgress } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../../engine/learningProgress";
+import { hasStartedLesson } from "../../../engine/lessonStartModel";
+import { splitPhaseIntoBlocks } from "../../learning-path/engine/learnPathPhaseModel";
 
 interface CourseProgressStripProps {
   progress: LearningProgressSnapshot;
@@ -18,11 +21,29 @@ interface CourseProgressStripProps {
 interface ProgressSegment {
   key: string;
   fillPct: number;
+  isActive?: boolean;
+  startsNewBlock?: boolean;
 }
 
 const EXAM_READY_SEGMENT_PCT = 80;
 const MIN_IN_PROGRESS_SEGMENT_PCT = 18;
 const MAX_IN_PROGRESS_SEGMENT_PCT = 68;
+
+function resolveChapterFillPct(lesson: LessonWithProgress): number {
+  switch (lesson.chapterState) {
+    case "passed":
+      return 100;
+    case "ready_for_exam":
+    case "needs_remediation":
+      return EXAM_READY_SEGMENT_PCT;
+    case "in_progress":
+      return hasStartedLesson(lesson)
+        ? resolveInProgressPct(lesson.progressPercent)
+        : lesson.progressPercent;
+    default:
+      return 0;
+  }
+}
 
 function resolveInProgressPct(rawPct: number): number {
   const safe = Number.isFinite(rawPct) ? rawPct : 0;
@@ -123,18 +144,14 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
 
     a11yLabel = `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
 
-    segments = currentPhase.lessons.map((lesson) => {
-      if (lesson.chapterState === "passed") {
-        return { key: lesson.id, fillPct: 100 };
-      }
-      if (lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation") {
-        return { key: lesson.id, fillPct: EXAM_READY_SEGMENT_PCT };
-      }
-      if (lesson.chapterState === "in_progress") {
-        return { key: lesson.id, fillPct: resolveInProgressPct(lesson.progressPercent) };
-      }
-      return { key: lesson.id, fillPct: 0 };
-    });
+    segments = splitPhaseIntoBlocks(currentPhase.lessons).flatMap((block, blockIdx) =>
+      block.map((lesson, idx) => ({
+        key: lesson.id,
+        fillPct: resolveChapterFillPct(lesson),
+        isActive: lesson.id === progress.activeLessonId && lesson.chapterState !== "passed",
+        startsNewBlock: blockIdx > 0 && idx === 0,
+      }))
+    );
   }
 
   const segmentHeight = compact && !statusSubtextNl && segments.length < 5 ? 8 : 6;
@@ -172,6 +189,8 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
                   key={segment.key}
                   style={[
                     styles.segmentTrack,
+                    segment.startsNewBlock && styles.segmentBlockStart,
+                    segment.isActive && { borderWidth: 1, borderColor: theme.primaryIndicator },
                     {
                       height: segmentHeight,
                       borderRadius: segmentRadius,
@@ -265,6 +284,9 @@ const styles = StyleSheet.create({
   segmentTrack: {
     flex: 1,
     overflow: "hidden",
+  },
+  segmentBlockStart: {
+    marginLeft: 6,
   },
   segmentPartialFill: {
     height: "100%",

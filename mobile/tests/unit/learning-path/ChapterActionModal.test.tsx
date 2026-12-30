@@ -43,6 +43,7 @@ function makeChapter(overrides: Partial<LessonWithProgress> = {}): LessonWithPro
     descriptionNl: "Tijden en dagdelen.",
     totalWords: 20,
     learnedWords: 20,
+    knownFromEarlier: 0,
     masteredWords: 12,
     progressPercent: 100,
     examPassed: true,

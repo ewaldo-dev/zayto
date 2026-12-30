@@ -15,6 +15,7 @@ import {
 import type { PathConnectorState } from "../components/PathRailNode";
 
 const CHAPTER_ROUND_BATCH_SIZE = 4;
+const MAX_CHAPTERS_PER_BLOCK = 4;
 
 export interface ChapterNodeModel {
   lesson: LessonWithProgress;
@@ -109,6 +110,33 @@ export function resolvePhaseLockedForDisplay(
   isScriptGateActive: boolean
 ): boolean {
   return !isPhaseUnlocked || (phaseId === 1 && isScriptGateActive);
+}
+
+/**
+ * Splits a phase into the fewest blocks of at most four chapters, as equal as possible
+ * with the larger blocks first. Purely visual: locks and exams still follow the phase.
+ */
+export function splitPhaseIntoBlocks<T>(chapters: readonly T[]): T[][] {
+  const blockCount = Math.ceil(chapters.length / MAX_CHAPTERS_PER_BLOCK);
+  const blocks: T[][] = [];
+  let start = 0;
+  for (let remaining = blockCount; remaining > 0; remaining--) {
+    const size = Math.ceil((chapters.length - start) / remaining);
+    blocks.push(chapters.slice(start, start + size));
+    start += size;
+  }
+  return blocks;
+}
+
+export function formatBlockHeaderNl(
+  blockNumber: number,
+  passedChapters: number,
+  totalChapters: number
+): string {
+  const remaining = totalChapters - passedChapters;
+  if (remaining === 0) return `Blok ${blockNumber} klaar`;
+  const chaptersNl = `${remaining} ${remaining === 1 ? "hoofdstuk" : "hoofdstukken"}`;
+  return `Blok ${blockNumber}: ${passedChapters > 0 ? "nog " : ""}${chaptersNl}`;
 }
 
 /**

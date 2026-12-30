@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { useLessonController } from "../../../src/features/lesson/hooks/useLessonController";
 import { suraytAudio } from "../../../src/engine/audio";
+import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockLoadRound = jest.fn();
@@ -14,7 +15,10 @@ jest.mock("../../../src/engine/tracker", () => ({
   recordExerciseAttempt: (...args: unknown[]) => mockRecordExerciseAttempt(...args),
 }));
 
+jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerImpactHaptic: jest.fn(),
   triggerNotificationHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
 }));
@@ -79,10 +83,18 @@ describe("useLessonController writing session lifecycle", () => {
       completionResolution: null,
     });
     const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
-    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(itemId, "u", 1, "alt");
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(itemId, "u", 1, "alt", {
+      haptic: false,
+    });
 
     await act(async () => result.current.handlePlayAudio(0.75));
-    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(itemId, "u", 0.75, "alt");
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(
+      itemId,
+      "u",
+      0.75,
+      "alt",
+      undefined
+    );
   });
 
   test("a new step and the result both stop the previous clip", async () => {
@@ -104,7 +116,7 @@ describe("useLessonController writing session lifecycle", () => {
 
     await act(async () => result.current.handleContinue());
     expect(stop).toHaveBeenCalledTimes(1);
-    expect(play.mock.calls).toEqual([["w2", "u", 1, "alt"]]);
+    expect(play.mock.calls).toEqual([["w2", "u", 1, "alt", { haptic: false }]]);
     expect(stop.mock.invocationCallOrder[0]).toBeLessThan(play.mock.invocationCallOrder[0]);
 
     await act(async () => result.current.handleContinue());
@@ -206,6 +218,7 @@ describe("useLessonController writing session lifecycle", () => {
     expect(mockRecordLessonCompletion).toHaveBeenCalledWith(15);
     expect(result.current.isCompleted).toBe(true);
     expect(result.current.completionResolution).not.toBeNull();
+    expect(jest.mocked(signalSessionEnd).mock.calls).toEqual([[true]]);
     warnSpy.mockRestore();
   });
 

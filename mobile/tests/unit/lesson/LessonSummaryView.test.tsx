@@ -10,6 +10,7 @@ jest.mock("lucide-react-native", () => ({
   Flame: () => null,
   RotateCcw: () => null,
   Sparkles: () => null,
+  Target: () => null,
 }));
 
 const baseSnapshot = {

@@ -15,6 +15,7 @@ import {
   getLessonRoundMeta,
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
+import { describeLessonStart } from "../../../engine/lessonStartModel";
 import { DashboardHeroActionHandlers } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
@@ -92,6 +93,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
   const { lesson } = action;
+  const { isStarted, hasHeadStart, lineNl } = describeLessonStart(lesson);
   const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
   const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
   const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords, 4);
@@ -111,9 +113,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
       ]}
     >
       <View style={styles.heroTopRow}>
-        <Text style={styles.heroKicker}>
-          {lesson.learnedWords > 0 ? "GA VERDER" : "VOLGENDE LES"}
-        </Text>
+        <Text style={styles.heroKicker}>{isStarted ? "GA VERDER" : "VOLGENDE LES"}</Text>
       </View>
 
       <DualScriptText
@@ -130,20 +130,24 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
       </Text>
 
       <View style={styles.heroProgressWrap}>
-        <SmoothProgressBar
-          fullWidth
-          progressPct={computeVisibleProgressPct(lesson.learnedWords, lesson.totalWords)}
-          trackColor={withAlpha(theme.onPrimary, 0.25)}
-          fillColor={theme.onPrimary}
-          height={6}
-        />
+        {(isStarted || hasHeadStart) && (
+          <SmoothProgressBar
+            fullWidth
+            progressPct={computeVisibleProgressPct(lesson.learnedWords, lesson.totalWords)}
+            trackColor={withAlpha(theme.onPrimary, 0.25)}
+            fillColor={theme.onPrimary}
+            height={6}
+          />
+        )}
         <View style={styles.heroProgressMetaRow}>
           <Text style={styles.heroProgressMeta}>
-            {formatChapterRoundMetaNl(
-              roundMeta.currentRound,
-              roundMeta.totalRounds,
-              "before_round"
-            )}
+            {isStarted
+              ? formatChapterRoundMetaNl(
+                  roundMeta.currentRound,
+                  roundMeta.totalRounds,
+                  "before_round"
+                )
+              : lineNl}
           </Text>
           <View style={styles.heroProgressDuration}>
             <Clock size={11} color={theme.onPrimaryMuted} />
@@ -153,15 +157,17 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
       </View>
 
       <View style={styles.heroFooterRow}>
-        <Text style={styles.heroHint}>
-          {lesson.learnedWords > 0
-            ? `${lesson.learnedWords} van ${lesson.totalWords} woorden`
-            : `${lesson.totalWords} nieuwe woorden`}
-        </Text>
+        {!hasHeadStart && (
+          <Text style={styles.heroHint}>
+            {isStarted
+              ? `${lesson.learnedWords} van ${lesson.totalWords} woorden`
+              : `${lesson.totalWords} ${lesson.totalWords === 1 ? "woord" : "woorden"} in deze les`}
+          </Text>
+        )}
         <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
           {/* contrast-allow: white-pill */}
           <Text style={[styles.heroCtaText, { color: theme.primary }]}>
-            {lesson.learnedWords > 0 ? "Ga verder" : "Start les"}
+            {isStarted ? "Ga verder" : "Start les"}
           </Text>
           {/* contrast-allow: white-pill */}
           <ArrowRight size={15} color={theme.primary} />
