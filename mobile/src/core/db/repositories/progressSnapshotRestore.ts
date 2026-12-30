@@ -194,7 +194,7 @@ export function restoreSnapshotInTransaction(
     ...REBUILD_ITEM_PILLARS_SQL,
     ...RECONCILE_SRS_REGISTRY_SQL,
   ]) {
-    tx.run(sql.raw(statement));
+    tx.run(statement);
   }
 
   insertChunked(payload.dailyActivity, (batch) => {

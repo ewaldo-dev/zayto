@@ -1,4 +1,4 @@
-import { asc, eq, inArray, like, sql } from "drizzle-orm";
+import { asc, eq, inArray, like } from "drizzle-orm";
 import { LEGAL_VERSION } from "../core/config/legalUrls";
 import {
   BACKUP_RESTORE_ISSUE_META_KEY,
@@ -402,7 +402,7 @@ export class DevSeedRepository extends BaseRepository {
           .run();
       }
       for (const statement of [...CLASSIFY_REVIEW_LOGS_SQL, ...REBUILD_ITEM_PILLARS_SQL]) {
-        tx.run(sql.raw(statement));
+        tx.run(statement);
       }
       for (let i = 0; i < examRows.length; i += INSERT_CHUNK_SIZE) {
         tx.insert(examResults)
