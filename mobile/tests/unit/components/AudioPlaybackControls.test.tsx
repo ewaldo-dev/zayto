@@ -27,7 +27,7 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
 }));
 
 const PLAY = "Beluister uitspraak";
-const SLOW = "Langzaam afspelen (0.75x)";
+const SLOW = "Langzaam afspelen";
 
 async function emit(activeItemId: string | null, status: string, rate: number) {
   await act(async () => {
@@ -63,7 +63,7 @@ describe("AudioPlaybackControls", () => {
     }
   );
 
-  test("renders no 0.75x control without a slow handler", async () => {
+  test("renders no slow control without a slow handler", async () => {
     const { queryByLabelText } = await render(
       <AudioPlaybackControls size="compact" onPlay={jest.fn()} />
     );
@@ -120,7 +120,7 @@ describe("AudioPlaybackControls", () => {
     expect(onPlaySlow).toHaveBeenCalledTimes(1);
   });
 
-  test("B11: a loading 0.75x blocks only the slow pill", async () => {
+  test("B11: a loading slow clip blocks only the slow pill", async () => {
     const onPlay = jest.fn();
     const onPlaySlow = jest.fn();
     const { getByLabelText, getByTestId } = await render(

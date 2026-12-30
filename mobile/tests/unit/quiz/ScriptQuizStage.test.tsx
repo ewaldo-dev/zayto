@@ -8,19 +8,19 @@ import {
 
 const mockPlayPronunciation = jest.fn();
 const mockSelectionHaptic = jest.fn();
+const mockIdleState = { activeItemId: null, status: "idle", errorItemId: null };
 
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
     playPronunciation: (...args: unknown[]) => mockPlayPronunciation(...args),
+    subscribe: () => () => {},
+    getPlaybackState: () => mockIdleState,
+    getPlaybackRate: () => 1,
   },
 }));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerSelectionHaptic: (...args: unknown[]) => mockSelectionHaptic(...args),
-}));
-
-jest.mock("lucide-react-native", () => ({
-  Volume2: () => null,
 }));
 
 const sampleAudioQuestion: ScriptQuizQuestionModel = {
@@ -42,7 +42,7 @@ describe("ScriptQuizStage", () => {
     jest.clearAllMocks();
   });
 
-  it("renders HERKANSING pill and lesson audio label in lesson mode with single-owner audio haptic", async () => {
+  it("renders HERKANSING pill and both listening speeds in lesson mode with single-owner audio haptic", async () => {
     const onSelectOption = jest.fn();
     const { getByText, getByLabelText } = await render(
       <ScriptQuizStage
@@ -54,15 +54,15 @@ describe("ScriptQuizStage", () => {
     );
 
     expect(getByText("HERKANSING")).toBeTruthy();
-    expect(getByText("Speel af")).toBeTruthy();
+    expect(getByText("Langzaam afspelen")).toBeTruthy();
 
-    await fireEvent.press(getByLabelText("Speel af"));
-    expect(mockPlayPronunciation).toHaveBeenCalledWith(
-      "q_audio_1",
-      "https://example.com/olaf.mp3",
-      1.0,
-      null
-    );
+    await fireEvent.press(getByLabelText("Beluister uitspraak"));
+    await fireEvent.press(getByLabelText("Langzaam afspelen"));
+    const url = "https://example.com/olaf.mp3";
+    expect(mockPlayPronunciation.mock.calls).toEqual([
+      ["q_audio_1", url, 1, null],
+      ["q_audio_1", url, 0.75, null],
+    ]);
     expect(mockSelectionHaptic).not.toHaveBeenCalled();
   });
 
@@ -81,6 +81,7 @@ describe("ScriptQuizStage", () => {
     );
 
     expect(queryByText("HERKANSING")).toBeNull();
+    expect(queryByText("Langzaam afspelen")).toBeNull();
     expect(getByText("Luister en kies de juiste letter").props.selectable).toBe(false);
     expect(getByText("Opnieuw afspelen").props.selectable).toBe(false);
     for (const node of getAllByText("\u2009ܐ\u2009")) {

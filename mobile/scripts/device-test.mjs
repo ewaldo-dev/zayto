@@ -49,6 +49,7 @@ const AVD_NAME = ANDROID_DEVICE_MAP.phone;
 const ROUTES = {
   "smoke-nav": [{ preset: "mid_phase_1", flow: "smoke-nav" }],
   "save-offer": [{ preset: "welcome_back_script", flow: "save-offer" }],
+  listening: [{ preset: "srs_backlog", flow: "listening" }],
   "backup-roundtrip": [
     { preset: "mid_phase_1", flow: "backup-export" },
     { preset: "fresh_onboarded", flow: "backup-restore", expectXpFrom: "mid_phase_1" },

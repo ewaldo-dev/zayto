@@ -7,6 +7,7 @@ import {
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
 import { recordSpeakingPractice } from "../../../engine/tracker";
+import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { useAppStore } from "../../../store/useAppStore";
 import { useMonotonicStepProgress } from "../../quiz/hooks/useMonotonicStepProgress";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
@@ -247,11 +248,11 @@ export function useScriptLessonController({
     setVisitedJoiningIndices([0]);
   };
 
-  const handleReplayQuestionAudio = () => {
+  const handleReplayQuestionAudio = (playbackRate: AudioPlaybackRate = 1) => {
     if (activeStep?.kind !== "quiz") return;
     const { id: questionId, audioUrl, audioAltUrl } = activeStep.question;
     markManualPlay();
-    suraytAudio.playPronunciation(questionId, audioUrl, 1.0, audioAltUrl);
+    suraytAudio.playPronunciation(questionId, audioUrl, playbackRate, audioAltUrl);
   };
 
   const handleSelectOption = (optionId: string) => {

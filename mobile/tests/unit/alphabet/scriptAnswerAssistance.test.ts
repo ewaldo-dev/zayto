@@ -89,6 +89,14 @@ describe("script lesson", () => {
     expectLastAssisted(false);
   });
 
+  test("a slow replay plays at 0.75x and counts as help like a normal replay", async () => {
+    const { result } = await renderLesson(quizSteps);
+    await act(async () => result.current.handleReplayQuestionAudio(0.75));
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith("q1", "u", 0.75, undefined);
+    await act(async () => result.current.handleSelectOption("alpha_02_b"));
+    expectLastAssisted(true);
+  });
+
   test.each([true, false])("write step passes help: %s", async (wasAssisted) => {
     const { result } = await renderLesson([
       { kind: "write", prompt: { id: "w1", itemId: "alpha_02_b", itemType: "letter" } },

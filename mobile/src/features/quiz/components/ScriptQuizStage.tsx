@@ -2,7 +2,9 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Volume2 } from "lucide-react-native";
 import { Pill } from "@suryoye-ui";
+import { BoundAudioPlaybackControls } from "../../../components/audio/AudioPlaybackControls";
 import { suraytAudio } from "../../../engine/audio";
+import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptOptionGrid, ScriptOptionItem } from "./ScriptOptionGrid";
@@ -24,14 +26,14 @@ export interface ScriptQuizStageProps {
   onSelectOption: (optionId: string) => void;
   isRetry?: boolean;
   examMode?: boolean;
-  onPlayAudio?: () => void;
+  onPlayAudio?: (playbackRate?: AudioPlaybackRate) => void;
 }
 
 /**
  * Shared multiple-choice retrieval stage for Part 1 script lessons and script exams.
  * Audio replay delegates directly to `onPlayAudio` / `suraytAudio.playPronunciation`
  * (single-owner haptic via audio manager). In `examMode`, suppresses retry badges,
- * disables text selection, and never leaks `correctOptionId` to `ScriptOptionGrid`.
+ * disables text selection, offers the normal speed only, and never leaks `correctOptionId` to `ScriptOptionGrid`.
  */
 export const ScriptQuizStage: React.FC<ScriptQuizStageProps> = ({
   question,
@@ -45,12 +47,17 @@ export const ScriptQuizStage: React.FC<ScriptQuizStageProps> = ({
   const hasAudio =
     question.type === "audio_to_serto" && Boolean(question.audioUrl || question.audioAltUrl);
 
-  const handlePlayAudio = () => {
+  const handlePlayAudio = (playbackRate: AudioPlaybackRate) => {
     if (onPlayAudio) {
-      onPlayAudio();
+      onPlayAudio(playbackRate);
       return;
     }
-    suraytAudio.playPronunciation(question.id, question.audioUrl, 1.0, question.audioAltUrl);
+    suraytAudio.playPronunciation(
+      question.id,
+      question.audioUrl,
+      playbackRate,
+      question.audioAltUrl
+    );
   };
 
   return (
@@ -74,17 +81,26 @@ export const ScriptQuizStage: React.FC<ScriptQuizStageProps> = ({
           </Text>
         )}
 
-        {hasAudio && (
+        {hasAudio && !examMode && (
+          <BoundAudioPlaybackControls
+            itemId={question.id}
+            size="hero"
+            onPlay={() => handlePlayAudio(1)}
+            onPlaySlow={() => handlePlayAudio(0.75)}
+          />
+        )}
+
+        {hasAudio && examMode && (
           <Pill
-            label={examMode ? "Opnieuw afspelen" : "Speel af"}
+            label="Opnieuw afspelen"
             tone="primary"
             size="md"
             haptic={false}
             hitSlop={8}
-            selectable={examMode ? false : undefined}
-            leadingIcon={<Volume2 size={examMode ? 20 : 22} color={theme.primaryText} />}
-            accessibilityLabel={examMode ? "Opnieuw afspelen" : "Speel af"}
-            onPress={handlePlayAudio}
+            selectable={false}
+            leadingIcon={<Volume2 size={20} color={theme.primaryText} />}
+            accessibilityLabel="Opnieuw afspelen"
+            onPress={() => handlePlayAudio(1)}
             style={styles.audioTrigger}
           />
         )}

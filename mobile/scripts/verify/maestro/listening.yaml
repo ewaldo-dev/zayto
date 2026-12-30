@@ -1,0 +1,48 @@
+# Listening exercise (audio -> meaning) in a review round, with a video of every playback state.
+# Without staged clips the app only shows "Audio kan niet worden afgespeeld". Before the build, run
+# `npm run stage:audio` and delete android/app/build/generated/assets/react: Gradle does not see
+# that bundledAudioManifest.json changed. Restore that manifest with git afterwards.
+# Run: npm run device -- run listening
+appId: com.zayto.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Leerpad"
+    timeout: 60000
+- startRecording: "listening"
+- openLink: "zayto://review-session?mode=due&silent=0"
+- extendedWaitUntil:
+    visible:
+      text: "Langzaam afspelen"
+    timeout: 20000
+- takeScreenshot: "01_autoplay"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: "02_idle"
+- tapOn: "Beluister uitspraak"
+- takeScreenshot: "03_normal"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Langzaam afspelen"
+- takeScreenshot: "04_slow"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: "05_after_slow"
+# Slow, then normal straight away: does the slow choice stay?
+- tapOn: "Langzaam afspelen"
+- tapOn: "Beluister uitspraak"
+- takeScreenshot: "06_slow_then_normal"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    point: "50%,56%"
+- extendedWaitUntil:
+    visible: "Volgende|Bekijk resultaat"
+    timeout: 10000
+- takeScreenshot: "07_answered"
+- tapOn: "Volgende"
+- extendedWaitUntil:
+    visible: "Langzaam afspelen"
+    timeout: 10000
+- takeScreenshot: "08_next_question"
+- stopRecording
