@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { SkillPillar } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt } from "../../../engine/tracker";
+import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAnswerAssistance } from "../../quiz/hooks/useAnswerAssistance";
 import type { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import type { ScriptLessonStep } from "../engine/scriptCurriculum";
@@ -30,7 +31,7 @@ interface UseScriptStepAttemptParams {
   autoPlayAudio: boolean;
 }
 
-/** Plays the sound of a new step, times the answer, and logs it with the help that was used. */
+/** Plays the sound of a new step, times the answer, gives feedback, and logs the attempt. */
 export function useScriptStepAttempt({
   activeStep,
   stepIndex,
@@ -42,6 +43,7 @@ export function useScriptStepAttempt({
   const stepStartRef = useRef<number>(0);
   const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
+  const { answered, reset: resetFeedback } = useAnswerFeedback();
 
   useEffect(() => {
     stepStartRef.current = nowMs();
@@ -52,11 +54,15 @@ export function useScriptStepAttempt({
   }, [activeStep, resetAssistance]);
 
   useEffect(() => {
+    if (stepIndex === 0) resetFeedback();
+  }, [stepIndex, showBriefing, isFinished, resetFeedback]);
+
+  useEffect(() => {
     if (showBriefing || !activeStep || isFinished || silentMode) return;
     if (activeStep.kind === "intro") {
       const { id, audioUrl, audioAltUrl } = activeStep.card;
       if (autoPlayAudio && (audioUrl || audioAltUrl)) {
-        suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl);
+        suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl, { haptic: false });
       }
       return;
     }
@@ -64,7 +70,7 @@ export function useScriptStepAttempt({
     const { id, type, audioUrl, audioAltUrl } = activeStep.question;
     if (type === "audio_to_serto" && (audioUrl || audioAltUrl)) {
       markAudioAutoplayed();
-      suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl);
+      suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl, { haptic: false });
     }
   }, [activeStep, isFinished, silentMode, autoPlayAudio, showBriefing, markAudioAutoplayed]);
 
@@ -74,6 +80,7 @@ export function useScriptStepAttempt({
       : MIN_RESPONSE_MS;
 
   const recordQuizAttempt = ({ question }: QuizStep, isCorrect: boolean, isRetry: boolean) => {
+    answered(isCorrect);
     if (!question.correctOptionId || isSyllableId(question.correctOptionId)) return;
     recordExerciseAttempt({
       itemId: question.correctOptionId,
@@ -91,6 +98,8 @@ export function useScriptStepAttempt({
     outcome: WritingExerciseOutcome,
     isRetry: boolean
   ) => {
+    // The writing check already gave the haptic.
+    answered(outcome.passed, { haptic: false });
     recordExerciseAttempt({
       itemId: prompt.itemId,
       itemType: prompt.itemType,

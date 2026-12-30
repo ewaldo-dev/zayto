@@ -4,6 +4,8 @@ import { examRepository } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ExamType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { signalSessionEnd } from "../../../engine/sessionFeedback";
+import { useAppStore } from "../../../store/useAppStore";
 import {
   computeRemainingSec,
   InitialExamSessionState,
@@ -135,6 +137,8 @@ export function useExamSession<
       } catch (err) {
         console.warn("Failed to persist exam outcome:", err);
       } finally {
+        signalSessionEnd(finalEval.passed);
+        if (finalEval.passed) useAppStore.getState().triggerPendingLevelUp();
         if (activeSessionKeyRef.current === targetSessionKey) {
           setState((prev) =>
             prev.sessionKey === targetSessionKey && !prev.outcomePersisted

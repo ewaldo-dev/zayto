@@ -1,8 +1,8 @@
 import type { EventSubscription } from "expo";
-import { setAudioModeAsync } from "expo-audio";
 import type { Directory } from "expo-file-system";
 import { Platform } from "react-native";
 import { triggerSelectionHaptic } from "../core/utils/hapticsUtils";
+import { ensurePlaybackAudioMode } from "./audioMode";
 import {
   createAndStartManagedPlayer,
   disposeCreatedPlayer,
@@ -11,7 +11,9 @@ import {
   releaseWebAudioElement,
   removeAudioSubscription,
 } from "./audioPlayerAdapter";
+import { AudioPreviewPlayer } from "./audioPreviewPlayer";
 import { ensureAudioCacheDir, resolveAudioSourceUri } from "./audioSourceResolver";
+import { setVoiceActive, stopCue } from "./cueClock";
 
 export {
   isAllowedRemoteAudioUrl,
@@ -30,6 +32,8 @@ export interface PlayPronunciationOptions {
   onFinished?: () => void;
   onSettled?: (reason: AudioSettlementReason) => void;
   ownerToken?: symbol;
+  /** False when the app starts the audio itself, so only a tap by the learner is felt. */
+  haptic?: boolean;
 }
 
 export interface AudioPlaybackSnapshot {
@@ -61,12 +65,11 @@ function invokeSettlementSafely(
 export class SuraytAudioManager {
   private currentPlayer: ManagedAudioPlayer | null = null;
   private playerSubscription: EventSubscription | null = null;
-  private previewPlayer: ManagedAudioPlayer | null = null;
-  private previewSubscription: EventSubscription | null = null;
+  private readonly preview = new AudioPreviewPlayer();
+  private readonly voice = Symbol("pronunciation");
   private isConfigured = false;
   private cacheDir: Directory | null = null;
   private activeRequestId = 0;
-  private previewRequestId = 0;
   private activeOwnerToken: symbol | null = null;
   private activeSettlementCallback: ((reason: AudioSettlementReason) => void) | null = null;
   private currentPlaybackRate = 1.0;
@@ -92,6 +95,7 @@ export class SuraytAudioManager {
   };
 
   private setState(next: AudioPlaybackSnapshot): void {
+    setVoiceActive(this.voice, next.status === "loading" || next.status === "playing");
     if (
       this.state.activeItemId === next.activeItemId &&
       this.state.status === next.status &&
@@ -126,24 +130,11 @@ export class SuraytAudioManager {
     }
   }
 
-  private disposePreviewPlayer(): void {
-    const sub = this.previewSubscription;
-    this.previewSubscription = null;
-    removeAudioSubscription(sub);
-
-    const managed = this.previewPlayer;
-    this.previewPlayer = null;
-    if (managed) {
-      disposeManagedAudioPlayer(managed);
-    }
-  }
-
   /**
    * Stops any active one-shot preview clip without disturbing the main (possibly paused) player.
    */
   public stopPreview(): void {
-    this.previewRequestId += 1;
-    this.disposePreviewPlayer();
+    this.preview.stop();
   }
 
   /**
@@ -156,39 +147,23 @@ export class SuraytAudioManager {
     playbackRate = 1.0,
     fallbackAudioUrl?: string | null
   ): Promise<boolean> {
-    const requestId = ++this.previewRequestId;
-    this.disposePreviewPlayer();
-    try {
+    return this.preview.play(async (isCurrent) => {
       await this.ensureConfigured();
-      if (requestId !== this.previewRequestId) return false;
+      if (!isCurrent()) return null;
+      return this.resolveSourceUri(itemId, remoteAudioUrl, fallbackAudioUrl, isCurrent);
+    }, playbackRate);
+  }
 
-      let sourceUri = await resolveAudioSourceUri(this.cacheDir, itemId, remoteAudioUrl);
-      if (requestId !== this.previewRequestId) return false;
-      if (!sourceUri && fallbackAudioUrl && fallbackAudioUrl !== remoteAudioUrl) {
-        sourceUri = await resolveAudioSourceUri(this.cacheDir, `${itemId}_alt`, fallbackAudioUrl);
-        if (requestId !== this.previewRequestId) return false;
-      }
-      if (!sourceUri) return false;
-
-      const created = await createAndStartManagedPlayer(sourceUri, playbackRate, {
-        isCurrent: () => requestId === this.previewRequestId,
-        onFinished: () => this.disposePreviewPlayer(),
-        onError: () => this.disposePreviewPlayer(),
-      });
-      if (!created) return false;
-      if (requestId !== this.previewRequestId) {
-        disposeCreatedPlayer(created);
-        return false;
-      }
-      this.previewPlayer = created.managed;
-      this.previewSubscription = created.subscription;
-      return true;
-    } catch {
-      if (requestId === this.previewRequestId) {
-        this.disposePreviewPlayer();
-      }
-      return false;
-    }
+  /** Null when neither recording is available or the request is no longer current. */
+  private async resolveSourceUri(
+    itemId: string,
+    primaryUrl: string | null | undefined,
+    fallbackUrl: string | null | undefined,
+    isCurrent: () => boolean
+  ): Promise<string | null> {
+    const primaryUri = await resolveAudioSourceUri(this.cacheDir, itemId, primaryUrl);
+    if (primaryUri || !isCurrent() || !fallbackUrl || fallbackUrl === primaryUrl) return primaryUri;
+    return resolveAudioSourceUri(this.cacheDir, `${itemId}_alt`, fallbackUrl);
   }
 
   /**
@@ -291,6 +266,8 @@ export class SuraytAudioManager {
     this.currentPlaybackRate = targetRate;
 
     try {
+      setVoiceActive(this.voice, true);
+      stopCue();
       if (managed.kind === "web") {
         managed.audio.playbackRate = targetRate;
         await managed.audio.play();
@@ -322,13 +299,7 @@ export class SuraytAudioManager {
     if (this.isConfigured) return;
 
     if (Platform.OS !== "web") {
-      try {
-        await setAudioModeAsync({
-          playsInSilentMode: true,
-        });
-      } catch (err) {
-        console.warn("Failed to configure audio mode:", err);
-      }
+      await ensurePlaybackAudioMode();
       this.cacheDir = ensureAudioCacheDir();
     }
     this.isConfigured = true;
@@ -421,18 +392,16 @@ export class SuraytAudioManager {
         return false;
       }
 
-      triggerSelectionHaptic();
+      if (opts.haptic !== false) triggerSelectionHaptic();
 
-      let sourceUri = await resolveAudioSourceUri(this.cacheDir, itemId, remoteAudioUrl);
+      const sourceUri = await this.resolveSourceUri(
+        itemId,
+        remoteAudioUrl,
+        fallbackAudioUrl,
+        () => requestId === this.activeRequestId
+      );
       if (requestId !== this.activeRequestId) {
         return false;
-      }
-
-      if (!sourceUri && fallbackAudioUrl && fallbackAudioUrl !== remoteAudioUrl) {
-        sourceUri = await resolveAudioSourceUri(this.cacheDir, `${itemId}_alt`, fallbackAudioUrl);
-        if (requestId !== this.activeRequestId) {
-          return false;
-        }
       }
 
       if (!sourceUri) {

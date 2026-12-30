@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
+import { signalSessionEnd } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { useAppStore } from "../../../store/useAppStore";
@@ -189,6 +187,7 @@ export function useScriptLessonController({
         pendingSpeakPersist: pendingSpeakPersistRef.current,
       });
       setSummaryMeta(summary);
+      signalSessionEnd(summary.passed);
       useAppStore.getState().triggerPendingLevelUp();
     } finally {
       finishingRef.current = false;
@@ -269,9 +268,7 @@ export function useScriptLessonController({
         setFirstPassCorrect((prev) => prev + 1);
       }
       stepProgress.markStepResolved(`quiz_${q.id}`);
-      triggerNotificationHaptic("success");
     } else {
-      triggerNotificationHaptic("error");
       if (!activeStep.isRetry) {
         setQueue((prev) => [
           ...prev,

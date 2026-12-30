@@ -10,7 +10,6 @@ import {
   examRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
-import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttemptsBatch, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
@@ -189,13 +188,10 @@ export function useScriptExamController(mode: ScriptExamMode) {
       } catch {}
 
       if (finalEval.passed) {
-        triggerNotificationHaptic("success");
         try {
           await recordLessonCompletion(40);
-          useAppStore.getState().triggerPendingLevelUp();
         } catch {}
       } else {
-        triggerNotificationHaptic("error");
         useAppStore.getState().setPostSessionOffersArmed(false);
         markProgressBackupDirty();
         scheduleDeferredProgressBackupSync();
@@ -250,7 +246,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
         currentQuestion.id,
         currentQuestion.audioUrl,
         1.0,
-        currentQuestion.audioAltUrl
+        currentQuestion.audioAltUrl,
+        { haptic: false }
       );
     }
   }, [isRunning, currentQuestion, silentMode]);

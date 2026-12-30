@@ -4,9 +4,8 @@ import {
   scheduleDeferredProgressBackupSync,
 } from "../../../core/backup/progressBackupService";
 import { examRepository, lessonRepository } from "../../../core/db/repositories";
-import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ExamType } from "../../../db/schema";
-import { suraytAudio } from "../../../engine/audio";
+import { type PlayPronunciationOptions, suraytAudio } from "../../../engine/audio";
 import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import {
   buildReplacementQuestion,
@@ -149,6 +148,13 @@ function initPart2ExamState(
   };
 }
 
+function playExamQuestionAudio(question: ExamQuestion, options?: PlayPronunciationOptions): void {
+  const { id, audioUrl, audioAltUrl } = isDialogueExamQuestion(question)
+    ? question.sentence
+    : question.word;
+  suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl, options);
+}
+
 export function useExamController(examKey: string) {
   const parsed = useMemo(() => parseStrictExamKey(examKey), [examKey]);
 
@@ -213,13 +219,10 @@ export function useExamController(examKey: string) {
       }
 
       if (finalEval.passed) {
-        triggerNotificationHaptic("success");
         try {
           await recordLessonCompletion(40);
-          useAppStore.getState().triggerPendingLevelUp();
         } catch {}
       } else {
-        triggerNotificationHaptic("error");
         useAppStore.getState().setPostSessionOffersArmed(false);
         markProgressBackupDirty();
         scheduleDeferredProgressBackupSync();
@@ -263,11 +266,7 @@ export function useExamController(examKey: string) {
   const { isActive, currentQuestion } = session;
 
   const handlePlayExamAudio = useCallback(() => {
-    if (!currentQuestion) return;
-    const source = isDialogueExamQuestion(currentQuestion)
-      ? currentQuestion.sentence
-      : currentQuestion.word;
-    suraytAudio.playPronunciation(source.id, source.audioUrl, 1.0, source.audioAltUrl);
+    if (currentQuestion) playExamQuestionAudio(currentQuestion);
   }, [currentQuestion]);
 
   useEffect(() => {
@@ -278,9 +277,9 @@ export function useExamController(examKey: string) {
         ? currentQuestion.word
         : null;
     if (hasPlayableAudio(autoPlaySource)) {
-      handlePlayExamAudio();
+      playExamQuestionAudio(currentQuestion, { haptic: false });
     }
-  }, [currentQuestion, handlePlayExamAudio, isActive]);
+  }, [currentQuestion, isActive]);
 
   return {
     parsed,

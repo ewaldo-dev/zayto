@@ -213,10 +213,12 @@ describe("useExamController fallback phase exam titles", () => {
     const { result } = await renderHook(() => useExamController("chapter_lesson_1"));
     const expectedArgs = [itemId, null, 1.0, "https://example.com/alt.mp3"];
     expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(1);
-    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs);
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs, {
+      haptic: false,
+    });
 
     await act(async () => result.current.handlePlayExamAudio());
     expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(2);
-    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs);
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs, undefined);
   });
 });

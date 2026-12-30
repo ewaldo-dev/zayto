@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
-import {
-  triggerImpactHaptic,
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   chapterStoryRepository,
   ReadingScriptMode,
@@ -13,7 +9,9 @@ import {
   StoryWordGloss,
   studyContentRepository,
 } from "../../../core/db/repositories";
+import { signalSessionEnd } from "../../../engine/sessionFeedback";
 import { recordStoryCompletionRewards } from "../../../engine/tracker";
+import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
 import {
   buildShuffledStoryQuestions,
@@ -78,6 +76,8 @@ export function useChapterStoryController(
   const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<string, string>>({});
   const [completionResult, setCompletionResult] = useState<StoryCompletionResult | null>(null);
 
+  const { answered, reset: resetFeedback } = useAnswerFeedback();
+
   const cardYMapRef = useRef<Record<number, number>>({});
   const isSubmittingRef = useRef(false);
   const answersByQuestionIdRef = useRef<Record<string, string>>({});
@@ -98,7 +98,8 @@ export function useChapterStoryController(
     setQuestionIndex(0);
     setAnswersByQuestionId({});
     setCompletionResult(null);
-  }, [story]);
+    resetFeedback();
+  }, [story, resetFeedback]);
 
   const registerSentenceCardY = useCallback((index: number, y: number) => {
     cardYMapRef.current[index] = y;
@@ -255,13 +256,17 @@ export function useChapterStoryController(
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [stopAndResetAudio, scrollRef]);
 
-  const handleSelectAnswer = useCallback((questionId: string, optionNl: string) => {
-    if (answersByQuestionIdRef.current[questionId]) return;
-    triggerSelectionHaptic();
-    const next = { ...answersByQuestionIdRef.current, [questionId]: optionNl };
-    answersByQuestionIdRef.current = next;
-    setAnswersByQuestionId(next);
-  }, []);
+  const handleSelectAnswer = useCallback(
+    (questionId: string, optionNl: string) => {
+      if (answersByQuestionIdRef.current[questionId]) return;
+      const question = shuffledQuestions.find((q) => q.id === questionId);
+      answered(question?.correctOptionNl === optionNl);
+      const next = { ...answersByQuestionIdRef.current, [questionId]: optionNl };
+      answersByQuestionIdRef.current = next;
+      setAnswersByQuestionId(next);
+    },
+    [answered, shuffledQuestions]
+  );
 
   const handleAdvanceQuestion = useCallback(() => {
     if (!story) return;
@@ -285,7 +290,7 @@ export function useChapterStoryController(
       const result = chapterStoryRepository.recordStoryCompletionWithXp(story.id, scorePct, 25);
       recordStoryCompletionRewards(result.awardedXp);
       setCompletionResult(result);
-      triggerNotificationHaptic("success");
+      signalSessionEnd(true);
       setPhase("complete");
     } catch (err) {
       isSubmittingRef.current = false;
@@ -306,9 +311,10 @@ export function useChapterStoryController(
     setQuestionIndex(0);
     setCompletionResult(null);
     setShuffledQuestions(buildShuffledStoryQuestions(story.questions));
+    resetFeedback();
     setPhase("read");
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [story, stopAndResetAudio, scrollRef]);
+  }, [story, stopAndResetAudio, scrollRef, resetFeedback]);
 
   const correctAnswersCount = useMemo(
     () => shuffledQuestions.filter((q) => answersByQuestionId[q.id] === q.correctOptionNl).length,

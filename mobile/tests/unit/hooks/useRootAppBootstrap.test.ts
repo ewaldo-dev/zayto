@@ -3,6 +3,11 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { useRootAppBootstrap } from "../../../src/hooks/useRootAppBootstrap";
 import { useAppStore } from "../../../src/store/useAppStore";
 
+const mockPreloadSounds = jest.fn();
+jest.mock("../../../src/engine/feedbackSounds", () => ({
+  preloadFeedbackSounds: () => mockPreloadSounds(),
+}));
+
 const order: string[] = [];
 const mockInitDb = jest.fn(() => {
   order.push("db");
@@ -201,6 +206,27 @@ describe("useRootAppBootstrap", () => {
     expect(mockStartReminders).toHaveBeenCalledTimes(1);
     expect(mockStopReminders).toHaveBeenCalledTimes(1);
     expect(mockStopTimeZone).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the feedback sounds after the first screen, and not after leaving", async () => {
+    jest.useFakeTimers();
+    try {
+      const first = await renderHook(() => useRootAppBootstrap());
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+      expect(first.result.current.dbReady).toBe(true);
+      expect(mockPreloadSounds).not.toHaveBeenCalled();
+      await act(async () => jest.advanceTimersByTimeAsync(2_000));
+      expect(mockPreloadSounds).toHaveBeenCalledTimes(1);
+      await first.unmount();
+
+      const second = await renderHook(() => useRootAppBootstrap());
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+      await second.unmount();
+      await jest.advanceTimersByTimeAsync(2_000);
+      expect(mockPreloadSounds).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("reports hydration separately, so taps wait when stored flags cannot be read", async () => {

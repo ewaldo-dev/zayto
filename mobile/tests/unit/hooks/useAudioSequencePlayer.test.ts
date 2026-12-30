@@ -231,6 +231,11 @@ describe("useAudioSequencePlayer", () => {
 
     expect(mockPlayPronunciation).toHaveBeenCalledTimes(2);
     expect(mockPlayPronunciation.mock.calls[1][0]).toBe("item_2");
+    // Only the tap that started the sequence is felt, not every next sentence.
+    expect(mockPlayPronunciation.mock.calls.map((call) => call[4])).toEqual([
+      expect.objectContaining({ haptic: true }),
+      expect.objectContaining({ haptic: false }),
+    ]);
 
     await finishActiveItem("item_2");
 

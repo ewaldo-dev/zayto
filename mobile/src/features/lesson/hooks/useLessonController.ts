@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { LessonRoundData, speakingProgressRepository } from "../../../core/db/repositories";
 import {
@@ -14,7 +11,8 @@ import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
-import { suraytAudio } from "../../../engine/audio";
+import { type PlayPronunciationOptions, suraytAudio } from "../../../engine/audio";
+import { signalSessionEnd } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import {
@@ -33,9 +31,17 @@ import { loadLessonRoundForMode } from "../model/lessonRoundLoader";
 import { useSentenceBuildPicker } from "./useSentenceBuildPicker";
 
 /** Plays the sentence of a sentence step, or else the word of the step. */
-function playLessonStepAudio(step: LessonStep, playbackRate = 1.0): void {
+function playLessonStepAudio(
+  step: LessonStep,
+  playbackRate = 1.0,
+  options?: PlayPronunciationOptions
+): void {
   const { id, audioUrl, audioAltUrl } = isSentenceLessonStep(step) ? step.sentence : step.word;
-  suraytAudio.playPronunciation(id, audioUrl, playbackRate, audioAltUrl);
+  suraytAudio.playPronunciation(id, audioUrl, playbackRate, audioAltUrl, options);
+}
+
+function autoPlayLessonStepAudio(step: LessonStep): void {
+  playLessonStepAudio(step, 1.0, { haptic: false });
 }
 
 export function useLessonController(
@@ -111,7 +117,7 @@ export function useLessonController(
         currentStep.type === "audio_only" &&
         !useAppStore.getState().reviewSilentMode
       ) {
-        handlePlayAudio(1.0);
+        autoPlayLessonStepAudio(currentStep);
       }
 
       // Queue retry step synchronously before awaiting persistence so fast taps on "Volgende"
@@ -127,7 +133,7 @@ export function useLessonController(
         setResolvedStepCount((prev) => prev + 1);
       }
     },
-    [currentStep, roundData?.distractorPool, handlePlayAudio]
+    [currentStep, roundData?.distractorPool]
   );
 
   const persistAnswer = useCallback(
@@ -244,7 +250,7 @@ export function useLessonController(
     const isSilent = useAppStore.getState().reviewSilentMode;
 
     if (currentStep.type === "intro") {
-      if (!isSilent) playLessonStepAudio(currentStep);
+      if (!isSilent) autoPlayLessonStepAudio(currentStep);
       const timer = setTimeout(() => setIntroLatinStepKey(currentStepKey), 1500);
       return () => clearTimeout(timer);
     }
@@ -252,9 +258,9 @@ export function useLessonController(
     if (!isSilent) {
       if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
         markAudioAutoplayed();
-        playLessonStepAudio(currentStep);
+        autoPlayLessonStepAudio(currentStep);
       } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
-        playLessonStepAudio(currentStep);
+        autoPlayLessonStepAudio(currentStep);
       }
     }
   }, [currentStep, currentStepKey, isCompleted, markStepStarted, markAudioAutoplayed]);
@@ -305,7 +311,7 @@ export function useLessonController(
       setCompletionSnapshot(snapshot);
       setCompletionResolution(resolution);
       setIsCompleted(true);
-      triggerNotificationHaptic("success");
+      signalSessionEnd(true);
       useAppStore.getState().triggerPendingLevelUp();
     } finally {
       completingRef.current = false;

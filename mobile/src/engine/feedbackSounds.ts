@@ -1,0 +1,110 @@
+import { type AudioPlayer, createAudioPlayer } from "expo-audio";
+import { useAppStore } from "../store/useAppStore";
+import { ensurePlaybackAudioMode } from "./audioMode";
+import { disposeManagedAudioPlayer, isFailedAudioStatus } from "./audioPlayerAdapter";
+import { beginCue, endCue, getRemainingCueMs, isVoiceActive } from "./cueClock";
+import { canPlayCue, FEEDBACK_CUE_DURATION_MS, FeedbackCue } from "./feedbackCueModel";
+
+const CUE_SOURCES: Record<FeedbackCue, number> = {
+  "correct-1": require("../../assets/sounds/correct-1.wav"),
+  "correct-2": require("../../assets/sounds/correct-2.wav"),
+  "correct-3": require("../../assets/sounds/correct-3.wav"),
+  "correct-4": require("../../assets/sounds/correct-4.wav"),
+  wrong: require("../../assets/sounds/wrong.wav"),
+  complete: require("../../assets/sounds/complete.wav"),
+  "level-up": require("../../assets/sounds/level-up.wav"),
+};
+
+interface CuePlayer {
+  player: AudioPlayer;
+  needsRewind: boolean;
+  onFinished: (() => void) | null;
+}
+
+const cuePlayers = new Map<FeedbackCue, CuePlayer>();
+let hasReportedFailure = false;
+
+function reportFailure(cue: FeedbackCue, error: unknown): void {
+  if (hasReportedFailure) return;
+  hasReportedFailure = true;
+  console.warn(`Failed to play feedback sound '${cue}':`, error);
+}
+
+function dropCuePlayer(cue: FeedbackCue): void {
+  const cuePlayer = cuePlayers.get(cue);
+  cuePlayers.delete(cue);
+  if (cuePlayer) disposeManagedAudioPlayer({ kind: "native", player: cuePlayer.player });
+}
+
+function getCuePlayer(cue: FeedbackCue): CuePlayer {
+  const existing = cuePlayers.get(cue);
+  if (existing) return existing;
+  const player = createAudioPlayer(CUE_SOURCES[cue]);
+  const created: CuePlayer = { player, needsRewind: false, onFinished: null };
+  cuePlayers.set(cue, created);
+  player.addListener("playbackStatusUpdate", (status) => {
+    if (cuePlayers.get(cue) !== created) return;
+    if (isFailedAudioStatus(status)) {
+      dropCuePlayer(cue);
+    } else if (status.didJustFinish) {
+      created.onFinished?.();
+    }
+  });
+  return created;
+}
+
+async function startCue(cue: FeedbackCue): Promise<void> {
+  let isCancelled = false;
+  let started: AudioPlayer | null = null;
+  const stop = () => {
+    isCancelled = true;
+    try {
+      started?.pause();
+    } catch {
+      dropCuePlayer(cue);
+    }
+  };
+  beginCue(FEEDBACK_CUE_DURATION_MS[cue], stop);
+
+  try {
+    await ensurePlaybackAudioMode();
+    if (isCancelled) return;
+    const cuePlayer = getCuePlayer(cue);
+    cuePlayer.onFinished = () => {
+      // With time left, this event is a late one from the previous play of the same player.
+      if (getRemainingCueMs() === 0) endCue(stop);
+    };
+    // Android already plays on when a finished player is rewound, so a stop must reach it now.
+    started = cuePlayer.player;
+    if (cuePlayer.needsRewind) {
+      await cuePlayer.player.seekTo(0);
+      if (isCancelled) return;
+    }
+    cuePlayer.needsRewind = true;
+    cuePlayer.player.play();
+  } catch (error) {
+    endCue(stop);
+    dropCuePlayer(cue);
+    reportFailure(cue, error);
+  }
+}
+
+/** Plays a short cue unless the learner switched it off or a voice is active. Never throws. */
+export function playCue(cue: FeedbackCue): void {
+  const { soundEffects, reviewSilentMode } = useAppStore.getState();
+  const conditions = { soundEffects, silentMode: reviewSilentMode, voiceActive: isVoiceActive() };
+  if (canPlayCue(conditions)) void startCue(cue);
+}
+
+/** Loads the players ahead, so the first cue is not late. They live as long as the app. */
+export function preloadFeedbackSounds(): void {
+  if (!useAppStore.getState().soundEffects) return;
+  void ensurePlaybackAudioMode();
+  for (const cue of Object.keys(CUE_SOURCES) as FeedbackCue[]) {
+    try {
+      getCuePlayer(cue);
+    } catch (error) {
+      reportFailure(cue, error);
+    }
+  }
+}

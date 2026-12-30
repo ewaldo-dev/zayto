@@ -8,6 +8,7 @@ import {
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { suraytAudio } from "../../../engine/audio";
+import { signalSessionEnd } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQuizStepState";
@@ -166,7 +167,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
               currentStep.itemId,
               currentStep.audioUrl,
               1.0,
-              currentStep.audioAltUrl
+              currentStep.audioAltUrl,
+              { haptic: false }
             );
           }
         } else {
@@ -174,7 +176,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             currentStep.word.id,
             currentStep.word.audioUrl,
             1.0,
-            currentStep.word.audioAltUrl
+            currentStep.word.audioAltUrl,
+            { haptic: false }
           );
         }
       }
@@ -251,7 +254,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
           currentWordStep.word.id,
           currentWordStep.word.audioUrl,
           1.0,
-          currentWordStep.word.audioAltUrl
+          currentWordStep.word.audioAltUrl,
+          { haptic: false }
         );
       }
     } else if (
@@ -265,7 +269,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
         currentStep.itemId,
         currentStep.audioUrl,
         1.0,
-        currentStep.audioAltUrl
+        currentStep.audioAltUrl,
+        { haptic: false }
       );
     }
   }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted, markAudioAutoplayed]);
@@ -336,10 +341,11 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
       try {
         await recordLessonCompletion(ROUND_COMPLETION_BONUS_XP);
         quizState.addSessionXp(ROUND_COMPLETION_BONUS_XP);
-        useAppStore.getState().triggerPendingLevelUp();
       } catch {
         // Ignore transient XP bonus errors
       }
+      signalSessionEnd(true);
+      useAppStore.getState().triggerPendingLevelUp();
       try {
         const includeScript = !studyContentRepository.isScriptPhaseSkipped();
         setRemainingWordDueCount(analyticsRepository.countDueWords());

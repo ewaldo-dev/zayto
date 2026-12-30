@@ -3,6 +3,7 @@ import type { EventSubscription } from "expo";
 import { type AudioPlayer, type AudioStatus, createAudioPlayer } from "expo-audio";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
+import { setVoiceActive, stopCue } from "../../../engine/cueClock";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import {
   computeUserPlaybackFallbackMs,
@@ -38,6 +39,7 @@ export function useShadowPlayback({
   const nativeOwnerTokenRef = useRef<symbol | null>(null);
   const userPlayerRef = useRef<AudioPlayer | null>(null);
   const userSubRef = useRef<EventSubscription | null>(null);
+  const userVoiceRef = useRef(Symbol("shadow_user"));
   const timer1Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer2Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -54,6 +56,7 @@ export function useShadowPlayback({
     } catch {
       // Ignore listener cleanup errors.
     }
+    setVoiceActive(userVoiceRef.current, false);
     const player = userPlayerRef.current;
     userPlayerRef.current = null;
     if (!player) return;
@@ -120,6 +123,8 @@ export function useShadowPlayback({
             finishUserPlayback();
           }
         });
+        stopCue();
+        setVoiceActive(userVoiceRef.current, true);
         player.play();
       } catch {
         // Never deadlock the learner if transient local audio fails to play.
@@ -134,7 +139,7 @@ export function useShadowPlayback({
 
   const startNativePlayback = useCallback(
     async (
-      rate: 1.0 | 0.75,
+      { rate, haptic }: { rate: 1.0 | 0.75; haptic: boolean },
       onFinished: (token: number) => void,
       onFallback: (token: number) => void
     ) => {
@@ -176,6 +181,7 @@ export function useShadowPlayback({
           activePrompt.audioAltUrl,
           {
             ownerToken,
+            haptic,
             onSettled: (reason) => {
               if (reason === "finished") {
                 settle(onFinished);
@@ -198,17 +204,20 @@ export function useShadowPlayback({
     [clearPlayback, isMountedRef, resetPlaybackUi]
   );
 
-  const playNativeNormal = useCallback(async () => {
-    const activePrompt = promptRef.current;
-    if (!activePrompt.audioUrl && !activePrompt.audioAltUrl) return;
-    await startNativePlayback(1.0, resetPlaybackUi, resetPlaybackUi);
-  }, [resetPlaybackUi, startNativePlayback]);
-
-  const playNativeSlow = useCallback(async () => {
-    const activePrompt = promptRef.current;
-    if (!activePrompt.audioUrl && !activePrompt.audioAltUrl) return;
-    await startNativePlayback(0.75, resetPlaybackUi, resetPlaybackUi);
-  }, [resetPlaybackUi, startNativePlayback]);
+  const playNative = useCallback(
+    async (clip: { rate: 1.0 | 0.75; haptic: boolean }) => {
+      const activePrompt = promptRef.current;
+      if (!activePrompt.audioUrl && !activePrompt.audioAltUrl) return;
+      await startNativePlayback(clip, resetPlaybackUi, resetPlaybackUi);
+    },
+    [resetPlaybackUi, startNativePlayback]
+  );
+  const playNativeNormal = useCallback(() => playNative({ rate: 1.0, haptic: true }), [playNative]);
+  const playNativeSlow = useCallback(() => playNative({ rate: 0.75, haptic: true }), [playNative]);
+  const autoPlayNativeNormal = useCallback(
+    () => playNative({ rate: 1.0, haptic: false }),
+    [playNative]
+  );
 
   const playUserRecording = useCallback(
     (userUri: string, durationOverrideMs?: number) => {
@@ -236,7 +245,7 @@ export function useShadowPlayback({
       }
 
       await startNativePlayback(
-        1.0,
+        { rate: 1.0, haptic: false },
         (activeToken) => {
           triggerSelectionHaptic();
           startUserPlayback(userUri, fallbackMs, activeToken);
@@ -258,6 +267,7 @@ export function useShadowPlayback({
     resetPlaybackUi,
     playNativeNormal,
     playNativeSlow,
+    autoPlayNativeNormal,
     playUserRecording,
     playABComparison,
   };

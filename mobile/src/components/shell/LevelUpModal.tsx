@@ -25,6 +25,7 @@ import Animated, {
 import Svg, { Polygon } from "react-native-svg";
 import { LevelBadge, SuryoyeButton } from "@suryoye-ui";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "@/core/utils/hapticsUtils";
+import { playCue } from "@/engine/feedbackSounds";
 import { useAppStore } from "@/store/useAppStore";
 import { SURYOYE_PALETTE, useSuryoyeTheme } from "@/theme/colors";
 import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
@@ -206,6 +207,8 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
   const raysRotation = useSharedValue(0);
   const contentOpacity = useSharedValue(reducedMotion ? 1 : 0);
   const contentTranslateY = useSharedValue(reducedMotion ? 0 : 24);
+
+  useEffect(() => playCue("level-up"), []);
 
   useEffect(() => {
     // 3-step haptic celebration pattern

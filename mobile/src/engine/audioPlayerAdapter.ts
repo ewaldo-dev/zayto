@@ -1,6 +1,7 @@
 import type { EventSubscription } from "expo";
 import { type AudioPlayer, type AudioStatus, createAudioPlayer } from "expo-audio";
 import { Platform } from "react-native";
+import { getRemainingCueMs, stopCue } from "./cueClock";
 
 export type ManagedAudioPlayer =
   { kind: "native"; player: AudioPlayer } | { kind: "web"; audio: HTMLAudioElement };
@@ -68,11 +69,19 @@ export function releaseWebAudioElement(audio: HTMLAudioElement): void {
   } catch {}
 }
 
+/** Starts a voice. It waits for the rest of a running feedback cue, so the two never overlap. */
 export async function createAndStartManagedPlayer(
   sourceUri: string,
   playbackRate: number,
   callbacks: ManagedPlayerCallbacks
 ): Promise<CreatedManagedPlayer | null> {
+  const remainingCueMs = getRemainingCueMs();
+  if (remainingCueMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, remainingCueMs));
+    if (!callbacks.isCurrent()) return null;
+  }
+  stopCue();
+
   if (Platform.OS === "web") {
     if (typeof window === "undefined" || !window.Audio) {
       return null;
