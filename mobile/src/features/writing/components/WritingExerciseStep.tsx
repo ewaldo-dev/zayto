@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { Pill, PILL_ICON_SIZE, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -217,20 +217,16 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
 
       {/* Temporary session skip ("Kan nu niet schrijven") */}
       {!isLocked && onSkipWritingSession && (
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            onSkipWritingSession();
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={styles.skipLink}
-        >
-          <PenOff size={14} color={theme.textMuted} />
-          <Text style={[styles.skipLinkText, { color: theme.textMuted }]}>
-            Kan nu niet schrijven
-          </Text>
-        </Pressable>
+        <View style={styles.skipRow}>
+          <Pill
+            label="Kan nu niet schrijven"
+            tone="neutral"
+            haptic
+            accessibilityLabel="Kan nu niet schrijven"
+            leadingIcon={<PenOff size={PILL_ICON_SIZE.sm} color={theme.textMuted} />}
+            onPress={onSkipWritingSession}
+          />
+        </View>
       )}
     </View>
   );
@@ -287,15 +283,5 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 116,
   },
-  skipLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 6,
-  },
-  skipLinkText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-  },
+  skipRow: { alignItems: "center" },
 });

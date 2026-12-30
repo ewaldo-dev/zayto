@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import type { AudioPlaybackSnapshot } from "../../../src/engine/audio";
@@ -245,5 +246,33 @@ describe("WritingExerciseStep help", () => {
     await fireEvent.press(view.getByText("Controleer"));
     await fireEvent.press(view.getByText("Overslaan"));
     expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ passed: false }));
+  });
+});
+
+describe("WritingExerciseStep session skip", () => {
+  test("is a shared pill that skips writing with one haptic", async () => {
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: null,
+      status: "idle",
+      errorItemId: null,
+    });
+    jest.mocked(triggerSelectionHaptic).mockClear();
+    const onSkipWritingSession = jest.fn();
+    const { getByRole } = await render(
+      <WritingExerciseStep
+        target={MOCK_TARGET}
+        stage="copy"
+        promptTitleNl="Hallo"
+        onComplete={jest.fn()}
+        onSkipWritingSession={onSkipWritingSession}
+      />
+    );
+    const skip = getByRole("button", { name: "Kan nu niet schrijven" });
+    const { minHeight } = StyleSheet.flatten(skip.props.style);
+    const { top, bottom } = skip.props.hitSlop;
+    expect(minHeight + top + bottom).toBeGreaterThanOrEqual(44);
+    fireEvent.press(skip);
+    expect(onSkipWritingSession).toHaveBeenCalledTimes(1);
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
   });
 });

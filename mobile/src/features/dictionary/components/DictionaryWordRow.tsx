@@ -6,26 +6,35 @@ import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepo
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, SURAYT_FONTS } from "../../../theme/typography";
 import type { PreparedDictionaryEntry } from "../dictionaryModel";
+import {
+  DICT_ROW_MARGIN_BOTTOM,
+  DictionaryRowLanguage,
+  DictionaryRowMetrics,
+  resolveDictionaryRowLayout,
+} from "../dictionaryRowLayout";
 
 const SERTO_ROW_STYLE = getSertoTextStyle("sm", false);
+/** Extends the tap area over the vertical padding of the card. */
+const ROW_HIT_SLOP = { top: 9, bottom: 9, left: 0, right: 0 };
 
 interface DictionaryWordRowProps {
   item: PreparedDictionaryEntry;
   theme: SuryoyeTheme;
-  primaryLanguage?: "nl" | "surayt";
+  metrics: DictionaryRowMetrics;
+  primaryLanguage?: DictionaryRowLanguage;
   onPressRow: (entry: DictionaryWordEntry) => void;
   onPressAudio: (entry: DictionaryWordEntry) => void;
 }
 
 /**
- * Zero-allocation, high-contrast dictionary row driven by precomputed display fields.
- * Uses a compact two-column LTR/RTL layout for single words and automatically
- * stacks synonym pairs or longer Serto forms onto a full-width line so Serto
- * never truncates with ellipses.
+ * High-contrast dictionary row driven by precomputed display fields. Uses a compact two-column
+ * LTR/RTL layout for single words and puts synonym pairs, longer Serto forms, and words that do
+ * not fit beside it onto full-width lines. Text wraps and is never cut off.
  */
 export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
-  ({ item, theme, primaryLanguage = "nl", onPressRow, onPressAudio }) => {
-    const { entry, displaySerto, displayLatin, isStacked } = item;
+  ({ item, theme, metrics, primaryLanguage = "nl", onPressRow, onPressAudio }) => {
+    const { entry, displaySerto, displayLatin } = item;
+    const { isStacked, height } = resolveDictionaryRowLayout(item, metrics, primaryLanguage);
     const { word, learningState } = entry;
     const primaryText = primaryLanguage === "surayt" ? displayLatin : word.translationNl;
     const secondaryText = primaryLanguage === "surayt" ? word.translationNl : displayLatin;
@@ -41,8 +50,8 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
       <View
         style={[
           styles.rowCard,
-          isStacked ? styles.rowCardStacked : styles.rowCardCompact,
           {
+            minHeight: height,
             backgroundColor: theme.surfaceElevated,
             borderColor: theme.border,
           },
@@ -52,16 +61,15 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
 
         <Pressable
           onPress={() => onPressRow(entry)}
+          hitSlop={ROW_HIT_SLOP}
           accessibilityRole="button"
           accessibilityLabel={`${primaryText}, ${secondaryText}`}
           style={({ pressed }) => [styles.rowTapArea, { opacity: pressed ? 0.8 : 1 }]}
         >
           {isStacked ? (
             <View style={styles.stackedContent}>
-              <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={2}>
-                {primaryText}
-              </Text>
-              <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={2}>
+              <Text style={[styles.primaryNl, { color: theme.textPrimary }]}>{primaryText}</Text>
+              <Text style={[styles.secondaryLat, { color: theme.textSecondary }]}>
                 {secondaryText}
               </Text>
               {displaySerto.length > 0 && (
@@ -73,13 +81,8 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
           ) : (
             <View style={styles.twoColContent}>
               <View style={styles.leftCol}>
-                <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={1}>
-                  {primaryText}
-                </Text>
-                <Text
-                  style={[styles.secondaryLat, { color: theme.textSecondary }]}
-                  numberOfLines={1}
-                >
+                <Text style={[styles.primaryNl, { color: theme.textPrimary }]}>{primaryText}</Text>
+                <Text style={[styles.secondaryLat, { color: theme.textSecondary }]}>
                   {secondaryText}
                 </Text>
               </View>
@@ -120,21 +123,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 7,
+    marginBottom: DICT_ROW_MARGIN_BOTTOM,
     paddingVertical: 9,
     paddingRight: 10,
     paddingLeft: 12,
     overflow: "hidden",
   },
-  rowCardCompact: {
-    height: 62,
-  },
   rowTapArea: {
     flex: 1,
     minWidth: 0,
-  },
-  rowCardStacked: {
-    minHeight: 118,
+    alignSelf: "stretch",
+    justifyContent: "center",
   },
   statusAccent: {
     position: "absolute",
@@ -144,13 +143,13 @@ const styles = StyleSheet.create({
     width: 3.5,
   },
   twoColContent: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     marginRight: 8,
   },
   leftCol: {
     flex: 1,
+    minWidth: 0,
     paddingRight: 8,
   },
   rightCol: {
@@ -159,7 +158,6 @@ const styles = StyleSheet.create({
     maxWidth: "46%",
   },
   stackedContent: {
-    flex: 1,
     marginRight: 10,
   },
   primaryNl: {

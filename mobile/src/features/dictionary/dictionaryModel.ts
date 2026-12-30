@@ -21,6 +21,13 @@ import {
   shouldStackSertoRow,
 } from "./dictionaryFormatters";
 import {
+  DEFAULT_ROW_METRICS,
+  DICT_ROW_MARGIN_BOTTOM,
+  DictionaryRowLanguage,
+  DictionaryRowMetrics,
+  resolveDictionaryRowLayout,
+} from "./dictionaryRowLayout";
+import {
   buildDictionarySearchIndex,
   DictionarySearchIndex,
   rankSearchMatches,
@@ -48,6 +55,10 @@ export type {
 
 export function isAlphabeticalSortMode(mode: DictionarySortMode): mode is "az_nl" | "az_surayt" {
   return mode === "az_nl" || mode === "az_surayt";
+}
+
+export function getPrimaryRowLanguage(mode: DictionarySortMode): DictionaryRowLanguage {
+  return mode === "az_surayt" ? "surayt" : "nl";
 }
 
 export interface DictionaryItemLayout {
@@ -152,7 +163,11 @@ function formatAlphabetSectionTitle(
 /**
  * Computes O(N) prefix-sum item offsets and lengths for O(1) FlatList getItemLayout lookups.
  */
-export function computeDictionaryItemLayouts(items: DictionaryListItem[]): DictionaryItemLayout[] {
+export function computeDictionaryItemLayouts(
+  items: DictionaryListItem[],
+  metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS,
+  primaryLanguage: DictionaryRowLanguage = "nl"
+): DictionaryItemLayout[] {
   const layouts: DictionaryItemLayout[] = new Array(items.length);
   let offset = 0;
   for (let i = 0; i < items.length; i += 1) {
@@ -163,9 +178,9 @@ export function computeDictionaryItemLayouts(items: DictionaryListItem[]): Dicti
     } else if (item.type === "header") {
       length = DICT_LAYOUT_HEIGHTS.header;
     } else {
-      length = item.item.isStacked
-        ? DICT_LAYOUT_HEIGHTS.wordStacked
-        : DICT_LAYOUT_HEIGHTS.wordCompact;
+      length =
+        resolveDictionaryRowLayout(item.item, metrics, primaryLanguage).height +
+        DICT_ROW_MARGIN_BOTTOM;
     }
     layouts[i] = { length, offset };
     offset += length;
@@ -460,7 +475,8 @@ export function buildCachedDictionaryView(
   sortMode: DictionarySortMode,
   activeLessonOrderIndex: number | null,
   includeQuickLinks: boolean,
-  isSearching = false
+  isSearching = false,
+  metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS
 ): CachedDictionaryView {
   const flatResult = buildDictionaryFlatItems(
     entries,
@@ -469,7 +485,11 @@ export function buildCachedDictionaryView(
     includeQuickLinks,
     isSearching
   );
-  const itemLayouts = computeDictionaryItemLayouts(flatResult.items);
+  const itemLayouts = computeDictionaryItemLayouts(
+    flatResult.items,
+    metrics,
+    getPrimaryRowLanguage(sortMode)
+  );
   return { flatResult, itemLayouts };
 }
 
@@ -477,6 +497,7 @@ interface DictionaryViewCacheEntry {
   activeLessonOrderIndex: number | null;
   includeQuickLinks: boolean;
   isSearching: boolean;
+  metrics: DictionaryRowMetrics;
   views: Map<DictionarySortMode, CachedDictionaryView>;
 }
 
@@ -491,19 +512,23 @@ export function getCachedDictionaryView(
   sortMode: DictionarySortMode,
   activeLessonOrderIndex: number | null,
   includeQuickLinks: boolean,
-  isSearching = false
+  isSearching = false,
+  metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS
 ): CachedDictionaryView {
   let cache = dictionaryViewCache.get(entries);
   if (
     !cache ||
     cache.activeLessonOrderIndex !== activeLessonOrderIndex ||
     cache.includeQuickLinks !== includeQuickLinks ||
-    cache.isSearching !== isSearching
+    cache.isSearching !== isSearching ||
+    cache.metrics.listWidth !== metrics.listWidth ||
+    cache.metrics.fontScale !== metrics.fontScale
   ) {
     cache = {
       activeLessonOrderIndex,
       includeQuickLinks,
       isSearching,
+      metrics,
       views: new Map(),
     };
     dictionaryViewCache.set(entries, cache);
@@ -517,7 +542,8 @@ export function getCachedDictionaryView(
     sortMode,
     activeLessonOrderIndex,
     includeQuickLinks,
-    isSearching
+    isSearching,
+    metrics
   );
   cache.views.set(sortMode, built);
   return built;

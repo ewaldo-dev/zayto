@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, Platform, StyleSheet, View } from "react-native";
+import { FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { centeredContentStyle } from "../../theme/layout";
+import { CONTENT_MAX_WIDTH, centeredContentStyle } from "../../theme/layout";
 import { KeyboardScrollSpacer, TabScreenHeader } from "@suryoye-ui";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
@@ -35,7 +35,12 @@ export default function DictionaryScreen() {
   const router = useRouter();
   const { section } = useLocalSearchParams<{ section?: string | string[] }>();
   const flatListRef = useRef<FlatList<DictionaryListItem>>(null);
-  const ctrl = useDictionaryController(flatListRef);
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  // The window is right on phones; a side bar only shows in the measured width.
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  const listWidth = measuredWidth ?? Math.min(windowWidth, CONTENT_MAX_WIDTH);
+  const rowMetrics = useMemo(() => ({ listWidth, fontScale }), [listWidth, fontScale]);
+  const ctrl = useDictionaryController(flatListRef, rowMetrics);
 
   const rawSectionParam = Array.isArray(section) ? section[0] : section;
   const normalizedSectionParam: NaslagSection | null =
@@ -128,6 +133,7 @@ export default function DictionaryScreen() {
         <DictionaryWordRow
           item={item.item}
           theme={theme}
+          metrics={rowMetrics}
           primaryLanguage={ctrl.primaryRowLanguage}
           onPressRow={ctrl.handleOpenDetail}
           onPressAudio={ctrl.handlePlayAudio}
@@ -136,6 +142,7 @@ export default function DictionaryScreen() {
     },
     [
       theme,
+      rowMetrics,
       handleNavigate,
       handleOpenAlphabetPicker,
       ctrl.primaryRowLanguage,
@@ -196,7 +203,10 @@ export default function DictionaryScreen() {
             />
           )}
 
-          <View style={styles.listWrap}>
+          <View
+            style={styles.listWrap}
+            onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
+          >
             <Animated.View style={[styles.listAnimatedWrap, ctrl.listAnimatedStyle]}>
               <FlatList
                 key={listRenderKey}

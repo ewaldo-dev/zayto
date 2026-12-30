@@ -3,14 +3,14 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { MicOff, PenOff } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
+import { EmptyStateView, SessionTopBar } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
+import { SessionMutedPill } from "../quiz/components/SessionTopBarPills";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
@@ -166,25 +166,15 @@ export default function LessonScreen() {
               showMuteStrip ? (
                 <>
                   {ctrl.sessionSpeakingMuted && (
-                    <Pill
-                      label="Spreken uit"
-                      tone="elevated"
-                      bordered
-                      haptic
-                      onPress={ctrl.handleUnmuteSpeakingSession}
-                      accessibilityLabel="Spreken weer aanzetten"
-                      leadingIcon={<MicOff size={14} color={theme.textSecondary} />}
+                    <SessionMutedPill
+                      channel="speaking"
+                      onUnmute={ctrl.handleUnmuteSpeakingSession}
                     />
                   )}
                   {ctrl.writingMutedForSession && !ctrl.isWriteTrainingMode && (
-                    <Pill
-                      label="Schrijven uit"
-                      tone="elevated"
-                      bordered
-                      haptic
-                      onPress={ctrl.handleUnmuteWritingSession}
-                      accessibilityLabel="Schrijven weer aanzetten"
-                      leadingIcon={<PenOff size={14} color={theme.textSecondary} />}
+                    <SessionMutedPill
+                      channel="writing"
+                      onUnmute={ctrl.handleUnmuteWritingSession}
                     />
                   )}
                 </>

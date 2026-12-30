@@ -2,15 +2,8 @@ import { useCallback } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CheckCircle2, PenOff, Volume2, VolumeX, XCircle } from "lucide-react-native";
-import {
-  EmptyStateView,
-  NoticeBox,
-  PressableScale,
-  SessionTopBar,
-  SurfaceCard,
-  SuryoyeButton,
-} from "@suryoye-ui";
+import { CheckCircle2, XCircle } from "lucide-react-native";
+import { EmptyStateView, NoticeBox, SessionTopBar, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { BoundAudioPlaybackControls } from "../../components/audio/AudioPlaybackControls";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
@@ -22,6 +15,7 @@ import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
+import { SessionMutedPill, SessionSoundPill } from "../quiz/components/SessionTopBarPills";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { AlphabetPracticeSummary } from "./components/AlphabetPracticeSummary";
 import { useAlphabetPracticeController } from "./hooks/useAlphabetPracticeController";
@@ -98,32 +92,16 @@ export default function AlphabetPracticeScreen() {
           closeIcon="back"
           closeAccessibilityLabel="Terug"
           rightSlot={
+            <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
+              {ctrl.currentIndex + 1}/{ctrl.questions.length}
+            </Text>
+          }
+          statusStrip={
             <>
-              <Text style={[styles.stepCounter, { color: theme.textMuted }]}>
-                {ctrl.currentIndex + 1}/{ctrl.questions.length}
-              </Text>
+              <SessionSoundPill silentMode={ctrl.silentMode} onToggle={ctrl.toggleSilent} />
               {ctrl.writingMuted && ctrl.quizFocus !== "write" && (
-                <PressableScale
-                  onPress={ctrl.handleUnmuteWriting}
-                  accessibilityRole="button"
-                  accessibilityLabel="Schrijven weer aanzetten"
-                  style={styles.headerIconBtn}
-                >
-                  <PenOff size={18} color={theme.textMuted} />
-                </PressableScale>
+                <SessionMutedPill channel="writing" onUnmute={ctrl.handleUnmuteWriting} />
               )}
-              <PressableScale
-                onPress={ctrl.toggleSilent}
-                accessibilityRole="button"
-                accessibilityLabel={ctrl.silentMode ? "Geluid aanzetten" : "Stil oefenen"}
-                style={styles.headerIconBtn}
-              >
-                {ctrl.silentMode ? (
-                  <VolumeX size={20} color={theme.textMuted} />
-                ) : (
-                  <Volume2 size={20} color={theme.primaryText} />
-                )}
-              </PressableScale>
             </>
           }
         />
@@ -241,12 +219,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     ...centeredContentStyle,
-  },
-  headerIconBtn: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
   stepCounter: {
     fontFamily: SURAYT_FONTS.latinBold,

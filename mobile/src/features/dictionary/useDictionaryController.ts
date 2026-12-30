@@ -19,8 +19,10 @@ import {
   filterPreparedEntries,
   isAlphabeticalSortMode,
   getCachedDictionaryView,
+  getPrimaryRowLanguage,
   prepareDictionaryEntries,
 } from "./dictionaryModel";
+import { DEFAULT_ROW_METRICS, DictionaryRowMetrics } from "./dictionaryRowLayout";
 import { useDictionaryViewPreferences } from "./hooks/useDictionaryViewPreferences";
 import { buildWordDetailContext, type WordDetailContext } from "./wordContextGraph";
 
@@ -34,7 +36,8 @@ function loadWordDetailContext(word: WordRow, catalog: DictionaryWordEntry[]): W
  * A-Z quick-jump state, and pure word-detail modal navigation for DictionaryScreen.
  */
 export function useDictionaryController(
-  flatListRef: React.RefObject<FlatList<DictionaryListItem> | null>
+  flatListRef: React.RefObject<FlatList<DictionaryListItem> | null>,
+  rowMetrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS
 ) {
   const [catalog, setCatalog] = useState<DictionaryWordEntry[]>(() =>
     wordRepository.getDictionaryCatalog()
@@ -130,15 +133,16 @@ export function useDictionaryController(
         renderedSortMode,
         activeLessonOrder,
         !isSearching,
-        isSearching
+        isSearching,
+        rowMetrics
       ),
-    [filteredEntries, renderedSortMode, activeLessonOrder, isSearching]
+    [filteredEntries, renderedSortMode, activeLessonOrder, isSearching, rowMetrics]
   );
 
   const { flatResult, itemLayouts } = cachedView;
   const isAlphaMode = isAlphabeticalSortMode(renderedSortMode);
   const isVisualAlphaMode = isAlphabeticalSortMode(visualSortMode);
-  const primaryRowLanguage: "nl" | "surayt" = renderedSortMode === "az_surayt" ? "surayt" : "nl";
+  const primaryRowLanguage = getPrimaryRowLanguage(renderedSortMode);
 
   const alphabetIndex = useMemo(
     () => (isAlphaMode && !isSearching ? flatResult.alphabetIndex : []),

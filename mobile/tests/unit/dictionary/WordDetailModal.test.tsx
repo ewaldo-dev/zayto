@@ -38,8 +38,8 @@ jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
   useAudioItemPlaybackStatus: () => "idle",
 }));
 
-jest.mock("../../../src/features/dictionary/components/WordDetailChipSection", () => ({
-  WordDetailChipSection: () => null,
+jest.mock("../../../src/features/dictionary/components/WordDetailLinkedWords", () => ({
+  WordDetailLinkedWords: () => null,
 }));
 
 jest.mock("../../../src/features/dictionary/components/WordDetailExamplesCard", () => ({

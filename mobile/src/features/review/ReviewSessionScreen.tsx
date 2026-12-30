@@ -3,18 +3,17 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { PenOff, VolumeX } from "lucide-react-native";
+import { VolumeX } from "lucide-react-native";
 import type { WordRow } from "../../db/schema";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { suraytAudio } from "../../engine/audio";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useAppStore } from "../../store/useAppStore";
-import { BottomDock, EmptyStateView, Pill, PressableScale, SessionTopBar } from "@suryoye-ui";
+import { BottomDock, EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
@@ -25,6 +24,7 @@ import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
 import { resolveQuizFeedbackContext } from "../quiz/model/quizScriptDisplay";
+import { SessionMutedPill } from "../quiz/components/SessionTopBarPills";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
@@ -134,24 +134,10 @@ export default function ReviewSessionScreen() {
             progressPct={progressPct}
             onClose={exitGuard.requestExit}
             closeAccessibilityLabel="Sluiten"
-            rightSlot={
-              ctrl.writingMutedForSession || silentMode ? (
-                <View style={styles.topRightMeta}>
-                  {ctrl.writingMutedForSession && (
-                    <PressableScale
-                      onPress={() => {
-                        triggerSelectionHaptic();
-                        ctrl.handleUnmuteWritingSession();
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel="Schrijven weer aanzetten"
-                      style={styles.unmuteIconBtn}
-                    >
-                      <PenOff size={18} color={theme.textMuted} />
-                    </PressableScale>
-                  )}
-                  {silentMode && <VolumeX size={16} color={theme.textMuted} />}
-                </View>
+            rightSlot={silentMode ? <VolumeX size={16} color={theme.textMuted} /> : undefined}
+            statusStrip={
+              ctrl.writingMutedForSession ? (
+                <SessionMutedPill channel="writing" onUnmute={ctrl.handleUnmuteWritingSession} />
               ) : undefined
             }
           />
@@ -293,13 +279,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 12,
-  },
-  topRightMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
-  unmuteIconBtn: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
   stageContent: {
     ...centeredContentStyle,

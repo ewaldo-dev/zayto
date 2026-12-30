@@ -215,7 +215,6 @@ export function useAlphabetPracticeController(focusParam?: string) {
   };
 
   const handleUnmuteWriting = () => {
-    triggerSelectionHaptic();
     setWritingMuted(false);
   };
 
