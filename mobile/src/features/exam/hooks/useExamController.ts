@@ -19,15 +19,11 @@ import {
   isDialogueExamQuestion,
 } from "../../../engine/examEngine";
 import { getDisplayPhaseNumber, LEARNING_PHASES } from "../../../engine/learningPathMeta";
-import { resolveLearningProgress } from "../../../engine/learningProgress";
-import {
-  recordDialogueAttempt,
-  recordExerciseAttemptsBatch,
-  recordLessonCompletion,
-  RecordExerciseParams,
-} from "../../../engine/tracker";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
+import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
+import { persistExamAnswers } from "../model/examAnswerPersister";
 import { tryRestoreExamSession } from "../model/examSessionRestore";
 import { InitialExamSessionState, useExamSession } from "./useExamSession";
 
@@ -111,12 +107,7 @@ function initPart2ExamState(
     hadCorruptSession = true;
   }
 
-  const progress = resolveLearningProgress(
-    lessonRepository.getAllWithProgress(),
-    examRepository.getAllResults(),
-    examRepository.getActiveSessionSummaries()
-  );
-  const access = checkExamAccess(parsed, progress);
+  const access = checkExamAccess(parsed, readLearningProgress());
   if (!access.allowed) {
     return {
       ...empty,
@@ -173,44 +164,7 @@ export function useExamController(examKey: string) {
                 .map((q) => q.word.id),
       });
 
-      const questionById = new Map(finalQuestions.map((q) => [q.id, q]));
-      const wordAttempts: RecordExerciseParams[] = [];
-
-      for (const ans of finalAnswers) {
-        const q = questionById.get(ans.questionId);
-        if (!q) continue;
-        if (q.type === "dialogue_listen") {
-          if (q.sentence) {
-            try {
-              await recordDialogueAttempt(ans.isCorrect, {
-                sentenceId: q.sentence.id,
-                responseTimeMs: Math.max(400, ans.responseTimeMs),
-                xpReward: 0,
-              });
-            } catch {}
-          }
-          continue;
-        }
-        const skillPillar =
-          q.pillar === "serto_reading"
-            ? "serto_reading"
-            : q.pillar === "listening"
-              ? "listening"
-              : "grammar_roots";
-        wordAttempts.push({
-          itemId: q.word.id,
-          skillPillar,
-          isCorrect: ans.isCorrect,
-          responseTimeMs: Math.max(400, ans.responseTimeMs),
-          isRetry: false,
-        });
-      }
-
-      if (wordAttempts.length > 0) {
-        try {
-          await recordExerciseAttemptsBatch(wordAttempts);
-        } catch {}
-      }
+      await persistExamAnswers(parsed.examType, finalQuestions, finalAnswers);
 
       if (finalEval.passed) {
         triggerNotificationHaptic("success");

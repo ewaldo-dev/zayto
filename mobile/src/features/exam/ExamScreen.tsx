@@ -11,11 +11,10 @@ import { EmptyStateView } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
-import { examRepository, lessonRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
-import { resolveLearningProgress } from "../../engine/learningProgress";
+import { readLearningProgress } from "../../engine/learningProgressReader";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
@@ -56,11 +55,7 @@ export default function ExamScreen() {
 
   const postPassProgress = useMemo(() => {
     if (!ctrl.evaluation?.passed || !ctrl.outcomePersisted) return null;
-    return resolveLearningProgress(
-      lessonRepository.getAllWithProgress(),
-      examRepository.getAllResults(),
-      examRepository.getActiveSessionSummaries()
-    );
+    return readLearningProgress();
   }, [ctrl.evaluation?.passed, ctrl.outcomePersisted]);
 
   const handleBack = useCallback(() => {

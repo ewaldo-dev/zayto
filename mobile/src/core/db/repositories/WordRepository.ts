@@ -16,7 +16,7 @@ import {
   queryExtraWordPool,
   wordSrsJoinCondition,
 } from "./lessonWordQueries";
-import { queryStrongWordMastery } from "./srsCardQueries";
+import { ACTIVE_LEARNED_WORD_WHERE, queryStrongWordMastery } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 import { toLocalIsoDate } from "../../utils/localDate";
 
@@ -91,7 +91,8 @@ export class WordRepository extends BaseRepository {
   }
 
   /**
-   * Returns words from earlier active path lessons for spiral review.
+   * Returns learned words from earlier active path lessons for spiral review, so words from
+   * skipped chapters never show up unseen in a chapter exam.
    * Words that also belong to the current lesson (`maxOrderIndex`) are excluded
    * so current-lesson vocabulary is not previewed as review, while words that
    * recur in later or parked lessons remain eligible spiral review content.
@@ -109,9 +110,10 @@ export class WordRepository extends BaseRepository {
           .from(lessonWords)
           .innerJoin(words, eq(words.id, lessonWords.wordId))
           .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
-          .leftJoin(srsCards, wordSrsJoinCondition())
+          .innerJoin(srsCards, wordSrsJoinCondition())
           .where(
             and(
+              ACTIVE_LEARNED_WORD_WHERE,
               activePathLessonCondition(),
               lt(lessons.orderIndex, maxOrderIndex),
               currentLessonExclusion
@@ -119,7 +121,7 @@ export class WordRepository extends BaseRepository {
           )
           .groupBy(words.id)
           .orderBy(
-            sql`max(coalesce(${srsCards.lapses}, 0)) desc`,
+            sql`max(${srsCards.lapses}) desc`,
             asc(words.priorityTier),
             sql`max(${lessons.orderIndex}) desc`,
             asc(words.id)
@@ -130,10 +132,16 @@ export class WordRepository extends BaseRepository {
           .select({ word: words })
           .from(words)
           .innerJoin(lessons, eq(lessons.id, words.lessonId))
-          .leftJoin(srsCards, wordSrsJoinCondition())
-          .where(and(activePathLessonCondition(), lt(lessons.orderIndex, maxOrderIndex)))
+          .innerJoin(srsCards, wordSrsJoinCondition())
+          .where(
+            and(
+              ACTIVE_LEARNED_WORD_WHERE,
+              activePathLessonCondition(),
+              lt(lessons.orderIndex, maxOrderIndex)
+            )
+          )
           .orderBy(
-            sql`coalesce(${srsCards.lapses}, 0) desc`,
+            sql`${srsCards.lapses} desc`,
             asc(words.priorityTier),
             desc(lessons.orderIndex),
             asc(words.id)
