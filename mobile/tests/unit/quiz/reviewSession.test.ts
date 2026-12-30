@@ -7,10 +7,7 @@ function makeDueCard(idx: number, overrides: Partial<DueReviewCard> = {}): DueRe
     word: SAMPLE_WORDS[idx % SAMPLE_WORDS.length],
     status: "learning",
     correctStreak: 1,
-    intervalDays: 1,
     repetitions: 1,
-    lapses: 0,
-    avgResponseMs: 1200,
     passedPillars: ["vocabulary"],
     ...overrides,
   };

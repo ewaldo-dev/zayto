@@ -172,3 +172,77 @@ describe("due queue order", () => {
     expect(statements.filter((source) => source.includes("srs_review_logs"))).toEqual([]);
   });
 });
+
+describe("due from the start of the local day", () => {
+  const at = (day: number, hour: number, minute = 0) =>
+    new Date(2026, 5, day, hour, minute).getTime();
+
+  test("a word answered at 20:00 is due the whole next day, in every counter and queue", () => {
+    db.insert(words).values(makeWord("w_evening")).run();
+    insertLetter("letter_1", 1);
+    const due = { lastReviewedAt: at(10, 20), nextReviewAt: at(11, 20) };
+    db.insert(srsCards)
+      .values([makeCard("w_evening", "word", due), makeCard("letter_1", "letter", due)])
+      .run();
+
+    const countsAt = (nowMs: number) => [
+      repo.countDueWords(nowMs),
+      repo.getVocabularyBreakdown(nowMs).dueNowCount,
+      repo.getDueReviewQueue(10, nowMs).length,
+      repo.getDueScriptReviewCount(nowMs),
+      repo.getDueScriptReviewQueue(10, nowMs).length,
+    ];
+    expect(countsAt(at(10, 23, 59))).toEqual([0, 0, 0, 0, 0]);
+    expect(countsAt(at(11, 0))).toEqual([1, 1, 1, 1, 1]);
+    expect(countsAt(at(11, 19))).toEqual([1, 1, 1, 1, 1]);
+  });
+});
+
+describe("practice rounds", () => {
+  test("early practice takes the weakest words and leaves out words answered today", () => {
+    jest.useFakeTimers({ now: NOW });
+    try {
+      db.insert(words)
+        .values([makeWord("w_today", 1), makeWord("w_strong", 1), makeWord("w_weak", 3)])
+        .run();
+      db.insert(srsCards)
+        .values([
+          makeCard("w_today", "word", { lapses: 9, stability: 1, lastReviewedAt: NOW - 1000 }),
+          makeCard("w_strong", "word", { lapses: 5, stability: 90 }),
+          makeCard("w_weak", "word", { stability: 5 }),
+        ])
+        .run();
+      const pick = (limit: number) =>
+        repo.getLearnedPracticeQueue(limit).map((card) => card.word.id);
+      expect(pick(2)).toEqual(["w_weak", "w_strong"]);
+      expect(pick(10)).toEqual(["w_weak", "w_strong", "w_today"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("a word leaves the difficult words after three correct answers in a row", () => {
+    const mistakes = { lapses: 1, totalReviews: 9, totalCorrect: 6 };
+    db.insert(words)
+      .values(["w_solved", "w_easier", "w_harder", "w_failed", "w_clean"].map((id) => makeWord(id)))
+      .run();
+    db.insert(srsCards)
+      .values([
+        makeCard("w_solved", "word", { ...mistakes, lapses: 8, correctStreak: 3 }),
+        makeCard("w_easier", "word", { ...mistakes, correctStreak: 2, difficulty: 4 }),
+        makeCard("w_harder", "word", {
+          ...mistakes,
+          correctStreak: 2,
+          difficulty: 9,
+          avgResponseMs: 1,
+        }),
+        makeCard("w_failed", "word", { ...mistakes, correctStreak: 0, difficulty: 1 }),
+        makeCard("w_clean", "word", { correctStreak: 1, totalReviews: 1, totalCorrect: 1 }),
+      ])
+      .run();
+    const expected = ["w_failed", "w_harder", "w_easier"];
+    expect(repo.getStruggleWords(10).map((word) => word.id)).toEqual(expected);
+    expect(repo.getStruggleReviewCards(10).map((card) => card.word.id)).toEqual(expected);
+    expect(repo.countStruggleWords(10)).toBe(3);
+  });
+});

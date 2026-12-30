@@ -33,9 +33,7 @@ export function readReminderDestination(segments: readonly string[]): Href | nul
     studyContentRepository.isScriptPhaseSkipped(),
     examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
   );
-  const scriptDue = scriptPhase.isSkipped
-    ? 0
-    : analyticsRepository.getDueScriptReviewCount(nowMs, true);
+  const scriptDue = scriptPhase.isSkipped ? 0 : analyticsRepository.getDueScriptReviewCount(nowMs);
   const { primaryAction } = resolveLearningProgress(
     lessonRepository.getAllWithProgress(),
     examResults,

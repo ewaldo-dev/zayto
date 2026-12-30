@@ -277,10 +277,7 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
       );
       expect(secondPick).toBeNull();
 
-      // getSentencePracticeStates handles > 1000 IDs cleanly without SQLite bind-parameter limits
-      const manyIds = Array.from({ length: 1200 }, (_, i) => `s_bulk_${i}`);
-      manyIds.push("s_prior_1");
-      expect(lessonRepo.getSentencePracticeStates(manyIds)["s_prior_1"]?.correctStreak).toBe(2);
+      expect(lessonRepo.getSentencePracticeStates()["s_prior_1"]?.correctStreak).toBe(2);
     } finally {
       sqlDb.close();
     }

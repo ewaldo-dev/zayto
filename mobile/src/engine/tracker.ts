@@ -87,7 +87,6 @@ export interface RecordExerciseParams {
   responseTimeMs: number;
   /** The learner used a hint, an audio replay, or another try before answering correctly. */
   wasAssisted?: boolean;
-  studyDurationSeconds?: number;
   isRetry?: boolean;
   immediateLevelUpModal?: boolean;
 }
@@ -104,8 +103,7 @@ function buildExerciseAttemptEntry(
   const xpEarned =
     !params.isCorrect || params.isRetry ? 0 : params.skillPillar === "vocabulary" ? 5 : 8;
 
-  const addedSeconds =
-    params.studyDurationSeconds ?? Math.max(2, Math.round(params.responseTimeMs / 1000));
+  const addedSeconds = Math.max(2, Math.round(params.responseTimeMs / 1000));
 
   const computeNext: ComputeNextCard = ({ card, itemType, scriptItemKind, attemptType }) => {
     const nextState = calculateNextSrsState({

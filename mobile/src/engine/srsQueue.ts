@@ -15,6 +15,10 @@ function countBacklogSlots(limit: number): number {
   return limit < 2 ? 0 : Math.max(1, Math.round(limit * BACKLOG_SHARE));
 }
 
+function usableStability({ stability }: QueueCandidate): number {
+  return Number.isFinite(stability) && stability > 0 ? stability : FSRS5.minStability;
+}
+
 /**
  * Picks the items for one round. Most places go by tier and then to the item that loses the most
  * recall chance per day. Such an ordering keeps passing over long forgotten items, whose curve is
@@ -24,8 +28,7 @@ export function selectDueItems<T extends QueueCandidate>(due: readonly T[], limi
   if (limit <= 0) return [];
   const ranked = due
     .map((item) => {
-      const isUsable = Number.isFinite(item.stability) && item.stability > 0;
-      const stability = isUsable ? item.stability : FSRS5.minStability;
+      const stability = usableStability(item);
       return {
         item,
         rate: forgettingRate(item.elapsedDays, stability),
@@ -48,6 +51,31 @@ export function selectDueItems<T extends QueueCandidate>(due: readonly T[], limi
     selected.add(candidate);
   }
   return ranked.filter((candidate) => selected.has(candidate)).map(({ item }) => item);
+}
+
+export interface EarlyPracticeCandidate extends QueueCandidate {
+  isAnsweredToday: boolean;
+}
+
+/**
+ * Picks items for practice ahead of schedule: the lowest recall chance first. Items answered
+ * today only fill places that are left, so a next round brings other items.
+ */
+export function selectEarlyPracticeItems<T extends EarlyPracticeCandidate>(
+  items: readonly T[],
+  limit: number
+): T[] {
+  return items
+    .map((item) => ({ item, recall: retrievability(item.elapsedDays, usableStability(item)) }))
+    .sort(
+      (a, b) =>
+        Number(a.item.isAnsweredToday) - Number(b.item.isAnsweredToday) ||
+        a.recall - b.recall ||
+        a.item.priorityTier - b.item.priorityTier ||
+        a.item.itemId.localeCompare(b.item.itemId)
+    )
+    .slice(0, Math.max(0, limit))
+    .map(({ item }) => item);
 }
 
 /**

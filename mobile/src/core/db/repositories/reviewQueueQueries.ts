@@ -1,4 +1,5 @@
-import { and, eq, gt, inArray, lt, lte, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, ne, or, SQL } from "drizzle-orm";
+import { getLocalMidnight } from "../../utils/localDate";
 import {
   alphabetLetters,
   alphabetVowels,
@@ -13,13 +14,14 @@ import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptIte
 import { getElapsedDays } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
-import { selectDueItems } from "../../../engine/srsQueue";
+import { selectDueItems, selectEarlyPracticeItems } from "../../../engine/srsQueue";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import {
   ACTIVE_LEARNED_WORD_WHERE,
   ACTIVE_SCRIPT_CARD_WHERE,
+  dueOn,
   queryPillarsByItem,
 } from "./srsCardQueries";
 
@@ -28,11 +30,8 @@ type ReadDb = Pick<SuraytDrizzleDb, "select">;
 export interface DueReviewCard {
   word: WordRow;
   status: MasteryStatus;
-  intervalDays: number;
   repetitions: number;
   correctStreak: number;
-  lapses: number;
-  avgResponseMs: number;
   passedPillars: SkillPillar[];
 }
 
@@ -44,8 +43,6 @@ export interface DueScriptReviewCard {
   vowel?: AlphabetVowelItem;
   status: SrsStatus;
   repetitions: number;
-  lapses: number;
-  nextReviewAt: number;
   passedPillars: SkillPillar[];
 }
 
@@ -56,20 +53,52 @@ interface WordCardRow {
 
 export const DUE_SCRIPT_CARD_WHERE = and(ACTIVE_SCRIPT_CARD_WHERE, ne(srsCards.status, "new"));
 
-/** Learned words with a lapse or any other mistake. */
+/** A word stops being difficult after this many correct answers in a row. */
+const STRUGGLE_EXIT_STREAK = 3;
+
+/** Learned words with a past mistake that the learner has not worked off yet. */
 export const STRUGGLE_WORD_WHERE = and(
   ACTIVE_LEARNED_WORD_WHERE,
-  gt(srsCards.totalReviews, 0),
-  or(gt(srsCards.lapses, 0), lt(srsCards.totalCorrect, srsCards.totalReviews))
+  or(gt(srsCards.lapses, 0), lt(srsCards.totalCorrect, srsCards.totalReviews)),
+  lt(srsCards.correctStreak, STRUGGLE_EXIT_STREAK)
 );
 
-function queryWordCards(db: ReadDb, where: ReturnType<typeof and>): WordCardRow[] {
+/** Only what ranking needs; the full rows are loaded for the selected words alone. */
+function queryWordCandidates(db: ReadDb, where: SQL | undefined, nowMs: number) {
   return db
-    .select({ word: words, card: srsCards })
+    .select({
+      itemId: srsCards.itemId,
+      priorityTier: words.priorityTier,
+      stability: srsCards.stability,
+      intervalDays: srsCards.intervalDays,
+      lastReviewedAt: srsCards.lastReviewedAt,
+    })
     .from(srsCards)
     .innerJoin(words, eq(words.id, srsCards.itemId))
     .where(where)
+    .all()
+    .map((row) => ({ ...row, elapsedDays: getElapsedDays(row, nowMs) }));
+}
+
+function loadWordCards(
+  db: ReadDb,
+  selected: readonly { itemId: string }[],
+  nowMs: number
+): DueReviewCard[] {
+  if (!selected.length) return [];
+  const itemIds = selected.map(({ itemId }) => itemId);
+  const rows = db
+    .select({ word: words, card: srsCards })
+    .from(srsCards)
+    .innerJoin(words, eq(words.id, srsCards.itemId))
+    .where(inArray(srsCards.itemId, itemIds))
     .all();
+  const rowById = new Map(rows.map((row) => [row.word.id, row]));
+  return hydrateWordCards(
+    db,
+    itemIds.flatMap((id) => rowById.get(id) ?? []),
+    nowMs
+  );
 }
 
 function hydrateWordCards(
@@ -87,28 +116,16 @@ function hydrateWordCards(
     return {
       word,
       status: deriveMasteryStatus(card, passedPillars.length, policy, nowMs),
-      intervalDays: card.intervalDays,
       repetitions: card.repetitions,
       correctStreak: card.correctStreak,
-      lapses: card.lapses,
-      avgResponseMs: card.avgResponseMs,
       passedPillars,
     };
   });
 }
 
 export function queryDueWordCards(db: ReadDb, limit: number, nowMs: number): DueReviewCard[] {
-  const candidates = queryWordCards(
-    db,
-    and(ACTIVE_LEARNED_WORD_WHERE, lte(srsCards.nextReviewAt, nowMs))
-  ).map((row) => ({
-    ...row,
-    itemId: row.word.id,
-    priorityTier: row.word.priorityTier,
-    stability: row.card.stability,
-    elapsedDays: getElapsedDays(row.card, nowMs),
-  }));
-  return hydrateWordCards(db, selectDueItems(candidates, limit), nowMs);
+  const due = queryWordCandidates(db, and(ACTIVE_LEARNED_WORD_WHERE, dueOn(nowMs)), nowMs);
+  return loadWordCards(db, selectDueItems(due, limit), nowMs);
 }
 
 export function queryLearnedPracticeCards(
@@ -116,27 +133,24 @@ export function queryLearnedPracticeCards(
   limit: number,
   nowMs: number
 ): DueReviewCard[] {
-  const rows = queryWordCards(db, ACTIVE_LEARNED_WORD_WHERE).sort(
-    (a, b) =>
-      a.word.priorityTier - b.word.priorityTier ||
-      b.card.lapses - a.card.lapses ||
-      (a.card.lastReviewedAt ?? 0) - (b.card.lastReviewedAt ?? 0) ||
-      a.card.nextReviewAt - b.card.nextReviewAt
-  );
-  return hydrateWordCards(db, rows.slice(0, limit), nowMs);
+  const todayStart = getLocalMidnight(nowMs);
+  const learned = queryWordCandidates(db, ACTIVE_LEARNED_WORD_WHERE, nowMs).map((candidate) => ({
+    ...candidate,
+    isAnsweredToday: candidate.lastReviewedAt !== null && candidate.lastReviewedAt >= todayStart,
+  }));
+  return loadWordCards(db, selectEarlyPracticeItems(learned, limit), nowMs);
 }
 
-/** Struggle words, most lapses first, then the highest error rate and the slowest answers. */
+/** Difficult words: the shortest correct streak first, then the highest FSRS difficulty. */
 export function queryStruggleRows(db: ReadDb, limit: number): WordCardRow[] {
-  const errorRate = ({ card }: WordCardRow) => 1 - card.totalCorrect / card.totalReviews;
-  return queryWordCards(db, STRUGGLE_WORD_WHERE)
-    .sort(
-      (a, b) =>
-        b.card.lapses - a.card.lapses ||
-        errorRate(b) - errorRate(a) ||
-        b.card.avgResponseMs - a.card.avgResponseMs
-    )
-    .slice(0, limit);
+  return db
+    .select({ word: words, card: srsCards })
+    .from(srsCards)
+    .innerJoin(words, eq(words.id, srsCards.itemId))
+    .where(STRUGGLE_WORD_WHERE)
+    .orderBy(asc(srsCards.correctStreak), desc(srsCards.difficulty), asc(srsCards.itemId))
+    .limit(limit)
+    .all();
 }
 
 export function queryStruggleReviewCards(
@@ -155,7 +169,7 @@ export function queryDueScriptCards(
   const candidates = db
     .select()
     .from(srsCards)
-    .where(and(DUE_SCRIPT_CARD_WHERE, lte(srsCards.nextReviewAt, nowMs)))
+    .where(and(DUE_SCRIPT_CARD_WHERE, dueOn(nowMs)))
     .all()
     .map((card) => ({
       card,
@@ -191,8 +205,6 @@ export function queryDueScriptCards(
       itemId: card.itemId,
       status: card.status,
       repetitions: card.repetitions,
-      lapses: card.lapses,
-      nextReviewAt: card.nextReviewAt,
       passedPillars: pillarsByItem.get(card.itemId) ?? [],
     };
     if (card.itemType === "vowel") {

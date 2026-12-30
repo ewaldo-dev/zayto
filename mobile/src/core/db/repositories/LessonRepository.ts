@@ -315,10 +315,8 @@ export class LessonRepository extends BaseRepository {
     return queryFallbackDialogueSentencesForPriorLessons(this.db, currentOrderIndex, excludeIds);
   }
 
-  getSentencePracticeStates(
-    sentenceIds?: readonly string[]
-  ): Record<string, SentencePracticeSummary> {
-    return querySentencePracticeStates(this.db, sentenceIds);
+  getSentencePracticeStates(): Record<string, SentencePracticeSummary> {
+    return querySentencePracticeStates(this.db);
   }
 
   getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {

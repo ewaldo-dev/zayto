@@ -64,14 +64,12 @@ function buildInitialBatch(
 
   const includeScript = !studyContentRepository.isScriptPhaseSkipped();
   const wordDue = analyticsRepository.countDueWords();
-  const scriptDue = includeScript
-    ? analyticsRepository.getDueScriptReviewCount(Date.now(), true)
-    : 0;
+  const scriptDue = includeScript ? analyticsRepository.getDueScriptReviewCount() : 0;
   const planned = resolvePlannedReviewCounts(wordDue, scriptDue);
   const wordCards = analyticsRepository.getDueReviewQueue(planned.wordCount);
   const scriptCards =
     includeScript && planned.scriptCount > 0
-      ? analyticsRepository.getDueScriptReviewQueue(planned.scriptCount, Date.now(), true)
+      ? analyticsRepository.getDueScriptReviewQueue(planned.scriptCount)
       : [];
   const result = buildMixedReviewBatch({
     mode,
@@ -345,7 +343,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
         const includeScript = !studyContentRepository.isScriptPhaseSkipped();
         setRemainingWordDueCount(analyticsRepository.countDueWords());
         setRemainingScriptDueCount(
-          includeScript ? analyticsRepository.getDueScriptReviewCount(Date.now(), true) : 0
+          includeScript ? analyticsRepository.getDueScriptReviewCount() : 0
         );
       } catch {
         setRemainingWordDueCount(0);

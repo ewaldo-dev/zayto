@@ -3,6 +3,7 @@ import {
   interleaveByGroup,
   type QueueCandidate,
   selectDueItems,
+  selectEarlyPracticeItems,
 } from "../../../src/engine/srsQueue";
 
 function due(
@@ -126,5 +127,38 @@ describe("interleaveByGroup", () => {
     ]);
     expect(result).toHaveLength(5);
     expect(result.slice(0, 3)).toEqual(["a1", "b1", "a2"]);
+  });
+});
+
+describe("selectEarlyPracticeItems", () => {
+  const early = (item: QueueCandidate, isAnsweredToday = false) => ({ ...item, isAnsweredToday });
+
+  test("puts the lowest recall chance first, whatever the tier", () => {
+    const strong = early(due("strong", 50, 2, 1));
+    const weak = early(due("weak", 5, 4, 3));
+    const middle = early(due("middle", 20, 4, 2));
+    expect(ids(selectEarlyPracticeItems([strong, weak, middle], 2))).toEqual(["weak", "middle"]);
+  });
+
+  test("uses the tier and then the id on equal recall", () => {
+    const items = [due("c", 5, 1, 2), due("b", 5, 1, 1), due("a", 5, 1, 2)].map((i) => early(i));
+    expect(ids(selectEarlyPracticeItems(items, 3))).toEqual(["b", "a", "c"]);
+  });
+
+  test("uses words answered today only to fill places that are left", () => {
+    const today = early(due("today", 1, 0.5), true);
+    const rested = [early(due("r1", 90, 1)), early(due("r2", 80, 1))];
+    expect(ids(selectEarlyPracticeItems([today, ...rested], 2))).toEqual(["r2", "r1"]);
+    expect(ids(selectEarlyPracticeItems([today, ...rested], 3))).toEqual(["r2", "r1", "today"]);
+    expect(ids(selectEarlyPracticeItems([today], 10))).toEqual(["today"]);
+  });
+
+  test("copes with an unusable stability and an empty round", () => {
+    const broken = early(due("broken", NaN, 1));
+    expect(ids(selectEarlyPracticeItems([early(due("ok", 5, 1)), broken], 2))).toEqual([
+      "broken",
+      "ok",
+    ]);
+    expect(selectEarlyPracticeItems([broken], 0)).toEqual([]);
   });
 });

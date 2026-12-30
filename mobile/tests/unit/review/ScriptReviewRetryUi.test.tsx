@@ -36,7 +36,6 @@ describe("script review retry and feedback UI", () => {
       correctNameLat: "Beth",
       skillPillar: "serto_reading",
       repetitions: 1,
-      lapses: 1,
       isRetry: true,
     };
 

@@ -40,7 +40,6 @@ export interface ScriptReviewStep {
   correctNameLat: string;
   skillPillar: SkillPillar;
   repetitions: number;
-  lapses: number;
   isRetry?: boolean;
 }
 
@@ -184,7 +183,6 @@ export function buildScriptReviewStep(
     correctNameLat,
     skillPillar,
     repetitions: card.repetitions,
-    lapses: card.lapses,
     isRetry: undefined,
   };
 }

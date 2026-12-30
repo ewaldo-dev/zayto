@@ -1,4 +1,4 @@
-import { and, desc, gte, lte, SQL, sql } from "drizzle-orm";
+import { and, desc, gte, SQL, sql } from "drizzle-orm";
 import { dailyActivity, srsCards } from "../../../db/schema";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus } from "../../../engine/srsMastery";
@@ -20,6 +20,7 @@ import {
   ACTIVE_LEARNED_WORD_WHERE,
   ACTIVE_SCRIPT_CARD_WHERE,
   ACTIVE_WORD_CARD_WHERE,
+  dueOn,
   queryPillarCounts,
 } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
@@ -32,7 +33,6 @@ export interface VocabularyBreakdown {
   almostMasteredCount: number;
   masteredCount: number;
   dueNowCount: number;
-  avgFluencyMs: number;
 }
 
 export interface StruggleWordItem {
@@ -46,8 +46,6 @@ export interface StruggleWordItem {
   lapses: number;
   totalReviews: number;
   totalCorrect: number;
-  errorRatePercent: number;
-  avgResponseMs: number;
 }
 
 export interface HeatmapDayCell {
@@ -60,17 +58,12 @@ export interface HeatmapDayCell {
 
 export class AnalyticsRepository extends BaseRepository {
   /** Due letters and vowels for one round; see `selectDueItems` for the order. */
-  getDueScriptReviewQueue(
-    limit = 2,
-    nowMs = Date.now(),
-    includeScript = true
-  ): DueScriptReviewCard[] {
-    return includeScript ? queryDueScriptCards(this.db, limit, nowMs) : [];
+  getDueScriptReviewQueue(limit = 2, nowMs = Date.now()): DueScriptReviewCard[] {
+    return queryDueScriptCards(this.db, limit, nowMs);
   }
 
-  getDueScriptReviewCount(nowMs = Date.now(), includeScript = true): number {
-    if (!includeScript) return 0;
-    return this.countCards(and(DUE_SCRIPT_CARD_WHERE, lte(srsCards.nextReviewAt, nowMs)));
+  getDueScriptReviewCount(nowMs = Date.now()): number {
+    return this.countCards(and(DUE_SCRIPT_CARD_WHERE, dueOn(nowMs)));
   }
 
   getScriptLearnedCount(): number {
@@ -91,15 +84,24 @@ export class AnalyticsRepository extends BaseRepository {
   }
 
   getVocabularyBreakdown(nowMs = Date.now()): VocabularyBreakdown {
-    const cards = this.db.select().from(srsCards).where(ACTIVE_WORD_CARD_WHERE).all();
+    const cards = this.db
+      .select({
+        itemId: srsCards.itemId,
+        status: srsCards.status,
+        stability: srsCards.stability,
+        intervalDays: srsCards.intervalDays,
+        lastReviewedAt: srsCards.lastReviewedAt,
+        repetitions: srsCards.repetitions,
+        meaningQualified: srsCards.meaningQualified,
+      })
+      .from(srsCards)
+      .where(ACTIVE_WORD_CARD_WHERE)
+      .all();
     let newCount = 0;
     let learningCount = 0;
     let reviewCount = 0;
     let almostMasteredCount = 0;
     let masteredCount = 0;
-    let dueNowCount = 0;
-    let msSum = 0;
-    let msCount = 0;
     const pillarCounts = queryPillarCounts(this.db);
     const policy = getSrsItemPolicy("word");
 
@@ -111,14 +113,6 @@ export class AnalyticsRepository extends BaseRepository {
       else if (mastery === "almost_mastered") almostMasteredCount += 1;
       else if (c.status === "learning") learningCount += 1;
       else reviewCount += 1;
-
-      if (isLearned && c.status !== "new" && c.nextReviewAt <= nowMs) {
-        dueNowCount += 1;
-      }
-      if (isLearned && c.avgResponseMs > 0) {
-        msSum += c.avgResponseMs;
-        msCount += 1;
-      }
     }
 
     return {
@@ -128,8 +122,7 @@ export class AnalyticsRepository extends BaseRepository {
       reviewCount,
       almostMasteredCount,
       masteredCount,
-      dueNowCount,
-      avgFluencyMs: msCount > 0 ? Math.round(msSum / msCount) : 0,
+      dueNowCount: this.countDueWords(nowMs),
     };
   }
 
@@ -144,7 +137,7 @@ export class AnalyticsRepository extends BaseRepository {
 
   /** Same number as `getVocabularyBreakdown().dueNowCount`, without loading the cards. */
   countDueWords(nowMs = Date.now()): number {
-    return this.countCards(and(ACTIVE_LEARNED_WORD_WHERE, lte(srsCards.nextReviewAt, nowMs)));
+    return this.countCards(and(ACTIVE_LEARNED_WORD_WHERE, dueOn(nowMs)));
   }
 
   hasLearnedWord(): boolean {
@@ -174,11 +167,6 @@ export class AnalyticsRepository extends BaseRepository {
       lapses: card.lapses,
       totalReviews: card.totalReviews,
       totalCorrect: card.totalCorrect,
-      errorRatePercent:
-        card.totalReviews > 0
-          ? Math.round(((card.totalReviews - card.totalCorrect) / card.totalReviews) * 100)
-          : 0,
-      avgResponseMs: card.avgResponseMs,
     }));
   }
 

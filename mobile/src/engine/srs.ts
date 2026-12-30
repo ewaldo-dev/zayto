@@ -1,3 +1,4 @@
+import { addLocalDays } from "../core/utils/localDate";
 import { LegacySrsStatus, SrsAttemptType, SrsCardRow, SrsStatus } from "../db/schema";
 import {
   FsrsGrade,
@@ -121,7 +122,7 @@ export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculation
       status: isCorrect && repetitions >= 2 ? "review" : "learning",
       intervalDays,
       lapses: card.lapses + (isCorrect ? 0 : 1),
-      nextReviewAt: nowMs + intervalDays * MS_PER_DAY,
+      nextReviewAt: addLocalDays(nowMs, intervalDays),
     };
   }
 
@@ -134,7 +135,9 @@ export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculation
     difficulty: card.difficulty,
     lapses: card.lapses,
     intervalDays: isCorrect ? card.intervalDays : 1,
-    nextReviewAt: isCorrect ? card.nextReviewAt : Math.min(card.nextReviewAt, nowMs + MS_PER_DAY),
+    nextReviewAt: isCorrect
+      ? card.nextReviewAt
+      : Math.min(card.nextReviewAt, addLocalDays(nowMs, 1)),
   };
 }
 

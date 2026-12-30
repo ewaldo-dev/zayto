@@ -38,7 +38,6 @@ const EMPTY_VOCAB: VocabularyBreakdown = {
   almostMasteredCount: 0,
   masteredCount: 0,
   dueNowCount: 0,
-  avgFluencyMs: 0,
 };
 
 function makeStage(overrides: Partial<PassportStageItem>): PassportStageItem {

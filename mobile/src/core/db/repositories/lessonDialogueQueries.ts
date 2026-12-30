@@ -298,16 +298,10 @@ export function queryLessonOrderMap(db: SuraytDrizzleDb): Record<string, number>
   return map;
 }
 
-/**
- * Loads practice state for dialogue sentences. Reads the whole small table instead of a large
- * IN(...) clause to stay clear of SQLite's bind limit.
- */
+/** Loads the practice state of every dialogue sentence that the learner has seen. */
 export function querySentencePracticeStates(
-  db: SuraytDrizzleDb,
-  sentenceIds?: readonly string[]
+  db: SuraytDrizzleDb
 ): Record<string, SentencePracticeSummary> {
-  if (sentenceIds && sentenceIds.length === 0) return {};
-  const filterSet = sentenceIds ? new Set(sentenceIds) : null;
   const rows = db
     .select({
       sentenceId: sentencePractice.sentenceId,
@@ -319,7 +313,6 @@ export function querySentencePracticeStates(
 
   const map: Record<string, SentencePracticeSummary> = {};
   for (const r of rows) {
-    if (filterSet && !filterSet.has(r.sentenceId)) continue;
     map[r.sentenceId] = { lapses: r.lapses, correctStreak: r.correctStreak };
   }
   return map;

@@ -82,7 +82,6 @@ function makeBreakdown(overrides: Partial<VocabularyBreakdown> = {}): Vocabulary
     almostMasteredCount: 0,
     masteredCount: 0,
     dueNowCount: 0,
-    avgFluencyMs: 0,
     ...overrides,
   };
 }

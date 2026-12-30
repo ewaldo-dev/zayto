@@ -53,7 +53,6 @@ const EMPTY_BREAKDOWN: VocabularyBreakdown = {
   almostMasteredCount: 0,
   masteredCount: 0,
   dueNowCount: 0,
-  avgFluencyMs: 0,
 };
 
 const SCRIPT_STAGE: PassportStageItem = {

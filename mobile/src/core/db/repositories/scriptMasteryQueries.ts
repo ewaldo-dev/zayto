@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { alphabetLetters, alphabetVowels, srsCards } from "../../../db/schema";
-import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
+import { isScriptVariantLetter } from "../../../engine/scriptItemKind";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
 import type { SuraytDrizzleDb } from "./BaseRepository";
@@ -53,37 +53,33 @@ export function queryScriptMasteryBreakdown(
   const cards = db.select().from(srsCards).where(ACTIVE_SCRIPT_CARD_WHERE).all();
   const cardById = new Map(cards.map((c) => [c.itemId, c]));
   const pillarCounts = queryPillarCounts(db);
-  const resolveStatus = (itemId: string, kind: ScriptItemKind): MasteryStatus => {
-    const card = cardById.get(itemId);
-    if (!card) return "new";
-    const policy = getSrsItemPolicy(card.itemType, kind);
-    return deriveMasteryStatus(card, pillarCounts.get(itemId) ?? 0, policy, nowMs);
-  };
-
   const baseLetters: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
   const variants: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
   const vowelProg: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
   const allItems: ScriptMasteryItem[] = [];
 
-  for (const letter of letters) {
-    const isVariant = isScriptVariantLetter(letter);
-    const bucket = isVariant ? variants : baseLetters;
-    bucket.total += 1;
-
-    const card = cardById.get(letter.id);
-    const status = resolveStatus(letter.id, isVariant ? "variant" : "base_letter");
+  const addItem = (
+    bucket: ScriptCategoryProgress,
+    content: Pick<ScriptMasteryItem, "id" | "kind" | "serto" | "sound" | "nameLat">
+  ): void => {
+    const card = cardById.get(content.id);
+    const status = card
+      ? deriveMasteryStatus(
+          card,
+          pillarCounts.get(content.id) ?? 0,
+          getSrsItemPolicy(card.itemType, content.kind),
+          nowMs
+        )
+      : "new";
     const isLearned = Boolean(card && card.repetitions >= 1);
+    bucket.total += 1;
     if (isLearned) bucket.learned += 1;
     if (status === "mastered") bucket.mastered += 1;
 
     const totalReviews = card?.totalReviews ?? 0;
     const totalCorrect = card?.totalCorrect ?? 0;
     allItems.push({
-      id: letter.id,
-      kind: isVariant ? "variant" : "base_letter",
-      serto: letter.sertoIsolated,
-      sound: letter.latinChar,
-      nameLat: letter.nameLat,
+      ...content,
       status,
       isLearned,
       lapses: card?.lapses ?? 0,
@@ -92,31 +88,25 @@ export function queryScriptMasteryBreakdown(
       errorRatePercent:
         totalReviews > 0 ? Math.round(((totalReviews - totalCorrect) / totalReviews) * 100) : 0,
     });
+  };
+
+  for (const letter of letters) {
+    const isVariant = isScriptVariantLetter(letter);
+    addItem(isVariant ? variants : baseLetters, {
+      id: letter.id,
+      kind: isVariant ? "variant" : "base_letter",
+      serto: letter.sertoIsolated,
+      sound: letter.latinChar,
+      nameLat: letter.nameLat,
+    });
   }
-
   for (const vowel of vowels) {
-    vowelProg.total += 1;
-    const card = cardById.get(vowel.id);
-    const status = resolveStatus(vowel.id, "vowel");
-    const isLearned = Boolean(card && card.repetitions >= 1);
-    if (isLearned) vowelProg.learned += 1;
-    if (status === "mastered") vowelProg.mastered += 1;
-
-    const totalReviews = card?.totalReviews ?? 0;
-    const totalCorrect = card?.totalCorrect ?? 0;
-    allItems.push({
+    addItem(vowelProg, {
       id: vowel.id,
       kind: "vowel",
       serto: vowel.symbolSerto,
       sound: vowel.latinValue,
       nameLat: vowel.nameLat,
-      status,
-      isLearned,
-      lapses: card?.lapses ?? 0,
-      totalReviews,
-      totalCorrect,
-      errorRatePercent:
-        totalReviews > 0 ? Math.round(((totalReviews - totalCorrect) / totalReviews) * 100) : 0,
     });
   }
 

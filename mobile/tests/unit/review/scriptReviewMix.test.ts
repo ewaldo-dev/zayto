@@ -71,10 +71,7 @@ function makeWordCard(idx: number): DueReviewCard {
     word: SAMPLE_WORDS[idx % SAMPLE_WORDS.length],
     status: "review",
     correctStreak: 2,
-    intervalDays: 4,
     repetitions: 2,
-    lapses: 0,
-    avgResponseMs: 1500,
     passedPillars: ["vocabulary"],
   };
 }
@@ -96,8 +93,6 @@ function makeScriptCard(
     vowel,
     status: "review",
     repetitions: 2,
-    lapses: 0,
-    nextReviewAt: 1,
     passedPillars: [],
     ...overrides,
   };
@@ -234,8 +229,8 @@ describe("mixed review batch", () => {
   const vowels = makeVowels();
   const wordCards = Array.from({ length: 10 }, (_, idx) => makeWordCard(idx));
   const scriptCards = [
-    makeScriptCard("letter_2", "letter", letters, vowels, { lapses: 2 }),
-    makeScriptCard("letter_3", "letter", letters, vowels, { lapses: 1 }),
+    makeScriptCard("letter_2", "letter", letters, vowels),
+    makeScriptCard("letter_3", "letter", letters, vowels),
     makeScriptCard("vowel_1", "vowel", letters, vowels),
   ];
 

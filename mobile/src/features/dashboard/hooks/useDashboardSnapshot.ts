@@ -60,7 +60,6 @@ const EMPTY_BREAKDOWN: VocabularyBreakdown = {
   almostMasteredCount: 0,
   masteredCount: 0,
   dueNowCount: 0,
-  avgFluencyMs: 0,
 };
 
 const EMPTY_ONBOARDING_PREFS: OnboardingPreferences = {
@@ -105,9 +104,7 @@ function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
     examResults,
     activeSessions,
     breakdown,
-    scriptDueCount: scriptPhase.isSkipped
-      ? 0
-      : analyticsRepository.getDueScriptReviewCount(nowMs, true),
+    scriptDueCount: scriptPhase.isSkipped ? 0 : analyticsRepository.getDueScriptReviewCount(nowMs),
     scriptLearnedCount: scriptPhase.isSkipped ? 0 : analyticsRepository.getScriptLearnedCount(),
     dictionaryWordCount,
     wordOfTheDay,

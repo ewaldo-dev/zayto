@@ -268,7 +268,6 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(learnedQueue.map((c) => c.word.id)).toEqual([SAMPLE_WORDS[1].id, SAMPLE_WORDS[2].id]);
     expect(struggleCards).toHaveLength(1);
     expect(struggleCards[0].word.id).toBe(SAMPLE_WORDS[1].id);
-    expect(struggleCards[0].lapses).toBe(3);
     expect(struggleCards[0].passedPillars).toEqual(["vocabulary"]);
   });
 
@@ -287,7 +286,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     for (const status of statuses) {
       for (const repetitions of [0, 1]) {
         for (const meaningQualified of [0, 1]) {
-          for (const nextReviewAt of [nowMs, nowMs + 1]) {
+          for (const nextReviewAt of [nowMs, nowMs + 86_400_000]) {
             db.insert(srsCards)
               .values({
                 itemId: `count_${index++}`,

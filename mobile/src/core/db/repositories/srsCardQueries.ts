@@ -1,4 +1,5 @@
-import { and, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { getLocalMidnight } from "../../utils/localDate";
 import { SkillPillar, srsCards, srsItemPillars } from "../../../db/schema";
 import { getSrsItemPolicy, MASTERY_STABILITY_DAYS } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
@@ -25,6 +26,11 @@ export const ACTIVE_SCRIPT_CARD_WHERE = and(
   inArray(srsCards.itemType, ["letter", "vowel"]),
   isNull(srsCards.archivedAt)
 );
+
+/** Due from the start of its local day, so practising earlier than yesterday loses no day. */
+export function dueOn(nowMs: number) {
+  return lt(srsCards.nextReviewAt, getLocalMidnight(nowMs, 1));
+}
 
 /** Pillars passed since the last lapse, for the given items only. */
 export function queryPillarsByItem(

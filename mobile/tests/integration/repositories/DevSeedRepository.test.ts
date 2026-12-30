@@ -332,7 +332,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
 
     const queue = analyticsRepo.getDueReviewQueue(10, nowMs);
     expect(queue).toHaveLength(8);
-    expect(queue.filter((card) => card.lapses >= 2)).toHaveLength(2);
+    expect(queue.filter((card) => card.correctStreak === 0)).toHaveLength(2);
     expect(queue.every((card) => card.passedPillars.includes("vocabulary"))).toBe(true);
     expect(queue.every((card) => card.passedPillars.includes("listening"))).toBe(true);
     expect(analyticsRepo.getStruggleWords(10)).toHaveLength(2);
