@@ -8,6 +8,7 @@ import {
 import {
   applyUserPreferencesPatch,
   coerceUserPreferences,
+  DailyGoal,
   ONBOARDING_PREFS_META_KEY,
   resolveInitialUserPreferences,
   ScriptSpeakingMode,
@@ -20,6 +21,7 @@ export interface CompleteOnboardingInput {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
+  dailyGoal: DailyGoal;
 }
 
 export interface CompleteOnboardingResult {
@@ -91,6 +93,7 @@ export class UserPreferencesRepository extends BaseRepository {
         applyUserPreferencesPatch(resolved.preferences, {
           scriptAutoPlayAudio: input.scriptAutoPlayAudio,
           scriptSpeakingMode: input.scriptSpeakingMode,
+          dailyGoal: input.dailyGoal,
         })
       );
       const mergedOnboarding = buildMergedOnboardingPreferencesJson(onboardingRow?.value, {

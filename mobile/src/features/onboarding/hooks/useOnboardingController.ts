@@ -88,6 +88,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   );
   const [profile, setProfile] = useState<LearnerProfile>("beginner");
   const [autoPlay, setAutoPlay] = useState(true);
+  const [dailyGoal, setDailyGoal] = useState(() => useAppStore.getState().dailyGoal);
   const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
   const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
 
@@ -150,6 +151,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
+      dailyGoal,
     });
     if (!completed) {
       submittingRef.current = false;
@@ -270,6 +272,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     micStatus,
     profile,
     autoPlay,
+    dailyGoal,
     saveError,
     openLegalUrl,
     toggleLegal: () => {
@@ -282,6 +285,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       setProfile(nextProfile);
     },
     setAutoPlay,
+    setDailyGoal,
     handleBack,
     handleSkip,
     handleOptSilentOnMicStep,

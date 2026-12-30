@@ -2,11 +2,13 @@ import { create } from "zustand";
 import type { LinkedProgressFile } from "../core/backup/progressBackupModel";
 import type { ReminderState } from "../core/db/repositories/ReminderRepository";
 import type { SaveOfferState } from "../core/db/repositories/SaveOfferRepository";
+import { DAILY_GOAL_XP } from "../core/config/dailyGoalOptions";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
 import {
   DEFAULT_USER_PREFERENCES,
   UserPreferences,
 } from "../core/preferences/userPreferencesModel";
+import type { StreakSummary } from "../engine/streakModel";
 import { LevelUpEvent } from "../engine/levels";
 
 export type { ScriptDisplayMode } from "../core/preferences/userPreferencesModel";
@@ -14,12 +16,9 @@ export type ThemeMode = "light" | "dark";
 /** What the OS allows for reminders now; separate from the stored choice. */
 export type ReminderDelivery = "allowed" | "askable" | "blocked";
 
-export interface SyncedUserStats {
+export interface SyncedUserStats extends StreakSummary {
   totalXp: number;
   todayXp: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastActiveDateIso: string | null;
 }
 
 export interface XpGainEvent {
@@ -30,7 +29,7 @@ export interface XpGainEvent {
 
 let nextXpGainId = 1;
 
-interface AppState extends UserPreferences {
+interface AppState extends UserPreferences, SyncedUserStats {
   /**
    * Always "light" for learners, so there is no setter. It is the switch for a future dark mode, and
    * the contrast tests use it to render the dark theme. A real toggle also has to replace the fixed
@@ -38,13 +37,8 @@ interface AppState extends UserPreferences {
    */
   themeMode: ThemeMode;
 
-  // Persistent stats (always synchronized from SQLite daily_activity)
-  totalXp: number;
-  todayXp: number;
+  /** XP target of the chosen `dailyGoal`. */
   dailyGoalXp: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastActiveDateIso: string | null;
 
   // Global Level-Up celebration queue & transient XP toast
   pendingLevelUp: LevelUpEvent | null;
@@ -113,9 +107,12 @@ export const useAppStore = create<AppState>((set) => ({
 
   totalXp: 0,
   todayXp: 0,
-  dailyGoalXp: 100,
+  dailyGoalXp: DAILY_GOAL_XP[DEFAULT_USER_PREFERENCES.dailyGoal],
   currentStreak: 0,
   longestStreak: 0,
+  restDays: 0,
+  practicedToday: false,
+  coveredDates: [],
   lastActiveDateIso: null,
 
   pendingLevelUp: null,
@@ -145,22 +142,8 @@ export const useAppStore = create<AppState>((set) => ({
 
   applyUserPreferences: (preferences) =>
     set({
-      ...(preferences.scriptMode !== undefined ? { scriptMode: preferences.scriptMode } : {}),
-      ...(preferences.reviewSilentMode !== undefined
-        ? { reviewSilentMode: preferences.reviewSilentMode }
-        : {}),
-      ...(preferences.scriptAutoPlayAudio !== undefined
-        ? { scriptAutoPlayAudio: preferences.scriptAutoPlayAudio }
-        : {}),
-      ...(preferences.scriptSpeakingMode !== undefined
-        ? { scriptSpeakingMode: preferences.scriptSpeakingMode }
-        : {}),
-      ...(preferences.dictionarySortMode !== undefined
-        ? { dictionarySortMode: preferences.dictionarySortMode }
-        : {}),
-      ...(preferences.dictionaryFilter !== undefined
-        ? { dictionaryFilter: preferences.dictionaryFilter }
-        : {}),
+      ...preferences,
+      ...(preferences.dailyGoal ? { dailyGoalXp: DAILY_GOAL_XP[preferences.dailyGoal] } : {}),
     }),
   setLegalAccepted: (accepted) => set({ legalAccepted: accepted }),
   setCloudBackupEnabled: (enabled) => set({ cloudBackupEnabled: enabled }),
@@ -185,14 +168,7 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => (state.feedbackModalOpen === open ? state : { feedbackModalOpen: open })),
   markFeedbackSubmittedThisSession: () => set({ feedbackSubmittedThisSession: true }),
 
-  hydrateStatsFromDb: (stats) =>
-    set({
-      totalXp: stats.totalXp,
-      todayXp: stats.todayXp,
-      currentStreak: stats.currentStreak,
-      longestStreak: stats.longestStreak,
-      lastActiveDateIso: stats.lastActiveDateIso,
-    }),
+  hydrateStatsFromDb: (stats) => set(stats),
 
   queueLevelUp: (event, showImmediately = false) =>
     set((state) => {

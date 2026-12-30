@@ -33,7 +33,11 @@ import {
   buildMergedOnboardingPreferencesJson,
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
-import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
+import {
+  mergeImportedUserPreferencesJson,
+  ONBOARDING_PREFS_META_KEY,
+  USER_PREFERENCES_META_KEY,
+} from "../../preferences/userPreferencesModel";
 import { convertLegacyCard } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
@@ -240,22 +244,26 @@ export function restoreSnapshotInTransaction(
     }
   }
 
-  const localOnboardingRaw = tx
-    .select({ value: appMeta.value })
-    .from(appMeta)
-    .where(eq(appMeta.key, ONBOARDING_PREFS_META_KEY))
-    .get()?.value;
+  const readLocalMeta = (key: string): string | undefined =>
+    tx.select({ value: appMeta.value }).from(appMeta).where(eq(appMeta.key, key)).get()?.value;
+
+  const resolveImportedValue = (entry: { key: string; value: string }): string => {
+    if (entry.key === ONBOARDING_PREFS_META_KEY) {
+      return buildMergedOnboardingPreferencesJson(readLocalMeta(entry.key), {
+        completed: true,
+        learnerProfile: parseOnboardingPreferences(entry.value).learnerProfile,
+      }).valueJson;
+    }
+    if (entry.key === USER_PREFERENCES_META_KEY) {
+      return mergeImportedUserPreferencesJson(readLocalMeta(entry.key), entry.value);
+    }
+    return entry.value;
+  };
 
   for (const entry of payload.appMeta) {
     if (!isBackupAllowlistedMetaKey(entry.key)) continue;
     if (isImport && DEVICE_OWNED_META_KEYS.has(entry.key)) continue;
-    const value =
-      isImport && entry.key === ONBOARDING_PREFS_META_KEY
-        ? buildMergedOnboardingPreferencesJson(localOnboardingRaw, {
-            completed: true,
-            learnerProfile: parseOnboardingPreferences(entry.value).learnerProfile,
-          }).valueJson
-        : entry.value;
+    const value = isImport ? resolveImportedValue(entry) : entry.value;
     try {
       tx.insert(appMeta)
         .values({ key: entry.key, value })

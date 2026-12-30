@@ -25,33 +25,17 @@ export function setSessionCompletedListener(listener: (() => void) | null): void
 
 /**
  * Reads persistent XP and streak stats directly from SQLite (single source of truth)
- * and hydrates Zustand atomically. Used on app start and tab focus: it recomputes the
- * longest streak from full history.
+ * and hydrates Zustand atomically. Used on app start and tab focus, when the time zone may have
+ * changed.
  */
 export function syncUserStatsFromDb(): SyncedUserStats {
   resetLocalTimeZoneCache();
-  const stats = trackerRepository.getStatsSnapshot(toLocalIsoDate());
-  useAppStore.getState().hydrateStatsFromDb(stats);
-  return stats;
+  return refreshStatsAfterActivity();
 }
 
-/**
- * Cheap refresh after a single answer: only total XP, today's XP and the current streak
- * are re-read, while the longest streak keeps its stored maximum.
- */
+/** Reads XP and streak stats again after an activity was booked. */
 function refreshStatsAfterActivity(): SyncedUserStats {
-  const todayIso = toLocalIsoDate();
-  const storedLongest = useAppStore.getState().longestStreak;
-  const stats: SyncedUserStats =
-    storedLongest === 0
-      ? trackerRepository.getStatsSnapshot(todayIso)
-      : (() => {
-          const quick = trackerRepository.getQuickStats(todayIso);
-          return {
-            ...quick,
-            longestStreak: Math.max(storedLongest, quick.currentStreak),
-          };
-        })();
+  const stats = trackerRepository.getStatsSnapshot(toLocalIsoDate());
   useAppStore.getState().hydrateStatsFromDb(stats);
   return stats;
 }

@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import * as Haptics from "expo-haptics";
 import {
+  setHapticsEnabled,
   triggerImpactHaptic,
   triggerNotificationHaptic,
   triggerSelectionHaptic,
@@ -11,6 +12,7 @@ describe("hapticsUtils", () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    setHapticsEnabled(true);
     if (originalOsDescriptor) {
       Object.defineProperty(Platform, "OS", originalOsDescriptor);
     }
@@ -42,6 +44,20 @@ describe("hapticsUtils", () => {
       3,
       Haptics.NotificationFeedbackType.Error
     );
+  });
+
+  test("stays silent while the learner has haptics off", () => {
+    setHapticsEnabled(false);
+    triggerSelectionHaptic();
+    triggerImpactHaptic("heavy");
+    triggerNotificationHaptic("success");
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+
+    setHapticsEnabled(true);
+    triggerImpactHaptic();
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   });
 
   test("is a no-op on web and does not invoke expo-haptics", () => {

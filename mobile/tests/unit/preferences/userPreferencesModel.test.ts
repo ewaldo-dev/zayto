@@ -3,6 +3,7 @@ import {
   coerceUserPreferences,
   DEFAULT_USER_PREFERENCES,
   isPlainObject,
+  mergeImportedUserPreferencesJson,
   ONBOARDING_PREFS_META_KEY,
   resolveInitialUserPreferences,
   USER_PREFERENCES_META_KEY,
@@ -24,7 +25,84 @@ describe("userPreferencesModel", () => {
         scriptSpeakingMode: "all",
         dictionarySortMode: "curriculum",
         dictionaryFilter: "all",
+        dailyGoal: "calm",
+        // Jest runs as iOS, where the app cannot see the mute switch.
+        soundEffects: false,
+        haptics: true,
       });
+    });
+  });
+
+  describe("daily goal, sound effects and haptics", () => {
+    test("fills the new fields for a row written by an older app", () => {
+      const old = { scriptMode: "serto_only", dictionaryFilter: "learned" };
+      expect(resolveInitialUserPreferences(JSON.stringify(old), undefined)).toEqual({
+        preferences: { ...DEFAULT_USER_PREFERENCES, ...old },
+        shouldPersistMigrated: false,
+      });
+    });
+
+    test("keeps valid values and ignores invalid ones", () => {
+      const chosen = { dailyGoal: "intensive", soundEffects: true, haptics: false } as const;
+      expect(coerceUserPreferences(chosen)).toEqual({ ...DEFAULT_USER_PREFERENCES, ...chosen });
+      expect(
+        coerceUserPreferences({ dailyGoal: "extreme", soundEffects: null, haptics: "no" })
+      ).toEqual(DEFAULT_USER_PREFERENCES);
+      // An inherited object key is not a goal.
+      expect(coerceUserPreferences({ dailyGoal: "toString" }).dailyGoal).toBe("calm");
+    });
+
+    test("patches one field at a time", () => {
+      const next = applyUserPreferencesPatch(DEFAULT_USER_PREFERENCES, { haptics: false });
+      expect(next).toEqual({ ...DEFAULT_USER_PREFERENCES, haptics: false });
+      expect(applyUserPreferencesPatch(next, { dailyGoal: "regular" })).toEqual({
+        ...next,
+        dailyGoal: "regular",
+      });
+    });
+  });
+
+  describe("mergeImportedUserPreferencesJson", () => {
+    const local = JSON.stringify({
+      ...DEFAULT_USER_PREFERENCES,
+      dailyGoal: "intensive",
+      soundEffects: true,
+      haptics: false,
+    });
+
+    test("takes the goal from the file, but keeps sound and haptics of this device", () => {
+      const file = JSON.stringify({
+        ...DEFAULT_USER_PREFERENCES,
+        scriptMode: "latin_only",
+        dailyGoal: "regular",
+        soundEffects: false,
+        haptics: true,
+      });
+      expect(JSON.parse(mergeImportedUserPreferencesJson(local, file))).toMatchObject({
+        scriptMode: "latin_only",
+        dailyGoal: "regular",
+        soundEffects: true,
+        haptics: false,
+      });
+    });
+
+    test("keeps the local goal when the file is older or its goal is invalid", () => {
+      for (const file of ['{"scriptMode":"latin_only"}', '{"dailyGoal":"extreme"}']) {
+        expect(JSON.parse(mergeImportedUserPreferencesJson(local, file)).dailyGoal).toBe(
+          "intensive"
+        );
+      }
+    });
+
+    test("keeps this device's row when the file value is unreadable", () => {
+      expect(JSON.parse(mergeImportedUserPreferencesJson(local, "{"))).toEqual(JSON.parse(local));
+    });
+
+    test("uses defaults for device choices when this device has no row yet", () => {
+      const merged = JSON.parse(
+        mergeImportedUserPreferencesJson(undefined, '{"dailyGoal":"regular","haptics":false}')
+      );
+      expect(merged).toEqual({ ...DEFAULT_USER_PREFERENCES, dailyGoal: "regular" });
     });
   });
 
@@ -65,6 +143,9 @@ describe("userPreferencesModel", () => {
         scriptSpeakingMode: "focus",
         dictionarySortMode: "az_surayt",
         dictionaryFilter: "learned",
+        dailyGoal: DEFAULT_USER_PREFERENCES.dailyGoal,
+        soundEffects: DEFAULT_USER_PREFERENCES.soundEffects,
+        haptics: DEFAULT_USER_PREFERENCES.haptics,
       });
     });
 

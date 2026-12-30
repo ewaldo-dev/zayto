@@ -457,6 +457,9 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       scriptSpeakingMode: "focus" as const,
       dictionarySortMode: "az_nl" as const,
       dictionaryFilter: "learned" as const,
+      dailyGoal: "intensive" as const,
+      soundEffects: true,
+      haptics: false,
     };
 
     studyRepo.saveOnboardingPreferences({

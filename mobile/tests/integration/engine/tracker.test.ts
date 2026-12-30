@@ -144,7 +144,8 @@ describe("tracker persistence (in-memory sql.js)", () => {
 
     const activity = db.select().from(dailyActivity).all();
     expect(activity[0].xpEarned).toBe(0);
-    expect(activity[0].reviewsCompleted).toBe(2);
+    // Only the correct retry counts towards an active day.
+    expect(activity[0].reviewsCompleted).toBe(1);
   });
 
   test("a successful script retry restores repetitions without inflating streak, totals, or pillars", async () => {
