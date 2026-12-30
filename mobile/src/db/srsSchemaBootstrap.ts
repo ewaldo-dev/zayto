@@ -8,7 +8,7 @@ import {
 import { convertLegacyCard } from "../engine/srs";
 import { getSrsItemPolicy } from "../engine/srsItemPolicy";
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
-import type { SrsItemType, SrsStatus } from "./schema";
+import type { LegacySrsStatus, SrsItemType } from "./schema";
 import type { SqliteParam } from "./seedReconciliation";
 
 /** `1` once sentence cards and logged pillars live in their own tables. */
@@ -113,7 +113,7 @@ export function migrateSrsProgressTables(db: RawSqliteDb): void {
 interface LegacyCardRow {
   item_id: string;
   item_type: SrsItemType;
-  status: SrsStatus;
+  status: LegacySrsStatus;
   interval_days: number;
   repetitions: number;
   total_correct: number;

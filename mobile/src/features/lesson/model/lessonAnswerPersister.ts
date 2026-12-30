@@ -48,8 +48,8 @@ export async function persistLessonStepAttempt({
         sentenceId: step.sentence.id,
         responseTimeMs,
         skillPillar: "listening",
-        skipSrsCardUpdate: Boolean(step.deferredSrsUpdate),
-        xpReward: step.deferredSrsUpdate ? 0 : undefined,
+        skipSentencePractice: Boolean(step.defersSentencePractice),
+        xpReward: step.defersSentencePractice ? 0 : undefined,
       });
     } catch {
       return 0;
@@ -74,7 +74,7 @@ export async function persistLessonStepAttempt({
       sentenceId: step.sentence.id,
       responseTimeMs,
       skillPillar: "grammar_roots",
-      srsCardIsCorrect: d1Passed && isCorrect,
+      dialogueIsCorrect: d1Passed && isCorrect,
     });
   } catch {
     return 0;

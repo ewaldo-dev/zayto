@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, like, lt, lte, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, like, lt, lte, ne } from "drizzle-orm";
 import {
   lessons,
   lessonWords,
@@ -13,7 +13,7 @@ import {
 import {
   isSentenceShortEnough,
   normalizeTokenForOverlap,
-  SentenceSrsSummary,
+  SentencePracticeSummary,
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 import {
@@ -21,6 +21,7 @@ import {
   filterEligibleDialogueSentences,
 } from "../../../engine/sentenceEligibility";
 import { SuraytDrizzleDb } from "./BaseRepository";
+import { ACTIVE_LEARNED_WORD_WHERE } from "./srsCardQueries";
 
 const PARENS_ANNOTATION_RE = /\([^)]*\)/g;
 const GRAMMAR_NOISE_KEYS = new Set(["ev", "mv", "vr", "mn", "sg", "pl", "imp", "inf"]);
@@ -244,9 +245,7 @@ export function queryEligibleKnownWordIds(
     .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
     .where(
       and(
-        eq(srsCards.itemType, "word"),
-        eq(srsCards.meaningQualified, 1),
-        gte(srsCards.repetitions, 1),
+        ACTIVE_LEARNED_WORD_WHERE,
         ne(words.priorityTier, 3),
         lte(lessons.orderIndex, maxOrderIndex)
       )
@@ -303,10 +302,10 @@ export function queryLessonOrderMap(db: SuraytDrizzleDb): Record<string, number>
  * Loads practice state for dialogue sentences. Reads the whole small table instead of a large
  * IN(...) clause to stay clear of SQLite's bind limit.
  */
-export function querySentenceSrsStates(
+export function querySentencePracticeStates(
   db: SuraytDrizzleDb,
   sentenceIds?: readonly string[]
-): Record<string, SentenceSrsSummary> {
+): Record<string, SentencePracticeSummary> {
   if (sentenceIds && sentenceIds.length === 0) return {};
   const filterSet = sentenceIds ? new Set(sentenceIds) : null;
   const rows = db
@@ -318,7 +317,7 @@ export function querySentenceSrsStates(
     .from(sentencePractice)
     .all();
 
-  const map: Record<string, SentenceSrsSummary> = {};
+  const map: Record<string, SentencePracticeSummary> = {};
   for (const r of rows) {
     if (filterSet && !filterSet.has(r.sentenceId)) continue;
     map[r.sentenceId] = { lapses: r.lapses, correctStreak: r.correctStreak };

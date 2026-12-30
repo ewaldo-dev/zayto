@@ -198,7 +198,7 @@ describe("dictionary progress queries", () => {
       .values({
         itemId: "w_sentence_card",
         itemType: "sentence",
-        status: "mastered",
+        status: "review",
         repetitions: 4,
         lapses: 3,
         meaningQualified: 1,

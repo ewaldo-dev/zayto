@@ -276,7 +276,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     const { db } = await createTestDrizzleDb();
     const analyticsRepo = new AnalyticsRepository(db as any);
     const nowMs = 1_000_000;
-    const statuses = ["new", "learning", "review", "mastered"] as const;
+    const statuses = ["new", "learning", "review"] as const;
     const isLearned = () => {
       const counts = analyticsRepo.getVocabularyBreakdown(nowMs);
       return countLearnedWords(counts) > 0;
@@ -303,8 +303,8 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
         }
       }
     }
-    expect(analyticsRepo.countDueWords(nowMs)).toBe(3);
-    expect(analyticsRepo.getVocabularyBreakdown(nowMs).dueNowCount).toBe(3);
+    expect(analyticsRepo.countDueWords(nowMs)).toBe(2);
+    expect(analyticsRepo.getVocabularyBreakdown(nowMs).dueNowCount).toBe(2);
   });
 
   test("AlphabetRepository returns letters sorted by Syriac/Latin order and parses nested examples", async () => {

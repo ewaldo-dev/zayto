@@ -1,5 +1,7 @@
 import { and, desc, gte, lte, SQL, sql } from "drizzle-orm";
 import { dailyActivity, srsCards } from "../../../db/schema";
+import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
+import { deriveMasteryStatus } from "../../../engine/srsMastery";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
 import {
@@ -18,7 +20,7 @@ import {
   ACTIVE_LEARNED_WORD_WHERE,
   ACTIVE_SCRIPT_CARD_WHERE,
   ACTIVE_WORD_CARD_WHERE,
-  queryStrongWordMastery,
+  queryPillarCounts,
 } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 
@@ -98,10 +100,11 @@ export class AnalyticsRepository extends BaseRepository {
     let dueNowCount = 0;
     let msSum = 0;
     let msCount = 0;
-    const strongMastery = queryStrongWordMastery(this.db, nowMs);
+    const pillarCounts = queryPillarCounts(this.db);
+    const policy = getSrsItemPolicy("word");
 
     for (const c of cards) {
-      const mastery = strongMastery.get(c.itemId);
+      const mastery = deriveMasteryStatus(c, pillarCounts.get(c.itemId) ?? 0, policy, nowMs);
       const isLearned = isWordLearnedForCurriculum(c.repetitions, c.meaningQualified);
       if (c.status === "new" || !isLearned) newCount += 1;
       else if (mastery === "mastered") masteredCount += 1;

@@ -1,4 +1,4 @@
-import type { SrsCardRow, SrsStatus } from "../db/schema";
+import type { LegacySrsStatus, SrsCardRow, SrsStatus } from "../db/schema";
 import { retrievability } from "./fsrs5";
 import { getElapsedDays } from "./srs";
 import {
@@ -7,14 +7,16 @@ import {
   type SrsItemPolicy,
 } from "./srsItemPolicy";
 
-export type MasteryStatus = SrsStatus | "almost_mastered";
+export type MasteryStatus = SrsStatus | "almost_mastered" | "mastered";
 
 /**
  * Mastery depends on today's recall chance, so it is derived on read and never stored. An item
  * with a strong memory that still misses a skill pillar is `almost_mastered`.
  */
 export function deriveMasteryStatus(
-  card: Pick<SrsCardRow, "status" | "stability" | "lastReviewedAt" | "intervalDays">,
+  card: Pick<SrsCardRow, "stability" | "lastReviewedAt" | "intervalDays"> & {
+    status: LegacySrsStatus;
+  },
   validPillarCount: number,
   policy: SrsItemPolicy,
   nowMs: number

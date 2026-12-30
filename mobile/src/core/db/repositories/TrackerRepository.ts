@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lt, or, SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   alphabetLetters,
   dailyActivity,
@@ -14,19 +14,16 @@ import {
 import { getElapsedDays } from "../../../engine/srs";
 import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
-import { isSameLocalDay, toLocalIsoDate } from "../../utils/localDate";
+import { isSameLocalDay } from "../../utils/localDate";
+import {
+  countActiveDays,
+  queryQuickStats,
+  queryStatsSnapshot,
+  TrackerStats,
+} from "./activityStatsQueries";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
-
-const STREAK_BATCH_SIZE = 60;
-
-/** Any XP, answered item, or finished lesson makes a day active for streaks and reminders. */
-export const ACTIVE_DAY_WHERE = or(
-  gt(dailyActivity.xpEarned, 0),
-  gt(dailyActivity.reviewsCompleted, 0),
-  gt(dailyActivity.lessonsCompleted, 0)
-);
 
 export interface TrackerAttemptInput {
   itemId: string;
@@ -85,21 +82,6 @@ export interface TrackerActivityInput {
   reviewsCompleted: number;
   lessonsCompleted: number;
   xpEarned: number;
-}
-
-export interface TrackerStats {
-  totalXp: number;
-  todayXp: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastActiveDateIso: string | null;
-}
-
-function addDaysIso(iso: string, deltaDays: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + deltaDays);
-  return toLocalIsoDate(dt);
 }
 
 function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
@@ -323,119 +305,21 @@ export class TrackerRepository extends BaseRepository {
 
   /** Full stats snapshot including the longest streak across all history. */
   getStatsSnapshot(todayIso: string): TrackerStats {
-    const streaks = this.readStreaks(todayIso, true);
-    return {
-      totalXp: this.readTotalXp(),
-      todayXp: this.readTodayXp(todayIso),
-      currentStreak: streaks.currentStreak,
-      longestStreak: streaks.longestStreak,
-      lastActiveDateIso: streaks.lastActiveDateIso,
-    };
+    return queryStatsSnapshot(this.db, todayIso);
   }
 
-  /**
-   * Cheap per-answer snapshot: stops scanning at the first gap after the active streak.
-   * Longest streak is reported as the current streak so callers keep their stored maximum.
-   */
+  /** Cheap per-answer snapshot; see `queryQuickStats`. */
   getQuickStats(todayIso: string): TrackerStats {
-    const streaks = this.readStreaks(todayIso, false);
-    return {
-      totalXp: this.readTotalXp(),
-      todayXp: this.readTodayXp(todayIso),
-      currentStreak: streaks.currentStreak,
-      longestStreak: streaks.currentStreak,
-      lastActiveDateIso: streaks.lastActiveDateIso,
-    };
-  }
-
-  private readTotalXp(): number {
-    const row = this.db
-      .select({ total: sql<number>`coalesce(sum(${dailyActivity.xpEarned}), 0)` })
-      .from(dailyActivity)
-      .get();
-    return Number(row?.total ?? 0);
-  }
-
-  private readTodayXp(todayIso: string): number {
-    const row = this.db
-      .select({ xpEarned: dailyActivity.xpEarned })
-      .from(dailyActivity)
-      .where(eq(dailyActivity.dateIso, todayIso))
-      .get();
-    return row?.xpEarned ?? 0;
+    return queryQuickStats(this.db, todayIso);
   }
 
   public countActiveLearningDays(): number {
-    return this.countDays(ACTIVE_DAY_WHERE);
+    return countActiveDays(this.db);
   }
 
   /** Counts distinct active days after the local day of `moment`; that day itself is excluded. */
   public countActiveLearningDaysAfter(moment: Date): number {
-    return this.countDays(and(gt(dailyActivity.dateIso, toLocalIsoDate(moment)), ACTIVE_DAY_WHERE));
-  }
-
-  private countDays(where: SQL | undefined): number {
-    const row = this.db
-      .select({ count: sql<number>`count(*)` })
-      .from(dailyActivity)
-      .where(where)
-      .get();
-    return Number(row?.count ?? 0);
-  }
-
-  /**
-   * The newest practice day may be tomorrow: after a trip west the local day starts over. Later
-   * days only come from a wrong device clock and are skipped, or they would block the streak.
-   */
-  private readStreaks(
-    todayIso: string,
-    includeLongest: boolean
-  ): { currentStreak: number; longestStreak: number; lastActiveDateIso: string | null } {
-    const yesterdayIso = addDaysIso(todayIso, -1);
-
-    let cursorIso = addDaysIso(todayIso, 2);
-    let previousDate: string | null = null;
-    let run = 0;
-    let longestStreak = 0;
-    let currentStreak = 0;
-    let headConnected = false;
-    let lastActiveDateIso: string | null = null;
-
-    scan: for (;;) {
-      const rows: { dateIso: string }[] = this.db
-        .select({ dateIso: dailyActivity.dateIso })
-        .from(dailyActivity)
-        .where(and(ACTIVE_DAY_WHERE, lt(dailyActivity.dateIso, cursorIso)))
-        .orderBy(desc(dailyActivity.dateIso))
-        .limit(STREAK_BATCH_SIZE)
-        .all();
-      if (rows.length === 0) break;
-
-      for (const row of rows) {
-        if (previousDate === null) {
-          lastActiveDateIso = row.dateIso;
-          headConnected = row.dateIso >= yesterdayIso;
-          if (headConnected) currentStreak = 1;
-          run = 1;
-        } else if (row.dateIso === addDaysIso(previousDate, -1)) {
-          run += 1;
-          if (headConnected) currentStreak += 1;
-        } else {
-          headConnected = false;
-          run = 1;
-        }
-
-        if (run > longestStreak) longestStreak = run;
-        previousDate = row.dateIso;
-
-        if (!includeLongest && !headConnected) break scan;
-      }
-
-      if (rows.length < STREAK_BATCH_SIZE) break;
-      cursorIso = rows[rows.length - 1].dateIso;
-    }
-
-    return { currentStreak, longestStreak, lastActiveDateIso };
+    return countActiveDays(this.db, moment);
   }
 
   /**

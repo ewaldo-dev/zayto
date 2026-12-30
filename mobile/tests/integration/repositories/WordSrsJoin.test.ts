@@ -54,7 +54,7 @@ describe("word SRS joins require item_type = 'word'", () => {
         {
           itemId: "w_collision",
           itemType: "sentence",
-          status: "mastered",
+          status: "review",
           repetitions: 5,
           lapses: 99,
           meaningQualified: 1,

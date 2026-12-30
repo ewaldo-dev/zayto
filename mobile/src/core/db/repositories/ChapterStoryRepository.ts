@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, like, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, like, ne, notInArray, sql } from "drizzle-orm";
 import {
   dailyActivity,
   SentenceKind,
@@ -10,6 +10,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { ACTIVE_LEARNED_WORD_WHERE } from "./srsCardQueries";
 import { toLocalIsoDate } from "../../utils/localDate";
 
 const EXCLUDED_STORY_KINDS: readonly SentenceKind[] = [
@@ -180,14 +181,7 @@ export class ChapterStoryRepository extends BaseRepository {
       .select({ wordId: srsCards.itemId })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(
-        and(
-          eq(srsCards.itemType, "word"),
-          eq(srsCards.meaningQualified, 1),
-          gte(srsCards.repetitions, 1),
-          ne(words.priorityTier, 3)
-        )
-      )
+      .where(and(ACTIVE_LEARNED_WORD_WHERE, ne(words.priorityTier, 3)))
       .all();
     return new Set(rows.map((r) => r.wordId));
   }

@@ -555,7 +555,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(readLetterMastery(db, "letter_low")).toBe("review");
   });
 
-  test("logs dialogue attempts, updates sentence practice and honours skipSrsCardUpdate", async () => {
+  test("logs dialogue attempts, updates sentence practice and honours skipSentencePractice", async () => {
     const db = await setupDb();
 
     const xp = await recordDialogueAttempt(true, {
@@ -573,7 +573,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
       sentenceId: "sent_1",
       responseTimeMs: 2000,
       skillPillar: "grammar_roots",
-      skipSrsCardUpdate: true,
+      skipSentencePractice: true,
     });
 
     expect(db.select().from(sentencePractice).all()).toEqual(practice);

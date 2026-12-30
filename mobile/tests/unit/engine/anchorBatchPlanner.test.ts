@@ -86,7 +86,7 @@ describe("planAnchorGuidedBatch", () => {
       priorKnownWordIds: [],
       dialogueSentences: [anchor],
       sentenceWordLinks: links,
-      sentenceSrsStates: {},
+      sentencePracticeStates: {},
     });
 
     expect(plan.anchorSentenceId).toBe("s_anchor");
@@ -134,7 +134,7 @@ describe("planAnchorGuidedBatch", () => {
       priorKnownWordIds: [],
       dialogueSentences: [anchor],
       sentenceWordLinks: links,
-      sentenceSrsStates: {},
+      sentencePracticeStates: {},
       baseBatchSize: 4,
       maxAnchorBatchSize: 5,
     });
@@ -167,7 +167,7 @@ describe("planAnchorGuidedBatch", () => {
       priorKnownWordIds: [],
       dialogueSentences: [tier2Sentence],
       sentenceWordLinks: links,
-      sentenceSrsStates: {},
+      sentencePracticeStates: {},
     });
 
     // Must fall back to standard priority_tier order rather than letting tier-2 push tier-1 back
@@ -200,7 +200,7 @@ describe("planAnchorGuidedBatch", () => {
       priorKnownWordIds: [],
       dialogueSentences: [unrenderableAnchor],
       sentenceWordLinks: links,
-      sentenceSrsStates: {},
+      sentencePracticeStates: {},
       baseBatchSize: 4,
       maxAnchorBatchSize: 5,
     });

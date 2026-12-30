@@ -9,6 +9,7 @@ import {
 import {
   appMeta,
   SrsAttemptType,
+  SrsStatus,
   sentencePractice,
   SkillPillar,
   srsCards,
@@ -19,7 +20,7 @@ import {
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 
 type TestDb = Awaited<ReturnType<typeof createTestDrizzleDb>>["db"];
-type BackupCard = ProgressBackupPayload["srsCards"][number];
+type BackupCard = ProgressBackupPayload["srsCards"][number] & { status: SrsStatus };
 
 async function openRepo(): Promise<{ db: TestDb; repo: ProgressBackupRepository }> {
   const { db } = await createTestDrizzleDb();
@@ -252,7 +253,7 @@ describe("backup of pillars and sentence practice", () => {
         .insert(srsCards)
         .values([
           makeCard({ itemId: "l_1", itemType: "letter", intervalDays: 10, stability: 99 }),
-          makeCard({ itemId: "w_1", status: "mastered", intervalDays: 30, stability: 99 }),
+          makeCard({ itemId: "w_1", status: "mastered" as never, intervalDays: 30, stability: 99 }),
           makeCard({ itemId: "w_2", intervalDays: 0, repetitions: 0, totalCorrect: 1 }),
         ])
         .run();

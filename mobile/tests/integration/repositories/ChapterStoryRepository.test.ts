@@ -117,7 +117,7 @@ describe("ChapterStoryRepository against bundled surayt.db", () => {
           })
           .onConflictDoUpdate({
             target: schema.srsCards.itemId,
-            set: { repetitions: 3, meaningQualified: 1 },
+            set: { status: "review", repetitions: 3, meaningQualified: 1 },
           })
           .run();
       }

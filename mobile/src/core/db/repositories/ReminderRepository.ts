@@ -8,7 +8,7 @@ import {
 } from "../../../db/schema";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
-import { ACTIVE_DAY_WHERE } from "./TrackerRepository";
+import { ACTIVE_DAY_WHERE } from "./activityStatsQueries";
 
 /** Practice reminder choice and offer history of this device. Never backed up. */
 export const REMINDER_META_KEY = "practice_reminder_state";

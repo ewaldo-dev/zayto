@@ -150,14 +150,14 @@ export function restoreSnapshotInTransaction(
     }
   };
 
-  const memoryCards =
-    payload.srsModel === "fsrs5"
-      ? studiedCards
-      : studiedCards.map((card) =>
-          card.status === "new" || card.itemType === "sentence"
-            ? card
-            : { ...card, ...convertLegacyCard(card, getSrsItemPolicy(card.itemType).retention) }
-        );
+  const needsConversion = payload.srsModel !== "fsrs5";
+  const memoryCards = studiedCards.map((card) => ({
+    ...card,
+    status: card.status === "mastered" ? ("review" as const) : card.status,
+    ...(needsConversion && card.status !== "new" && card.itemType !== "sentence"
+      ? convertLegacyCard(card, getSrsItemPolicy(card.itemType).retention)
+      : {}),
+  }));
   insertChunked(memoryCards, (batch) => {
     tx.insert(srsCards)
       .values(batch)

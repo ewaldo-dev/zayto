@@ -13,7 +13,7 @@ const MIN_UNIQUE_MATCHES = 2;
 const MIN_COVERAGE_RATIO = 1.0;
 export const MAX_DISTRACTOR_WORD_DELTA = 3;
 
-export interface SentenceSrsSummary {
+export interface SentencePracticeSummary {
   lapses: number;
   correctStreak: number;
 }
@@ -29,7 +29,7 @@ export interface DialogueSelectionOptions {
   batchWordIds?: readonly string[];
   batchWordKeys?: readonly string[];
   sentenceWordLinks?: Readonly<Record<string, readonly SentenceWordLink[]>>;
-  sentenceStates?: Readonly<Record<string, SentenceSrsSummary>>;
+  sentenceStates?: Readonly<Record<string, SentencePracticeSummary>>;
   fallbackCandidates?: readonly SentenceRow[];
   /** Skip redundant eligibility/dedup passes when caller already filtered inputs. */
   alreadyFiltered?: boolean;
@@ -115,7 +115,7 @@ export function isSentenceShortEnough(
  * - After any lapse (lapses > 0): requires 3 consecutive clean hits (correctStreak >= 3).
  * Reads `sentence_practice`: sentences are contextual practice and have no SRS card or mastery.
  */
-export function isSentenceNeedingPractice(state?: SentenceSrsSummary): boolean {
+export function isSentenceNeedingPractice(state?: SentencePracticeSummary): boolean {
   if (!state) return true;
   if (state.lapses > 0) {
     return state.correctStreak < 3;
@@ -194,7 +194,7 @@ function scoreCandidates(
   knownIdSet: ReadonlySet<string>,
   batchIdSet: ReadonlySet<string>,
   sentenceWordLinks: Readonly<Record<string, readonly SentenceWordLink[]>> | undefined,
-  sentenceStates: Readonly<Record<string, SentenceSrsSummary>>,
+  sentenceStates: Readonly<Record<string, SentencePracticeSummary>>,
   requireUnmastered: boolean
 ): ScoredCandidate[] {
   const scored: ScoredCandidate[] = [];

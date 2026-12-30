@@ -51,7 +51,7 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
       skillPillar: "listening",
       sentence: { ...MOCK_SENTENCE },
       options: [],
-      deferredSrsUpdate: true,
+      defersSentencePractice: true,
     };
 
     const d2Step: LessonStep = {
@@ -87,14 +87,14 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
       sentenceId: "s_pair_1",
       responseTimeMs: 2500,
       skillPillar: "listening",
-      skipSrsCardUpdate: true,
+      skipSentencePractice: true,
       xpReward: 0,
     });
     expect(mockedRecordDialogueAttempt).toHaveBeenNthCalledWith(2, true, {
       sentenceId: "s_pair_1",
       responseTimeMs: 3200,
       skillPillar: "grammar_roots",
-      srsCardIsCorrect: true,
+      dialogueIsCorrect: true,
     });
   });
 
@@ -132,7 +132,7 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
         sentenceId: "s_pair_missing",
         responseTimeMs: 2100,
         skillPillar: "grammar_roots",
-        srsCardIsCorrect: false,
+        dialogueIsCorrect: false,
       });
     } finally {
       warnSpy.mockRestore();

@@ -202,14 +202,14 @@ export interface RecordDialogueAttemptOptions {
   xpReward?: number;
   skillPillar?: SkillPillar;
   /** When true, only logs the step and books XP, so D1 and D2 count as one practice. */
-  skipSrsCardUpdate?: boolean;
+  skipSentencePractice?: boolean;
   /** Composite outcome of the whole dialogue (d1Correct && d2Correct). */
-  srsCardIsCorrect?: boolean;
+  dialogueIsCorrect?: boolean;
 }
 
 /**
  * Persists a completed dialogue listening (D1) or sentence build (D2) question to SQLite:
- * - Updates sentence_practice unless skipSrsCardUpdate is true, and always logs the step with
+ * - Updates sentence_practice unless skipSentencePractice is true, and always logs the step with
  *   its skillPillar ("listening" or "grammar_roots"). Sentences never become SRS cards.
  * - Grants XP via daily_activity (10 XP in lessons, 0 XP in exams where exam XP applies).
  */
@@ -232,9 +232,9 @@ export async function recordDialogueAttempt(
       isCorrect,
       responseTimeMs,
       rating: deriveAutomaticRating(isCorrect, false),
-      practiceIsCorrect: options?.skipSrsCardUpdate
+      practiceIsCorrect: options?.skipSentencePractice
         ? null
-        : (options?.srsCardIsCorrect ?? isCorrect),
+        : (options?.dialogueIsCorrect ?? isCorrect),
       writeActivity,
       nowMs,
       todayIso,

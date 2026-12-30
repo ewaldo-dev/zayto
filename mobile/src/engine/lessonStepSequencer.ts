@@ -149,7 +149,7 @@ export function buildLessonSteps(
       skillPillar: "listening",
       dialogueContextLabel: d1ContextLabel,
       isFallbackDialogue: isFallbackSentence,
-      deferredSrsUpdate: hasD2,
+      defersSentencePractice: hasD2,
     });
   }
 

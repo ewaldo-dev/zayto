@@ -1,4 +1,4 @@
-import { SrsAttemptType, SrsCardRow, SrsStatus } from "../db/schema";
+import { LegacySrsStatus, SrsAttemptType, SrsCardRow, SrsStatus } from "../db/schema";
 import {
   FsrsGrade,
   initialMemory,
@@ -140,8 +140,8 @@ export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculation
 
 export type LegacyCardState = Pick<
   SrsCardRow,
-  "status" | "intervalDays" | "repetitions" | "totalCorrect" | "lastReviewedAt" | "nextReviewAt"
->;
+  "intervalDays" | "repetitions" | "totalCorrect" | "lastReviewedAt" | "nextReviewAt"
+> & { status: LegacySrsStatus };
 
 export type ConvertedCardState = Pick<
   SrsCardRow,

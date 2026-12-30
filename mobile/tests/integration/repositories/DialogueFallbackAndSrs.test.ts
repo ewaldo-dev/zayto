@@ -254,7 +254,7 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
           batchWordKeys: round!.batchWordKeys,
           sentenceWordLinks: round!.sentenceWordLinks,
           fallbackCandidates: round!.fallbackDialogueSentences,
-          sentenceStates: round!.sentenceSrsStates,
+          sentenceStates: round!.sentencePracticeStates,
         }
       );
       expect(firstPick?.isFallback).toBe(true);
@@ -272,15 +272,15 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
           batchWordKeys: roundAfterMastery!.batchWordKeys,
           sentenceWordLinks: roundAfterMastery!.sentenceWordLinks,
           fallbackCandidates: roundAfterMastery!.fallbackDialogueSentences,
-          sentenceStates: roundAfterMastery!.sentenceSrsStates,
+          sentenceStates: roundAfterMastery!.sentencePracticeStates,
         }
       );
       expect(secondPick).toBeNull();
 
-      // getSentenceSrsStates handles > 1000 IDs cleanly without SQLite bind-parameter limits
+      // getSentencePracticeStates handles > 1000 IDs cleanly without SQLite bind-parameter limits
       const manyIds = Array.from({ length: 1200 }, (_, i) => `s_bulk_${i}`);
       manyIds.push("s_prior_1");
-      expect(lessonRepo.getSentenceSrsStates(manyIds)["s_prior_1"]?.correctStreak).toBe(2);
+      expect(lessonRepo.getSentencePracticeStates(manyIds)["s_prior_1"]?.correctStreak).toBe(2);
     } finally {
       sqlDb.close();
     }

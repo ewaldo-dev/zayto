@@ -214,7 +214,7 @@ describe("Block D dialogue listening gate and 0-unknown-core selection", () => {
 
     const d1Step = steps[d1Idx];
     const d2Step = steps[d2Idx];
-    expect(d1Step.type === "dialogue_listen" && d1Step.deferredSrsUpdate).toBe(true);
+    expect(d1Step.type === "dialogue_listen" && d1Step.defersSentencePractice).toBe(true);
     expect(d2Step.type === "sentence_build" && d2Step.pairedWithDialogueListen).toBe(true);
     expect(isSentenceLessonStep(d1Step)).toBe(true);
     expect(isSentenceLessonStep(d2Step)).toBe(true);

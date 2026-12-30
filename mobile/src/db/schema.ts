@@ -236,7 +236,9 @@ export const lessonExercises = sqliteTable("lesson_exercises", {
   itemsJson: text("items_json").notNull().default("[]"),
 });
 
-export type SrsStatus = "new" | "learning" | "review" | "mastered";
+export type SrsStatus = "new" | "learning" | "review";
+/** Cards and backups from before FSRS-5 stored mastery, which is now derived on read. */
+export type LegacySrsStatus = SrsStatus | "mastered";
 export type SrsItemType = "word" | "sentence" | "conjugation" | "letter" | "vowel";
 /** How an answer relates to the planned reviews; only `scheduled` answers drive planning. */
 export type SrsAttemptType = "scheduled" | "extra_practice" | "retry" | "contextual_practice";
@@ -248,6 +250,7 @@ export const srsCards = sqliteTable(
     itemId: text("item_id").primaryKey().notNull(),
     itemType: text("item_type").$type<SrsItemType>().notNull().default("word"),
     status: text("status").$type<SrsStatus>().notNull().default("new"),
+    /** SM-2 leftover: unused, but NOT NULL in shipped databases and read by older app versions. */
     easinessFactor: real("easiness_factor").notNull().default(2.5),
     stability: real("stability").notNull().default(0.0),
     difficulty: real("difficulty").notNull().default(5.0),

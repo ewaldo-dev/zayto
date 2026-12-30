@@ -164,12 +164,12 @@ describe("review audit trail", () => {
 });
 
 describe("sentence practice", () => {
-  const step = (isCorrect: boolean, srsCardIsCorrect?: boolean, skipSrsCardUpdate = false) =>
+  const step = (isCorrect: boolean, dialogueIsCorrect?: boolean, skipSentencePractice = false) =>
     recordDialogueAttempt(isCorrect, {
       sentenceId: "s_1",
       skillPillar: "listening",
-      srsCardIsCorrect,
-      skipSrsCardUpdate,
+      dialogueIsCorrect,
+      skipSentencePractice,
     });
   const practice = () =>
     db

@@ -5,7 +5,7 @@ import type {
   SpeakingStatus,
   SrsAttemptType,
   SrsItemType,
-  SrsStatus,
+  LegacySrsStatus,
   StudyMilestoneStatus,
 } from "../../db/schema";
 import { parseOnboardingPreferences } from "../preferences/onboardingPreferencesModel";
@@ -84,7 +84,7 @@ export type ProgressBackupInspection =
 export interface BackupSrsCardRecord {
   itemId: string;
   itemType: SrsItemType;
-  status: SrsStatus;
+  status: LegacySrsStatus;
   easinessFactor: number;
   stability: number;
   difficulty: number;
@@ -189,7 +189,7 @@ const VALID_ATTEMPT_TYPES = new Set<SrsAttemptType>([
   "retry",
   "contextual_practice",
 ]);
-const VALID_SRS_STATUSES = new Set<SrsStatus>(["new", "learning", "review", "mastered"]);
+const VALID_SRS_STATUSES = new Set<LegacySrsStatus>(["new", "learning", "review", "mastered"]);
 const VALID_SKILL_PILLARS = new Set<SkillPillar>([
   "serto_reading",
   "listening",
@@ -242,8 +242,8 @@ function parseSrsCard(raw: unknown): BackupSrsCardRecord | null {
   const itemType = VALID_SRS_ITEM_TYPES.has(raw.itemType as SrsItemType)
     ? (raw.itemType as SrsItemType)
     : "word";
-  const status = VALID_SRS_STATUSES.has(raw.status as SrsStatus)
-    ? (raw.status as SrsStatus)
+  const status = VALID_SRS_STATUSES.has(raw.status as LegacySrsStatus)
+    ? (raw.status as LegacySrsStatus)
     : "new";
   return {
     itemId,

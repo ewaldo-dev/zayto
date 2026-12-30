@@ -115,7 +115,6 @@ export {
   TrackerActivityInput,
   TrackerCardDecision,
   TrackerDialogueAttemptInput,
-  TrackerStats,
   ComputeNextCard,
 } from "./TrackerRepository";
 export {
@@ -158,3 +157,4 @@ export const saveOfferRepository = new SaveOfferRepository();
 export const storeReviewRepository = new StoreReviewRepository();
 export const trackerRepository = new TrackerRepository();
 export const userPreferencesRepository = new UserPreferencesRepository();
+export type { TrackerStats } from "./activityStatsQueries";
