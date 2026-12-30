@@ -1,7 +1,7 @@
 import { Dimensions, Linking, StyleSheet } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import * as Haptics from "expo-haptics";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { LEGAL_URLS, LEGAL_VERSION } from "../../../src/core/config/legalUrls";
 import {
   applyUserPreferencesPatch,
@@ -170,6 +170,20 @@ describe("OnboardingScreen", () => {
       getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden").props
         .accessibilityState
     ).toEqual({ checked: false });
+  });
+
+  test("credits the course source on step 1 only", async () => {
+    const { getByLabelText, getByText, queryByTestId } = await render(<OnboardingScreen />);
+
+    expect(
+      getByText(
+        "Met dank aan Šlomo Surayt en Prof. Dr. Shabo Talay. Een belangrijk deel van het lesmateriaal en de audio komt uit hun cursus."
+      )
+    ).toBeTruthy();
+
+    await fireEvent.press(getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden"));
+    await fireEvent.press(getByText("Akkoord en doorgaan"));
+    expect(queryByTestId("onboarding-source-credit")).toBeNull();
   });
 
   test("shows only legal consent step for existing users and returns to dashboard without overwriting preferences", async () => {
@@ -575,6 +589,12 @@ describe("OnboardingScreen", () => {
     expect(topRowStyle.minHeight).toBe(44);
     expect(queryByTestId("onboarding-trust-card")).toBeNull();
     expect(bottomDockStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth);
+    expect(StyleSheet.flatten(getByTestId("onboarding-source-credit").props.style).marginTop).toBe(
+      12
+    );
+    expect(
+      within(getByTestId("onboarding-bottom-dock")).getByText("Akkoord en doorgaan")
+    ).toBeTruthy();
     dimsSpy.mockRestore();
   });
 
