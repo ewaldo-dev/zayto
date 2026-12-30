@@ -1,8 +1,9 @@
-import { render } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
 import ReadingDetailScreen from "../../../src/features/reading/ReadingDetailScreen";
 
 let mockId = "reading_1";
+let mockStoryState = {};
 const mockMounted = jest.fn();
 const mockUnmounted = jest.fn();
 
@@ -32,7 +33,7 @@ jest.mock("../../../src/features/reading/hooks/useReadingDetailController", () =
       mockMounted(id);
       return () => mockUnmounted(id);
     }, []);
-    return { story: null };
+    return { story: null, ...mockStoryState };
   },
 }));
 
@@ -43,5 +44,24 @@ describe("ReadingDetailScreen", () => {
     await view.rerender(<ReadingDetailScreen />);
     expect(mockUnmounted).toHaveBeenCalledWith("reading_1");
     expect(mockMounted).toHaveBeenLastCalledWith("reading_2");
+  });
+
+  test.each([
+    [false, "Markeer als gelezen", undefined],
+    [true, "Gelezen", "Tik om dit ongedaan te maken"],
+  ])("labels the read button when completed is %s", async (isCompleted, label, hint) => {
+    mockStoryState = {
+      story: { id: "reading_1", sourceSection: "3.1", glossary: [], exercises: [] },
+      isCompleted,
+      viewMode: "full",
+      scriptMode: "both",
+      alignedParagraphs: [],
+      audioParaIndices: [],
+      playbackSnapshot: { activeItemId: null, status: "idle" },
+    };
+    await render(<ReadingDetailScreen />);
+    const button = screen.getByRole("button", { name: label });
+    expect(button.props.accessibilityHint).toBe(hint);
+    expect(screen.queryByText(/XP/)).toBeNull();
   });
 });

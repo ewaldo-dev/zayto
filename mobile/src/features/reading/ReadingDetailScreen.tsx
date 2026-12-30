@@ -234,11 +234,8 @@ function ReadingDetailContent({ id }: { id: string }) {
 
         {isOnLastPage && (
           <SuryoyeButton
-            label={
-              ctrl.isCompleted
-                ? "Verhaal gelezen (tik om te wijzigen)"
-                : "Markeer verhaal als gelezen"
-            }
+            label={ctrl.isCompleted ? "Gelezen" : "Markeer als gelezen"}
+            accessibilityHint={ctrl.isCompleted ? "Tik om dit ongedaan te maken" : undefined}
             variant={ctrl.isCompleted ? "growth" : "secondary"}
             onPress={ctrl.handleToggleCompleted}
             icon={ctrl.isCompleted ? CheckCircle2 : Circle}

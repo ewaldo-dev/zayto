@@ -7,6 +7,7 @@ import { LessonRepository } from "./LessonRepository";
 import { ProgressBackupRepository } from "./ProgressBackupRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
+import { ReadingProgressRepository } from "./ReadingProgressRepository";
 import { ReminderRepository } from "./ReminderRepository";
 import { SaveOfferRepository } from "./SaveOfferRepository";
 import { StoreReviewRepository } from "./StoreReviewRepository";
@@ -119,6 +120,7 @@ export {
   ReminderPreset,
   ReminderState,
 } from "./ReminderRepository";
+export { ReadingProgressRepository } from "./ReadingProgressRepository";
 export { SaveOfferRepository, SaveOfferState } from "./SaveOfferRepository";
 export {
   StoreReviewRepository,
@@ -139,6 +141,7 @@ export type {
 
 export const alphabetRepository = new AlphabetRepository();
 export const studyContentRepository = new StudyContentRepository();
+export const readingProgressRepository = new ReadingProgressRepository();
 export const examRepository = new ExamRepository();
 export const feedbackRepository = new FeedbackRepository();
 export const wordRepository = new WordRepository();

@@ -13,6 +13,7 @@ import {
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
+  readingProgressRepository,
   ReadingTextItem,
   studyContentRepository,
 } from "../../../core/db/repositories";
@@ -55,17 +56,17 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
     setSearchQuery("");
   }
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
-    mode === "readings" ? studyContentRepository.getCompletedReadingIds() : new Set()
+    mode === "readings" ? readingProgressRepository.getCompletedReadingIds() : new Set()
   );
   const [bookmarks, setBookmarks] = useState<Record<string, number>>(() =>
-    mode === "readings" ? studyContentRepository.getAllReadingBookmarks() : {}
+    mode === "readings" ? readingProgressRepository.getAllReadingBookmarks() : {}
   );
 
   useFocusEffect(
     useCallback(() => {
       if (mode !== "readings") return;
-      setCompletedIds(studyContentRepository.getCompletedReadingIds());
-      setBookmarks(studyContentRepository.getAllReadingBookmarks());
+      setCompletedIds(readingProgressRepository.getCompletedReadingIds());
+      setBookmarks(readingProgressRepository.getAllReadingBookmarks());
     }, [mode])
   );
 

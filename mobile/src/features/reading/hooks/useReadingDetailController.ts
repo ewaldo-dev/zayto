@@ -8,13 +8,16 @@ import {
 import {
   ReadingGlossaryItem,
   ReadingParagraphItem,
+  readingProgressRepository,
   ReadingScriptMode,
   ReadingTextItem,
   ReadingViewMode,
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import { markProgressBackupDirty } from "../../../core/backup/progressBackupService";
 import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
+import { recordStoryCompletionRewards } from "../../../engine/tracker";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
 import {
   AlignedSentencePair,
@@ -80,7 +83,7 @@ export function useReadingDetailController(
   const initialPrefs = useMemo(() => studyContentRepository.getReadingPreferences(), []);
   const initialBookmark = useMemo(() => {
     if (!id || alignedParagraphs.length === 0) return 0;
-    const saved = studyContentRepository.getReadingBookmark(id);
+    const saved = readingProgressRepository.getReadingBookmark(id);
     return Math.min(saved, Math.max(0, alignedParagraphs.length - 1));
   }, [id, alignedParagraphs.length]);
 
@@ -97,7 +100,7 @@ export function useReadingDetailController(
   const [selectedGlossary, setSelectedGlossary] = useState<ReadingGlossaryItem | null>(null);
   const [activeParaNums, setActiveParaNums] = useState<number[] | null>(null);
   const [isCompleted, setIsCompleted] = useState<boolean>(() =>
-    id ? studyContentRepository.getCompletedReadingIds().has(id) : false
+    id ? readingProgressRepository.getCompletedReadingIds().has(id) : false
   );
 
   const audioIndex = useMemo(() => {
@@ -123,7 +126,7 @@ export function useReadingDetailController(
       const clamped = Math.max(0, Math.min(alignedParagraphs.length - 1, nextIdx));
       if (!story) return clamped;
       setCurrentParaIdx(clamped);
-      studyContentRepository.setReadingBookmark(story.id, clamped);
+      readingProgressRepository.setReadingBookmark(story.id, clamped);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
       return clamped;
     },
@@ -207,8 +210,14 @@ export function useReadingDetailController(
 
   const handleToggleCompleted = () => {
     if (!story) return;
-    const next = studyContentRepository.toggleReadingCompleted(story.id);
+    const next = !isCompleted;
+    const awardedXp = readingProgressRepository.setReadingCompleted(story.id, next);
     setIsCompleted(next);
+    if (awardedXp > 0) {
+      recordStoryCompletionRewards(awardedXp);
+    } else {
+      markProgressBackupDirty();
+    }
     if (next) {
       triggerNotificationHaptic("success");
     } else {

@@ -3,7 +3,7 @@ import { StudyContentRepository } from "../../../src/core/db/repositories";
 import { ONBOARDING_PREFS_META_KEY } from "../../../src/core/preferences/userPreferencesModel";
 import { appMeta, grammarSections } from "../../../src/db/schema";
 
-describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise progress)", () => {
+describe("StudyContentRepository (Surcofo, preferences, exercise progress)", () => {
   test("getSurcofoSections sorts 4.x sections numerically and getGrammarSectionById resolves by id", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new StudyContentRepository(db as any);
@@ -50,19 +50,6 @@ describe("StudyContentRepository (Surcofo, bookmarks, preferences, exercise prog
     expect(surcofo.map((s) => s.sourceSection)).toEqual(["4.2", "4.10"]);
     expect(repo.getGrammarSectionById("surcofo_2")?.titleNl).toBe("Voornaamwoorden");
     expect(repo.getGrammarSectionById("missing")).toBeNull();
-  });
-
-  test("reading bookmarks persist, clamp negatives, and list via getAllReadingBookmarks", async () => {
-    const { db } = await createTestDrizzleDb();
-    const repo = new StudyContentRepository(db as any);
-
-    expect(repo.getReadingBookmark("read_01")).toBe(0);
-    repo.setReadingBookmark("read_01", 4);
-    repo.setReadingBookmark("read_02", -3);
-
-    expect(repo.getReadingBookmark("read_01")).toBe(4);
-    expect(repo.getReadingBookmark("read_02")).toBe(0);
-    expect(repo.getAllReadingBookmarks()).toEqual({ read_01: 4, read_02: 0 });
   });
 
   test("reading preferences return defaults, merge partial updates, and recover from invalid JSON", async () => {

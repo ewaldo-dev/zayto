@@ -133,7 +133,7 @@ describe("StudyContentRepository queries (in-memory sql.js)", () => {
     expect(contentRepo.getWordIdsWithConjugations().has(SAMPLE_WORDS[0].id)).toBe(true);
   });
 
-  test("StudyContentRepository persists alphabet quiz best score and reading milestones", async () => {
+  test("StudyContentRepository persists alphabet quiz best score and script lesson milestones", async () => {
     const { db } = await createTestDrizzleDb();
     const contentRepo = new StudyContentRepository(db as any);
 
@@ -143,18 +143,6 @@ describe("StudyContentRepository queries (in-memory sql.js)", () => {
     // Lower subsequent score preserves the historical highest score
     expect(contentRepo.recordAlphabetQuizScore(80)).toBe(90);
     expect(contentRepo.getAlphabetQuizBestScore()).toBe(90);
-
-    expect(contentRepo.getCompletedReadingIds().size).toBe(0);
-    expect(contentRepo.toggleReadingCompleted("read_3_1")).toBe(true);
-    expect(contentRepo.toggleReadingCompleted("read_3_2")).toBe(true);
-    expect(Array.from(contentRepo.getCompletedReadingIds()).sort()).toEqual([
-      "read_3_1",
-      "read_3_2",
-    ]);
-
-    // Toggling an already completed reading marks it unread
-    expect(contentRepo.toggleReadingCompleted("read_3_1")).toBe(false);
-    expect(Array.from(contentRepo.getCompletedReadingIds())).toEqual(["read_3_2"]);
 
     // Script lesson milestones: < 80% stays in_progress, >= 80% completes and preserves bestScore
     const failRun = contentRepo.recordScriptLessonCompletion("script_01_letters_a", 65);

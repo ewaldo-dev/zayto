@@ -257,7 +257,8 @@ export class ProgressBackupRepository extends BaseRepository {
       .select({
         count: sql<number>`count(*)`,
         score: sql<number>`coalesce(sum(${studyMilestones.bestScore}), 0)`,
-        maxAt: sql<number>`coalesce(max(${studyMilestones.completedAt}), 0)`,
+        completedAt: sql<number>`coalesce(sum(case when ${studyMilestones.status} = 'completed'
+          then ${studyMilestones.completedAt} end), 0)`,
       })
       .from(studyMilestones)
       .get();
