@@ -233,6 +233,18 @@ describe("retries", () => {
     expect(next).toEqual({ ...stored, repetitions: 1, avgResponseMs: 1700 });
   });
 
+  test("no attempt leaves a correctly answered card at zero repetitions", () => {
+    // `planHiddenCardRevival` relies on this: such a card can only come from the old model.
+    for (const attemptType of ["scheduled", "extra_practice", "retry"] as const) {
+      for (const rating of [1, 2, 3] as const) {
+        for (const start of [makeCard(), lapsed, makeReviewedCard(20, 5)]) {
+          const next = transition(start, { attemptType, rating });
+          if (next.totalCorrect > 0) expect(next.repetitions).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
   test("a wrong retry changes nothing but the average response time", () => {
     const card = makeReviewedCard(20, 5);
     const next = transition(card, { attemptType: "retry", rating: 1 });
@@ -344,10 +356,9 @@ describe("convertLegacyCard", () => {
     expect(intervalForRetention(letter.stability, 0.95, 365)).toBe(10);
   });
 
-  test("gives a lapsed card the start value and makes it learned again", () => {
+  test("gives a lapsed card the start value", () => {
     const card = { ...legacy, status: "learning" as const, intervalDays: 0, repetitions: 0 };
-    expect(convertLegacyCard(card, 0.9)).toMatchObject({ stability: 0.40255, repetitions: 1 });
-    expect(convertLegacyCard({ ...card, totalCorrect: 0 }, 0.9).repetitions).toBe(0);
+    expect(convertLegacyCard(card, 0.9)).toMatchObject({ stability: 0.40255 });
   });
 
   test("replaces the stored mastered status and derives a missing review date", () => {

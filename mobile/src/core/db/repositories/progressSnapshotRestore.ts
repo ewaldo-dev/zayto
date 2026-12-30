@@ -9,6 +9,7 @@ import {
   srsCards,
   srsReviewLogs,
   studyMilestones,
+  words,
 } from "../../../db/schema";
 import {
   SRS_FSRS5_MIGRATED_META_KEY,
@@ -34,9 +35,10 @@ import {
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
-import { convertLegacyCard } from "../../../engine/srs";
+import { convertLegacyCard, isHiddenCard, planHiddenCardRevival } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
+import { isMeaningQualifyingPillar } from "./wordQualification";
 import {
   classifyReviewLogs,
   rebuildItemPillars,
@@ -151,11 +153,52 @@ export function restoreSnapshotInTransaction(
   };
 
   const needsConversion = payload.srsModel !== "fsrs5";
+  const tierByWordId = new Map(
+    tx
+      .select({ id: words.id, tier: words.priorityTier })
+      .from(words)
+      .all()
+      .map((row) => [row.id, row.tier])
+  );
+  // Cards the old model hid, by the same rules as `reviveHiddenCards`.
+  const loggedIds = new Set(payload.srsReviewLogs.map((log) => log.itemId));
+  const provenIds = new Set(
+    payload.srsReviewLogs
+      .filter((log) => log.isCorrect === 1 && isMeaningQualifyingPillar(log.skillPillar))
+      .map((log) => log.itemId)
+  );
+  const isProvenWord = (card: (typeof studiedCards)[number]) =>
+    card.itemType === "word" &&
+    card.totalCorrect > 0 &&
+    (provenIds.has(card.itemId) || !loggedIds.has(card.itemId));
+  const hidden = studiedCards.filter(
+    (card) => isHiddenCard(card) || (!card.meaningQualified && isProvenWord(card))
+  );
+  const revivedDueAt = new Map(
+    planHiddenCardRevival(
+      hidden.map((card) => ({
+        itemId: card.itemId,
+        priorityTier:
+          card.itemType === "word" && (card.meaningQualified || isProvenWord(card))
+            ? (tierByWordId.get(card.itemId) ?? null)
+            : null,
+        nextReviewAt: card.nextReviewAt,
+      })),
+      Date.now()
+    ).map((card) => [card.itemId, card.nextReviewAt])
+  );
   const memoryCards = studiedCards.map((card) => ({
     ...card,
     status: card.status === "mastered" ? ("review" as const) : card.status,
     ...(needsConversion && card.status !== "new" && card.itemType !== "sentence"
       ? convertLegacyCard(card, getSrsItemPolicy(card.itemType).retention)
+      : {}),
+    ...(revivedDueAt.has(card.itemId)
+      ? {
+          repetitions: Math.max(card.repetitions, 1),
+          meaningQualified: isProvenWord(card) ? 1 : card.meaningQualified,
+          nextReviewAt: revivedDueAt.get(card.itemId)!,
+        }
       : {}),
   }));
   insertChunked(memoryCards, (batch) => {

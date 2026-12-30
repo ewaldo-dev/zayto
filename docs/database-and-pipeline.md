@@ -152,7 +152,7 @@ erDiagram
 - **Registry:** `srs_cards.archived_at` marks cards whose content is gone, plus old sentence cards. Every start, content sync, and restore reconciles it. Counters and queues read active cards only, through the predicates in `srsCardQueries.ts`.
 - **Audit log:** `attempt_type` is `scheduled`, `extra_practice`, `retry`, or `contextual_practice` (sentences). Logs from before FSRS-5 have no memory state before and after.
 - **Pillars:** `srs_item_pillars` holds what was proven since the last lapse, so no query scans the log for it.
-- **Migration:** `prepareSrsStorage()` runs on native and web. Each data step is one transaction with a flag in `app_meta`; after a failure it runs again on the next start.
+- **Migration:** `prepareSrsStorage()` runs on native and web. Each data step is one transaction with a flag in `app_meta`; after a failure it runs again on the next start. It also brings back cards that the old model hid (overdue words ten per day). A failing database probe never imports the bundled asset over the existing file; only a damaged file is renamed aside and replaced (`damagedDatabase.ts`).
 
 ## Native vs. Web Database Initialization & `content_version` Sync
 

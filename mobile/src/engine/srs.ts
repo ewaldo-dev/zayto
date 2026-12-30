@@ -143,17 +143,17 @@ export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculation
 
 export type LegacyCardState = Pick<
   SrsCardRow,
-  "intervalDays" | "repetitions" | "totalCorrect" | "lastReviewedAt" | "nextReviewAt"
+  "intervalDays" | "lastReviewedAt" | "nextReviewAt"
 > & { status: LegacySrsStatus };
 
 export type ConvertedCardState = Pick<
   SrsCardRow,
-  "status" | "stability" | "difficulty" | "repetitions" | "lastReviewedAt"
+  "status" | "stability" | "difficulty" | "lastReviewedAt"
 >;
 
 /**
  * Gives a studied card from the SM-2 model its first FSRS state. The interval and due date stay
- * as they are. The old model reset `repetitions` on a lapse, which hid the word from review.
+ * as they are.
  */
 export function convertLegacyCard(card: LegacyCardState, retention: number): ConvertedCardState {
   const derivedReviewAt = card.nextReviewAt - card.intervalDays * MS_PER_DAY;
@@ -164,7 +164,51 @@ export function convertLegacyCard(card: LegacyCardState, retention: number): Con
         ? stabilityForInterval(card.intervalDays, retention)
         : initialMemory(1).stability,
     difficulty: NEUTRAL_DIFFICULTY,
-    repetitions: card.totalCorrect > 0 ? Math.max(1, card.repetitions) : card.repetitions,
     lastReviewedAt: card.lastReviewedAt ?? (derivedReviewAt > 0 ? derivedReviewAt : null),
   };
+}
+
+export interface HiddenCard {
+  itemId: string;
+  /** `null` for an item that returns to no word queue: it keeps its date and takes no day slot. */
+  priorityTier: number | null;
+  nextReviewAt: number;
+}
+
+const REVIVED_PER_DAY = 10;
+
+/**
+ * The old model reset `repetitions` on a lapse, which hid an answered card from review. This model
+ * never does, so such a card always comes from the old one. Letters and vowels stayed in review
+ * anyway. Overdue words return ten per day, so that an update does not bury the learner.
+ */
+export function planHiddenCardRevival(
+  cards: readonly HiddenCard[],
+  nowMs: number
+): { itemId: string; nextReviewAt: number }[] {
+  const tomorrow = getLocalMidnight(nowMs, 1);
+  let overdue = 0;
+  return [...cards]
+    .sort(
+      (a, b) =>
+        (a.priorityTier ?? 0) - (b.priorityTier ?? 0) ||
+        a.nextReviewAt - b.nextReviewAt ||
+        a.itemId.localeCompare(b.itemId)
+    )
+    .map(({ itemId, priorityTier, nextReviewAt }) => {
+      if (priorityTier === null || nextReviewAt >= tomorrow) return { itemId, nextReviewAt };
+      const day = Math.floor(overdue++ / REVIVED_PER_DAY);
+      return { itemId, nextReviewAt: day ? getLocalMidnight(nowMs, day) : nextReviewAt };
+    });
+}
+
+export function isHiddenCard(
+  card: Pick<SrsCardRow, "itemType" | "repetitions" | "totalCorrect"> & { status: LegacySrsStatus }
+): boolean {
+  return (
+    card.status !== "new" &&
+    card.itemType !== "sentence" &&
+    card.repetitions === 0 &&
+    card.totalCorrect > 0
+  );
 }
