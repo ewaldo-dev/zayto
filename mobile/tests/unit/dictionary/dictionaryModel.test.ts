@@ -287,7 +287,7 @@ describe("dictionaryModel", () => {
       offset: DICT_LAYOUT_HEIGHTS.quickLinks + DICT_LAYOUT_HEIGHTS.header,
     });
     expect(layouts[4]).toEqual({
-      length: DICT_LAYOUT_HEIGHTS.wordStacked,
+      length: 105,
       offset:
         DICT_LAYOUT_HEIGHTS.quickLinks +
         DICT_LAYOUT_HEIGHTS.header * 2 +

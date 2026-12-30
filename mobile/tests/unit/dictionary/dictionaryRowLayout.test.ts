@@ -23,20 +23,20 @@ const LONG = "het is tijd - het is tijd om te vertrekken en naar huis te gaan";
 
 describe("dictionary row layout", () => {
   test("counts lines on word boundaries and splits words that never fit", () => {
-    expect(countWrappedLines("", 10)).toBe(0);
-    expect(countWrappedLines("huis", 10)).toBe(1);
-    expect(countWrappedLines("het grote huis", 9)).toBe(2);
-    expect(countWrappedLines("aaaaaaaaaaaaaaaaaaaaaaaaa", 10)).toBe(3);
+    expect(countWrappedLines([], 1, 10)).toBe(0);
+    expect(countWrappedLines([4], 1, 10)).toBe(1);
+    expect(countWrappedLines([3, 5, 4], 1, 9)).toBe(2);
+    expect(countWrappedLines([25], 1, 10)).toBe(3);
   });
 
-  test("short words keep the compact and stacked heights", () => {
+  test("short words reserve one line per text", () => {
     expect(resolveDictionaryRowLayout(prepare("huis"), PHONE, "nl")).toEqual({
       isStacked: false,
       height: 62,
     });
     expect(resolveDictionaryRowLayout(prepare("steen", "ܩܰܫܳܐ ܆ ܓ̰ܶܕܳܐ"), PHONE, "nl")).toEqual({
       isStacked: true,
-      height: 118,
+      height: 98,
     });
   });
 
@@ -47,6 +47,25 @@ describe("dictionary row layout", () => {
     expect(height(320, 1)).toBeGreaterThanOrEqual(height(360, 1));
     expect(height(320, 2)).toBeGreaterThan(height(320, 1));
     expect(height(640, 1)).toBeLessThan(height(320, 1));
+  });
+
+  // Heights measured in Chromium with the bundled fonts.
+  test.each([
+    ["lerares", "ܡܰܠܦܳܢܝܬ݂ܐ", 320, 1, 98],
+    ["jullie maken, doen", "ܟܳܣܰܝܡܝܬܘ", 320, 1, 98],
+    ["zij bellen", "ܟܳܡܬܰܠܦܷܢܝ", 360, 1.3, 119],
+  ])("never breaks the Serto word of %s", (nl, serto, listWidth, fontScale, measuredHeight) => {
+    const layout = resolveDictionaryRowLayout(prepare(nl, serto), { listWidth, fontScale }, "nl");
+    expect(layout.isStacked).toBe(true);
+    expect(layout.height).toBeGreaterThanOrEqual(measuredHeight);
+    expect(layout.height).toBeLessThan(measuredHeight + 10);
+  });
+
+  test("keeps a long Serto word beside the text when the screen is wide enough", () => {
+    const item = prepare("lerares", "ܡܰܠܦܳܢܝܬ݂ܐ");
+    expect(resolveDictionaryRowLayout(item, { listWidth: 640, fontScale: 1 }, "nl").isStacked).toBe(
+      false
+    );
   });
 
   test("stacks a row when one word does not fit beside the Serto text", () => {

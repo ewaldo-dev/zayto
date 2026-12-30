@@ -15,51 +15,106 @@ export const DEFAULT_ROW_METRICS: DictionaryRowMetrics = { listWidth: 360, fontS
 export const DICT_ROW_MARGIN_BOTTOM = 7;
 
 const COMPACT_MIN_HEIGHT = DICT_LAYOUT_HEIGHTS.wordCompact - DICT_ROW_MARGIN_BOTTOM;
-const STACKED_MIN_HEIGHT = DICT_LAYOUT_HEIGHTS.wordStacked - DICT_ROW_MARGIN_BOTTOM;
 
 // Fixed space in `DictionaryWordRow` and its list, always counting the A-Z rail and the audio button.
 const LIST_PADDING = 16 + 46;
 const ROW_CHROME = 24 + 53;
 const ROW_VERTICAL_CHROME = 20;
-const COLUMN_GAPS = 16;
+const COMPACT_MARGIN = 8;
+const COLUMN_GAPS = COMPACT_MARGIN + 8;
 const STACKED_GAPS = 10;
 const MAX_SERTO_SHARE = 0.46;
 
-// Average glyph widths, on the wide side, so a row is sooner too tall than too short.
-const PRIMARY_CHAR_WIDTH = 9.3;
-const SECONDARY_CHAR_WIDTH = 7.4;
-const SERTO_CHAR_WIDTH = 11;
+const PRIMARY_FONT_SIZE = 15;
+const SECONDARY_FONT_SIZE = 13;
 const PRIMARY_LINE_HEIGHT = 20;
 const SECONDARY_LINE_HEIGHT = 18;
+const SERTO_FONT_SIZE = Number(getSertoTextStyle("sm").fontSize);
 const SERTO_LINE_HEIGHT = Number(getSertoTextStyle("sm").lineHeight);
 const SERTO_VERTICAL_PADDING = 4;
 const SERTO_SIDE_PADDING = 12;
-const SYRIAC_MARKS_RE = /[\u0730-\u074A\s]/g;
+/** The thin spaces that `padSertoText` puts around the text. */
+const SERTO_EDGE_SPACES_EM = 0.4;
 
-/** Lines that text takes when it breaks between words, or inside a word that never fits. */
-export function countWrappedLines(text: string, charsPerLine: number): number {
-  const limit = Math.max(1, Math.floor(charsPerLine));
+interface GlyphWidths {
+  narrow: RegExp;
+  wide: RegExp;
+  /** Widths in em of a narrow, a wide, and any other glyph. */
+  em: readonly [narrow: number, wide: number, other: number];
+  /** Room in em for the wider last letter of a word. */
+  wordEm: number;
+  spaceEm: number;
+}
+
+// Rounded up from the bundled Noto fonts, so a row is sooner too tall than too short.
+const LATIN_GLYPHS: GlyphWidths = {
+  narrow: /[ijlIJf.,:;!()'"\u2018\u2019/-]/,
+  wide: /[mwMWDGHNOQU\u2026]/,
+  em: [0.35, 0.9, 0.62],
+  wordEm: 0,
+  spaceEm: 0.27,
+};
+const SERTO_GLYPHS: GlyphWidths = {
+  narrow: /[\u0710\u0715\u0719\u071D\u0722\u0728\u072A]/,
+  wide: /[\u0713\u0714\u0717\u0721\u0723]/,
+  em: [0.33, 0.82, 0.6],
+  wordEm: 0.3,
+  spaceEm: 0.27,
+};
+/** Vowel signs and joiners that take no width of their own. */
+const COMBINING_MARKS_RE = /[\u0300-\u036F\u0730-\u074A\u200C\u200D]/g;
+
+function measureWords(text: string, glyphs: GlyphWidths, fontSize: number): number[] {
+  const [narrow, wide, other] = glyphs.em;
+  return text
+    .replace(COMBINING_MARKS_RE, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      let em = glyphs.wordEm;
+      for (const char of word) {
+        em += glyphs.narrow.test(char) ? narrow : glyphs.wide.test(char) ? wide : other;
+      }
+      return em * fontSize;
+    });
+}
+
+/** Lines that words take when they wrap between words, or inside a word that never fits. */
+export function countWrappedLines(
+  wordWidths: readonly number[],
+  spaceWidth: number,
+  maxWidth: number
+): number {
   let lines = 0;
-  let used = limit;
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    if (used + 1 + word.length <= limit) {
-      used += 1 + word.length;
+  let used = Infinity;
+  for (const width of wordWidths) {
+    if (used + spaceWidth + width <= maxWidth) {
+      used += spaceWidth + width;
       continue;
     }
-    const wordLines = Math.ceil(word.length / limit);
+    const wordLines = Math.max(1, Math.ceil(width / maxWidth));
     lines += wordLines;
-    used = word.length - (wordLines - 1) * limit;
+    used = width - (wordLines - 1) * maxWidth;
   }
   return lines;
 }
 
-function longestWordLength(text: string): number {
-  return Math.max(0, ...text.split(/\s+/).map((word) => word.length));
+/** One text of a row: whether each word fits a width, and how tall the text gets there. */
+function measureText(text: string, glyphs: GlyphWidths, fontSize: number, lineHeight: number) {
+  const words = measureWords(text, glyphs, fontSize);
+  const space = glyphs.spaceEm * fontSize;
+  return {
+    hasText: words.length > 0,
+    longestWord: Math.max(0, ...words),
+    lineWidth: words.reduce((sum, width) => sum + width, Math.max(0, words.length - 1) * space),
+    getHeight: (width: number) => countWrappedLines(words, space, width) * lineHeight,
+  };
 }
 
 /**
- * Estimates the height of a row before it renders. The list needs exact offsets for A-Z jumps, and
- * the row uses the same height as its minimum, so an estimate that is too low never cuts off text.
+ * Estimates the height of a row before it renders, so the list knows its offsets for A-Z jumps.
+ * The row uses the estimate as its minimum height. If the real text needs more, the row grows and
+ * nothing is cut off, but a jump can then land slightly beside its target.
  */
 export function resolveDictionaryRowLayout(
   item: PreparedDictionaryEntry,
@@ -72,34 +127,46 @@ export function resolveDictionaryRowLayout(
       ? [item.displayLatin, translation]
       : [translation, item.displayLatin];
   const contentWidth = Math.max(1, listWidth - LIST_PADDING - ROW_CHROME);
-  const sertoWidth =
-    item.displaySerto.replace(SYRIAC_MARKS_RE, "").length * SERTO_CHAR_WIDTH * fontScale +
-    SERTO_SIDE_PADDING;
+  const primaryText = measureText(
+    primary,
+    LATIN_GLYPHS,
+    PRIMARY_FONT_SIZE * fontScale,
+    PRIMARY_LINE_HEIGHT * fontScale
+  );
+  const secondaryText = measureText(
+    secondary,
+    LATIN_GLYPHS,
+    SECONDARY_FONT_SIZE * fontScale,
+    SECONDARY_LINE_HEIGHT * fontScale
+  );
+  const serto = measureText(
+    item.displaySerto,
+    SERTO_GLYPHS,
+    SERTO_FONT_SIZE * fontScale,
+    SERTO_LINE_HEIGHT * fontScale
+  );
+
+  const sertoSides = SERTO_SIDE_PADDING + SERTO_EDGE_SPACES_EM * SERTO_FONT_SIZE * fontScale;
 
   const getTextHeight = (width: number) =>
-    fontScale *
-    (countWrappedLines(primary, width / (PRIMARY_CHAR_WIDTH * fontScale)) * PRIMARY_LINE_HEIGHT +
-      countWrappedLines(secondary, width / (SECONDARY_CHAR_WIDTH * fontScale)) *
-        SECONDARY_LINE_HEIGHT);
+    1 + primaryText.getHeight(width) + secondaryText.getHeight(width);
   const getSertoHeight = (width: number) =>
-    item.displaySerto
-      ? Math.ceil(sertoWidth / width) * SERTO_LINE_HEIGHT * fontScale + SERTO_VERTICAL_PADDING
-      : 0;
+    serto.hasText ? serto.getHeight(width - sertoSides) + SERTO_VERTICAL_PADDING : 0;
 
-  const sertoColumn = item.displaySerto
-    ? Math.min(sertoWidth, (contentWidth - COLUMN_GAPS) * MAX_SERTO_SHARE)
-    : 0;
+  const maxSertoColumn = (contentWidth - COMPACT_MARGIN) * MAX_SERTO_SHARE;
+  const sertoColumn = serto.hasText ? Math.min(serto.lineWidth + sertoSides, maxSertoColumn) : 0;
   const textColumn = contentWidth - COLUMN_GAPS - sertoColumn;
+  // A word that breaks in the middle is hard to read, and in Serto it also loses its joins.
   const isWordTooWide =
-    longestWordLength(primary) * PRIMARY_CHAR_WIDTH * fontScale > textColumn ||
-    longestWordLength(secondary) * SECONDARY_CHAR_WIDTH * fontScale > textColumn;
+    Math.max(primaryText.longestWord, secondaryText.longestWord) > textColumn ||
+    serto.longestWord + sertoSides > maxSertoColumn;
 
   if (item.isStacked || isWordTooWide) {
     const width = contentWidth - STACKED_GAPS;
-    const height = ROW_VERTICAL_CHROME + 1 + getTextHeight(width) + 4 + getSertoHeight(width);
-    return { isStacked: true, height: Math.max(STACKED_MIN_HEIGHT, Math.ceil(height)) };
+    const height = ROW_VERTICAL_CHROME + getTextHeight(width) + 4 + getSertoHeight(width);
+    return { isStacked: true, height: Math.ceil(height) };
   }
   const height =
-    ROW_VERTICAL_CHROME + Math.max(1 + getTextHeight(textColumn), getSertoHeight(sertoColumn || 1));
+    ROW_VERTICAL_CHROME + Math.max(getTextHeight(textColumn), getSertoHeight(sertoColumn));
   return { isStacked: false, height: Math.max(COMPACT_MIN_HEIGHT, Math.ceil(height)) };
 }

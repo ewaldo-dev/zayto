@@ -47,7 +47,7 @@ describe("DictionaryWordRow", () => {
     fireEvent.press(getByRole("button", { name: label }));
     expect(onPressRow).toHaveBeenCalledWith(ITEM.entry);
 
-    // The list jumps by these offsets, so the row must reserve exactly the same height.
+    // The list jumps by these estimates, so the row must reserve at least the same height.
     const root = toJSON() as unknown as { props: { style: ViewStyle[] } };
     const card = StyleSheet.flatten(root.props.style) ?? {};
     const [layout] = computeDictionaryItemLayouts(
