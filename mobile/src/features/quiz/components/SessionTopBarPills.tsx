@@ -1,6 +1,6 @@
 import React from "react";
 import { MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native";
-import { Pill, PILL_ICON_SIZE } from "@suryoye-ui";
+import { Pill, PILL_ICON_SIZE, PILL_ROW_HIT_SLOP } from "@suryoye-ui";
 import { SILENT_MODE_LABEL_NL } from "../../../core/config/learningPreferencesCopy";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
@@ -19,6 +19,7 @@ export const SessionSoundPill: React.FC<SessionSoundPillProps> = ({ silentMode, 
       label={silentMode ? "Stil" : "Geluid"}
       tone={silentMode ? "elevated" : "neutral"}
       bordered
+      hitSlop={PILL_ROW_HIT_SLOP}
       onPress={onToggle}
       accessibilityRole="switch"
       checked={silentMode}
@@ -47,6 +48,7 @@ export const SessionMutedPill: React.FC<SessionMutedPillProps> = ({ channel, onU
       label={label}
       tone="elevated"
       bordered
+      hitSlop={PILL_ROW_HIT_SLOP}
       haptic
       onPress={onUnmute}
       accessibilityLabel={action}

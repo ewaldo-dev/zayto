@@ -140,11 +140,13 @@ export default function AlphabetPracticeScreen() {
               )}
 
               {!current.promptSerto && (current.audioUrl || current.audioAltUrl) ? (
-                <AudioPromptCard
-                  itemId={current.id}
-                  onPlayNormal={() => playByHand(1.0)}
-                  onPlaySlow={() => playByHand(0.75)}
-                />
+                <View style={styles.audioPrompt}>
+                  <AudioPromptCard
+                    itemId={current.id}
+                    onPlayNormal={() => playByHand(1.0)}
+                    onPlaySlow={() => playByHand(0.75)}
+                  />
+                </View>
               ) : (
                 <SurfaceCard tone="elevated" padding="lg" style={styles.promptCard}>
                   {Boolean(current.promptSerto) && (
@@ -240,6 +242,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "center",
     marginTop: 4,
+  },
+  audioPrompt: {
+    marginTop: 18,
   },
   promptCard: {
     alignItems: "center",

@@ -38,7 +38,7 @@ export const WordDetailLinkedWords: React.FC<WordDetailLinkedWordsProps> = ({
   return (
     <View style={styles.section}>
       <SectionHeader variant="title" icon={icon} title={title} />
-      <SurfaceCard tone="surface" padding="none" style={styles.card}>
+      <SurfaceCard tone="surface" padding="none">
         {entries.map(({ word, learningState }, index) => {
           const latin = cleanLatinDisplay(word.suraytLat);
           return (
@@ -66,6 +66,7 @@ export const WordDetailLinkedWords: React.FC<WordDetailLinkedWordsProps> = ({
                 </>
               }
               showDivider={index < entries.length - 1}
+              style={styles.row}
             />
           );
         })}
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
   section: {
     gap: 8,
   },
-  card: {
+  row: {
     paddingHorizontal: 12,
   },
   statusDot: {

@@ -56,6 +56,18 @@ describe("WordDetailLinkedWords", () => {
     );
   });
 
+  test("the row keeps its own side padding, because the card has none", async () => {
+    const { getByRole } = await render(
+      <WordDetailLinkedWords
+        title="Verwante woorden"
+        entries={[makeEntry("w1", "huis")]}
+        theme={THEME}
+        onSelectWord={jest.fn()}
+      />
+    );
+    expect(StyleSheet.flatten(getByRole("button").props.style).paddingHorizontal).toBe(12);
+  });
+
   test("shows nothing without words", async () => {
     const { toJSON } = await render(
       <WordDetailLinkedWords title="x" entries={[]} theme={THEME} onSelectWord={jest.fn()} />
