@@ -273,6 +273,23 @@ describe("backup of pillars and sentence practice", () => {
     }
   );
 
+  test("an old file spreads its hidden words over days", async () => {
+    const source = await openRepo();
+    const hidden = Array.from({ length: 15 }, (_, i) =>
+      makeCard({ itemId: `w_${10 + i}`, repetitions: 0, totalCorrect: 1, nextReviewAt: 500 + i })
+    );
+    source.db.insert(srsCards).values(hidden).run();
+    const target = await openRepo();
+    target.repo.restoreProgressSnapshot(
+      throughFile(source.repo.exportProgressSnapshot(1)),
+      "import"
+    );
+    const due = target.db.select().from(srsCards).all();
+    expect(due.every((card) => card.repetitions === 1)).toBe(true);
+    expect(due.filter((card) => card.nextReviewAt <= Date.now())).toHaveLength(10);
+    expect(due.filter((card) => card.nextReviewAt > Date.now())).toHaveLength(5);
+  });
+
   test("a changed stability changes the signature, so the stored copy is rewritten", async () => {
     const { db, repo } = await openRepo();
     db.insert(srsCards).values(makeCard({})).run();

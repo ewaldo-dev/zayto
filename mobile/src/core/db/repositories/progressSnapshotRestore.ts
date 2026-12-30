@@ -9,6 +9,7 @@ import {
   srsCards,
   srsReviewLogs,
   studyMilestones,
+  words,
 } from "../../../db/schema";
 import {
   SRS_FSRS5_MIGRATED_META_KEY,
@@ -34,7 +35,7 @@ import {
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
-import { convertLegacyCard } from "../../../engine/srs";
+import { convertLegacyCard, isHiddenCard, planHiddenCardRevival } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import {
@@ -151,11 +152,31 @@ export function restoreSnapshotInTransaction(
   };
 
   const needsConversion = payload.srsModel !== "fsrs5";
+  const tierByWordId = new Map(
+    tx
+      .select({ id: words.id, tier: words.priorityTier })
+      .from(words)
+      .all()
+      .map((row) => [row.id, row.tier])
+  );
+  const revivedDueAt = new Map(
+    planHiddenCardRevival(
+      studiedCards.filter(isHiddenCard).map((card) => ({
+        itemId: card.itemId,
+        priorityTier: tierByWordId.get(card.itemId) ?? 1,
+        nextReviewAt: card.nextReviewAt,
+      })),
+      Date.now()
+    ).map((card) => [card.itemId, card.nextReviewAt])
+  );
   const memoryCards = studiedCards.map((card) => ({
     ...card,
     status: card.status === "mastered" ? ("review" as const) : card.status,
     ...(needsConversion && card.status !== "new" && card.itemType !== "sentence"
       ? convertLegacyCard(card, getSrsItemPolicy(card.itemType).retention)
+      : {}),
+    ...(revivedDueAt.has(card.itemId)
+      ? { repetitions: 1, nextReviewAt: revivedDueAt.get(card.itemId)! }
       : {}),
   }));
   insertChunked(memoryCards, (batch) => {
