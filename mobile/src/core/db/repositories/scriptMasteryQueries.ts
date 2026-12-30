@@ -3,6 +3,7 @@ import { alphabetLetters, alphabetVowels, srsCards } from "../../../db/schema";
 import { isScriptVariantLetter } from "../../../engine/scriptItemKind";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
+import { compareStruggle, isStruggling } from "../../../engine/srsStruggle";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import { ACTIVE_SCRIPT_CARD_WHERE, queryPillarCounts } from "./srsCardQueries";
 
@@ -20,10 +21,8 @@ export interface ScriptMasteryItem {
   nameLat: string;
   status: MasteryStatus;
   isLearned: boolean;
-  lapses: number;
   totalReviews: number;
   totalCorrect: number;
-  errorRatePercent: number;
 }
 
 export interface ScriptMasteryBreakdown {
@@ -82,11 +81,8 @@ export function queryScriptMasteryBreakdown(
       ...content,
       status,
       isLearned,
-      lapses: card?.lapses ?? 0,
       totalReviews,
       totalCorrect,
-      errorRatePercent:
-        totalReviews > 0 ? Math.round(((totalReviews - totalCorrect) / totalReviews) * 100) : 0,
     });
   };
 
@@ -110,14 +106,11 @@ export function queryScriptMasteryBreakdown(
     });
   }
 
-  const weakItems = allItems
-    .filter(
-      (item) => item.totalReviews > 0 && (item.lapses > 0 || item.totalCorrect < item.totalReviews)
-    )
-    .sort((a, b) => {
-      if (b.lapses !== a.lapses) return b.lapses - a.lapses;
-      return b.errorRatePercent - a.errorRatePercent;
-    })
+  const itemById = new Map(allItems.map((item) => [item.id, item]));
+  const weakItems = cards
+    .filter(isStruggling)
+    .sort(compareStruggle)
+    .flatMap((card) => itemById.get(card.itemId) ?? [])
     .slice(0, 5);
 
   return {

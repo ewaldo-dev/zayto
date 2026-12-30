@@ -31,7 +31,6 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
     lapses: 2,
     totalReviews: 4,
     totalCorrect: 2,
-    errorRatePercent: 50,
   };
   return {
     baseLetters: { learned: 8, mastered: 2, total: 22 },
@@ -50,10 +49,8 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
         nameLat: "Olaf",
         status: "mastered",
         isLearned: true,
-        lapses: 0,
         totalReviews: 8,
         totalCorrect: 8,
-        errorRatePercent: 0,
       },
       weakItem,
       {
@@ -64,10 +61,8 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
         nameLat: "Pthoho",
         status: "new",
         isLearned: false,
-        lapses: 0,
         totalReviews: 0,
         totalCorrect: 0,
-        errorRatePercent: 0,
       },
     ],
   };

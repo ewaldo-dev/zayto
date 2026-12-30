@@ -1,7 +1,15 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { reconcileRegistry } from "../../setup/srsFixtures";
 import { AnalyticsRepository } from "../../../src/core/db/repositories/AnalyticsRepository";
-import { alphabetLetters, srsCards, SrsCardRow, SrsItemType, words } from "../../../src/db/schema";
+import { LessonRepository } from "../../../src/core/db/repositories/LessonRepository";
+import {
+  alphabetLetters,
+  lessons,
+  srsCards,
+  SrsCardRow,
+  SrsItemType,
+  words,
+} from "../../../src/db/schema";
 
 type TestDb = Awaited<ReturnType<typeof createTestDrizzleDb>>["db"];
 type SqlDb = Awaited<ReturnType<typeof createTestDrizzleDb>>["sqlDb"];
@@ -244,5 +252,59 @@ describe("practice rounds", () => {
     expect(repo.getStruggleWords(10).map((word) => word.id)).toEqual(expected);
     expect(repo.getStruggleReviewCards(10).map((card) => card.word.id)).toEqual(expected);
     expect(repo.countStruggleWords(10)).toBe(3);
+  });
+
+  test("a character leaves the weak characters after three correct answers in a row", () => {
+    const mistakes = { lapses: 1, totalReviews: 9, totalCorrect: 6 };
+    ["l_solved", "l_easier", "l_harder", "l_failed", "l_clean"].forEach(insertLetter);
+    db.insert(srsCards)
+      .values([
+        makeCard("l_solved", "letter", { ...mistakes, lapses: 8, correctStreak: 3 }),
+        makeCard("l_easier", "letter", { ...mistakes, lapses: 5, correctStreak: 2, difficulty: 4 }),
+        makeCard("l_harder", "letter", { ...mistakes, correctStreak: 2, difficulty: 9 }),
+        makeCard("l_failed", "letter", { ...mistakes, correctStreak: 0, difficulty: 1 }),
+        makeCard("l_clean", "letter", { correctStreak: 1, totalReviews: 1, totalCorrect: 1 }),
+      ])
+      .run();
+    expect(repo.getScriptMasteryBreakdown(NOW).weakItems.map(({ id }) => id)).toEqual([
+      "l_failed",
+      "l_harder",
+      "l_easier",
+    ]);
+  });
+
+  test("lesson refreshers put words with an unsolved mistake first, whatever the speed", () => {
+    const mistakes = { lapses: 1, totalReviews: 9, totalCorrect: 6 };
+    db.insert(lessons)
+      .values({
+        id: "lesson_x",
+        slug: "x",
+        titleNl: "x",
+        titleSuraytLat: "x",
+        titleSuraytSerto: "x",
+        locationTheme: "x",
+        orderIndex: 1,
+        descriptionNl: "x",
+      })
+      .run();
+    const ids = ["w_solved", "w_slow", "w_easier", "w_harder", "w_failed"];
+    db.insert(words)
+      .values(ids.map((id) => ({ ...makeWord(id), lessonId: "lesson_x" })))
+      .run();
+    db.insert(srsCards)
+      .values([
+        makeCard("w_solved", "word", { ...mistakes, lapses: 8, correctStreak: 3, repetitions: 5 }),
+        makeCard("w_slow", "word", { avgResponseMs: 60000, repetitions: 6 }),
+        makeCard("w_easier", "word", { ...mistakes, lapses: 4, correctStreak: 2, difficulty: 4 }),
+        makeCard("w_harder", "word", { ...mistakes, correctStreak: 2, difficulty: 9 }),
+        makeCard("w_failed", "word", { ...mistakes, correctStreak: 0, difficulty: 1 }),
+      ])
+      .run();
+    const lessonRepo = new LessonRepository(db as never);
+    const expected = ["w_failed", "w_harder", "w_easier", "w_solved", "w_slow"];
+    expect(lessonRepo.getRefreshWords("lesson_x").words.map(({ id }) => id)).toEqual(expected);
+    expect(lessonRepo.getRoundData("lesson_x", 5)?.batchWords.map(({ id }) => id)).toEqual(
+      expected
+    );
   });
 });

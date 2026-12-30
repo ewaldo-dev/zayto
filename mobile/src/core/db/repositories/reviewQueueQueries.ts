@@ -15,6 +15,7 @@ import { getElapsedDays } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
 import { selectDueItems, selectEarlyPracticeItems } from "../../../engine/srsQueue";
+import { STRUGGLE_EXIT_STREAK } from "../../../engine/srsStruggle";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
 import type { SuraytDrizzleDb } from "./BaseRepository";
@@ -52,9 +53,6 @@ interface WordCardRow {
 }
 
 export const DUE_SCRIPT_CARD_WHERE = and(ACTIVE_SCRIPT_CARD_WHERE, ne(srsCards.status, "new"));
-
-/** A word stops being difficult after this many correct answers in a row. */
-const STRUGGLE_EXIT_STREAK = 3;
 
 /** Learned words with a past mistake that the learner has not worked off yet. */
 export const STRUGGLE_WORD_WHERE = and(
