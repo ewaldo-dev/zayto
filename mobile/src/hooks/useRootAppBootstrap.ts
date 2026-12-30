@@ -10,6 +10,7 @@ import {
   syncProgressBackupSnapshot,
 } from "../core/backup/progressBackupService";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
+import { startLocalTimeZoneSync } from "../core/utils/localTimeZone";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
@@ -44,6 +45,8 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
   useEffect(() => {
     let mounted = true;
     let stopReminderSync: (() => void) | null = null;
+    // First, so every later listener already reads the new local day.
+    const stopTimeZoneSync = startLocalTimeZoneSync();
     try {
       purgeOrphanedTempRecordings();
     } catch {
@@ -111,6 +114,7 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
       setLinkedFileListener(null);
       setAfterSyncListener(null);
       stopReminderSync?.();
+      stopTimeZoneSync();
       feedbackSyncService.stopNetworkSync();
     };
   }, [dbRetryToken]);

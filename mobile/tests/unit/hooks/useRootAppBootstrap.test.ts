@@ -84,6 +84,15 @@ jest.mock("../../../src/core/utils/tempRecordingCleanup", () => ({
   purgeOrphanedTempRecordings: () => mockPurgeTemp(),
 }));
 
+const mockStopTimeZone = jest.fn();
+const mockStartTimeZone = jest.fn(() => {
+  order.push("time_zone");
+  return mockStopTimeZone;
+});
+jest.mock("../../../src/core/utils/localTimeZone", () => ({
+  startLocalTimeZoneSync: () => mockStartTimeZone(),
+}));
+
 jest.mock("../../../src/engine/tracker", () => ({
   syncUserStatsFromDb: () => mockSyncUserStats(),
 }));
@@ -123,7 +132,10 @@ jest.mock("../../../src/features/feedback/engine/feedbackSyncService", () => ({
 }));
 
 const mockStopReminders = jest.fn();
-const mockStartReminders = jest.fn(() => mockStopReminders);
+const mockStartReminders = jest.fn(() => {
+  order.push("reminders");
+  return mockStopReminders;
+});
 jest.mock("../../../src/features/reminders/engine/reminderSync", () => ({
   startReminderSync: () => mockStartReminders(),
 }));
@@ -158,10 +170,12 @@ describe("useRootAppBootstrap", () => {
 
     expect(mockSyncLinkedFile).toHaveBeenCalledTimes(1);
     expect(order).toEqual([
+      "time_zone",
       "purge",
       "db",
       "preferences",
       "stats",
+      "reminders",
       "feedback_init",
       "feedback_net_start",
     ]);
@@ -186,6 +200,7 @@ describe("useRootAppBootstrap", () => {
     expect(mockStopNetSync).toHaveBeenCalledTimes(1);
     expect(mockStartReminders).toHaveBeenCalledTimes(1);
     expect(mockStopReminders).toHaveBeenCalledTimes(1);
+    expect(mockStopTimeZone).toHaveBeenCalledTimes(1);
   });
 
   it("reports hydration separately, so taps wait when stored flags cannot be read", async () => {

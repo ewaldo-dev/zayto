@@ -101,6 +101,24 @@ describe("reminderService", () => {
       });
     });
 
+    test("plans again after a move to another time zone, unless the times stay the same", async () => {
+      // 20:30 in Amsterdam and Berlin is one moment; in New York it is another.
+      const at = (iso: string): PlannedReminder => {
+        const date = new Date(iso);
+        return { id: `practice-reminder-${date.getTime()}`, date, title: "T", body: "B" };
+      };
+      const amsterdam = at("2027-03-24T20:30:00+01:00");
+      const newYork = at("2027-03-24T20:30:00-04:00");
+      await replaceScheduledReminders([amsterdam]);
+      await replaceScheduledReminders([at("2027-03-24T20:30:00+01:00")]);
+      expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+
+      scheduledIds(amsterdam.id);
+      await replaceScheduledReminders([newYork]);
+      expect(api.cancelScheduledNotificationAsync.mock.calls).toEqual([[amsterdam.id]]);
+      expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    });
+
     test("does nothing for an unchanged plan, but follows a new text for the same time", async () => {
       await replaceScheduledReminders([reminder(1)]);
       await replaceScheduledReminders([reminder(1)]);

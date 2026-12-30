@@ -1,0 +1,46 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.zayto.timezone'
+version = '1.0.0'
+
+def reactNativeArchitectures() {
+  def value = findProperty("reactNativeArchitectures")
+  return value ? value.split(",") : ["armeabi-v7a", "x86", "x86_64", "arm64-v8a"]
+}
+
+android {
+  namespace "com.zayto.timezone"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    externalNativeBuild {
+      cmake {
+        abiFilters (*reactNativeArchitectures())
+        arguments "-DANDROID_STL=c++_shared",
+          "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+      }
+    }
+  }
+  externalNativeBuild {
+    cmake {
+      path "CMakeLists.txt"
+    }
+  }
+  buildFeatures {
+    prefab true
+  }
+  // React Native already ships these; a second copy would clash in the app.
+  packagingOptions {
+    excludes += [
+      "**/libc++_shared.so",
+      "**/libjsi.so",
+    ]
+  }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}
