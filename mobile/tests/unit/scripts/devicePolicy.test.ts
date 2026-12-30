@@ -23,6 +23,11 @@ interface DevicePolicyModule {
   APK_SOURCES: string[];
   describePrebuildInput: (files: [string, string][], packageJson: string) => string;
   assertFreshApk: (apkMs: number, newestSourceMs: number) => void;
+  assertRoutesHaveAudio: (
+    routes: Record<string, { needsAudio?: boolean }[]>,
+    names: string[],
+    hasAudio: boolean
+  ) => void;
   pickNinja: (
     override: string | undefined,
     candidates: { path: string; version: string }[]
@@ -104,6 +109,15 @@ describe("device test safety rules", () => {
   test("refuses an APK that is older than the code", () => {
     expect(() => policy.assertFreshApk(200, 100)).not.toThrow();
     expect(() => policy.assertFreshApk(100, 200)).toThrow(/device -- build/);
+  });
+
+  test("refuses an APK without audio only for routes that listen", () => {
+    const routes = { nav: [{}], listening: [{ needsAudio: true }] };
+    const check = policy.assertRoutesHaveAudio;
+    expect(() => check(routes, ["nav", "listening"], false)).toThrow(/has no audio/);
+    expect(() => check(routes, ["nav", "listening"], true)).not.toThrow();
+    expect(() => check(routes, ["nav"], false)).not.toThrow();
+    expect(() => check(routes, [], false)).not.toThrow();
   });
 
   test("asks for a prebuild after a change in config, plugins, or dependencies only", () => {

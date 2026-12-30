@@ -91,7 +91,7 @@ jest.mock("../../../src/features/review/hooks/useReviewSessionController", () =>
   }),
 }));
 
-const SLOW = "Langzaam afspelen (0.75x)";
+const SLOW = "Langzaam afspelen";
 const PLAY = "Beluister uitspraak";
 const OPTIONS = [{ id: "o", labelPrimary: "huis", isCorrect: true }];
 const WORD = {

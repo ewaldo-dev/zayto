@@ -179,6 +179,27 @@ describe("useReviewSessionController final-card completion guard", () => {
       options: [],
     };
 
+    test("a new step and the result both stop the previous clip", async () => {
+      mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+      const spy = jest
+        .spyOn(reviewBatchBuilder, "buildMixedReviewBatch")
+        .mockReturnValue({ steps: [wordStep, scriptStep], wordCount: 1, scriptCount: 1 } as never);
+      const { result } = await renderHook(() => useReviewSessionController("struggle", false));
+      const stop = jest.mocked(suraytAudio.stop).mockClear();
+      const play = jest.mocked(suraytAudio.playPronunciation).mockClear();
+
+      await act(async () => result.current.handleNext());
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(play.mock.calls).toEqual([["alpha_02_b", "u", 1, undefined]]);
+      expect(stop.mock.invocationCallOrder[0]).toBeLessThan(play.mock.invocationCallOrder[0]);
+
+      await act(async () => result.current.handleNext());
+      expect(result.current.isCompleted).toBe(true);
+      expect(stop).toHaveBeenCalledTimes(2);
+      expect(play).toHaveBeenCalledTimes(1);
+      spy.mockRestore();
+    });
+
     test.each([
       ["word", wordStep, false, 0, false],
       ["word", wordStep, false, 1, true],

@@ -85,7 +85,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           : "Bijna behaald";
 
   const subtitle = isSpeakingCatchUpMode
-    ? `Je hebt nu ${spokenCoverage?.spoken ?? 0} van de ${spokenCoverage?.total ?? 0} schriftklanken hardop geoefend.`
+    ? spokenCoverage
+      ? `Je hebt nu ${spokenCoverage.spoken} van de ${spokenCoverage.total} schriftklanken hardop geoefend.`
+      : "Je uitspraakronde is afgerond."
     : isRemediationMode
       ? "Fasetoets 1: Het schrift staat weer open voor een nieuwe poging."
       : isWeakMode

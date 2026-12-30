@@ -21,8 +21,9 @@ export interface AudioPlaybackControlsProps {
 }
 
 /**
- * Listen button with its 0.75x companion: stacked under a hero button, or side by
- * side when compact. Pressing either control again replays, so it never offers "stop".
+ * Listen button with its slow (0.75x) companion: stacked under a hero button, or side by
+ * side when compact. The pill names the action, because a bare "0.75x" reads as the current speed.
+ * Pressing either control again replays, so it never offers "stop".
  * Haptics are owned by the audio manager.
  */
 export const AudioPlaybackControls: React.FC<AudioPlaybackControlsProps> = ({
@@ -59,7 +60,7 @@ export const AudioPlaybackControls: React.FC<AudioPlaybackControlsProps> = ({
 
       {onPlaySlow && (
         <Pill
-          label="0.75x"
+          label="Langzaam afspelen"
           size={pillSize}
           tone={isSlowActive ? "primary" : "elevated"}
           bordered
@@ -68,7 +69,7 @@ export const AudioPlaybackControls: React.FC<AudioPlaybackControlsProps> = ({
           loading={isSlowLoading}
           hitSlop={PILL_ROW_HIT_SLOP}
           onPress={onPlaySlow}
-          accessibilityLabel="Langzaam afspelen (0.75x)"
+          accessibilityLabel="Langzaam afspelen"
           leadingIcon={<Turtle size={PILL_ICON_SIZE[pillSize]} color={slowIconColor} />}
         />
       )}

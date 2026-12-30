@@ -80,11 +80,12 @@ export function useAlphabetPracticeController(focusParam?: string) {
     });
   }, [current]);
 
+  // Also runs before the next step autoplays, so a clip never plays on into another question.
   useEffect(() => {
     return () => {
       suraytAudio.stop();
     };
-  }, []);
+  }, [currentIndex, isFinished]);
 
   useEffect(() => {
     resetAssistance();

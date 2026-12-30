@@ -1,0 +1,48 @@
+# Listening exercise (audio -> meaning) in a review round, with a video of every playback state.
+# Needs an APK with clips: npm run device -- build, without --no-audio.
+# Run: npm run device -- run listening
+appId: com.zayto.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Leerpad"
+    timeout: 60000
+- startRecording: "listening"
+- openLink: "zayto://review-session?mode=due&silent=0"
+- extendedWaitUntil:
+    visible:
+      text: "Langzaam afspelen"
+    timeout: 20000
+- takeScreenshot: "01_autoplay"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: "02_idle"
+- tapOn: "Beluister uitspraak"
+- takeScreenshot: "03_normal"
+- waitForAnimationToEnd:
+    timeout: 5000
+# Proof of audio: the slow button is only selected while its clip loads or plays. That takes less
+# than 2 seconds, so check it right after the tap, and tap again if a slow computer was too late.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: "Langzaam afspelen"
+      - assertVisible:
+          text: "Langzaam afspelen"
+          selected: true
+- takeScreenshot: "04_slow"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: "05_after_slow"
+- tapOn:
+    id: "quiz-option-0"
+- extendedWaitUntil:
+    visible: "Volgende|Bekijk resultaat"
+    timeout: 10000
+- takeScreenshot: "06_answered"
+- tapOn: "Volgende"
+- extendedWaitUntil:
+    visible: "Langzaam afspelen"
+    timeout: 10000
+- takeScreenshot: "07_next_question"
+- stopRecording

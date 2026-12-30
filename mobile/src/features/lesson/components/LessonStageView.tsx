@@ -9,6 +9,7 @@ import { SpeakShadowStep } from "../../../components/exercises/SpeakShadowStep";
 import { Pill } from "@suryoye-ui";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
+import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { AudioPromptCard } from "../../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../../quiz/components/QuizOptionList";
 import { WordQuizStimulus } from "../../quiz/components/WordQuizStimulus";
@@ -52,7 +53,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
       })
     : "";
 
-  const playByHand = (playbackRate: number) => {
+  const playByHand = (playbackRate: AudioPlaybackRate) => {
     ctrl.markManualPlay();
     ctrl.handlePlayAudio(playbackRate);
   };

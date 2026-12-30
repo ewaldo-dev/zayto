@@ -2,6 +2,7 @@ import { execFileSync, execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { withStagedAudio, writeApkAudioInfo } from "./audioStaging.mjs";
 import { describePrebuildInput, pickNinja } from "./devicePolicy.mjs";
 
 function findSdkNinjas(sdkRoot) {
@@ -45,7 +46,7 @@ function ensurePrebuild(mobileRoot, gradlew) {
 }
 
 /** Builds an x86_64 release APK for the emulator and copies it to `apkPath`. */
-export function buildEmulatorApk({ mobileRoot, sdkRoot, appEnv, apkPath }) {
+export function buildEmulatorApk({ mobileRoot, sdkRoot, appEnv, audio, apkPath }) {
   const androidRoot = path.join(mobileRoot, "android");
   const isWindows = process.platform === "win32";
   const gradlew = path.join(androidRoot, isWindows ? "gradlew.bat" : "gradlew");
@@ -66,11 +67,13 @@ export function buildEmulatorApk({ mobileRoot, sdkRoot, appEnv, apkPath }) {
   const initScript = path.join(mobileRoot, "scripts", "device", "emulatorBuild.gradle");
   const args = ["assembleRelease", "-PreactNativeArchitectures=x86_64", "--console=plain"];
   const startedAt = new Date();
-  execSync(`"${gradlew}" ${args.join(" ")} -I "${initScript}"`, {
-    cwd: androidRoot,
-    env,
-    stdio: "inherit",
-  });
+  withStagedAudio({ mobileRoot, audio }, () =>
+    execSync(`"${gradlew}" ${args.join(" ")} -I "${initScript}"`, {
+      cwd: androidRoot,
+      env,
+      stdio: "inherit",
+    })
+  );
 
   fs.mkdirSync(path.dirname(apkPath), { recursive: true });
   fs.copyFileSync(
@@ -79,4 +82,5 @@ export function buildEmulatorApk({ mobileRoot, sdkRoot, appEnv, apkPath }) {
   );
   // The copy keeps the old time when Gradle had nothing to do, and `run` would refuse it.
   fs.utimesSync(apkPath, startedAt, startedAt);
+  writeApkAudioInfo(apkPath, audio);
 }

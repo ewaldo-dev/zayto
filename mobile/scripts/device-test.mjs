@@ -3,11 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildEmulatorApk } from "./device/apkBuilder.mjs";
+import { apkHasAudio } from "./device/audioStaging.mjs";
 import {
   APK_SOURCES,
   assertDisposableEmulator,
   assertFreshApk,
   assertOnlyAllowed,
+  assertRoutesHaveAudio,
   isApkSource,
   pickScenarios,
   resolveRoutes,
@@ -44,11 +46,13 @@ const AVD_NAME = ANDROID_DEVICE_MAP.phone;
 
 /**
  * Each step seeds a preset and then runs a flow. The flow checks `XP`: the total of that preset, or
- * of `expectXpFrom` when the flow brings back progress from another preset.
+ * of `expectXpFrom` when the flow brings back progress from another preset. A step with
+ * `needsAudio` only runs on an APK with clips.
  */
 const ROUTES = {
   "smoke-nav": [{ preset: "mid_phase_1", flow: "smoke-nav" }],
   "save-offer": [{ preset: "welcome_back_script", flow: "save-offer" }],
+  listening: [{ preset: "srs_backlog", flow: "listening", needsAudio: true }],
   "backup-roundtrip": [
     { preset: "mid_phase_1", flow: "backup-export" },
     { preset: "fresh_onboarded", flow: "backup-restore", expectXpFrom: "mid_phase_1" },
@@ -71,6 +75,7 @@ Usage: npm run device -- <command> [options]
 Options:
   --window       Show the emulator window (default: headless)
   --keep-alive   Keep the emulator running after "run"
+  --no-audio     Build without clips; "run listening" and "run all" refuse that APK
   --variant      APK variant for every command (default: production)
 
 Routes: ${[...Object.keys(ROUTES), REMINDERS_ROUTE].join(", ")}
@@ -82,6 +87,7 @@ function parseArgs(argv) {
     window: false,
     keepAlive: false,
     keepBackups: false,
+    audio: true,
     variant: "production",
     only: null,
   };
@@ -91,6 +97,7 @@ function parseArgs(argv) {
     if (arg === "--window") options.window = true;
     else if (arg === "--keep-alive") options.keepAlive = true;
     else if (arg === "--keep-backups") options.keepBackups = true;
+    else if (arg === "--no-audio") options.audio = false;
     else if (arg === "--only") options.only = argv[++i];
     else if (arg === "--variant") options.variant = argv[++i];
     else if (arg.startsWith("--")) throw new Error(`Unknown option: ${arg}`);
@@ -235,7 +242,13 @@ async function main() {
 
   if (command === "build") {
     const apkPath = apkPathFor(options.variant);
-    buildEmulatorApk({ mobileRoot, sdkRoot: sdk.sdkRoot, appEnv: options.variant, apkPath });
+    buildEmulatorApk({
+      mobileRoot,
+      sdkRoot: sdk.sdkRoot,
+      appEnv: options.variant,
+      audio: options.audio,
+      apkPath,
+    });
     console.log(`[build] ${apkPath}`);
   } else if (command === "seed") {
     if (!target) throw new Error("Which preset? Example: npm run device -- seed mid_phase_1");
@@ -251,11 +264,13 @@ async function main() {
   } else if (command === "run") {
     assertOnlyAllowed(target, options.only, REMINDERS_ROUTE);
     resolveMaestro();
-    assertFreshApk(fs.statSync(requireApk(options.variant)).mtimeMs, newestSourceMs());
+    const apkPath = requireApk(options.variant);
+    assertFreshApk(fs.statSync(apkPath).mtimeMs, newestSourceMs());
     const withReminders = target === "all" || target === REMINDERS_ROUTE;
     const scenarios = withReminders ? pickScenarios(REMINDER_SCENARIOS, options.only) : [];
     const { names, presets } =
       target === REMINDERS_ROUTE ? { names: [], presets: [] } : resolveRoutes(ROUTES, target);
+    assertRoutesHaveAudio(ROUTES, names, apkHasAudio(apkPath));
     const seeds = generateSeeds({
       mobileRoot,
       seedDir,
