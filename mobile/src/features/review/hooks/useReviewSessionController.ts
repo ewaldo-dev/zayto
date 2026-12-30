@@ -258,10 +258,16 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     } else if (
       !silentMode &&
       isScriptReviewStep(currentStep) &&
-      currentStep.questionType === "audio_to_serto"
+      currentStep.questionType === "audio_to_serto" &&
+      (currentStep.audioUrl || currentStep.audioAltUrl)
     ) {
-      // ScriptReviewPromptCard plays this clip itself when the step appears.
       markAudioAutoplayed();
+      suraytAudio.playPronunciation(
+        currentStep.itemId,
+        currentStep.audioUrl,
+        1.0,
+        currentStep.audioAltUrl
+      );
     }
   }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted, markAudioAutoplayed]);
 

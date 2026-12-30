@@ -182,7 +182,7 @@ describe("audio playback callers", () => {
       audioUrl: "u",
     };
     const view = await render(
-      <ScriptReviewPromptCard step={step as never} silentMode onManualPlay={mockMarkManualPlay} />
+      <ScriptReviewPromptCard step={step as never} onManualPlay={mockMarkManualPlay} />
     );
     await expectWiredTo(view, "letter_id");
   });

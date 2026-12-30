@@ -207,4 +207,29 @@ describe("useReviewSessionController final-card completion guard", () => {
       spy.mockRestore();
     });
   });
+
+  test.each([
+    ["plays a script clip once when its step appears", "https://example.com/b.mp3", false, 1],
+    ["stays quiet without a recording", null, false, 0],
+    ["stays quiet in silent mode", "https://example.com/b.mp3", true, 0],
+  ])("%s", async (_label, audioUrl, silent, plays) => {
+    const step = {
+      type: "script_review",
+      stepKey: "script_1",
+      questionType: "audio_to_serto",
+      itemId: "alpha_02_b",
+      audioUrl,
+      audioAltUrl: null,
+    };
+    const spy = jest
+      .spyOn(reviewBatchBuilder, "buildMixedReviewBatch")
+      .mockReturnValue({ steps: [step], wordCount: 0, scriptCount: 1 } as never);
+    jest.mocked(suraytAudio.playPronunciation).mockClear();
+    await renderHook(() => useReviewSessionController("struggle", silent));
+    expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(plays);
+    if (plays > 0) {
+      expect(suraytAudio.playPronunciation).toHaveBeenCalledWith("alpha_02_b", audioUrl, 1.0, null);
+    }
+    spy.mockRestore();
+  });
 });

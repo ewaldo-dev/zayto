@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -9,13 +9,11 @@ import { ScriptReviewStep } from "../model/scriptReviewStepBuilder";
 
 interface ScriptReviewPromptCardProps {
   step: ScriptReviewStep;
-  silentMode: boolean;
   onManualPlay: () => void;
 }
 
 export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
   step,
-  silentMode,
   onManualPlay,
 }) => {
   const theme = useSuryoyeTheme();
@@ -24,17 +22,6 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
     onManualPlay();
     suraytAudio.playPronunciation(step.itemId, step.audioUrl, playbackRate, step.audioAltUrl);
   };
-
-  useEffect(() => {
-    if (
-      silentMode ||
-      step.questionType !== "audio_to_serto" ||
-      (!step.audioUrl && !step.audioAltUrl)
-    ) {
-      return;
-    }
-    suraytAudio.playPronunciation(step.itemId, step.audioUrl, 1.0, step.audioAltUrl);
-  }, [step.stepKey, step.questionType, step.audioUrl, step.audioAltUrl, step.itemId, silentMode]);
 
   if (step.questionType === "audio_to_serto") {
     return (

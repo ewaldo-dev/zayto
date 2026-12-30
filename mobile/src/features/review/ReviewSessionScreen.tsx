@@ -172,11 +172,7 @@ export default function ReviewSessionScreen() {
           <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>{promptLabel}</Text>
 
           {scriptStep && (
-            <ScriptReviewPromptCard
-              step={scriptStep}
-              silentMode={silentMode}
-              onManualPlay={ctrl.markManualPlay}
-            />
+            <ScriptReviewPromptCard step={scriptStep} onManualPlay={ctrl.markManualPlay} />
           )}
 
           {!isScriptStep && currentStep.type === "serto_tile_build" && (
