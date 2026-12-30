@@ -25,10 +25,16 @@ const VOICE_MS = 400;
 /** Real players start a little late, so a cue sounds past the end that its clock predicts. */
 const CUE_LATENCY_MS = 40;
 
+const CUE_NAMES = Object.keys(FEEDBACK_CUE_DURATION_MS) as FeedbackCue[];
+
 type Kind = "voice" | "cue";
+/** Bundled files look the same to Jest, so every cue lasts as long as this one. */
+let cueLengthMs = FEEDBACK_CUE_DURATION_MS["correct-1"];
 const sounding = new Map<object, Kind>();
 let timeline: string[] = [];
 let overlaps: string[] = [];
+/** Volume of a cue at the moment a voice cut it off. */
+let cutVolumes: number[] = [];
 
 function startSound(owner: object, kind: Kind): void {
   for (const [other, otherKind] of sounding) {
@@ -44,20 +50,21 @@ function buildTimedPlayer(source: unknown) {
   const listeners: ((status: { didJustFinish: boolean }) => void)[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   const player = {
+    volume: 1,
     play: () => {
       startSound(player, kind);
       clearTimeout(timer);
-      const cueMs = FEEDBACK_CUE_DURATION_MS["correct-1"] + CUE_LATENCY_MS;
       timer = setTimeout(
         () => {
           sounding.delete(player);
           listeners.forEach((cb) => cb({ didJustFinish: true }));
         },
-        kind === "voice" ? VOICE_MS : cueMs
+        kind === "voice" ? VOICE_MS : cueLengthMs + CUE_LATENCY_MS
       );
     },
     pause: () => {
       clearTimeout(timer);
+      if (sounding.get(player) === "cue") cutVolumes.push(player.volume);
       sounding.delete(player);
     },
     remove: () => player.pause(),
@@ -87,6 +94,8 @@ beforeEach(() => {
   useAppStore.setState({ soundEffects: true, reviewSilentMode: false, pendingLevelUp: null });
   timeline = [];
   overlaps = [];
+  cutVolumes = [];
+  cueLengthMs = FEEDBACK_CUE_DURATION_MS["correct-1"];
 });
 
 afterEach(async () => {
@@ -122,6 +131,45 @@ describe("a cue and spoken Surayt never overlap", () => {
     say();
     await pass(130);
     expect(timeline).toEqual([`cue@${START}`, `voice@${START + 180}`]);
+  });
+
+  test("the tail of a cue rings on by itself and is faded out for a word", async () => {
+    playCue("correct-1");
+    await pass(FEEDBACK_CUE_DURATION_MS["correct-1"]);
+    expect(soundsNow()).toEqual(["cue"]);
+    await pass(1_000);
+    expect(cutVolumes).toEqual([]);
+
+    const start = Date.now();
+    playCue("correct-1");
+    await pass(250);
+    say();
+    await pass(40);
+    expect(timeline.at(-1)).toBe(`voice@${start + 290}`);
+    expect(cutVolumes).toEqual([0]);
+    expect(overlaps).toEqual([]);
+  });
+
+  test("a faded cue sounds at full volume the next time", async () => {
+    playCue("correct-1");
+    say();
+    await pass(1_000);
+    playCue("correct-1");
+    await pass(100);
+    suraytAudio.stop();
+    stopCue();
+    expect(cutVolumes).toEqual([0, 1]);
+  });
+
+  test("a cue right after a cancelled word is not faded", async () => {
+    playCue("correct-1");
+    say();
+    await pass(150);
+    suraytAudio.stop();
+    playCue("correct-1");
+    await pass(100);
+    stopCue();
+    expect(cutVolumes.at(-1)).toBe(1);
   });
 
   test("stopping during the wait keeps the word silent", async () => {
@@ -202,47 +250,50 @@ describe("a cue and spoken Surayt never overlap", () => {
     expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
   });
 
-  test("4,000 random actions in quick succession stay free of overlap", async () => {
-    let seed = 45;
-    const random = () => {
-      seed = (seed * 48_271) % 2_147_483_647;
-      return seed / 2_147_483_647;
-    };
-    mockResolveSource.mockImplementation(async (_dir, _id, url) => {
-      if (random() < 0.5) await new Promise((resolve) => setTimeout(resolve, random() * 250));
-      return url;
-    });
-    const recording = Symbol("recording");
-    const names = Object.keys(FEEDBACK_CUE_DURATION_MS) as FeedbackCue[];
-    const actions: (() => void)[] = [
-      () => playCue(names[Math.floor(random() * names.length)]),
-      () => {
-        playCue("correct-2");
-        say("after-answer");
-      },
-      () => {
-        suraytAudio.stop();
-        say("next-step");
-      },
-      () => say(`word-${Math.floor(random() * 3)}`),
-      () => void suraytAudio.playPreview("gloss", "file:///gloss.mp3"),
-      () => suraytAudio.pause(),
-      () => void suraytAudio.resume(),
-      () => signalSessionEnd(random() < 0.8),
-      () => {
-        suraytAudio.stop();
-        stopCue();
-        setVoiceActive(recording, true);
-      },
-      () => setVoiceActive(recording, false),
-    ];
-    for (let step = 0; step < 4_000; step += 1) {
-      actions[Math.floor(random() * actions.length)]();
-      await pass(Math.floor(random() * 220));
+  test.each(["correct-1", "level-up"] as const)(
+    "4,000 random actions stay free of overlap with cues as long as %s",
+    async (longest) => {
+      cueLengthMs = FEEDBACK_CUE_DURATION_MS[longest];
+      let seed = 45;
+      const random = () => {
+        seed = (seed * 48_271) % 2_147_483_647;
+        return seed / 2_147_483_647;
+      };
+      mockResolveSource.mockImplementation(async (_dir, _id, url) => {
+        if (random() < 0.5) await new Promise((resolve) => setTimeout(resolve, random() * 250));
+        return url;
+      });
+      const recording = Symbol("recording");
+      const actions: (() => void)[] = [
+        () => playCue(CUE_NAMES[Math.floor(random() * CUE_NAMES.length)]),
+        () => {
+          playCue("correct-2");
+          say("after-answer");
+        },
+        () => {
+          suraytAudio.stop();
+          say("next-step");
+        },
+        () => say(`word-${Math.floor(random() * 3)}`),
+        () => void suraytAudio.playPreview("gloss", "file:///gloss.mp3"),
+        () => suraytAudio.pause(),
+        () => void suraytAudio.resume(),
+        () => signalSessionEnd(random() < 0.8),
+        () => {
+          suraytAudio.stop();
+          stopCue();
+          setVoiceActive(recording, true);
+        },
+        () => setVoiceActive(recording, false),
+      ];
+      for (let step = 0; step < 4_000; step += 1) {
+        actions[Math.floor(random() * actions.length)]();
+        await pass(Math.floor(random() * 220));
+      }
+      setVoiceActive(recording, false);
+      expect(timeline.filter((entry) => entry.startsWith("cue")).length).toBeGreaterThan(200);
+      expect(timeline.filter((entry) => entry.startsWith("voice")).length).toBeGreaterThan(200);
+      expect(overlaps).toEqual([]);
     }
-    setVoiceActive(recording, false);
-    expect(timeline.filter((entry) => entry.startsWith("cue")).length).toBeGreaterThan(200);
-    expect(timeline.filter((entry) => entry.startsWith("voice")).length).toBeGreaterThan(200);
-    expect(overlaps).toEqual([]);
-  });
+  );
 });

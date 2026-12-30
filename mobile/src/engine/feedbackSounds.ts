@@ -3,7 +3,12 @@ import { useAppStore } from "../store/useAppStore";
 import { ensurePlaybackAudioMode } from "./audioMode";
 import { disposeManagedAudioPlayer, isFailedAudioStatus } from "./audioPlayerAdapter";
 import { beginCue, endCue, getRemainingCueMs, isVoiceActive } from "./cueClock";
-import { canPlayCue, FEEDBACK_CUE_DURATION_MS, FeedbackCue } from "./feedbackCueModel";
+import {
+  canPlayCue,
+  FEEDBACK_CUE_DURATION_MS,
+  FEEDBACK_CUE_VOICE_WAIT_MS,
+  FeedbackCue,
+} from "./feedbackCueModel";
 
 const CUE_SOURCES: Record<FeedbackCue, number> = {
   "correct-1": require("../../assets/sounds/correct-1.wav"),
@@ -56,15 +61,28 @@ function getCuePlayer(cue: FeedbackCue): CuePlayer {
 async function startCue(cue: FeedbackCue): Promise<void> {
   let isCancelled = false;
   let started: AudioPlayer | null = null;
-  const stop = () => {
-    isCancelled = true;
+  const control = (change: (player: AudioPlayer) => void) => {
     try {
-      started?.pause();
+      if (started) change(started);
     } catch {
       dropCuePlayer(cue);
     }
   };
-  beginCue(FEEDBACK_CUE_DURATION_MS[cue], stop);
+  const stop = () => {
+    isCancelled = true;
+    control((player) => player.pause());
+  };
+  const setVolume = (volume: number) => {
+    control((player) => {
+      player.volume = volume;
+    });
+  };
+  beginCue({
+    durationMs: FEEDBACK_CUE_DURATION_MS[cue],
+    voiceWaitMs: FEEDBACK_CUE_VOICE_WAIT_MS[cue],
+    stop,
+    setVolume,
+  });
 
   try {
     await ensurePlaybackAudioMode();
@@ -81,6 +99,8 @@ async function startCue(cue: FeedbackCue): Promise<void> {
       if (isCancelled) return;
     }
     cuePlayer.needsRewind = true;
+    // A voice may have faded the previous play.
+    if (cuePlayer.player.volume !== 1) cuePlayer.player.volume = 1;
     cuePlayer.player.play();
   } catch (error) {
     endCue(stop);

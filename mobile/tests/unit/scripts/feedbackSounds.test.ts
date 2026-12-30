@@ -2,9 +2,10 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { FEEDBACK_CUE_DURATION_MS, FeedbackCue } from "../../../src/engine/feedbackCueModel";
 
-const SAMPLE_RATE = 22_050;
+const SAMPLE_RATE = 44_100;
 const HEADER_BYTES = 44;
 const cues = Object.keys(FEEDBACK_CUE_DURATION_MS) as FeedbackCue[];
+const correctCues: FeedbackCue[] = ["correct-1", "correct-2", "correct-3", "correct-4"];
 
 function readWav(cue: FeedbackCue) {
   const bytes = readFileSync(join(__dirname, "../../../assets/sounds", `${cue}.wav`));
@@ -15,8 +16,40 @@ function readWav(cue: FeedbackCue) {
   return { bytes, samples, peak: Math.max(...samples.map(Math.abs)) };
 }
 
+/** Level in dB between two moments of a cue. */
+function levelBetween(cue: FeedbackCue, fromMs: number, toMs: number): number {
+  const range = readWav(cue).samples.slice(
+    Math.round((fromMs * SAMPLE_RATE) / 1000),
+    Math.round((toMs * SAMPLE_RATE) / 1000)
+  );
+  const power = range.reduce((sum, sample) => sum + sample * sample, 0) / range.length;
+  return 10 * Math.log10(power + 1e-12);
+}
+
+/** Loudest 200 ms, close to how loud a short sound seems. */
+function loudness(cue: FeedbackCue): number {
+  const starts = Array.from(
+    { length: Math.floor((FEEDBACK_CUE_DURATION_MS[cue] - 200) / 20) + 1 },
+    (_, idx) => idx * 20
+  );
+  return Math.max(...starts.map((startMs) => levelBetween(cue, startMs, startMs + 200)));
+}
+
+/** Strength of one pitch in the first 60 ms. */
+function pitchStrength(cue: FeedbackCue, frequency: number): number {
+  let [real, imaginary] = [0, 0];
+  readWav(cue)
+    .samples.slice(0, Math.round(SAMPLE_RATE * 0.06))
+    .forEach((sample, idx) => {
+      const phase = (2 * Math.PI * frequency * idx) / SAMPLE_RATE;
+      real += sample * Math.cos(phase);
+      imaginary += sample * Math.sin(phase);
+    });
+  return Math.hypot(real, imaginary);
+}
+
 describe("bundled feedback sounds", () => {
-  test.each(cues)("%s is a short, quiet mono WAV without clicks", (cue) => {
+  test.each(cues)("%s is a mono WAV of the stated length without clicks or clipping", (cue) => {
     const { bytes, samples, peak } = readWav(cue);
     expect(bytes.toString("ascii", 0, 4)).toBe("RIFF");
     expect(bytes.toString("ascii", 8, 12)).toBe("WAVE");
@@ -29,16 +62,59 @@ describe("bundled feedback sounds", () => {
     expect(Math.abs(durationMs - FEEDBACK_CUE_DURATION_MS[cue])).toBeLessThanOrEqual(5);
     expect(Math.abs(samples[0])).toBeLessThan(0.005);
     expect(Math.abs(samples.at(-1)!)).toBeLessThan(0.005);
-    expect(20 * Math.log10(peak)).toBeLessThanOrEqual(-9);
-    expect(peak).toBeGreaterThan(0.05);
+    expect(20 * Math.log10(peak)).toBeLessThanOrEqual(-6);
   });
 
-  test("a wrong answer sounds quieter than a correct one", () => {
-    expect(readWav("wrong").peak).toBeLessThan(readWav("correct-1").peak * 0.75);
+  test.each(cues)("%s rings out instead of being cut off", (cue) => {
+    const lengthMs = FEEDBACK_CUE_DURATION_MS[cue];
+    expect(levelBetween(cue, lengthMs - 100, lengthMs - 50)).toBeLessThan(loudness(cue) - 12);
   });
 
-  test("all files together stay under 120 kB", () => {
+  test("the four correct tones rise by a semitone and are equally loud", () => {
+    const semitones = correctCues.map((cue) => {
+      const strengths = Array.from({ length: 6 }, (_, step) =>
+        pitchStrength(cue, 523.25 * 2 ** ((step - 1) / 12))
+      );
+      return strengths.indexOf(Math.max(...strengths)) - 1;
+    });
+    expect(semitones).toEqual([0, 1, 2, 3]);
+
+    const levels = correctCues.map(loudness);
+    expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(1);
+  });
+
+  test("the notes start where the celebration animations expect them", () => {
+    const starts: [FeedbackCue, number][] = [
+      ["complete", 110],
+      ["complete", 220],
+      ["complete", 420],
+      ["level-up", 130],
+      ["level-up", 260],
+      ["level-up", 390],
+    ];
+    for (const [cue, startMs] of starts) {
+      const rise =
+        levelBetween(cue, startMs + 2, startMs + 20) - levelBetween(cue, startMs - 18, startMs);
+      expect(rise).toBeGreaterThan(2);
+    }
+  });
+
+  test("a wrong answer is clearly quieter than a correct one, but not lost", () => {
+    const difference = loudness("correct-1") - loudness("wrong");
+    expect(difference).toBeGreaterThan(3);
+    expect(difference).toBeLessThan(8);
+  });
+
+  test("rare moments are louder than a daily answer, within 6 dB", () => {
+    for (const cue of ["complete", "level-up"] as const) {
+      const difference = loudness(cue) - loudness("correct-1");
+      expect(difference).toBeGreaterThan(1);
+      expect(difference).toBeLessThan(6);
+    }
+  });
+
+  test("all files together stay under 400 kB", () => {
     const total = cues.reduce((sum, cue) => sum + readWav(cue).bytes.length, 0);
-    expect(total).toBeLessThan(120_000);
+    expect(total).toBeLessThan(400_000);
   });
 });

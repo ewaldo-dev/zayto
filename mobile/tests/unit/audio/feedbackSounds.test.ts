@@ -10,6 +10,7 @@ type StatusCallback = (status: Record<string, unknown>) => void;
 function buildPlayer() {
   const listeners: StatusCallback[] = [];
   return {
+    volume: 1,
     play: jest.fn(),
     pause: jest.fn(),
     remove: jest.fn(),
@@ -170,7 +171,7 @@ describe("feedbackSounds", () => {
     const { playCue, stopCue, getRemainingCueMs } = loadModules();
     playCue("correct-1");
     await flush();
-    await jest.advanceTimersByTimeAsync(190);
+    await jest.advanceTimersByTimeAsync(430);
     players[0].emit({ didJustFinish: true });
     expect(getRemainingCueMs()).toBe(0);
     stopCue();
@@ -229,6 +230,21 @@ describe("feedbackSounds", () => {
     expect(players[1].play).toHaveBeenCalledTimes(1);
   });
 
+  test("a player that refuses the fade is replaced and does not stop the word", async () => {
+    const { playCue, fadeCueForVoice } = loadModules();
+    playCue("wrong");
+    await flush();
+    Object.defineProperty(players[0], "volume", {
+      set: () => {
+        throw new Error("released");
+      },
+    });
+    const faded = fadeCueForVoice();
+    await jest.advanceTimersByTimeAsync(100);
+    await expect(faded).resolves.toBeUndefined();
+    expect(players[0].remove).toHaveBeenCalledTimes(1);
+  });
+
   test("a media services reset gives the next cue a new player", async () => {
     const { playCue } = loadModules();
     playCue("wrong");
@@ -243,8 +259,8 @@ describe("feedbackSounds", () => {
   test("the remaining time never exceeds the cue, also when the clock is set back", async () => {
     const { playCue, getRemainingCueMs } = loadModules();
     playCue("correct-1");
-    expect(getRemainingCueMs()).toBe(180);
+    expect(getRemainingCueMs()).toBe(420);
     jest.setSystemTime(Date.now() - 3_600_000);
-    expect(getRemainingCueMs()).toBe(180);
+    expect(getRemainingCueMs()).toBe(420);
   });
 });

@@ -58,7 +58,7 @@ describe("recording and feedback cues", () => {
       activeAtModeChange.push(isVoiceActive());
     });
     const { result } = await openRecorder();
-    beginCue(180, stop);
+    beginCue({ durationMs: 420, voiceWaitMs: 140, stop, setVolume: jest.fn() });
     await act(async () => result.current.handlePressIn());
 
     expect(stop).toHaveBeenCalledTimes(1);
@@ -137,7 +137,7 @@ describe("recording and feedback cues", () => {
   test("the learner's own clip stops a cue and blocks new ones until it ends", async () => {
     const stop = jest.fn();
     const { result } = await openRecorder();
-    beginCue(180, stop);
+    beginCue({ durationMs: 420, voiceWaitMs: 140, stop, setVolume: jest.fn() });
     await act(async () => result.current.playUserRecording("file:///own.m4a", 900));
     expect(stop).toHaveBeenCalledTimes(1);
     expect(isVoiceActive()).toBe(true);

@@ -7,6 +7,7 @@ import { DAILY_GOAL_HINT_NL, getDailyGoalSummaryNl } from "../../../core/config/
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import type { DailyGoal } from "../../../core/preferences/userPreferencesModel";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { playCue } from "../../../engine/feedbackSounds";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SettingsSection } from "./SettingsSection";
@@ -27,6 +28,11 @@ export function DailyGoalAndEffectsSection({ pausedAlert }: DailyGoalAndEffectsS
 
   const handleSelectGoal = (nextGoal: DailyGoal) => {
     if (updateUserPreferences({ dailyGoal: nextGoal })) setGoalSheetOpen(false);
+  };
+
+  const handleToggleSound = (nextValue: boolean) => {
+    const saved = updateUserPreferences({ soundEffects: nextValue });
+    if (saved && nextValue) playCue("correct-1");
   };
 
   const handleToggleHaptics = (nextValue: boolean) => {
@@ -55,7 +61,7 @@ export function DailyGoalAndEffectsSection({ pausedAlert }: DailyGoalAndEffectsS
           label="Geluidseffecten"
           sublabel="Korte tonen bij antwoorden en afronden"
           value={soundEffects}
-          onValueChange={(nextValue) => updateUserPreferences({ soundEffects: nextValue })}
+          onValueChange={handleToggleSound}
           disabled={soundPaused}
           alert={pausedAlert}
         />
