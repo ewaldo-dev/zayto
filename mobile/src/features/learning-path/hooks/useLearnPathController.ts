@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import {
   triggerImpactHaptic,
   triggerNotificationHaptic,
@@ -21,6 +21,7 @@ import {
   resolveLearningProgress,
 } from "../../../engine/learningProgress";
 import { isWordWritable } from "../../../engine/lessonSession";
+import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import {
   resolveScriptPhaseSummary,
   ScriptLessonId,
@@ -198,14 +199,8 @@ export function useLearnPathController(
     [selectedChapter?.id]
   );
 
-  const hasFocusedOnceRef = useRef(false);
-
-  useFocusEffect(
+  useRefreshOnReturn(
     useCallback(() => {
-      if (!hasFocusedOnceRef.current) {
-        hasFocusedOnceRef.current = true;
-        return;
-      }
       const nextScriptSummary = resolveScriptPhaseSummary(
         studyContentRepository.getScriptLessonProgress(),
         studyContentRepository.isScriptPhaseSkipped(),

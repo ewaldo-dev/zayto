@@ -13,7 +13,8 @@ interface ZaytoTimeZoneNativeModule {
  */
 export function resetLocalTimeZoneCache(): void {
   try {
-    requireOptionalNativeModule<ZaytoTimeZoneNativeModule>("ZaytoTimeZone")?.resetCache();
+    const native = requireOptionalNativeModule<ZaytoTimeZoneNativeModule>("ZaytoTimeZone");
+    if (native?.resetCache() === false) console.warn("The engine kept the old time zone.");
   } catch (err) {
     console.warn("Failed to refresh the time zone:", err);
   }

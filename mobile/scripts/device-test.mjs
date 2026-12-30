@@ -13,11 +13,10 @@ import {
   resolveRoutes,
   withCleanupOnError,
 } from "./device/devicePolicy.mjs";
+import { APK_PROPERTY, APP_ID, MARKER_PROPERTY } from "./device/deviceConstants.mjs";
 import {
-  APP_ID,
   createDeviceShell,
   generateSeeds,
-  MARKER_PROPERTY,
   seedEmulator,
   startApp,
 } from "./device/emulatorSeeder.mjs";
@@ -42,7 +41,6 @@ const verifyRoot = path.resolve(mobileRoot, "..", ".verify");
 const seedDir = path.join(verifyRoot, "seeds");
 const flowDir = path.join(mobileRoot, "scripts", "verify", "maestro");
 const AVD_NAME = ANDROID_DEVICE_MAP.phone;
-const APK_PROPERTY = "debug.zayto.apk";
 
 /**
  * Each step seeds a preset and then runs a flow. The flow checks `XP`: the total of that preset, or
@@ -192,7 +190,6 @@ async function runReminders(sdk, emulator, scenarios, options) {
     timeZone: TEST_TIME_ZONE,
   });
   const clock = createDeviceClock(emulator.device);
-  clock.freeze();
   const createDevice = (name) =>
     createReminderDevice({
       adb: sdk.adb,
@@ -202,8 +199,9 @@ async function runReminders(sdk, emulator, scenarios, options) {
       outDir: path.join(verifyRoot, "reminders", name),
       apkPath: apkPathFor(options.variant),
     });
-  createDevice("setup").wake();
   try {
+    clock.freeze();
+    createDevice("setup").wake();
     await runReminderScenarios({ scenarios, createDevice });
   } finally {
     clock.restore();

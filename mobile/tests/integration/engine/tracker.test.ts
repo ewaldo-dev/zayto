@@ -576,6 +576,38 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(repo.getStatsSnapshot(todayIso()).currentStreak).toBe(0);
   });
 
+  test("keeps the streak after a trip west, but ignores days further ahead", async () => {
+    const db = await setupDb();
+    const repo = new TrackerRepository(db as any);
+    const addDays = (...days: string[]) =>
+      days.forEach((dateIso) =>
+        db
+          .insert(dailyActivity)
+          .values({
+            dateIso,
+            studySeconds: 30,
+            reviewsCompleted: 1,
+            lessonsCompleted: 0,
+            xpEarned: 10,
+          })
+          .run()
+      );
+
+    // Practiced on 25 March in Tokyo; in New York it is still 24 March.
+    addDays("2027-03-23", "2027-03-24", "2027-03-25");
+    expect(repo.getStatsSnapshot("2027-03-24")).toMatchObject({ currentStreak: 3, todayXp: 10 });
+    expect(repo.getQuickStats("2027-03-24").currentStreak).toBe(3);
+
+    // A day booked with a wrong device clock may neither break the streak nor keep it alive.
+    addDays("2030-01-01");
+    expect(repo.getStatsSnapshot("2027-03-25")).toMatchObject({
+      currentStreak: 3,
+      longestStreak: 3,
+      lastActiveDateIso: "2027-03-25",
+    });
+    expect(repo.getStatsSnapshot("2027-03-27").currentStreak).toBe(0);
+  });
+
   test("counts a longer history than one batch of active days", async () => {
     const db = await setupDb();
     const repo = new TrackerRepository(db as any);

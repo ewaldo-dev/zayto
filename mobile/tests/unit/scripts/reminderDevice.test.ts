@@ -28,7 +28,16 @@ function loadScript<T>(file: string): T {
     plugins: ["@babel/plugin-transform-modules-commonjs"],
   });
   const exports = {};
-  vm.runInNewContext(transformed?.code ?? "", { exports, Error, Number, Date, Intl, Math, Array });
+  vm.runInNewContext(transformed?.code ?? "", {
+    exports,
+    require: (name: string) => loadScript(name),
+    Error,
+    Number,
+    Date,
+    Intl,
+    Math,
+    Array,
+  });
   return exports as T;
 }
 

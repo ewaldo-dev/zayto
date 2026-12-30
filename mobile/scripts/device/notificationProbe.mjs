@@ -1,6 +1,7 @@
 /** Reads what Android really planned and shows; the parsers are pure and unit tested. */
 
-const APP_ID = "com.zayto.app";
+import { APP_ID } from "./deviceConstants.mjs";
+
 export const NOTIFICATION_STORE_PATH = `/data/data/${APP_ID}/shared_prefs/expo.modules.notifications.SharedPreferencesNotificationsStore.xml`;
 const REMINDER_ID = /practice-reminder-(\d+)/;
 

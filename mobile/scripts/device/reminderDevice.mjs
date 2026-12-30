@@ -2,13 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { runMaestroFlow } from "../verify/android-driver.mjs";
 import { createDeviceClock } from "./deviceClock.mjs";
-import {
-  APP_ID,
-  createDeviceShell,
-  MARKER_PROPERTY,
-  seedEmulator,
-  startApp,
-} from "./emulatorSeeder.mjs";
+import { APK_PROPERTY, APP_ID, MARKER_PROPERTY } from "./deviceConstants.mjs";
+import { createDeviceShell, seedEmulator, startApp } from "./emulatorSeeder.mjs";
 import { createNotificationProbe, NOTIFICATION_STORE_PATH } from "./notificationProbe.mjs";
 
 const PERMISSION = "android.permission.POST_NOTIFICATIONS";
@@ -243,7 +238,7 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
 
     /** A real restart. The debug properties and root are gone after it, so they are set again. */
     async reboot() {
-      const props = [MARKER_PROPERTY, "debug.zayto.apk"].map((name) => [
+      const props = [MARKER_PROPERTY, APK_PROPERTY].map((name) => [
         name,
         device.shell(`getprop ${name}`),
       ]);

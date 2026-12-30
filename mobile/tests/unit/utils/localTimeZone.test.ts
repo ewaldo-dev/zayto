@@ -24,8 +24,19 @@ describe("local time zone", () => {
   });
 
   test("does nothing in builds without the module", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     mockRequire.mockReturnValue(null);
     expect(resetLocalTimeZoneCache).not.toThrow();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test("warns when the engine could not be reached", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    resetLocalTimeZoneCache();
+    expect(warn).not.toHaveBeenCalled();
+    resetCache.mockReturnValueOnce(false);
+    resetLocalTimeZoneCache();
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   test("never lets a native error reach the caller", () => {

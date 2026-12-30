@@ -71,6 +71,18 @@ export function isApkSource(relativePath) {
   return !/^modules\/[^/]+\/android\/(build|\.cxx)\//.test(posixPath);
 }
 
+/**
+ * Everything that `expo prebuild` turns into native files; a change means `android/` is outdated.
+ * `files` are `[name, text]` pairs. Scripts in `package.json` and line endings do not count.
+ */
+export function describePrebuildInput(files, packageJson) {
+  const { dependencies } = JSON.parse(packageJson);
+  return JSON.stringify([
+    files.map(([name, text]) => [name, text.replaceAll("\r\n", "\n")]),
+    dependencies,
+  ]);
+}
+
 /** An APK that is older than the code would test the previous version without a warning. */
 export function assertFreshApk(apkMs, newestSourceMs) {
   if (apkMs < newestSourceMs) {

@@ -47,11 +47,11 @@ import {
   appendChapterWordRows,
   appendScriptRowsFromTargets,
   buildDailyActivityRows,
+  DAY_MS,
 } from "./devSeedRowBuilders";
 
 export const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
 const INSERT_CHUNK_SIZE = 40;
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Learner progress in delete order; shared with the emulator seeder. */
 export const USER_PROGRESS_TABLES = [
   srsReviewLogs,
@@ -349,7 +349,7 @@ export class DevSeedRepository extends BaseRepository {
           attempts: 1,
           needsRemediation: 0,
           remediationWordIdsJson: "[]",
-          passedAt: nowMs - 24 * 60 * 60 * 1000,
+          passedAt: nowMs - DAY_MS,
         });
       }
 

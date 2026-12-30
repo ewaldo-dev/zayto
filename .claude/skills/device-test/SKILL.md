@@ -25,6 +25,8 @@ npm run device -- run reminders --only <scenario>   # names: npm run device -- h
 
 - Rebuild after every change in `mobile/src` or native code: the APK contains the JS bundle. `run`
   refuses an APK that is older than the code.
+- `build` runs `expo prebuild --clean` itself after a change in `app.json`, `plugins/`, or the
+  dependencies. That recreates `mobile/android/`, so never keep manual edits there.
 - `npm run device -- stop` closes the emulator. `--window` shows it, `--keep-alive` keeps it open
   after `run`, `--keep-backups` keeps the internal backup copies when seeding, and
   `--variant preview` uses the beta build (`build --variant preview` first).

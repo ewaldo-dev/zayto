@@ -21,6 +21,7 @@ interface DevicePolicyModule {
   retryLostAdbServer: <T>(runCommand: () => T, attempts?: number) => T;
   isApkSource: (relativePath: string) => boolean;
   APK_SOURCES: string[];
+  describePrebuildInput: (files: [string, string][], packageJson: string) => string;
   assertFreshApk: (apkMs: number, newestSourceMs: number) => void;
   pickNinja: (
     override: string | undefined,
@@ -43,6 +44,7 @@ function loadDevicePolicy(): DevicePolicyModule {
     Number,
     Object,
     Set,
+    JSON,
     console: { warn: jest.fn() },
   });
   return exports as DevicePolicyModule;
@@ -102,6 +104,24 @@ describe("device test safety rules", () => {
   test("refuses an APK that is older than the code", () => {
     expect(() => policy.assertFreshApk(200, 100)).not.toThrow();
     expect(() => policy.assertFreshApk(100, 200)).toThrow(/device -- build/);
+  });
+
+  test("asks for a prebuild after a change in config, plugins, or dependencies only", () => {
+    const pkg = (expo: string, script = "x") =>
+      JSON.stringify({ scripts: { device: script }, dependencies: { expo } });
+    const describeInput = (config: string, plugin: string, packageJson: string) =>
+      policy.describePrebuildInput(
+        [
+          ["app.json", config],
+          ["plugins/a.js", plugin],
+        ],
+        packageJson
+      );
+    const base = describeInput("{}\n", "a", pkg("1"));
+    expect(describeInput("{}\r\n", "a", pkg("1", "y"))).toBe(base);
+    expect(describeInput('{"a":1}\n', "a", pkg("1"))).not.toBe(base);
+    expect(describeInput("{}\n", "b", pkg("1"))).not.toBe(base);
+    expect(describeInput("{}\n", "a", pkg("2"))).not.toBe(base);
   });
 
   test("allows --only for the reminder route alone", () => {

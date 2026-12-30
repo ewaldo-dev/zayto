@@ -1,14 +1,13 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { APP_ID, MARKER_PROPERTY } from "./deviceConstants.mjs";
 import {
   assertCheckpointComplete,
   assertDisposableEmulator,
   retryLostAdbServer,
 } from "./devicePolicy.mjs";
 
-export const APP_ID = "com.zayto.app";
-export const MARKER_PROPERTY = "debug.zayto.disposable";
 const DATA_DIR = `/data/data/${APP_ID}`;
 const DB_PATH = `${DATA_DIR}/files/SQLite/surayt.db`;
 const DEVICE_SEED_PATH = "/data/local/tmp/zayto-seed.sql";
@@ -22,6 +21,7 @@ function sleep(ms) {
  * per name the SQL file and the XP it results in. `timeZone` decides on which local day `nowMs` is.
  */
 export function generateSeeds({ mobileRoot, seedDir, specs, timeZone }) {
+  if (specs.length === 0) return new Map();
   execFileSync(
     process.execPath,
     [
