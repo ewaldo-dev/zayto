@@ -339,7 +339,8 @@ describe("DevSeedRepository edge cases, invariants & backup metadata (in-memory 
     expect(struggle.intervalDays).toBe(1);
     expect(struggle.correctStreak).toBe(0);
     expect(struggle.totalReviews).toBeGreaterThanOrEqual(struggle.totalCorrect + struggle.lapses);
-    expect(struggle.lastReviewedAt).toBe(struggle.nextReviewAt);
+    // One interval earlier, so the next answer is the first of its day and counts as planned.
+    expect(struggle.lastReviewedAt).toBe(new Date(2026, 11, 27, 10, 0, 0).getTime());
 
     expect(analyticsRepo.getStruggleWords(5).map((w) => w.id)).toContain("w_passed_shared");
 

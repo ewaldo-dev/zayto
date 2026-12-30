@@ -352,6 +352,21 @@ describe("resolveDevExperienceConfig", () => {
     });
   });
 
+  test("takes word groups from a preset or file config and tracks them in the fingerprint", () => {
+    const resolve = (config: DevStartupConfig) => resolveDevExperienceConfig(config, {});
+    const backlog = resolve({ enabled: true, preset: "srs_backlog" });
+    const custom = resolve({
+      enabled: true,
+      preset: "srs_backlog",
+      srsWordGroups: [{ count: 1, stability: 5, answeredDaysAgo: 5, pillars: ["vocabulary"] }],
+    });
+
+    expect(resolve({ enabled: true, preset: "mid_phase_1" }).srsWordGroups).toEqual([]);
+    expect(backlog.srsWordGroups).toHaveLength(5);
+    expect(custom.srsWordGroups).toHaveLength(1);
+    expect(computeProfileFingerprint(custom)).not.toBe(computeProfileFingerprint(backlog));
+  });
+
   test("computes identical fingerprints for equivalent profiles and different ones on changes", () => {
     const a = resolveDevExperienceConfig({ enabled: true, preset: "mid_phase_1" }, {});
     const b = resolveDevExperienceConfig(

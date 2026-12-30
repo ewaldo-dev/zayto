@@ -1,4 +1,5 @@
 import type { ReminderPreset } from "../core/db/repositories/ReminderRepository";
+import type { SkillPillar } from "../db/schema";
 import { ScriptLessonId } from "../features/alphabet/engine/scriptCurriculum";
 
 export type DevApplyMode = "on_change" | "always";
@@ -40,6 +41,18 @@ export interface ResolvedReviewDueConfig {
   dueWordCount: number;
   struggleWordCount: number;
   listeningPassed: boolean;
+}
+
+/** Learned words of the seeded chapters that share one memory state (ADR-024). */
+export interface DevSrsWordGroup {
+  count: number;
+  /** Takes words of this tier only; omit to take words of any tier. */
+  priorityTier?: 1 | 2 | 3;
+  /** FSRS stability in days; the review interval follows from it. */
+  stability: number;
+  answeredDaysAgo: number;
+  /** Skills passed at the last answer. Learned words always passed "vocabulary". */
+  pillars: ["vocabulary", ...SkillPillar[]];
 }
 
 export interface DevReminderConfig {
@@ -89,6 +102,8 @@ export interface DevPresetConfig {
   welcomeBackPending?: boolean;
   /** Optional SRS due/struggle seeding for review lobby screenshots and testing. */
   reviewDue?: DevReviewDueConfig;
+  /** Optional word groups with an exact memory state, to test planning and mastery. */
+  srsWordGroups?: DevSrsWordGroup[];
   /** Optional practice reminder choice and offer history (ADR-023). */
   reminder?: DevReminderConfig;
 }
@@ -121,5 +136,6 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   onboardingCompleted: boolean;
   welcomeBackPending: boolean;
   reviewDue: ResolvedReviewDueConfig;
+  srsWordGroups: DevSrsWordGroup[];
   reminder: DevReminderConfig | null;
 }
