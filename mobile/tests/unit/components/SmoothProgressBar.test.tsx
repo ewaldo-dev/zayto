@@ -65,7 +65,8 @@ describe("SmoothProgressBar", () => {
       flex?: number;
       width?: string;
     };
-    expect(fullStyle.flex).toBe(0);
+    // `flex: 0` would leave the fill 0 px high on web.
+    expect(fullStyle.flex).toBeUndefined();
     expect(fullStyle.width).toBe("100%");
 
     await rerender(<SmoothProgressBar progressPct={50} fullWidth style={{ width: "80%" }} />);

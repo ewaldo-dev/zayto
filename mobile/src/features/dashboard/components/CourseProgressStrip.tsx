@@ -29,7 +29,7 @@ const EXAM_READY_SEGMENT_PCT = 80;
 const MIN_IN_PROGRESS_SEGMENT_PCT = 18;
 const MAX_IN_PROGRESS_SEGMENT_PCT = 68;
 
-function resolveChapterFillPct(lesson: LessonWithProgress): number {
+function resolveChapterFillPct(lesson: LessonWithProgress, isActive: boolean): number {
   switch (lesson.chapterState) {
     case "passed":
       return 100;
@@ -37,9 +37,8 @@ function resolveChapterFillPct(lesson: LessonWithProgress): number {
     case "needs_remediation":
       return EXAM_READY_SEGMENT_PCT;
     case "in_progress":
-      return hasStartedLesson(lesson)
-        ? resolveInProgressPct(lesson.progressPercent)
-        : lesson.progressPercent;
+      if (hasStartedLesson(lesson)) return resolveInProgressPct(lesson.progressPercent);
+      return isActive ? lesson.progressPercent : 0;
     default:
       return 0;
   }
@@ -145,12 +144,15 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     a11yLabel = `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
 
     segments = splitPhaseIntoBlocks(currentPhase.lessons).flatMap((block, blockIdx) =>
-      block.map((lesson, idx) => ({
-        key: lesson.id,
-        fillPct: resolveChapterFillPct(lesson),
-        isActive: lesson.id === progress.activeLessonId && lesson.chapterState !== "passed",
-        startsNewBlock: blockIdx > 0 && idx === 0,
-      }))
+      block.map((lesson, idx) => {
+        const isActive = lesson.id === progress.activeLessonId && lesson.chapterState !== "passed";
+        return {
+          key: lesson.id,
+          fillPct: resolveChapterFillPct(lesson, isActive),
+          isActive,
+          startsNewBlock: blockIdx > 0 && idx === 0,
+        };
+      })
     );
   }
 

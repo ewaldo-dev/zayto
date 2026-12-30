@@ -121,7 +121,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
           maxHeight: height,
           borderRadius: radius,
         },
-        fullWidth && styles.fullWidth,
+        fullWidth ? styles.fullWidth : styles.stretch,
         style,
       ]}
       accessibilityRole="progressbar"
@@ -141,11 +141,13 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
 
 const styles = StyleSheet.create({
   track: {
-    flex: 1,
     overflow: "hidden",
   },
+  stretch: {
+    flex: 1,
+  },
+  // No `flex: 0`: on web that sets a percentage basis, which leaves the fill 0 px high.
   fullWidth: {
-    flex: 0,
     width: "100%",
   },
   fill: {

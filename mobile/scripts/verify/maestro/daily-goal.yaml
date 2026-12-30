@@ -1,0 +1,55 @@
+# Daily goal, sound effects, and haptics stay as chosen after the app was closed.
+# Run: npm run device -- run daily-goal
+appId: com.zayto.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Leerpad"
+    timeout: 20000
+- openLink: "zayto://settings"
+- scrollUntilVisible:
+    element: "Trillingen"
+    direction: DOWN
+# Defaults on Android. Without them the checks after the restart would prove nothing.
+- assertVisible: 'Dagdoel\. Rustig, 30 XP per dag'
+- assertVisible:
+    text: "Geluidseffecten"
+    checked: true
+- assertVisible:
+    text: "Trillingen"
+    checked: true
+- tapOn: 'Dagdoel\. Rustig, 30 XP per dag'
+- extendedWaitUntil:
+    visible: "Je reeks telt al door.*"
+    timeout: 10000
+- takeScreenshot: "01_goal_sheet"
+- tapOn: "Regelmatig.*"
+- extendedWaitUntil:
+    visible: 'Dagdoel\. Regelmatig, 60 XP per dag'
+    timeout: 10000
+- tapOn: "Geluidseffecten"
+- tapOn: "Trillingen"
+- assertVisible:
+    text: "Geluidseffecten"
+    checked: false
+- assertVisible:
+    text: "Trillingen"
+    checked: false
+- takeScreenshot: "02_changed"
+# `launchApp` stops the app first, so everything below was read from the database again.
+- launchApp
+- extendedWaitUntil:
+    visible: "Leerpad"
+    timeout: 20000
+- openLink: "zayto://settings"
+- scrollUntilVisible:
+    element: "Trillingen"
+    direction: DOWN
+- assertVisible: 'Dagdoel\. Regelmatig, 60 XP per dag'
+- assertVisible:
+    text: "Geluidseffecten"
+    checked: false
+- assertVisible:
+    text: "Trillingen"
+    checked: false
+- takeScreenshot: "03_after_restart"

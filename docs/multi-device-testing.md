@@ -166,7 +166,7 @@ npm run verify:android -- --headless --all-android --port 8082
 npm run device -- build              # production APK with all clips into .verify/apk/
 npm run device -- build --no-audio   # smaller APK without clips
 npm run device -- seed mid_phase_1   # emulator stays open; close it with: npm run device -- stop
-npm run device -- run all            # smoke-nav, save-offer, listening, backup-roundtrip, reminders
+npm run device -- run all            # smoke-nav, save-offer, listening, backup-roundtrip, reminders, daily-goal
 npm run device -- run reminders      # practice reminders with a simulated clock
 ```
 

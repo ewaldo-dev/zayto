@@ -162,14 +162,15 @@ export function useScriptLessonController({
     return buildSilentSoundCheck(activeStep.prompt, letters, vowels);
   }, [activeStep, letters, vowels]);
 
-  const { markManualPlay, recordQuizAttempt, recordWriteAttempt } = useScriptStepAttempt({
-    activeStep,
-    stepIndex,
-    showBriefing,
-    isFinished: summaryMeta !== null,
-    silentMode,
-    autoPlayAudio,
-  });
+  const { markManualPlay, recordQuizAttempt, recordWriteAttempt, getAnswerXp } =
+    useScriptStepAttempt({
+      activeStep,
+      stepIndex,
+      showBriefing,
+      isFinished: summaryMeta !== null,
+      silentMode,
+      autoPlayAudio,
+    });
 
   const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck || finishingRef.current) return;
@@ -186,7 +187,7 @@ export function useScriptLessonController({
         allScriptItemIds,
         pendingSpeakPersist: pendingSpeakPersistRef.current,
       });
-      setSummaryMeta(summary);
+      setSummaryMeta({ ...summary, earnedXp: summary.earnedXp + getAnswerXp() });
       signalSessionEnd(summary.passed);
       useAppStore.getState().triggerPendingLevelUp();
     } finally {

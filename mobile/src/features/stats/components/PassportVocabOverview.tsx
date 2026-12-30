@@ -19,7 +19,7 @@ interface PassportVocabOverviewProps {
 }
 
 // Olive that deepens per step; the lightest one still reaches 3:1 on the card.
-const LIGHT_STEP_ALPHAS = [0.66, 0.78, 0.89, 1];
+const LIGHT_STEP_ALPHAS = [0.73, 0.82, 0.91, 1];
 const DARK_STEP_ALPHAS = [0.58, 0.72, 0.86, 1];
 
 function buildLearnedSteps(breakdown: VocabularyBreakdown, theme: SuryoyeTheme) {
@@ -148,9 +148,9 @@ const styles = StyleSheet.create({
     rowGap: 8,
   },
   legendItem: {
-    flexBasis: "40%",
     flexGrow: 1,
-    minWidth: 0,
+    minWidth: "40%",
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,

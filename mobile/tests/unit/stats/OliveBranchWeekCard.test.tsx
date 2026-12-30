@@ -116,7 +116,7 @@ describe("OliveBranchWeekCard", () => {
       />
     );
 
-    const dayNode = getByLabelText("Woensdag, 0 XP");
+    const dayNode = getByLabelText("Woensdag, Nog niet geoefend");
     expect(dayNode.props.accessibilityState?.disabled).toBe(true);
 
     expect(getByText("Plant je eerste olijfblaadje vandaag")).toBeTruthy();
@@ -143,6 +143,27 @@ describe("OliveBranchWeekCard", () => {
     expect(queryByText("Plant je eerste olijfblaadje vandaag")).toBeNull();
   });
 
+  test("tells a screen reader the same about a covered day as the screen does", async () => {
+    const { getByLabelText, queryByLabelText } = await render(
+      <OliveBranchWeekCard
+        cells={[
+          {
+            dateIso: "2026-04-07",
+            xpEarned: 0,
+            reviewsCompleted: 0,
+            studySeconds: 0,
+            intensity: 0,
+          },
+          SAMPLE_CELLS[0],
+        ]}
+        coveredDates={["2026-04-07"]}
+        summary={{ totalXp: 20, totalStudySeconds: 60, activeDays: 1, defaultSelectedIndex: 1 }}
+      />
+    );
+    expect(getByLabelText("Dinsdag, Rustdag, je reeks loopt door")).toBeTruthy();
+    expect(queryByLabelText("Dinsdag, 0 XP")).toBeNull();
+  });
+
   test("explains days without points as rest day, short practice, or no practice", async () => {
     const emptyDay = { xpEarned: 0, reviewsCompleted: 0, studySeconds: 0, intensity: 0 } as const;
     const { getByText, getByLabelText, queryByText } = await render(
@@ -160,11 +181,11 @@ describe("OliveBranchWeekCard", () => {
     );
 
     expect(getByText("Nog niet geoefend")).toBeTruthy();
-    await fireEvent.press(getByLabelText("Zondag, 0 XP"));
+    await fireEvent.press(getByLabelText("Zondag, Niet geoefend"));
     expect(getByText("Niet geoefend")).toBeTruthy();
-    await fireEvent.press(getByLabelText("Maandag, 0 XP"));
+    await fireEvent.press(getByLabelText("Maandag, Kort geoefend"));
     expect(getByText("Kort geoefend")).toBeTruthy();
-    await fireEvent.press(getByLabelText("Woensdag, 0 XP"));
+    await fireEvent.press(getByLabelText("Woensdag, Rustdag, je reeks loopt door"));
     expect(getByText("Rustdag, je reeks loopt door")).toBeTruthy();
     await fireEvent.press(getByLabelText("Dinsdag, 30 XP"));
     expect(queryByText(/vragen/)).toBeNull();

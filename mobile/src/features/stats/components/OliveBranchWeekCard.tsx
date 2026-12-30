@@ -31,9 +31,15 @@ interface OliveNodeSvgProps {
   intensity: 0 | 1 | 2 | 3 | 4;
   isSelected: boolean;
   isToday: boolean;
+  isCovered: boolean;
 }
 
-const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isToday }) => {
+const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({
+  intensity,
+  isSelected,
+  isToday,
+  isCovered,
+}) => {
   const theme = useSuryoyeTheme();
 
   return (
@@ -56,8 +62,8 @@ const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isTo
           cx={20}
           cy={22}
           r={4}
-          fill={theme.surfaceElevated}
-          stroke={theme.archStroke}
+          fill={isCovered ? theme.oliveIndicator : theme.surfaceElevated}
+          stroke={isCovered ? theme.oliveIndicator : theme.archStroke}
           strokeWidth={1.5}
         />
       )}
@@ -165,6 +171,11 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
         <View style={styles.branchRow}>
           {cells.map((cell, idx) => {
             const isToday = idx === cells.length - 1;
+            const isCovered = coveredDates.includes(cell.dateIso);
+            const dayStatusNl =
+              cell.intensity > 0
+                ? `${cell.xpEarned} XP`
+                : formatInactiveDayNl({ isCovered, isToday, studySeconds: cell.studySeconds });
             const isSelected = !isEmptyWeek && idx === effectiveSelectedIndex;
             return (
               <PressableScale
@@ -179,7 +190,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
                 activeScale={0.94}
                 accessibilityRole={isEmptyWeek ? "none" : "button"}
                 accessibilityState={isEmptyWeek ? { disabled: true } : { selected: isSelected }}
-                accessibilityLabel={`${getFullDayLabelNl(cell.dateIso)}, ${cell.xpEarned} XP`}
+                accessibilityLabel={`${getFullDayLabelNl(cell.dateIso)}, ${dayStatusNl}`}
                 style={styles.dayCol}
               >
                 <View style={styles.nodeSlot}>
@@ -187,6 +198,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
                     intensity={cell.intensity}
                     isSelected={isSelected}
                     isToday={isToday}
+                    isCovered={isCovered}
                   />
                 </View>
                 <Text

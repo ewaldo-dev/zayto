@@ -123,6 +123,23 @@ describe("script lesson feedback", () => {
     expect(order).toEqual(["record", `signal:${passed}`, "level-up"]);
   });
 
+  test("the summary shows all XP of the run, and a restart counts again", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = await renderLesson([quizStep("q1"), quizStep("q2")]);
+    const playRun = async () => {
+      for (let i = 0; i < 2; i += 1) {
+        await act(async () => result.current.handleSelectOption(RIGHT));
+        await act(async () => result.current.handleAdvance());
+      }
+    };
+    await playRun();
+    // 2 answers of 8 XP, plus the lesson bonus of 2 x 3 + 10.
+    expect(result.current.summaryMeta?.earnedXp).toBe(32);
+    await act(async () => result.current.handleRestart());
+    await playRun();
+    expect(result.current.summaryMeta?.earnedXp).toBe(32);
+  });
+
   test("a restarted lesson starts the pitch from the bottom", async () => {
     const steps = ["q1", "q2", "q3"].map(quizStep);
     const { result } = await renderLesson(steps);

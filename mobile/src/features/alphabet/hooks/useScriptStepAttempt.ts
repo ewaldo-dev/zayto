@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { SkillPillar } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import { recordExerciseAttempt } from "../../../engine/tracker";
+import { recordExerciseAttempt, RecordExerciseParams } from "../../../engine/tracker";
 import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAnswerAssistance } from "../../quiz/hooks/useAnswerAssistance";
 import type { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
@@ -41,6 +41,7 @@ export function useScriptStepAttempt({
   autoPlayAudio,
 }: UseScriptStepAttemptParams) {
   const stepStartRef = useRef<number>(0);
+  const answerXpRef = useRef(0);
   const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
   const { answered, reset: resetFeedback } = useAnswerFeedback();
@@ -54,7 +55,9 @@ export function useScriptStepAttempt({
   }, [activeStep, resetAssistance]);
 
   useEffect(() => {
-    if (stepIndex === 0) resetFeedback();
+    if (stepIndex !== 0 || isFinished) return;
+    resetFeedback();
+    answerXpRef.current = 0;
   }, [stepIndex, showBriefing, isFinished, resetFeedback]);
 
   useEffect(() => {
@@ -79,10 +82,18 @@ export function useScriptStepAttempt({
       ? Math.max(MIN_RESPONSE_MS, nowMs() - stepStartRef.current)
       : MIN_RESPONSE_MS;
 
+  const logAttempt = (attempt: RecordExerciseParams) => {
+    recordExerciseAttempt(attempt)
+      .then(({ xpEarned }) => {
+        answerXpRef.current += xpEarned;
+      })
+      .catch(() => {});
+  };
+
   const recordQuizAttempt = ({ question }: QuizStep, isCorrect: boolean, isRetry: boolean) => {
     answered(isCorrect);
     if (!question.correctOptionId || isSyllableId(question.correctOptionId)) return;
-    recordExerciseAttempt({
+    logAttempt({
       itemId: question.correctOptionId,
       itemType: question.type === "vowel_to_sound" ? "vowel" : "letter",
       skillPillar: resolveQuizPillar(question.type),
@@ -90,7 +101,7 @@ export function useScriptStepAttempt({
       responseTimeMs: getResponseTimeMs(),
       wasAssisted: getWasAssisted(),
       isRetry,
-    }).catch(() => {});
+    });
   };
 
   const recordWriteAttempt = (
@@ -100,7 +111,7 @@ export function useScriptStepAttempt({
   ) => {
     // The writing check already gave the haptic.
     answered(outcome.passed, { haptic: false });
-    recordExerciseAttempt({
+    logAttempt({
       itemId: prompt.itemId,
       itemType: prompt.itemType,
       skillPillar: "serto_reading",
@@ -108,8 +119,11 @@ export function useScriptStepAttempt({
       responseTimeMs: getResponseTimeMs(),
       wasAssisted: outcome.wasAssisted,
       isRetry,
-    }).catch(() => {});
+    });
   };
 
-  return { markManualPlay, recordQuizAttempt, recordWriteAttempt };
+  /** XP already booked per answer in this run; the lesson bonus comes on top. */
+  const getAnswerXp = () => answerXpRef.current;
+
+  return { markManualPlay, recordQuizAttempt, recordWriteAttempt, getAnswerXp };
 }

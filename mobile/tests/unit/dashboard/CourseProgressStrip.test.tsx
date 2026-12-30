@@ -276,6 +276,11 @@ describe("CourseProgressStrip", () => {
       <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
     );
     expect(collectStyles(toJSON()).map((style) => style.width)).toContain("10%");
+
+    // A later chapter that shares words with earlier ones is not in progress yet.
+    snapshot.activeLessonId = "lesson_2";
+    const later = await render(<CourseProgressStrip progress={snapshot} onPress={jest.fn()} />);
+    expect(collectStyles(later.toJSON()).map((style) => style.width)).not.toContain("10%");
   });
 
   test("marks only the active chapter segment, and none once it is passed", async () => {
