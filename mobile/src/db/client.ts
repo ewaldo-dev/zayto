@@ -10,6 +10,7 @@ import {
   RawSqliteDb,
 } from "./clientSchemaBootstrap";
 import { readSeedContentTables, upsertBundledContent } from "./clientContentSync";
+import { isDamagedDatabaseError, setDamagedDatabaseAside } from "./damagedDatabase";
 import { prepareSrsStorage } from "./srsSchemaBootstrap";
 
 const DB_NAME = "surayt.db";
@@ -31,10 +32,23 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     return drizzleInstance;
   }
 
+  try {
+    return await openAndPrepareDatabase();
+  } catch (err) {
+    // A locked or busy database reaches the retry screen. A damaged one never recovers, so it is
+    // set aside and replaced, and the startup restore brings the saved progress back.
+    if (!isDamagedDatabaseError(err)) throw err;
+    console.warn("Local database is damaged, setting it aside:", err);
+    setDamagedDatabaseAside(SQLite.defaultDatabaseDirectory, DB_NAME);
+    return openAndPrepareDatabase();
+  }
+}
+
+async function openAndPrepareDatabase(): Promise<ExpoSQLiteDatabase<typeof schema>> {
   let isPopulated = false;
   let db: SQLite.SQLiteDatabase;
-  // Only a probe that succeeds may replace the file. An error here reaches the retry screen,
-  // because importing the asset over a locked or damaged file would erase all progress.
+  // Only a probe that succeeds may replace the file, because importing the asset over a locked
+  // or damaged file would erase all progress.
   db = SQLite.openDatabaseSync(DB_NAME);
   try {
     const row = db.getFirstSync<{ count: number }>(
