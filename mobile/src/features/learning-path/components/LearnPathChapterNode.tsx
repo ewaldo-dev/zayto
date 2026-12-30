@@ -39,6 +39,8 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
     lesson,
     shortTitle,
     roundMeta,
+    statusNoteNl,
+    isSkipped,
     isLocked,
     isPassed,
     isNeedsRemediation,
@@ -95,7 +97,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
       <PathRowTag label="Fouten" tone="terracotta" />
     ) : !isLocked && isReadyForExam ? (
       <PathRowTag label="Toets" tone="primary" />
-    ) : !isLocked && !isPassed && lesson.learnedWords > 0 ? (
+    ) : !isLocked && !isPassed && !isSkipped && lesson.learnedWords > 0 ? (
       <PathRowTag label={`${lesson.progressPercent}%`} tone="primary" />
     ) : undefined;
 
@@ -130,7 +132,8 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
         ) : (
           <PathRow
             title={shortTitle}
-            titleTone={isLocked || isPassed ? "muted" : "primary"}
+            subtitle={statusNoteNl}
+            titleTone={isLocked || isPassed ? "muted" : isSkipped ? "secondary" : "primary"}
             titleSize={isPassed ? "md" : "lg"}
             density={isPassed ? "compact" : "default"}
             dimmed={isLocked}

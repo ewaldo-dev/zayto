@@ -9,6 +9,7 @@ import {
 import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import {
   estimateRoundMinutes,
@@ -179,12 +180,24 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
   action,
   onOpenLesson,
   onOpenReview,
+  onOpenLearnPath,
 }) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
-  const refreshTitle = action.refreshLesson
-    ? getShortLessonTitle(action.refreshLesson.orderIndex, action.refreshLesson.titleNl)
-    : null;
+  const { refreshLesson, firstSkippedLesson } = action;
+  const skippedCountsNl = formatChapterCountsNl(action);
+
+  const secondary = refreshLesson
+    ? {
+        label: `Fris ${getShortLessonTitle(refreshLesson.orderIndex, refreshLesson.titleNl)} op`,
+        onPress: () => onOpenLesson(refreshLesson.id, { mode: "refresh" }),
+      }
+    : firstSkippedLesson
+      ? {
+          label: `Begin met ${getShortLessonTitle(firstSkippedLesson.orderIndex, firstSkippedLesson.titleNl)}`,
+          onPress: () => onOpenLesson(firstSkippedLesson.id),
+        }
+      : { label: "Naar leerpad", onPress: onOpenLearnPath };
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.olive, shadowColor: theme.olive }]}>
@@ -198,17 +211,21 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
             <Award size={14} color={theme.onOlive} />
             <Text style={styles.heroKicker}>CURSUS VOLTOOID</Text>
           </View>
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>
-              {action.passedChapters}/{action.totalChapters}
-            </Text>
-          </View>
+          {skippedCountsNl === null && (
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>
+                {action.passedChapters}/{action.totalChapters}
+              </Text>
+            </View>
+          )}
         </View>
 
-        <Text style={styles.heroMainTitle}>Alle hoofdstukken gehaald</Text>
+        <Text style={styles.heroMainTitle}>
+          {skippedCountsNl === null ? "Alle hoofdstukken gehaald" : "Alle fasetoetsen gehaald"}
+        </Text>
         <Text style={styles.heroSubText}>
-          {action.passedPhases}/{action.totalPhases} fasetoetsen behaald. Houd je Surayt scherp met
-          gespreide herhaling.
+          {skippedCountsNl ?? `${action.passedPhases}/${action.totalPhases} fasetoetsen behaald`}.
+          Houd je Surayt scherp met gespreide herhaling.
         </Text>
 
         <View style={styles.heroFooterRow}>
@@ -222,24 +239,22 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
         </View>
       </Pressable>
 
-      {action.refreshLesson && refreshTitle && (
-        <Pressable
-          onPress={() => onOpenLesson(action.refreshLesson!.id, { mode: "refresh" })}
-          accessibilityRole="button"
-          hitSlop={{ top: 8, bottom: 8 }}
-          style={({ pressed }) => [
-            styles.secondaryEscapeRow,
-            styles.secondaryEscapeSolidBorder,
-            { opacity: pressed ? 0.72 : 1 },
-          ]}
-        >
-          <View style={styles.kickerRow}>
-            <RotateCcw size={12} color={theme.onSolidMuted} />
-            <Text style={styles.secondaryEscapeText}>Fris {refreshTitle} op</Text>
-          </View>
-          <ArrowRight size={13} color={theme.onSolid} />
-        </Pressable>
-      )}
+      <Pressable
+        onPress={secondary.onPress}
+        accessibilityRole="button"
+        hitSlop={{ top: 8, bottom: 8 }}
+        style={({ pressed }) => [
+          styles.secondaryEscapeRow,
+          styles.secondaryEscapeSolidBorder,
+          { opacity: pressed ? 0.72 : 1 },
+        ]}
+      >
+        <View style={styles.kickerRow}>
+          {refreshLesson && <RotateCcw size={12} color={theme.onSolidMuted} />}
+          <Text style={styles.secondaryEscapeText}>{secondary.label}</Text>
+        </View>
+        <ArrowRight size={13} color={theme.onSolid} />
+      </Pressable>
     </View>
   );
 };

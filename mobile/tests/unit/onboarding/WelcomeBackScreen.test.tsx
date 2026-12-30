@@ -183,6 +183,15 @@ describe("WelcomeBackScreen", () => {
     expect(getByText("Alle hoofdstukken afgerond. Klaar om te herhalen.")).toBeTruthy();
   });
 
+  test("does not claim that every chapter is done when some were skipped", async () => {
+    mockResolveLearningProgress.mockReturnValue({
+      primaryAction: { kind: "completed", skippedChapters: 14, resumedChapters: 0 },
+    });
+    const { getByText, queryByText } = await render(<WelcomeBackScreen />);
+    expect(getByText("Cursus voltooid. Klaar om te herhalen.")).toBeTruthy();
+    expect(queryByText(/Alle hoofdstukken/)).toBeNull();
+  });
+
   test("renders action-oriented Part 1 resume text and short script stat labels", async () => {
     mockGetAllWithProgress.mockReturnValue([
       { id: "lesson_03_slomo", orderIndex: 1, titleNl: "Begroeten", chapterState: "locked" },

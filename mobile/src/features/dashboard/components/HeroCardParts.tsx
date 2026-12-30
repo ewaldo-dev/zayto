@@ -13,6 +13,7 @@ export interface DashboardHeroActionHandlers {
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
+  onOpenLearnPath: () => void;
   onExamExpired?: () => void;
 }
 

@@ -283,6 +283,28 @@ export function useLearnPathController(
     router.push({ pathname: "/alphabet", params: { tab: "letters" } });
   };
 
+  /** A lock always leads somewhere: to the phase exam that is open now, or to its remediation. */
+  const showPositionLockAlert = (titleNl: string, messageNl: string) => {
+    const open = progress.openPhaseExam;
+    if (!open) {
+      Alert.alert(titleNl, messageNl);
+      return;
+    }
+    Alert.alert(titleNl, messageNl, [
+      { text: "Annuleren", style: "cancel" },
+      open.needsRemediation
+        ? {
+            text: `Oefen je fouten voor fasetoets ${open.displayPhaseNum}`,
+            onPress: () =>
+              openLesson(open.remediationLessonId, { mode: "remediation", examKey: open.examKey }),
+          }
+        : {
+            text: `Naar fasetoets ${open.displayPhaseNum}`,
+            onPress: () => openExam(open.examKey),
+          },
+    ]);
+  };
+
   const handleTapChapter = (lesson: LessonWithProgress) => {
     const lockInfo = progress.chapterLocks[lesson.id];
     if (lockInfo?.isLocked) {
@@ -326,7 +348,7 @@ export function useLearnPathController(
         );
         return;
       }
-      Alert.alert(
+      showPositionLockAlert(
         "Hoofdstuk vergrendeld",
         lockInfo.messageNl ?? "Rond eerst je vorige stap af om dit hoofdstuk vrij te spelen."
       );
@@ -358,9 +380,9 @@ export function useLearnPathController(
   ) => {
     if (!isPhaseExamUnlocked) {
       triggerNotificationHaptic("warning");
-      Alert.alert(
+      showPositionLockAlert(
         "Fasetoets vergrendeld",
-        lockMessageNl ?? "Haal eerst alle hoofdstukken van deze fase."
+        lockMessageNl ?? "Haal eerst de fasetoets van je huidige fase."
       );
       return;
     }

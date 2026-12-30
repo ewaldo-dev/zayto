@@ -227,6 +227,25 @@ describe("statsModel", () => {
     expect(regularStages[0].scriptShortcut).toBe(false);
   });
 
+  test("a phase passed with skipped chapters names them instead of a bare fraction", () => {
+    const progress = makeProgress(false);
+    const skippedPhase = {
+      ...progress.phases[0],
+      passedChapters: 1,
+      skippedChapters: 3,
+      phaseExamPassed: true,
+      phaseExamBestScore: 85,
+    };
+    const stages = buildPassportStages(
+      { ...progress, phases: [skippedPhase] },
+      makeScriptPhase(true),
+      makeScriptMastery(),
+      {}
+    );
+    expect(stages[1].summaryMetaNl).toBe("1 gehaald, 3 overgeslagen");
+    expect(stages[1].stampLabelNl).toBe("85%");
+  });
+
   test("builds passport stages with only active phase expanded and completed Part 1 stamped", () => {
     const mastery = makeScriptMastery();
 

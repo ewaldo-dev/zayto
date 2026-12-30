@@ -5,6 +5,7 @@ import {
   ScriptMasteryItem,
   VocabularyBreakdown,
 } from "../../../core/db/repositories";
+import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { LevelTier } from "../../../engine/levels";
@@ -287,7 +288,9 @@ export function buildPassportStages(
           ? `${phaseSummary.phaseExamBestScore}%`
           : "Behaald"
         : null,
-      summaryMetaNl: `${phaseSummary.passedChapters}/${phaseSummary.totalChapters} hoofdstukken`,
+      summaryMetaNl:
+        formatChapterCountsNl(phaseSummary) ??
+        `${phaseSummary.passedChapters}/${phaseSummary.totalChapters} hoofdstukken`,
       progressRatio: isCompleted ? 1 : phaseRatio,
       phaseSummary,
     });

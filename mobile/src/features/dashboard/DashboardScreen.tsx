@@ -100,10 +100,13 @@ export default function DashboardScreen() {
   const hasAnyProgress =
     totalXp > 0 || totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped;
   const showDailyGoalTile = todayXp > 0;
-  const hasCourseProgress = Boolean(
-    (progress.isScriptGateActive && progress.scriptPhase) ||
-    (progress.currentPhase && progress.totalChaptersCount > 0)
-  );
+  // After the last phase exam the strip would only repeat the last phase.
+  const hasCourseProgress =
+    progress.primaryAction?.kind !== "completed" &&
+    Boolean(
+      (progress.isScriptGateActive && progress.scriptPhase) ||
+      (progress.currentPhase && progress.totalChaptersCount > 0)
+    );
   const isBackupNoticeSeen = backupNoticeDismissed || cloudBackupNoticeSeen;
   const isLinkedFileVerified =
     linkedProgressFile?.error === null && linkedProgressFile.writtenAtMs !== null;
@@ -224,6 +227,7 @@ export default function DashboardScreen() {
             onOpenExam={openExam}
             onOpenReview={openReview}
             onOpenScriptLesson={openScriptLesson}
+            onOpenLearnPath={openLearnPath}
             onExamExpired={refreshSnapshot}
           />
         )}
@@ -249,11 +253,13 @@ export default function DashboardScreen() {
             {showDailyGoalTile && (
               <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
             )}
-            <CourseProgressStrip
-              progress={progress}
-              compact={showDailyGoalTile}
-              onPress={openLearnPath}
-            />
+            {hasCourseProgress && (
+              <CourseProgressStrip
+                progress={progress}
+                compact={showDailyGoalTile}
+                onPress={openLearnPath}
+              />
+            )}
           </View>
         )}
 

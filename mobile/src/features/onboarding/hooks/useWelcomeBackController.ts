@@ -121,8 +121,11 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
         resumeLabel = `Verder bij: Fouten oefenen voor ${shortTitle}`;
       } else if (primary.kind === "resume_exam" || primary.kind === "expired_exam") {
         resumeLabel = "Verder bij: Openstaande toets";
-      } else if (primary.kind === "completed") {
-        resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
+      } else if (
+        primary.kind === "completed" &&
+        (primary.skippedChapters || primary.resumedChapters)
+      ) {
+        resumeLabel = "Cursus voltooid. Klaar om te herhalen.";
       }
     }
 

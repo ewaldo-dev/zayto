@@ -50,7 +50,6 @@ export default function LearnPathScreen() {
           <LearnPathPartSection
             key={part.partNumber}
             part={part}
-            chapterLocks={ctrl.progress.chapterLocks}
             activeLessonId={ctrl.progress.activeLessonId}
             activePhaseExamKey={ctrl.progress.activePhaseExamKey}
             isScriptGateActive={ctrl.progress.isScriptGateActive}

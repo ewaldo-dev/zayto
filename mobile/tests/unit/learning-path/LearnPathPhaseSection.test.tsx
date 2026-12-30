@@ -69,7 +69,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const { getByText, getByRole } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_9"
         activePhaseExamKey={null}
         isScriptGateActive={false}
@@ -128,7 +127,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const { getByText } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_6"
         activePhaseExamKey={null}
         isScriptGateActive={false}
@@ -199,7 +197,6 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
     const { getByText, getAllByRole } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_9"
         activePhaseExamKey={null}
         isScriptGateActive={false}

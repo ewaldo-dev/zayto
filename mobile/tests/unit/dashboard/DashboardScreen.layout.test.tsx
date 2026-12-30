@@ -10,6 +10,7 @@ const mockText = Text;
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockLearnerProfile = "beginner";
+let mockPrimaryKind = "script_lesson";
 const mockIsBackupNoticeSeen = jest.fn(() => false);
 const mockIsWelcomeBackPending = jest.fn(() => false);
 
@@ -36,7 +37,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
   useDashboardSnapshot: () => ({
     progress: {
       primaryAction: {
-        kind: "script_lesson",
+        kind: mockPrimaryKind,
         lesson: { id: "script_2", order: 2 },
         completedCount: 1,
         totalCount: 6,
@@ -130,6 +131,14 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(courseIdx).toBeGreaterThan(goalIdx);
     expect(alphabetIdx).toBeGreaterThan(courseIdx);
     expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:compact");
+  });
+
+  test("a completed course drops the phase strip, which would only show the last phase", async () => {
+    mockPrimaryKind = "completed";
+    const { queryByTestId, getByTestId } = await render(<DashboardScreen />);
+    mockPrimaryKind = "script_lesson";
+    expect(queryByTestId("dashboard-course-marker")).toBeNull();
+    expect(getByTestId("dashboard-progress-bento")).toBeTruthy();
   });
 
   test("omits DailyGoalStrip and renders CourseProgressStrip full-width when todayXp is 0 (Guardrail #1)", async () => {
