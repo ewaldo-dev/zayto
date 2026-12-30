@@ -1,6 +1,4 @@
-import type {
-  DictionaryFilter,
-} from "../../core/preferences/userPreferencesModel";
+import type { DictionaryFilter } from "../../core/preferences/userPreferencesModel";
 import type { DictionaryWordEntry } from "../../core/db/repositories/WordRepository";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { padSertoText } from "../../theme/typography";

@@ -191,9 +191,7 @@ describe("dev presets for SRS planning on the bundled content", () => {
     expect(() =>
       seed({
         chapters: { 1: "passed" },
-        srsWordGroups: [
-          { count: 999, stability: 5, answeredDaysAgo: 5, pillars: ["vocabulary"] },
-        ],
+        srsWordGroups: [{ count: 999, stability: 5, answeredDaysAgo: 5, pillars: ["vocabulary"] }],
       })
     ).toThrow(/needs 999 learned words \(tier any\)/);
   });
