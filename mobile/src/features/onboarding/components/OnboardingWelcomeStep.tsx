@@ -86,6 +86,18 @@ export function OnboardingWelcomeStep({
           </Pressable>
         </View>
       </View>
+
+      <Text
+        testID="onboarding-source-credit"
+        style={[
+          styles.sourceCredit,
+          compact && styles.sourceCreditCompact,
+          { color: theme.textMuted },
+        ]}
+      >
+        Met dank aan <Text style={styles.sourceCreditName}>Šlomo Surayt</Text> en Prof. Dr. Shabo
+        Talay. Een belangrijk deel van het lesmateriaal en de audio komt uit hun cursus.
+      </Text>
     </View>
   );
 }
@@ -192,5 +204,19 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     textDecorationLine: "underline",
+  },
+  sourceCredit: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+    maxWidth: 320,
+    marginTop: 24,
+  },
+  sourceCreditCompact: {
+    marginTop: 12,
+  },
+  sourceCreditName: {
+    fontFamily: SURAYT_FONTS.latinBold,
   },
 });
