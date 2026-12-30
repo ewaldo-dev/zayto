@@ -50,6 +50,7 @@ function makeChapter(overrides: Partial<LessonWithProgress> = {}): LessonWithPro
     needsRemediation: false,
     hasAttemptedExam: true,
     chapterState: "passed",
+    isResumed: false,
     ...overrides,
   };
 }

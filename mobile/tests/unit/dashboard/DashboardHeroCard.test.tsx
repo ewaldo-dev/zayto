@@ -51,6 +51,7 @@ function makeLesson(
     needsRemediation: false,
     hasAttemptedExam: false,
     chapterState: "in_progress",
+    isResumed: false,
     ...overrides,
   };
 }
@@ -178,10 +179,13 @@ describe("DashboardHeroCard truncation elimination", () => {
     const completed: LearningNextAction = {
       kind: "completed",
       passedChapters: 45,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 45,
       passedPhases: 9,
       totalPhases: 9,
       refreshLesson: makeLesson(20),
+      firstSkippedLesson: null,
     };
     await expectFullTexts(completed, [
       "Alle hoofdstukken gehaald",

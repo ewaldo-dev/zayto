@@ -1,6 +1,5 @@
 import {
   ActiveExamSessionSummary,
-  ChapterState,
   ExamResultRow,
   LessonWithProgress,
 } from "../../../src/core/db/repositories";
@@ -10,61 +9,7 @@ import {
   SCRIPT_LESSONS,
   ScriptPhaseSummary,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
-
-function makeLesson(
-  orderIndex: number,
-  overrides: Partial<LessonWithProgress> = {}
-): LessonWithProgress {
-  const id = `lesson_${String(orderIndex).padStart(2, "0")}`;
-  const totalWords = overrides.totalWords ?? 10;
-  const learnedWords = overrides.learnedWords ?? 0;
-  const progressPercent =
-    overrides.progressPercent ??
-    (totalWords > 0 ? Math.round((learnedWords / totalWords) * 100) : 0);
-  const examPassed = overrides.examPassed ?? false;
-  const needsRemediation = overrides.needsRemediation ?? false;
-
-  let chapterState: ChapterState = "upcoming";
-  if (examPassed) {
-    chapterState = "passed";
-  } else if (totalWords > 0 && learnedWords >= totalWords) {
-    chapterState = needsRemediation ? "needs_remediation" : "ready_for_exam";
-  } else if (learnedWords > 0) {
-    chapterState = "in_progress";
-  }
-
-  return {
-    id,
-    slug: `les-${orderIndex}`,
-    titleNl: `Les ${orderIndex}`,
-    titleSuraytLat: `Suryoyo ${orderIndex}`,
-    titleSuraytSerto: "ܫܠܳܡܐ",
-    locationTheme: "Midyat",
-    orderIndex,
-    coursePart: orderIndex <= 16 ? 1 : 2,
-    sourceSection: orderIndex <= 16 ? `1.${orderIndex}` : `2.${orderIndex - 16}`,
-    descriptionNl: "Testles",
-    totalWords,
-    learnedWords,
-    masteredWords: 0,
-    progressPercent,
-    examPassed,
-    bestExamScore: examPassed ? 90 : null,
-    needsRemediation,
-    hasAttemptedExam: overrides.hasAttemptedExam ?? (examPassed || needsRemediation),
-    chapterState,
-    ...overrides,
-  };
-}
-
-function makeCourse16(
-  overridesByOrder: Record<number, Partial<LessonWithProgress>> = {}
-): LessonWithProgress[] {
-  return Array.from({ length: 16 }, (_, idx) => {
-    const order = idx + 1;
-    return makeLesson(order, overridesByOrder[order]);
-  });
-}
+import { makeCourse16, makeLesson } from "./learningProgressFixtures";
 
 describe("resolveLearningProgress (SSOT decision table)", () => {
   test("1. Brand new learner starts on Lesson 1 with 0/16 chapters and 0 pending exams", () => {
@@ -364,7 +309,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     }
   });
 
-  test("14. Brand new learner only has Chapter 1 unlocked; Chapters 2-4 and Phases 2-4 are locked", () => {
+  test("14. Brand new learner has Chapter 1 and the first phase exam open; Chapters 2-4 and Phases 2-4 are locked", () => {
     const lessons = makeCourse16();
     const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
 
@@ -377,7 +322,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
       isLocked: true,
       reason: "previous_phase_exam",
     });
-    expect(snap.phases[0].isPhaseExamUnlocked).toBe(false);
+    expect(snap.phases[0].isPhaseExamUnlocked).toBe(true);
     expect(snap.phases[1].isPhaseUnlocked).toBe(false);
   });
 

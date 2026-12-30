@@ -4,7 +4,7 @@ import {
   ScriptPhaseSummary,
 } from "../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
-import { deriveChapterState } from "./chapterStateModel";
+import { ChapterState, deriveChapterState } from "./chapterStateModel";
 import {
   getDisplayPhaseNumber,
   getShortLessonTitle,
@@ -25,10 +25,36 @@ export interface ChapterLockInfo {
   messageNl: string | null;
 }
 
+/** The one chapter status every screen shows. */
+export type ChapterDisplayStatus =
+  | "locked"
+  | "available"
+  | "in_progress"
+  | "ready_for_exam"
+  | "needs_remediation"
+  | "passed"
+  | "skipped";
+
+export interface PhaseChapter extends LessonWithProgress {
+  displayStatus: ChapterDisplayStatus;
+}
+
+/** The phase exam the learner can take now, for lock messages that lead somewhere. */
+export interface OpenPhaseExam {
+  examKey: string;
+  displayPhaseNum: number;
+  needsRemediation: boolean;
+  remediationLessonId: string;
+}
+
 export interface PhaseProgressSummary {
   phase: LearningPhase;
-  lessons: LessonWithProgress[];
+  lessons: PhaseChapter[];
   passedChapters: number;
+  /** Unpassed chapters of a passed phase that were not started since. */
+  skippedChapters: number;
+  /** Unpassed chapters of a passed phase that the learner started after all. */
+  resumedChapters: number;
   totalChapters: number;
   allChaptersPassed: boolean;
   phaseExamKey: string;
@@ -36,6 +62,8 @@ export interface PhaseProgressSummary {
   phaseExamNeedsRemediation: boolean;
   phaseExamBestScore: number | null;
   isPhaseExamReady: boolean;
+  /** Open while some chapters of the phase are not passed yet. */
+  isPhaseExamEarly: boolean;
   isPhaseUnlocked: boolean;
   phaseLockMessageNl: string | null;
   isPhaseExamUnlocked: boolean;
@@ -101,16 +129,21 @@ export type LearningNextAction =
   | {
       kind: "completed";
       passedChapters: number;
+      skippedChapters: number;
+      resumedChapters: number;
       totalChapters: number;
       passedPhases: number;
       totalPhases: number;
       refreshLesson: LessonWithProgress | null;
+      firstSkippedLesson: LessonWithProgress | null;
     };
 
 export interface LearningProgressSnapshot {
   phases: PhaseProgressSummary[];
   currentPhase: PhaseProgressSummary | null;
   passedChaptersCount: number;
+  skippedChaptersCount: number;
+  resumedChaptersCount: number;
   totalChaptersCount: number;
   passedPhasesCount: number;
   totalPhasesCount: number;
@@ -119,6 +152,7 @@ export interface LearningProgressSnapshot {
   chapterLocks: Record<string, ChapterLockInfo>;
   activeLessonId: string | null;
   activePhaseExamKey: string | null;
+  openPhaseExam: OpenPhaseExam | null;
   primaryAction: LearningNextAction | null;
   scriptPhase: ScriptPhaseSummary | null;
   isScriptGateActive: boolean;
@@ -137,6 +171,33 @@ export function getEffectiveChapterState(
     hasAttemptedExam: lesson.hasAttemptedExam,
     existingState: lesson.chapterState,
   });
+}
+
+const STATUS_BY_CHAPTER_STATE: Record<ChapterState, ChapterDisplayStatus> = {
+  upcoming: "available",
+  in_progress: "in_progress",
+  ready_for_exam: "ready_for_exam",
+  needs_remediation: "needs_remediation",
+  passed: "passed",
+};
+
+/**
+ * Passed always wins. In a passed phase every other chapter is skipped until the learner starts
+ * it again, and from then on it is at least in progress.
+ */
+export function resolveChapterDisplayStatus(
+  lesson: Pick<LessonWithProgress, "chapterState" | "isResumed">,
+  isLocked: boolean,
+  phaseExamPassed: boolean
+): ChapterDisplayStatus {
+  if (lesson.chapterState === "passed") return "passed";
+  if (phaseExamPassed) {
+    if (!lesson.isResumed) return "skipped";
+    return lesson.chapterState === "upcoming"
+      ? "in_progress"
+      : STATUS_BY_CHAPTER_STATE[lesson.chapterState];
+  }
+  return isLocked ? "locked" : STATUS_BY_CHAPTER_STATE[lesson.chapterState];
 }
 
 export function resolveSessionMeta(
@@ -196,8 +257,8 @@ export function resolveSessionMeta(
 }
 
 export function pickWeakestPassedLesson(lessons: LessonWithProgress[]): LessonWithProgress | null {
-  if (lessons.length === 0) return null;
-  const sorted = [...lessons].sort((a, b) => {
+  const passed = lessons.filter((lesson) => lesson.chapterState === "passed");
+  const sorted = passed.sort((a, b) => {
     const scoreA = a.bestExamScore ?? 100;
     const scoreB = b.bestExamScore ?? 100;
     if (scoreA !== scoreB) return scoreA - scoreB;

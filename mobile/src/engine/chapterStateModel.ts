@@ -1,6 +1,9 @@
 export type ChapterState =
   "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
 
+/** `study_milestones` key prefix of a skipped chapter the learner started after all. */
+export const CHAPTER_RESUMED_MILESTONE_PREFIX = "chapter_resumed_";
+
 export interface ChapterStateInput {
   totalWords: number;
   learnedWords: number;
